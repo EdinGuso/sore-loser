@@ -38,6 +38,10 @@ export class View {
   private camDist = 5;
   private viewMix = 0; // 0 third person, 1 first person
   private spots: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
+  /** Which player is sitting at this screen. Always drawn as the orange one. */
+  me: 0 | 1 = 0;
+  /** Added to the drawn position of each player, to hide small network corrections. */
+  offset: [V3, V3] = [v3(), v3()];
   private slow = 0;
   private smooth = 0;
   private sinceRaise = 99;
@@ -106,9 +110,12 @@ export class View {
   startRound(m: Match): void {
     this.world.build(m.arenaIndex);
     this.trails.clear();
-    this.yaw = m.players[0].yaw;
+    this.yaw = m.players[this.me].yaw;
     this.pitch = -0.08;
   }
+
+  /** Place of a player in the picture lists: 0 is me, 1 is the opponent. */
+  slot(id: 0 | 1): 0 | 1 { return id === this.me ? 0 : 1; }
 
   /** World point under the crosshair. Bullets fly from the player to this point. */
   aimPoint(m: Match): V3 {
@@ -120,7 +127,7 @@ export class View {
     const from = v3(o.x + dir.x * skip, o.y + dir.y * skip, o.z + dir.z * skip);
     const reach = 90, d = v3(dir.x * reach, dir.y * reach, dir.z * reach);
     let t = segBoxes(from, d, m.arena.boxes)?.t ?? 1;
-    const foe = m.players[1], f = this.spots[1], r = BODY.height * foe.stats.size * 0.5;
+    const foe = m.players[1 - this.me], f = this.spots[1], r = BODY.height * foe.stats.size * 0.5;
     if (foe.alive) {
       const h = segSphere(from, d, v3(f.x, f.y + r, f.z), r);
       if (h >= 0 && h < t) t = h;
@@ -165,18 +172,20 @@ export class View {
 
   /** alpha: how far the picture is between the last two game steps. dt follows slow motion, realDt does not. */
   render(m: Match, alpha: number, dt: number, realDt: number, time: number, menu: boolean): void {
-    m.players.forEach((p, i) => {
-      this.spots[i].set(p.prev.x + (p.pos.x - p.prev.x) * alpha, p.prev.y + (p.pos.y - p.prev.y) * alpha, p.prev.z + (p.pos.z - p.prev.z) * alpha);
-    });
-    this.placeCamera(m, m.players[0], realDt, time, menu);
+    const mine = m.players[this.me];
+    for (const p of m.players) {
+      const o = this.offset[p.id];
+      this.spots[this.slot(p.id)].set(p.prev.x + (p.pos.x - p.prev.x) * alpha + o.x, p.prev.y + (p.pos.y - p.prev.y) * alpha + o.y, p.prev.z + (p.pos.z - p.prev.z) * alpha + o.z);
+    }
+    this.placeCamera(m, mine, realDt, time, menu);
     this.camera.updateMatrixWorld();
 
-    m.players.forEach((p, i) => {
-      const mine = i === 0 && !menu;
-      const near = mine && (this.viewMix > 0.75 || this.camDist < 1.3);
-      this.chars[i].update(p, this.spots[i], mine ? this.yaw : p.yaw, mine ? this.pitch : p.pitch, dt, time, this.camera, !near);
-    });
-    this.updateFpGun(m.players[0], menu, dt, time);
+    for (const p of m.players) {
+      const i = this.slot(p.id), own = i === 0 && !menu;
+      const near = own && (this.viewMix > 0.75 || this.camDist < 1.3);
+      this.chars[i].update(p, this.spots[i], own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, !near);
+    }
+    this.updateFpGun(mine, menu, dt, time);
     this.updateBullets(m, alpha);
     this.world.update(time);
     this.fx.update(dt, realDt);
@@ -213,18 +222,18 @@ export class View {
       pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
       // Bullets start at the player's eye. For the first metres, draw them coming from the gun instead.
       const age = GUN.bulletLife - b.life;
-      if (age < 0.12) pos.lerp(this.chars[b.owner].muzzle, Math.max(0, 1 - age / 0.12) * 0.8);
+      if (age < 0.12) pos.lerp(this.chars[this.slot(b.owner)].muzzle, Math.max(0, 1 - age / 0.12) * 0.8);
       vel.set(b.vel.x, b.vel.y, b.vel.z).normalize();
       q.setFromUnitVectors(fwd, vel);
       mat.compose(pos, q, size.set(b.size, b.size, b.size * 2));
       this.bullets.setMatrixAt(n, mat);
-      this.bullets.setColorAt(n, color.set(COLORS[b.owner]).lerp(new THREE.Color('#ffffff'), 0.45).multiplyScalar(2));
+      this.bullets.setColorAt(n, color.set(COLORS[this.slot(b.owner)]).lerp(new THREE.Color('#ffffff'), 0.45).multiplyScalar(2));
       n++;
       const last = this.trails.get(b.id);
       if (last) {
         const d = last.distanceTo(pos), step = Math.max(0.28, b.size * 0.9);
         const count = Math.min(8, Math.floor(d / step));
-        for (let i = 1; i <= count; i++) this.fx.emit(last.clone().lerp(pos, i / count), { x: 0, y: 0, z: 0 }, 0.2, b.size * 0.8, COLORS[b.owner], 1.1);
+        for (let i = 1; i <= count; i++) this.fx.emit(last.clone().lerp(pos, i / count), { x: 0, y: 0, z: 0 }, 0.2, b.size * 0.8, COLORS[this.slot(b.owner)], 1.1);
         if (count) last.copy(pos);
       } else this.trails.set(b.id, pos.clone());
     }

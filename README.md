@@ -1,8 +1,10 @@
 # Sore Loser
 
-Browser MVP of a 1v1 arena shooter with upgrade cards, inspired by ROUNDS and CRACKED. You play against one bot.
+Browser 1v1 arena shooter where the loser of each round gets an upgrade card, inspired by ROUNDS and CRACKED. Play against a bot or online against a friend.
 
-## Start
+Play: https://edinguso.github.io/sore-loser/
+
+## Run it locally
 
 Needs Node.js 22.12 or newer. Run `npm start` in this folder, and the game opens at http://127.0.0.1:5173. Stop it with Ctrl+C.
 
@@ -23,6 +25,16 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 | F | Show or hide the frame rate |
 | Esc | Pause |
 
+## Play with a friend
+
+Choose "Play with a friend", send the link and keep the page open. The match starts when both players are ready.
+
+- The two browsers connect directly to each other. The host's browser runs the match, so it has to stay open and visible.
+- Both players' internet addresses (IP) are visible to each other. Share links only with people you know.
+- The public PeerJS service introduces the two browsers. No match data goes through it.
+- There is no relay server. On some strict networks, for example in offices, the connection fails and the game says so.
+- A link from a locally started game only works on the same PC.
+
 ## Rules
 
 - The loser of a round picks one of three cards. Cards stack.
@@ -39,12 +51,19 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 | `src/sim/arenas.ts` | Arena layouts |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
 | `src/sim/bot.ts` | Bot behaviour |
+| `src/sim/sync.ts` | Keeps host and guest in sync and hides the delay |
+| `src/net.ts` | Connection between the two browsers |
 | `src/view/` | Graphics, sound and screens |
 
-`src/sim` does not use the browser or Three.js. Human and bot both send the same small command object, which is where network input would connect for online play.
+`src/sim` does not use the browser or Three.js. Human, bot and online opponent all send the same small command object.
 
 ## Checks
 
 - `npm run check:sim` plays 40 bot against bot matches without graphics and prints statistics.
+- `npm run check:net` plays host against guest with simulated delay and late messages.
 - `npm run build` type-checks and builds the game into `dist`.
-- http://127.0.0.1:5173/?auto lets a bot play for you.
+- http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. Both work only in the local version.
+
+## Publishing
+
+Each push to `main` runs the checks and publishes the game with GitHub Pages (`.github/workflows/pages.yml`).

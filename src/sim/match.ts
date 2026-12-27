@@ -1,9 +1,9 @@
 import { ARENAS } from './arenas.ts';
 import type { Arena } from './arenas.ts';
-import { CARDS, statsFor } from './cards.ts';
+import { CARDS, cardById, statsFor } from './cards.ts';
 import type { Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MOVE, ROUND } from './config.ts';
-import { add, clamp, copy, dist, dot, len, makeRng, norm, scale, segBoxes, segSphere, sub, v3 } from './math.ts';
+import { add, clamp, copy, dist, dot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 
 /** Everything a player can ask for in one tick. Human, bot or (later) network input all use this. */
@@ -18,6 +18,7 @@ export interface Player {
   hp: number; alive: boolean; grounded: boolean; jumpsLeft: number;
   coyote: number; jumpBuf: number; ammo: number; reloadT: number; fireCd: number;
   blockT: number; blockCd: number; cards: string[]; stats: Stats;
+  seed: number; shots: number; // own random sequence and bullet counter, so a guest can predict its own shots exactly
 }
 
 export interface Bullet {
@@ -28,14 +29,26 @@ export interface Bullet {
 export type Phase = 'countdown' | 'fight' | 'roundOver' | 'pick' | 'matchOver';
 
 export type GameEvent =
-  | { type: 'shoot' | 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded'; id: 0 | 1; pos: V3 }
+  | { type: 'shoot'; id: 0 | 1; pos: V3; key: string }
+  | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded'; id: 0 | 1; pos: V3 }
   | { type: 'hit'; id: 0 | 1; pos: V3; dir: V3; damage: number }
-  | { type: 'reflect'; id: 0 | 1; pos: V3 }
-  | { type: 'impact' | 'bounce'; owner: 0 | 1; pos: V3; n: V3; size: number }
-  | { type: 'explode'; owner: 0 | 1; pos: V3; radius: number }
+  // key: the same for the same happening on host and guest, so it is shown only once
+  | { type: 'reflect'; id: 0 | 1; pos: V3; key: string }
+  | { type: 'impact' | 'bounce'; owner: 0 | 1; pos: V3; n: V3; size: number; key: string }
+  | { type: 'explode'; owner: 0 | 1; pos: V3; radius: number; direct: boolean; key: string }
   | { type: 'fallBounce'; id: 0 | 1; pos: V3; saved: boolean }
   | { type: 'death'; id: 0 | 1; pos: V3 }
-  | { type: 'roundStart' | 'go' | 'roundOver' | 'picked' | 'matchOver' };
+  | { type: 'picked'; id: 0 | 1; card: string }
+  | { type: 'roundStart' | 'go' | 'roundOver' | 'matchOver' };
+
+/** Complete state of a match as plain data, as sent from host to guest. */
+export interface MatchState {
+  target: number; score: number[]; phase: Phase; phaseT: number; round: number; arenaIndex: number;
+  roundWinner: 0 | 1 | null; picker: 0 | 1; offer: string[];
+  players: Omit<Player, 'stats' | 'prev'>[]; bullets: Omit<Bullet, 'prev'>[];
+}
+
+const PHASES: Phase[] = ['countdown', 'fight', 'roundOver', 'pick', 'matchOver'];
 
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
 export const eye = (p: Player): V3 => v3(p.pos.x, p.pos.y + BODY.height * p.stats.size * 0.68, p.pos.z);
@@ -57,7 +70,8 @@ export class Match {
   picker: 0 | 1 = 0;
   offer: string[] = [];
   botChoice = 0;
-  private nextId = 1;
+  /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
+  predict = false;
 
   constructor(target: number, isBot: [boolean, boolean], seed: number) {
     this.target = target;
@@ -74,7 +88,7 @@ export class Match {
     return {
       id, pos: v3(), prev: v3(), vel: v3(), yaw: 0, pitch: 0, hp: 0, alive: true, grounded: false,
       jumpsLeft: 2, coyote: 0, jumpBuf: 0, ammo: 0, reloadT: 0, fireCd: 0, blockT: 0, blockCd: 0,
-      cards: [], stats: statsFor([]),
+      cards: [], stats: statsFor([]), seed: Math.floor(this.rng() * 2 ** 32), shots: 0,
     };
   }
 
@@ -119,6 +133,7 @@ export class Match {
     }
     this.separate();
     this.stepBullets();
+    if (this.predict) return;
 
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
       this.setPhase('fight');
@@ -151,8 +166,50 @@ export class Match {
   pick(i: number): void {
     if (this.phase !== 'pick' || !this.offer[i]) return;
     this.players[this.picker].cards.push(this.offer[i]);
-    this.events.push({ type: 'picked' });
+    this.events.push({ type: 'picked', id: this.picker, card: this.offer[i] });
     this.startRound();
+  }
+
+  save(): MatchState {
+    const { target, score, phase, phaseT, round, arenaIndex, roundWinner, picker, offer } = this;
+    const mm = (v: V3): V3 => v3(Math.round(v.x * 1000) / 1000, Math.round(v.y * 1000) / 1000, Math.round(v.z * 1000) / 1000);
+    return {
+      target, score, phase, phaseT, round, arenaIndex, roundWinner, picker, offer,
+      players: this.players.map(({ stats: _s, prev: _p, ...rest }) => rest),
+      bullets: this.bullets.map(({ prev: _p, ...b }) => ({ ...b, pos: mm(b.pos), vel: mm(b.vel) })),
+    };
+  }
+
+  /** Takes over a state from the network. Everything is checked, because the other side could send anything. */
+  load(s: MatchState): void {
+    const num = (x: unknown): number => { if (typeof x !== 'number' || !Number.isFinite(x)) throw new Error('bad state'); return x; };
+    const vec = (a: V3): V3 => v3(num(a.x), num(a.y), num(a.z));
+    const id = (x: unknown): 0 | 1 => (x === 1 ? 1 : 0);
+    const cards = (a: string[]): string[] => a.slice(0, 2000).filter((c) => cardById(c));
+    this.target = num(s.target);
+    this.score = [num(s.score[0]), num(s.score[1])];
+    this.phase = PHASES.includes(s.phase) ? s.phase : 'countdown';
+    this.phaseT = num(s.phaseT);
+    this.round = num(s.round);
+    this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
+    this.roundWinner = s.roundWinner === null ? null : id(s.roundWinner);
+    this.picker = id(s.picker);
+    this.offer = cards(s.offer).slice(0, 3);
+    this.players.forEach((p, i) => {
+      const n = s.players[i], own = cards(n.cards);
+      if (own.join() !== p.cards.join()) p.cards = own;
+      p.stats = statsFor(p.cards);
+      p.pos = vec(n.pos); p.prev = copy(p.pos); p.vel = vec(n.vel);
+      p.alive = !!n.alive; p.grounded = !!n.grounded;
+      for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots'] as const) p[k] = num(n[k]);
+    });
+    this.bullets = s.bullets.slice(0, 1000).map((b) => {
+      const pos = vec(b.pos);
+      return {
+        id: num(b.id), owner: id(b.owner), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
+        bounces: num(b.bounces), homing: num(b.homing), blast: num(b.blast), life: num(b.life),
+      };
+    });
   }
 
   private stepPlayer(p: Player, c: Cmd, live: boolean): void {
@@ -231,14 +288,14 @@ export class Match {
     const right = norm(v3(-dir.z, 0, dir.x));
     const up = v3(right.y * dir.z - right.z * dir.y, right.z * dir.x - right.x * dir.z, right.x * dir.y - right.y * dir.x);
     for (let i = 0; i < s.pellets; i++) {
-      const a = this.rng() * Math.PI * 2, r = Math.sqrt(this.rng()) * s.spread;
+      const a = rand(p) * Math.PI * 2, r = Math.sqrt(rand(p)) * s.spread;
       const d = norm(add(add(dir, right, Math.cos(a) * r), up, Math.sin(a) * r));
       this.bullets.push({
-        id: this.nextId++, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
+        id: ++p.shots * 2 + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
         damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: GUN.bulletLife,
       });
     }
-    this.events.push({ type: 'shoot', id: p.id, pos: from });
+    this.events.push({ type: 'shoot', id: p.id, pos: from, key: `s${p.shots}` });
   }
 
   /** Moves the player's box one axis at a time and stops it at arena boxes. */
@@ -298,7 +355,7 @@ export class Match {
   }
 
   private hurt(p: Player, damage: number, dir: V3, from: Player | null): void {
-    if (!p.alive || this.phase !== 'fight') return;
+    if (!p.alive || this.phase !== 'fight' || this.predict) return;
     p.hp -= damage;
     if (from && from !== p && from.alive) from.hp = Math.min(from.stats.maxHp, from.hp + damage * from.stats.lifesteal);
     this.events.push({ type: 'hit', id: p.id, pos: centre(p), dir, damage });
@@ -362,7 +419,7 @@ export class Match {
             b.vel = scale(back, Math.min(80, len(b.vel) * BLOCK.reflectSpeed));
             b.owner = foe.id;
             b.life = GUN.bulletLife;
-            this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos) });
+            this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos), key: `r${b.id}:${b.bounces}` });
             return true;
           }
         }
@@ -382,19 +439,19 @@ export class Match {
       left *= 1 - wall.t;
       if (b.bounces <= 0) {
         if (b.blast > 0) this.explode(b, null);
-        else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size });
+        else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
         return false;
       }
       b.bounces--;
       b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
-      this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size });
+      this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}` });
     }
     return true;
   }
 
   /** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. */
   private explode(b: Bullet, direct: Player | null): void {
-    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast });
+    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: !!direct, key: `e${b.id}` });
     for (const p of this.players) {
       if (!p.alive || p.blockT > 0) continue;
       const c = centre(p);

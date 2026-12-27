@@ -13,16 +13,17 @@ export const norm = (a: V3): V3 => { const l = len(a) || 1; return v3(a.x / l, a
 export const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** Seeded random generator, so a match can be replayed or run on a server later. */
+/** Random number 0..1 from an object that carries its own seed, so the sequence can be sent and replayed. */
+export function rand(o: { seed: number }): number {
+  o.seed = (o.seed + 0x6d2b79f5) >>> 0;
+  let t = o.seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
 export function makeRng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const o = { seed: seed >>> 0 };
+  return () => rand(o);
 }
 
 export interface Hit { t: number; n: V3; box: Box }

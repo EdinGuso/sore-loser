@@ -8,8 +8,16 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "typecheck": "tsc",
-    "check:sim": "node scripts/sim-check.ts"
+    "check:sim": "node scripts/sim-check.ts",
+    "check:net": "node scripts/net-check.ts"
   },
-  "dependencies": { "three": "0.188.0" },
-  "devDependencies": { "@types/three": "0.188.0", "typescript": "7.1.2", "vite": "8.4.6" }
+  "dependencies": {
+    "peerjs": "1.5.5",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
 }

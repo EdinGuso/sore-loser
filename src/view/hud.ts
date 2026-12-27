@@ -27,10 +27,11 @@ export class Hud {
     return true;
   }
 
-  update(m: Match, spread: number): void {
-    const p = m.players[0], s = p.stats;
-    this.set('score0', String(m.score[0]), String(m.score[0]));
-    this.set('score1', String(m.score[1]), String(m.score[1]));
+  /** me: which player is sitting at this screen. Their values are always shown on the left. */
+  update(m: Match, me: 0 | 1, spread: number): void {
+    const p = m.players[me], s = p.stats;
+    this.set('score0', String(m.score[me]), String(m.score[me]));
+    this.set('score1', String(m.score[1 - me]), String(m.score[1 - me]));
     this.set('target', String(m.target), `first to ${m.target}`);
     const f = p.hp / s.maxHp;
     $('healthFill').style.transform = $('healthLag').style.transform = `scaleX(${f})`;
@@ -45,8 +46,8 @@ export class Hud {
     } else {
       this.set('ammo', `${p.ammo}/${s.ammo}`, Array.from({ length: s.ammo }, (_, i) => `<i class="${i < p.ammo ? '' : 'off'}"></i>`).join(''));
     }
-    this.owned('cards0', m.players[0]);
-    this.owned('cards1', m.players[1]);
+    this.owned('cards0', p);
+    this.owned('cards1', m.players[1 - me]);
   }
 
   private owned(id: string, p: Player): void {
@@ -61,10 +62,10 @@ export class Hud {
     if (d) { d.className = 'pop'; d.style.color = color; }
   }
 
-  showPick(m: Match, onPick: (i: number) => void): void {
-    const mine = m.picker === 0;
-    $('pickTitle').textContent = mine ? 'Pick a card' : 'The bot picks a card';
-    $('pickHint').textContent = mine ? 'You lost the round, so you get an upgrade. Click one or press 1, 2 or 3.' : 'It lost the round, so it gets an upgrade.';
+  showPick(m: Match, me: 0 | 1, foe: string, onPick: (i: number) => void): void {
+    const mine = m.picker === me;
+    $('pickTitle').textContent = mine ? 'Pick a card' : `${foe} picks a card`;
+    $('pickHint').textContent = mine ? 'You lost the round, so you get an upgrade. Click one or press 1, 2 or 3.' : `${foe} lost the round and gets an upgrade.`;
     const box = $('offer');
     box.innerHTML = '';
     m.offer.forEach((id, i) => {
