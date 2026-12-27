@@ -32,7 +32,7 @@ interface Online {
   meReady: boolean; foeReady: boolean; foeAway: boolean; sentPick: number;
   host: HostSync | null; guest: GuestSync | null;
 }
-const VERSION = 1; // raise when host and guest pages of different age no longer fit together
+const VERSION = 2; // raise when host and guest pages of different age no longer fit together
 let net: Online | null = null;
 let me: 0 | 1 = 0;
 const foeName = (): string => (net ? 'Your friend' : 'The bot');

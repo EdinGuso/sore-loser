@@ -30,6 +30,7 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 Choose "Play with a friend", send the link and keep the page open. The match starts when both players are ready.
 
 - The two browsers connect directly to each other. The host's browser runs the match, so it has to stay open and visible.
+- Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - Both players' internet addresses (IP) are visible to each other. Share links only with people you know.
 - The public PeerJS service introduces the two browsers. No match data goes through it.
 - There is no relay server. On some strict networks, for example in offices, the connection fails and the game says so.
@@ -61,6 +62,7 @@ Choose "Play with a friend", send the link and keep the page open. The match sta
 
 - `npm run check:sim` plays 40 bot against bot matches without graphics and prints statistics.
 - `npm run check:net` plays host against guest with simulated delay and late messages.
+- `npm run check:fair` fails when equal bots win clearly more often as host than as guest, or the other way round.
 - `npm run build` type-checks and builds the game into `dist`.
 - http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. Both work only in the local version.
 
