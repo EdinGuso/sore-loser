@@ -3,8 +3,9 @@ node_modules/
 .npm-cache/
 dist/
 
-# Personal settings and secrets
-.claude/
+# Personal settings and secrets. Only the shared skills are public.
+.claude/*
+!.claude/skills/
 .env
 .env.*
 *.local
