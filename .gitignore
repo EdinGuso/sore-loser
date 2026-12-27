@@ -1,3 +1,15 @@
+# Packages and build output
 node_modules/
 .npm-cache/
 dist/
+
+# Personal settings and secrets
+.claude/
+.env
+.env.*
+*.local
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
