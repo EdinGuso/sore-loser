@@ -1,0 +1,69 @@
+export interface V3 { x: number; y: number; z: number }
+export interface Box { min: V3; max: V3; kind: 'floor' | 'cover' }
+
+export const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
+export const copy = (a: V3): V3 => ({ x: a.x, y: a.y, z: a.z });
+export const add = (a: V3, b: V3, s = 1): V3 => v3(a.x + b.x * s, a.y + b.y * s, a.z + b.z * s);
+export const sub = (a: V3, b: V3): V3 => v3(a.x - b.x, a.y - b.y, a.z - b.z);
+export const scale = (a: V3, s: number): V3 => v3(a.x * s, a.y * s, a.z * s);
+export const dot = (a: V3, b: V3): number => a.x * b.x + a.y * b.y + a.z * b.z;
+export const len = (a: V3): number => Math.hypot(a.x, a.y, a.z);
+export const dist = (a: V3, b: V3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+export const norm = (a: V3): V3 => { const l = len(a) || 1; return v3(a.x / l, a.y / l, a.z / l); };
+export const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** Seeded random generator, so a match can be replayed or run on a server later. */
+export function makeRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface Hit { t: number; n: V3; box: Box }
+
+/** Where the segment o -> o+d first enters a box (grown by pad). Boxes that contain the start are ignored. */
+export function segBoxes(o: V3, d: V3, boxes: Box[], pad = 0): Hit | null {
+  let best: Hit | null = null;
+  for (const box of boxes) {
+    let t0 = -Infinity, t1 = Infinity;
+    let axis: 'x' | 'y' | 'z' = 'x';
+    let miss = false;
+    for (const k of ['x', 'y', 'z'] as const) {
+      const lo = box.min[k] - pad, hi = box.max[k] + pad;
+      if (Math.abs(d[k]) < 1e-9) {
+        if (o[k] < lo || o[k] > hi) { miss = true; break; }
+        continue;
+      }
+      let a = (lo - o[k]) / d[k], b = (hi - o[k]) / d[k];
+      if (a > b) [a, b] = [b, a];
+      if (a > t0) { t0 = a; axis = k; }
+      if (b < t1) t1 = b;
+    }
+    if (miss || t0 > t1 || t0 < 0 || t0 > 1) continue;
+    if (!best || t0 < best.t) {
+      const n = v3();
+      n[axis] = d[axis] > 0 ? -1 : 1;
+      best = { t: t0, n, box };
+    }
+  }
+  return best;
+}
+
+/** First point (0..1) at which the segment touches the sphere, or -1. */
+export function segSphere(o: V3, d: V3, c: V3, r: number): number {
+  const m = sub(o, c);
+  const cc = dot(m, m) - r * r;
+  if (cc <= 0) return 0;
+  const a = dot(d, d), b = dot(m, d);
+  if (a < 1e-12 || b >= 0) return -1;
+  const disc = b * b - a * cc;
+  if (disc < 0) return -1;
+  const t = (-b - Math.sqrt(disc)) / a;
+  return t >= 0 && t <= 1 ? t : -1;
+}

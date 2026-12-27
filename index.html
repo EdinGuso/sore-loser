@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sore Loser</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="vignette"></div>
+
+  <div id="hud" hidden>
+    <div id="scores">
+      <div class="side you"><span>YOU</span><b id="score0">0</b></div>
+      <div id="target"></div>
+      <div class="side bot"><b id="score1">0</b><span>BOT</span></div>
+    </div>
+    <div id="cross"><i></i><i></i><i></i><i></i><u></u></div>
+    <div id="ammo"></div>
+    <div id="vitals">
+      <div id="guard"><span>BLOCK</span></div>
+      <div id="health"><div id="healthLag"></div><div id="healthFill"></div><span id="healthText"></span></div>
+    </div>
+    <div id="cards0" class="owned"></div>
+    <div id="cards1" class="owned right"></div>
+    <div id="banner"></div>
+  </div>
+  <div id="fps"></div>
+  <div id="toast"></div>
+
+  <div id="pick" class="overlay" hidden>
+    <h2 id="pickTitle"></h2>
+    <p id="pickHint"></p>
+    <div id="offer"></div>
+  </div>
+
+  <div id="menu" class="overlay">
+    <h1>SORE <em>LOSER</em></h1>
+    <form id="startForm">
+      <label>Rounds to win <input id="target-input" type="number" min="1" max="999" step="1" value="5" required /></label>
+      <button type="submit">Play against the bot</button>
+    </form>
+    <dl class="keys">
+      <dt>W A S D</dt><dd>Move</dd>
+      <dt>Space</dt><dd>Jump, again in the air for a double jump</dd>
+      <dt>Left mouse</dt><dd>Shoot</dd>
+      <dt>Right mouse / E</dt><dd>Block: reflects bullets, prevents fall damage</dd>
+      <dt>R</dt><dd>Reload</dd>
+      <dt>V</dt><dd>Third person / first person</dd>
+      <dt>M | F</dt><dd>Mute | frame rate</dd>
+    </dl>
+  </div>
+
+  <div id="pause" class="overlay" hidden>
+    <h2>Paused</h2>
+    <button id="resume">Continue</button>
+    <button id="quit" class="quiet">Back to start</button>
+  </div>
+
+  <div id="end" class="overlay" hidden>
+    <h1 id="endTitle"></h1>
+    <p id="endScore"></p>
+    <button id="rematch">Rematch</button>
+    <button id="toMenu" class="quiet">Back to start</button>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

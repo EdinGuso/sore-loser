@@ -1,0 +1,15 @@
+{
+  "name": "sore-loser",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "vite --open",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "typecheck": "tsc",
+    "check:sim": "node scripts/sim-check.ts"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "@types/three": "0.188.0", "typescript": "7.1.2", "vite": "8.4.6" }
+}

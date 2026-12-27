@@ -1,0 +1,56 @@
+import { v3 } from './math.ts';
+import type { Box, V3 } from './math.ts';
+
+export interface Arena { name: string; boxes: Box[]; spawns: [V3, V3] }
+
+/** Platform given by its centre, the height of its top and its size. */
+const floor = (x: number, top: number, z: number, w: number, d: number, h = 1.4): Box => ({
+  min: v3(x - w / 2, top - h, z - d / 2), max: v3(x + w / 2, top, z + d / 2), kind: 'floor',
+});
+/** Block standing on a surface at height base. */
+const cover = (x: number, base: number, z: number, w: number, h: number, d: number): Box => ({
+  min: v3(x - w / 2, base, z - d / 2), max: v3(x + w / 2, base + h, z + d / 2), kind: 'cover',
+});
+
+const ring = Array.from({ length: 6 }, (_, i) => {
+  const a = (i / 6) * Math.PI * 2;
+  return { x: Math.cos(a) * 13, z: Math.sin(a) * 13, top: i % 2 ? 2 : 0 };
+});
+
+export const ARENAS: Arena[] = [
+  {
+    name: 'Crossing',
+    boxes: [
+      floor(0, 0, 0, 18, 18, 1.8),
+      cover(-4.5, 0, -3, 2, 2.4, 5), cover(4.5, 0, 3, 2, 2.4, 5),
+      cover(3.5, 0, -6, 2.4, 1.3, 2.4), cover(-3.5, 0, 6, 2.4, 1.3, 2.4),
+      floor(0, 5.4, 0, 5, 5, 0.8),
+      floor(-16, 1.5, 0, 8, 8), floor(16, 1.5, 0, 8, 8),
+      floor(0, 3, -15.5, 8, 7), floor(0, 3, 15.5, 8, 7),
+      cover(-15, 1.5, 0, 1.2, 1.5, 3), cover(15, 1.5, 0, 1.2, 1.5, 3),
+    ],
+    spawns: [v3(-17.5, 1.5, 0), v3(17.5, 1.5, 0)],
+  },
+  {
+    name: 'Ring',
+    boxes: [
+      floor(0, 1, 0, 9, 9, 1.8),
+      cover(0, 1, 0, 2.6, 3, 2.6),
+      ...ring.map((r) => floor(r.x, r.top, r.z, 7.5, 7.5)),
+      ...ring.filter((_, i) => i % 3 !== 0).map((r) => cover(r.x * 0.98, r.top, r.z * 0.98, 1.8, 1.7, 1.8)),
+    ],
+    spawns: [v3(ring[0].x, 0, 0), v3(ring[3].x, 2, 0)],
+  },
+  {
+    name: 'Lanes',
+    boxes: [
+      floor(0, 0, -7.5, 30, 6.5), floor(0, 0, 7.5, 30, 6.5),
+      floor(0, 2.2, 0, 7, 7),
+      floor(-13, 3.2, 0, 6, 6), floor(13, 3.2, 0, 6, 6),
+      cover(-5.5, 0, -7.5, 1.4, 2.2, 4), cover(7, 0, -8.5, 3, 1.4, 2),
+      cover(5.5, 0, 7.5, 1.4, 2.2, 4), cover(-7, 0, 8.5, 3, 1.4, 2),
+      cover(0, 2.2, 0, 1.4, 1.6, 3.4),
+    ],
+    spawns: [v3(-12, 0, -7.5), v3(12, 0, 7.5)],
+  },
+];
