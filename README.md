@@ -67,3 +67,5 @@ Choose "Play with a friend", send the link and keep the page open. The match sta
 ## Publishing
 
 Each push to `main` runs the checks and publishes the game with GitHub Pages (`.github/workflows/pages.yml`).
+
+The build writes the license notices of the used packages to `licenses.md`, which is published with the game.
