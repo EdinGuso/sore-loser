@@ -30,6 +30,7 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 Choose "Play with a friend", send the link and keep the page open. The match starts when both players are ready.
 
 - The two browsers connect directly to each other. The host's browser runs the match, so it has to stay open and visible.
+- Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - Both players' internet addresses (IP) are visible to each other. Share links only with people you know.
 - The public PeerJS service introduces the two browsers. No match data goes through it.
 - There is no relay server. On some strict networks, for example in offices, the connection fails and the game says so.

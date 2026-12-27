@@ -2,7 +2,7 @@ import { ARENAS } from './arenas.ts';
 import type { Arena } from './arenas.ts';
 import { CARDS, cardById, statsFor } from './cards.ts';
 import type { Stats } from './cards.ts';
-import { BLOCK, BODY, DT, FALL, GUN, MOVE, ROUND } from './config.ts';
+import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, clamp, copy, dist, dot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 
@@ -11,6 +11,7 @@ export interface Cmd {
   moveX: number; moveZ: number; // wanted world direction, length 0..1
   aim: V3; // world point being aimed at
   fire: boolean; jump: boolean; block: boolean; reload: boolean;
+  lag?: number; // how many steps old the opponent was on this player's screen, 0 when left out
 }
 
 export interface Player {
@@ -72,6 +73,9 @@ export class Match {
   botChoice = 0;
   /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
   predict = false;
+  private lag: [number, number] = [0, 0];
+  /** Where the players were after each of the last steps, newest last. Not kept on the guest. */
+  private past: Pick<Player, 'pos' | 'blockT'>[][] = [];
 
   constructor(target: number, isBot: [boolean, boolean], seed: number) {
     this.target = target;
@@ -96,6 +100,7 @@ export class Match {
     this.round++;
     this.arenaIndex = (this.arenaIndex + 1) % ARENAS.length;
     this.bullets = [];
+    this.past = [];
     const flip = this.round % 2;
     for (const p of this.players) {
       p.stats = statsFor(p.cards);
@@ -117,8 +122,11 @@ export class Match {
 
   private setPhase(p: Phase): void { this.phase = p; this.phaseT = 0; }
 
-  /** Advances the game by one fixed step. */
-  step(cmds: [Cmd, Cmd]): void {
+  /**
+   * Advances the game by one fixed step. The guest can hold back what it shows of its opponent (that
+   * player and the bullets flying at them), because it sees them later than itself.
+   */
+  step(cmds: [Cmd, Cmd], hold: 0 | 1 | null = null): void {
     this.phaseT += DT;
     if (this.phase === 'pick') {
       if (this.isBot[this.picker] && this.phaseT >= ROUND.botPickTime) this.pick(this.botChoice);
@@ -127,16 +135,19 @@ export class Match {
     if (this.phase === 'matchOver') return;
 
     const live = this.phase !== 'countdown';
+    for (const p of this.players) p.prev = copy(p.pos);
+    if (!this.predict) this.past = [...this.past, this.players.map((p) => ({ pos: p.prev, blockT: p.blockT }))].slice(-MAX_LAG);
     for (const p of this.players) {
-      p.prev = copy(p.pos);
-      if (p.alive) this.stepPlayer(p, cmds[p.id], live);
+      this.lag[p.id] = clamp(cmds[p.id].lag ?? 0, 0, MAX_LAG);
+      if (p.alive && p.id !== hold) this.stepPlayer(p, cmds[p.id], live);
     }
-    this.separate();
-    this.stepBullets();
+    this.separate(hold);
+    this.stepBullets(hold);
     if (this.predict) return;
 
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
       this.setPhase('fight');
+      this.past = []; // no shot reaches back to before the fight
       this.events.push({ type: 'go' });
     } else if (this.phase === 'fight') {
       const dead = this.players.filter((p) => !p.alive);
@@ -290,10 +301,11 @@ export class Match {
     for (let i = 0; i < s.pellets; i++) {
       const a = rand(p) * Math.PI * 2, r = Math.sqrt(rand(p)) * s.spread;
       const d = norm(add(add(dir, right, Math.cos(a) * r), up, Math.sin(a) * r));
-      this.bullets.push({
+      const b: Bullet = {
         id: ++p.shots * 2 + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
         damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: GUN.bulletLife,
-      });
+      };
+      if (this.catchUp(b)) this.bullets.push(b);
     }
     this.events.push({ type: 'shoot', id: p.id, pos: from, key: `s${p.shots}` });
   }
@@ -370,21 +382,41 @@ export class Match {
     p.vel = add(p.vel, dir, amount / p.stats.size);
   }
 
-  private separate(): void {
+  private separate(hold: 0 | 1 | null): void {
     const [a, b] = this.players;
     if (!a.alive || !b.alive) return;
     const min = BODY.half * (a.stats.size + b.stats.size);
     const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
     if (d >= min || Math.abs(a.pos.y - b.pos.y) > BODY.height) return;
     const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0, k = (min - d) * 12;
-    a.vel.x -= nx * k; a.vel.z -= nz * k;
-    b.vel.x += nx * k; b.vel.z += nz * k;
+    if (hold !== 0) { a.vel.x -= nx * k; a.vel.z -= nz * k; }
+    if (hold !== 1) { b.vel.x += nx * k; b.vel.z += nz * k; }
   }
 
-  private stepBullets(): void {
+  private stepBullets(hold: 0 | 1 | null): void {
     const keep: Bullet[] = [];
-    for (const b of this.bullets) if (this.stepBullet(b)) keep.push(b);
+    for (const b of this.bullets) {
+      const by = b.owner;
+      // A bullet with a new owner was just reflected.
+      if (1 - by === hold || (this.stepBullet(b) && (b.owner === by || this.catchUp(b)))) keep.push(b);
+    }
     this.bullets = keep;
+  }
+
+  /**
+   * A delayed player shoots at an opponent from a moment ago. So the bullet starts at that moment and
+   * flies through the opponent's real past up to now: what was hit on the shooter's screen is hit.
+   * The opponent then sees the bullet already on its way, just as the delayed player sees theirs.
+   */
+  private catchUp(b: Bullet): boolean {
+    const by = b.owner, foe = this.players[1 - by], { pos, blockT } = foe;
+    let flying = true;
+    for (let i = this.predict ? this.lag[by] : Math.min(this.lag[by], this.past.length); i > 0 && flying && b.owner === by; i--) {
+      Object.assign(foe, this.past.at(-i)?.[foe.id]);
+      flying = this.stepBullet(b);
+    }
+    Object.assign(foe, { pos, blockT });
+    return flying;
   }
 
   private stepBullet(b: Bullet): boolean {
