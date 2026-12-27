@@ -62,6 +62,7 @@ Choose "Play with a friend", send the link and keep the page open. The match sta
 
 - `npm run check:sim` plays 40 bot against bot matches without graphics and prints statistics.
 - `npm run check:net` plays host against guest with simulated delay and late messages.
+- `npm run check:fair` fails when equal bots win clearly more often as host than as guest, or the other way round.
 - `npm run build` type-checks and builds the game into `dist`.
 - http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. Both work only in the local version.
 
