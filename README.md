@@ -209,6 +209,14 @@ http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms
 
 Bugs in pictures, sound or on the guest's side are not in a recording. They need a browser test or a test like the ones in `tests/bugs/`.
 
+## Version
+
+The version stands in the corner of the start screen, for example 0.9.0. Two people can play together when the first two numbers are the same. Otherwise the game asks both to reload the page.
+
+- The last number goes up for looks, sound, texts and small fixes.
+- The middle number goes up when rules, cards, arenas, balance or the online messages change.
+- The first number stands for a big milestone.
+
 ## Publishing
 
 Each push to `main` runs all checks and then publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
