@@ -117,7 +117,7 @@ export class PickScreen {
     if (!this.own) return;
     const all = valuesOf(this.own.m, this.own.me, card);
     $('pickValues').querySelectorAll('.receipt').forEach((receipt, i) => receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', part), ...all.filter((v) => v.part === part).map((v) => {
-      const e = draw('span', `value${v.then ? (v.better ? ' up' : ' down') : v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}<i></i></b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}`);
+      const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}`);
       e.role = 'img';
       e.ariaLabel = e.title = inWords(v);
       return e;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARD_IDS, CARDS, statsFor } from '../../src/sim/cards.ts';
 import type { CardId, Stats } from '../../src/sim/cards.ts';
-import { DT, MOVE, POWER } from '../../src/sim/config.ts';
+import { BLOCK, DT, MOVE, POWER } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match.ts';
 import type { Player } from '../../src/sim/match.ts';
 import { useful } from '../../src/sim/offer.ts';
@@ -27,9 +27,9 @@ test('every number on a card is what it gives, whatever somebody already has', (
       const { plus, more, less } = CARDS[id], next = statsFor([...own, id]);
       if (next.one) continue; // One and Done says that only 1 bullet is left, and how long the reload takes at least
       const say = (k: keyof Stats, want: number): void => {
-        // There are only whole points of health and whole bullets, and at least one bullet.
+        // There are only whole points of health and whole bullets, at least one bullet, and at least 0.7 s between two blocks.
         if (k === 'maxHp') assert.ok(Math.abs(next.maxHp - want) <= 1.5, `${id} for ${own}: ${next.maxHp} health instead of ${want}`);
-        else near(next[k], k === 'ammo' ? Math.max(1, want) : want, `${id} for ${own}, ${k}`);
+        else near(next[k], k === 'ammo' ? Math.max(1, want) : k === 'blockCooldown' ? Math.max(next.blockTime + BLOCK.rest, want) : want, `${id} for ${own}, ${k}`);
         checked++;
       };
       for (const [k, v] of Object.entries(plus ?? {})) say(k as keyof Stats, now[k as keyof Stats] + v);

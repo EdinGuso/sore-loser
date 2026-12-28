@@ -165,7 +165,7 @@ const KINDS = {
   },
   orbs: {
     name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'life',
-    epic: { more: { damage: 1, bulletSize: 2 }, plus: { life: 2 }, less: { bulletSpeed: 0.4, gravity: 0 } },
+    epic: { more: { damage: 1, bulletSize: 1 }, plus: { life: 2 }, less: { bulletSpeed: 0.4, gravity: 0 } },
   },
   back: {
     name: 'Boomerang Tax', text: 'What goes around, comes around.', color: '#ffb347', group: 'bullet', main: 'back', max: 1,
@@ -424,16 +424,19 @@ const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   pack: [0, POWER.bulletsEach],
   ammo: [1], maxHp: [1],
   life: [0, 800], // a message holds no more
-  size: [0.1], // 15 cm. The eyes of anybody smaller are inside the floor
+  size: [0.1, 2], // smaller than 15 cm, the eyes are inside the floor. From 2.1 on, some places at the start of a fight are partly inside a wall
 };
 /** With hundreds of the same card, numbers would get too large for a message. */
 const LARGEST = 1e9;
 export function limit(s: Stats): void {
   for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
+  s.blockCooldown = Math.max(s.blockCooldown, s.blockTime + BLOCK.rest);
 }
-/** Whether a value cannot get any better, whatever card comes next. */
-export function atBest(s: Stats, k: keyof Stats): boolean {
+/** Whether a value stands at its limit, so that more cards for it change nothing. */
+export function atLimit(s: Stats, k: keyof Stats): boolean {
+  if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
   if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
+  if (k === 'size' && s.size >= LIMITS.size![1]!) return true;
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
 }
 

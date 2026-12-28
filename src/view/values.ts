@@ -1,4 +1,4 @@
-import { atBest, statsFor } from '../sim/cards.ts';
+import { atLimit, statsFor } from '../sim/cards.ts';
 import type { CardId, Stats } from '../sim/cards.ts';
 import { BLOCK, GUN, MOVE } from '../sim/config.ts';
 import type { Match } from '../sim/match.ts';
@@ -47,7 +47,7 @@ const ROWS: Record<keyof Stats, Row | null> = {
   echo: null, ram: null, vacuum: null, piano: null, sale: null,
 };
 
-/** plain: as without any cards, options and modifiers. max: it cannot get any better, with the card if there is one. */
+/** plain: as without any cards, options and modifiers. max: it stands at its limit, with the card if there is one. better is missing when it changes, but not for better or worse. */
 export interface Shown extends Pick<Row, 'part' | 'sign' | 'words'> { key: keyof Stats; now: string; plain: boolean; then?: string; better?: boolean; max: boolean }
 
 /** All that a player has for the next fight, and what a card would make of it. All from the rules of the match. */
@@ -56,10 +56,12 @@ export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
   return (Object.entries(ROWS) as [keyof Stats, Row | null][]).flatMap(([key, row]): Shown[] => {
     if (!row) return [];
     const { part, sign, words, say, low } = row, all = key === 'speed' ? m.speed / MOVE.speed : 1, now = say(old[key] * all), then = say(next[key] * all);
-    const max = atBest(next, key) || (key === 'speed' && m.speed * next.speed >= topSpeed(next.size)), shown = { key, part, sign, words, now, plain: now === say(base[key]), max };
-    return [now === then ? shown : { ...shown, then, better: next[key] > old[key] === !low }];
+    const max = atLimit(next, key) || (key === 'speed' && m.speed * next.speed >= topSpeed(next.size)), shown = { key, part, sign, words, now, plain: now === say(base[key]), max };
+    // At its limit, the time until the next block grows only because the block itself lasts longer.
+    const flat = key === 'blockCooldown' && max && next[key] > old[key];
+    return [now === then ? shown : { ...shown, then, ...(flat ? {} : { better: next[key] > old[key] === !low }) }];
   });
 }
 
 /** For screen readers. */
-export const inWords = ({ words, now, then, better, max }: Shown): string => `${words}: ${now}${then === undefined ? '' : `, then ${then}, ${better ? 'better' : 'worse'}`}${max ? ', cannot get better' : ''}`;
+export const inWords = ({ words, now, then, better, max }: Shown): string => `${words}: ${now}${then === undefined ? '' : `, then ${then}${better === undefined ? '' : better ? ', better' : ', worse'}`}${max ? ', its limit' : ''}`;

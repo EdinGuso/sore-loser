@@ -17,7 +17,7 @@ const match = (rules: Partial<Rules> = {}, cards: CardId[] = []): Match => {
   m.load(s);
   return m;
 };
-const look = (m: Match, card?: CardId): Record<string, string> => Object.fromEntries(valuesOf(m, 0, card).map((v) => [v.key, v.then ? `${v.now} > ${v.then} ${v.better ? 'better' : 'worse'}` : v.now]));
+const look = (m: Match, card?: CardId): Record<string, string> => Object.fromEntries(valuesOf(m, 0, card).map((v) => [v.key, v.then ? `${v.now} > ${v.then} ${v.better === undefined ? 'same' : v.better ? 'better' : 'worse'}` : v.now]));
 const pass = (m: Match): void => { const { phase } = m; while (m.phase === phase) m.step(m.players.map(idleCmd)); };
 
 test('the receipts show all that you have, and what a card changes', () => {
@@ -79,14 +79,21 @@ test('every plain number on a ticket is on the receipts, better and worse as on 
   }
 });
 
-test('MAX stands beside a value that cannot get better, and nowhere else', () => {
+test('MAX stands beside a value at its limit, and nowhere else', () => {
   const max = (cards: CardId[], card?: CardId, rules: Partial<Rules> = {}): string => valuesOf(match(rules, cards), 0, card).filter((v) => v.max).map((v) => v.key).join();
   assert.equal(max([]), '');
   assert.equal(max(['big.e', 'glass', 'tank.e', 'guard.r', 'guard.r', 'vampire.r', 'shoes.r', 'jump.e', 'mag.r', 'mag.r', 'bounce.r', 'boom.e']), '');
+  assert.equal(max(['guard.r', 'guard.r', 'guard.r']), 'blockCooldown');
   assert.deepEqual([max(['one']), max(['one'], 'reload.r')], ['ammo', 'ammo,reload']);
   assert.equal(max(['rapid.e', 'rapid.e', 'rapid.e'], 'rapid.e'), 'fireInterval');
   assert.equal(max(Array(5).fill('sniper')), 'bulletSpeed');
   assert.equal(max(Array(12).fill('shoes.r')), 'speed');
+  assert.equal(max(Array(4).fill('tank.e')), 'size');
   const [text] = valuesOf(match({}, ['rapid.e', 'rapid.e', 'rapid.e']), 0, 'rapid.e').filter((v) => v.max).map(inWords);
-  assert.equal(text, 'Shots per second: 33.1, then 60, better, cannot get better');
+  assert.equal(text, 'Shots per second: 33.1, then 60, better, its limit');
+});
+
+test('a longer block never looks like a disadvantage, although the next one then comes later at the limit', () => {
+  assert.equal(look(match({}, ['guard.r', 'guard.r', 'guard.r']), 'brolly').blockCooldown, '1 s > 1.2 s same');
+  assert.equal(look(match({}, ['guard.r', 'guard.r']), 'brolly').blockCooldown, '1.3 s');
 });

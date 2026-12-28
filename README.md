@@ -53,7 +53,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 
 ## Rules
 
-- Two won fights are a round. The loser of a round picks one of three cards. Cards stack.
+- Two won fights are a round. The loser of a round picks one of three cards. Cards stack without an end: every percentage counts from what you already have, so +100% always doubles it, and hardly any value has a limit.
 - Before every fight, the camera shows the arena from above for 5 seconds, with its name and what is special there. Nobody can move yet. Then it flies down to you during the 3, 2, 1. With calm effects it stands still.
 - There are 59 kinds of cards in four tiers. Some come in several tiers with other numbers, which makes 75 cards: 20 common, 30 rare, 15 epic and 10 legendary. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
 - A card is only offered when it does something for you. One of the three leans towards what you already have.
@@ -64,6 +64,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 - Up to four of them say in words what they do. With more, point at one, or use Tab. While you still choose, point at a head at the top to see what that person has taken.
 - Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
+- From 25 m up, nobody can jump again in the air. The highest platform is at 15 m.
 - After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
 
@@ -83,7 +84,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 | --- | --- |
 | Balls at the top | Won rounds. The next ball fills up and opens one eye with the won fights of the running round |
 | Faces at the top | Teammates with their health on the left, the other team on the right. Grey with crosses: out until the next fight |
-| Teeth | 10 health each. White up to 100, gold up to 200, light blue up to 300, purple up to 400. The mouth turns red at 25 health or less |
+| Teeth | 10 health each. White up to 100, gold up to 200, light blue up to 300, purple up to 400. With more than 400, each tooth of the lower row stands for more. The mouth turns red at 25 health or less |
 | Shield | White: ready. Yellow with rays: active. Grey with a number: seconds to wait |
 | Dots beside the crosshair | Bullets. While reloading, an arc that fills up |
 | Papers beside the cards to pick | All values that you have for the next fight, with options and fun modifier. Pale: normal. Point at a card: the old number is small, the new one on a green label with an arrow up when it is better, on a red one with an arrow down when it is worse. From 1000% on it says 12x. MAX: it cannot get better |
@@ -144,7 +145,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | File | Content |
 | --- | --- |
 | `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values, and the numbers of special cards (`POWER`) |
-| `src/sim/cards.ts` | All cards as data: tiers, numbers, limits. The words on a card come from its numbers |
+| `src/sim/cards.ts` | All cards as data: tiers, numbers, and the few limits that are left. The words on a card come from its numbers |
 | `src/sim/offer.ts` | Which three cards are offered, and the chances of the tiers |
 | `src/sim/powers.ts` | What the special cards do, called from `match.ts` |
 | `src/view/looks.ts` | How each card changes the character |

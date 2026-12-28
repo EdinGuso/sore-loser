@@ -466,7 +466,7 @@ export class Match {
     p.jumpBuf = live && c.jump ? MOVE.jumpBuffer : p.jumpBuf - DT;
     const first = p.coyote > 0, up = (first ? MOVE.jump : MOVE.doubleJump) * Math.sqrt(s.jump); // the height grows with the square of the speed
     // Whoever is thrown up faster than that keeps the speed, and the jump for later.
-    if (p.jumpBuf > 0 && p.vel.y < up && (first || p.jumpsLeft > 0)) {
+    if (p.jumpBuf > 0 && p.vel.y < up && (first || (p.jumpsLeft > 0 && p.pos.y < MOVE.ceiling))) {
       p.vel.y = up;
       p.jumpsLeft = first ? s.airJumps : p.jumpsLeft - 1;
       p.coyote = p.jumpBuf = 0;
@@ -559,7 +559,7 @@ export class Match {
       for (const x of all) if (this.catchUp(x)) this.bullets.push(x);
     }
     if (p.fx.kept) throwKept(this, p, from, dir, right);
-    if (s.recoil && p.pos.y < POWER.recoilCeiling) { // the same push per second for every gun
+    if (s.recoil && p.pos.y < MOVE.ceiling) { // the same push per second for every gun
       const up = p.vel.y;
       p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
       if (p.vel.y > up) p.vel.y = Math.max(up, Math.min(POWER.recoilUp * Math.sqrt(this.gravity), p.vel.y));

@@ -17,6 +17,30 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The mouse stays free on a board with five or more cards, and only there, because only there pointing does something. The page takes it once with the own click
   or key and lets it go again: browsers give it back for the fight without a click only when the page itself has let it go before. When that fails, the usual hint asks for a click.
 - Spread is the width of a shot 10 m away, 0.1 m for the normal gun. As a percentage it was 933% with one card, which nobody can imagine.
+- Every card gives exactly what it says, decided by the owner. "+100% damage" used to count from the starting value, so for somebody with other damage cards
+  it was +50% or less: 17% of the offered cards gave more than a fifth less than their ticket said. Now every percentage multiplies, also the bonuses that come and go.
+  They used to add up, with limits, so that long matches stay playable. The owner prefers late rounds that get wild.
+- Not chosen: tickets that show what a card does for you right now, because then the same card always looks different, and a second percentage in the bar, which confuses.
+- Almost all limits are gone: health, healing, speed, block cooldown, size, bonuses, copies and more. The owner: "If you made a good healing build you should get
+  rewarded for it, you can make this argument for most of them." What is left is mostly what the computer needs, in `LIMITS` in src/sim/cards.ts: one shot per step, a bullet that crosses an
+  arena in one step, 140 bullets in the air, sizes and amounts that make sense. Players can only get so fast that no wall is jumped over in one step.
+- A second copy of a card that is only switched on, for example Switcheroo, is still not offered: it could not do what it says.
+- Big Shot makes the reload 8, 15 and 27% longer instead of 0.1, 0.2 and 0.35 s. That is the same without other cards. An amount and a percentage of the same value cannot both be
+  exact, whatever the order.
+- Last Word gives +40% damage for each other bullet of the magazine, and Late Bloomer +200% for each second in flight. Before, both ended at a limit that stood on the ticket.
+- Special cards with a percentage count their copies in the match, because "+40% damage, +20% speed" twice is +96% and +44%, and one number cannot hold both.
+- Vampire, Echo Chamber and Spicy Rounds still add up. They give a share of the damage, so two of them give exactly two shares.
+- The gun shoots and reloads exactly as fast as the card pick says. The time between shots was rounded up to whole steps: 6.7 instead of 7.5 shots a second with an epic Trigger Happy.
+  What is left of a step counts for the next shot, but only while the button is held, so nobody saves up shots.
+- Where a limit is left, the card pick says MAX.
+- Slow News makes bullets twice as large and not three times. Three copies made a bullet 9 m wide that hit through walls, and five won 95% against cards of the same tiers, now 65%.
+  The damage stays at +100%, because less of it changed nothing.
+- After every block there are at least 0.7 s without a shield. With five Quick Guards the next block began before the last one was over, so nobody could hit that player. A bot
+  that held the button won all of 60 fights with four Quick Guards and an Umbrella Policy, now about half.
+- At that limit a longer block also means a later next one. It is shown without red, because Umbrella Policy does not take anything away.
+- Nobody gets larger than 200%. From five epic Big Boys on, 24 of 236 starting places were partly inside a wall. The health goes on growing.
+- From 25 m up, nobody jumps again in the air. Tactical Retreat with a fast reload climbed without end, and so did many Spring Chickens. It is the height where shooting down already
+  ended, and the highest platform is at 15 m.
 
 ## 2026-12-28
 - A jump never makes anybody slower. It used to set the speed upwards, so pressing it when the energy field or a lift pad threw somebody up took most of the
