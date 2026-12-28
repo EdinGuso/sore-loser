@@ -685,8 +685,8 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     });
     const zs = [0, 1, 2].map((i) => {
       const z = group(w.above);
-      for (const y of [-0.12, 0.12]) w.add(z, 'box', [0.24, 0.055, 0.05], [0, y, 0], { color: WHITE, glow: 1.3 });
-      w.add(z, 'box', [0.3, 0.055, 0.05], [0, 0, 0], { color: WHITE, glow: 1.3, turn: [0, 0, 0.85] });
+      for (const y of [-0.12, 0.12]) w.add(z, 'box', [0.24, 0.055, 0.05], [0, y, 0], { color: WHITE, glow: 0.6 });
+      w.add(z, 'box', [0.3, 0.055, 0.05], [0, 0, 0], { color: WHITE, glow: 0.6, turn: [0, 0, 0.85] });
       return { z, i };
     });
     w.moves.push((s) => {

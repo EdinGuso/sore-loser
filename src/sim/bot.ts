@@ -161,7 +161,7 @@ export class Bot {
     const s = me.stats;
     if (foe.fx.ghost) return 40;
     if (s.ram) return 1;
-    if (s.pellets > 1 || s.stomp || s.sale) return 6;
+    if (s.pellets > 1 || s.stomp) return 6;
     if (foe.stats.bulletSpeed < 25) return 4; // hardly anything comes out of a slow gun up close
     return s.bulletSpeed > 90 || s.bloom ? 18 : BOT.preferredDistance;
   }

@@ -5,7 +5,7 @@ import { ARENAS } from '../src/sim/arenas.ts';
 import { CARDS, MOST } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, FALL, POWER, ROUND } from '../src/sim/config.ts';
-import { centre, Match } from '../src/sim/match.ts';
+import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
 import type { Bullet, Cmd } from '../src/sim/match.ts';
 import { makeRng, v3 } from '../src/sim/math.ts';
 import type { V3 } from '../src/sim/math.ts';
@@ -183,4 +183,65 @@ test('Recoil Therapy cannot carry anybody out of sight, with any gravity', () =>
     for (let i = 0; i < 600; i++) { p.ammo = 6; p.hp = p.stats.maxHp; wait(m, 1, { fire: true, aim: v3(p.pos.x, -50, p.pos.z) }); top = Math.max(top, p.pos.y); }
     assert.ok(top > 14 && top < 40, `${top} m`);
   }
+});
+
+/** Lets a bullet of player 0 hit the top of this box from above. */
+const drop = (m: Match, box: { min: V3; max: V3 }): Bullet => bullet(m, 0, v3((box.min.x + box.max.x) / 2, box.max.y + 1.2, (box.min.z + box.max.z) / 2), v3(0, -30, 0));
+const away = (m: Match): void => m.players.forEach((p, i) => Object.assign(p, { pos: v3(i ? 25 : -25, 30, 0), vel: v3() }));
+
+test('Clingy rides on what moves, and goes off when the glass under it breaks', () => {
+  const m = fightIn('Pistons', [['cling']], []), i = m.boxes.findIndex((b) => b.src !== undefined), b = drop(m, m.boxes[i]);
+  let least = Infinity, most = -Infinity;
+  for (let n = 0; n < 3.5 / DT; n++) {
+    away(m);
+    wait(m);
+    if (n < 10) continue;
+    assert.equal(b.mode, MODE.stuck);
+    const high = b.pos.y - m.boxes[i].max.y;
+    least = Math.min(least, high);
+    most = Math.max(most, m.boxes[i].max.y);
+    assert.ok(high > 0 && high < 0.4, `${high} m above the lift`);
+  }
+  assert.ok(most > m.boxes[i].min.y, 'nothing moved');
+  const g = fightIn('Glass House', [['cling']], []), k = g.arena.boxes.findIndex((x) => x.glass && x.kind === 'cover'), pane = g.arena.boxes[k];
+  const c = bullet(g, 0, v3(pane.min.x - 1, (pane.min.y + pane.max.y) / 2, (pane.min.z + pane.max.z) / 2), v3(40));
+  c.damage = 1;
+  for (let n = 0; n < 6; n++) { away(g); wait(g); }
+  assert.equal(c.mode, MODE.stuck);
+  g.panes = [[k, 0]];
+  away(g);
+  wait(g);
+  assert.ok(!g.bullets.length && g.events.some((e) => e.type === 'explode'));
+});
+
+test('Boomerang Tax with Family Pack and Clingy: every bullet does one thing at a time', () => {
+  const m = fightIn('Crossing', [['back', 'pack']], []), b = drop(m, m.boxes[0]);
+  for (let n = 0; n < 5; n++) { away(m); wait(m); }
+  assert.deepEqual([b.back, m.bullets.filter((x) => x.look === LOOK.kid).length], [2, 3]);
+  const n = fightIn('Crossing', [['back', 'pack', 'cling']], []), c = drop(n, n.boxes[0]);
+  for (let k = 0; k < 5; k++) { away(n); wait(n); }
+  assert.deepEqual([c.mode, c.back, n.bullets.length], [MODE.stuck, 1, 4]);
+});
+
+test('a ghost neither burns, naps nor sets anything off, and Vacuum Cleaner lets it go', () => {
+  const m = fightIn('Crossing', [['vacuum', 'cling', 'spicy'], ['sore', 'nap']], [v3(-15, 1.5, 0), v3(3, 0, 0)]), [, q] = m.players;
+  Object.assign(q.fx, { ghost: 2, ghosted: 1, burn: 50, burnT: 1, burnBy: 1 });
+  q.hp = 0;
+  m.bullets.push({ ...bullet(m, 0, v3(3, 0.2, 1), v3()), id: 1, mode: MODE.stuck, life: 1, blast: 2 }, { ...bullet(m, 0, v3(6, 1, 0), v3()), id: 2, mode: MODE.hole, life: 1, blast: 4 });
+  m.bullets = m.bullets.filter((b) => b.mode);
+  wait(m, 30);
+  assert.deepEqual([q.hp, m.bullets.length, q.alive], [0, 2, true]);
+  assert.ok(Math.abs(q.pos.x - 3) < 0.01);
+});
+
+test('what the cards leave in the world is gone in the next fight', () => {
+  const m = fightIn('Crossing', [['cling', 'echo', 'spicy', 'change', 'nap'], []], [v3(0, 0, 7), v3(0, 0, -4)], { fights: 2 }), [p, q] = m.players;
+  drop(m, m.boxes[0]);
+  wait(m, 5);
+  Object.assign(p.fx, { kept: 3, keep: 20, nap: 1 });
+  Object.assign(q.fx, { burn: 9, burnT: 2, burnBy: 1 });
+  q.hp = 1;
+  for (let i = 0; m.fight === 1; i++) { assert.ok(i < 600); wait(m, 1, { fire: i < 60, aim: centre(q) }); }
+  assert.equal(m.bullets.length, 0);
+  assert.deepEqual([p.fx.kept, p.fx.keep, p.fx.nap, q.fx.burn], [0, 0, p.stats.nap, 0]);
 });

@@ -75,13 +75,13 @@ export class Shots {
     if (b.mode === MODE.hole) { // everything turns around a dark middle
       const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5) * (this.crowd.calm ? 1 : 1 + 0.12 * Math.sin(time * 22));
       this.put('ball', [0.62 * grown, 0.62 * grown, 0.62 * grown], 0, 0, 0, '#160a2e', 0.1);
-      for (let i = 0; i < 4; i++) { const t = (b.life * 1.6 + i / 4) % 1, w = (0.7 + t * 2.4) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.4 + 0.6 * (1 - t)); }
+      for (let i = 0; i < 4; i++) { const t = (b.life * 1.6 + i / 4) % 1, w = (0.65 + t * 1.5) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.3 + 0.6 * (1 - t)); }
       return;
     }
     if (b.mode === MODE.stuck) { // slime with a light that blinks faster and faster
       const late = 1 - b.life / POWER.clingTime, blink = Math.sin((time + b.id % 7) * (6 + 22 * late * late)) > 0, k = 0.22 + 0.3 * r;
-      this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#8be04a', 0.6, [0, 0, 0], 1);
-      for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, '#6fc030', 0.5);
+      this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#7ad03a', 0.2, [0, 0, 0], 1);
+      for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, '#5fae2a', 0.2);
       this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, blink ? '#ff3d3d' : '#5a1a1a', blink ? (this.crowd.calm ? 1 : 2.4) : 0);
       return;
     }
@@ -91,7 +91,7 @@ export class Shots {
       this.put('box', [1.7, 1, 0.8], 0, 0, 0, '#3a2068', 0.35, [0, 0, 0], 1);
       this.put('box', [1.8, 0.1, 0.95], 0, 0.55, 0, '#5a3a8a', 0.4, [0, 0, 0], 3);
       for (const s of [-1, 1]) {
-        this.put('box', [1.6, 0.1, 0.36], 0, -0.02, s * 0.5, '#ffffff', 0.9);
+        this.put('box', [1.6, 0.1, 0.36], 0, -0.02, s * 0.5, '#ffffff', 0.12);
         for (const i of [-3, -2, 0, 1, 3]) this.put('box', [0.11, 0.13, 0.22], i * 0.2, 0.02, s * 0.42, '#120d18', 0);
         for (const x of [-0.75, 0.75]) this.put('tube', [0.07, 0.4, 0.07], x, -0.6, s * 0.3, GOLD, 0.4);
       }
@@ -99,8 +99,8 @@ export class Shots {
       return;
     }
     if (b.look === LOOK.kid) { // a small one with eyes, that looks where it goes
-      this.put('ball', [r * 1.5, r * 1.5, r * 1.5], 0, 0, 0, '#ffa8c8', 0.7);
-      for (const s of [-1, 1]) { this.put('ball', [r * 0.55, r * 0.7, r * 0.4], s * r * 0.65, r * 0.4, r * 1.15, '#ffffff', 0.9); this.put('ball', [r * 0.25, r * 0.32, r * 0.25], s * r * 0.6, r * 0.4, r * 1.5, '#120d18', 0); }
+      this.put('ball', [r * 1.5, r * 1.5, r * 1.5], 0, 0, 0, '#ffa8c8', 0.35);
+      for (const s of [-1, 1]) { this.put('ball', [r * 0.55, r * 0.7, r * 0.4], s * r * 0.65, r * 0.4, r * 1.15, '#ffffff', 0.3); this.put('ball', [r * 0.25, r * 0.32, r * 0.25], s * r * 0.6, r * 0.4, r * 1.5, '#120d18', 0); }
       return;
     }
     if (b.look === LOOK.sale) { this.put('box', [r * 3.4, r * 2.4, 0.04], 0, 0, 0, ['#ff3d3d', '#ffe03d', '#ffffff'][b.id % 3], 1, [0, spin * 0.7, 0.3], 1); return; }
