@@ -7,6 +7,8 @@ start of every task: it has the next steps in order and the known bugs.
 - A merge to `main` publishes the game to players at once. Work on a branch and open a pull request.
   Only the owner merges.
 - Before a pull request, run `npm run check`, `npm run check:browser` and `npm run build`.
+- Pull request descriptions follow .github/pull_request_template.md, in simple words. Visible changes need pictures
+  or short clips of the game. The files go to the branch `pr-media`, which is never merged, and are linked from there.
 - After a visible change, look at it in the running game (`verify` skill).
 - A bug fix starts with a test in tests/bugs/ that fails without the fix. Test the rule that was broken, not
   a whole match, and make sure the test notices when its situation did not happen. Never delete these tests.

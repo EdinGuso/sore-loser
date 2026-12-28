@@ -3,6 +3,9 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Being at a disadvantage above 200 ms of delay is accepted: with such a delay the game is not playable anyway.
+- All pull request descriptions have the same parts: a short explanation, what is important to know, the code changes and
+  pictures. The pictures are on the branch `pr-media`, so that they do not make the game's code larger.
 - Cards, arenas and options together. A fun modifier and the cards that do the same add up, but stay within the limits of
   the cards. Only health and damage may go beyond them, because the host asks for it.
 - The damage option also counts for Heavy Landing and Unpaid Intern, and the bullet speed option for the latter.

@@ -17,7 +17,7 @@ What is planned and which bugs are known, in order. One line each where possible
 - Cheap ideas for more arenas: ice (less grip on marked floors) and bouncy walls.
 - Online, a host cannot remove somebody during a match, only end it for everybody. And nobody can change their name in the lobby, also not who came by link for the first time.
 - A rented server only if and when it is needed.
-- Who loses the connection during a match could get their place back at the next fight, instead of after the match.
+- Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 
 ## Known bugs
