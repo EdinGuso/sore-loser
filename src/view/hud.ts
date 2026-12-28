@@ -324,6 +324,7 @@ export class Hud {
     box.classList.remove('on');
     void box.offsetWidth; // starts the animation again
     box.classList.add('on');
+    box.onanimationend = () => this.legendOver(); // so that nothing can play it a second time
   }
   legendOver(): void { $('legend')?.classList.remove('on'); }
 
