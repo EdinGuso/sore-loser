@@ -207,9 +207,9 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   expect(await page.evaluate(`document.getElementById('legend').getBoundingClientRect().bottom - Math.min(...[...document.querySelectorAll('.ticket .picture')].map((e) => e.getBoundingClientRect().top))`)).toBeLessThan(0);
   // Bug (2026-12-28): the light behind a legendary card stayed where it was when the window changed.
   await page.setViewportSize({ width: 1000, height: 360 });
-  await page.clock.runFor(100);
   const middle = (what: string): Promise<number> => page.evaluate(`(({ left, right }) => (left + right) / 2)(document.querySelector('${what}').getBoundingClientRect())`);
-  expect(Math.abs(await middle('#rays i') - await middle('.ticket.legendary'))).toBeLessThan(5);
+  // The page hears about its new size a little later, in real time, also while its clock stands still.
+  await expect.poll(async () => { await page.clock.runFor(20); return Math.abs(await middle('#rays i') - await middle('.ticket.legendary')); }).toBeLessThan(5);
   expect(await page.evaluate('game.mode')).toBe('play');
 });
 
