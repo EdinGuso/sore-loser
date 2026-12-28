@@ -3,6 +3,19 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Before every fight the arena is shown for 5 seconds, because in the first play test people jumped into things they did not know. With the longer look at
+  the cards, bots now need 7.7 minutes for a match to 5 instead of 6.0, in 4 against 4 10.6 instead of 7.7. The time is `ROUND.intro`.
+- The camera looks from the side of the player, so that the way down is short and needs no turn. It goes around walls and roofs, from behind or from above.
+- The lines about an arena come from its data. An arena without anything special shows its short text, so three of those texts are shorter now.
+- What moves in an arena moves during the introduction too, and reaches its first place just in time. The rules do not know about that.
+- The bar in the card pick shows the values for the next fight, with its fun modifier and not with the one of the last fight. Otherwise a card would
+  promise values that nobody ever has.
+- Taken tickets stay for 4 seconds instead of 0.8. Between two starting cards it is 2: with five of them everybody would wait 20 seconds, no fight comes in
+  between, and Tab shows all cards later.
+- In a duel the winner still sees all three tickets while the other one thinks. With more people there is a board with everybody.
+- The news about a legendary card only comes to those who still choose. For everybody else the ticket is on the screen.
+- The match behind the menu skips the introduction and the taken cards, because nobody would know what it waits for.
+- Recordings from before the introduction play without it.
 - A block also protects from Do Not Disturb, as it does from blasts, Heavy Landing and Excuse Me: one rule for everything that throws.
 - 16 new cards make 75. 14 are new kinds, because a stronger number is less fun than a new idea. Only Boom and Spring Chicken get an epic tier.
 - What the new cards leave in the world are bullets that do not fly. Lists of their own would have needed their own saving, sending, checks and limits.

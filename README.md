@@ -54,11 +54,13 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 ## Rules
 
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack.
+- Before every fight, the camera shows the arena from above for 5 seconds, with its name and what is special there. Nobody can move yet. Then it flies down to you during the 3, 2, 1. With calm effects it stands still.
 - There are 59 kinds of cards in four tiers. Some come in several tiers with other numbers, which makes 75 cards: 20 common, 30 rare, 15 epic and 10 legendary. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
 - A card is only offered when it does something for you. One of the three leans towards what you already have.
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
 - With other people, picking takes at most 20 seconds, then a random card is taken.
+- When everybody has picked, all taken tickets stay on the screen for 4 seconds, between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
 - After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
@@ -82,6 +84,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 | Teeth | 10 health each. White up to 100, gold up to 200, light blue up to 300, purple up to 400. The mouth turns red at 25 health or less |
 | Shield | White: ready. Yellow with rays: active. Grey with a number: seconds to wait |
 | Dots beside the crosshair | Bullets. While reloading, an arc that fills up |
+| Bar below the cards to pick | What you have for the next fight, with options and fun modifier, and your cards. Point at a card: the old value is pale, the new one green with an arrow up when it is better, red with an arrow down when it is worse |
 | Card, green, points up | Better for you |
 | Card, red, points down, below the holes | Worse for you |
 | Card, white, points to the sides | Different, neither good nor bad |
@@ -145,12 +148,15 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/draw.ts` | The creature that the interface is made of: faces, hats, eyes, mouths, paper |
 | `src/view/pictures.ts` | The picture on each card |
 | `src/view/symbols.ts`, `chips.ts` | The small symbols, and how the numbers of a card become symbols |
-| `src/view/pick.ts` | The card pick |
+| `src/view/pick.ts` | The card pick, and the board with the taken cards |
+| `src/view/values.ts` | The values in the bar of the card pick |
+| `src/view/intro.ts`, `lines.ts` | The introduction of an arena, and the line for each special thing |
+| `src/view/flight.ts` | The way of the camera down to the player |
 | `src/view/hud.ts` | Everything on the screen during a fight |
 | `src/view/look.ts` | Eyes that follow the mouse, and the panels for settings and controls |
 | `src/view/shots.ts`, `pairs.ts` | How the cards change bullets, and pairs of cards with a special look |
 | `src/view/crowd.ts` | Draws all parts of all characters, one call per shape |
-| `src/style.css`, `src/view/hud.css`, `pick.css` | How the menus, the fight and the card pick look |
+| `src/style.css`, `src/view/hud.css`, `pick.css`, `intro.css` | How the menus, the fight, the card pick and the introduction look |
 | `src/fonts/` | The two fonts and their licenses |
 | `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
@@ -207,7 +213,7 @@ The browser tests take about 3 minutes and need Microsoft Edge. They build the g
 
 When a browser test fails, it saves a trace: every step with pictures, errors and network traffic. Open it with `npx playwright show-trace <zip>`. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
 
-http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts with teams of 4 against 4, `?teams=2-3` with two against three. `?rounds=2` and `?fights=1` set how many rounds win the match and how many fights win a round. All of them work only in the local version.
+http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts with teams of 4 against 4, `?teams=2-3` with two against three. `?rounds=2` and `?fights=1` set how many rounds win the match and how many fights win a round. `?intro=0` leaves out the arenas before the fights. All of them work only in the local version.
 
 ## Report and fix a bug
 

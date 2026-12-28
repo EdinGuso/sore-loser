@@ -79,6 +79,8 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - What cards and players do must use `m.boxes` (moves and breaks), `m.speed`, `m.gravityAt` and `m.rules.damage`, not the
   plain values of the arena and config.ts. tests/together.test.ts has examples.
 - New effects need a weaker version for `calm`.
+- A new mechanic of an arena needs a line in src/view/lines.ts, a new value of a player a row in src/view/values.ts. The type-check names
+  what is missing.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.
