@@ -5,15 +5,21 @@ What is planned and which bugs are known, in order. One line each where possible
 ## Next
 1. On GitHub, add `Rules` and `Browser` as required checks to the ruleset `main`, and require branches to be up to date. Only the owner can do this, and only after both checks have run once.
 2. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
-3. Team matches for people: several guests in one lobby, a bot for someone who leaves, names, and a screen for the settings. The rules, the network messages and the picture are ready, but only `?teams=4` in the local version uses them.
+3. Try a game with several real people on different networks. It was only tested with several browsers on one PC.
+4. Dash on Shift and better chances for good cards: both options are prepared in `Rules`, but nothing uses them yet. When they are built, take them out of `NOT_BUILT` in src/sim/rules.ts, and they show up on the options screen.
 
 ## Later
+- Online, a host cannot remove somebody during a match, only end it for everybody. And nobody can change their name in the lobby, also not who came by link for the first time.
 - Arenas for 3 against 3 and 4 against 4. The three of today are made for fewer players, but can be played.
-- A menu switch for calm effects: set `calm` on `view.world` and `view.fx`.
 - More polish, cards and arenas.
-- A rented server only if and when it is needed. Before more screens: move input and screens out of `src/main.ts`.
+- A rented server only if and when it is needed.
+- Who loses the connection during a match could get their place back at the next fight, instead of after the match.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 
 ## Known bugs
+- Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one
+  against one at 250 ms and 59% when two guests with 200 ms played against two without delay. At 200 ms one against one it is even. (found 2026-12-28)
+- If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)
+- A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - The guest very rarely sees one of its own explosions twice: 1 of 535 in a test with explosive cards. Only the picture is affected. (found 2026-12-28)

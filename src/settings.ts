@@ -1,0 +1,33 @@
+import { cleanName } from './sim/lobby.ts';
+import { clamp } from './sim/math.ts';
+import { cleanOptions, TEAM_SIZE } from './sim/rules.ts';
+import type { Options } from './sim/rules.ts';
+
+/** What this browser remembers for the person who plays here. Nothing of it is sent, except the name to the others in a game. */
+export interface Settings {
+  name: string; calm: boolean; muted: boolean;
+  /** In percent. */
+  volume: number; mouse: number;
+  /** The last match against bots, and the last options. */
+  options: Options; sizes: [number, number];
+  /** Whether the note about flashing lights was shown before. */
+  warned: boolean;
+}
+const KEY = 'sore-loser';
+
+/** The storage can be blocked, full, or hold anything. Then the normal values count. */
+export function loadSettings(): Settings {
+  let s: Partial<Record<keyof Settings, unknown>> = {};
+  try { s = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { /* start fresh */ }
+  const num = (x: unknown, normal: number, min: number, max: number): number => (typeof x === 'number' && Number.isFinite(x) ? clamp(Math.round(x), min, max) : normal);
+  const sizes = Array.isArray(s.sizes) ? s.sizes : [];
+  return {
+    name: cleanName(s.name) || `Player ${1000 + Math.floor(Math.random() * 9000)}`,
+    calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
+    muted: s.muted === true, volume: num(s.volume, 50, 0, 100), mouse: num(s.mouse, 100, 25, 300),
+    options: cleanOptions(s.options), sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], warned: s.warned === true,
+  };
+}
+export function saveSettings(s: Settings): void {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* then only for now */ }
+}

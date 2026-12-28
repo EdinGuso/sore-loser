@@ -5,7 +5,8 @@ import type { CardId, Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import type { Rules } from './rules.ts';
+import { applyRules, DEADLY } from './rules.ts';
+import type { FunId, Rules } from './rules.ts';
 
 /** Everything a player can ask for in one tick. Human, bot or (later) network input all use this. */
 export interface Cmd {
@@ -87,6 +88,7 @@ export class Match {
   picks: CardPick[] = [];
   /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
   predict = false;
+  private opened = 0; // picks before the first fight that are done
   private lag: number[];
   /** Where the players were after each of the last steps, newest last. Not kept on the guest. */
   private past: Pick<Player, 'pos' | 'blockT'>[][] = [];
@@ -98,9 +100,23 @@ export class Match {
     this.players = rules.teams.map((team, id) => this.makePlayer(id, team));
     this.lag = this.players.map(() => 0);
     this.startFight();
+    if (rules.startCards) this.offerCards(this.players);
   }
 
   get arena(): Arena { return ARENAS[this.arenaIndex]; }
+
+  /** The number of this round, from 0 on. It lasts until the cards are taken. */
+  get round(): number { return this.score[0] + this.score[1] - Number(this.roundWon && this.phase !== 'countdown' && this.phase !== 'fight'); }
+
+  /** The fun modifier of this round, if any. */
+  get fun(): FunId | null { return this.rules.fun[this.round % this.rules.fun.length] ?? null; }
+
+  /** Everybody picks cards before the first fight. */
+  get opening(): boolean { return this.score[0] + this.score[1] === 0; }
+
+  /** Running speed, and gravity as a share of the normal one. */
+  get speed(): number { return (MOVE.speed * this.rules.speed) / 100; }
+  get gravity(): number { return this.fun === 'moon' ? 0.4 : this.rules.gravity / 100; }
 
   /** Height of the energy field. It rises when the time limit of a fight is over. */
   get fieldY(): number { return FALL.y + Math.max(0, this.overtime) * FALL.rise; }
@@ -129,6 +145,7 @@ export class Match {
   /** The values of a player. The smaller team can get more health. */
   private statsOf(p: Player): Stats {
     const s = statsFor(p.cards);
+    applyRules(s, this.rules, this.fun);
     if (this.rules.help) {
       const own = this.rules.teams.filter((t) => t === p.team).length, others = this.rules.teams.length - own;
       if (own < others) s.maxHp = Math.round((s.maxHp * others) / own);
@@ -138,8 +155,15 @@ export class Match {
 
   private startFight(): void {
     this.fight++;
+    const { arenas } = this.rules;
+    do this.arenaIndex = (this.arenaIndex + 1) % ARENAS.length; while (arenas.length && !arenas.includes(this.arena.name));
+    this.placePlayers();
+  }
+
+  /** Puts everybody at their place for the countdown. */
+  private placePlayers(): void {
+    this.setPhase('countdown');
     this.clock = 0;
-    this.arenaIndex = (this.arenaIndex + 1) % ARENAS.length;
     this.bullets = [];
     this.past = [];
     this.picks = [];
@@ -160,7 +184,6 @@ export class Match {
       p.ammo = p.stats.ammo;
       p.reloadT = p.fireCd = p.blockT = p.blockCd = p.coyote = p.jumpBuf = 0;
     }
-    this.setPhase('countdown');
     this.events.push({ type: 'fightStart' });
   }
 
@@ -174,7 +197,7 @@ export class Match {
     this.phaseT += DT;
     if (this.phase === 'pick' || this.phase === 'reveal') {
       if (this.predict) return;
-      if (this.phase === 'reveal') { if (this.phaseT >= ROUND.reveal) this.startFight(); return; }
+      if (this.phase === 'reveal') { if (this.phaseT >= ROUND.reveal) this.afterPicks(); return; }
       if (this.rules.pickTime && this.phaseT >= this.rules.pickTime) for (const p of this.picks) this.pick(p.id, p.fallback);
       return;
     }
@@ -215,15 +238,25 @@ export class Match {
         this.setPhase('matchOver');
         this.events.push({ type: 'matchOver' });
       } else {
-        // Everything random is drawn now, so the order of the clicks does not change what comes next.
-        this.picks = this.players.filter((p) => p.team !== this.winner).map(({ id }) => {
-          const pool = [...CARD_IDS];
-          const offer = [0, 1, 2].map(() => pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
-          return { id, offer, fallback: Math.floor(this.rng() * 3), chosen: null };
-        });
-        this.setPhase('pick');
+        this.offerCards(this.players.filter((p) => this.rules.cardsForAll || p.team !== this.winner));
       }
     }
+  }
+
+  private offerCards(to: Player[]): void {
+    // Everything random is drawn now, so the order of the clicks does not change what comes next.
+    this.picks = to.map(({ id }) => {
+      const pool = [...CARD_IDS];
+      const offer = [0, 1, 2].map(() => pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
+      return { id, offer, fallback: Math.floor(this.rng() * 3), chosen: null };
+    });
+    this.setPhase('pick');
+  }
+
+  private afterPicks(): void {
+    if (!this.opening) this.startFight();
+    else if (++this.opened < this.rules.startCards) this.offerCards(this.players);
+    else this.placePlayers();
   }
 
   /** Takes card i for a player. False when this player has nothing to pick or no such card. */
@@ -234,7 +267,7 @@ export class Match {
     this.players[id].cards.push(p.offer[i]);
     this.events.push({ type: 'picked', id, card: p.offer[i] });
     if (this.picks.every((x) => x.chosen !== null)) {
-      if (ROUND.reveal > 0) this.setPhase('reveal'); else this.startFight();
+      if (ROUND.reveal > 0) this.setPhase('reveal'); else this.afterPicks();
     }
     return true;
   }
@@ -295,9 +328,11 @@ export class Match {
     const ml = hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
     const speed = hypot(p.vel.x, p.vel.z);
+    const top = this.speed, ice = this.fun === 'ice' && p.grounded;
     let accel = p.grounded ? MOVE.groundAccel : ml > 0.05 ? MOVE.airAccel : 12;
-    if (speed > MOVE.speed * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
-    const tx = mx * MOVE.speed - p.vel.x, tz = mz * MOVE.speed - p.vel.z;
+    if (speed > top * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
+    if (ice) accel = 14;
+    const tx = mx * top - p.vel.x, tz = mz * top - p.vel.z;
     const tl = hypot(tx, tz);
     if (tl > 1e-6) {
       const k = Math.min(1, (accel * DT) / tl);
@@ -321,7 +356,7 @@ export class Match {
         this.events.push({ type: 'doubleJump', id: p.id, pos: copy(p.pos) });
       }
     }
-    p.vel.y = Math.max(-MOVE.maxFall, p.vel.y - MOVE.gravity * DT);
+    p.vel.y = Math.max(-MOVE.maxFall, p.vel.y - MOVE.gravity * this.gravity * DT);
     this.moveBody(p);
 
     // Block
@@ -413,7 +448,7 @@ export class Match {
     if (p.pos.y > y || p.vel.y > 0) return;
     const saved = p.blockT > 0 && this.overtime < FALL.noBlock;
     p.pos.y = y;
-    p.vel.y = FALL.bounce;
+    p.vel.y = FALL.bounce * Math.sqrt(this.gravity); // always the same height
     p.jumpsLeft = 1;
     // If a platform is right above, push the player out from under it.
     const h = BODY.half * p.stats.size + 0.6, { boxes } = this.arena;
@@ -432,7 +467,10 @@ export class Match {
       if (exits.x) p.vel.x = exits.x * push; else p.vel.z = exits.z * push;
     }
     this.events.push({ type: 'fallBounce', id: p.id, pos: copy(p.pos), saved });
-    if (!saved) this.hurt(p, FALL.damage, v3(0, 1, 0), null);
+    if (saved) return;
+    // The rising field has to end every fight.
+    const { fallDamage } = this.rules, damage = fallDamage >= DEADLY ? p.hp : this.overtime < 0 ? fallDamage : Math.max(FALL.damage, fallDamage);
+    if (damage) this.hurt(p, damage, v3(0, 1, 0), null);
   }
 
   private hurt(p: Player, damage: number, dir: V3, from: Player | null): void {

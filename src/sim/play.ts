@@ -6,6 +6,7 @@ import type { V3 } from './math.ts';
 import { Recorder } from './recording.ts';
 import { cleanRules } from './rules.ts';
 import type { Rules } from './rules.ts';
+import { Tally } from './tally.ts';
 import { GuestSync, HostSync } from './sync.ts';
 import type { Connection, InputMsg, Message, StateMsg } from './sync.ts';
 
@@ -49,12 +50,14 @@ export class LocalPlay implements Play {
   readonly offset: V3[];
   readonly match: Match;
   readonly recorder: Recorder | null;
-  private seats: Seat[];
+  readonly tally: Tally;
+  protected seats: Seat[];
 
   constructor(run: Match | Recorder, seats: Seat[]) {
     this.recorder = run instanceof Recorder ? run : null;
     this.match = run instanceof Recorder ? run.match : run;
     this.seats = seats;
+    this.tally = new Tally(this.match.players.length);
     this.offset = this.match.players.map(() => v3());
   }
 
@@ -71,6 +74,7 @@ export class LocalPlay implements Play {
     run.step([mine(match), ...this.seats.map((s) => s.next(match))]);
     const { events } = match;
     match.events = [];
+    this.tally.add(match, events);
     return events;
   }
 
@@ -85,37 +89,64 @@ export function menuPlay(seed: Seed): Play {
   const rules = cleanRules({ rounds: 999, fights: 1 });
   return new LocalPlay(new Match(rules, seed()), bots(rules, seed));
 }
-/** One person against bots. Nobody waits for them, so they can take their time to pick. */
-export const soloPlay = (rules: Rules, seed: Seed): Play => new LocalPlay(new Recorder({ ...rules, pickTime: 0 }, seed()), bots(rules, seed));
 
-/** A match that runs here, against or with guests who get to see it. Guests are the players from 1 on, then come bots. */
+const PATIENCE = 20; // seconds until a bot also picks the card of a guest who is away
+
+/** The connection to a guest, and whether they look at another window. */
+export interface Guest { link: Connection; away: boolean }
+
+/** A match that runs here, with bots and with guests who get to see it. */
 export class HostPlay extends LocalPlay {
+  /** Called when the match is decided. */
+  over = (): void => {};
   private game: number;
-  private guests: { link: Connection; sync: HostSync }[];
+  private guests: { id: number; guest: Guest; sync: HostSync }[] = [];
+  private seed: Seed;
 
-  constructor(rules: Rules, game: number, seed: Seed, links: Connection[]) {
-    const guests = links.map((link) => ({ link, sync: new HostSync(game) }));
-    super(new Recorder(rules, seed()), bots(rules, seed).map((bot, i) => guests[i]?.sync ?? bot));
+  /** others: who plays from player 1 on, null for a bot. */
+  constructor(rules: Rules, game: number, seed: Seed, others: (Guest | null)[]) {
+    super(new Recorder(rules, seed()), bots(rules, seed));
     this.game = game;
-    this.guests = guests;
+    this.seed = seed;
+    others.forEach((guest, i) => {
+      if (!guest) return;
+      const bot = this.seats[i], sync = new HostSync(game);
+      this.guests.push({ id: i + 1, guest, sync });
+      // A bot helps out while the guest cannot play. The commands are used up all the same.
+      const gone = (): boolean => guest.away || guest.link.silence > 3;
+      this.seats[i] = {
+        next: (m) => { const cmd = sync.next(m); return gone() ? bot.next(m) : cmd; },
+        // With a time limit, nobody waits for long anyway.
+        pick: (m) => (gone() && !m.rules.pickTime && m.phaseT > PATIENCE ? bot.pick!(m) : null),
+      };
+    });
   }
 
   override step(mine: (m: Match) => Cmd): GameEvent[] {
     const events = super.step(mine);
     let state: MatchState | null = null; // the same object for all guests, so it is packed only once
-    for (const { link, sync } of this.guests) {
+    for (const { guest: { link }, sync } of this.guests) {
       const msg = sync.after(() => state ??= this.match.save(), events, link.busy && this.match.phase !== 'matchOver');
       if (msg) link.send(msg);
     }
+    if (events.some((e) => e.type === 'matchOver')) this.over();
     return events;
   }
 
   /** from: the connection the message came through. The message itself cannot say who sent it. */
   receive(m: Message, from: Connection): void {
-    const i = this.guests.findIndex((g) => g.link === from);
-    if (i < 0) return;
-    if (m.t === 'in') this.guests[i].sync.receive(m as unknown as InputMsg);
-    else if (m.t === 'pick' && m.g === this.game && m.fight === this.match.fight) this.pickFor(i + 1, Number(m.i));
+    const g = this.guests.find((x) => x.guest.link === from);
+    if (!g) return;
+    if (m.t === 'in') g.sync.receive(m as unknown as InputMsg);
+    else if (m.t === 'pick' && m.g === this.game && m.fight === this.match.fight && m.have === this.match.players[g.id].cards.length) this.pickFor(g.id, Number(m.i));
+  }
+
+  /** A bot plays on for a guest who has left. */
+  leave(link: Connection): void {
+    const k = this.guests.findIndex((x) => x.guest.link === link);
+    if (k < 0) return;
+    const [{ id }] = this.guests.splice(k, 1);
+    this.seats[id - 1] = botSeat(id, this.seed());
   }
 }
 
@@ -127,7 +158,7 @@ export class GuestPlay implements Play {
   private game: number;
   private link: Connection;
   private sync: GuestSync;
-  private picked = 0; // the last fight after which a card was taken
+  private picked = ''; // the last choice that was sent
 
   constructor(rules: Rules, me: number, game: number, link: Connection) {
     this.match = new Match(rules, 1);
@@ -154,9 +185,11 @@ export class GuestPlay implements Play {
 
   pick(i: number): boolean {
     const { phase, picks, fight } = this.match;
-    if (phase !== 'pick' || this.picked === fight || !picks.some((p) => p.id === this.me && p.chosen === null)) return false;
-    this.picked = fight;
-    this.link.send({ t: 'pick', g: this.game, i, fight });
+    // Before the first fight there can be several choices in a row. The number of own cards tells them apart.
+    const have = this.match.players[this.me].cards.length, now = `${fight} ${have}`;
+    if (phase !== 'pick' || this.picked === now || !picks.some((p) => p.id === this.me && p.chosen === null)) return false;
+    this.picked = now;
+    this.link.send({ t: 'pick', g: this.game, i, fight, have });
     return true;
   }
 }

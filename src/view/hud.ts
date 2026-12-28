@@ -12,9 +12,13 @@ export function make(tag: string, className = '', text = ''): HTMLElement {
 }
 const MOST_DOTS = 7;
 
-const cardList = (p: Player): string => [...countCards(p.cards)].map(([c, n]) => `${CARDS[c].name}${n > 1 ? ` x${n}` : ''}`).join(', ');
+export const cardList = (p: Player): string => [...countCards(p.cards)].map(([c, n]) => `${CARDS[c].name}${n > 1 ? ` x${n}` : ''}`).join(', ');
 
 export class Hud {
+  /** For people who are sensitive to flashes and motion. The page's code for it is the class calm on the body. */
+  calm = false;
+  /** How wild the match is, from 0 to 1. The screens get bolder in steps. */
+  private heat = 0;
   private last: Record<string, string> = {};
   private toastTimer = 0;
   private names: string[] = [];
@@ -33,6 +37,7 @@ export class Hud {
       $('mates').append(row);
       return { id, row, fill, cards, dressed: '' };
     });
+    this.last.watching = '';
     // Whoever is in a team sees the other team's cards only in the list of all players.
     $('cards1').hidden = teams;
     $('alive').hidden = !teams;
@@ -87,7 +92,37 @@ export class Hud {
     if (m.players.length === 2) this.owned('cards1', m.players[1 - me]);
   }
 
-  private dots(n: number, of: number): string { return Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); }
+  private dots(n: number, of: number): string { return Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === n - 1 ? ' new' : ''}"></i>`).join(''); }
+
+  setHeat(heat: number): void {
+    this.heat = heat;
+    document.body.dataset.heat = String(heat < 0.25 ? 0 : heat < 0.6 ? 1 : heat < 1 ? 2 : 3);
+  }
+
+  /** Before a fight that can end the match: both teams' cards run along the edge. text: '' to take it away. */
+  matchPoint(text: string, m: Match): void {
+    const box = $('point');
+    if (box.hidden === !text) return;
+    box.hidden = !text;
+    if (!text) return;
+    const cards = make('div', 'run'), all = m.players.flatMap((p) => p.cards);
+    // Twice the same row, so that it can run on without a gap.
+    for (let i = 0; i < 2; i++) for (const id of all.slice(0, 40)) { const c = make('span', '', CARDS[id].name); c.style.setProperty('--c', CARDS[id].color); cards.append(c); }
+    box.replaceChildren(make('strong', '', text), cards);
+  }
+
+  /** Coloured paper, more of it the wilder the match is. */
+  confetti(colors: string[]): void {
+    if (this.calm || this.heat < 0.25) return;
+    for (let i = 0; i < 30 + 70 * this.heat; i++) {
+      const e = make('i'), x = Math.random() * 100, dx = (Math.random() - 0.5) * 30, turn = Math.random() * 1400 - 700;
+      e.style.background = colors[i % colors.length];
+      e.style.left = `${x}vw`;
+      $('confetti').append(e);
+      e.animate([{ transform: 'translateY(-8vh)' }, { transform: `translate(${dx}vw, 108vh) rotate(${turn}deg) rotateX(${turn * 2}deg)` }], { duration: 1600 + Math.random() * 1600, delay: Math.random() * 500, easing: 'cubic-bezier(.2,.4,.7,1)', fill: 'backwards' })
+        .onfinish = () => e.remove();
+    }
+  }
 
   /** The line "Tom > Bolt". by: null when somebody fell or hit themselves. */
   knockOut(by: [string, string] | null, who: [string, string]): void {
@@ -97,6 +132,7 @@ export class Hud {
     feed.append(line);
     while (feed.children.length > 4) feed.firstElementChild!.remove();
     setTimeout(() => line.remove(), 4000);
+    if (this.heat >= 1 && !this.calm) $('scores').animate([{ translate: '-6px 0' }, { translate: '6px 2px' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 260 });
   }
 
   /** All players with their cards, while the key is held. */
@@ -118,17 +154,24 @@ export class Hud {
   }
 
   banner(text: string, small = '', color = ''): void {
-    if (!this.set('banner', text + small, text ? `<div>${text}${small ? `<small>${small}</small>` : ''}</div>` : '')) return;
-    const d = $('banner').firstElementChild as HTMLElement | null;
-    if (d) { d.className = 'pop'; d.style.color = color; }
+    if (this.last.banner === text + small) return;
+    this.last.banner = text + small;
+    const d = make('div', 'pop'), words = make('span');
+    d.style.color = color;
+    // Letter by letter, so that they can move one after the other.
+    words.append(...[...text].map((c, i) => { const e = make('i', '', c); e.style.setProperty('--i', String(i)); return e; }));
+    d.append(words);
+    if (small) d.append(make('small', '', small));
+    $('banner').replaceChildren(...(text ? [d] : []));
   }
 
   /** Everyone who lost picks at the same time. The others see who is still choosing, or in a duel the cards. */
   showPick(m: Match, me: number, onPick: (i: number) => void): void {
     const mine = m.picks.find((p) => p.id === me), only = m.picks.length === 1 ? m.picks[0] : null, shown = mine ?? only;
     const loser = only && !mine ? this.names[only.id] : 'The other team';
-    $('pickTitle').textContent = mine ? 'Pick a card' : `${loser} ${only ? 'picks a card' : 'picks cards'}`;
-    $('pickHint').textContent = mine ? 'You lost the round, so you get an upgrade. Click one or press 1, 2 or 3.' : `${loser} lost the round and gets an upgrade.`;
+    $('pickTitle').textContent = mine ? (m.opening ? `Pick starting card ${m.players[me].cards.length + 1} of ${m.rules.startCards}` : 'Pick a card') : `${loser} ${only ? 'picks a card' : 'picks cards'}`;
+    const why = m.opening ? 'Everybody starts with an upgrade.' : m.rules.cardsForAll ? 'Everybody gets an upgrade.' : 'You lost the round, so you get an upgrade.';
+    $('pickHint').textContent = mine ? `${why} Click one or press 1, 2 or 3.` : `${loser} lost the round and gets an upgrade.`;
     const box = $('offer');
     box.replaceChildren();
     shown?.offer.forEach((id, i) => {
@@ -175,7 +218,8 @@ export class Hud {
   }
 
   hurt(damage: number): void {
-    $('vignette').animate([{ opacity: Math.min(1, 0.35 + damage / 60) }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+    if (this.calm) $('vignette').animate([{ opacity: 0 }, { opacity: 0.35, offset: 0.4 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out' });
+    else $('vignette').animate([{ opacity: Math.min(1, 0.35 + damage / 60) }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
   }
 
   toast(text: string): void {

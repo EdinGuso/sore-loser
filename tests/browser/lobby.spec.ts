@@ -1,0 +1,86 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+/** Opens a game as host. The lobby then gets a fresh list of players every 2 seconds. */
+async function host(page: Page): Promise<void> {
+  await page.goto('/?peer=9199');
+  // Software graphics are slow, and the picture does not matter here.
+  await page.evaluate('game.view.composer.render = () => {}');
+  await page.click('#invite');
+  await expect(page.locator('#link')).toHaveValue(/#join=/);
+}
+/** Waits until the list of players has arrived again. */
+const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((ok) => {
+  const { lobby } = game, changed = lobby.changed.bind(lobby);
+  lobby.changed = () => { changed(); lobby.changed = changed; ok(true); };
+})`);
+
+// Bug (2026-12-28): the list that arrives every 2 seconds replaced a number while it was typed and a slider while it was dragged.
+test('a new list of players does not disturb the options', async ({ page }) => {
+  await host(page);
+  await page.fill('#opt-rounds', '');
+  await page.locator('#opt-rounds').pressSequentially('1');
+  await nextList(page);
+  await page.locator('#opt-rounds').pressSequentially('2');
+  await page.press('#opt-rounds', 'Tab');
+  expect(await page.evaluate('game.lobby.options')).toEqual({ rounds: 12 });
+  await page.fill('#opt-rounds', '0');
+  await page.press('#opt-rounds', 'Tab');
+  await expect(page.locator('#opt-rounds')).toHaveValue('1');
+  // The same correction again. Nothing changes in the options, but the field has to show it.
+  await page.fill('#opt-rounds', '0');
+  await page.press('#opt-rounds', 'Tab');
+  await expect(page.locator('#opt-rounds')).toHaveValue('1');
+});
+
+// Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
+test('a new list of players does not swallow a click', async ({ page }) => {
+  await host(page);
+  await page.hover('#bot-0');
+  await page.mouse.down();
+  await nextList(page);
+  await page.mouse.up();
+  await expect(page.locator('#team0 li:not(.free)')).toHaveCount(2);
+});
+
+// Bug (2026-12-28): a name of 12 letters that are each as wide as a word covered most of the screen of everybody.
+test('very wide names stay in their place', async ({ page }) => {
+  await host(page);
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await page.evaluate(`{
+    const { lobby } = game;
+    lobby.fill(4);
+    for (const p of lobby.places) p.name = '\\u{1242b}'.repeat(12);
+    lobby.start();
+  }`);
+  const widest = (what: string): Promise<number> => page.evaluate(`Math.max(...[...document.querySelectorAll('${what}')].map((e) => e.getBoundingClientRect().width))`);
+  await expect(page.locator('#mates span')).toHaveCount(3);
+  expect(await widest('#mates span')).toBeLessThan(230);
+  await page.waitForFunction('game.match.phase === "fight"');
+  await page.keyboard.down('Tab');
+  await expect(page.locator('#players b')).toHaveCount(8);
+  expect(await widest('#players b')).toBeLessThan(300);
+  expect(await widest('.tag.mate')).toBeLessThan(300);
+});
+
+// Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
+test('a guest who reloads the page is back in the same game', async ({ page, browser }) => {
+  await host(page);
+  await page.click('button:has-text("Sniper")');
+  const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
+  await mia.goto('/?peer=9199');
+  await mia.fill('#name', 'Mia');
+  await mia.fill('#code', code);
+  await mia.press('#code', 'Enter');
+  await expect(mia.locator('#ready')).toBeVisible();
+  // Bug (2026-12-28): it said "The host changed: ..." to everybody who had just come in.
+  await expect(mia.locator('#toast')).toHaveText('');
+  await page.click('button:has-text("Quick")');
+  await expect(mia.locator('#toast')).toContainText('The host changed: Rounds to win');
+  await mia.reload();
+  await expect(mia.locator('#ready')).toBeVisible();
+  await expect(page.locator('#team1')).toContainText('Mia');
+  await expect(page.locator('.team li.guest')).toHaveCount(1);
+  await mia.click('#leave');
+  expect(await mia.evaluate('location.hash')).toBe('');
+});

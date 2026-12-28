@@ -1,6 +1,6 @@
 # Sore Loser
 
-Browser arena shooter where the losers of each round get upgrade cards, inspired by ROUNDS and CRACKED. Play against a bot or online against a friend. Matches in teams of up to 4 work, but there is no menu for them yet (see Checks).
+Browser arena shooter where the losers of each round get upgrade cards, inspired by ROUNDS and CRACKED. Play alone against bots or online with up to 7 friends, from one against one to 4 against 4.
 
 Play: https://edinguso.github.io/sore-loser/
 
@@ -28,22 +28,27 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 | F8 | Save a recording of the match, for bug reports |
 | Esc | Pause |
 
-## Play with a friend
+## Play with friends
 
-Choose "Play with a friend", send the link and keep the page open. The match starts when both players are ready.
+Choose "Open a game" and send the link, or tell your friends the code of 6 letters and numbers. Keep the page open. Up to 8 people fit in one game.
 
-- The two browsers connect directly to each other. The host's browser runs the match, so it has to stay open and visible.
+- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody.
+- The host sees who is ready and starts the match. When the host changes an option, everybody has to press Ready again.
+- Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
+- When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
+- Whoever reloads the page comes back to the same game. During a match they wait for the next one.
+- Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
-- Both players' internet addresses (IP) are visible to each other. Share links only with people you know.
-- The public PeerJS service introduces the two browsers. No match data goes through it.
+- The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.
+- The public PeerJS service introduces the browsers. No match data goes through it.
 - There is no relay server. On some strict networks, for example in offices, the connection fails and the game says so.
 - A link from a locally started game only works on the same PC.
 
 ## Rules
 
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack.
-- First to 5 rounds wins. The start screen accepts any number from 1 to 999.
-- Online, picking takes at most 20 seconds, then a random card is taken.
+- First to 5 rounds wins.
+- With other people, picking takes at most 20 seconds, then a random card is taken.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
 
@@ -51,10 +56,21 @@ In teams:
 
 - A fight ends when a whole team is down. Who is down stays out until the next fight and watches a teammate.
 - Everyone in the losing team picks a card at the same time, from their own three.
-- Shots and blasts do nothing to teammates, and teammates' shields let them pass. A setting can change that.
+- Shots and blasts do nothing to teammates, and teammates' shields let them pass.
 - A smaller team gets more health, for example 150% with 2 against 3.
 - After 90 seconds the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - Your own team is orange on your screen, the other team blue. You have a white ring under your feet, and teammates have a name over their heads.
+
+## Options
+
+Under "Teams and options", or in the lobby as the host. The options are the same alone and online, and the browser remembers them.
+
+- Six presets: Classic, Quick, Moon, Sniper, Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
+- Always visible: rounds to win (1 to 999), fights per round, strength of the bots, arenas, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
+- Under "More options": friendly fire, help for the smaller team, health, damage, bullet speed, running speed, gravity, fall damage, starting cards, who gets cards, time to pick, time limit of a fight.
+- A yellow dot marks what is different from the normal game. Guests see all options, but only the host changes them.
+
+Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Calm effects reduce flashing, shaking and movement, and start switched on when the system asks for less motion.
 
 ## Where to change things
 
@@ -65,21 +81,25 @@ In teams:
 | `src/view/cards.ts` | Icon of each card and how it changes the character |
 | `src/sim/arenas.ts` | Arena layouts and colours |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
-| `src/sim/rules.ts` | Settings of a match: rounds, fights, teams, friendly fire, time limits |
+| `src/sim/rules.ts` | Options of a match, and the fun modifiers |
+| `src/view/options.ts` | How the options are shown, and the presets |
 | `src/sim/bot.ts` | Bot behaviour |
 | `src/sim/play.ts` | Runs a match: behind the menu, solo, as host or as guest |
-| `src/sim/lobby.ts` | Host and guest from the first hello to the rematch |
+| `src/sim/lobby.ts` | Who plays with whom: joining, teams, bots, ready, start, leaving, rematch |
+| `src/sim/tally.ts` | Numbers and awards for the end screen |
 | `src/sim/recording.ts` | Saves a match and replays it exactly |
 | `src/sim/sync.ts` | Keeps host and guests in sync and hides the delay |
 | `src/sim/wire.ts` | How messages are packed |
-| `src/net.ts` | Connection between the two browsers |
+| `src/net.ts` | Codes and connections between the browsers, and how much a guest may send |
+| `src/input.ts`, `src/settings.ts` | Keyboard and mouse, and what the browser remembers |
 | `src/view/heads.ts`, `src/view/tags.ts` | What tells the players of a team match apart |
 | `src/view/heat.ts` | How wild the match looks, from 0 to 1, worked out from score and cards |
+| `src/view/hud.ts`, `lobby.ts`, `end.ts`, `src/style.css` | Screens and everything drawn over the match |
 | `src/view/world.ts`, `surfaces.ts` | Sky, energy field, rocks and platforms |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |
-| `src/view/` | The rest of graphics, sound and screens |
-| `src/main.ts` | Input, screens and the main loop |
+| `src/view/` | The rest of graphics and sound |
+| `src/main.ts` | Moves between the screens, and the main loop |
 
 `src/sim` does not use the browser or Three.js. Humans, bots and online players all send the same small command object.
 
@@ -90,13 +110,13 @@ In teams:
 | Command | Fails when |
 | --- | --- |
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, host and guest do not get from the invitation to a rematch, or a rule of team matches is broken |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, host and guests do not get from joining to a rematch, an option does not do what it says, or a rule of team matches is broken |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:fingerprints` | Eight fixed matches play differently than before |
 | `check:sim` | A match between bots, alone or in teams, crashes or never ends |
 | `check:net` | A host and up to 7 guests disagree with simulated delays and late messages |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
-| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, an online match or the published version does not work in a real browser |
+| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, a game of a host with two guests or the published version does not work in a real browser |
 
 `check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed.
 
@@ -104,7 +124,7 @@ The browser tests take about 2 minutes and need Microsoft Edge. They build the g
 
 When a browser test fails, it saves a trace: every step with pictures, errors and network traffic. Open it with `npx playwright show-trace <zip>`. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
 
-http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts matches of 4 against 4 with bots, `?teams=2-3` two against three, and with an invited friend bots fill the other places. `?fights=1` sets how many fights win a round. All of them work only in the local version.
+http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts with teams of 4 against 4, `?teams=2-3` with two against three. `?rounds=2` and `?fights=1` set how many rounds win the match and how many fights win a round. All of them work only in the local version.
 
 ## Report and fix a bug
 

@@ -3,6 +3,30 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- An independent test of online play, lobby and options found ten bugs, all fixed with a test. The most important ones: after 12
+  rejected guests nobody could join any more, and typing a number of rounds was disturbed every 2 seconds.
+- Without a time limit for picking, a bot picks for a guest who is away after 20 seconds, the normal time to pick. A guest who is
+  there may still think as long as they like, because the host has chosen that.
+- The address keeps the code while somebody is in a game, so that reloading the page leads back to it.
+- One lobby for everything: alone it is a game without guests. So teams, bots and options work the same everywhere, and
+  there is only one screen to maintain. The host's list is the only true one, and the whole list is sent after each change.
+- Codes have 6 letters and numbers instead of 12, so that they can be told and typed. There are about 480 million, no
+  vowels (no accidental words) and nothing that looks alike. A code works only as long as the game is open.
+- When a guest leaves during a match, a bot always takes over, also one against one. Stopping the match would punish the
+  others. Joining works only between matches, because a new player without cards would have no chance.
+- The host can start although somebody is not ready. Otherwise one absent person blocks everybody.
+- New options take back Ready from everybody, new teams do not: everybody sees the teams change, but not every option.
+- A fun modifier is an option and not a card, because it changes the round for everybody. The order for "Surprise" is drawn
+  before the match and is part of the settings, so recordings and guests need nothing more.
+- With the time limit reached, falling into the field always costs at least 30, also when falling is set to cost nothing.
+  Otherwise such a fight would never end.
+- In low gravity the energy field throws players as high as always, only slower. With the normal push they flew 32 m high.
+- What everybody did in a match is counted beside the rules, not in the state of the match. So it cannot change a match, and
+  is sent only once at the end.
+- Guests may send about twice as much as they need, and only short messages. Who sends more is disconnected.
+- Names are shortened to 12 characters, cleaned, and always written as text. The name and all personal settings stay in the
+  browser's storage, without an account.
+- The screens and banners get wilder with the match too, in four steps. Crosshair, health and ammo never move.
 - Teams of 1 to 4 players a side, uneven allowed. One against one is a team match with one player per team, not a second
   mode: 177 fights recorded before the change replay exactly with the same settings.
 - Two won fights are a round by default, as in ROUNDS, so cards come less often. The owner's choice. The other settings of

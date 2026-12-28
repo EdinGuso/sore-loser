@@ -8,16 +8,16 @@ description: Check a change in the running game, alone and online between two wi
 1. Start `npm run dev` from the folder that holds the change. It prints the address, and it does not exit.
 2. **Make sure the page runs your code.** With several worktrees, a server can serve another folder. Fetch a
    changed file from the server, for example `curl -s <address>/src/main.ts`, and look for your change.
-3. Open `<address>/?auto`: a bot plays for you. `window.game` has `match`, `mode`, `net` and `view`.
+3. Open `<address>/?auto`: a bot plays for you. `window.game` has `match`, `mode`, `lobby` and `view`.
 4. Read the console for errors, and take a screenshot of what you changed.
 
 ## Online
 Two tabs do not work well, because a hidden tab stands still. Use one page with two frames:
 
 1. Open `<address>/src/style.css`, a page without the game, and add two iframes with
-   `/?auto&lag=80&late=5` side by side.
+   `/?auto&lag=80&late=5` side by side. More frames are more guests.
 2. In the first, click `#invite` and read `#link`. Load the second with the part after `#`.
-3. When `game.net.met` is true in both, click `#ready` in both.
+3. When the second shows `#ready`, click it, then `#go` in the first.
 4. Compare `game.match.score`, `phase` and `players` in both frames until `game.mode` is `end`.
 
 ## Know the limits
