@@ -458,18 +458,13 @@ export class Match {
     // Jumping
     p.coyote = p.grounded ? MOVE.coyote : p.coyote - DT;
     p.jumpBuf = live && c.jump ? MOVE.jumpBuffer : p.jumpBuf - DT;
-    if (p.jumpBuf > 0) {
-      if (p.coyote > 0) {
-        p.vel.y = MOVE.jump * Math.sqrt(s.jump); // the height grows with the square of the speed
-        p.jumpsLeft = s.airJumps;
-        p.coyote = p.jumpBuf = 0;
-        this.events.push({ type: 'jump', id: p.id, pos: copy(p.pos) });
-      } else if (p.jumpsLeft > 0) {
-        p.vel.y = MOVE.doubleJump * Math.sqrt(s.jump);
-        p.jumpsLeft--;
-        p.jumpBuf = 0;
-        this.events.push({ type: 'doubleJump', id: p.id, pos: copy(p.pos) });
-      }
+    const first = p.coyote > 0, up = (first ? MOVE.jump : MOVE.doubleJump) * Math.sqrt(s.jump); // the height grows with the square of the speed
+    // Whoever is thrown up faster than that keeps the speed, and the jump for later.
+    if (p.jumpBuf > 0 && p.vel.y < up && (first || p.jumpsLeft > 0)) {
+      p.vel.y = up;
+      p.jumpsLeft = first ? s.airJumps : p.jumpsLeft - 1;
+      p.coyote = p.jumpBuf = 0;
+      this.events.push({ type: first ? 'jump' : 'doubleJump', id: p.id, pos: copy(p.pos) });
     }
     // The limit upwards is the same height with any gravity. Without it, blasts on a moon throw players out of sight.
     p.vel.y = clamp(p.vel.y - MOVE.gravity * this.gravityAt(p.pos) * DT, -MOVE.maxFall, MOVE.maxFall * Math.sqrt(this.gravity));
