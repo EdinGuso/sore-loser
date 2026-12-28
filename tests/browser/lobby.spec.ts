@@ -6,7 +6,7 @@ async function host(page: Page): Promise<void> {
   await page.goto('/?peer=9199');
   // Software graphics are slow, and the picture does not matter here.
   await page.evaluate('game.view.composer.render = () => {}');
-  await page.click('#friends');
+  await page.click('#play');
   await page.click('#invite');
   await expect(page.locator('#link')).toHaveValue(/#join=/);
 }
@@ -15,6 +15,25 @@ const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((o
   const { lobby } = game, changed = lobby.changed.bind(lobby);
   lobby.changed = () => { changed(); lobby.changed = changed; ok(true); };
 })`);
+
+test('a lobby is only on this PC until somebody is invited, and stays when that does not work', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (new URL(r.url()).port !== '5199') asked.push(r.url()); });
+  await page.goto('/?peer=9'); // nobody answers there
+  await page.click('#play');
+  await page.click('#fill-3');
+  await page.click('button:has-text("Sniper")');
+  await expect(page.locator('#codeBox')).toBeHidden();
+  expect(asked).toEqual([]);
+  await page.click('#invite');
+  await expect(page.locator('#codeBox')).toBeVisible();
+  await expect(page.locator('#toast')).toContainText('Inviting did not work');
+  await expect(page.locator('#invite')).toBeVisible();
+  await expect(page.locator('.jaw li:not(.free)')).toHaveCount(6);
+  expect(await page.evaluate('[game.lobby.online, game.lobby.options.damage]')).toEqual([false, 200]);
+  await page.click('#go');
+  expect(await page.evaluate('game.mode')).toBe('play');
+});
 
 // Bug (2026-12-28): the list that arrives every 2 seconds replaced a number while it was typed and a slider while it was dragged.
 test('a new list of players does not disturb the options', async ({ page }) => {
@@ -85,7 +104,7 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
   await mia.goto('/?peer=9199');
   await mia.fill('#name', 'Mia');
-  await mia.click('#friends');
+  await mia.click('#toJoin');
   await mia.fill('#code', code);
   await mia.press('#code', 'Enter');
   await expect(mia.locator('#ready')).toBeVisible();

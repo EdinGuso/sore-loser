@@ -23,7 +23,7 @@ import { $, draw, Hud } from './view/hud.ts';
 import type { Banner } from './view/hud.ts';
 import { showTeams } from './view/lobby.ts';
 import { openPanel, startLooking, togglePanel } from './view/look.ts';
-import { changes, describe, OptionsPanel, showChanges, summary } from './view/options.ts';
+import { changes, describe, OptionsPanel, showChanges } from './view/options.ts';
 import { PickScreen } from './view/pick.ts';
 import { symbol } from './view/symbols.ts';
 import type { SymbolId } from './view/symbols.ts';
@@ -135,16 +135,15 @@ function applySettings(): void {
   input.speed = mouse / 100;
   $<HTMLInputElement>('name').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
-  $('calmButton').setAttribute('aria-pressed', String(calm));
   for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
   for (const id of SLIDERS) { const e = $<HTMLInputElement>(id); e.value = String(settings[id]); showSlider(e); }
   saveSettings(settings);
 }
-/** How much of a slider is filled with balls. */
+/** How much of the line of a slider is orange. */
 const showSlider = (e: HTMLInputElement): void => e.style.setProperty('--v', `${(100 * (Number(e.value) - Number(e.min))) / (Number(e.max) - Number(e.min))}%`);
 const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(settings.calm ? 'Calm effects on' : 'Calm effects off'); };
 const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
-$('calm').oninput = $('calmButton').onclick = toggleCalm;
+$('calm').oninput = toggleCalm;
 $('soundButton').onclick = $('muteButton').onclick = toggleSound;
 for (const id of SLIDERS) $(id).oninput = () => {
   settings[id] = Number($<HTMLInputElement>(id).value);
@@ -177,13 +176,6 @@ function show(m: Mode): void {
   $('pause').hidden = m !== 'paused';
   $('hud').hidden = m !== 'play' && m !== 'paused';
   if (openPanel()) togglePanel(null);
-  if (m === 'menu') {
-    const text = summary(settings.options);
-    $('soloText').textContent = settings.sizes.join('v');
-    $('setup').title = text;
-    $('setup').setAttribute('aria-label', `Teams and options: ${settings.sizes.join(' against ')}, ${text}`);
-    $('setup').classList.toggle('new', describe(settings.options).length > 0);
-  }
   if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') {
@@ -201,6 +193,7 @@ function show(m: Mode): void {
     showNumbers(false);
   }
   // So that the keyboard works right away.
+  if (m === 'lobby' && lobby?.role === 'host') $('go').focus();
   if (m === 'paused') $('resume').focus();
   if (m === 'end') $('rematch').focus();
 }
@@ -304,6 +297,7 @@ function showLobby(): void {
   const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me];
   $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;
+  $('invite').hidden = online;
   $('roomCode').textContent = code ? `${code.slice(0, 3)} ${code.slice(3)}`.toUpperCase() : '... ...';
   $<HTMLButtonElement>('copy').disabled = !code;
   $<HTMLInputElement>('link').value = code ? `${location.origin}${location.pathname}#join=${code}` : '';
@@ -336,20 +330,33 @@ function showLobby(): void {
   lastOptions = s.options;
 }
 
-function openLobby(online: boolean): HostLobby {
+/** Everybody starts alone with bots. Only an invitation needs the internet. */
+function openLobby(): void {
   sound.unlock();
   leave();
   lastOptions = settings.options;
-  const l = lobby = new HostLobby(settings.name, settings.options, online && !dev.has('teams') ? [1, 1] : settings.sizes, online, seed, events);
-  if (online) {
-    line = openRoom({
-      code: (c) => { if (lobby !== l) return; code = c; showLobby(); },
-      failed: (reason) => { if (lobby === l) { toMenu(); message('No connection', reason); } },
-      message: (m, from) => { if (lobby === l) l.receive(m, from); },
-      left: (from) => { if (lobby === l) l.left(from); },
-    });
-  }
-  return l;
+  lobby = new HostLobby(settings.name, settings.options, settings.sizes, false, seed, events);
+  show('lobby');
+}
+/** Lets friends into the lobby that is open. Teams and options stay as they are. */
+function invite(): void {
+  const l = lobby;
+  if (l?.role !== 'host' || l.online) return;
+  l.online = true;
+  line = openRoom({
+    code: (c) => { if (lobby !== l) return; code = c; showLobby(); },
+    failed: (reason) => {
+      if (lobby !== l) return;
+      l.online = false;
+      line = null;
+      hud.toast(`Inviting did not work. ${reason}`);
+      if (mode === 'lobby') showLobby();
+    },
+    message: (m, from) => { if (lobby === l) l.receive(m, from); },
+    left: (from) => { if (lobby === l) l.left(from); },
+  });
+  showLobby();
+  $('copy').focus();
 }
 function join(c: string): void {
   leave();
@@ -377,13 +384,10 @@ function token(): string {
   } catch { return ''; }
 }
 
-$('soloForm').addEventListener('submit', (e) => { e.preventDefault(); openLobby(false).start(); });
-$('setup').onclick = () => { openLobby(false); show('lobby'); };
-$('friends').onclick = () => show('join');
+$('play').onclick = openLobby;
+$('invite').onclick = invite;
+$('toJoin').onclick = () => show('join');
 $('joinBack').onclick = toMenu;
-/** Whoever opens or joins a game from the page for friends has read the note there. */
-const haveRead = (): void => { settings.knowsAddress = true; saveSettings(settings); };
-$('invite').onclick = () => { haveRead(); openLobby(true); show('lobby'); };
 /** The letters of the code are teeth. The field itself is there, but cannot be seen. */
 function showLetters(): void {
   const field = $<HTMLInputElement>('code'), whole = codeIn(field.value), letters = [...(whole ?? field.value.replace(/[^a-z0-9]/gi, ''))].slice(0, 6);
@@ -398,7 +402,7 @@ $('joinForm').addEventListener('submit', (e) => {
   e.preventDefault();
   sound.unlock();
   const c = codeIn($<HTMLInputElement>('code').value);
-  if (c) { haveRead(); join(c); } else hud.toast('That is not a code. A code never has A, E, I, O, U, L, 0 or 1');
+  if (c) { settings.knowsAddress = true; saveSettings(settings); join(c); } /* the note is on this page */ else hud.toast('That is not a code. A code never has A, E, I, O, U, L, 0 or 1');
 });
 $('messageBack').onclick = toMenu;
 $('leave').onclick = toMenu;

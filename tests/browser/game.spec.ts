@@ -37,6 +37,12 @@ async function openFrozen(page: Page, path: string): Promise<void> {
   });
 }
 
+/** From the start screen through the lobby into a match. */
+async function play(page: Page): Promise<void> {
+  await page.click('#play');
+  await page.click('#go');
+}
+
 /** Lets the game run until the condition holds, at most the given number of game seconds. */
 async function until(page: Page, condition: string, seconds: number): Promise<void> {
   for (let t = 0; t < seconds && !(await page.evaluate(condition)); t += 0.1) await page.clock.runFor(100);
@@ -46,7 +52,7 @@ async function until(page: Page, condition: string, seconds: number): Promise<vo
 test('a solo match runs to the end, replays exactly from its F8 file and can be played again', async ({ page }) => {
   const errors = watch(page);
   await openFrozen(page, '/?auto&rounds=2');
-  await page.click('button[type=submit]');
+  await play(page);
   // Every step is compared, because each fight starts fresh and would hide a difference in the one before.
   await page.evaluate(`{
     const m = game.match, step = m.step.bind(m);
@@ -77,7 +83,7 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   const errors = watch(page);
   const me = <T>(field: string): Promise<T> => page.evaluate<T>(`game.match.players[0].${field}`);
   await openFrozen(page, '/');
-  await page.click('button[type=submit]');
+  await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
 
   const start = await me<{ x: number; z: number }>('pos');
@@ -108,7 +114,7 @@ test('keyboard and mouse reach the game', async ({ page }) => {
 // Bug (2026-12-28): the aim followed the shaking camera, so a hit or an explosion moved the player's shots.
 test('screen shake does not move the aim', async ({ page }) => {
   await openFrozen(page, '/');
-  await page.click('button[type=submit]');
+  await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   const look = (shake: number): Promise<{ aim: number[]; turn: number }> => page.evaluate(`{
     const { view, match } = game;
@@ -124,7 +130,7 @@ test('screen shake does not move the aim', async ({ page }) => {
 // Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/invisible-bullets.test.ts counts how many can fly.
 test('every bullet is drawn', async ({ page }) => {
   await openFrozen(page, '/');
-  await page.click('button[type=submit]');
+  await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   await page.mouse.move(320, 180);
   await page.mouse.down();
@@ -141,7 +147,7 @@ test('every bullet is drawn', async ({ page }) => {
 test('four against four: names, watching a teammate after going down, and cards for the whole team', async ({ page }) => {
   const errors = watch(page), text = (id: string): Promise<string | null> => page.locator(id).textContent();
   await openFrozen(page, '/?auto&teams=4&fights=1');
-  await page.click('button[type=submit]');
+  await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   expect(await page.evaluate('[game.match.players.length, game.view.chars.length]')).toEqual([8, 8]);
   await expect(page.locator('#us > .who')).toHaveCount(3);
@@ -156,6 +162,7 @@ test('four against four: names, watching a teammate after going down, and cards 
   await until(page, `game.view.watch !== 0 && ${mate}.team === 0 && ${mate}.alive && document.querySelector('#watching').textContent !== ''`, 3);
   expect(await text('#watching')).toMatch(/^\w+$/);
   expect(await page.locator('#feed > div').count(), 'who shot whom').toBeGreaterThan(0);
+  expect(await page.locator('#feed .me, #feed .foe').first().textContent(), 'names, not faces').not.toBe('');
 
   // The own team loses, so all four pick, each from their own cards.
   await page.evaluate('game.match.players.forEach((p) => { if (p.team === 0 && p.alive) p.hp = 0.1; })');
@@ -172,7 +179,7 @@ test('four against four: names, watching a teammate after going down, and cards 
 // button of the page, Tab left the window, which paused the match in the middle of the pick.
 test('the card pick in a team: costs are never covered, and Tab goes around the cards', async ({ page }) => {
   await openFrozen(page, '/?teams=4&fights=1');
-  await page.click('button[type=submit]');
+  await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   // The next offer holds the tallest cards, once closed and once with words.
   await page.evaluate(`{
@@ -192,6 +199,9 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
     expect(await room(), `ticket ${seen.at(-1)} with words`).toBeGreaterThan(0);
   }
   expect(seen).toEqual([0, 1, 2, 0, 2]);
+  // Bug (2026-12-28): the news that somebody took a legendary card covered the cards one was still choosing from.
+  await page.evaluate("game.hud.legend('Bartholomew', 'one', '#ff8a2b')");
+  expect(await page.evaluate(`document.getElementById('legend').getBoundingClientRect().bottom - Math.min(...[...document.querySelectorAll('.ticket .picture')].map((e) => e.getBoundingClientRect().top))`)).toBeLessThan(0);
   // Bug (2026-12-28): the light behind a legendary card stayed where it was when the window changed.
   await page.setViewportSize({ width: 1000, height: 360 });
   await page.clock.runFor(100);
@@ -210,7 +220,7 @@ test('sounds are made in the background, are never too many, and nothing plays w
     mixer.play = (...a) => { play(...a); heard.sounds++; heard.most = Math.max(heard.most, mixer.voices.length); };
     music.note = (...a) => { note(...a); heard.notes++; };
   }`);
-  await page.click('button[type=submit]');
+  await play(page);
   await until(page, 'heard.sounds > 100', 60);
   const { most } = await page.evaluate<{ most: number }>('heard');
   expect(most).toBeGreaterThan(0);
@@ -236,10 +246,10 @@ test('options, teams and personal settings take effect and are remembered', asyn
   const errors = watch(page), choose = async (key: string, i: number): Promise<void> => { await page.click(`#tile-${key}`); await page.click(`label:has(#opt-${key}-${i})`); };
   await openFrozen(page, '/');
   await page.fill('#name', '<b>Kim\u202e</b>');
-  await page.click('#calmButton');
   await page.click('[data-panel=settings]');
+  await page.click('#calm');
   await page.fill('#music', '40');
-  await page.click('#setup');
+  await page.click('#play');
   await expect(page.locator('#team0 li').first()).toHaveAttribute('title', '<b>Kim</b>');
   await page.click('#fill-2');
   await page.click('button:has-text("Sniper")');
@@ -291,8 +301,9 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await expect(page.locator('#name')).toHaveValue('<b>Kim</b>');
   await expect(page.locator('#calm')).toBeChecked();
   expect(await page.evaluate("['volume', 'effects', 'music'].map((id) => document.getElementById(id).value)")).toEqual(['50', '100', '40']);
-  await expect(page.locator('#soloText')).toHaveText('2v2');
-  await expect(page.locator('#setup')).toHaveAttribute('title', /^rounds: 4, /);
+  await page.click('#play');
+  await expect(page.locator('.jaw li:not(.free)')).toHaveCount(4);
+  await expect(page.locator('#tile-rounds')).toContainText('4');
   expect(errors).toEqual([]);
 });
 
@@ -300,7 +311,7 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   const [host, mia, tom] = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
   const errors = watch(host, mia, tom), mode = (page: Page, m: string): Promise<unknown> => page.waitForFunction(`game.mode === "${m}"`);
   await open(host, '/?auto&peer=9199&rounds=1&fights=2');
-  await host.click('#friends');
+  await host.click('#play');
   await host.click('#invite');
   await expect(host.locator('#link')).toHaveValue(/#join=/);
   await host.click('button:has-text("Sniper")'); // short fights
@@ -313,7 +324,7 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await expect(mia.locator('#ready')).toBeVisible();
   await open(tom, '/?auto&peer=9199');
   await tom.fill('#name', 'Tom');
-  await tom.click('#friends');
+  await tom.click('#toJoin');
   await tom.fill('#code', (await host.locator('#roomCode').textContent())!.toLowerCase());
   await tom.press('#code', 'Enter');
   await expect(tom.locator('#ready')).toBeVisible();
@@ -349,7 +360,7 @@ test('a host and two guests: join by link and by code, play with a bot to the en
 
 test('health is a row of teeth: two rows above 100, and lost teeth fall out', async ({ page }) => {
   await openFrozen(page, '/?auto');
-  await page.click('button[type=submit]');
+  await play(page);
   await until(page, 'game.match.phase === "countdown"', 5);
   /** Shows this health and counts the teeth by colour. */
   const teeth = (hp: number, most: number): Promise<Record<string, number>> => page.evaluate(`{
@@ -372,7 +383,7 @@ test('health is a row of teeth: two rows above 100, and lost teeth fall out', as
 test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
-  await page.click('button[type=submit]');
+  await play(page);
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);
   expect(await page.evaluate('typeof window.game')).toBe('undefined');

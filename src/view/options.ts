@@ -82,8 +82,6 @@ function valueOf(e: Entry, v: Value): string {
 const changed = (o: Options): Entry[] => SHOWN.filter((e) => o[e.key] !== undefined);
 /** What differs from the normal game, in short words. */
 export const describe = (o: Options): string[] => changed(o).map((e) => `${e.label}: ${valueOf(e, o[e.key])}`);
-/** The same in one line, for people who only want to know what they are about to play. */
-export const summary = (o: Options): string => { const p = presetOf(o); return p ? `${p.name}: ${p.text.toLowerCase()}` : describe(o).join(', '); };
 /** Names of the options that are different, for a note to the guests. */
 export const changes = (a: Options, b: Options): string[] => SHOWN.filter((e) => !same(a[e.key], b[e.key])).map((e) => e.label);
 

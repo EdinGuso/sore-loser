@@ -55,16 +55,14 @@
     </div>
     <h1>SORE LOSER</h1>
     <label id="nameRow"><input id="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label>
-    <form id="soloForm"><button type="submit" class="mouth" id="playSolo"><span>PLAY</span></button></form>
-    <button type="button" id="setup"><span id="soloText"></span><span data-symbol="sliders"></span></button>
-    <button type="button" id="friends" class="mouth"><span>FRIENDS</span></button>
+    <button type="button" class="mouth" id="play"><span>PLAY</span></button>
+    <button type="button" class="mouth" id="toJoin"><span>JOIN</span></button>
     <div class="corner">
-      <button type="button" class="round" id="calmButton" data-symbol="flash" aria-label="Calm effects"></button>
       <button type="button" class="round" id="soundButton" data-symbol="sound" aria-label="Sound"></button>
       <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
       <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
     </div>
-    <p id="flashNote" hidden>This game flashes and shakes.<br />Press the lightning for calm effects.</p>
+    <p id="flashNote" hidden>This game flashes and shakes.<br />Calm effects are in the settings.</p>
   </div>
 
   <div id="join" class="screen" hidden>
@@ -74,7 +72,6 @@
       <label id="jawCode"><input id="code" type="text" autocomplete="off" spellcheck="false" aria-label="Code of a friend's game, 6 letters and numbers" /><span id="letters" aria-hidden="true"></span></label>
       <button type="submit" id="joinGo" class="mouth"><span>JOIN</span></button>
     </form>
-    <div class="ball me"><div class="look" data-eyes="me"></div><button type="button" id="invite" class="mouth" aria-label="New game"><span>NEW</span></button></div>
     <p class="address"></p>
   </div>
 
@@ -88,6 +85,7 @@
   <div id="lobby" class="screen" hidden>
     <button id="leave" type="button" class="round start" data-symbol="back"></button>
     <div id="tab">
+      <button type="button" id="invite"><span data-symbol="plus"></span>INVITE</button>
       <div id="codeBox"><button id="copy" type="button" aria-label="Copy the link for friends"><output id="roomCode"></output><span data-symbol="copyLink"></span></button><input id="link" type="text" readonly aria-label="Invitation link" hidden /></div>
       <div id="teamTools"></div>
     </div>
