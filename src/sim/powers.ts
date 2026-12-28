@@ -115,7 +115,9 @@ export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
   if (b.child || b.by !== b.owner || m.predict) return;
   if (s.spicy && p.alive && !fx.ghost) {
     fx.burn += damage * s.spicy;
-    fx.burnT = POWER.burnTime;
+    // Longer by whole parts, so that the next one still comes in time. From the start again, quick hits kept putting it off.
+    const part = POWER.burnTime / POWER.burnTicks;
+    fx.burnT += fx.burnT > 0 ? Math.floor((POWER.burnTime - fx.burnT) / part) * part : POWER.burnTime;
     fx.burnBy = from.id + 1;
   }
   if (s.loyal && from.reloadT <= 0 && from.ammo < s.ammo) {
