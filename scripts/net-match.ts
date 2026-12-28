@@ -11,7 +11,7 @@ export const run = (rtt: number, late: number, seed: number, stall = false) => {
   const host = new Match(3, [false, false], seed), guest = new Match(3, [false, false], seed + 1);
   guest.predict = true;
   const hs = new HostSync(1), gs = new GuestSync(1);
-  const bots = [new Bot(), new Bot()];
+  const bots = [new Bot(seed * 2), new Bot(seed * 2 + 1)];
   const wire: { at: number; to: 'h' | 'g'; data: string }[] = [];
   let now = 0, rs = seed * 7919;
   const rnd = () => ((rs = (rs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);

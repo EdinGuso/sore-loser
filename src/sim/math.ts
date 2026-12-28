@@ -1,14 +1,42 @@
 export interface V3 { x: number; y: number; z: number }
 export interface Box { min: V3; max: V3; kind: 'floor' | 'cover' }
 
+/*
+ * Browsers and Node round Math.sin, cos, atan2, asin and hypot differently in the last digit, which adds up
+ * to a different match. Only + - * / and sqrt are exact everywhere, so src/sim uses these versions, and a
+ * recorded match replays exactly.
+ */
+export const hypot = (x: number, y: number, z = 0): number => Math.sqrt(x * x + y * y + z * z);
+export function sin(a: number): number {
+  let x = a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+  if (x > Math.PI / 2) x = Math.PI - x;
+  else if (x < -Math.PI / 2) x = -Math.PI - x;
+  let t = x, s = x;
+  for (let k = 1; k < 10; k++) { t *= (-x * x) / (2 * k * (2 * k + 1)); s += t; }
+  return s;
+}
+export const cos = (a: number): number => sin(a + Math.PI / 2);
+function atan(v: number): number {
+  let x = v;
+  for (let i = 0; i < 3; i++) x /= 1 + Math.sqrt(1 + x * x); // halves the angle
+  let t = x, s = x;
+  for (let k = 1; k < 12; k++) { t *= -x * x; s += t / (2 * k + 1); }
+  return 8 * s;
+}
+export function atan2(y: number, x: number): number {
+  if (x === 0) return y > 0 ? Math.PI / 2 : y < 0 ? -Math.PI / 2 : 0;
+  return atan(y / x) + (x < 0 ? (y < 0 ? -Math.PI : Math.PI) : 0);
+}
+export const asin = (x: number): number => atan2(x, Math.sqrt(1 - x * x));
+
 export const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 export const copy = (a: V3): V3 => ({ x: a.x, y: a.y, z: a.z });
 export const add = (a: V3, b: V3, s = 1): V3 => v3(a.x + b.x * s, a.y + b.y * s, a.z + b.z * s);
 export const sub = (a: V3, b: V3): V3 => v3(a.x - b.x, a.y - b.y, a.z - b.z);
 export const scale = (a: V3, s: number): V3 => v3(a.x * s, a.y * s, a.z * s);
 export const dot = (a: V3, b: V3): number => a.x * b.x + a.y * b.y + a.z * b.z;
-export const len = (a: V3): number => Math.hypot(a.x, a.y, a.z);
-export const dist = (a: V3, b: V3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+export const len = (a: V3): number => hypot(a.x, a.y, a.z);
+export const dist = (a: V3, b: V3): number => hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 export const norm = (a: V3): V3 => { const l = len(a) || 1; return v3(a.x / l, a.y / l, a.z / l); };
 export const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

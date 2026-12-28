@@ -10,7 +10,7 @@ let fallDeaths = 0, saved = 0, wins = [0, 0], ticks = 0, slowest = 0;
 const t0 = performance.now();
 for (let s = 1; s <= matches; s++) {
   const m = new Match(5, [true, true], s);
-  const bots = [new Bot(), new Bot()];
+  const bots = [new Bot(s * 2), new Bot(s * 2 + 1)];
   let lastHitByFall = false, fight = 0;
   for (let i = 0; m.phase !== 'matchOver'; i++) {
     if (i > TICK_RATE * 60 * 30) throw new Error(`match ${s} did not finish, round ${m.round}, arena ${m.arena.name}`);
