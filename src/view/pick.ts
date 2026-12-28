@@ -18,6 +18,7 @@ const EDGE: Record<Tier, [number, number]> = { common: [0, 0], rare: [24, 6], ep
 /** The paper behind a ticket, cut to the size of what is on it. */
 function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
   const w = ticket.offsetWidth, h = ticket.offsetHeight, strip = ticket.querySelector<HTMLElement>('.strip'), r = steady(seed), [long, deep] = EDGE[tier];
+  if (!h) return; // not on the screen now
   const side = (x: number, out: number): number[][] => {
     const n = long ? Math.round(h / long) : 1;
     return Array.from({ length: n + 1 }, (_, i) => [[x + (long ? 0 : (r() - 0.5) * 8), (h * i) / n], ...(long && i < n ? [[x + out * deep, (h * (i + 0.5)) / n]] : [])]).flat();
@@ -33,6 +34,10 @@ function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
 
 /** Kinds of cards that fit into the bar at the bottom, in one row and in two smaller ones. */
 const ONE_ROW = 6, TWO_ROWS = 16;
+/** Milliseconds until the mouth has swallowed the offer and shows who has taken what. */
+const GULP = 600;
+/** What those say who still think. */
+const HMM = ['Hmm...', 'So hard...', 'One moment', 'Wait, wait', 'This one? No', 'Ooh...', 'Almost', 'Do not rush me'];
 
 /** The mouth that spits out the tickets, and swallows those that nobody took. */
 export class PickScreen {
@@ -40,13 +45,15 @@ export class PickScreen {
   private names: string[] = [];
   private others = '';
   private taken = -1;
+  private takenAt = 0;
+  private board = new Map<number, string>(); // what each player on it has taken
   /** The match and the player whose values are at the bottom, while there is something to choose. */
   private own: { m: Match; me: number } | null = null;
 
   constructor(hud: Hud) { this.hud = hud; }
 
   /**
-   * Everyone who lost picks at the same time. The others see who is still choosing, or in a duel the cards.
+   * Everyone who picks does so at the same time. The others, and whoever is done, see what was taken. In a duel they see the whole offer first.
    * Returns the best tier on the table, 0 common to 3 legendary.
    */
   show(m: Match, me: number, names: string[], onPick: (i: number) => void): number {
@@ -55,6 +62,8 @@ export class PickScreen {
     this.names = names;
     this.others = '';
     this.taken = -1;
+    this.board.clear();
+    $('board').replaceChildren();
     $('pick').className = `screen ${own ? 'me' : 'foe'}${mine ? '' : ' watching'}`;
     $('pick').querySelector('.snout')!.innerHTML = bigEyes((own ? ME : FOE)[1], 15, [0, 0.9]);
     // What is special about this pick, as symbols at the side.
@@ -134,25 +143,31 @@ export class PickScreen {
 
   /** Fits the paper and the light to the tickets. Also after the window has changed. */
   cutAll(): void {
-    const all = [...$('offer').children] as HTMLElement[];
-    all.forEach((t, i) => cut(t, TIERS.find((x) => t.classList.contains(x))!, i * 7 + 12));
+    const all = [...$('offer').children] as HTMLElement[], shown = [...$('board').querySelectorAll<HTMLElement>('.ticket')];
+    [...all, ...shown].forEach((t, i) => cut(t, TIERS.find((x) => t.classList.contains(x))!, i * 7 + 12));
     // The light behind legendary cards is a layer of its own, so that it never falls on another ticket.
     const lit = all.filter((t) => t.classList.contains('legendary')), rays = $('rays');
     if (rays.childElementCount !== lit.length) rays.replaceChildren(...lit.map(() => make('i')));
     lit.forEach((t, i) => { (rays.children[i] as HTMLElement).style.left = `${t.offsetLeft + t.offsetWidth / 2}px`; });
+    // Everything on the board fits on the screen, whatever was taken.
+    const board = $('board'), { clientWidth: wide, clientHeight: high } = $('pick');
+    if (board.offsetWidth) board.style.scale = String(Math.min(1, (wide - 48) / board.offsetWidth, (high - board.offsetTop - 26) / board.offsetHeight));
   }
 
   /** Keeps the screen up to date: the time left, and what everyone took. */
   update(m: Match, me: number): void {
     const shown = this.shown(m, me);
-    if (shown && shown.chosen !== null) this.reveal(shown.chosen, shown.offer[shown.chosen] === 'box' ? shown.box : []);
+    if (shown && shown.chosen !== null) this.reveal(shown.chosen);
+    const done = !shown || (shown.chosen !== null && performance.now() - this.takenAt > GULP);
+    $('pick').classList.toggle('done', done);
+    if (done) this.showBoard(m, me);
     const left = Math.max(0, Math.ceil(m.rules.pickTime - m.phaseT)), timed = m.rules.pickTime > 0 && m.phase === 'pick';
     $('pickTime').textContent = timed ? String(left) : '';
     $('pick').classList.toggle('hurry', timed && left <= 5 && shown?.chosen === null);
-    const others = m.picks.filter((p) => p !== shown), key = `${others.length} ${others.map((p) => p.chosen).join()}`;
+    const others = m.picks.filter((p) => shown && p !== shown), key = `${others.length} ${others.map((p) => p.chosen).join()}`;
     if (this.others === key) return;
     this.others = key;
-    $('pickOthers').className = !shown ? 'alone' : others.length > 3 ? 'crowd' : '';
+    $('pickOthers').className = others.length > 3 ? 'crowd' : '';
     $('pickOthers').replaceChildren(...others.map((p) => {
       const box = make('div'), ids = p.chosen === null ? [] : p.offer[p.chosen] === 'box' ? p.box : [p.offer[p.chosen]];
       box.append(this.hud.head(p.id), make('b', '', this.names[p.id]));
@@ -161,15 +176,47 @@ export class PickScreen {
     }));
   }
 
-  /** inside: what jumps out of a Mystery Box. Can be called again and again. */
-  reveal(i: number, inside: CardId[] = []): void {
-    const all = [...$('offer').children], card = all[i];
-    if (this.taken !== i) {
-      this.taken = i;
-      all.forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
-      $('pick').querySelectorAll<SVGElement>('.snout .lid').forEach((lid, k) => { lid.style.rotate = `${k ? 10 : -10}deg`; });
+  /** The mouth swallows the offer, the taken card last. Can be called again and again. */
+  reveal(i: number): void {
+    if (this.taken === i) return;
+    this.taken = i;
+    this.takenAt = performance.now();
+    [...$('offer').children].forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
+    $('pick').querySelectorAll<SVGElement>('.snout .lid').forEach((lid, k) => { lid.style.rotate = `${k ? 10 : -10}deg`; });
+  }
+
+  /** Everybody who picks, with the whole ticket as soon as it is taken. Yours comes first, then your team. */
+  private showBoard(m: Match, me: number): void {
+    const { team } = m.players[me], rank = ({ id }: CardPick): number => (id === me ? 0 : m.players[id].team === team ? 1 : 2), box = $('board'), n = m.picks.length;
+    const news = m.picks.filter((p) => this.board.get(p.id) !== String(p.chosen));
+    if (!news.length) return;
+    if (!this.board.size) {
+      box.className = n > 4 ? 'crowd' : n < 3 ? 'few' : '';
+      $('pick').classList.toggle('crowded', n > 4);
+      box.style.setProperty('--columns', String(n > 4 ? Math.ceil(n / 2) : n));
+      box.append(...[...m.picks].sort((a, b) => rank(a) - rank(b)).map(({ id }) => {
+        const cell = make('div', 'cell'), who = make('div', id === me ? 'name mine' : 'name');
+        cell.dataset.id = String(id);
+        who.append(this.hud.head(id), make('b', '', this.names[id]));
+        cell.append(who);
+        return cell;
+      }));
     }
-    if (!inside.length || !card || card.querySelector('.inside')) return;
-    card.append(draw('span', 'inside', inside.map((id) => `<span class="mini ${CARDS[id].tier}">${picture(CARDS[id].family)}<small>${CARDS[id].name}</small></span>`).join('')));
+    for (const p of news) {
+      this.board.set(p.id, String(p.chosen));
+      const cell = box.querySelector(`[data-id="${p.id}"]`)!;
+      cell.children[1]?.remove();
+      if (p.chosen === null) { const wait = make('div', 'thinking', '?'); wait.append(make('em', '', HMM[(p.id + m.fight) % HMM.length])); cell.append(wait); continue; }
+      const id = p.offer[p.chosen], ticket = this.ticket(id, p.id, -1, null);
+      if (n < 3) ticket.classList.add('on');
+      // What was in the box counts, not the box.
+      if (id === 'box') {
+        ticket.classList.add('opened');
+        ticket.querySelector('.chips, .rows')!.parentElement!.append(draw('span', 'inside', p.box.map((c) => `<span class="part">${picture(CARDS[c].family)}<strong>${CARDS[c].name}</strong><span class="chips">${chipsOf(CARDS[c]).map(chipHtml).join('')}</span></span>`).join('')));
+        ticket.ariaLabel = `Mystery Box: ${p.box.map((c) => `${CARDS[c].name}. ${chipsOf(CARDS[c]).map((x) => `${x.words} ${x.parts.map(([, v]) => v ?? '').join(' ')}`).join('. ')}`).join('. ')}`;
+      }
+      cell.append(ticket);
+    }
+    this.cutAll();
   }
 }

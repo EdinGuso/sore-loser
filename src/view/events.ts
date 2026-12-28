@@ -230,7 +230,8 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       if (!quiet && match.players.length > 2) hud.knockOut(e.by === e.id ? null : e.by, e.id);
       break;
     case 'picked':
-      if (!quiet && CARDS[e.card].tier === 'legendary') hud.legend(names[e.id], e.card, color(e.id));
+      // Everybody else has the ticket in front of them.
+      if (!quiet && CARDS[e.card].tier === 'legendary' && match.picks.some((p) => p.id === me && p.chosen === null)) hud.legend(names[e.id], e.card, color(e.id));
       break;
     case 'effect': showEffect(e, match, screen, quiet); break;
     default: break;
