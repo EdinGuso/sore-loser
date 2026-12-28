@@ -184,7 +184,7 @@ test('Blank Cheque: shooting goes on for health, but never below 10, and reloads
 
 test('One and Done: a hit reloads at once, a miss takes a second', () => {
   const m = fight([['one']]), p = m.players[0];
-  assert.deepEqual([p.stats.ammo, p.stats.damage, p.stats.reload], [1, 80, GUN.reload]);
+  assert.deepEqual([p.stats.ammo, p.stats.damage, p.stats.reload], [1, 80, GUN.reload * 0.8]);
   p.ammo = 0;
   p.reloadT = 0.9;
   hit(m);
@@ -253,6 +253,15 @@ test('Boomerang Tax: a miss comes back and fills the magazine, a blocked one doe
   hit(n);
   wait(n, 2);
   assert.deepEqual([n.bullets[0].owner, n.bullets[0].back], [1, 0]);
+});
+
+test('Boomerang Tax with One and Done: the only bullet is back, so the reload ends', () => {
+  const m = fight([['one', 'back']]), p = m.players[0];
+  p.ammo = 0;
+  p.reloadT = 0.5;
+  hit(m, 0, { back: 2, pos: v3(p.pos.x + 1.8, p.pos.y + 1, 0), vel: v3(-40, 0, 0) });
+  wait(m, 2);
+  assert.deepEqual([p.ammo, p.reloadT, m.bullets.length], [1, 0, 0]);
 });
 
 test('Rush Hour: only bullets of opponents near you are slower, with the same speed afterwards', () => {

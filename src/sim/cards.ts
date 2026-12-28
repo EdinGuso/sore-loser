@@ -37,13 +37,13 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   chill: (v) => `Hits slow the enemy ${pct(v)}`,
   mark: (v) => `Hits mark: +${pct(v)} damage from you, +${pct(POWER.markTeam)} from your team`,
   snack: (v) => `Heal ${v} when you block a bullet`,
-  parry: () => `Perfect block: bullet returns with ${POWER.parryDamage}x damage, half the cooldown`,
+  parry: () => `Perfect block: bullet returns with ${POWER.parryDamage}x damage, cooldown up to ${pct(1 - POWER.parryCooldown)} shorter`,
   swap: () => 'Blocking a bullet swaps your places',
-  pep: (v) => `Blocking a bullet: +${pct(v)} damage for your team, ${POWER.pepTime} s`,
+  pep: (v) => `Blocking a bullet: +${pct(v)} damage for you and teammates nearby, ${POWER.pepTime} s`,
   stomp: () => 'Hard landings hurt enemies nearby',
   recoil: () => 'Shots push you back. Aim down to fly',
   flyer: (v) => `+${pct(v)} damage for ${POWER.flyTime} s after a fall`,
-  wrap: (v) => `First ${v} hits: -${pct(1 - POWER.wrapDamage)} damage`,
+  wrap: (v) => `First ${v} hits of ${POWER.wrapFrom} or more in a fight: -${pct(1 - POWER.wrapDamage)} damage`,
   mood: (v) => `Below half health: +${pct(v)} damage, +${pct(v / 2)} speed`,
   coin: () => `Half your shots deal ${POWER.coin[1]}x damage`,
   lap: (v) => `Winning a fight: +${pct(v)} damage, +${pct(v / 2)} speed in the next`,
@@ -123,7 +123,7 @@ const KINDS = {
     rare: { plus: { homing: 1 }, less: { bulletSpeed: 0.75, damage: 0.92 } },
   },
   boom: {
-    name: 'Boom', text: 'Also good for jumping.', color: '#ff4d6d', group: 'bullet', main: 'blast', good: ['Blast pushes you too'],
+    name: 'Boom', text: 'Also good for jumping.', color: '#ff4d6d', group: 'bullet', main: 'blast', good: ['Blast pushes you too'], bad: ['It hurts you a little, too'],
     rare: { plus: { blast: 2.4 }, less: { rate: 0.85 } },
   },
   pierce: {
@@ -233,7 +233,7 @@ const KINDS = {
   },
   glass: {
     name: 'Glass Jaw', text: 'What could go wrong?', color: '#a8fff4', group: 'risk', main: 'damage', max: 2,
-    rare: { more: { damage: 0.75 }, less: { maxHp: 0.75 } },
+    rare: { more: { damage: 1 }, less: { maxHp: 0.75 } },
   },
   coin: {
     name: 'Heads or Tails', text: 'Fair and square. Mostly.', color: '#ffcf4d', group: 'risk', main: 'coin', max: 1, bad: ['The other half deal half'],
@@ -257,12 +257,12 @@ const KINDS = {
   sore: {
     name: 'Sore Loser', text: 'This is not over. It is so over. It is not over.', color: '#b8c4ff', group: 'risk', main: 'sore', max: 1,
     bad: ['A ghost cannot win, only make it a draw'],
-    legendary: { plus: { sore: 1 } },
+    legendary: { plus: { sore: 1 }, more: { damage: 0.25 } },
   },
   one: {
     name: 'One and Done', text: 'Say it once. Say it loud.', color: '#ffd23d', group: 'gun', main: 'one', max: 1, not: ['rapid', 'mag', 'last', 'cheque'],
     good: ['A hit reloads at once'], bad: ['Only 1 bullet', `Reload takes at least ${POWER.oneReload} s`],
-    legendary: { plus: { one: 1 } },
+    legendary: { plus: { one: 1 }, less: { reload: 0.8 } },
   },
   angle: {
     name: 'Guardian Angle', text: 'Exactly 90 degrees of safety.', color: '#ffe89a', group: 'block', main: 'angle', max: 1, bad: ['Many small bullets get through'],
@@ -277,7 +277,7 @@ const KINDS = {
     legendary: { plus: { moon: 1 } },
   },
   cheque: {
-    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1, not: ['one', 'last', 'retreat'], bad: ['You are paying'],
+    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1, not: ['one', 'last', 'retreat'], bad: [`You are paying, down to ${POWER.chequeStop} health`],
     legendary: { plus: { cheque: 1 }, more: { damage: 0.35 } },
   },
   copy: {
