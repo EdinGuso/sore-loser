@@ -3,6 +3,7 @@ import { DT, MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
+import { pace } from './powers.ts';
 
 /*
  * How online play stays in sync:
@@ -62,6 +63,7 @@ function validEvent(x: unknown, players: number): x is GameEvent {
     case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
     case 'explode': return isId(e.owner) && isVec(e.pos) && finite(e.radius);
     case 'picked': return isId(e.id) && isCardId(e.card);
+    case 'effect': return isId(e.id) && isCardId(e.card) && isVec(e.pos) && isVec(e.to);
     case 'fightStart': case 'go': case 'fightOver': case 'matchOver': return true;
     default: return false;
   }
@@ -229,10 +231,10 @@ export class GuestSync {
       this.started = true;
       // Best guess for the others: they keep going the way they are going.
       this.guess = match.players.map((p) => {
-        const speed = hypot(p.vel.x, p.vel.z), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
+        const speed = hypot(p.vel.x, p.vel.z), top = Math.max(speed, pace(p)), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
         return {
           ...idleCmd(), aim: add(add(p.pos, v3(0, 1.02 * p.stats.size, 0)), aim, 30),
-          moveX: speed > 1 ? p.vel.x / Math.max(speed, 9) : 0, moveZ: speed > 1 ? p.vel.z / Math.max(speed, 9) : 0,
+          moveX: speed > 1 ? p.vel.x / top : 0, moveZ: speed > 1 ? p.vel.z / top : 0,
         };
       });
       this.pending = this.pending.filter((p) => p.n > m.ack);

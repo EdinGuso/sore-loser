@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { BLOCK, BODY } from '../sim/config.ts';
+import { BODY } from '../sim/config.ts';
 import { CARDS } from '../sim/cards.ts';
 import type { CardId } from '../sim/cards.ts';
 import type { Player } from '../sim/match.ts';
-import { CARD_VIEW, countCards } from './cards.ts';
+import { countCards, LOOKS } from './cards.ts';
 import { head } from './heads.ts';
 import { BLACK, METAL, part, small, sphere, std, tube, WHITE } from './parts.ts';
 
 /** The gun changes shape with the cards. Points along -Z. Also used as the first person gun. */
 export function buildGun(cards: CardId[], color: string): THREE.Group {
   const g = new THREE.Group(), shape = { width: 0.085, barrels: 1 }, counts = countCards(cards);
-  for (const [id, n] of counts) CARD_VIEW[id].look.shape?.(shape, n);
+  for (const [id, n] of counts) LOOKS[id]?.shape?.(shape, n);
   const { width, barrels } = shape, accent = std(color, 0.5);
   part(g, tube, METAL, [width * 1.5, 0.42, width * 1.5], [0, 0, 0]).rotation.x = Math.PI / 2;
   part(g, tube, accent, [width * 1.65, 0.07, width * 1.65], [0, 0, 0.12]).rotation.x = Math.PI / 2;
@@ -21,7 +21,7 @@ export function buildGun(cards: CardId[], color: string): THREE.Group {
     part(g, tube, accent, [w * 1.15, 0.05, w * 1.15], [Math.cos(a) * r, Math.sin(a) * r, -0.63]).rotation.x = Math.PI / 2;
   }
   part(g, tube, METAL, [0.05, 0.26, 0.06], [0, -0.16, 0.1]).rotation.x = 0.25;
-  for (const [id, n] of counts) CARD_VIEW[id].look.gun?.(g, n, CARDS[id].color, shape);
+  for (const [id, n] of counts) LOOKS[id]?.gun?.(g, n, CARDS[id].color, shape);
   return g;
 }
 
@@ -108,7 +108,7 @@ export class Character {
     this.gun.add(buildGun(p.cards, this.color));
     const at = { body: this.extras, face: this.faceExtras, orbit: this.orbit };
     for (const group of Object.values(at)) group.clear();
-    for (const [id, n] of countCards(p.cards)) CARD_VIEW[id].look.body?.(at, n, CARDS[id].color);
+    for (const [id, n] of countCards(p.cards)) LOOKS[id]?.body?.(at, n, CARDS[id].color);
   }
 
   update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, visible: boolean): void {
@@ -168,8 +168,8 @@ export class Character {
     this.skin.emissiveIntensity = this.hurtT > 0 ? 1.1 : 0.32;
     this.shield.visible = p.blockT > 0;
     if (p.blockT > 0) {
-      const f = p.blockT / BLOCK.active;
-      this.shield.scale.setScalar((BODY.height / 2 + BLOCK.reach / size) * (1.08 - 0.12 * f * f));
+      const f = p.blockT / p.stats.blockTime;
+      this.shield.scale.setScalar((BODY.height / 2 + p.stats.reach / size) * (1.08 - 0.12 * f * f));
       this.shield.position.y = BODY.height / 2;
       this.shield.material.uniforms.power.value = 0.5 + f * 0.9;
     }

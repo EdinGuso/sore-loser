@@ -6,7 +6,7 @@ import type { Seen } from './net-match.ts';
 
 const q = (a: number[], f: number): number => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)];
 const duel = { rounds: 2 }, teams = (n: number): Partial<Rules> => ({ rounds: 1, teams: teamsOf(n, n) });
-const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: number; stall?: boolean }[] = [
+const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: number; stall?: boolean; cards?: number }[] = [
   { rules: duel, pings: [0], late: 0, matches: 8 },
   { rules: duel, pings: [40], late: 0.01, matches: 8 },
   { rules: duel, pings: [80], late: 0.05, matches: 8 },
@@ -14,11 +14,13 @@ const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: nu
   { rules: duel, pings: [150], late: 0.05, matches: 8 },
   { rules: { ...teams(2), rounds: 2 }, pings: [30, 80, 150], late: 0.05, matches: 3 },
   { rules: teams(4), pings: [20, 40, 60, 80, 100, 150, 200], late: 0.02, matches: 5 },
+  { rules: duel, pings: [80], late: 0.05, matches: 24, cards: 6 },
+  { rules: teams(4), pings: [80, 150], late: 0.02, matches: 3, cards: 8 },
 ];
-for (const { rules, pings, late, matches, stall } of cases) {
-  const all = Array.from({ length: matches }, (_, s) => run(cleanRules(rules), pings.map((p) => p / 1000), late, s + 1, stall));
+for (const { rules, pings, late, matches, stall, cards } of cases) {
+  const all = Array.from({ length: matches }, (_, s) => run(cleanRules(rules), pings.map((p) => p / 1000), late, s + 1, stall, cards));
   const sum = (f: (r: (typeof all)[0]) => number): number => all.reduce((a, r) => a + f(r), 0);
-  console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}: ${JSON.stringify({
+  console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}${cards ? `, ${cards} cards each` : ''}: ${JSON.stringify({
     hostUploadKBs: +(sum((r) => r.bytes) / sum((r) => r.seconds) / 1000).toFixed(1), biggestMessageKB: +(Math.max(...all.map((r) => r.biggest)) / 1000).toFixed(1),
     guestStepMs: +(sum((r) => r.guestStep) / matches).toFixed(3), score: [sum((r) => r.score[0]), sum((r) => r.score[1])],
   })}`);

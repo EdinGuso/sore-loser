@@ -1,8 +1,11 @@
 import { CARD_IDS } from './cards.ts';
+import type { Family } from './cards.ts';
 import { v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import { MAX_BULLETS, PHASES } from './match.ts';
 import type { Bullet, CardPick, GameEvent, MatchState } from './match.ts';
+import { FX, noFx } from './powers.ts';
+import type { Fx } from './powers.ts';
 import { TEAM_SIZE } from './rules.ts';
 import type { Message, StateMsg } from './sync.ts';
 
@@ -90,6 +93,13 @@ const direction = (io: Io, d: V3): V3 => {
 const cards = (io: Io, ids: (typeof CARD_IDS)): typeof CARD_IDS =>
   io.list(ids, CARD_IDS[0], 2000, (id) => CARD_IDS[io.u8(CARD_IDS.indexOf(id))]);
 
+/** Few of them run at the same time. They stay exact for the same reason as the timers of a player. */
+const effects = (io: Io, fx: Fx): Fx => {
+  const running = io.u16(FX.reduce((n, k, i) => n | (Number(fx[k] !== 0) << i), 0)), got = noFx();
+  FX.forEach((k, i) => { if (running & (1 << i)) got[k] = io.f64(fx[k]); });
+  return got;
+};
+
 type NetPlayer = MatchState['players'][0];
 const TIMERS = ['coyote', 'jumpBuf', 'reloadT', 'fireCd', 'blockT', 'blockCd'] as const;
 const player = (io: Io, p: NetPlayer): NetPlayer => {
@@ -105,39 +115,43 @@ const player = (io: Io, p: NetPlayer): NetPlayer => {
     vel: { x: io.f32(p.vel.x), y: io.f32(p.vel.y), z: io.f32(p.vel.z) },
     yaw: io.f32(p.yaw), pitch: io.f32(p.pitch), hp: io.f32(p.hp), ammo: io.u16(p.ammo),
     coyote, jumpBuf, reloadT, fireCd, blockT, blockCd,
-    seed: io.u32(p.seed), shots: io.u32(p.shots), cards: cards(io, p.cards),
+    seed: io.u32(p.seed), shots: io.u32(p.shots), cards: cards(io, p.cards), fx: effects(io, p.fx), dry: io.u8(Math.min(255, p.dry)),
   };
 };
 const NO_PLAYER: NetPlayer = {
   id: 0, pos: v3(), vel: v3(), yaw: 0, pitch: 0, hp: 0, alive: false, grounded: false, jumpsLeft: 0, coyote: 0, jumpBuf: 0,
-  ammo: 0, reloadT: 0, fireCd: 0, blockT: 0, blockCd: 0, cards: [], seed: 0, shots: 0,
+  ammo: 0, reloadT: 0, fireCd: 0, blockT: 0, blockCd: 0, cards: [], fx: noFx(), dry: 0, seed: 0, shots: 0,
 };
 
 type NetBullet = MatchState['bullets'][0];
-/** What all bullets of the same gun have in common. */
-type Kind = Pick<Bullet, 'damage' | 'size' | 'homing' | 'blast'>;
-const NO_KIND: Kind = { damage: 0, size: 0, homing: 0, blast: 0 };
-const NO_BULLET: NetBullet = { id: 0, owner: 0, pos: v3(), vel: v3(), bounces: 0, life: 0, ...NO_KIND };
+/** What many bullets of the same gun have in common. */
+type Kind = Pick<Bullet, 'owner' | 'by' | 'child' | 'look' | 'damage' | 'size' | 'homing' | 'blast' | 'pierce' | 'skip' | 'back'>;
+const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size: 0, homing: 0, blast: 0, pierce: 0, skip: -1, back: 0 };
+const KIND = Object.keys(NO_KIND) as (keyof Kind)[];
+const NO_BULLET: NetBullet = { id: 0, pos: v3(), vel: v3(), bounces: 0, life: 0, ...NO_KIND };
 function bullets(io: Io, all: NetBullet[]): NetBullet[] {
   const found: Kind[] = [], index = new Map<NetBullet, number>();
   for (const b of all) {
-    let k = found.findIndex((f) => f.damage === b.damage && f.size === b.size && f.homing === b.homing && f.blast === b.blast);
+    let k = found.findIndex((f) => KIND.every((key) => f[key] === b[key]));
     if (k < 0) k = found.push(b) - 1;
     index.set(b, k);
   }
-  const kinds = io.list(found, NO_KIND, MAX_BULLETS, (k) => ({ damage: io.f32(k.damage), size: io.f32(k.size), homing: io.f32(k.homing), blast: io.f32(k.blast) }));
+  const kinds = io.list(found, NO_KIND, MAX_BULLETS, (k) => ({
+    owner: io.u8(k.owner), by: io.u8(k.by), child: !!io.u8(Number(k.child)), look: io.u8(k.look), damage: io.f32(k.damage), size: io.f32(k.size),
+    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u8(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back),
+  }));
   return io.list(all, NO_BULLET, MAX_BULLETS, (b) => ({
     ...(kinds[io.u16(index.get(b) ?? 0)] ?? NO_KIND),
-    id: io.u32(b.id), owner: io.u8(b.owner), bounces: io.u8(Math.min(255, b.bounces)), life: io.u16(Math.min(65535, b.life * 10000)) / 10000, pos: point(io, b.pos), vel: point(io, b.vel),
+    id: io.u32(b.id), bounces: io.u8(Math.min(255, b.bounces)), life: io.u16(Math.min(65535, b.life * 10000)) / 10000, pos: point(io, b.pos), vel: point(io, b.vel),
   }));
 }
 
-const NO_PICK: CardPick = { id: 0, offer: [], fallback: 0, chosen: null };
+const NO_PICK: CardPick = { id: 0, offer: [], box: [], fallback: 0, chosen: null };
 const state = (io: Io, s: MatchState): MatchState => ({
   phase: PHASES[io.u8(PHASES.indexOf(s.phase))], phaseT: io.f32(s.phaseT), clock: io.u32(s.clock),
   fight: io.u32(s.fight), arenaIndex: io.u8(s.arenaIndex), winner: orNull(io, s.winner),
   score: io.list(s.score, 0, 8, (x) => io.u16(x)), fights: io.list(s.fights, 0, 8, (x) => io.u8(x)),
-  picks: io.list(s.picks, NO_PICK, 2 * TEAM_SIZE, (p) => ({ id: io.u8(p.id), offer: cards(io, p.offer), fallback: io.u8(p.fallback), chosen: orNull(io, p.chosen) })),
+  picks: io.list(s.picks, NO_PICK, 2 * TEAM_SIZE, (p) => ({ id: io.u8(p.id), offer: cards(io, p.offer), box: cards(io, p.box), fallback: io.u8(p.fallback), chosen: orNull(io, p.chosen) })),
   players: io.list(s.players, NO_PLAYER, 2 * TEAM_SIZE, (p) => player(io, p)),
   bullets: bullets(io, s.bullets),
 });
@@ -148,17 +162,19 @@ const NO_STATE: MatchState = {
 // An object, so that the type-check names a missing one. The order decides the number that is sent.
 const EVENTS = Object.keys({
   shoot: 0, jump: 0, doubleJump: 0, land: 0, block: 0, reload: 0, reloaded: 0, hit: 0, reflect: 0, impact: 0, bounce: 0, explode: 0,
-  fallBounce: 0, death: 0, picked: 0, fightStart: 0, go: 0, fightOver: 0, matchOver: 0,
+  fallBounce: 0, death: 0, picked: 0, effect: 0, fightStart: 0, go: 0, fightOver: 0, matchOver: 0,
 } satisfies Record<GameEvent['type'], 0>) as GameEvent['type'][];
 const NO_EVENT = {
-  type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, card: CARD_IDS[0],
+  type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, card: CARD_IDS[0], look: 0, to: v3(),
 };
 /** Without the key: it is only needed on the side where an event happens. */
 function event(io: Io, given: GameEvent): GameEvent {
   const e = { ...NO_EVENT, ...given }, type = EVENTS[io.u8(EVENTS.indexOf(given.type))], key = '';
   const id = (): number => io.u8(e.id), owner = (): number => io.u8(e.owner), pos = (): V3 => point(io, e.pos);
   switch (type) {
-    case 'shoot': case 'reflect': return { type, id: id(), pos: pos(), key };
+    case 'shoot': return { type, id: id(), pos: pos(), look: io.u8(e.look), key };
+    case 'reflect': return { type, id: id(), pos: pos(), key };
+    case 'effect': return { type, id: id(), card: CARD_IDS[io.u8(CARD_IDS.indexOf(e.card))] as Family, pos: pos(), to: point(io, e.to) };
     case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded': return { type, id: id(), pos: pos() };
     case 'hit': return { type, id: id(), by: orNull(io, e.by), pos: pos(), dir: direction(io, e.dir), damage: io.f32(e.damage) };
     case 'impact': case 'bounce': return { type, owner: owner(), pos: pos(), n: direction(io, e.n), size: io.f32(e.size), key };

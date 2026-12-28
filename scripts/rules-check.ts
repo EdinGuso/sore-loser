@@ -9,12 +9,14 @@ import { idleCmd } from '../src/sim/sync.ts';
 import { decode, encode } from '../src/sim/wire.ts';
 import { ruleChecker } from './rules.ts';
 
-/** Equal except for the last digits, which the packed message leaves out. */
-const close = (a: unknown, b: unknown): boolean => {
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 0.0011 + Math.abs(a) * 1e-6;
-  if (typeof a !== 'object' || a === null || b === null) return a === b;
+/** The first place where two states differ, except for the last digits, which the packed message leaves out. */
+const diff = (a: unknown, b: unknown, at = 'state'): string | null => {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 0.0011 + Math.abs(a) * 1e-6 ? null : `${at} (${a}, ${b})`;
+  if (typeof a !== 'object' || a === null || b === null) return a === b ? null : at;
   const x = a as Record<string, unknown>, y = b as Record<string, unknown>, keys = Object.keys(x);
-  return keys.length === Object.keys(y).length && keys.every((k) => close(x[k], y[k]));
+  if (keys.length !== Object.keys(y).length) return at;
+  for (const k of keys) { const d = diff(x[k], y[k], `${at}.${k}`); if (d) return d; }
+  return null;
 };
 /** Running times below 0 mean the same as 0 and are not sent. */
 const timers = (s: MatchState): MatchState => ({ ...s, players: s.players.map((p) => ({ ...p, coyote: Math.max(0, p.coyote), jumpBuf: Math.max(0, p.jumpBuf) })) });
@@ -47,7 +49,7 @@ for (let seed = 1; seed <= matches && !failed; seed++) {
       if (!got) b.push('the packed state cannot be read');
       else {
         copy.load(got.s);
-        if (!close(timers(m.save()), timers(copy.save()))) b.push('a part of the state gets lost on the way to the guest');
+        { const lost = diff(timers(m.save()), timers(copy.save())); if (lost) b.push(`${lost} gets lost on the way to the guest`); }
         if (got.n !== i || got.e.map((e) => e.type).join() !== events.map((e) => e.type).join()) b.push('an event gets lost on the way to the guest');
       }
     }

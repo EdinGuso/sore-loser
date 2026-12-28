@@ -1,8 +1,10 @@
-import { BOT, DT, ROUND } from './config.ts';
+import { CARDS, TIERS } from './cards.ts';
+import { BOT, DT, MOVE, ROUND } from './config.ts';
 import { add, clamp, copy, dist, hypot, lerp, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { centre, eye } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
+import { pace } from './powers.ts';
 
 const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
   x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
@@ -33,16 +35,24 @@ export class Bot {
   private target: Player | null = null;
   private targetT = 0;
   private pickT = 0;
+  private aims: V3[] = []; // where it aimed lately, to know whether the aim is steady
   private rng: () => number; // its own sequence, so a recorded match replays without the bot
 
   constructor(seed: number) { this.rng = makeRng(seed); }
 
-  /** The card this bot takes, or null while it still thinks about it. */
-  pick(m: Match): number | null {
+  /**
+   * The card this bot takes, or null while it still thinks about it. With its number it takes the best one, if
+   * possible one that fits what it has. Without, as in balance tests, any.
+   */
+  pick(m: Match, id: number | null = null): number | null {
     if (this.pickT === 0) this.pickT = lerp(ROUND.botPick[0], ROUND.botPick[1], this.rng());
     if (m.phaseT < this.pickT) return null;
     this.pickT = 0;
-    return Math.floor(this.rng() * 3);
+    const any = Math.floor(this.rng() * 3), offer = m.picks.find((p) => p.id === id)?.offer;
+    if (!offer) return any;
+    const groups = m.players[id!].cards.map((c) => CARDS[c].group);
+    const worth = offer.map((c) => TIERS.indexOf(CARDS[c].tier) * 2 + Number(groups.includes(CARDS[c].group)));
+    return worth.indexOf(Math.max(...worth));
   }
 
   think(m: Match, id: number): Cmd {
@@ -69,16 +79,19 @@ export class Bot {
     const boxes = m.arena.boxes;
     const from = eye(me);
     const d = dist(from, target.pos);
-    const sees = foe.alive && !segBoxes(from, sub(target.pos, from), boxes);
+    const sees = foe.alive && !foe.fx.ghost && !segBoxes(from, sub(target.pos, from), boxes);
 
     this.aimAt(m, me, target, d, cmd);
     this.move(m, me, foe, sees, cmd);
+    this.aims.push(this.aim);
+    if (this.aims.length > 6) this.aims.shift();
     this.defend(m, me, cmd);
 
     // Shoot in bursts
     if (sees && d < 50 && !this.mateInLine(m, me, target.pos)) {
-      if (this.rest > 0) this.rest -= DT;
-      else {
+      const { stats: s } = me, careful = (s.ammo === 1 || s.bulletSpeed > 90) && dist(this.aim, this.aims[0]) > 0.3;
+      if (this.rest > 0 && !(s.cheque && me.hp > 50)) this.rest -= DT;
+      else if (!careful) {
         cmd.fire = true;
         this.burst -= DT;
         if (this.burst <= 0) { this.burst = 0.4 + rnd() * 0.9; this.rest = 0.25 + rnd() * 0.7; }
@@ -95,7 +108,7 @@ export class Bot {
     const foes = m.enemies(me), from = eye(me);
     let best = Infinity, next = old ?? foes[0];
     for (const p of foes) {
-      if (!p.alive) continue;
+      if (!p.alive || p.fx.ghost) continue;
       const c = centre(p), d = dist(from, c) + (segBoxes(from, sub(c, from), m.arena.boxes) ? 1000 : 0);
       if (d < best) { best = d; next = p; }
     }
@@ -130,6 +143,15 @@ export class Bot {
     return boxes.some((b) => inside(b, x, z) && b.max.y <= y + 0.6 && b.max.y >= y - depth);
   }
 
+  /** The distance this bot likes, which depends on what it and the opponent have. */
+  private wanted(me: Player, foe: Player): number {
+    const s = me.stats;
+    if (foe.fx.ghost) return 40;
+    if (s.pellets > 1 || s.stomp) return 6;
+    if (foe.stats.bulletSpeed < 25) return 4; // hardly anything comes out of a slow gun up close
+    return s.bulletSpeed > 90 || s.bloom ? 18 : BOT.preferredDistance;
+  }
+
   private chooseGoal(m: Match, me: Player, foe: Player): void {
     const floors = m.arena.boxes.filter((b) => b.kind === 'floor');
     const here = floors
@@ -143,7 +165,7 @@ export class Bot {
       if (m.arena.boxes.some((b) => b.kind === 'cover' && inside(b, x, z, 0.7))) continue;
       const p = v3(x, f.max.y + 1, z), c = centre(foe);
       const clear = !segBoxes(p, sub(c, p), m.arena.boxes);
-      const score = -Math.abs(dist(p, c) - BOT.preferredDistance) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here ? 0 : 1.5);
+      const score = -Math.abs(dist(p, c) - this.wanted(me, foe)) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here ? 0 : 1.5);
       const crowd = m.players.some((q) => q !== me && q.team === me.team && q.alive && dist(q.pos, p) < BOT.elbowRoom) ? 5 : 0;
       if (score - crowd > best) { best = score - crowd; this.goal = { x, z, floor: f }; }
     }
@@ -159,21 +181,28 @@ export class Bot {
 
     if (me.grounded) {
       this.fallPlan = 'none';
-      const ax = me.pos.x + dir.x * 1.0, az = me.pos.z + dir.z * 1.0;
+      const look = Math.max(1, pace(me) / MOVE.speed), ax = me.pos.x + dir.x * look, az = me.pos.z + dir.z * look;
       if (!this.groundBelow(boxes, ax, me.pos.y, az, 1.6)) {
         if (inside(this.goal.floor, me.pos.x, me.pos.z)) this.goal = null;
         else cmd.jump = true;
       }
       this.stuck = hypot(me.vel.x, me.vel.z) < 2 ? this.stuck + DT : 0;
       if (this.stuck > 0.2) { cmd.jump = true; this.stuck = 0; }
-      if (sees && rnd() < 0.5 * DT) cmd.jump = true;
+      const near = me.stats.stomp > 0 && foe.alive && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
+      if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
     } else {
       const over = this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
       const { floor } = this.goal, climbs = floor.max.y > me.pos.y - 0.2 && inside(floor, me.pos.x, me.pos.z, 2.5);
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
       if (!over && me.vel.y < 0 && me.pos.y < this.goal.floor.max.y - 1.2) dir = this.recover(m, me);
-      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || climbs) && me.pos.y > m.fieldY + 5) cmd.jump = true;
+      const slam = me.stats.stomp > 0 && over && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
+      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || climbs || slam) && me.pos.y > m.fieldY + 5) cmd.jump = true;
+      // Recoil Therapy carries it back up.
+      if (me.stats.recoil && !over && me.vel.y < 0 && !me.jumpsLeft && me.ammo > 0) {
+        cmd.aim = v3(me.pos.x - dir.x, me.pos.y - 10, me.pos.z - dir.z);
+        cmd.fire = true;
+      }
     }
     cmd.moveX = dir.x;
     cmd.moveZ = dir.z;

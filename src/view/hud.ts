@@ -1,6 +1,7 @@
 import { CARDS } from '../sim/cards.ts';
 import type { Match, Player } from '../sim/match.ts';
-import { CARD_VIEW, countCards } from './cards.ts';
+import { countCards } from './cards.ts';
+import { ICONS } from './icons.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 /** For names and other text that comes from people. It never becomes part of the page's code. */
@@ -138,7 +139,7 @@ export class Hud {
       b.disabled = !mine;
       b.style.setProperty('--c', c.color);
       b.style.animationDelay = `${i * 0.09}s`;
-      b.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${CARD_VIEW[id].icon}</svg><strong>${c.name}</strong><em>${c.text}</em>` +
+      b.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[c.family]}</svg><strong>${c.name}</strong><em>${c.text}</em>` +
         c.good.map((t) => `<span class="good">${t}</span>`).join('') + c.bad.map((t) => `<span class="bad">${t}</span>`).join('') +
         (mine ? `<kbd>${i + 1}</kbd>` : '');
       b.onclick = () => onPick(i);
