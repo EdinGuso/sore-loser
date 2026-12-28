@@ -13,12 +13,14 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Through and Through also goes through glass, and Unpaid Intern shoots at whoever it sees through it.
 - Card luck moves the chances by two or four steps of the same table that helps teams that are behind. The host can also
   choose the tiers. When none of the chosen tiers has a useful card left, others are offered.
-- Perfect Timing doubles a bullet to at most 8 times the damage of its maker. Between
-  two shields close to each other a bullet flies back and forth in every step, and its damage grew to billions.
+- Perfect Timing doubles a bullet to at most 8 times the damage of its maker. Between two shields
+  close to each other a bullet flies back and forth in every step, and its damage grew to billions.
 - The glow is worked out with half the pixels. It looks the same and saves 1.6 ms per picture. 8 players with 8 cards
   each now take 13 to 14 ms in Pistons and Market Day on an Intel UHD at 1600 x 900, before it was 16.
 - On the end screen the camera goes back until everybody fits between the title and the awards, also with a tower of hats.
 - The legendary card Night Shift is now called Unpaid Intern, because an arena has the same name.
+- `check:net` leaves out what a guest fires after going down at the host, before hearing of it. With many cards that
+  happened often enough to look like lost shots.
 - Calm effects also cover the cards: fewer sparks on characters and parts that fly off, no images left behind, no words in
   the air, and cards that fade in instead of turning over.
 - Chosen arenas that do not fit the larger team are skipped, unless none fits. So "Wild" works for every team size, and
@@ -46,6 +48,11 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   pink gave orange edges in three of the new arenas.
 - All platforms of an arena with the same surface are one mesh. That leaves room for the larger arenas.
 - Teleporters were rejected: they would break the hiding of network corrections, bullet rewind and homing at once.
+- An independent test of online play, lobby and options found ten bugs, all fixed with a test. The most important ones: after 12
+  rejected guests nobody could join any more, and typing a number of rounds was disturbed every 2 seconds.
+- Without a time limit for picking, a bot picks for a guest who is away after 20 seconds, the normal time to pick. A guest who is
+  there may still think as long as they like, because the host has chosen that.
+- The address keeps the code while somebody is in a game, so that reloading the page leads back to it.
 - One lobby for everything: alone it is a game without guests. So teams, bots and options work the same everywhere, and
   there is only one screen to maintain. The host's list is the only true one, and the whole list is sent after each change.
 - Codes have 6 letters and numbers instead of 12, so that they can be told and typed. There are about 480 million, no
