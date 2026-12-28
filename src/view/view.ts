@@ -4,19 +4,22 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BODY, GUN } from '../sim/config.ts';
+import { BODY } from '../sim/config.ts';
 import { segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
-import { MAX_BULLETS } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
-import { buildGun, Character } from './character.ts';
+import { Character, outfit } from './character.ts';
+import { Crowd } from './crowd.ts';
 import { Effects } from './effects.ts';
+import type { Now, Wearer } from './looks.ts';
+import { Shots, styleOf } from './shots.ts';
 import { Tags } from './tags.ts';
 import { World } from './world.ts';
 
 /** Own team and other team, as seen from this screen. */
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
 const plain = (a: THREE.Vector3): V3 => v3(a.x, a.y, a.z);
+const PARADE = 1.9; // seconds
 const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
 
 export class View {
@@ -34,9 +37,14 @@ export class View {
   private composer: EffectComposer;
   bloom: UnrealBloomPass;
   private scene = new THREE.Scene();
-  private bullets: THREE.InstancedMesh;
-  private trails = new Map<number, THREE.Vector3>();
+  crowd: Crowd;
+  shots: Shots;
+  private worn: string[] = []; // the cards that are on the characters now
+  private paradeT = 0; // while the camera flies around a character with a new card
+  private lastSpot = new THREE.Vector3();
+  private jumped = new THREE.Vector3(); // what is left of a sudden change of place
   private fpGun = new THREE.Group();
+  private fpWear: Wearer | null = null;
   private fpKey = '-';
   private camDist = 5;
   private aimDir = new THREE.Vector3(0, 0, -1); // where the camera looks without screen shake, which must not move shots
@@ -68,13 +76,9 @@ export class View {
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
     this.scene.add(this.ring);
-    this.bullets = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial(), MAX_BULLETS);
-    this.bullets.frustumCulled = false;
-    this.bullets.setColorAt(0, new THREE.Color());
-    this.bullets.count = 0;
-    this.scene.add(this.bullets, this.camera);
-    this.fpGun.scale.setScalar(0.4);
-    this.camera.add(this.fpGun);
+    this.crowd = new Crowd(this.scene);
+    this.shots = new Shots(this.scene, this.crowd, this.fx);
+    this.scene.add(this.camera);
 
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     this.composer = new EffectComposer(this.renderer, target);
@@ -127,16 +131,39 @@ export class View {
     for (const c of this.chars) c.dispose();
     const duel = m.players.length === 2;
     // In team matches the names carry the health of teammates, and that of opponents stays unknown.
-    this.chars = m.players.map((p) => new Character(this.scene, this.color(p.id), duel && p.id !== me, duel ? null : p.id));
+    this.chars = m.players.map((p) => new Character(this.scene, this.color(p.id), COLORS[this.color(p.id) === COLORS[0] ? 1 : 0], duel && p.id !== me, duel ? null : p.id));
     this.spots = m.players.map(() => new THREE.Vector3());
     this.offset = m.players.map(() => v3());
     this.tags.setup(m, me, names);
     this.world.build(m.arenaIndex);
+    this.shots.clear();
+    this.shots.styles = [];
+    this.worn = [];
+    this.crowd.clear();
+    this.fpKey = '-';
+    this.paradeT = 0;
+  }
+
+  /** Puts new cards on the characters. */
+  private dress(m: Match, time: number): void {
+    for (const p of m.players) {
+      const { styles } = this.shots;
+      if (styles[p.id] && (m.phase === 'pick' || m.phase === 'reveal')) continue; // new cards are shown in the countdown
+      const cards = m.cardsOf(p), key = cards.join();
+      if (this.worn[p.id] === key) continue;
+      this.worn[p.id] = key;
+      const added = this.chars[p.id].dress(p, cards, time);
+      styles[p.id] = styleOf(cards, this.color(p.id));
+      if (added.length && p.id === this.me && !this.fx.calm) this.paradeT = PARADE;
+    }
   }
 
   startFight(m: Match): void {
     this.world.build(m.arenaIndex);
-    this.trails.clear();
+    this.shots.clear();
+    this.crowd.clear();
+    this.jumped.set(0, 0, 0);
+    this.lastSpot.set(0, 1e9, 0);
     this.watch = this.me;
     this.yaw = m.players[this.me].yaw;
     this.pitch = -0.08;
@@ -194,9 +221,18 @@ export class View {
       this.camYaw += (turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) * k; // the short way round
       this.camPitch += (p.pitch - this.camPitch) * k;
     }
-    const size = p.stats.size, tp = 1 - this.viewMix;
+    // Whoever changes places in an instant sees the way, not a cut.
+    const spot = this.spots[p.id];
+    if (this.lastSpot.y < 1e8 && spot.distanceTo(this.lastSpot) > 2.5) this.jumped.add(this.lastSpot).sub(spot);
+    this.lastSpot.copy(spot);
+    this.jumped.multiplyScalar(Math.exp(-16 * dt));
+    this.paradeT = m.phase === 'countdown' ? Math.max(0, this.paradeT - dt) : 0;
+    const turn = 1 - this.paradeT / PARADE, circle = this.paradeT > 0 ? Math.PI * 2 * (turn * turn * (3 - 2 * turn)) : 0, close = this.paradeT > 0 ? Math.sin(turn * Math.PI) : 0;
+    const size = p.stats.size, tp = 1 - this.viewMix * (1 - close);
     cam.rotation.set(this.camPitch, this.camYaw, 0, 'YXZ');
-    const pivot = this.spots[p.id].clone();
+    this.aimDir.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    if (circle) cam.rotation.set(this.camPitch * (1 - close) - 0.12 * close, this.camYaw + circle, 0, 'YXZ');
+    const pivot = spot.clone().add(this.jumped);
     pivot.y += BODY.height * size * 0.68 + 0.55 * tp;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
@@ -206,18 +242,18 @@ export class View {
       const h = segBoxes(plain(from), plain(d), boxes, 0.25);
       return h ? h.t * l : l;
     };
-    pivot.addScaledVector(right, reach(pivot, right, 0.95 * size * tp));
-    const want = reach(pivot, back, (4.4 + size * 0.6) * tp);
+    pivot.addScaledVector(right, reach(pivot, right, 0.95 * size * tp * (1 - close)));
+    const want = reach(pivot, back, (4.4 + size * 0.6 + 0.35 * this.chars[p.id].rise) * tp - close);
     // Snap in when something is in the way, ease back out.
     this.camDist = want < this.camDist ? want : this.camDist + (want - this.camDist) * (1 - Math.exp(-7 * dt));
     cam.position.copy(pivot).addScaledVector(back, Math.max(0, this.camDist - 0.05));
 
-    this.aimDir.copy(back).negate();
     const s = this.fx.trauma ** 2;
     cam.rotation.x += Math.sin(time * 71) * 0.035 * s;
     cam.rotation.y += Math.sin(time * 83 + 1) * 0.035 * s;
     cam.rotation.z = Math.sin(time * 67 + 2) * 0.05 * s;
-    const fov = 75 + 8 * this.viewMix;
+    this.zoom *= Math.exp(-9 * dt);
+    const fov = 75 + 8 * this.viewMix - 14 * this.zoom;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   }
 
@@ -229,85 +265,102 @@ export class View {
       this.spots[p.id].set(p.prev.x + (p.pos.x - p.prev.x) * alpha + o.x, p.prev.y + (p.pos.y - p.prev.y) * alpha + o.y, p.prev.z + (p.pos.z - p.prev.z) * alpha + o.z);
     }
     if (teams) this.follow(m, realDt);
+    this.dress(m, time);
+    this.crowd.calm = this.fx.calm;
+    this.crowd.begin(time);
     this.placeCamera(m, m.players[this.watch], realDt, time, menu);
     this.camera.updateMatrixWorld();
 
+    let mineNow: Now | null = null;
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
       const hide = !menu && (p.id === this.watch ? this.viewMix > 0.75 || this.camDist < 1.3
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && this.camera.position.distanceTo(spot) < 2);
-      this.chars[p.id].update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, !hide);
+      let foe: THREE.Vector3 | null = null;
+      for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
+      const char = this.chars[p.id], now = char.update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
+      char.draw(this.crowd, p, !hide);
+      if (p.id === this.me) mineNow = now;
+      if (p.alive && !hide && dt > 0) this.decorate(p, char, spot, dt);
     }
     this.ring.visible = teams && !menu && mine.alive && this.viewMix < 0.5;
     this.ring.position.copy(this.spots[this.me]);
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
-    this.tags.update(m, this.me, this.watch, this.spots, this.camera, realDt);
+    this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, realDt);
     this.world.setField(m.fieldY, m.overtime >= 0);
-    this.updateFpGun(mine, menu, dt, time);
-    this.updateBullets(m, alpha);
+    this.updateFpGun(m, mine, menu, dt, time, mineNow!);
+    this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt);
+    this.crowd.end(dt);
     this.world.update(time, this.fx.detail);
     this.fx.update(dt, realDt);
     this.composer.render(realDt);
   }
 
-  private updateFpGun(p: Player, menu: boolean, dt: number, time: number): void {
-    const show = !menu && p.alive && this.viewMix > 0.75;
-    this.fpGun.visible = show;
-    if (!show) return;
-    const key = p.cards.join();
+  /** What a player with many cards leaves behind while moving. */
+  private decorate(p: Player, char: Character, spot: THREE.Vector3, dt: number): void {
+    const { power } = char, { colors, pairs } = this.shots.styles[p.id], { fx } = this;
+    if (power >= 5) fx.aura(spot, power, colors, p.stats.size, dt);
+    const fast = p.grounded && Math.hypot(p.vel.x, p.vel.z) > 5;
+    if (power >= 3 && fast && (this.stepT[p.id] = (this.stepT[p.id] ?? 0) - dt) < 0) {
+      this.stepT[p.id] = 0.24;
+      fx.step(spot, colors[Math.floor(Math.random() * colors.length)], power);
+    }
+    if (p.fx.slowT > 0 && Math.random() < 14 * dt) fx.emit({ x: spot.x + Math.random() - 0.5, y: spot.y + Math.random(), z: spot.z + Math.random() - 0.5 }, { x: 0, y: -0.6, z: 0 }, 0.7, 0.05, '#d8f8ff', 1.7);
+    if ((p.fx.lap || pairs.has('ribbon') && fast) && Math.random() < 22 * dt) fx.rain({ x: spot.x, y: spot.y + 1, z: spot.z }, 0.4, ['#ffd83d', '#ff5dc8', '#4dabff', '#5dff8f'][Math.floor(Math.random() * 4)], 2, 0.08);
+    if (p.stats.mood && p.hp < p.stats.maxHp / 2 && Math.random() < 16 * dt) fx.emit({ x: spot.x + (Math.random() - 0.5) * 1.1, y: spot.y + 1.2 * p.stats.size, z: spot.z + (Math.random() - 0.5) * 1.1 }, { x: 0, y: 2.6, z: 0 }, 0.6, 0.13, '#b8b0cc', 0.6, 0, 1);
+    if (p.fx.fly > 0 && p.stats.flyer && Math.random() < 40 * dt) fx.emit({ x: spot.x + (Math.random() - 0.5) * 0.9, y: spot.y + Math.random(), z: spot.z + (Math.random() - 0.5) * 0.9 }, { x: 0, y: 3, z: 0 }, 0.45, 0.15, this.world.fieldColor(), 1.8);
+    if (p.fx.ghost > 0 && Math.random() < 50 * dt) fx.emit({ x: spot.x, y: spot.y + 0.4 + Math.random() * 0.8, z: spot.z }, { x: 0, y: 0.5, z: 0 }, 0.9, 0.2, pairs.has('burning') ? colors.at(-1)! : '#aab8ff', 1.1);
+    if (p.fx.pepT > 0 && Math.random() < 20 * dt) fx.emit(char.muzzle, { x: 0, y: 1.8, z: 0 }, 0.35, 0.1, '#ff7ab8', 1.9);
+  }
+  private stepT: number[] = [];
+
+  private updateFpGun(m: Match, p: Player, menu: boolean, dt: number, time: number, now: Now): void {
+    if (menu || !p.alive || this.viewMix <= 0.75 || this.paradeT > 0) return;
+    const cards = m.cardsOf(p), key = cards.join();
     if (key !== this.fpKey) {
       this.fpKey = key;
+      this.fpWear = outfit(cards, p.stats, COLORS[0]);
       this.fpGun.clear();
-      this.fpGun.add(buildGun(p.cards, COLORS[0]));
+      this.fpGun.add(this.fpWear.gun);
     }
-    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0;
-    const char = this.chars[p.id], { kick } = char;
+    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0, wear = this.fpWear!;
+    const char = this.chars[p.id], { kick } = char, k = 0.4 / Math.max(1, wear.length / 1.1);
+    wear.gun.position.set(0, 0, 0);
+    for (const move of wear.moves) move(now);
     this.fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (p.reloadT > 0 ? 0.14 : 0), -0.6 + kick * 0.08);
     const tilt = p.reloadT > 0 ? -0.6 : 0;
     this.fpGun.rotation.x += (tilt + kick * 0.3 - this.fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
-    this.fpGun.updateMatrixWorld();
-    char.muzzle.set(0, 0, -0.65).applyMatrix4(this.fpGun.matrixWorld);
+    this.fpGun.scale.setScalar(k);
+    this.fpGun.updateMatrix();
+    this.fpGun.matrixAutoUpdate = false;
+    this.fpGun.matrix.premultiply(this.camera.matrixWorld);
+    this.fpGun.updateMatrixWorld(true);
+    this.crowd.draw(this.fpGun, time);
+    wear.tip.getWorldPosition(char.muzzle);
   }
 
-  private updateBullets(m: Match, alpha: number): void {
-    const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), vel = new THREE.Vector3();
-    const fwd = new THREE.Vector3(0, 0, 1), size = new THREE.Vector3();
-    const white = new THREE.Color('#ffffff'), colors = this.chars.map((c) => new THREE.Color(c.color));
-    // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
-    const dim = this.chars.map((_, id) => (id !== this.me && this.teams[id] === this.teams[this.me] ? 0.6 : 1));
-    const bright = colors.map((c, id) => c.clone().lerp(white, 0.45).multiplyScalar(2 * dim[id]));
-    const alive = new Set<number>();
-    let n = 0;
-    for (const b of m.bullets) {
-      if (n >= MAX_BULLETS) break;
-      alive.add(b.id);
-      pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
-      // Bullets start at the player's eye. For the first metres, draw them coming from the gun instead.
-      const age = GUN.bulletLife - b.life;
-      if (age < 0.12) pos.lerp(this.chars[b.owner].muzzle, Math.max(0, 1 - age / 0.12) * 0.8);
-      vel.set(b.vel.x, b.vel.y, b.vel.z).normalize();
-      q.setFromUnitVectors(fwd, vel);
-      mat.compose(pos, q, size.set(b.size, b.size, b.size * 2));
-      this.bullets.setMatrixAt(n, mat);
-      this.bullets.setColorAt(n, bright[b.owner]);
-      n++;
-      const last = this.trails.get(b.id);
-      if (last) {
-        const d = last.distanceTo(pos), step = Math.max(0.28, b.size * 0.9);
-        const count = Math.min(8, Math.floor(d / step));
-        this.fx.trail(last, pos, count, b.size, colors[b.owner]);
-        if (count) last.copy(pos);
-      } else this.trails.set(b.id, pos.clone());
-    }
-    for (const id of this.trails.keys()) if (!alive.has(id)) this.trails.delete(id);
-    this.bullets.count = n;
-    if (n) for (const a of [this.bullets.instanceMatrix, this.bullets.instanceColor!]) {
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, n * a.itemSize); // only what is used goes to the graphics card
-      a.needsUpdate = true;
-    }
+  /** Someone is out: everything they wore flies off. */
+  knockOut(m: Match, id: number): void {
+    const p = m.players[id], under = m.arena.boxes.filter((b) => p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z && b.max.y <= p.pos.y + 0.5);
+    this.chars[id].burst(this.crowd, Math.max(m.fieldY - 30, ...under.map((b) => b.max.y)) + 0.1, this.fx.heat);
+  }
+
+  /** A line of light from the gun of a player to what is in front of it. */
+  beamFrom(m: Match, id: number, dir: V3, color: string, dur: number, wide: number): void {
+    const from = this.chars[id].muzzle, d = v3(dir.x * 90, dir.y * 90, dir.z * 90), t = segBoxes(plain(from), d, m.arena.boxes)?.t ?? 1;
+    this.shots.beam(from, new THREE.Vector3(from.x + d.x * t, from.y + d.y * t, from.z + d.z * t), color, dur, wide);
+  }
+
+  /** The picture jumps closer for a moment, for the big hits. */
+  punch(strength: number): void { if (!this.fx.calm) this.zoom = Math.max(this.zoom, strength); }
+  private zoom = 0;
+
+  /** Where a place in the world is on the screen, in pixels, or null when it is behind the camera. */
+  onScreen(p: V3): { x: number; y: number } | null {
+    const at = new THREE.Vector3(p.x, p.y, p.z).project(this.camera);
+    return at.z > 1 ? null : { x: ((at.x + 1) * innerWidth) / 2, y: ((1 - at.y) * innerHeight) / 2 };
   }
 
   get drawCalls(): number { return this.renderer.info.render.calls; }

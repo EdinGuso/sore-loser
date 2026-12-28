@@ -273,8 +273,7 @@ function updatePhase(): void {
     lastCount = 0;
     if (p === 'pick') {
       hud.banner('');
-      hud.showPick(match, me, choose);
-      sound.card();
+      sound.deal(hud.showPick(match, me, choose));
       if (canPick()) { clearInput(); if (locked) document.exitPointerLock(); }
     }
     if (!picking()) $('pick').hidden = true;
