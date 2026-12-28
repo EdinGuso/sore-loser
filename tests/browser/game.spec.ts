@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { replay } from '../../src/sim/recording.ts';
 import type { Recording } from '../../src/sim/recording.ts';
+import { VERSION } from '../../src/sim/lobby.ts';
 import { JOBS } from '../../src/sound/bank.ts';
 
 /** Collects what the browser reports as an error. */
@@ -323,6 +324,11 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await host.press('#opt-rounds', 'Tab');
   await host.click('#options > .mouth');
   await open(mia, '/?auto&peer=9199' + new URL(await host.inputValue('#link')).hash);
+  // A link only fills in the code. Nobody connects before the note about the internet address was on screen.
+  await expect(mia.locator('.address')).toContainText('internet address');
+  await expect(mia.locator('#letters')).toHaveText((await host.locator('#roomCode').textContent())!.replace(' ', ''));
+  expect(await host.locator('.jaw li.guest').count()).toBe(0);
+  await mia.click('#joinGo');
   await expect(mia.locator('#ready')).toBeVisible();
   await open(tom, '/?auto&peer=9199');
   await tom.fill('#name', 'Tom');
@@ -385,6 +391,7 @@ test('health is a row of teeth: two rows above 100, and lost teeth fall out', as
 test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
+  await expect(page.locator('#version')).toHaveText(VERSION);
   await play(page);
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);

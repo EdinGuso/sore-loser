@@ -79,6 +79,8 @@ export interface MatchState {
  * being seen. One player can have POWER.bulletsEach in the air.
  */
 export const MAX_BULLETS = 5000;
+/** Cards of one player that are read from the network. More than anybody gets in 100 rounds, and still quick to draw. */
+export const MAX_CARDS = 500;
 export const PHASES: Phase[] = ['countdown', 'fight', 'fightOver', 'pick', 'reveal', 'matchOver'];
 
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
@@ -368,7 +370,7 @@ export class Match {
     const vec = (a: V3): V3 => v3(num(a.x), num(a.y), num(a.z));
     const id = (x: unknown): number => { if (!Number.isInteger(x) || !this.players[x as number]) throw new Error('bad player'); return x as number; };
     const team = (x: unknown): number => (x === 1 ? 1 : 0);
-    const cards = (a: unknown[]): CardId[] => a.slice(0, 2000).filter(isCardId);
+    const cards = (a: unknown[]): CardId[] => a.slice(0, MAX_CARDS).filter(isCardId);
     this.score = this.score.map((_, i) => num(s.score[i]));
     this.fights = this.fights.map((_, i) => num(s.fights[i]));
     this.phase = PHASES.includes(s.phase) ? s.phase : 'countdown';

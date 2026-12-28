@@ -17,7 +17,7 @@ interface Entry { key: Key; sign: SymbolId; label: string; hint?: string; choice
 const YES: Choice[] = [[undefined, 'Off'], [true, 'On']];
 /** All options in the order they are shown. choices: buttons, range: buttons in percent, count: a number with - and +. */
 const LIST: Entry[] = [
-  { key: 'rounds', sign: 'cup', label: 'rounds', hint: 'To win the match', count: [1, 999] },
+  { key: 'rounds', sign: 'cup', label: 'rounds', hint: 'To win the match', count: [1, 100] },
   { key: 'fights', sign: 'onKnockOut', label: 'fights a round', choices: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
   { key: 'bots', sign: 'robot', label: 'bots', choices: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']] },
   { key: 'fun', sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },

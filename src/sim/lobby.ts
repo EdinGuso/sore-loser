@@ -12,7 +12,10 @@ import type { Row } from './tally.ts';
  * after every change. Guests only ask. A person alone with bots is a host without guests.
  */
 
-export const VERSION = 10; // raise when host and guest pages of different age no longer fit together
+/** Shown on the start screen. Which number to raise is in CLAUDE.md, under Version. */
+export const VERSION = '0.10.0';
+/** Pages of different age can play together while the first two numbers are the same. */
+const fits = (v: unknown): boolean => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v) && v.replace(/\d+$/, '') === VERSION.replace(/\d+$/, '');
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
 const NAME_LENGTH = 12;
 const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
@@ -125,7 +128,7 @@ export class HostLobby {
   }
 
   private welcome(m: Message, link: LobbyLink): void {
-    if (m.v !== VERSION) { link.close('version'); return; }
+    if (!fits(m.v)) { link.close('version'); return; }
     const token = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
     if (token && this.banned.has(token)) { link.close('removed'); return; }
     if (this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
