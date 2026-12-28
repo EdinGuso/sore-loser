@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
+import { statsFor } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { MOVE, POWER } from '../src/sim/config.ts';
 import { v3 } from '../src/sim/math.ts';
@@ -65,4 +66,11 @@ test('a message with absurd numbers does not keep a guest busy', () => {
   for (let i = 0; i < 5; i++) o.guest.step([idleCmd(), { ...idleCmd(), fire: true }]);
   assert.ok(performance.now() - t < 2000, `${performance.now() - t} ms`);
   assert.ok(o.guest.bullets.length <= 2 * POWER.bulletsEach + 1, `${o.guest.bullets.length}`);
+});
+
+test('nobody is so large that a starting place is partly inside a wall', () => {
+  const { size } = statsFor(many(['tank.e', 20])), h = 0.5 * size, tall = 1.5 * size;
+  for (const a of ARENAS) for (const { x, y, z } of a.spawns.flat()) {
+    assert.ok(!a.boxes.some((b) => Math.min(x + h - b.min.x, b.max.x - x + h, z + h - b.min.z, b.max.z - z + h, y + tall - b.min.y, b.max.y - y) > 0.01), `${a.name}, ${x} ${y} ${z}`);
+  }
 });

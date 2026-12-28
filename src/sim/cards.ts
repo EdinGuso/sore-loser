@@ -424,7 +424,7 @@ const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   pack: [0, POWER.bulletsEach],
   ammo: [1], maxHp: [1],
   life: [0, 800], // a message holds no more
-  size: [0.1], // 15 cm. The eyes of anybody smaller are inside the floor
+  size: [0.1, 2], // smaller than 15 cm, the eyes are inside the floor. From 2.1 on, some places at the start of a fight are partly inside a wall
 };
 /** With hundreds of the same card, numbers would get too large for a message. */
 const LARGEST = 1e9;
@@ -436,6 +436,7 @@ export function limit(s: Stats): void {
 export function atLimit(s: Stats, k: keyof Stats): boolean {
   if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
   if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
+  if (k === 'size' && s.size >= LIMITS.size![1]!) return true;
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
 }
 
