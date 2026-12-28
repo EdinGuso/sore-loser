@@ -12,6 +12,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Sliders in the options became buttons with the possible values. One click is enough, and it is the same for every option.
 - Teammates have only a small arrow over their heads. The name shows on whoever one looks at, their health stands beside their face at the top.
 - The lists of cards during a fight and the row of cards at match point are gone. Tab shows all cards.
+- When several people pick at the same time, the tickets are a bit smaller, so that the row of the others never covers what a card costs.
 - The two fonts are served by the game itself, not by Google, so no other company hears who plays.
 - The interface gets its own style, "Big Mouth": the creature itself is the interface. The first one had too much text and looked generated. Chosen
   from four drawn directions, because it fits only this game and shows the least during a fight.
