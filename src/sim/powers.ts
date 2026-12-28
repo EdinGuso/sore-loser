@@ -365,9 +365,9 @@ export function nap(m: Match, p: Player): void {
   fx.still = p.grounded && hypot(p.vel.x, p.vel.z) < 0.5 && p.fireCd <= 0 && m.phase === 'fight' ? fx.still + DT : 0;
   if (fx.still < POWER.napAfter || fx.nap <= 0 || p.hp >= s.maxHp || m.predict) return;
   if (was < POWER.napAfter) m.effect('nap', p, centre(p));
-  const before = p.hp;
-  m.heal(p, Math.min(fx.nap, POWER.napHeal * DT));
-  fx.nap = Math.max(0, fx.nap - (p.hp - before));
+  const part = Math.min(fx.nap, POWER.napHeal * DT, s.maxHp - p.hp);
+  m.heal(p, part);
+  fx.nap -= part; // exactly 0 at the end. Measured by the health, a tiny rest stayed for good
 }
 
 /** Clearance Sale: with a reload, some bullets for each one that was used fly out in a ring. */
