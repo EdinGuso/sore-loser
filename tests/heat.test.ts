@@ -14,7 +14,7 @@ const COURSES: Record<string, (i: number) => number> = { 'one side wins all': ()
 
 for (const [name, winnerOf] of Object.entries(COURSES)) {
   test(`${name}: full only in the last quarter, and every round starts calmer than the one before ended`, () => {
-    for (const rounds of [2, 3, 5, 10, 20, 30, 999]) {
+    for (const rounds of [2, 3, 5, 10, 20, 30, 100]) {
       const score = [0, 0], starts: number[] = [], ends: number[] = [];
       assert.equal(heat(rounds, score), 0);
       while (Math.max(...score) < rounds) {

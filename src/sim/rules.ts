@@ -83,7 +83,7 @@ export function cleanRules(x: unknown): Rules {
   const teams = Array.isArray(t) && t.length <= 2 * TEAM_SIZE && size(0) + size(1) === t.length && [0, 1].every((v) => size(v) >= 1 && size(v) <= TEAM_SIZE)
     ? [...t] as number[] : [0, 1];
   return {
-    rounds: num(r.rounds, 5, 1, 999),
+    rounds: num(r.rounds, 5, 1, 100),
     fights: num(r.fights, 2, 1, 5),
     teams,
     friendlyFire: r.friendlyFire === true,

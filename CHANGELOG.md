@@ -3,6 +3,12 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- An invitation link fills in the code and waits for a click on JOIN. It used to connect at once, so whoever had made the link could see the internet
+  address of everybody who opened it, before the note about that was on screen. Reloading the page still goes straight back into the game.
+- README has a part about privacy that names every service and everything that is sent. PeerJS alone was not the whole truth.
+- A match goes to 100 rounds at most, not 999. Nobody plays longer, and it allows a lower limit for the cards that a guest reads from the network.
+- A guest with a changed page could freeze the picture of the other guests with an extreme aim, and a host with a changed page could keep the tab of a guest busy
+  for many seconds. Both have a limit now.
 - The start screen has two choices: PLAY always opens a lobby, and JOIN takes a code. There is one kind of lobby. It stays on the own PC, with a real
   pause and without internet, until somebody presses INVITE. Before, the big button started a match against a bot at once, and the way to friends was hidden behind another page.
 - The joke of a card stands under its name like a subtitle. Between the good and the bad side it read like one of them.

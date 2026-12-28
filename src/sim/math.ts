@@ -26,6 +26,7 @@ export function sin(a: number): number {
 }
 export const cos = (a: number): number => sin(a + Math.PI / 2);
 function atan(v: number): number {
+  if (Math.abs(v) > 1e150) return v > 0 ? Math.PI / 2 : -Math.PI / 2; // its square would be infinite, and the result not a number
   let x = v;
   for (let i = 0; i < 3; i++) x /= 1 + Math.sqrt(1 + x * x); // halves the angle
   let t = x, s = x;

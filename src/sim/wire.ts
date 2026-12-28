@@ -2,7 +2,7 @@ import { CARD_IDS } from './cards.ts';
 import type { Family } from './cards.ts';
 import { v3 } from './math.ts';
 import type { V3 } from './math.ts';
-import { MAX_BULLETS, PHASES } from './match.ts';
+import { MAX_BULLETS, MAX_CARDS, PHASES } from './match.ts';
 import type { Bullet, CardPick, GameEvent, MatchState } from './match.ts';
 import { FX, noFx } from './powers.ts';
 import type { Fx } from './powers.ts';
@@ -91,7 +91,7 @@ const direction = (io: Io, d: V3): V3 => {
   return { x: part(d.x), y: part(d.y), z: part(d.z) };
 };
 const cards = (io: Io, ids: (typeof CARD_IDS)): typeof CARD_IDS =>
-  io.list(ids, CARD_IDS[0], 2000, (id) => CARD_IDS[io.u8(CARD_IDS.indexOf(id))]);
+  io.list(ids, CARD_IDS[0], MAX_CARDS, (id) => CARD_IDS[io.u8(CARD_IDS.indexOf(id))]);
 
 /** Few of them run at the same time. They stay exact for the same reason as the timers of a player. */
 const effects = (io: Io, fx: Fx): Fx => {
