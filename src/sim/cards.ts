@@ -68,7 +68,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   echo: (v) => `Every shot comes again after ${POWER.echoAfter} s with ${pct(v)} damage`,
   ram: (v) => `Run into an enemy: ${v} damage, and they fly`,
   vacuum: () => 'The last bullet of a magazine pulls all enemies in, then bursts',
-  piano: () => `A piano falls on an enemy every ${POWER.pianoEvery} s`,
+  piano: () => `A piano falls on an enemy every ${POWER.pianoEvery} s: ${POWER.pianoDamage} damage`,
   sale: () => `Reloading throws ${POWER.saleEach} bullets in all directions for each one you used`,
 };
 /** Values where less is better. */

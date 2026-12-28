@@ -81,7 +81,7 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   echo: (v) => [good([['echo', pct(v)]], `Every shot comes again after ${POWER.echoAfter} s, from the same place`)],
   ram: (v) => [good([['ram', `${v}`]], 'Run into enemies: it hurts, and they fly')],
   vacuum: () => [good([['vacuum']], 'Pulls all enemies in, then bursts', 'lastBullet')],
-  piano: () => [good([['piano', `${POWER.pianoEvery} s`]], `A piano falls on an enemy every ${POWER.pianoEvery} s`), chip('flat', [['sendBack']], 'They can block it back. Roofs help too', 'onBlock')],
+  piano: () => [good([['piano', `${POWER.pianoEvery} s`], ['damage', `${POWER.pianoDamage}`]], `A piano falls on an enemy every ${POWER.pianoEvery} s`), chip('flat', [['sendBack']], 'They can block it back. Roofs help too', 'onBlock')],
   sale: () => [good([['allWays', `${POWER.saleEach}x`]], 'Bullets in all directions for each one you used', 'reload')],
 };
 
