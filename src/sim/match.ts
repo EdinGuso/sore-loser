@@ -49,6 +49,11 @@ export interface MatchState {
   players: Omit<Player, 'stats' | 'prev'>[]; bullets: Omit<Bullet, 'prev'>[];
 }
 
+/**
+ * No match has more bullets than this. They all have to be drawn and to reach the guest, or they hit without
+ * being seen. With the limits in statsFor, one player can have 585 in the air.
+ */
+export const MAX_BULLETS = 5000;
 const PHASES: Phase[] = ['countdown', 'fight', 'roundOver', 'pick', 'matchOver'];
 
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
@@ -214,7 +219,7 @@ export class Match {
       p.alive = !!n.alive; p.grounded = !!n.grounded;
       for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots'] as const) p[k] = num(n[k]);
     });
-    this.bullets = s.bullets.slice(0, 1000).map((b) => {
+    this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
       const pos = vec(b.pos);
       return {
         id: num(b.id), owner: id(b.owner), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),

@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { BODY, GUN } from '../sim/config.ts';
 import { segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
+import { MAX_BULLETS } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { buildGun, Character } from './character.ts';
 import { Effects } from './effects.ts';
@@ -14,7 +15,6 @@ import { World } from './world.ts';
 
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
 const plain = (a: THREE.Vector3): V3 => v3(a.x, a.y, a.z);
-const MAX_BULLETS = 400;
 const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
 
 export class View {
@@ -215,7 +215,8 @@ export class View {
 
   private updateBullets(m: Match, alpha: number): void {
     const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), vel = new THREE.Vector3();
-    const fwd = new THREE.Vector3(0, 0, 1), size = new THREE.Vector3(), color = new THREE.Color();
+    const fwd = new THREE.Vector3(0, 0, 1), size = new THREE.Vector3();
+    const colors = COLORS.map((c) => new THREE.Color(c)), bright = colors.map((c) => c.clone().lerp(new THREE.Color('#ffffff'), 0.45).multiplyScalar(2));
     const alive = new Set<number>();
     let n = 0;
     for (const b of m.bullets) {
@@ -229,20 +230,23 @@ export class View {
       q.setFromUnitVectors(fwd, vel);
       mat.compose(pos, q, size.set(b.size, b.size, b.size * 2));
       this.bullets.setMatrixAt(n, mat);
-      this.bullets.setColorAt(n, color.set(COLORS[this.slot(b.owner)]).lerp(new THREE.Color('#ffffff'), 0.45).multiplyScalar(2));
+      this.bullets.setColorAt(n, bright[this.slot(b.owner)]);
       n++;
       const last = this.trails.get(b.id);
       if (last) {
         const d = last.distanceTo(pos), step = Math.max(0.28, b.size * 0.9);
         const count = Math.min(8, Math.floor(d / step));
-        for (let i = 1; i <= count; i++) this.fx.emit(last.clone().lerp(pos, i / count), { x: 0, y: 0, z: 0 }, 0.2, b.size * 0.8, COLORS[this.slot(b.owner)], 1.1);
+        for (let i = 1; i <= count; i++) this.fx.emit(last.clone().lerp(pos, i / count), { x: 0, y: 0, z: 0 }, 0.2, b.size * 0.8, colors[this.slot(b.owner)], 1.1);
         if (count) last.copy(pos);
       } else this.trails.set(b.id, pos.clone());
     }
     for (const id of this.trails.keys()) if (!alive.has(id)) this.trails.delete(id);
     this.bullets.count = n;
-    this.bullets.instanceMatrix.needsUpdate = true;
-    this.bullets.instanceColor!.needsUpdate = true;
+    if (n) for (const a of [this.bullets.instanceMatrix, this.bullets.instanceColor!]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, n * a.itemSize); // only what is used goes to the graphics card
+      a.needsUpdate = true;
+    }
   }
 
   get drawCalls(): number { return this.renderer.info.render.calls; }
