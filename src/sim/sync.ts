@@ -18,6 +18,16 @@ import type { Cmd, GameEvent, MatchState } from './match.ts';
  * This file knows nothing about the actual connection, so it can be tested without one.
  */
 
+/** Any message from the other browser. Only t is certain, the rest has to be checked. */
+export type Message = { t: string } & Record<string, unknown>;
+export interface Connection {
+  send(m: object): void;
+  /** True when messages pile up, so sending more would only add delay. */
+  readonly busy: boolean;
+  /** Seconds since the last message from the other side. */
+  readonly silence: number;
+}
+
 export type Wire = [number, number, number, number, number, number, number]; // the last one is the step of the host that was on screen
 export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[] }
 export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: MatchState; e: GameEvent[] }

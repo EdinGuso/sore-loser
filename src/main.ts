@@ -1,12 +1,12 @@
 import { CODE, Link, newCode } from './net.ts';
 import { Bot } from './sim/bot.ts';
 import { DT, ROUND } from './sim/config.ts';
-import { v3 } from './sim/math.ts';
-import { Match } from './sim/match.ts';
-import type { Cmd, GameEvent, Phase } from './sim/match.ts';
-import { Recorder } from './sim/recording.ts';
-import { GuestSync, HostSync, idleCmd } from './sim/sync.ts';
-import type { InputMsg, StateMsg } from './sim/sync.ts';
+import { cleanTarget, Lobby } from './sim/lobby.ts';
+import type { Cmd, GameEvent, Match, Phase } from './sim/match.ts';
+import { menuPlay, soloPlay } from './sim/play.ts';
+import type { Play } from './sim/play.ts';
+import type { Recorder } from './sim/recording.ts';
+import { idleCmd } from './sim/sync.ts';
 import { Sound } from './view/audio.ts';
 import { showEvent } from './view/events.ts';
 import { $, Hud } from './view/hud.ts';
@@ -21,25 +21,15 @@ const sound = new Sound();
 const seed = (): number => (Math.random() * 2 ** 32) >>> 0;
 
 let mode: Mode = 'menu';
-let rec: Recorder | null = null; // the last match that was run here, for F8. A guest does not run the match
-let match = new Match(999, [true, true], seed()); // two bots fight behind the menu
-let bots = [new Bot(seed()), new Bot(seed())];
-// Development only: "?auto" lets a bot play for you, for hands-free testing.
+let play: Play = menuPlay(seed);
+let rec: Recorder | null = null; // the last match that ran here, for F8. A guest does not run the match
+let net: { lobby: Lobby; link: Link } | null = null; // set while a friend is invited or connected
+let bot = new Bot(seed()); // plays for you behind the menu
+// Development only: "?auto" lets it play for you in a match too, for hands-free testing.
 const auto = import.meta.env.DEV && new URLSearchParams(location.search).has('auto');
-
-// ---------- Online ----------
-/** One friend connected. The host runs the match as player 0, the guest is player 1. */
-interface Online {
-  link: Link; role: 'host' | 'guest'; game: number; target: number; met: boolean;
-  meReady: boolean; foeReady: boolean; foeAway: boolean; sentPick: number;
-  host: HostSync | null; guest: GuestSync | null;
-}
-const VERSION = 2; // raise when host and guest pages of different age no longer fit together
-let net: Online | null = null;
-let me: 0 | 1 = 0;
 const foeName = (): string => (net ? 'Your friend' : 'The bot');
 const attract = (): boolean => mode === 'menu' || mode === 'lobby';
-const onEvent = (e: GameEvent): void => showEvent(e, match, { view, hud, sound }, attract(), net && foeName());
+const onEvent = (e: GameEvent): void => showEvent(e, play.match, { view, hud, sound }, attract(), net && foeName());
 
 // ---------- Input ----------
 const keys = new Set<string>();
@@ -58,17 +48,17 @@ function clearInput(): void {
 document.addEventListener('pointerlockchange', () => {
   const was = locked;
   locked = document.pointerLockElement === canvas;
-  if (was && !locked && mode === 'play' && !(net && document.hidden) && match.phase !== 'pick' && match.phase !== 'matchOver') pause();
+  if (was && !locked && mode === 'play' && !(net && document.hidden) && play.match.phase !== 'pick' && play.match.phase !== 'matchOver') pause();
 });
 addEventListener('blur', () => { if (net) clearInput(); else if (mode === 'play') pause(); });
 addEventListener('mousemove', (e) => {
-  if (mode !== 'play' || match.phase === 'pick') return;
+  if (mode !== 'play' || play.match.phase === 'pick') return;
   const c = (x: number): number => Math.max(-250, Math.min(250, x));
   view.yaw -= c(e.movementX) * SENSITIVITY;
   view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch - c(e.movementY) * SENSITIVITY));
 });
 canvas.addEventListener('mousedown', (e) => {
-  if (mode !== 'play' || match.phase === 'pick') return;
+  if (mode !== 'play' || play.match.phase === 'pick') return;
   if (!locked) lock();
   if (e.button === 0) firing = wantFire = true; // wantFire keeps clicks shorter than one step
   if (e.button === 2) wantBlock = true;
@@ -81,7 +71,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F8' && !e.repeat) { e.preventDefault(); void saveRecording(); }
   if (e.code === 'KeyF' && !e.repeat) $('fps').hidden = !$('fps').hidden;
   if (mode !== 'play') return;
-  if (match.phase === 'pick') {
+  if (play.match.phase === 'pick') {
     const i = ['1', '2', '3'].indexOf(e.key);
     if (i >= 0) choose(i);
     return;
@@ -104,16 +94,19 @@ function humanCmd(): Cmd {
   const f = Number(keys.has('KeyW')) - Number(keys.has('KeyS')), r = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
   const s = Math.sin(view.yaw), c = Math.cos(view.yaw);
   const cmd: Cmd = lastCmd = {
-    moveX: -s * f + c * r, moveZ: -c * f - s * r, aim: view.aimPoint(match),
+    moveX: -s * f + c * r, moveZ: -c * f - s * r, aim: view.aimPoint(play.match),
     fire: firing || wantFire, jump: wantJump, block: wantBlock, reload: wantReload,
   };
   wantFire = wantJump = wantBlock = wantReload = false;
   return cmd;
 }
 
+/** What the player who sits here does in the next step. */
+const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' ? humanCmd() : restCmd());
+
 /** Saves the match as a file that replays it exactly, for bug reports. It holds no names or addresses. */
 async function saveRecording(): Promise<void> {
-  if (!rec) { hud.toast(net?.role === 'guest' ? 'Only the host can save a recording' : 'Nothing to save yet, start a match first'); return; }
+  if (!rec) { hud.toast(net?.lobby.role === 'guest' ? 'Only the host can save a recording' : 'Nothing to save yet, start a match first'); return; }
   const r = rec.save();
   const zip = new Blob([JSON.stringify(r)]).stream().pipeThrough(new CompressionStream('gzip'));
   const a = document.createElement('a');
@@ -136,33 +129,30 @@ function show(m: Mode): void {
   $('pauseText').textContent = net ? 'The match goes on while this is open.' : '';
   $('foeName').textContent = net ? 'FRIEND' : 'BOT';
 }
-/** Puts a new match on screen. player: who sits at this screen. */
-function begin(m: Match, player: 0 | 1): void {
-  match = m;
-  me = view.me = player;
-  view.offset = [v3(), v3()];
-  bots = [new Bot(seed()), new Bot(seed())];
+function setPlay(p: Play): void {
+  play = p;
+  view.me = p.me;
+  bot = new Bot(seed());
   lastPhase = null;
-  clearInput();
   $('pick').hidden = true;
+}
+/** Puts a new match on screen. */
+function begin(p: Play): void {
+  setPlay(p);
+  rec = p.recorder;
+  clearInput();
   show('play');
   lock();
 }
 function start(target: number): void {
   sound.unlock();
-  rec = new Recorder(target, [false, true], seed());
-  begin(rec.match, 0);
+  begin(soloPlay(target, seed));
 }
 function toMenu(): void {
   net?.link.close();
   net = null;
-  me = view.me = 0;
-  view.offset = [v3(), v3()];
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  match = new Match(999, [true, true], seed());
-  bots = [new Bot(seed()), new Bot(seed())];
-  lastPhase = null;
-  $('pick').hidden = true;
+  setPlay(menuPlay(seed));
   show('menu');
 }
 function pause(): void {
@@ -171,16 +161,11 @@ function pause(): void {
   if (locked) document.exitPointerLock();
 }
 function choose(i: number): void {
-  if (match.phase !== 'pick' || match.picker !== me || match.phaseT < 0.35) return;
-  if (net?.role === 'guest') {
-    if (net.sentPick === match.round) return;
-    net.sentPick = match.round;
-    net.link.send({ t: 'pick', g: net.game, i, round: match.round });
-    hud.reveal(i);
-  } else rec?.pick(i);
+  if (play.match.phaseT < 0.35 || !play.pick(i)) return;
+  if (play.match.phase === 'pick') hud.reveal(i); // a guest waits for the host
   lock();
 }
-const wantedRounds = (): number => Math.max(1, Math.min(999, Math.floor(Number($<HTMLInputElement>('target-input').value)) || ROUND.defaultTarget));
+const wantedRounds = (): number => cleanTarget($<HTMLInputElement>('target-input').value);
 $('startForm').addEventListener('submit', (e) => { e.preventDefault(); start(wantedRounds()); });
 
 function lobby(title: string, text: string, o: { link?: string; ready?: boolean } = {}): void {
@@ -191,82 +176,49 @@ function lobby(title: string, text: string, o: { link?: string; ready?: boolean 
   $('ready').hidden = !o.ready;
   show('lobby');
 }
-function connect(role: 'host' | 'guest', target: number): Online {
-  const o: Online = {
-    role, target, game: 0, met: false, meReady: false, foeReady: false, foeAway: false, sentPick: 0, host: null, guest: null,
-    link: new Link({
-      open: () => o.link.send({ t: 'hello', v: VERSION, target }),
-      message: (m) => { if (net === o) onMessage(o, m); },
-      closed: (reason) => {
-        if (net !== o) return;
-        if (document.pointerLockElement) document.exitPointerLock();
-        toMenu();
-        lobby('Not connected', reason);
-      },
-    }),
-  };
+function connect(role: 'host' | 'guest', target: number): { lobby: Lobby; link: Link } {
+  const link = new Link({
+    open: () => friend.hello(),
+    message: (m) => { if (net === o) friend.receive(m); },
+    closed: (reason) => {
+      if (net !== o) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      toMenu();
+      lobby('Not connected', reason);
+    },
+  });
+  const friend = new Lobby(role, target, link, seed, {
+    otherVersion: () => { toMenu(); lobby('Different versions', 'You and your friend have different versions of the game open. Both reload the page, then try again.'); },
+    met: () => {
+      lobby('Your friend is here', `First to ${friend.target} rounds wins. The match starts when both of you are ready.`, { ready: true });
+      updateReady();
+      sound.go();
+    },
+    readyChanged: updateReady,
+    start: begin,
+  });
+  const o = { lobby: friend, link };
   net = o;
   return o;
 }
-function onMessage(o: Online, m: { t: string } & Record<string, unknown>): void {
-  if (m.t === 'hello') {
-    if (o.met) return;
-    if (m.v !== VERSION) { toMenu(); lobby('Different versions', 'You and your friend have different versions of the game open. Both reload the page, then try again.'); return; }
-    o.met = true;
-    if (o.role === 'guest') o.target = Math.max(1, Math.min(999, Math.floor(Number(m.target)) || ROUND.defaultTarget));
-    lobby('Your friend is here', `First to ${o.target} rounds wins. The match starts when both of you are ready.`, { ready: true });
-    updateReady();
-    sound.go();
-  } else if (m.t === 'ready') { if (m.g === o.game + 1) { o.foeReady = true; updateReady(); beginOnline(o); } }
-  else if (m.t === 'away') o.foeAway = m.v === true;
-  else if (o.role === 'host') {
-    if (m.t === 'in') o.host?.receive(m as unknown as InputMsg);
-    else if (m.t === 'pick' && m.g === o.game && match.phase === 'pick' && match.picker === 1 && m.round === match.round) rec?.pick(Number(m.i));
-  } else if (m.t === 'st') {
-    // The first state of a new game is also the signal that it has started.
-    if (m.g === o.game + 1 && o.meReady) {
-      o.game++;
-      o.meReady = o.foeReady = false;
-      o.sentPick = 0;
-      o.guest = new GuestSync(o.game);
-      const next = new Match(o.target, [false, false], 1);
-      next.predict = true;
-      next.events = [];
-      rec = null;
-      begin(next, 1);
-    }
-    o.guest?.receive(m as unknown as StateMsg);
-  }
-}
-function beginOnline(o: Online): void {
-  if (o.role !== 'host' || !o.meReady || !o.foeReady) return;
-  o.game++;
-  o.meReady = o.foeReady = false;
-  o.host = new HostSync(o.game);
-  rec = new Recorder(o.target, [false, false], seed());
-  begin(rec.match, 0);
-}
 function setReady(): void {
-  if (!net || net.meReady) return;
+  if (!net) return;
   sound.unlock();
-  net.meReady = true;
-  net.link.send({ t: 'ready', g: net.game + 1 });
-  updateReady();
-  beginOnline(net);
+  net.lobby.ready();
 }
 function updateReady(): void {
-  const waiting = !!net?.meReady;
+  const waiting = !!net?.lobby.meReady;
   for (const id of ['ready', 'rematch']) $<HTMLButtonElement>(id).disabled = waiting;
   $('ready').textContent = waiting ? 'Waiting for your friend' : 'Ready';
-  $('rematch').textContent = waiting ? 'Waiting for your friend' : net?.foeReady ? 'Rematch (your friend is ready)' : 'Rematch';
+  $('rematch').textContent = waiting ? 'Waiting for your friend' : net?.lobby.foeReady ? 'Rematch (your friend is ready)' : 'Rematch';
 }
 $('invite').onclick = async () => {
   sound.unlock();
   const code = newCode(), o = connect('host', wantedRounds());
   lobby('Play with a friend', 'Creating the invitation link...');
   await o.link.host(code);
-  if (net !== o || o.met) return;
-  lobby('Play with a friend', `Send this link to your friend and keep this page open. First to ${o.target} rounds wins.`, { link: `${location.origin}${location.pathname}#join=${code}` });
+  if (net !== o || o.lobby.met) return;
+  lobby('Play with a friend', `Send this link to your friend and keep this page open. First to ${o.lobby.target} rounds wins.`, { link: `${location.origin}${location.pathname}#join=${code}` });
 };
 $('copy').onclick = async () => {
   const f = $<HTMLInputElement>('link');
@@ -275,24 +227,24 @@ $('copy').onclick = async () => {
 };
 $('ready').onclick = setReady;
 $('leave').onclick = toMenu;
-document.addEventListener('visibilitychange', () => net?.link.send({ t: 'away', v: document.hidden }));
+document.addEventListener('visibilitychange', () => net?.lobby.away(document.hidden));
 addEventListener('pagehide', () => net?.link.close());
 addEventListener('hashchange', () => { if (invitation()) location.reload(); });
 const invitation = (): string | null => {
   const code = location.hash.startsWith('#join=') ? location.hash.slice(6) : '';
   return CODE.test(code) ? code : null;
 };
-$('resume').onclick = () => { show('play'); if (match.phase !== 'pick' || match.picker !== me) lock(); };
+$('resume').onclick = () => { show('play'); if (play.match.phase !== 'pick' || play.match.picker !== play.me) lock(); };
 $('quit').onclick = toMenu;
 $('toMenu').onclick = toMenu;
-$('rematch').onclick = () => { if (net) setReady(); else start(match.target); };
+$('rematch').onclick = () => { if (net) setReady(); else start(play.match.target); };
 
 // ---------- Banners and the card choice ----------
 let lastPhase: Phase | null = null, lastCount = 0, revealed = false;
 /** Overlays and banners that depend on the phase of the match. */
 function updatePhase(): void {
   if (mode !== 'play' && !(net && mode === 'paused')) return;
-  const p = match.phase;
+  const { match, me } = play, p = match.phase;
   if (p !== lastPhase) {
     lastPhase = p;
     lastCount = 0;
@@ -341,46 +293,21 @@ function frame(now: number): void {
   }
   if (!document.hidden && real < 0.1) view.watchSpeed(real);
 
-  let running = mode !== 'paused' && mode !== 'end', notice = '';
-  if (net && !attract() && mode !== 'end') {
-    // Online there is no pause, but the match waits when the other side cannot play.
-    if (net.foeAway) notice = 'Your friend has switched to another window';
-    else if (net.link.silence > 3) notice = 'Waiting for your friend\'s connection';
-    running = !notice;
-  }
+  // Online there is no pause, but the match waits when the other side cannot play.
+  const online = net && !attract() ? net.lobby : null, waiting = mode === 'end' ? null : online?.waiting;
+  const running = mode !== 'end' && (online ? !waiting : mode !== 'paused');
+  const notice = !waiting ? '' : waiting === 'away' ? 'Your friend has switched to another window' : 'Waiting for your friend\'s connection';
   $('notice').hidden = !notice;
   $('notice').textContent = notice;
-  const slow = match.phase === 'roundOver' && match.phaseT < 0.5 ? 0.3 : 1; // short slow motion on a kill
+  const slow = play.match.phase === 'roundOver' && play.match.phaseT < 0.5 ? 0.3 : 1; // short slow motion on a kill
   const dt = running ? real * slow : 0;
   clock += dt;
   // Slow motion is only for the picture online: slowing the rules on both sides would add delay.
-  acc += net && running && !attract() ? real : dt;
-  if (net?.guest && running) {
-    net.guest.apply(match, dt).forEach(onEvent);
-    view.offset = net.guest.offset;
-  }
-  while (acc >= DT) {
-    acc -= DT;
-    if (net?.guest?.blocked && !attract()) continue;
-    const mine = attract() || (mode === 'play' && auto) ? bots[me].think(match, me) : mode === 'play' ? humanCmd() : restCmd();
-    if (net?.guest && !attract()) {
-      const r = net.guest.step(match, mine);
-      if (r.msg) net.link.send(r.msg);
-      r.events.forEach(onEvent);
-      continue;
-    }
-    const host = attract() ? null : net?.host;
-    const cmds: [Cmd, Cmd] = [mine, host ? host.next(match) : bots[1].think(match, 1)];
-    if (rec?.match === match) rec.step(cmds);
-    else match.step(cmds); // the bots behind the menu
-    const events = match.events;
-    match.events = [];
-    if (host) {
-      const msg = host.after(match, events, net!.link.busy && match.phase !== 'matchOver');
-      if (msg) net!.link.send(msg);
-    }
-    events.forEach(onEvent);
-  }
+  acc += online && running ? real : dt;
+  if (running) play.refresh(dt).forEach(onEvent);
+  view.offset = play.offset;
+  for (; acc >= DT; acc -= DT) play.step(command).forEach(onEvent);
+  const { match, me } = play;
   if (auto && mode === 'play') {
     view.yaw = match.players[me].yaw;
     view.pitch = match.players[me].pitch;
@@ -390,7 +317,7 @@ function frame(now: number): void {
   if (mode === 'play' || (net && mode === 'paused')) hud.update(match, me, match.players[me].stats.spread * 160 + view.chars[0].kick * 7);
   view.render(match, acc / DT, dt, real, clock, attract());
 }
-if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return match; }, get mode() { return mode; }, get net() { return net; }, view } });
+if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get net() { return net?.lobby; }, view } });
 requestAnimationFrame(frame);
 
 const invited = invitation();

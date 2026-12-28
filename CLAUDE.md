@@ -32,12 +32,12 @@ Other rules win over it.
 - Never use Math.random or the clock. Use `rand(player)` for a player's shots and `match.rng` for the
   rest. The bot has its own numbers. Otherwise recordings do not replay and the guest predicts wrongly.
 - Use `sin`, `cos`, `atan2`, `asin` and `hypot` from math.ts, not from Math: browsers round those differently.
-- Change a match only through `step` and `pick` of the `Recorder` in src/main.ts, or recordings miss it.
+- Change a match only through `step` and `pick` of a `Play` (src/sim/play.ts), or recordings miss it.
 - One step is always `DT`. Do not slow or skip steps for effects, do that in src/view.
 
 ## Online play
 - The host decides damage, deaths and match flow. The guest only predicts.
-- Raise `VERSION` in src/main.ts when messages, match state, rules, cards, arenas or tuning values
+- Raise `VERSION` in src/sim/lobby.ts when messages, match state, rules, cards, arenas or tuning values
   change. Otherwise an old open page can join a new one and drift apart.
 - These fail without an error when forgotten:
   - new `Player` field: add it to `Match.load`
