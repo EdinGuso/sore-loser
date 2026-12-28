@@ -3,6 +3,20 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Teams of 1 to 4 players a side, uneven allowed. One against one is a team match with one player per team, not a second
+  mode: 177 fights recorded before the change replay exactly with the same settings.
+- Two won fights are a round by default, as in ROUNDS, so cards come less often. The owner's choice. The other settings of
+  a match are one plain object that the recording and the network carry too, so new ones cost little.
+- All losers pick at the same time, and everything random is drawn before, so the order of the clicks cannot change a
+  replay. Bots pick from outside like people do. The rules no longer know who is a bot.
+- The chosen card is shown for 0.8 seconds before the next fight. The bot now needs 1 to 3 seconds instead of 3.
+- States are packed numbers instead of JSON, because 8 players would need 37 Mbit/s and many browsers refuse messages
+  above 256 KB. Commands stay JSON: small, and easier to read when something goes wrong.
+- Guests still predict everything. A smaller prediction was planned for 8 players, but faster wall tests made it cheap enough.
+- In a team match, names are ordinary page text and not part of the 3D picture, so they stay sharp when the resolution goes down.
+- Opponents show no health in team matches, and their name only where they can be seen. One against one keeps the health bar.
+- Bots no longer turn back in the middle of a jump to a higher platform, and save the second jump for the gap. Fights in Lanes
+  took up to 72 seconds because of that, now about 30.
 - `src/sim` is type-checked without browser types, so that Node and a later server can run it. Scripts and tests are
   type-checked with the Node types that come with the `peer` package. No new package.
 - A card lives in two places, rules and look, because the rules must not know the graphics. The type-check names the

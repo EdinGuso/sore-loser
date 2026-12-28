@@ -1,6 +1,6 @@
 # Sore Loser
 
-Browser 1v1 arena shooter. README.md has the commands, the rules and the file map. Read ROADMAP.md at the
+Browser arena shooter, one against one up to 4 against 4. README.md has the commands, the rules and the file map. Read ROADMAP.md at the
 start of every task: it has the next steps in order and the known bugs.
 
 ## Workflow
@@ -39,11 +39,17 @@ Other rules win over it.
 - The host decides damage, deaths and match flow. The guest only predicts.
 - Raise `VERSION` in src/sim/lobby.ts when messages, match state, rules, cards, arenas or tuning values
   change. Otherwise an old open page can join a new one and drift apart.
+- States travel as packed numbers (src/sim/wire.ts), one description for both directions. The type-check names
+  a new field or event that is missing there.
 - These fail without an error when forgotten:
   - new `Player` field: add it to `Match.load`
   - new event type: add it to `validEvent` and `fromHost` in src/sim/sync.ts
+  - new setting in `Rules`: add it to `cleanRules` (src/sim/rules.ts)
   - new `Cmd` field: add it to `pack` and `unpack`
 - Everything from the other browser is untrusted. Validate it.
+- Never write "the other player" or `1 - id`. Ask `enemies`, `canHit` or `team`, there can be 8 players.
+- Every guest has its own `HostSync` with its own delay. What a guest may do is decided by the connection a
+  message came through, never by what the message says.
 - Matches are player-hosted. Keep the way to a server open: nothing in src/sim may need a page.
 
 ## Content

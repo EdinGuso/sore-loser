@@ -5,16 +5,14 @@ What is planned and which bugs are known, in order. One line each where possible
 ## Next
 1. On GitHub, add `Rules` and `Browser` as required checks to the ruleset `main`, and require branches to be up to date. Only the owner can do this, and only after both checks have run once.
 2. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
+3. Team matches for people: several guests in one lobby, a bot for someone who leaves, names, and a screen for the settings. The rules, the network messages and the picture are ready, but only `?teams=4` in the local version uses them.
 
 ## Later
+- Arenas for 3 against 3 and 4 against 4. The three of today are made for fewer players, but can be played.
 - More polish, cards and arenas.
-- 8 or more players per match, first player-hosted, to see how it works. A rented server only if and when it is needed. Before that:
-  1. Move input and screens out of `src/main.ts`.
-  2. One file for all network messages, and a version number that raises itself.
-  3. Players as a list instead of a pair, same behaviour.
-  4. Compact state messages instead of JSON. Needed from about 4 players, and with many bullets: a state with 1170 bullets is 239 KB, and many browsers refuse messages above 256 KB.
-  5. Decide: everyone against everyone or teams, and who picks cards. Today the whole match waits for one player.
+- A rented server only if and when it is needed. Before more screens: move input and screens out of `src/main.ts`.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 
 ## Known bugs
+- The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - The guest very rarely sees one of its own explosions twice: 1 of 535 in a test with explosive cards. Only the picture is affected. (found 2026-12-28)

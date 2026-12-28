@@ -4,21 +4,29 @@ Numbers behind the decisions, as of 2026-12-28. Prices and tools change, so chec
 
 ## More than two players
 
-Measured with an N-player copy of `src/sim`, bots, 4 cards each, on an i9-11900H while other work was running. The compact size is counted from a field layout, not from working code.
+Measured with bots on an i9-11900H while other work was running (`npm run check:sim`, `npm run check:net`). The JSON values are from an earlier copy with 4 cards each.
 
-| Players | Time per step | State as JSON | Host upload today | Host upload, compact |
+| Players | Rules per step | Bots per step | Host upload as JSON | Host upload, packed |
 | --- | --- | --- | --- | --- |
-| 2 | 0.06 ms | 3.0 KB | 0.9 Mbit/s | 0.09 Mbit/s |
-| 4 | not measured cleanly | 7.4 KB | 7.6 Mbit/s | 0.5 Mbit/s |
-| 8 | 0.38 ms | 13.4 KB | 37 Mbit/s | 2.0 Mbit/s |
-| 16 | 0.73 ms | 24.1 KB | 169 Mbit/s | 7.5 Mbit/s |
+| 2 | 0.004 ms | 0.003 ms | 0.5 to 0.9 Mbit/s | 0.08 Mbit/s |
+| 4 | not measured | not measured | 7.6 Mbit/s | 0.4 Mbit/s |
+| 8 | 0.011 ms | 0.007 ms | 37 Mbit/s | 1.8 Mbit/s |
 
-- A step may take 16.7 ms. Arenas with four times as many blocks reach 10.7 ms with 16 players and 10 cards each, so large arenas need a faster collision search.
-- Guests may hit a limit first, because they replay the whole match after each state. Later, they should replay only their own player and bullets. (estimate)
+Eight players with many cards, 170 ms ping, median and worst 5% of the steps. A step may take 16.7 ms:
+
+| Cards each | Most bullets | Largest state | Rules | Packing | One guest, with prediction |
+| --- | --- | --- | --- | --- | --- |
+| 10 mixed | 150 | 5 KB | 0.08, 0.17 ms | 0.1, 0.2 ms | 0.4, 1.0 ms |
+| 20 mixed | 412 | 12 KB | 0.2, 0.4 ms | 0.3, 0.4 ms | 1.4, 2.2 ms |
+| 15, all for more bullets | 1109 | 32 KB | 0.2, 0.6 ms | 0.5, 1.0 ms | 1.4, 3.3 ms |
+
+- Before walls far away were skipped early, the guest needed 9.9 and 19.6 ms in the last two rows. Larger arenas and more cards make this worse again, so measure then.
+- A picture with 8 players takes 11.7 ms at 1600 x 900 on Intel UHD graphics, 12.5 ms with 8 cards each.
+- Uneven teams of equal bots without cards, share of fights the smaller team won, 150 fights each, +- 4 points: 31% at 1 against 2, 31% at 2 against 3, 45% at 3 against 4. Without the extra health: 13% at 2 against 3, 16% at 3 against 4.
 - Half of the home connections in [Germany](https://telecomlead.com/broadband/germany-isp-performance-2026-deutsche-glasfaser-tops-broadband-speeds-as-fiber-rollout-accelerates-126828) upload less than about 38 Mbit/s.
 - Every guest needs a direct connection to the host. In [data from 2015-16](https://webrtchacks.com/usage-stats/), 22% of sessions needed a relay.
 
-**Player-hosted or server:** hosting by a player is free and works for 8 with compact messages. But the match ends when the host leaves, the host can cheat, and every guest has to reach the host directly. A server solves all three. It starts to make sense from about 5 players.
+**Player-hosted or server:** hosting by a player is free and works for 8. But the match ends when the host leaves, the host can cheat, and every guest has to reach the host directly. A server solves all three. It starts to make sense from about 5 players.
 
 | Server | Price | Browser connection |
 | --- | --- | --- |
@@ -39,7 +47,7 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 - Causes: the guest aimed at a guessed position, and saw enemy bullets late. Each was worth about 10 points at 80 ms.
 - `REWIND` is 0.75 because, without cards, 1 gave the guest the advantage (host 43%) and 0.5 the host (56 to 63%).
 - Limits: above 150 ms the advantage returns (58% at 220 ms, 66% at 300 ms). The host can be hit about 0.8 m after reaching cover at 80 ms, at most 1.8 m.
-- The rule uses only the shooter's own delay, so it also fits more players. In a simplified model, pairs with 0 to 200 ms gave 47 to 54%.
+- The rule uses only the shooter's own delay, so it also fits more players: a pair without delay won 49% of 253 fights against a pair with 80 and 150 ms.
 
 ## Many bullets
 
