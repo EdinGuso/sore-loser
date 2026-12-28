@@ -7,155 +7,152 @@
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
+<!-- data-symbol and data-eyes are filled in by main.ts. The words of a symbol are its aria-label, which shows when somebody points at it. -->
 <body>
   <canvas id="view"></canvas>
   <div id="vignette"></div>
 
   <div id="hud" hidden>
-    <div id="scores">
-      <div class="side you"><span id="myName">YOU</span><b id="score0"></b><u id="fights0"></u></div>
-      <div id="target"></div>
-      <div class="side bot"><u id="fights1"></u><b id="score1"></b><span id="foeName">BOT</span></div>
-    </div>
-    <div id="alive" hidden></div>
     <div id="tags"></div>
-    <div id="mates"></div>
+    <div id="us" class="heads"></div>
+    <div id="them" class="heads"></div>
     <div id="feed"></div>
     <div id="watching"></div>
     <div id="cross"><i></i><i></i><i></i><i></i><u></u></div>
-    <div id="ammo"></div>
+    <svg id="ammo" viewBox="-110 -110 220 220" aria-hidden="true"></svg>
     <div id="vitals">
-      <div id="guard"><span>BLOCK</span></div>
-      <div id="health"><div id="healthLag"></div><div id="healthFill"></div><span id="healthText"></span></div>
+      <b id="healthText"></b>
+      <svg id="teeth" aria-hidden="true"><path id="jaw"></path><g id="toothRow"></g><g id="lostTeeth"></g></svg>
+      <svg id="shield" viewBox="-94 -94 188 188" aria-hidden="true"></svg>
     </div>
-    <div id="cards0" class="owned"></div>
-    <div id="cards1" class="owned right"></div>
+    <div id="banner" role="status"></div>
     <div id="players" hidden></div>
-    <div id="banner"></div>
-    <div id="point" hidden></div>
     <div id="confetti"></div>
   </div>
-  <div id="fps"></div>
+  <div id="scores" role="img"><div id="score0"></div><div id="score1"></div></div>
+  <div id="fps" hidden></div>
   <div id="notice" hidden></div>
-  <div id="toast"></div>
 
-  <div id="pick" class="overlay" hidden>
-    <h2><span id="pickTitle"></span> <small id="pickTime"></small></h2>
-    <p id="pickHint"></p>
+  <div id="pick" class="screen" hidden>
+    <div class="snout"></div>
+    <div id="pickInfo"></div>
+    <b id="pickTime"></b>
+    <div class="gum"></div>
+    <div id="rays"></div>
     <div id="offer"></div>
+    <div class="lip"></div>
     <div id="pickOthers"></div>
   </div>
 
-  <div id="grab" hidden>Click to look around</div>
+  <div id="grab" hidden><span data-symbol="mouse"></span>Click</div>
 
-  <div id="menu" class="overlay">
-    <h1 aria-label="Sore Loser"><span>SORE</span> <em>L<svg class="face" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><g class="eyes"><ellipse cx="22" cy="27" rx="7" ry="9"/><ellipse cx="42" cy="27" rx="7" ry="9"/><circle cx="24" cy="29" r="3.4"/><circle cx="40" cy="29" r="3.4"/></g><path d="m12 14 14 6M52 14l-14 6M21 49q11-10 22 0"/></svg>SER</em></h1>
-    <p id="slogan">Lose a round, get stronger.</p>
-    <label id="nameRow">Your name <input id="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" /></label>
-    <div class="ways">
-      <form id="soloForm" class="way">
-        <h2>Against bots</h2>
-        <p id="soloText"></p>
-        <button type="submit" class="big">Play</button>
-        <button type="button" id="setup" class="quiet">Teams and options</button>
-      </form>
-      <div class="way blue">
-        <h2>With friends</h2>
-        <p>Up to 8 people, each in their own browser.</p>
-        <button type="button" id="invite" class="big blue">Open a game</button>
-        <form id="joinForm">
-          <label for="code">or join with a code</label>
-          <input id="code" type="text" placeholder="K7M 2QX" autocomplete="off" spellcheck="false" />
-          <button type="submit" class="small blue">Join</button>
-        </form>
-      </div>
+  <div id="menu" class="screen">
+    <div class="ball foe"><div class="look" data-eyes="foe"></div></div>
+    <div class="ball me">
+      <svg id="band" viewBox="0 0 1180 1180" aria-hidden="true"><path d="M-20 274C250 54 930 54 1200 274" fill="none" stroke="#1b120c" stroke-width="74"/><path d="M-20 238C250 18 930 18 1200 238" fill="none" stroke="#fff" stroke-width="10"/>
+        <path id="bandLine" d="M-20 289C250 69 930 69 1200 289" fill="none"/><text font-size="46" fill="#fff" text-anchor="middle"><textPath id="bandName" href="#bandLine" startOffset="50%"></textPath></text></svg>
+      <div class="look" data-eyes="me"></div>
     </div>
-    <p id="flashNote">This game has flashing lights and shaking. Turn on calm effects if that bothers you.</p>
-    <div class="slot"></div>
-    <details id="controls">
-      <summary>Controls</summary>
-      <dl class="keys">
-        <dt>W A S D</dt><dd>Move</dd>
-        <dt>Space</dt><dd>Jump, again in the air for a double jump</dd>
-        <dt>Left mouse</dt><dd>Shoot</dd>
-        <dt>Right mouse / E</dt><dd>Block: reflects bullets, prevents fall damage</dd>
-        <dt>R</dt><dd>Reload</dd>
-        <dt>1 2 3</dt><dd>Pick a card</dd>
-        <dt>Tab</dt><dd>Hold to see all players and their cards</dd>
-        <dt>V</dt><dd>Third person / first person</dd>
-        <dt>M | F</dt><dd>Mute | frame rate</dd>
-        <dt>F8</dt><dd>Save a recording of the match, for bug reports</dd>
-      </dl>
-    </details>
+    <h1>SORE LOSER</h1>
+    <label id="nameRow"><input id="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label>
+    <form id="soloForm"><button type="submit" class="mouth" id="playSolo"><span>PLAY</span></button></form>
+    <button type="button" id="setup"><span id="soloText"></span><span data-symbol="sliders"></span></button>
+    <button type="button" id="friends" class="mouth"><span>FRIENDS</span></button>
+    <div class="corner">
+      <button type="button" class="round" id="calmButton" data-symbol="flash" aria-label="Calm effects"></button>
+      <button type="button" class="round" id="soundButton" data-symbol="sound" aria-label="Sound"></button>
+      <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
+      <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
+    </div>
+    <p id="flashNote" hidden>This game flashes and shakes.<br />Press the lightning for calm effects.</p>
   </div>
 
-  <div id="message" class="overlay" hidden>
+  <div id="join" class="screen" hidden>
+    <button type="button" class="round start" id="joinBack" data-symbol="back" aria-label="Back to start"></button>
+    <div class="look" data-eyes="foe"></div>
+    <form id="joinForm">
+      <label id="jawCode"><input id="code" type="text" autocomplete="off" spellcheck="false" aria-label="Code of a friend's game, 6 letters and numbers" /><span id="letters" aria-hidden="true"></span></label>
+      <button type="submit" id="joinGo" class="mouth"><span>JOIN</span></button>
+    </form>
+    <div class="ball me"><div class="look" data-eyes="me"></div><button type="button" id="invite" class="mouth" aria-label="New game"><span>NEW</span></button></div>
+    <p class="address"></p>
+  </div>
+
+  <div id="message" class="screen" hidden>
+    <div class="look" data-eyes="foe"></div>
     <h2 id="messageTitle"></h2>
     <p id="messageText"></p>
-    <button id="messageBack" type="button">Back to start</button>
+    <button id="messageBack" type="button" class="mouth"><span>BACK</span></button>
   </div>
 
-  <div id="lobby" class="overlay" hidden>
-    <header>
-      <h2 id="lobbyTitle"></h2>
-      <div id="codeBox">
-        <span>Code</span> <output id="roomCode"></output>
-        <button id="copy" type="button" class="small">Copy link</button>
-        <input id="link" type="text" readonly aria-label="Invitation link" hidden />
-      </div>
-    </header>
-    <div id="room">
-      <section id="teams">
-        <div class="team you"><h3></h3><ul id="team0"></ul></div>
-        <b id="versus" aria-hidden="true">VS</b>
-        <div class="team bot"><h3></h3><ul id="team1"></ul></div>
-        <div id="teamTools" class="row"></div>
-        <div id="changed" aria-label="Changed options"></div>
-        <p id="lobbyNote"></p>
-      </section>
-      <section id="options" aria-label="Options"></section>
+  <div id="lobby" class="screen" hidden>
+    <button id="leave" type="button" class="round start" data-symbol="back"></button>
+    <div id="tab">
+      <div id="codeBox"><button id="copy" type="button" aria-label="Copy the link for friends"><output id="roomCode"></output><span data-symbol="copyLink"></span></button><input id="link" type="text" readonly aria-label="Invitation link" hidden /></div>
+      <div id="teamTools"></div>
     </div>
-    <div class="slot"></div>
-    <footer>
-      <button id="leave" type="button" class="quiet"></button>
-      <p id="lobbyText"></p>
-      <button id="ready" type="button" class="big"></button>
-      <button id="go" type="button" class="big"></button>
-    </footer>
+    <section class="half me"><div class="look" data-eyes="me"></div><ul id="team0" class="jaw"></ul></section>
+    <section class="half foe"><div class="look" data-eyes="foe"></div><ul id="team1" class="jaw"></ul></section>
+    <div id="strip">
+      <div id="presets" role="group" aria-label="Game modes"></div>
+      <div id="changed"></div>
+      <button type="button" id="openOptions" class="round" data-symbol="sliders" aria-label="All options"></button>
+      <div id="lobbyNotes"><p id="lobbyText" role="status"></p><p id="lobbyNote"></p></div>
+      <button id="ready" type="button" class="mouth"><span>READY</span></button>
+      <button id="go" type="button" class="mouth"><span>GO</span></button>
+    </div>
+    <div class="corner"><button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button></div>
+    <section id="options" aria-label="Options" hidden></section>
   </div>
 
-  <div id="pause" class="overlay" hidden>
-    <h2 id="pauseTitle"></h2>
+  <div id="pause" class="screen" hidden>
+    <div class="ball me"><div class="look awake" data-eyes="me"></div><div class="look asleep" data-eyes="shut"></div><b class="zz" aria-hidden="true">zz</b></div>
+    <button id="resume" type="button" class="mouth"><span>GO ON</span></button>
     <p id="pauseText"></p>
-    <button id="resume" type="button" class="big">Continue</button>
-    <div class="row">
-      <button id="toLobby" type="button" class="quiet"></button>
-      <button id="quit" type="button" class="quiet"></button>
+    <div class="corner">
+      <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
+      <button type="button" class="round" id="toLobby" data-symbol="sliders"></button>
+      <button type="button" class="round out" id="quit" data-symbol="door"></button>
     </div>
-    <div class="slot"></div>
-    <p id="pauseRules"></p>
   </div>
 
-  <div id="end" class="overlay" hidden>
-    <h1 id="endTitle"></h1>
-    <p id="endScore"></p>
-    <div class="gap"></div>
+  <div id="end" class="screen" hidden>
+    <h1 id="endTitle" class="hush"></h1>
+    <p id="endScore" class="hush"></p>
+    <svg id="ground" viewBox="0 0 1536 330" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44Q768-32 1536 44V330H0z"></path></svg>
     <div id="awards"></div>
-    <table id="table"></table>
-    <div class="row">
-      <button id="rematch" type="button" class="big">Rematch</button>
-      <button id="endLobby" type="button" class="quiet"></button>
-      <button id="toMenu" type="button" class="quiet">Back to start</button>
+    <button id="rematch" type="button" class="mouth"><span>AGAIN</span></button>
+    <div class="corner">
+      <button type="button" class="round" id="numbers" data-symbol="table" aria-label="All numbers" aria-expanded="false"></button>
+      <button type="button" class="round" id="endLobby" data-symbol="sliders" aria-label="Teams and options"></button>
+      <button type="button" class="round" id="toMenu" data-symbol="door"></button>
     </div>
+    <div id="tableBox" hidden><table id="table"></table></div>
   </div>
 
-  <!-- Moves to the slot of the screen that is open. -->
-  <div id="settings">
-    <label class="switch"><input id="calm" type="checkbox" /><i></i><span>Calm effects<small>Less flashing, shaking and movement</small></span></label>
-    <label class="switch"><input id="soundOn" type="checkbox" /><i></i><span>Sound</span></label>
-    <label>Volume <input id="volume" type="range" min="0" max="100" step="5" /></label>
-    <label>Mouse speed <input id="mouse" type="range" min="25" max="300" step="5" /> <output id="mouseValue"></output></label>
+  <!-- Opens on the start screen and in the lobby with the gear, and is always there in the pause. A row is a symbol and a plain slider or switch. -->
+  <div id="settings" class="panel" hidden>
+    <div class="setting"><button type="button" id="muteButton" data-symbol="sound" aria-label="Sound"></button><input id="volume" type="range" min="0" max="100" step="5" aria-label="Volume" /></div>
+    <label class="setting"><span data-symbol="mouse"></span><input id="mouse" type="range" min="25" max="300" step="5" aria-label="Mouse speed" /></label>
+    <label class="setting"><span data-symbol="flash"></span><input id="calm" type="checkbox" class="switch" />calm effects</label>
   </div>
+  <div id="controls" class="panel" hidden>
+    <dl>
+      <dt>W A S D</dt><dd>Run</dd>
+      <dt>Space</dt><dd>Jump, and again in the air</dd>
+      <dt>Left mouse</dt><dd>Shoot</dd>
+      <dt>Right mouse, E</dt><dd>Block bullets and falls</dd>
+      <dt>R</dt><dd>Reload</dd>
+      <dt>1 2 3</dt><dd>Pick a card</dd>
+      <dt>Tab</dt><dd>Everybody's cards</dd>
+      <dt>V</dt><dd>Through your own eyes</dd>
+      <dt>M</dt><dd>Sound on or off</dd>
+      <dt>F</dt><dd>Frame rate</dd>
+      <dt>F8</dt><dd>Save a recording for a bug report</dd>
+      <dt>Esc</dt><dd>Pause</dd>
+    </dl>
+  </div>
+  <div id="toast" role="status"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

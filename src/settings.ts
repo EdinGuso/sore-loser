@@ -10,8 +10,8 @@ export interface Settings {
   volume: number; mouse: number;
   /** The last match against bots, and the last options. */
   options: Options; sizes: [number, number];
-  /** Whether the note about flashing lights was shown before. */
-  warned: boolean;
+  /** Whether the notes about flashing lights and about the internet address were shown before. Then a symbol is enough. */
+  warned: boolean; knowsAddress: boolean;
 }
 const KEY = 'sore-loser';
 
@@ -25,7 +25,7 @@ export function loadSettings(): Settings {
     name: cleanName(s.name) || `Player ${1000 + Math.floor(Math.random() * 9000)}`,
     calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
     muted: s.muted === true, volume: num(s.volume, 50, 0, 100), mouse: num(s.mouse, 100, 25, 300),
-    options: cleanOptions(s.options), sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], warned: s.warned === true,
+    options: cleanOptions(s.options), sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], warned: s.warned === true, knowsAddress: s.knowsAddress === true,
   };
 }
 export function saveSettings(s: Settings): void {

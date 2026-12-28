@@ -1,0 +1,44 @@
+/* The card pick: a mouth that spits out paper tickets. --c is the skin of whoever picks. */
+#pick { --c: var(--me); --c2: var(--me2); background: var(--c); } #pick.foe { --c: var(--foe); --c2: var(--foe2); }
+.snout { position: absolute; z-index: 1; left: 50%; top: 8px; width: 304px; translate: -50% 0; }
+.gum { position: absolute; left: 24px; right: 24px; top: 196px; height: 86px; border-radius: 0 0 43px 43px; background: var(--ink); }
+/* The upper lip is in front of the tickets. */
+.lip { position: absolute; left: 24px; right: 24px; top: 150px; height: 90px; border-radius: 43px 43px 0 0; background: var(--c); } .lip::after { content: ""; position: absolute; inset: 46px 0 22px; border-radius: 43px 43px 0 0; background: var(--c2); }
+#pickTime { position: absolute; right: 44px; top: 30px; font-size: 92px; line-height: 1; color: #fff; -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; } .hurry #pickTime { color: #ff5a68; animation: hurry .5s infinite alternate; } .hurry .lip { animation: tremble .12s infinite alternate; } @keyframes hurry { to { scale: 1.2; } } @keyframes tremble { from { translate: 0 -2px; } to { translate: 0 3px; } }
+#pickInfo { position: absolute; left: 44px; top: 36px; display: flex; gap: 26px; font-size: 38px; line-height: 1; } #pickInfo span:not(.hush) { display: flex; align-items: center; gap: 12px; } #pickInfo { --k: var(--c); } #pickInfo .sym { width: 52px; height: 52px; } #pickInfo b { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 4px; }
+
+#offer { position: absolute; left: 0; right: 0; top: 239px; height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 100px; clip-path: inset(0 -900px -1400px); } #offer:has(.on) { gap: 62px; }
+.ticket { --paper: #fff; --line: var(--ink); position: relative; flex: none; width: 350px; color: var(--ink); text-align: center; rotate: var(--tilt); transform-origin: 50% 0; animation: spit .42s backwards cubic-bezier(.3, 1.4, .5, 1); animation-delay: calc(.15s + var(--wait)); transition: translate .3s cubic-bezier(.3, 1.5, .5, 1); }
+.ticket.rare { --paper: #8fd3ff; } .ticket.epic { --paper: #8f5bff; --line: #fff; color: #fff; } .ticket.legendary { --paper: var(--gold); }
+.ticket.sticks { animation: stick .95s backwards cubic-bezier(.3, 1.2, .5, 1); animation-delay: calc(.15s + var(--wait)); }
+@keyframes spit { from { translate: 0 -105%; } } @keyframes stick { 0% { translate: 0 -105%; } 30%, 36%, 44%, 52%, 60% { translate: 0 -72%; } 33%, 48% { translate: 0 -75%; } 40%, 56% { translate: 0 -69%; } }
+.back { position: absolute; left: 0; top: 0; overflow: visible; } .paper { fill: var(--paper); stroke-linejoin: round; } .shade { opacity: .28; } .rare .paper { stroke: var(--paper); stroke-width: 5; } .holes { stroke: var(--c); stroke-width: 13; stroke-linecap: round; stroke-dasharray: .1 24; }
+/* A legendary card shines: a white-hot edge and rays of light, because yellow on orange alone looks pale. */
+.legendary .paper { stroke: var(--ink); stroke-width: 8; } .legendary .shade { opacity: 1; } .ticket.legendary .back { filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 34px #fff6a8); }
+#rays { position: absolute; left: 0; right: 0; top: 239px; height: 0; clip-path: inset(0 -900px -1400px); } #rays i { position: absolute; top: 230px; width: 1300px; height: 1300px; margin: -650px; border-radius: 50%; background: repeating-conic-gradient(#fff9c8 0 9deg, transparent 9deg 24deg); mask: radial-gradient(#000b 20%, transparent 68%); animation: rays 40s linear infinite, fade .6s .4s backwards; }
+@keyframes rays { to { transform: rotate(360deg); } }
+.body { position: relative; display: block; min-height: 400px; padding: 52px 20px 18px; } .strip { position: relative; display: block; padding: 20px 20px 22px; }
+.ticket kbd { position: absolute; left: 22px; top: 48px; font: inherit; font-size: 46px; line-height: 1; } .ticket .picture { display: block; width: 204px; height: 204px; margin: 0 auto; overflow: visible; } .ticket strong { display: block; margin: 14px -8px 12px; font-size: 46px; line-height: 1; white-space: nowrap; } .ticket .long { font-size: 38px; } .ticket .longer { font-size: 38px; white-space: normal; }
+.ticket .rows, .ticket q { display: none; } .ticket q { quotes: none; margin-top: 12px; padding: 0 30px; font: 400 26px/1.05 var(--small); text-wrap: balance; }
+/* Pointed at: further out, with words. */
+.ticket.on { width: 510px; rotate: 0deg; } .on .chips { display: none; } .on .rows { display: grid; } .on q { display: block; } .on .body { min-height: 0; } .ticket.on strong { font-size: 56px; margin: 8px 0 10px; white-space: nowrap; } .ticket.on .longer { font-size: 45px; } .on .picture { width: 180px; height: 180px; } .ticket:focus-visible { outline: 0; box-shadow: none; } .ticket:focus-visible .paper { stroke: #fff; stroke-width: 12; }
+.rows { grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; align-items: center; text-align: left; } .rows .chip { justify-self: end; } .rows em { font: 400 27px/1 var(--small); text-wrap: balance; }
+.on.many .body { padding: 28px 20px 10px; } .on.many .picture { width: 138px; height: 138px; } .on.many .chip { zoom: .86; } .on.many .rows { gap: 2px 14px; } .on.many .strip { padding: 16px 20px 12px; } .on.many q { margin-top: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; align-items: center; }
+/* Good points up, bad points down, neutral points to the sides, so that it does not depend on the colour. */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 60px; padding: 8px 14px 0; font-size: 28px; line-height: 1; white-space: nowrap; color: var(--ink); background: var(--good); --k: var(--good); clip-path: polygon(0 20%, 50% 0, 100% 20%, 100% 100%, 0 100%); } .chip .sym { width: 39px; height: 39px; } .then { width: 9px; height: 15px; flex: none; }
+.chip.bad { padding: 0 14px 8px; color: #fff; background: var(--bad); --k: var(--bad); clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); }
+.chip.flat { position: relative; z-index: 0; height: 50px; padding: 0 22px; background: var(--ink); --k: #fff; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); } .chip.flat::before { content: ""; position: absolute; z-index: -1; inset: 4px 5px; background: #fff; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); }
+
+[data-mode=paused] #pick { visibility: hidden; }
+
+/* Yours is torn off, the mouth swallows the others. */
+.ticket.chosen { animation: torn .8s forwards; } .ticket.lost { animation: none; translate: 0 -108%; transition: translate .35s ease-in; } .watching .ticket:not(.chosen, .lost) { cursor: default; }
+@keyframes torn { 0% { translate: 0 0; rotate: 0deg; } 18%, 55% { translate: 0 30px; rotate: 3deg; } 100% { translate: 0 calc(100vh / var(--ui, 1)); rotate: 12deg; } }
+.ticket.chosen:has(.inside) { animation: none; translate: 0 26px; } .inside { position: absolute; z-index: 2; left: 10px; right: 10px; top: 90px; display: flex; justify-content: center; gap: 12px; --size: 180px; } .inside .mini { box-shadow: 0 0 0 7px var(--ink); animation: jump .4s backwards cubic-bezier(.2, 1.8, .4, 1); } .inside .mini:nth-child(1) { rotate: -5deg; } .inside .mini:nth-child(2) { rotate: 4deg; animation-delay: .12s; } @keyframes jump { from { transform: translateY(120px) scale(.1); } }
+
+/* The others who pick at the same time. */
+#pickOthers { position: absolute; left: 34px; right: 34px; bottom: 16px; display: flex; justify-content: center; gap: 30px; pointer-events: none; } #pickOthers > div { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; color: #fff; background: var(--ink); } #pickOthers b { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; } #pickOthers .head { width: 54px; height: 64px; } #pickOthers .mini { --size: 62px; } #pickOthers .mini small { display: none; } .mini.wait { background: none; color: #fff; font-size: 36px; }
+#pickOthers.alone { top: 239px; bottom: auto; gap: 40px; } #pickOthers.alone > div { flex-direction: column; width: 270px; min-height: 400px; padding: 30px 16px; color: var(--ink); background: #fff; animation: spit .42s backwards cubic-bezier(.3, 1.4, .5, 1); } #pickOthers.alone .head { width: 120px; height: 143px; } #pickOthers.alone b { max-width: 236px; font-size: 32px; padding-bottom: 6px; } #pickOthers.alone .mini { --size: 170px; } #pickOthers.alone .mini small { display: block; } #pickOthers.alone .wait { font-size: 70px; color: var(--ink); }
+
+.calm :is(.ticket, .ticket.sticks, .inside .mini, #pickOthers.alone > div) { animation: fade .5s backwards; } .calm .ticket.chosen { animation: none; } .calm .ticket.lost { translate: none; opacity: 0; transition: opacity .3s; } .calm #rays i, .calm.calm .hurry :is(#pickTime, .lip) { animation: none; }
