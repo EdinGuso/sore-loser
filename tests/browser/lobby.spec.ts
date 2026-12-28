@@ -19,16 +19,18 @@ const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((o
 test('a lobby is only on this PC until somebody is invited, and stays when that does not work', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (r) => { if (new URL(r.url()).port !== '5199') asked.push(r.url()); });
-  await page.goto('/?peer=9'); // nobody answers there
+  await page.routeWebSocket(/./, (socket) => { asked.push(socket.url()); void socket.close(); }); // so that inviting fails at once
+  await page.goto('/?peer=9');
   await page.click('#play');
   await page.click('#fill-3');
   await page.click('button:has-text("Sniper")');
   await expect(page.locator('#codeBox')).toBeHidden();
   expect(asked).toEqual([]);
   await page.click('#invite');
-  await expect(page.locator('#codeBox')).toBeVisible();
   await expect(page.locator('#toast')).toContainText('Inviting did not work');
+  expect(asked.length).toBeGreaterThan(0);
   await expect(page.locator('#invite')).toBeVisible();
+  await expect(page.locator('#codeBox')).toBeHidden();
   await expect(page.locator('.jaw li:not(.free)')).toHaveCount(6);
   expect(await page.evaluate('[game.lobby.online, game.lobby.options.damage]')).toEqual([false, 200]);
   await page.click('#go');
