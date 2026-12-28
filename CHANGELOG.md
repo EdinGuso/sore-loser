@@ -10,6 +10,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Small bullets of Family Pack, Clearance Sale and Keep the Change trigger no other cards, but bounce on. Otherwise nine bullets with Boom would become 27 explosions.
   Echo Chamber is the exception: an echo is the same shot again, with everything.
 - Pianos fall on the host's word, only under the open sky, and a red ring shows where. A roof or a block is the answer to them.
+- Slime and the small bullets of Family Pack have the colour of the team, and the ring under a piano is red only for whoever it can hit. In teams nobody
+  could tell the dangerous ones from the others.
+- The fire of Spicy Rounds goes on in its rhythm while more hits follow. Before, every hit started the three seconds again, and it burnt only after the last one.
 - Power Nap heals at most 50 in a fight, so nobody can wait forever. Group Hug, the healing near teammates, stays on the list for later for the same reason.
 - Seven new arenas, 20 in all. Each has one idea that nobody has to explain and its own strong colour, because the older ones lean towards purple and pink.
 - Ice gives exactly as little grip as the fun modifier, so there is one number to learn. One foot on something else is enough for grip.

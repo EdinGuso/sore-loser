@@ -99,6 +99,10 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 | Special Delivery | legendary | A piano falls every 4 s on the nearest enemy under the open sky: 55 damage. It can be blocked back | 60.3% |
 | Clearance Sale | legendary | A reload throws 3 bullets for each used one in all directions, 9 to 30. +30% damage, -25% reload time | 57.5% |
 
+- Measured again with other seeds in all 20 arenas (1,200 fights, +-2.9): the same within the error, between 51.2% (Loyalty Card) and 65.2% (Boom).
+  Two copies: at most 70% (Spring Chicken 69.7%, Excuse Me 69.2%, Boom 69.0%), three of Boom 65.4% (600 fights each, +-4).
+- They are worth more in teams when everybody in the team has the card. Four against four (300 fights, +-5.7): Boom 78.6%, Excuse Me 77.6%, Clingy 75.3%,
+  Vacuum Cleaner 75.0%, Clearance Sale 67.9%.
 - Bots cannot show the value of Do Not Disturb (they do not push anybody off on purpose), Clearance Sale (they do not run in before a reload) and Hang Time.
 - In 23 builds of 2 to 4 cards against random cards of the same tiers (600 fights each, +-4), none was too strong. The best were Do Not Disturb with Quick Guard,
   Free Lunch and Umbrella Policy (65%), Echo Chamber with Seeker and Scatterbrain (65%) and Clearance Sale with Scatterbrain (63%). The weakest was Echo Chamber
