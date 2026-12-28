@@ -288,14 +288,18 @@ export class Hud {
       const list = make('div', side ? 'foe' : 'me');
       for (const p of m.players) {
         if (p.team !== t) continue;
-        const row = make('section'), cards = make('div', 'cards'), minis = miniCards(p, duel);
-        cards.style.setProperty('--size', fitting(minis.length, duel ? 300000 : 50000, duel ? 104 : 62));
-        cards.append(...minis);
+        const row = make('section'), cards = make('div', 'cards');
+        cards.append(...miniCards(p, duel));
         row.append(this.head(p.id, p.alive ? 'ready' : 'out'), make('b', '', this.names[p.id]), cards);
         list.append(row);
       }
       return list;
     }));
+    // Long matches: the more cards, the smaller they are, until all fit on the screen.
+    for (let size = duel ? 104 : 62; size > 20; size *= 0.94) {
+      box.style.setProperty('--size', `${size.toFixed(1)}px`);
+      if (box.getBoundingClientRect().bottom < innerHeight * 0.98) break;
+    }
   }
 
   /** A line in the upper part of the screen that goes away by itself: names of pairs, stages, great moments. */

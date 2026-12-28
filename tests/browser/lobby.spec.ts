@@ -65,6 +65,17 @@ test('very wide names stay in their place', async ({ page }) => {
   await expect(page.locator('#players section > b')).toHaveCount(8);
   expect(await widest('#players section > b')).toBeLessThan(300);
   expect(await widest('.tag.mate')).toBeLessThan(300);
+  // Bug (2026-12-28): with 30 cards for everybody, the list went beyond the lower edge.
+  await page.keyboard.up('Tab');
+  await expect(page.locator('#players')).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(`{
+    const kinds = ['big', 'rapid', 'reload', 'mag', 'buck', 'sniper', 'last', 'bounce', 'homing', 'boom', 'pierce', 'bloom', 'orbs', 'back', 'vampire', 'chill', 'knock', 'mark', 'guard', 'snack', 'brolly', 'parry', 'swap', 'pep', 'shoes', 'jump', 'stomp', 'recoil', 'flyer', 'tank'];
+    game.match.players.forEach((p) => { p.cards = kinds; });
+  }`);
+  await page.keyboard.down('Tab');
+  await expect(page.locator('#players .mini')).toHaveCount(240);
+  expect(await page.evaluate(`document.getElementById('players').getBoundingClientRect().bottom`)).toBeLessThan(720);
 });
 
 // Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
