@@ -24,6 +24,7 @@ export function ruleChecker(m: Match): () => string[] {
     }
     const now = m.score[0] + m.score[1];
     rule(now - points <= 1, 'two points at once');
+    rule(now === points || m.players.some((p) => p.alive), 'a point although both died');
     rule(m.bullets.length <= 400, `${m.bullets.length} bullets, more than are drawn`);
     points = now;
     alive = m.players.map((p) => p.alive);

@@ -7,6 +7,7 @@ import { idleCmd } from '../src/sim/sync.ts';
 import { ruleChecker } from './rules.ts';
 
 const matches = Number(process.argv[2] ?? 60);
+const copy = new Match(5, [false, false], 0);
 let steps = 0, failed = false;
 for (let seed = 1; seed <= matches && !failed; seed++) {
   const r = makeRng(seed * 7717), m = new Match(5, [false, false], seed);
@@ -28,6 +29,11 @@ for (let seed = 1; seed <= matches && !failed; seed++) {
     m.step(cmds);
     m.events = [];
     const b = broken();
+    if (i % 5 === 0) { // what the host sends has to arrive complete at the guest
+      const sent = JSON.stringify(m.save());
+      copy.load(JSON.parse(sent));
+      if (JSON.stringify(copy.save()) !== sent) b.push('Match.load loses a part of the state');
+    }
     if (b.length) { console.error(`match ${seed}, step ${i}, arena ${m.arena.name}: ${b.join(', ')}`); failed = true; break; }
   }
 }

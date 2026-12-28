@@ -11,12 +11,12 @@ test('the guest ignores broken states and goes on with the next good one', () =>
     { e: [null, { type: 'hit', id: 7 }, { type: 'x' }] }, { s: null }, { s: {} }, { n: 1e300 }, { n: 'a' },
     { s: { ...good, players: [] } }, { s: { ...good, score: ['<b>', 0] } }, { s: { ...good, players: good.players.map((p) => ({ ...p, hp: 'full' })) } },
   ];
-  for (const b of bad) {
-    o.gs.receive({ ...msg, ...b } as never);
+  for (const [i, b] of bad.entries()) {
+    o.gs.receive({ ...msg, n: 50 + i, ...b } as never); // rising numbers, or it would be dropped as an old message
     assert.doesNotThrow(() => o.gs.apply(o.guest, 1 / 60), JSON.stringify(b).slice(0, 60));
     assert.ok(o.guest.score.every(Number.isFinite), 'a text got into the score');
   }
-  o.gs.receive({ ...msg, n: 60, s: { ...good, round: 4 } } as never);
+  o.gs.receive({ ...msg, n: 90, s: { ...good, round: 4 } } as never);
   o.gs.apply(o.guest, 1 / 60);
   assert.equal(o.guest.round, 4, 'the guest is frozen');
 });
@@ -26,6 +26,5 @@ test('the host ignores broken commands', () => {
   for (const b of [{}, { n: 1, c: [null, [1], ['a', 0, 0, 0, 0, 0, 0]] }, { n: NaN, c: [] }, { n: 1, c: 'x' }]) {
     assert.doesNotThrow(() => o.hs.receive({ t: 'in', g: 1, ...b } as never));
   }
-  o.host.step([o.hs.next(o.host), o.hs.next(o.host)]);
-  assert.ok(Number.isFinite(o.host.players[1].pos.x));
+  assert.equal(o.hs.next(o.host).moveX, 0);
 });
