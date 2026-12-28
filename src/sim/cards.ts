@@ -293,15 +293,17 @@ export interface Card extends Effect, Pick<Kind, 'name' | 'text' | 'color' | 'gr
   family: Family; tier: Tier; max: number; not: string[]; good: string[]; bad: string[];
 }
 
-/** One line for each number of a card. */
-function words(e: Effect): { good: string[]; bad: string[] } {
+/** One line for each number of a card, the one it is for first. */
+function words(e: Effect, main: keyof Stats): { good: string[]; bad: string[] } {
   const good: string[] = [], bad: string[] = [];
   for (const kind of ['plus', 'more', 'less'] as const) {
     for (const [key, v] of Object.entries(e[kind] ?? {}) as [Value, number][]) {
       const up = kind === 'less' ? v > 1 : v > 0, say = SAY[key], sign = up ? '+' : '-';
       const name = key === 'damage' && e.plus?.pellets ? 'damage per bullet' : say;
-      (up === LOW.includes(key) && key !== 'gravity' ? bad : good).push(typeof name === 'function' ? name(v)
-        : kind === 'plus' ? `${sign}${Math.abs(v)}${key === 'reload' ? ' s' : ''} ${name}` : `${sign}${pct(kind === 'less' ? 1 - v : v)} ${name}`);
+      const line = typeof name === 'function' ? name(v)
+        : kind === 'plus' ? `${sign}${Math.abs(v)}${key === 'reload' ? ' s' : ''} ${name}` : `${sign}${pct(kind === 'less' ? 1 - v : v)} ${name}`;
+      const list = up === LOW.includes(key) && key !== 'gravity' ? bad : good;
+      if (key === main || (key === 'rate' && main === 'fireInterval')) list.unshift(line); else list.push(line);
     }
   }
   return { good, bad };
@@ -313,7 +315,7 @@ for (const [family, k] of Object.entries(KINDS) as [Family, Kind][]) {
   for (const tier of TIERS) {
     const e = k[tier];
     if (!e) continue;
-    const { good, bad } = words(e), { name, text, color, group, main } = k;
+    const { good, bad } = words(e, k.main), { name, text, color, group, main } = k;
     const id: CardId = first ? family : `${family}.${tier === 'rare' ? 'r' : 'e'}`;
     CARDS[id] = {
       ...e, family, tier, name, text, color, group, main, max: k.max ?? Infinity, not: k.not ?? [], good: [...good, ...k.good ?? []], bad: [...bad, ...k.bad ?? []],

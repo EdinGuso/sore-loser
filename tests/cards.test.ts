@@ -65,7 +65,7 @@ test('every card has words for its numbers, and a family has rising tiers', () =
     for (const n of c.not) assert.ok((FAMILIES as string[]).includes(n), `${id} excludes ${n}, which does not exist`);
   }
   assert.deepEqual([CARDS['big.r'].good, CARDS['big.r'].bad], [['+60% damage', '+60% bullet size'], ['+0.2 s reload time']]);
-  assert.deepEqual(CARDS.flyer.good, ['+30% damage for 3 s after a fall', '-70% fall damage']);
+  assert.deepEqual(CARDS.flyer.good, ['-70% fall damage', '+30% damage for 3 s after a fall']);
 });
 
 test('the order of the cards never matters, and any pile of cards stays within the limits', () => {

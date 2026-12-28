@@ -35,7 +35,7 @@ export class Bot {
   private target: Player | null = null;
   private targetT = 0;
   private pickT = 0;
-  private aims: V3[] = []; // where it aimed lately, to know whether the aim is steady
+  private aims: V3[] = []; // where it aimed lately, seen from the target, to know whether the aim is steady
   private rng: () => number; // its own sequence, so a recorded match replays without the bot
 
   constructor(seed: number) { this.rng = makeRng(seed); }
@@ -83,13 +83,13 @@ export class Bot {
 
     this.aimAt(m, me, target, d, cmd);
     this.move(m, me, foe, sees, cmd);
-    this.aims.push(this.aim);
+    this.aims.push(sub(this.aim, target.pos));
     if (this.aims.length > 6) this.aims.shift();
     this.defend(m, me, cmd);
 
     // Shoot in bursts
     if (sees && d < 50 && !this.mateInLine(m, me, target.pos)) {
-      const { stats: s } = me, careful = (s.ammo === 1 || s.bulletSpeed > 90) && dist(this.aim, this.aims[0]) > 0.3;
+      const { stats: s } = me, careful = (s.ammo === 1 || s.bulletSpeed > 90) && dist(this.aims.at(-1)!, this.aims[0]) > 0.3;
       if (this.rest > 0 && !(s.cheque && me.hp > 50)) this.rest -= DT;
       else if (!careful) {
         cmd.fire = true;
