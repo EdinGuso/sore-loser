@@ -7,7 +7,7 @@ import { Match } from '../src/sim/match.ts';
 import { cleanRules } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { chipsOf } from '../src/view/chips.ts';
-import { valuesOf } from '../src/view/values.ts';
+import { inWords, valuesOf } from '../src/view/values.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import './no-intro.ts';
 
@@ -62,4 +62,16 @@ test('every plain number on a ticket is in the bar, better and worse as on the t
     const all = Object.values(bar);
     for (const [kind, word] of [['good', 'better'], ['bad', 'worse']]) if (all.some((v) => v.endsWith(word))) assert.ok(chips.some((c) => c.kind === kind) || id === 'one', `${id} has something ${word}`);
   }
+});
+
+test('MAX stands beside a value that cannot get better, and nowhere else', () => {
+  const max = (cards: CardId[], card?: CardId, rules: Partial<Rules> = {}): string => valuesOf(match(rules, cards), 0, card).filter((v) => v.max).map((v) => v.key).join();
+  assert.equal(max([]), '');
+  assert.equal(max(['big.e', 'glass', 'tank.e', 'guard.r', 'guard.r', 'vampire.r', 'shoes.r', 'jump.e', 'mag.r', 'mag.r', 'bounce.r', 'boom.e']), '');
+  assert.deepEqual([max(['one']), max(['one'], 'reload.r')], ['ammo', 'ammo,reload']);
+  assert.equal(max(['rapid.e', 'rapid.e', 'rapid.e'], 'rapid.e'), 'fireInterval');
+  assert.equal(max(Array(5).fill('sniper')), 'bulletSpeed');
+  assert.equal(max(Array(12).fill('shoes.r')), 'speed');
+  const [text] = valuesOf(match({}, ['rapid.e', 'rapid.e', 'rapid.e']), 0, 'rapid.e').filter((v) => v.max).map(inWords);
+  assert.equal(text, 'Shots per second: 33.1, then 60, better, cannot get better');
 });

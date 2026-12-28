@@ -1,4 +1,4 @@
-import { BLOCK, GUN, HEALTH, POWER } from './config.ts';
+import { BLOCK, DT, GUN, HEALTH, POWER } from './config.ts';
 import { clamp } from './math.ts';
 
 export const TIERS = ['common', 'rare', 'epic', 'legendary'] as const;
@@ -7,7 +7,10 @@ export type Tier = (typeof TIERS)[number];
 export const WORTH: Record<Tier, number> = { common: 1, rare: 2, epic: 3, legendary: 5 };
 export type Group = 'gun' | 'bullet' | 'hit' | 'block' | 'move' | 'body' | 'risk';
 
-/** What everybody starts with. Values from `last` on belong to one special card each and are 0 without it. */
+/**
+ * What everybody starts with. Values from `last` on belong to one special card each and are 0 without it. Where such a card
+ * gives a percentage, its number is in POWER and the value counts the copies, so that each one multiplies. See `times`.
+ */
 const BASE = {
   damage: GUN.damage, bulletSpeed: GUN.bulletSpeed, bulletSize: GUN.bulletSize, rate: 1, ammo: GUN.ammo, reload: GUN.reload,
   pellets: 1, spread: GUN.spread, bounces: 0, homing: 0, blast: 0, lifesteal: 0, maxHp: HEALTH, size: 1,
@@ -31,24 +34,24 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   lifesteal: (v) => `Heal ${pct(v)} of the damage your shots do`, maxHp: 'health', size: 'size', blockCooldown: 'block cooldown',
   blockTime: (v) => `Block lasts ${v} s longer`, reach: () => 'Bigger shield', gravity: () => 'Bullets fly straight', life: (v) => `Bullets fly ${v} s longer`,
   speed: 'speed', jump: 'jump height', airJumps: 'air jump', knock: 'knockback', field: 'fall damage',
-  last: () => `Last bullet of a magazine: up to +${pct(POWER.lastMax)} damage`,
+  last: () => `Last bullet of a magazine: +${pct(POWER.lastMore)} damage for each other one`,
   pierce: () => 'Bullets go through cover and players',
-  bloom: () => `Bullets grow in flight: up to +${pct(POWER.bloomMax)} damage`,
+  bloom: () => `Bullets grow in flight: +${pct(POWER.bloomMore)} damage per second`,
   back: () => 'Missed bullets fly back. Catch them for ammo',
-  chill: (v) => `Hits slow the enemy ${pct(v)}`,
-  mark: (v) => `Hits mark: +${pct(v)} damage from you, +${pct(POWER.markTeam)} from your team`,
+  chill: () => `Hits slow the enemy ${pct(POWER.chillSlow)}`,
+  mark: () => `Hits mark: +${pct(POWER.markMore)} damage from you, +${pct(POWER.markTeam)} from your team`,
   snack: (v) => `Heal ${v} when you block a bullet`,
   parry: () => `Perfect block: bullet returns with ${POWER.parryDamage}x damage, cooldown up to ${pct(1 - POWER.parryCooldown)} shorter`,
   swap: () => 'Blocking a bullet swaps your places',
-  pep: (v) => `Blocking a bullet: +${pct(v)} damage for you and teammates nearby, ${POWER.pepTime} s`,
+  pep: () => `Blocking a bullet: +${pct(POWER.pepMore)} damage for you and teammates nearby, ${POWER.pepTime} s`,
   stomp: () => 'Hard landings hurt enemies nearby',
   recoil: () => 'Shots push you back. Aim down to fly',
-  flyer: (v) => `+${pct(v)} damage for ${POWER.flyTime} s after a fall`,
+  flyer: () => `+${pct(POWER.flyMore)} damage for ${POWER.flyTime} s after a fall`,
   wrap: (v) => `First ${v} hits of ${POWER.wrapFrom} or more in a fight: -${pct(1 - POWER.wrapDamage)} damage`,
-  mood: (v) => `Below half health: +${pct(v)} damage, +${pct(v / 2)} speed`,
+  mood: () => `Below half health: +${pct(POWER.moodMore)} damage, +${pct(POWER.moodMore / 2)} speed`,
   coin: () => `Half your shots deal ${POWER.coin[1]}x damage`,
-  lap: (v) => `Winning a fight: +${pct(v)} damage, +${pct(v / 2)} speed in the next`,
-  retreat: (v) => `+${pct(v)} speed while reloading`,
+  lap: () => `Winning a fight: +${pct(POWER.lapMore)} damage, +${pct(POWER.lapMore / 2)} speed in the next`,
+  retreat: () => `+${pct(POWER.retreatMore)} speed while reloading`,
   sore: () => `Knocked out? Fight on for ${POWER.ghostTime} s as a ghost`,
   one: () => `${POWER.oneDamage}x damage`,
   angle: () => `Blocks one bullet for you every ${POWER.angleEvery} s`,
@@ -57,7 +60,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   cheque: () => `Shoot without ammo for ${POWER.chequeCost} health a shot`,
   copy: () => 'Copies the best enemy card each fight',
   hang: () => 'Shooting in the air slows your fall',
-  early: (v) => `First ${POWER.earlyTime} s of a fight: +${pct(v)} damage, +${pct(v / 2)} speed`,
+  early: () => `First ${POWER.earlyTime} s of a fight: +${pct(POWER.earlyMore)} damage, +${pct(POWER.earlyMore / 2)} speed`,
   loyal: (v) => `A hit puts ${v} bullet back into your gun`,
   shove: () => `Blocking throws enemies within ${POWER.shoveReach} m away: ${POWER.shoveDamage} damage`,
   spicy: (v) => `Hits burn for ${pct(v)} more damage over ${POWER.burnTime} s`,
@@ -75,13 +78,17 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
 const LOW: Value[] = ['reload', 'size', 'blockCooldown', 'field', 'spread'];
 
 type Part = Partial<Record<Value, number>>;
-/** value = (base + sum of plus) * (1 + sum of more) * product of less. So the order of the cards does not matter. */
+/**
+ * value = (base + sum of plus) * product of (1 + more) * product of less. So every card gives exactly its percentage of what
+ * somebody already has, and the order of the cards does not matter. A value gets either `plus` or percentages, never both:
+ * "+0.1 s" would be less for somebody who also has "-25%".
+ */
 interface Effect { plus?: Part; more?: Part; less?: Part }
 interface Kind extends Partial<Record<Tier, Effect>> {
   name: string; text: string; color: string; group: Group;
-  /** The value this card is for. At its limit, the card is no longer offered. */
+  /** The value this card is for. When another copy hardly changes it, the card is no longer offered. */
   main: keyof Stats;
-  /** How many of them make sense, no limit when left out. */
+  /** 1 for cards that are only switched on, where a second copy would not do what it says. No limit when left out. */
   max?: number;
   /** Families that make this one pointless, or the other way round. */
   not?: string[];
@@ -93,9 +100,9 @@ const KINDS = {
   // ---------- Gun ----------
   big: {
     name: 'Big Shot', text: 'Bullets the size of melons.', color: '#ff9d2e', group: 'gun', main: 'damage',
-    common: { more: { damage: 0.35, bulletSize: 0.2 }, plus: { reload: 0.1 } },
-    rare: { more: { damage: 0.6, bulletSize: 0.6 }, plus: { reload: 0.2 } },
-    epic: { more: { damage: 1, bulletSize: 1.1 }, plus: { reload: 0.35 }, less: { rate: 0.85 } },
+    common: { more: { damage: 0.35, bulletSize: 0.2, reload: 0.08 } },
+    rare: { more: { damage: 0.6, bulletSize: 0.6, reload: 0.15 } },
+    epic: { more: { damage: 1, bulletSize: 1.1, reload: 0.27 }, less: { rate: 0.85 } },
   },
   rapid: {
     name: 'Trigger Happy', text: 'Hold the button and hope.', color: '#ffd83d', group: 'gun', main: 'fireInterval', not: ['one'],
@@ -119,16 +126,16 @@ const KINDS = {
     epic: { plus: { pellets: 4, spread: 0.05 }, less: { damage: 0.42 } },
   },
   sniper: {
-    name: 'Straight Answer', text: 'No drop. No doubt. No small talk.', color: '#e8f0ff', group: 'gun', main: 'bulletSpeed', max: 2,
+    name: 'Straight Answer', text: 'No drop. No doubt. No small talk.', color: '#e8f0ff', group: 'gun', main: 'bulletSpeed',
     rare: { more: { bulletSpeed: 1.6, damage: 0.6 }, plus: { ammo: -2 }, less: { rate: 0.55, gravity: 0 } },
   },
   last: {
-    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last', max: 2, not: ['one', 'cheque'],
+    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last', not: ['one', 'cheque'],
     bad: ['Counts for one bullet only'],
-    rare: { plus: { last: 0.4 } },
+    rare: { plus: { last: 1 } },
   },
   echo: {
-    name: 'Echo Chamber', text: 'You said it twice. You said it twice.', color: '#9ad0ff', group: 'gun', main: 'echo', max: 2,
+    name: 'Echo Chamber', text: 'You said it twice. You said it twice.', color: '#9ad0ff', group: 'gun', main: 'echo',
     bad: ['It comes from where you stood'],
     epic: { plus: { echo: 0.5 } },
   },
@@ -139,7 +146,7 @@ const KINDS = {
     rare: { plus: { bounces: 5 }, more: { damage: 0.2 } },
   },
   homing: {
-    name: 'Seeker', text: 'Bullets that hold a grudge.', color: '#c77dff', group: 'bullet', main: 'homing', max: 2,
+    name: 'Seeker', text: 'Bullets that hold a grudge.', color: '#c77dff', group: 'bullet', main: 'homing',
     rare: { plus: { homing: 1 }, less: { bulletSpeed: 0.75, damage: 0.92 } },
   },
   boom: {
@@ -153,11 +160,11 @@ const KINDS = {
     rare: { plus: { pierce: 2 }, more: { damage: 0.15 } },
   },
   bloom: {
-    name: 'Late Bloomer', text: 'Give it a moment.', color: '#ff8fd0', group: 'bullet', main: 'bloom', max: 1,
-    rare: { plus: { bloom: 2 }, less: { damage: 0.85 } },
+    name: 'Late Bloomer', text: 'Give it a moment.', color: '#ff8fd0', group: 'bullet', main: 'bloom',
+    rare: { plus: { bloom: 1 }, less: { damage: 0.85 } },
   },
   orbs: {
-    name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'life', max: 1,
+    name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'life',
     epic: { more: { damage: 1, bulletSize: 2 }, plus: { life: 2 }, less: { bulletSpeed: 0.4, gravity: 0 } },
   },
   back: {
@@ -166,13 +173,12 @@ const KINDS = {
     epic: { plus: { back: 1 }, more: { damage: 0.1 } },
   },
   pack: {
-    name: 'Family Pack', text: 'Bring the kids.', color: '#ffa8c8', group: 'bullet', main: 'pack', max: 2,
+    name: 'Family Pack', text: 'Bring the kids.', color: '#ffa8c8', group: 'bullet', main: 'pack',
     bad: [`Each one deals only ${pct(POWER.packDamage)} damage`],
     epic: { plus: { pack: 3 }, more: { damage: 0.2 } },
   },
   cling: {
     name: 'Clingy', text: 'Please do not go.', color: '#8be04a', group: 'bullet', main: 'cling', max: 1,
-    bad: [`At most ${POWER.clingMost} at the same time`],
     epic: { plus: { cling: 1 } },
   },
   // ---------- On hit ----------
@@ -183,22 +189,22 @@ const KINDS = {
   },
   chill: {
     name: 'Cold Feet', text: 'Now they have them.', color: '#8fe6ff', group: 'hit', main: 'chill',
-    common: { plus: { chill: 0.3 } },
+    common: { plus: { chill: 1 } },
   },
   knock: {
     name: 'Personal Space', text: 'One step back, please.', color: '#ff5a5a', group: 'hit', main: 'knock',
     common: { more: { knock: 1.2, damage: 0.08 } },
   },
   mark: {
-    name: 'Highlighter', text: 'You are here. We know.', color: '#f4ff3d', group: 'hit', main: 'mark', max: 1, good: ['Marked enemies show through walls'],
-    rare: { plus: { mark: 0.5 } },
+    name: 'Highlighter', text: 'You are here. We know.', color: '#f4ff3d', group: 'hit', main: 'mark', good: ['Marked enemies show through walls'],
+    rare: { plus: { mark: 1 } },
   },
   loyal: {
-    name: 'Loyalty Card', text: 'Buy one hit, get one bullet.', color: '#f0a05a', group: 'hit', main: 'loyal', max: 2, not: ['one'],
+    name: 'Loyalty Card', text: 'Buy one hit, get one bullet.', color: '#f0a05a', group: 'hit', main: 'loyal', not: ['one'],
     common: { plus: { loyal: 1 }, more: { damage: 0.1 } },
   },
   spicy: {
-    name: 'Spicy Rounds', text: 'It hurts again tomorrow.', color: '#ff5a1f', group: 'hit', main: 'spicy', max: 3, bad: ['A block puts the fire out'],
+    name: 'Spicy Rounds', text: 'It hurts again tomorrow.', color: '#ff5a1f', group: 'hit', main: 'spicy', bad: ['A block puts the fire out'],
     rare: { plus: { spicy: 0.5 } },
   },
   // ---------- Block ----------
@@ -225,16 +231,15 @@ const KINDS = {
     epic: { plus: { swap: 1 }, less: { blockCooldown: 0.7 } },
   },
   pep: {
-    name: 'Pep Talk', text: 'You are all doing great.', color: '#ff7ab8', group: 'block', main: 'pep', max: 2,
-    rare: { plus: { pep: 0.35 }, less: { blockCooldown: 0.85 } },
+    name: 'Pep Talk', text: 'You are all doing great.', color: '#ff7ab8', group: 'block', main: 'pep',
+    rare: { plus: { pep: 1 }, less: { blockCooldown: 0.85 } },
   },
   shove: {
-    name: 'Do Not Disturb', text: 'There is a sign on the door.', color: '#ff9a8a', group: 'block', main: 'shove', max: 2,
-    rare: { plus: { shove: 16 }, less: { blockCooldown: 0.8 } },
+    name: 'Do Not Disturb', text: 'There is a sign on the door.', color: '#ff9a8a', group: 'block', main: 'shove',
+    rare: { plus: { shove: 1 }, less: { blockCooldown: 0.8 } },
   },
   change: {
     name: 'Keep the Change', text: 'And you get it back with interest.', color: '#ffe27a', group: 'block', main: 'change', max: 1,
-    bad: [`You can hold ${POWER.keptMost}`],
     epic: { plus: { change: 1 }, less: { blockCooldown: 0.65 } },
   },
   // ---------- Movement ----------
@@ -249,23 +254,23 @@ const KINDS = {
     epic: { plus: { airJumps: 3 }, more: { jump: 0.2, speed: 0.15 } },
   },
   stomp: {
-    name: 'Heavy Landing', text: 'The floor started it.', color: '#a8a29a', group: 'move', main: 'stomp', max: 2, bad: ['You have to get close'],
+    name: 'Heavy Landing', text: 'The floor started it.', color: '#a8a29a', group: 'move', main: 'stomp', bad: ['You have to get close'],
     rare: { plus: { stomp: 1 }, more: { jump: 0.08 } },
   },
   recoil: {
-    name: 'Recoil Therapy', text: 'Let it all out.', color: '#ff8a5c', group: 'move', main: 'recoil', max: 2, bad: ['Yes, every shot'],
+    name: 'Recoil Therapy', text: 'Let it all out.', color: '#ff8a5c', group: 'move', main: 'recoil', bad: ['Yes, every shot'],
     rare: { plus: { recoil: 4.5 }, more: { damage: 0.35 } },
   },
   flyer: {
-    name: 'Frequent Flyer', text: 'Down is just another direction.', color: '#6ac8ff', group: 'move', main: 'field', max: 2,
-    common: { less: { field: 0.3 }, plus: { flyer: 0.3 } },
+    name: 'Frequent Flyer', text: 'Down is just another direction.', color: '#6ac8ff', group: 'move', main: 'field',
+    common: { less: { field: 0.3 }, plus: { flyer: 1 } },
   },
   hang: {
-    name: 'Hang Time', text: 'Gravity can wait.', color: '#b8f0d0', group: 'move', main: 'hang', max: 2, bad: ['Not while reloading'],
+    name: 'Hang Time', text: 'Gravity can wait.', color: '#b8f0d0', group: 'move', main: 'hang', bad: ['Not while reloading'],
     common: { plus: { hang: 1 }, more: { jump: 0.12, damage: 0.1 } },
   },
   ram: {
-    name: 'Excuse Me', text: 'Coming through.', color: '#e8503a', group: 'move', main: 'ram', max: 2, bad: ['A block stops you'],
+    name: 'Excuse Me', text: 'Coming through.', color: '#e8503a', group: 'move', main: 'ram', bad: ['A block stops you'],
     epic: { plus: { ram: 35 }, more: { speed: 0.2 } },
   },
   // ---------- Body ----------
@@ -276,7 +281,7 @@ const KINDS = {
     epic: { more: { maxHp: 0.65, size: 0.2 } },
   },
   small: {
-    name: 'Fun Size', text: 'Hard to hit, easy to lose.', color: '#7dff5d', group: 'body', main: 'size', max: 2,
+    name: 'Fun Size', text: 'Hard to hit, easy to lose.', color: '#7dff5d', group: 'body', main: 'size',
     rare: { less: { size: 0.8, maxHp: 0.85 }, more: { speed: 0.08 } },
   },
   wrap: {
@@ -284,20 +289,20 @@ const KINDS = {
     common: { plus: { wrap: 2 } },
   },
   nap: {
-    name: 'Power Nap', text: 'Five more minutes.', color: '#a8b0ff', group: 'body', main: 'nap', max: 2, bad: ['Enemies do not wait'],
+    name: 'Power Nap', text: 'Five more minutes.', color: '#a8b0ff', group: 'body', main: 'nap', bad: ['Enemies do not wait'],
     rare: { plus: { nap: 50 } },
   },
   // ---------- Risk and reward ----------
   early: {
-    name: 'Early Bird', text: 'The worm had no chance.', color: '#ffb84d', group: 'risk', main: 'early', max: 2, bad: ['Nothing afterwards'],
-    common: { plus: { early: 0.4 } },
+    name: 'Early Bird', text: 'The worm had no chance.', color: '#ffb84d', group: 'risk', main: 'early', bad: ['Nothing afterwards'],
+    common: { plus: { early: 1 } },
   },
   mood: {
-    name: 'Bad Mood', text: 'Do not talk to me right now.', color: '#ff3d2e', group: 'risk', main: 'mood', max: 2, bad: ['Nothing above half health'],
-    rare: { plus: { mood: 0.4 } },
+    name: 'Bad Mood', text: 'Do not talk to me right now.', color: '#ff3d2e', group: 'risk', main: 'mood', bad: ['Nothing above half health'],
+    rare: { plus: { mood: 1 } },
   },
   glass: {
-    name: 'Glass Jaw', text: 'What could go wrong?', color: '#a8fff4', group: 'risk', main: 'damage', max: 2,
+    name: 'Glass Jaw', text: 'What could go wrong?', color: '#a8fff4', group: 'risk', main: 'damage',
     rare: { more: { damage: 1 }, less: { maxHp: 0.75 } },
   },
   coin: {
@@ -305,14 +310,14 @@ const KINDS = {
     rare: { plus: { coin: 1 } },
   },
   lap: {
-    name: 'Victory Lap', text: 'Nobody likes a show-off.', color: '#ffe03d', group: 'risk', main: 'lap', max: 2,
+    name: 'Victory Lap', text: 'Nobody likes a show-off.', color: '#ffe03d', group: 'risk', main: 'lap',
     good: [`Knocking someone out heals ${POWER.lapHeal} and reloads`], bad: ['Nothing while you lose'],
-    rare: { plus: { lap: 0.3 } },
+    rare: { plus: { lap: 1 } },
   },
   retreat: {
-    name: 'Tactical Retreat', text: 'I am not running. I am reloading.', color: '#f0e6d8', group: 'risk', main: 'retreat', max: 2, not: ['cheque'],
+    name: 'Tactical Retreat', text: 'I am not running. I am reloading.', color: '#f0e6d8', group: 'risk', main: 'retreat', not: ['cheque'],
     good: ['Reloading gives your air jump back'],
-    common: { plus: { retreat: 0.35 }, less: { reload: 0.9 } },
+    common: { plus: { retreat: 1 }, less: { reload: 0.9 } },
   },
   box: {
     name: 'Mystery Box', text: 'It rattles.', color: '#c88aff', group: 'risk', main: 'copy', good: ['2 random common cards'], bad: ['No refunds'],
@@ -408,34 +413,48 @@ export const FAMILIES = Object.keys(KINDS) as Family[];
 /** For everything that comes from outside. */
 export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Object.hasOwn(CARDS, x);
 
-/** No value gets higher than this, however many cards somebody has. */
-export const MOST = {
-  pellets: 9, bulletSize: 1, spread: 0.2, bulletSpeed: 180, blast: 6, homing: 2, bounces: 12, pierce: 6, speed: 1.6, lifesteal: 0.8, chill: 0.5,
-  jump: 1.4, airJumps: 5, blockTime: 0.7, reach: 2, maxHp: 400, snack: 30, wrap: 6, life: 5, ram: 60, nap: 100, echo: 1, pack: 6,
-} satisfies Part;
+/**
+ * The least and the most of a value, also with host options and fun modifiers. Only where more would change nothing or the
+ * computer needs it: whoever has collected cards for one thing is meant to get wild. All others go from 0 to LARGEST.
+ */
+const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
+  fireInterval: [DT], // one shot per step
+  bulletSpeed: [1, 4000], // from there on, a bullet crosses every arena in one step
+  pellets: [1, POWER.bulletsEach], // nobody can have more in the air
+  pack: [0, POWER.bulletsEach],
+  ammo: [1], maxHp: [1],
+  life: [0, 800], // a message holds no more
+  size: [0.1], // 15 cm. The eyes of anybody smaller are inside the floor
+};
+/** With hundreds of the same card, numbers would get too large for a message. */
+const LARGEST = 1e9;
+export function limit(s: Stats): void {
+  for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
+}
+/** Whether a value cannot get any better, whatever card comes next. */
+export function atBest(s: Stats, k: keyof Stats): boolean {
+  if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
+  return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
+}
 
 export function statsFor(cards: CardId[]): Stats {
-  const s: Stats = { ...BASE, fireInterval: 0 }, more: Part = {}, less: Part = {};
+  const s: Stats = { ...BASE, fireInterval: 0 }, by: Part = {};
   // Sorted, because even a sum differs in the last digit when the order does.
   for (const id of [...cards].sort()) {
     const c = CARDS[id];
     for (const [k, v] of Object.entries(c.plus ?? {}) as [Value, number][]) s[k] += v;
-    for (const [k, v] of Object.entries(c.more ?? {}) as [Value, number][]) more[k] = (more[k] ?? 0) + v;
-    for (const [k, v] of Object.entries(c.less ?? {}) as [Value, number][]) less[k] = (less[k] ?? 1) * v;
+    for (const [k, v] of Object.entries(c.more ?? {}) as [Value, number][]) by[k] = (by[k] ?? 1) * (1 + v);
+    for (const [k, v] of Object.entries(c.less ?? {}) as [Value, number][]) by[k] = (by[k] ?? 1) * v;
   }
-  for (const k of Object.keys(BASE) as Value[]) s[k] *= (1 + (more[k] ?? 0)) * (less[k] ?? 1);
-  // Limits that keep long matches playable.
-  s.fireInterval = Math.max(0.06, GUN.fireInterval / s.rate);
-  s.ammo = clamp(Math.round(s.ammo), 1, 40);
-  s.reload = Math.max(0.25, s.reload);
+  for (const k of Object.keys(by) as Value[]) s[k] *= by[k]!;
+  s.fireInterval = GUN.fireInterval / s.rate;
+  s.ammo = Math.round(s.ammo);
+  s.maxHp = Math.round(s.maxHp);
   if (s.one) {
     s.ammo = 1;
     s.damage *= POWER.oneDamage;
     s.reload = Math.max(POWER.oneReload, s.reload);
   }
-  for (const [k, v] of Object.entries(MOST) as [Value, number][]) s[k] = Math.min(v, s[k]);
-  s.size = clamp(s.size, 0.55, 1.7);
-  s.maxHp = Math.round(s.maxHp);
-  s.blockCooldown = Math.max(s.blockTime + 1.3, s.blockCooldown); // nobody is shielded more than a third of the time
+  limit(s);
   return s;
 }

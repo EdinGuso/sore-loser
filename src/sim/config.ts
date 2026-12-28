@@ -20,6 +20,7 @@ export const MOVE = {
   coyote: 0.1,
   jumpBuffer: 0.12,
   iceAccel: 14, // grip on ice, also to stop
+  thinnest: 0.4, // no box of an arena is thinner. Decides how fast players can get, see topSpeed
 };
 
 /**
@@ -54,46 +55,42 @@ export const BLOCK = {
 
 /** Values of the special cards. What a card adds to a player is in cards.ts. */
 export const POWER = {
-  bonusMax: 1, // all damage bonuses that come and go, added up
-  paceMax: 1.7, // speed with all bonuses that come and go
-  pushMax: 26, // speed from one hit
   bulletsEach: 140, // bullets of one player in the air. The oldest makes room, to protect slow computers
-  lastMax: 2.4,
+  lastMore: 0.4, // for each other bullet of the magazine
   coin: [0.5, 2], // damage of an unlucky and a lucky shot
   recoilUp: 14, recoilCeiling: 25, // fastest way up by shooting down, and the height where it ends
   chequeCost: 2, chequeStop: 10, // health for each shot, and the health that always stays
   oneDamage: 3.2, oneReload: 1,
-  bloomMax: 1.2,
+  bloomMore: 2, // for each second of the flight
   pierceDamage: 0.8,
   backAfter: 0.7, backDamage: 1.3, backCatch: 1.6,
-  chillTime: 1.2,
-  markTime: 3, markTeam: 0.2,
-  pepTime: 4, pepReach: 10,
+  chillTime: 1.2, chillSlow: 0.3,
+  markTime: 3, markMore: 0.5, markTeam: 0.2,
+  pepTime: 4, pepReach: 10, pepMore: 0.35,
   parryTime: 0.15, parryDamage: 2, parryCooldown: 0.5,
-  parryRest: 0.8, parryMax: 8, // seconds without a shield that always stay, and the limit for one bullet as a multiple of its maker's damage
-  flyTime: 3,
-  stompFrom: 9, stompReach: 4.5, stompDamage: [8, 35], stompMax: 45, stompPush: 9, // stompFrom: slowest fall that counts
+  flyTime: 3, flyMore: 0.3,
+  stompFrom: 9, stompReach: 4.5, stompDamage: [8, 35], stompPush: 9, // stompFrom: slowest fall that counts
   wrapFrom: 10, wrapDamage: 0.6, // smallest damage that counts as a hit, and what is left of it
-  moodBelow: 0.5,
-  lapHeal: 30,
+  moodBelow: 0.5, moodMore: 0.4, // half of these bonuses is for the speed: Bad Mood, Victory Lap, Early Bird
+  lapHeal: 30, lapMore: 0.3,
+  retreatMore: 0.35, // speed
   ghostTime: 2.5,
   angleEvery: 8,
   rushReach: 6, rushSpeed: 0.45,
   moonEvery: 0.9, moonDamage: 8, moonReach: 24, moonSpeed: 40,
   hangFall: 4, // fastest fall while shooting
-  earlyTime: 6,
-  shoveReach: 5, shoveUp: 0.5, shoveDamage: 12,
+  earlyTime: 6, earlyMore: 0.4,
+  shoveReach: 5, shoveUp: 0.5, shovePush: 16, shoveDamage: 12,
   burnTime: 3, burnTicks: 3, // the damage of a burn comes in so many parts
   napAfter: 1, napHeal: 12, // seconds without moving, then health per second
   packDamage: 0.5, packSpread: 0.6,
-  clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6, clingMost: 10, // most: bullets of one player that stick at the same time
-  keptMost: 8,
+  clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6,
   echoAfter: 0.5,
   ramFrom: 7, ramEvery: 0.8, ramPush: 20,
-  vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumMax: 130, vacuumOpens: 2.5,
+  vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumOpens: 2.5,
   splash: 0.6, // part of the damage that a blast does to those it has not hit directly
   pianoEvery: 4, pianoDamage: 55, pianoHeight: 15, pianoSpeed: 13, pianoFall: 4, pianoSize: 0.9,
-  saleEach: 3, saleLeast: 9, saleMost: 30, // each: bullets for one that was used. least and most bullets of one sale
+  saleEach: 3, saleLeast: 9, // each: bullets for one that was used. least bullets of one sale
 };
 
 export const FALL = {

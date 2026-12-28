@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
-import { CARDS, MOST } from '../src/sim/cards.ts';
+import { CARDS } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, FALL, POWER, ROUND } from '../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
@@ -39,16 +39,17 @@ const bullet = (m: Match, by: number, pos: V3, vel: V3): Bullet => {
   return b;
 };
 
-test('fun modifiers add to the cards that do the same, within the limits of the cards', () => {
+test('fun modifiers add to the cards that do the same', () => {
   const values = (fun: Rules['fun'], cards: CardId[]): Match['players'][0]['stats'] => fightIn('Crossing', [cards], [], { fun }).players[0].stats;
   assert.equal(values(['vampires'], ['vampire']).lifesteal, 0.35 + 0.18);
-  assert.equal(values(['vampires'], ['vampire.r', 'vampire.r', 'vampire.r']).lifesteal, MOST.lifesteal);
+  assert.equal(values(['vampires'], ['vampire.r', 'vampire.r', 'vampire.r']).lifesteal, 4 * 0.35);
   assert.equal(values(['boom'], ['boom']).blast, 4.8);
-  assert.equal(values(['boom'], ['boom', 'boom', 'boom']).blast, MOST.blast);
+  assert.ok(Math.abs(values(['boom'], ['boom', 'boom', 'boom']).blast - 4 * 2.4) < 1e-9);
   assert.equal(values(['rubber'], ['bounce']).bounces, 4);
-  assert.equal(values(['rubber'], ['bounce.r', 'bounce.r', 'bounce.r']).bounces, MOST.bounces);
+  assert.equal(values(['rubber'], ['bounce.r', 'bounce.r', 'bounce.r']).bounces, 17);
   assert.equal(values(['glass'], ['tank', 'glass']).maxHp, Math.round(Math.round(120 * 0.75) / 4));
-  assert.ok(values(['tiny'], ['small', 'small', 'small']).size >= 0.4);
+  assert.ok(Math.abs(values(['tiny'], ['small', 'small', 'small']).size - 0.6 * 0.8 ** 3) < 1e-9);
+  assert.equal(values(['tiny'], Array(30).fill('small')).size, 0.1);
 });
 
 test('a guest has the right values after the fun modifier changes, although nobody got a card', () => {
@@ -82,7 +83,7 @@ test('speed option, shoes and belts add up, and a slowed player still rides the 
   assert.ok(Math.abs(p.vel.x - (9 * 1.5 * 1.24 + 5)) < 0.05, `${p.vel.x} m/s`);
   assert.ok(Math.abs(pace(m, p) - 9 * 1.5 * 1.24) < 1e-9);
   Object.assign(p, { pos: v3(-10, 0, -9.2), vel: v3(5) });
-  Object.assign(p.fx, { slow: 0.3, slowT: 9 });
+  Object.assign(p.fx, { slow: 1, slowT: 9 });
   wait(m, 30);
   assert.ok(Math.abs(p.vel.x - 5) < 0.05, `${p.vel.x} m/s`);
 });

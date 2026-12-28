@@ -32,7 +32,7 @@ export function ruleChecker(m: Match): () => string[] {
     for (const b of m.bullets) {
       const speed = hypot(b.vel.x, b.vel.y, b.vel.z);
       rule([b.pos.x, b.pos.y, b.pos.z, speed, b.damage, b.life, b.size].every(Number.isFinite) && b.damage >= 0 && b.life > 0, `a bullet of player ${b.by} has a broken number`);
-      rule(speed < 260, `a bullet of player ${b.by} flies with ${speed} m/s`);
+      rule(speed < 4100, `a bullet of player ${b.by} flies with ${speed} m/s`);
       rule(!b.child || (b.homing === 0 && b.blast === 0 && b.pierce === 0 && b.back === 0), 'the bullet of a card has cards itself');
     }
     rule(standing === last || last === '' || (m.phase === 'fightOver' && m.phaseT === 0), 'the score changed outside the end of a fight');

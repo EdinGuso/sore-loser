@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, fallOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -82,6 +82,8 @@ export interface MatchState {
  * being seen. One player can have POWER.bulletsEach in the air.
  */
 export const MAX_BULLETS = 5000;
+/** Metres from the middle where a bullet is gone for good. A message can hold twice as much. */
+const FAR = 4000;
 /** Cards of one player that are read from the network. More than anybody gets in 100 rounds, and still quick to draw. */
 export const MAX_CARDS = 500;
 export const PHASES: Phase[] = ['intro', 'countdown', 'fight', 'fightOver', 'pick', 'reveal', 'matchOver'];
@@ -526,7 +528,7 @@ export class Match {
       p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
     }
     if (s.last && p.ammo === 1 && s.ammo > 1) {
-      power *= 1 + Math.min(POWER.lastMax, s.last * (s.ammo - 1));
+      power *= times(POWER.lastMore * (s.ammo - 1), s.last);
       look = LOOK.last;
     }
     if (p.ammo > 0) p.ammo--;
@@ -566,7 +568,8 @@ export class Match {
 
   /** Moves the player's box one axis at a time and stops it at arena boxes. */
   private moveBody(p: Player, boxes: Box[]): void {
-    const h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size;
+    const h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size, top = topSpeed(p.stats.size);
+    for (const k of ['x', 'y', 'z'] as const) p.vel[k] = clamp(p.vel[k], -top, top);
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
@@ -683,7 +686,7 @@ export class Match {
   }
 
   push(p: Player, dir: V3, amount: number): void {
-    p.vel = add(p.vel, dir, Math.min(POWER.pushMax, amount / p.stats.size));
+    p.vel = add(p.vel, dir, amount / p.stats.size);
   }
 
   /** Puts a player somewhere else at once. Sizes differ, so it may have to go up until there is room. */
@@ -755,7 +758,7 @@ export class Match {
       b.mode = MODE.fly;
     }
     if (b.mode === MODE.hoover && this.players.some((p) => p.alive && !p.fx.ghost && p.blockT <= 0 && this.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(this, b);
-    if (b.life <= 0 || b.pos.y < FALL.y - 1) return false;
+    if (b.life <= 0 || b.pos.y < FALL.y - 1 || len(b.pos) > FAR) return false;
 
     if (b.back === 1 && maker.life - b.life > POWER.backAfter) turnBack(this, b);
     if (b.back === 2) {
@@ -769,7 +772,7 @@ export class Match {
         const to = norm(sub(centre(p), b.pos)), ahead = dot(to, cur);
         if (ahead > best) { best = ahead; want = to; }
       }
-      if (want) b.vel = scale(norm(add(cur, want, Math.min(0.5, 2.6 * b.homing * DT * part))), speed);
+      if (want) b.vel = scale(norm(add(cur, want, 2.6 * b.homing * DT * part)), speed);
     } else b.vel.y -= fallOf(this, b) * DT * part;
 
     let left = part;
@@ -804,7 +807,7 @@ export class Match {
           return true;
         }
         if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
-        const dir = norm(b.vel), grown = b.child ? 1 : 1 + Math.min(POWER.bloomMax, maker.bloom * (maker.life - b.life));
+        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * (maker.life - b.life), maker.bloom);
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], !b.child);

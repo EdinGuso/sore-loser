@@ -1,6 +1,8 @@
+import { atBest } from '../sim/cards.ts';
 import type { CardId, Stats } from '../sim/cards.ts';
 import { BLOCK, GUN, MOVE } from '../sim/config.ts';
 import type { Match } from '../sim/match.ts';
+import { topSpeed } from '../sim/powers.ts';
 import type { SymbolId } from './symbols.ts';
 
 /** A value of a player as a symbol with a number. always: also shown while it does not change. low: less is better. */
@@ -40,7 +42,8 @@ const ROWS: Record<keyof Stats, Row | null> = {
   echo: null, ram: null, vacuum: null, piano: null, sale: null,
 };
 
-export interface Shown { key: keyof Stats; sign: SymbolId; words: string; now: string; then?: string; better?: boolean }
+/** max: it cannot get any better, with the card if there is one. */
+export interface Shown { key: keyof Stats; sign: SymbolId; words: string; now: string; then?: string; better?: boolean; max: boolean }
 
 /** What a player has for the next fight, and what a card would make of it. All from the rules of the match. */
 export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
@@ -48,10 +51,11 @@ export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
   return (Object.entries(ROWS) as [keyof Stats, Row | null][]).flatMap(([key, row]): Shown[] => {
     if (!row) return [];
     const { sign, words, say, always, low } = row, all = key === 'speed' ? m.speed / MOVE.speed : 1, now = say(old[key] * all), then = say(next[key] * all);
-    if (now !== then) return [{ key, sign, words, now, then, better: next[key] > old[key] === !low }];
-    return always ? [{ key, sign, words, now }] : [];
+    const max = atBest(next, key) || (key === 'speed' && m.speed * next.speed >= topSpeed(next.size));
+    if (now !== then) return [{ key, sign, words, now, then, better: next[key] > old[key] === !low, max }];
+    return always || max ? [{ key, sign, words, now, max }] : [];
   });
 }
 
 /** For screen readers. */
-export const inWords = ({ words, now, then, better }: Shown): string => `${words}: ${now}${then === undefined ? '' : `, then ${then}, ${better ? 'better' : 'worse'}`}`;
+export const inWords = ({ words, now, then, better, max }: Shown): string => `${words}: ${now}${then === undefined ? '' : `, then ${then}, ${better ? 'better' : 'worse'}`}${max ? ', cannot get better' : ''}`;

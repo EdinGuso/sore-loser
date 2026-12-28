@@ -1,5 +1,5 @@
 import { ARENAS } from './arenas.ts';
-import { MOST, TIERS } from './cards.ts';
+import { limit, TIERS } from './cards.ts';
 import type { Stats, Tier } from './cards.ts';
 import { FALL } from './config.ts';
 import { clamp } from './math.ts';
@@ -120,14 +120,15 @@ export function cleanOptions(x: unknown): Options {
 
 /**
  * Applies the settings and the fun modifier to the values of a player, after the cards. What the cards and a modifier
- * both give adds up, within the same limits. Only health and damage may go beyond them, because the host asked for it.
+ * both give adds up, percentages multiply.
  */
 export function applyRules(s: Stats, r: Rules, fun: FunId | null): void {
   s.maxHp = Math.max(1, Math.round((s.maxHp * r.health * (fun === 'glass' ? 0.25 : 1)) / 100));
   s.damage *= r.damage / 100;
-  s.bulletSpeed = Math.min(MOST.bulletSpeed, (s.bulletSpeed * r.bulletSpeed) / 100);
-  if (fun === 'rubber') s.bounces = Math.min(MOST.bounces, s.bounces + 2);
-  if (fun === 'boom') s.blast = Math.min(MOST.blast, s.blast + 2.4);
-  if (fun === 'tiny') s.size = Math.max(0.4, s.size * 0.6);
-  if (fun === 'vampires') s.lifesteal = Math.min(MOST.lifesteal, s.lifesteal + 0.35);
+  s.bulletSpeed *= r.bulletSpeed / 100;
+  if (fun === 'rubber') s.bounces += 2;
+  if (fun === 'boom') s.blast += 2.4;
+  if (fun === 'tiny') s.size *= 0.6;
+  if (fun === 'vampires') s.lifesteal += 0.35;
+  limit(s);
 }

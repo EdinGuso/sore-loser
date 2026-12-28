@@ -1,8 +1,8 @@
 import type { Stats } from './cards.ts';
-import { DT, FALL, GUN, POWER } from './config.ts';
+import { BODY, DT, FALL, GUN, MOVE, POWER } from './config.ts';
 import { add, clamp, copy, cos, dist, dot, hypot, len, lob, norm, scale, segBoxes, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { centre, LOOK, MODE } from './match.ts';
+import { centre, LOOK, MAX_BULLETS, MAX_CARDS, MODE } from './match.ts';
 import type { Bullet, Match, Player } from './match.ts';
 
 /*
@@ -13,9 +13,9 @@ import type { Bullet, Match, Player } from './match.ts';
 
 /** What a player carries for a while. Values ending in T, and mark, fly, angle, moon, ghost, early, ram and piano, are times that run out. */
 export const FX = [
-  'slow', 'slowT', // Cold Feet: how much slower
+  'slow', 'slowT', // Cold Feet: how many copies of it
   'mark',
-  'pep', 'pepT', // Pep Talk: how much more damage
+  'pep', 'pepT', // Pep Talk: how many copies of it
   'fly',
   'wrap', // hits that Bubble Wrap still softens
   'fed', // 1 when this block has already healed
@@ -35,18 +35,31 @@ const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon', 'early', 'burnT
 
 const low = (p: Player): boolean => p.hp < p.stats.maxHp * POWER.moodBelow;
 
-/** Factor for the damage of a shot. All bonuses that come and go are added, never multiplied with each other. */
+/**
+ * The factor of this many copies of a card that each give this much more, or less. Math.pow is not the same in every browser.
+ * How many copies others have comes from the network, so there is an end.
+ */
+export function times(more: number, copies: number): number {
+  let x = 1;
+  for (let i = 0; i < Math.min(copies, MAX_CARDS); i++) x *= 1 + more;
+  return x;
+}
+
+/** Factor for the damage of a shot, from all bonuses that come and go. */
 export function bonus(p: Player): number {
   const { stats: s, fx } = p;
-  return 1 + Math.min(POWER.bonusMax, (low(p) ? s.mood : 0) + (fx.pepT > 0 ? fx.pep : 0) + (fx.fly > 0 ? s.flyer : 0) + (fx.lap ? s.lap : 0) + (fx.early > 0 ? s.early : 0));
+  return times(POWER.moodMore, low(p) ? s.mood : 0) * times(POWER.pepMore, fx.pepT > 0 ? fx.pep : 0) * times(POWER.flyMore, fx.fly > 0 ? s.flyer : 0) *
+    times(POWER.lapMore, fx.lap ? s.lap : 0) * times(POWER.earlyMore, fx.early > 0 ? s.early : 0);
 }
 
 /** Top speed on the ground right now. */
 export function pace(m: Match, p: Player): number {
   const { stats: s, fx } = p;
-  const fast = s.speed * (1 + (low(p) ? s.mood / 2 : 0) + (fx.lap ? s.lap / 2 : 0) + (fx.early > 0 ? s.early / 2 : 0) + (p.reloadT > 0 ? s.retreat : 0));
-  return m.speed * Math.min(POWER.paceMax, fast) * (fx.slowT > 0 ? 1 - fx.slow : 1);
+  return m.speed * s.speed * times(POWER.moodMore / 2, low(p) ? s.mood : 0) * times(POWER.lapMore / 2, fx.lap ? s.lap : 0) * times(POWER.earlyMore / 2, fx.early > 0 ? s.early : 0) *
+    times(POWER.retreatMore, p.reloadT > 0 ? s.retreat : 0) * times(-POWER.chillSlow, fx.slowT > 0 ? fx.slow : 0);
 }
+/** Faster than this, somebody of this size could be on the other side of the thinnest wall after one step. The only limit for the speed of a player. */
+export const topSpeed = (size: number): number => (2 * BODY.half * size + MOVE.thinnest) / DT;
 
 /** Runs the timers. False when the player is out: burnt, or a ghost that is gone for good. */
 export function runTimers(m: Match, p: Player): boolean {
@@ -70,10 +83,9 @@ export function runTimers(m: Match, p: Player): boolean {
 export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
   const { stats: s, fx } = p;
   if (s.parry && p.blockT > s.blockTime - POWER.parryTime) {
-    // A bullet can fly back and forth between two shields many times.
-    b.damage = Math.max(b.damage, Math.min(b.damage * POWER.parryDamage, m.players[b.by].stats.damage * POWER.parryMax));
-    // Once, however many bullets it catches, and never so much that quick bullets keep it shielded most of the time.
-    const rest = Math.max(p.blockT + POWER.parryRest, s.blockCooldown * POWER.parryCooldown);
+    b.damage *= POWER.parryDamage;
+    // Once, however many bullets it catches.
+    const rest = s.blockCooldown * POWER.parryCooldown;
     if (rest < p.blockCd) {
       p.blockCd = rest;
       m.effect('parry', p, b.pos);
@@ -144,7 +156,7 @@ export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
 /** How much is left of the damage, after what the victim carries. */
 export function soften(m: Match, p: Player, damage: number, from: Player | null): number {
   if (!from || from === p) return damage;
-  if (p.fx.mark > 0 && from.team !== p.team) damage *= 1 + Math.max(from.stats.mark, POWER.markTeam);
+  if (p.fx.mark > 0 && from.team !== p.team) damage *= Math.max(times(POWER.markMore, from.stats.mark), 1 + POWER.markTeam);
   if (p.fx.wrap <= 0 || damage < POWER.wrapFrom) return damage;
   p.fx.wrap--;
   m.effect('wrap', p, centre(p));
@@ -156,7 +168,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
   if (from && from.team !== p.team && from.stats.lap && from.alive) {
     from.ammo = from.stats.ammo;
     from.reloadT = 0;
-    m.heal(from, POWER.lapHeal);
+    m.heal(from, POWER.lapHeal * from.stats.lap);
     m.effect('lap', from, centre(from));
   }
   if (!p.stats.sore || p.fx.ghosted) return false;
@@ -173,7 +185,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
 export function onLand(m: Match, p: Player, speed: number): void {
   const { stomp } = p.stats, [least, most] = POWER.stompDamage;
   if (!stomp || speed < POWER.stompFrom || m.predict || m.phase !== 'fight') return;
-  const damage = (Math.min(POWER.stompMax, clamp(least + (speed - POWER.stompFrom) * 2, least, most) * (0.5 + stomp / 2)) * m.rules.damage) / 100;
+  const damage = (clamp(least + (speed - POWER.stompFrom) * 2, least, most) * (0.5 + stomp / 2) * m.rules.damage) / 100;
   m.effect('stomp', p, p.pos);
   for (const q of m.players) {
     const c = centre(q);
@@ -189,7 +201,7 @@ const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: nu
   pierce: 0, skip: -1, back: 0, mode: MODE.fly, ...more,
 });
 /** The number of a bullet that comes from another one. The same on host and guest, and practically never one that is in use. */
-const kin = (id: number, k: number): number => Math.imul(id * 64 + k + 1, 0x9e3779b1) >>> 0;
+const kin = (id: number, k: number): number => Math.imul(id * 1024 + k + 1, 0x9e3779b1) >>> 0;
 
 /** The little moon of Unpaid Intern shoots by itself, on the host only. Its bullets trigger no other card. */
 export function moonShot(m: Match, p: Player): void {
@@ -256,24 +268,24 @@ export function shove(m: Match, p: Player): void {
   for (const q of m.enemies(p)) {
     if (!q.alive || q.fx.ghost || q.blockT > 0 || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
     const way = norm(add(norm(sub(q.pos, p.pos)), v3(0, POWER.shoveUp, 0)));
-    m.push(q, way, p.stats.shove);
-    m.hurt(q, (POWER.shoveDamage * m.rules.damage) / 100, way, p);
+    m.push(q, way, POWER.shovePush * p.stats.shove);
+    m.hurt(q, (POWER.shoveDamage * p.stats.shove * m.rules.damage) / 100, way, p);
   }
 }
 
 /** Keep the Change: a copy of the blocked bullet stays with the player. */
 export function keep(p: Player, b: Bullet): void {
   const { fx } = p;
-  if (!p.stats.change || fx.kept >= POWER.keptMost) return;
+  if (!p.stats.change || fx.kept >= POWER.bulletsEach) return; // more could never be in the air
   fx.keep = (fx.keep * fx.kept + b.damage) / (fx.kept + 1);
   fx.kept++;
 }
 /** They fly out side by side with the next shot. */
 export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): void {
-  const { fx, stats: s } = p, n = Math.min(POWER.keptMost, fx.kept), id = p.shots * m.players.length + p.id;
+  const { fx, stats: s } = p, n = Math.min(POWER.bulletsEach, fx.kept), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const d = norm(add(dir, right, (i - (n - 1) / 2) * 0.05));
-    m.bullets.push(plain(p, kin(id, 8 + i), from, scale(d, s.bulletSpeed), fx.keep, Math.max(0.2, s.bulletSize), { look: LOOK.kept }));
+    m.bullets.push(plain(p, kin(id, 200 + i), from, scale(d, s.bulletSpeed), fx.keep, Math.max(0.2, s.bulletSize), { look: LOOK.kept }));
   }
   fx.kept = fx.keep = 0;
   if (!m.predict) m.effect('change', p, from);
@@ -287,7 +299,7 @@ export const echoOf = (b: Bullet, s: Stats): Bullet =>
 export function split(m: Match, b: Bullet, n: V3): void {
   const p = m.players[b.by], s = p.stats, speed = clamp(len(b.vel) * 0.7, 18, 60);
   const way = norm(add(norm(add(b.vel, n, -2 * dot(b.vel, n))), n, 0.4)), u = Math.abs(n.y) > 0.5 ? v3(1) : v3(0, 1), w = v3(n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x);
-  for (let i = 0; i < s.pack; i++) {
+  for (let i = 0; i < s.pack && m.born.length < MAX_BULLETS; i++) {
     const a = (i / s.pack) * Math.PI * 2 + (b.id % 7), d = norm(add(add(way, u, cos(a) * POWER.packSpread), w, sin(a) * POWER.packSpread));
     m.born.push(plain(p, kin(b.id, 1 + i), b.pos, scale(d, speed), b.damage * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
   }
@@ -296,8 +308,6 @@ export function split(m: Match, b: Bullet, n: V3): void {
 
 /** Clingy: stays on the wall. Always true, because the bullet goes on. */
 export function stick(m: Match, b: Bullet, n: V3): boolean {
-  const stuck = m.bullets.filter((x) => x.by === b.by && x.mode === MODE.stuck && x.life > DT);
-  if (stuck.length >= POWER.clingMost) stuck[0].life = DT / 2; // goes off in the next step
   Object.assign(b, { mode: MODE.stuck, vel: v3(), life: POWER.clingTime, damage: b.damage * POWER.clingDamage, blast: Math.max(b.blast, POWER.clingBlast), homing: 0 });
   m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `c${b.id}` });
   return true;
@@ -305,7 +315,7 @@ export function stick(m: Match, b: Bullet, n: V3): boolean {
 
 /** Vacuum Cleaner: the bullet opens here. n: of the wall it has hit. Always true, because it goes on. */
 export function openHole(m: Match, b: Bullet, n = v3()): boolean {
-  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: Math.min(POWER.vacuumMax, b.damage * POWER.vacuumDamage), blast: Math.max(b.blast, POWER.vacuumBlast) });
+  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: b.damage * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
   if (!m.predict) m.effect('vacuum', m.players[b.by], b.pos);
   return true;
 }
@@ -382,10 +392,10 @@ export function nap(m: Match, p: Player): void {
 
 /** Clearance Sale: with a reload, some bullets for each one that was used fly out in a ring. */
 export function clearance(m: Match, p: Player): void {
-  const { stats: s } = p, n = clamp(POWER.saleEach * (s.ammo - p.ammo), POWER.saleLeast, POWER.saleMost), id = p.shots * m.players.length + p.id;
+  const { stats: s } = p, n = clamp(POWER.saleEach * (s.ammo - p.ammo), POWER.saleLeast, POWER.bulletsEach), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const a = p.yaw + (i / n) * Math.PI * 2;
-    m.bullets.push(plain(p, kin(id, 20 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage, s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
+    m.bullets.push(plain(p, kin(id, 400 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage, s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
   }
   if (!m.predict) m.effect('sale', p, centre(p));
 }
