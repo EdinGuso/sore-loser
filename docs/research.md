@@ -102,6 +102,29 @@ Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, medi
 
 The whole picture takes 12.5 ms without bullets, 13.5 ms with 1170 and 19.8 ms with 4680.
 
+## Build-up of a match
+
+`heatOf` (src/view/heat.ts) drives how wild pictures and sound are. Worked out for matches with two fights a round of 10 s each, as a share of the time
+in fights, before (by number of rounds and cards) and now (by share of the match). Even: both teams win rounds in turns, each 2 : 1. One-sided: one team wins everything.
+
+| Rounds to win | Course | Above 0.5: before, now | At the maximum: before, now | Maximum first reached after: before, now | Average: before, now |
+| --- | --- | --- | --- | --- | --- |
+| 3 | even | 80%, 72% | 40%, 27% | 60%, 67% | 0.63, 0.68 |
+| 3 | one-sided | 67%, 51% | 33%, 15% | 67%, 85% | 0.51, 0.51 |
+| 5 | even | 67%, 66% | 33%, 22% | 67%, 65% | 0.65, 0.66 |
+| 5 | one-sided | 60%, 52% | 20%, 10% | 80%, 90% | 0.51, 0.52 |
+| 10 | even | 84%, 64% | 68%, 19% | 32%, 71% | 0.83, 0.62 |
+| 10 | one-sided | 70%, 54% | 40%, 10% | 60%, 85% | 0.65, 0.54 |
+| 20 | even | 92%, 61% | 85%, 16% | 15%, 76% | 0.92, 0.60 |
+| 20 | one-sided | 85%, 55% | 70%, 10% | 30%, 83% | 0.83, 0.54 |
+| 30 | even | 95%, 60% | 90%, 15% | 10%, 77% | 0.95, 0.59 |
+| 30 | one-sided | 90%, 55% | 80%, 10% | 20%, 82% | 0.88, 0.55 |
+
+- A match to 5 stays about as it was, start and end of each round of an even one: 0 to 0.19, 0.07 to 0.44, 0.19 to 0.52, 0.38 to 0.73, 0.45 to 0.78,
+  0.65 to 1, 0.69 to 1, 0.82 to 1, 0.82 to 1. Before, a round had one value: 0, 0.25, 0.33, 0.5, 0.67, 0.83, 1, 1, 1.
+- In an even match to 3 or 5 the maximum comes a little before the last quarter, because a single round is a large part of it. It lasts shorter than a quarter
+  or close to it, because every new round starts at 0.82 or less.
+
 ## Arenas
 
 Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points for the share of one side:

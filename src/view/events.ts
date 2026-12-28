@@ -14,9 +14,10 @@ import type { View } from './view.ts';
 const facing = ({ yaw, pitch }: Player): V3 => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
 
 /** The sound of the place itself, for the player on screen. on: false while nothing should be heard. */
-export function surround({ arena, players }: Match, { view, sound }: { view: View; sound: Sound }, on: boolean): void {
-  const at = players[view.watch].pos, place = view.world.arena;
-  sound.surroundings(on ? place.noise(at) : 0, on && gravityAt(arena, at) < 1);
+export function surround(match: Match, { view, sound }: { view: View; sound: Sound }, on: boolean): void {
+  const at = match.players[view.watch].pos, place = view.world.arena;
+  sound.surroundings(on ? place.noise(at) : 0, on && gravityAt(match.arena, at) < 1);
+  if (on) view.fx.heat = view.world.heat = heatOf(match); // climbs during a fight
   if (on) for (const p of place.alarms) sound.alarm(1 / (1 + dist(p, at) * 0.08));
 }
 
@@ -30,7 +31,7 @@ const told = new WeakMap<Match, { names: Set<string>; stage: number }>();
 function announce(match: Match, { view, hud }: Screen, names: string[]): void {
   const seen = told.get(match) ?? { names: new Set<string>(), stage: 0 };
   told.set(match, seen);
-  const stage = Math.floor(view.fx.heat * 4);
+  const stage = Math.floor(heatOf(match, false) * 4 + 0.1);
   if (stage > seen.stage) { seen.stage = stage; hud.callout(STAGES[stage - 1], '', '#ffd23d'); }
   for (const p of match.players) {
     const cards = match.cardsOf(p), color = view.color(p.id), copied = cards.length > p.cards.length ? cards.at(-1)! : null;
