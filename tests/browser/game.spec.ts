@@ -17,7 +17,7 @@ function watch(...pages: Page[]): string[] {
   return errors;
 }
 
-/** Opens the development build. Software graphics need 0.1 s or more per picture, so only every 60th is drawn. */
+/** Opens the development build. "intro=0" in the path leaves out the arenas before the fights. Software graphics need 0.1 s or more per picture, so only every 60th is drawn. */
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await page.evaluate(`{
@@ -52,7 +52,7 @@ async function until(page: Page, condition: string, seconds: number): Promise<vo
 
 test('a solo match runs to the end, replays exactly from its F8 file and can be played again', async ({ page }) => {
   const errors = watch(page);
-  await openFrozen(page, '/?auto&rounds=2');
+  await openFrozen(page, '/?intro=0&auto&rounds=2');
   await play(page);
   // Every step is compared, because each fight starts fresh and would hide a difference in the one before.
   await page.evaluate(`{
@@ -83,7 +83,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
 test('keyboard and mouse reach the game', async ({ page }) => {
   const errors = watch(page);
   const me = <T>(field: string): Promise<T> => page.evaluate<T>(`game.match.players[0].${field}`);
-  await openFrozen(page, '/');
+  await openFrozen(page, '/?intro=0');
   await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
 
@@ -114,7 +114,7 @@ test('keyboard and mouse reach the game', async ({ page }) => {
 
 // Bug (2026-12-28): the aim followed the shaking camera, so a hit or an explosion moved the player's shots.
 test('screen shake does not move the aim', async ({ page }) => {
-  await openFrozen(page, '/');
+  await openFrozen(page, '/?intro=0');
   await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   const look = (shake: number): Promise<{ aim: number[]; turn: number }> => page.evaluate(`{
@@ -130,7 +130,7 @@ test('screen shake does not move the aim', async ({ page }) => {
 
 // Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/invisible-bullets.test.ts counts how many can fly.
 test('every bullet is drawn', async ({ page }) => {
-  await openFrozen(page, '/');
+  await openFrozen(page, '/?intro=0');
   await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   await page.mouse.move(320, 180);
@@ -149,7 +149,7 @@ test('every bullet is drawn', async ({ page }) => {
 
 test('four against four: names, watching a teammate after going down, and cards for the whole team', async ({ page }) => {
   const errors = watch(page), text = (id: string): Promise<string | null> => page.locator(id).textContent();
-  await openFrozen(page, '/?auto&teams=4&fights=1');
+  await openFrozen(page, '/?intro=0&auto&teams=4&fights=1');
   await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   expect(await page.evaluate('[game.match.players.length, game.view.chars.length]')).toEqual([8, 8]);
@@ -178,10 +178,10 @@ test('four against four: names, watching a teammate after going down, and cards 
   expect(errors).toEqual([]);
 });
 
-// Bug (2026-12-28): the row of teammates who pick at the same time covered what a tall card costs. And after the last
+// Bug (2026-12-28): the row of teammates who pick at the same time covered what a tall card costs. Now they are at the top, and the own values below. And after the last
 // button of the page, Tab left the window, which paused the match in the middle of the pick.
 test('the card pick in a team: costs are never covered, and Tab goes around the cards', async ({ page }) => {
-  await openFrozen(page, '/?teams=4&fights=1');
+  await openFrozen(page, '/?intro=0&teams=4&fights=1');
   await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
   // The next offer holds the tallest cards, once closed and once with words.
@@ -193,7 +193,7 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   await until(page, 'game.match.phase === "pick"', 10);
   await expect(page.locator('#pickOthers > div')).toHaveCount(3);
   await page.addStyleTag({ content: '.ticket { animation: none !important; transition: none !important; }' });
-  const room = (): Promise<number> => page.evaluate(`document.getElementById('pickOthers').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.ticket .chip')].map((e) => e.getBoundingClientRect().bottom))`);
+  const room = (): Promise<number> => page.evaluate(`document.getElementById('pickValues').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.ticket .chip')].map((e) => e.getBoundingClientRect().bottom))`);
   expect(await room(), 'closed').toBeGreaterThan(0);
   const at = (): Promise<number> => page.evaluate(`[...document.querySelectorAll('.ticket')].indexOf(document.activeElement)`), seen: number[] = [];
   for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab']) {
@@ -216,9 +216,76 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   expect(await page.evaluate('game.mode')).toBe('play');
 });
 
+test('between the fights: own values, the tickets of everybody, and the next arena from above', async ({ page }) => {
+  const errors = watch(page), height = (): Promise<number> => page.evaluate('game.view.camera.position.y - game.match.players[0].pos.y');
+  await openFrozen(page, '/?teams=2&fights=1');
+  await play(page);
+  await until(page, 'game.match.phase === "intro" && game.match.phaseT > 1', 3);
+  await expect(page.locator('#intro h2')).toHaveText(await page.evaluate<string>('game.match.arena.name'));
+  expect(await page.locator('#intro p').count()).toBeGreaterThan(0);
+  expect(await height()).toBeGreaterThan(12);
+  await page.keyboard.down('KeyW');
+  await until(page, 'game.match.phase === "fight"', 8);
+  await page.keyboard.up('KeyW');
+  await expect(page.locator('#intro')).toBeHidden();
+  expect(await height()).toBeLessThan(5);
+
+  await page.evaluate(`{
+    const m = game.match, step = m.step.bind(m);
+    m.step = (cmds) => { step(cmds); if (m.phase === 'pick') m.picks.forEach((p) => { p.offer = ['big', 'box', 'one']; p.box = ['mag', 'reload']; }); };
+    m.players.forEach((p) => { if (p.team === 0) m.hurt(p, 9999, { x: 0, y: 1, z: 0 }, m.players[1]); });
+  }`);
+  await until(page, 'game.match.phase === "pick"', 10);
+  await page.clock.runFor(500);
+  await expect(page.locator('.value')).toHaveCount(8);
+  await page.focus('.ticket');
+  await expect(page.locator('.value.up').first()).toHaveAttribute('aria-label', 'Damage of a bullet: 25, then 34, better');
+  await expect(page.locator('.value.down')).toHaveAttribute('aria-label', /reload: 1.3 s, then 1.4 s, worse$/);
+  await page.keyboard.press('2');
+  await until(page, 'game.match.phase === "reveal"', 5);
+  await page.clock.runFor(1000);
+  await expect(page.locator('#board .cell')).toHaveCount(2);
+  await expect(page.locator('#board .cell').first()).toContainText('Deep Pockets');
+  await expect(page.locator('#board .cell').first()).toContainText('Fast Hands');
+  await expect(page.locator('#board .ticket')).toHaveCount(2);
+  await expect(page.locator('#pickValues')).toBeHidden();
+  await until(page, 'game.match.phase === "intro"', 5);
+  await expect(page.locator('#pick')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+// Bugs (2026-12-28): a guest who missed how the starting cards were taken kept the old offer on the screen. The board kept the name of
+// somebody who had left. And the news about a legendary card came again when the next cards were dealt.
+test('the card pick keeps up with what happens meanwhile', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=2');
+  await play(page);
+  const deal = (first: string): Promise<void> => page.evaluate(`{
+    const m = game.match;
+    m.load({ ...m.save(), phase: 'pick', phaseT: 0, picks: m.players.map(({ id }) => ({ id, offer: ['${first}', 'swap', 'one'], box: [], fallback: 0, chosen: null })) });
+  }`);
+  const first = page.locator('#offer .ticket strong').first(), news = page.locator('#legend.on');
+  await deal('big');
+  await page.clock.runFor(500);
+  await expect(first).toHaveText('Big Shot');
+  await deal('tank');
+  await page.clock.runFor(500);
+  await expect(first).toHaveText('Big Boy');
+
+  await page.evaluate('game.match.pick(1, 2)');
+  await page.clock.runFor(100);
+  await expect(news).toHaveCount(1);
+  await page.keyboard.press('1');
+  await page.clock.runFor(100);
+  await expect(news).toHaveCount(0);
+  await page.clock.runFor(900);
+  await expect(page.locator('#board .cell')).toHaveCount(4);
+  await page.evaluate('game.lobby.names[2] = "Bot (Mia)"; game.lobby.on.left("Mia")');
+  await expect(page.locator('#board [data-id="2"] b').first()).toHaveText('Bot (Mia)');
+});
+
 test('sounds are made in the background, are never too many, and nothing plays while the sound is off', async ({ page }) => {
   const errors = watch(page);
-  await openFrozen(page, '/?auto&teams=4&fights=1');
+  await openFrozen(page, '/?intro=0&auto&teams=4&fights=1');
   await expect.poll(() => page.evaluate('game.sound.shelf.size'), { timeout: 90_000 }).toBe(JOBS.length);
   await page.evaluate(`{
     const { mixer, music } = game.sound, play = mixer.play.bind(mixer), note = music.note.bind(music);
@@ -250,7 +317,7 @@ test('sounds are made in the background, are never too many, and nothing plays w
 
 test('options, teams and personal settings take effect and are remembered', async ({ page }) => {
   const errors = watch(page), choose = async (key: string, i: number): Promise<void> => { await page.click(`#tile-${key}`); await page.click(`label:has(#opt-${key}-${i})`); };
-  await openFrozen(page, '/');
+  await openFrozen(page, '/?intro=0');
   await page.fill('#name', '<b>Kim\u202e</b>');
   await page.click('[data-panel=settings]');
   await page.click('#calm');
@@ -297,7 +364,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   expect(await page.locator('.ticket:nth-child(2) em:visible').count()).toBeGreaterThan(0);
   await page.clock.runFor(500);
   await page.keyboard.press('Enter');
-  await until(page, 'game.match.phase === "fight"', 10);
+  await until(page, 'game.match.phase === "fight"', 15);
   const [rules, gravity, arena, damage, cards] = await page.evaluate<[object, number, string, number, number[]]>('[game.match.rules, game.match.gravity, game.match.arena.name, game.match.bullets.length, game.match.players.map((p) => p.cards.length)]');
   expect(rules).toMatchObject({ rounds: 4, fights: 3, teams: [0, 1, 0, 1], friendlyFire: true, health: 50, damage: 200, bulletSpeed: 200, gravity: 90, pickTime: 0 });
   expect([gravity, arena, damage, cards]).toEqual([0.4, 'Ring', 0, [1, 1, 1, 1]]);
@@ -316,7 +383,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
 test('a host and two guests: join by link and by code, play with a bot to the end, meet again, leave', async ({ browser }) => {
   const [host, mia, tom] = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
   const errors = watch(host, mia, tom), mode = (page: Page, m: string): Promise<unknown> => page.waitForFunction(`game.mode === "${m}"`);
-  await open(host, '/?auto&peer=9199&rounds=1&fights=2');
+  await open(host, '/?intro=0&auto&peer=9199&rounds=1&fights=2');
   await host.click('#play');
   await host.click('#invite');
   await expect(host.locator('#link')).toHaveValue(/#join=/);
@@ -326,14 +393,14 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await host.fill('#opt-rounds', '1');
   await host.press('#opt-rounds', 'Tab');
   await host.click('#options > .mouth');
-  await open(mia, '/?auto&peer=9199' + new URL(await host.inputValue('#link')).hash);
+  await open(mia, '/?intro=0&auto&peer=9199' + new URL(await host.inputValue('#link')).hash);
   // A link only fills in the code. Nobody connects before the note about the internet address was on screen.
   await expect(mia.locator('.address')).toContainText('internet address');
   await expect(mia.locator('#letters')).toHaveText((await host.locator('#roomCode').textContent())!.replace(' ', ''));
   expect(await host.locator('.jaw li.guest').count()).toBe(0);
   await mia.click('#joinGo');
   await expect(mia.locator('#ready')).toBeVisible();
-  await open(tom, '/?auto&peer=9199');
+  await open(tom, '/?intro=0&auto&peer=9199');
   await tom.fill('#name', 'Tom');
   await tom.click('#toJoin');
   await tom.fill('#code', (await host.locator('#roomCode').textContent())!.toLowerCase());
@@ -370,7 +437,7 @@ test('a host and two guests: join by link and by code, play with a bot to the en
 });
 
 test('health is a row of teeth: two rows above 100, and lost teeth fall out', async ({ page }) => {
-  await openFrozen(page, '/?auto');
+  await openFrozen(page, '/?intro=0&auto');
   await play(page);
   await until(page, 'game.match.phase === "countdown"', 5);
   /** Shows this health and counts the teeth by colour. */

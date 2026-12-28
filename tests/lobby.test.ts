@@ -188,7 +188,7 @@ test('a bot plays on for a guest who leaves, who can come back after the match',
 });
 
 test('everybody can leave in every phase, and the match goes on', () => {
-  for (const phase of ['countdown', 'fight', 'fightOver', 'pick', 'reveal'] as const) {
+  for (const phase of ['intro', 'countdown', 'fight', 'fightOver', 'pick', 'reveal'] as const) {
     const g = game({ rounds: 2, fights: 1, pickTime: 0, cardsForAll: true }), all = [g.join('A'), g.join('B'), g.join('C')];
     g.lobby.start();
     g.deliver();

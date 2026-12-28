@@ -7,6 +7,7 @@ import { centre, Match } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
 
 test('a bullet between two perfect blocks does not get stronger without end', () => {
   const m = new Match(cleanRules({ fights: 1, arenas: ['Crossing'] }), 1), start = m.save();

@@ -75,6 +75,8 @@ export class Recorder {
  * fight: the first fight that went differently, or null. Files without prints cannot tell.
  */
 export function replay(r: Recording | OldRecording, each: (m: Match, step: number) => void = () => {}): { match: Match; exact: boolean; fight: number | null } {
+  const then = r.config.ROUND as Partial<typeof ROUND>;
+  if (then.intro === undefined) Object.assign(ROUND, { intro: 0, revealNext: then.reveal }); // from before there were these
   for (const [k, v] of Object.entries(r.config)) {
     const now = (config as Record<string, unknown>)[k];
     if (typeof now === 'object') Object.assign(now as object, v);

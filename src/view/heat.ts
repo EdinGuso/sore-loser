@@ -1,3 +1,4 @@
+import { underWay } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
 import type { Rules } from '../sim/rules.ts';
 
@@ -18,7 +19,7 @@ const way = ([a, b]: number[]): number => Math.max(a, b) + (a || b ? Math.min(a,
  * breathe: false leaves out that a new round starts calmer.
  */
 export function heatOf({ rules, score, fights, winner, roundWon, phase, phaseT }: Pick<Match, 'score' | 'fights' | 'winner' | 'roundWon' | 'phase' | 'phaseT'> & { rules: Pick<Rules, 'rounds' | 'fights'> }, breathe = true): number {
-  const over = roundWon && phase !== 'countdown' && phase !== 'fight'; // the score already counts this round, until the next one starts
+  const over = roundWon && !underWay(phase); // the score already counts this round, until the next one starts
   const before = score.map((s, team) => s - Number(over && team === winner));
   const inRound = over ? 1 : Math.min(1, (way(fights) + (phase === 'fight' ? Math.min(1, phaseT / CLIMB) : 0)) / rules.fights);
   // A round climbs three quarters of the way to the next win of the team in front. With the breath, the next one always starts calmer.

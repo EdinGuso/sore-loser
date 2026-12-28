@@ -1,0 +1,27 @@
+import type { Arena } from '../sim/arenas.ts';
+import type { Box } from '../sim/math.ts';
+import type { SymbolId } from './symbols.ts';
+
+type Extra<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
+/** Everything that an arena or one of its boxes can have and need not. The type-check names a new one that has no line here. */
+type Mechanic = Extra<Arena> | Exclude<Extra<Box>, 'src'>;
+export type Line = [SymbolId, string];
+/** Every line is shorter than 45 letters. */
+const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line)> = {
+  pads: ['pad', 'Lift pads: step on one and fly'],
+  belts: ['belt', 'Belts: stand still and travel anyway'],
+  ice: ['ice', 'Ice: hard to start, harder to stop'],
+  bouncy: ['bounces', 'Diamond walls throw you and all bullets back'],
+  glass: ['pane', 'Glass: two hits, and it is gone'],
+  zones: ['float', 'Light air: jump high, come down later'],
+  move: (boxes) => ['lift', boxes.some((b) => b.kind === 'floor') ? 'Platforms move. Mind the gap' : 'Blocks move, and do not say sorry'],
+};
+
+/** What is special about an arena, worked out from its data. Without anything it is its own short text. */
+export function linesOf(a: Arena): Line[] {
+  const lines = (Object.keys(LINES) as Mechanic[]).flatMap((key): Line[] => {
+    const own = a[key as keyof Arena], boxes = a.boxes.filter((b) => b[key as keyof Box] !== undefined), line = LINES[key];
+    return (Array.isArray(own) && own.length) || boxes.length ? [typeof line === 'function' ? line(boxes) : line] : [];
+  });
+  return lines.length ? lines : [['arena', a.text]];
+}

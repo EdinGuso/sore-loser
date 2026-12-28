@@ -19,7 +19,7 @@ export function ruleChecker(m: Match): () => string[] {
       rule(m.bullets.filter((b) => b.by === p.id).length <= POWER.bulletsEach + 1, `${who} has too many bullets in the air`);
       rule(p.ammo >= 0 && p.ammo <= s.ammo, `${who} has ${p.ammo} of ${s.ammo} bullets`);
       rule(hypot(p.pos.x, p.pos.z) <= FALL.maxRadius + 0.01, `${who} is outside the arena`);
-      rule(alive[p.id] || !p.alive || m.phase === 'countdown', `${who} came back to life`);
+      rule(alive[p.id] || !p.alive || m.phase === 'intro' || m.phase === 'countdown', `${who} came back to life`);
       if (!p.alive) continue;
       rule(p.pos.y >= m.fieldY - 0.7, `${who} is below the energy field`);
       const inside = m.boxes.some((b) => Math.min(

@@ -1,0 +1,8 @@
+/* Before a fight: the name of the arena and what is special there, over the picture from above. */
+#intro { position: absolute; inset: 0; color: #fff; }
+.about { position: absolute; left: 44px; bottom: 40px; padding: 24px 44px 30px 34px; border-radius: 26px; background: var(--ink); animation: open .3s cubic-bezier(.2, 1.7, .4, 1); transform-origin: 0 100%; }
+.about h2 { margin-bottom: 16px; font-size: 88px; line-height: 1; } .about p { display: flex; align-items: center; gap: 16px; font: 400 40px/1 var(--small); } .about p + p { margin-top: 16px; }
+.about span { flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; color: var(--ink); background: var(--gold); --k: var(--gold); } .about .sym { width: 42px; height: 42px; } .about .fun { color: var(--gold); }
+.left { position: absolute; right: 60px; bottom: 40px; width: 190px; padding: 22px 0 30px; border-radius: 26px 26px 70px 70px; font-size: 116px; line-height: 1; text-align: center; background: var(--ink); }
+.touring :is(#cross, #ammo, #vitals) { visibility: hidden; } [data-mode=paused] #intro { visibility: hidden; }
+.calm .about { animation: fade .4s; }

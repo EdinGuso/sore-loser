@@ -8,6 +8,7 @@ import { centre, Match, MODE } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
 
 test('the last bullet of Vacuum Cleaner opens at an enemy, however fast it is', () => {
   const m = new Match(cleanRules({ arenas: ['Crossing'] }), 1), start = m.save();

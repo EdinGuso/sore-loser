@@ -7,6 +7,7 @@ import { centre, Match } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
 
 test('the fire of Spicy Rounds goes on burning while more hits follow', () => {
   const m = new Match(cleanRules({ arenas: ['Crossing'], timeLimit: 0, health: 300 }), 1), start = m.save();

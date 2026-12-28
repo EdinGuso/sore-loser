@@ -24,7 +24,7 @@ export const padHeight = (p: Pad): number => (p.up * p.up) / (2 * MOVE.gravity);
 /** All arenas but Ring are the same after half a turn, so both sides are equal. */
 export interface Arena {
   name: string;
-  /** For people who choose an arena. */
+  /** For people who choose an arena. Shorter than 45 letters when nothing special happens there, because then the introduction shows it. */
   text: string;
   /** The smallest and the largest team it is made for. */
   fits: [number, number];
@@ -70,7 +70,7 @@ const ring = Array.from({ length: 6 }, (_, i) => {
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
-    text: 'One centre, a roof above it and a way in from every side.',
+    text: 'One middle with a roof, and many ways in.',
     palette: { sky: '#140c52', low: '#8a2280', body: '#2c1f6b', top: '#5a3fd0', cover: '#a24be0', glow: '#d59bff', accent: '#4dffb8', field: '#ff2f8f' },
     boxes: [
       floor(0, 0, 0, 18, 18, 1.8),
@@ -85,7 +85,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Ring', fits: [1, 2],
-    text: 'Six small platforms around a pillar. Mind the gaps.',
+    text: 'Six platforms and a pillar. Mind the gaps.',
     palette: { sky: '#04283a', low: '#1a7a6a', body: '#123f45', top: '#1f8a5e', cover: '#7cbf3a', glow: '#d0ff4d', accent: '#ff6ad5', field: '#a03dff' },
     boxes: [
       floor(0, 1, 0, 9, 9, 1.8),
@@ -111,7 +111,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Shoebox', fits: [1, 2],
-    text: 'A tiny room with two walls. You meet at once.',
+    text: 'A tiny room. You meet at once.',
     palette: { sky: '#1c0a5c', low: '#a02ab0', body: '#3a1a78', top: '#7a34c8', cover: '#d94fe0', glow: '#ffd0f4', accent: '#eaff5a', field: '#2ee68a' },
     boxes: [
       floor(0, 0, 0, 18, 18, 1.8), floor(0, 1.2, 0, 5, 5, 1.2),

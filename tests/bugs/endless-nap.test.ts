@@ -6,6 +6,7 @@ import { DT, ROUND } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
 
 test('Power Nap is used up exactly, whatever the health was', () => {
   const m = new Match(cleanRules({ arenas: ['Crossing'], timeLimit: 0 }), 1), start = m.save();

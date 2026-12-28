@@ -83,11 +83,20 @@ export class LocalPlay implements Play {
   protected pickFor(id: number, i: number): boolean { return (this.recorder ?? this.match).pick(id, i); }
 }
 
+/** Nobody watches the arena or the cards behind the menu, so it goes straight on to the next fight. */
+class MenuPlay extends LocalPlay {
+  override step(mine: (m: Match) => Cmd): GameEvent[] {
+    const events = super.step(mine);
+    while (this.match.phase === 'intro' || this.match.phase === 'reveal') events.push(...super.step(mine));
+    return events;
+  }
+}
+
 const bots = (rules: Rules, seed: Seed): Seat[] => rules.teams.slice(1).map((_, i) => botSeat(i + 1, seed()));
 /** The fight behind the menu. Not recorded, because it never ends. */
 export function menuPlay(seed: Seed): Play {
   const rules = { ...cleanRules({ fights: 1 }), rounds: 1e9 };
-  return new LocalPlay(new Match(rules, seed()), bots(rules, seed));
+  return new MenuPlay(new Match(rules, seed()), bots(rules, seed));
 }
 
 const PATIENCE = 20; // seconds until a bot also picks the card of a guest who is away
@@ -172,6 +181,9 @@ export class GuestPlay implements Play {
 
   /** Others are shown a moment late, but the lift under them is not: keep their feet on it. */
   get offset(): V3[] { return this.sync.offset.map((o, i) => v3(o.x, o.y + this.match.liftOf(this.match.players[i]), o.z)); }
+
+  /** Whether anything has arrived from the host. Before that, cards and arena are only made up. */
+  get started(): boolean { return this.sync.started; }
 
   receive(m: Message): void { if (m.t === 'st') this.sync.receive(m as unknown as StateMsg); }
 

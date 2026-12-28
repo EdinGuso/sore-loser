@@ -7,6 +7,7 @@ import { add, dist, lob, sub, v3 } from '../../src/sim/math.ts';
 import { centre, eye, Match } from '../../src/sim/match.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
 
 test('the bullet of Switcheroo still hits from far away and when it is slow', () => {
   for (const [far, bulletSpeed] of [[26, 100], [14, 50]]) {

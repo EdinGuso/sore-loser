@@ -315,16 +315,18 @@ export class Hud {
     setTimeout(() => line.remove(), large ? 1400 : 2900);
   }
 
-  /** Someone else took a legendary card. Everybody gets to know. */
+  /** Someone else took a legendary card, while you still choose. Afterwards the ticket itself is there. */
   legend(name: string, id: CardId, color: string): void {
+    if (!document.querySelector('.ticket:enabled:not(.chosen, .lost)')) return; // a guest has chosen, but the host does not know yet
     const box = this.box('legend'), who = make('b', '', name);
     who.style.background = color;
     box.replaceChildren(draw('div', '', picture(CARDS[id].family)), make('strong', '', CARDS[id].name), who);
     box.classList.remove('on');
     void box.offsetWidth; // starts the animation again
     box.classList.add('on');
-    box.onanimationend = () => box.classList.remove('on'); // or it plays again as soon as the card pick changes its place
+    box.onanimationend = () => this.legendOver(); // so that nothing can play it a second time
   }
+  legendOver(): void { $('legend')?.classList.remove('on'); }
 
   private box(id: string): HTMLElement {
     const e = $(id) ?? make('div');

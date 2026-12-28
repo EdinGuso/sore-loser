@@ -1,6 +1,7 @@
 // How bullets fall, and that everything which aims by itself reckons with it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import './no-intro.ts';
 import { Bot } from '../src/sim/bot.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, GUN, ROUND } from '../src/sim/config.ts';

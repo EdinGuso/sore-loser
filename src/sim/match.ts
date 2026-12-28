@@ -48,7 +48,7 @@ export const MODE = { fly: 0, stuck: 1, hole: 2, wait: 3, hoover: 4 };
 /** A player who lost the round and what they may choose from. box: what is in the Mystery Box. chosen is a place in offer. */
 export interface CardPick { id: number; offer: CardId[]; box: CardId[]; fallback: number; chosen: number | null }
 
-export type Phase = 'countdown' | 'fight' | 'fightOver' | 'pick' | 'reveal' | 'matchOver';
+export type Phase = 'intro' | 'countdown' | 'fight' | 'fightOver' | 'pick' | 'reveal' | 'matchOver';
 
 export type GameEvent =
   | { type: 'shoot'; id: number; pos: V3; look: number; key: string }
@@ -84,7 +84,10 @@ export interface MatchState {
 export const MAX_BULLETS = 5000;
 /** Cards of one player that are read from the network. More than anybody gets in 100 rounds, and still quick to draw. */
 export const MAX_CARDS = 500;
-export const PHASES: Phase[] = ['countdown', 'fight', 'fightOver', 'pick', 'reveal', 'matchOver'];
+export const PHASES: Phase[] = ['intro', 'countdown', 'fight', 'fightOver', 'pick', 'reveal', 'matchOver'];
+
+/** Whether the next fight has begun or is about to, so that everything about the last one is over. */
+export const underWay = (p: Phase): boolean => p === 'intro' || p === 'countdown' || p === 'fight';
 
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
 export const eye = (p: Player): V3 => v3(p.pos.x, p.pos.y + BODY.height * p.stats.size * 0.68, p.pos.z);
@@ -156,10 +159,11 @@ export class Match {
     return i < 0 ? 0 : this.boxes[i].max.y - this.boxesAt(clock)[i].max.y;
   }
   /** The number of this round, from 0 on. It lasts until the cards are taken. */
-  get round(): number { return this.score[0] + this.score[1] - Number(this.roundWon && this.phase !== 'countdown' && this.phase !== 'fight'); }
+  get round(): number { return this.score[0] + this.score[1] - Number(this.roundWon && !underWay(this.phase)); }
 
   /** The fun modifier of this round, if any. */
-  get fun(): FunId | null { return this.rules.fun[this.round % this.rules.fun.length] ?? null; }
+  get fun(): FunId | null { return this.funOf(this.round); }
+  private funOf(round: number): FunId | null { return this.rules.fun[round % this.rules.fun.length] ?? null; }
 
   /** Everybody picks cards before the first fight. */
   get opening(): boolean { return this.score[0] + this.score[1] === 0; }
@@ -200,10 +204,15 @@ export class Match {
     return extra ? [...p.cards, extra] : p.cards;
   }
 
+  /** What a player will have in the next fight, also with one more card. */
+  statsNext(p: Player, card?: CardId): Stats {
+    return this.statsOf(card ? { ...p, cards: [...p.cards, card] } : p, this.funOf(this.score[0] + this.score[1]));
+  }
+
   /** The values of a player. The smaller team can get more health. */
-  private statsOf(p: Player): Stats {
+  private statsOf(p: Player, fun = this.fun): Stats {
     const s = statsFor(this.cardsOf(p));
-    applyRules(s, this.rules, this.fun);
+    applyRules(s, this.rules, fun);
     if (this.rules.help) {
       const own = this.rules.teams.filter((t) => t === p.team).length, others = this.rules.teams.length - own;
       if (own < others) s.maxHp = Math.round((s.maxHp * others) / own);
@@ -227,9 +236,9 @@ export class Match {
     this.placePlayers();
   }
 
-  /** Puts everybody at their place for the countdown. */
+  /** Puts everybody at their place. */
   private placePlayers(): void {
-    this.setPhase('countdown');
+    this.setPhase(ROUND.intro > 0 ? 'intro' : 'countdown');
     this.clock = 0;
     this.bullets = [];
     this.past = [];
@@ -273,9 +282,10 @@ export class Match {
    */
   step(cmds: Cmd[], only: number | null = null): void {
     this.phaseT += DT;
+    if (this.phase === 'intro') { if (!this.predict && this.phaseT >= ROUND.intro) this.setPhase('countdown'); return; }
     if (this.phase === 'pick' || this.phase === 'reveal') {
       if (this.predict) return;
-      if (this.phase === 'reveal') { if (this.phaseT >= ROUND.reveal) this.afterPicks(); return; }
+      if (this.phase === 'reveal') { if (this.phaseT >= (this.opening && this.opened + 1 < this.rules.startCards ? ROUND.revealNext : ROUND.reveal)) this.afterPicks(); return; }
       if (this.rules.pickTime && this.phaseT >= this.rules.pickTime) for (const p of this.picks) this.pick(p.id, p.fallback);
       return;
     }

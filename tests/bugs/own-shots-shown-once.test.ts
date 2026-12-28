@@ -5,6 +5,7 @@ import { v3 } from '../../src/sim/math.ts';
 import type { GameEvent } from '../../src/sim/match.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 import { online } from '../online.ts';
+import '../no-intro.ts';
 
 const shots = (list: GameEvent[]): string[] => list.flatMap((e) => (e.type === 'shoot' && e.id === 1 ? [e.key] : []));
 

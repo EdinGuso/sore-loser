@@ -106,9 +106,11 @@ export const FALL = {
 };
 
 export const ROUND = {
+  intro: 5, // the arena from above, before every countdown. 0 leaves it out
   countdown: 2.4,
   overTime: 2.2,
-  reveal: 0.8, // time to see which cards were taken
+  reveal: 4, // time to see which cards everybody has taken
+  revealNext: 2, // the same when the next starting card follows
   botPick: [1, 3], // a bot takes a card after a time between these
 };
 

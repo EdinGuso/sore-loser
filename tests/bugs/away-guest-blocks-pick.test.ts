@@ -1,11 +1,12 @@
 // Bug (2026-12-28): without a time limit for picking, a guest who looked at another window held up everybody else for good.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DT } from '../../src/sim/config.ts';
+import { DT, ROUND } from '../../src/sim/config.ts';
 import { HostPlay } from '../../src/sim/play.ts';
 import type { Guest } from '../../src/sim/play.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
 
 test('a bot picks for a guest who stays away, but not for one who is thinking', () => {
   const guest = (away: boolean): Guest => ({ away, link: { send: () => {}, busy: false, silence: 0 } }), away = guest(true), here = guest(false);
@@ -18,6 +19,6 @@ test('a bot picks for a guest who stays away, but not for one who is thinking', 
   wait(20);
   assert.deepEqual(chosen(), [true, true, false, true]);
   play.receive({ t: 'pick', g: 1, fight: 1, have: 0, i: 2 }, here.link);
-  wait(5);
+  wait(ROUND.reveal + ROUND.countdown + 0.5);
   assert.equal(match.phase, 'fight');
 });

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Bot } from '../src/sim/bot.ts';
-import { GUN, ROUND } from '../src/sim/config.ts';
+import { DT, GUN, ROUND } from '../src/sim/config.ts';
 import { Recorder, replay } from '../src/sim/recording.ts';
 import type { Recording } from '../src/sim/recording.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
@@ -47,11 +47,26 @@ test('a replay with other commands is noticed', () => {
 // Bug (2026-12-28): only the end was compared, but each fight starts fresh and hides a difference in the one before.
 test('a difference in an early fight is noticed, although the end is the same', () => {
   const r = record(DUEL, 9);
-  r.cmds[20][0][2] += 5; // looks elsewhere for one step of the first countdown
+  r.cmds[Math.round(ROUND.intro / DT) + 20][0][2] += 5; // looks elsewhere for one step of the first countdown
   const { match, exact, fight } = replay(r);
   assert.deepEqual(JSON.parse(JSON.stringify(match.save())), r.end, 'the test changed the end');
   assert.ok(!exact);
   assert.equal(fight, 1);
+});
+
+test('a file from before the arenas were introduced replays exactly', () => {
+  const now = { ...ROUND };
+  // Bug (2026-12-28): with several starting cards it waited for the new, longer time between them.
+  for (const rules of [DUEL, { ...DUEL, startCards: 3 }]) {
+    Object.assign(ROUND, { intro: 0, reveal: 0.8, revealNext: 0.8 });
+    const r = record(rules, 9), then = r.config.ROUND as Partial<typeof ROUND>;
+    delete then.intro;
+    delete then.revealNext;
+    Object.assign(ROUND, now);
+    const { exact } = replay(r);
+    Object.assign(ROUND, now);
+    assert.ok(exact);
+  }
 });
 
 // Last, because it changes config.ts for good.
@@ -59,7 +74,7 @@ test('a file from before there were teams replays exactly', () => {
   // The same match, written down as it was then: two players, one fight per round, and a bot that took the
   // fallback card after 3 seconds, which was not in the file.
   const reveal = ROUND.reveal, rules = cleanRules({ rounds: 3, fights: 1, pickTime: 0 });
-  ROUND.reveal = 0;
+  ROUND.reveal = ROUND.intro = 0;
   const play = (seed: number) => {
     const rec = new Recorder(rules, seed), m = rec.match, bots = [new Bot(1), new Bot(2)], picks: [number, number][] = [];
     let steps = 0;

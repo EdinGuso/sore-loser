@@ -1,7 +1,7 @@
 // One match of a host with guests, all played by bots, over simulated connections with delay, jitter and late messages.
 import { Bot } from '../src/sim/bot.ts';
 import { CARD_IDS } from '../src/sim/cards.ts';
-import { DT } from '../src/sim/config.ts';
+import { DT, ROUND } from '../src/sim/config.ts';
 import { dist } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
 import type { GameEvent, MatchState } from '../src/sim/match.ts';
@@ -10,6 +10,7 @@ import { GuestSync, HostSync } from '../src/sim/sync.ts';
 import type { InputMsg, StateMsg } from '../src/sim/sync.ts';
 import { decode, encode } from '../src/sim/wire.ts';
 
+Object.assign(ROUND, { intro: 0.5, reveal: 0.8 }); // nothing happens in them, and a check has to be quick
 type Wire = { at: number; data: string | ArrayBuffer }[];
 
 /** What is measured on the screen of one guest. */
