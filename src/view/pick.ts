@@ -57,6 +57,7 @@ export class PickScreen {
     if (mine && m.opening) info.push([symbol('cards'), `${m.players[me].cards.length + 1} / ${m.rules.startCards}`, 'Starting cards']);
     if (oddsStep(behind)) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
     $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign); e.append(make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
+    $('rays').replaceChildren();
     $('offer').replaceChildren(...(shown?.offer ?? []).map((id, i) => this.ticket(id, i, best, mine ? onPick : null)));
     $('pick').hidden = false;
     this.cutAll();
@@ -100,7 +101,9 @@ export class PickScreen {
     const all = [...$('offer').children] as HTMLElement[];
     all.forEach((t, i) => cut(t, TIERS.find((x) => t.classList.contains(x))!, i * 7 + 12));
     // The light behind legendary cards is a layer of its own, so that it never falls on another ticket.
-    $('rays').replaceChildren(...all.filter((t) => t.classList.contains('legendary')).map((t) => { const e = make('i'); e.style.left = `${t.offsetLeft + t.offsetWidth / 2}px`; return e; }));
+    const lit = all.filter((t) => t.classList.contains('legendary')), rays = $('rays');
+    if (rays.childElementCount !== lit.length) rays.replaceChildren(...lit.map(() => make('i')));
+    lit.forEach((t, i) => { (rays.children[i] as HTMLElement).style.left = `${t.offsetLeft + t.offsetWidth / 2}px`; });
   }
 
   /** Keeps the screen up to date: the time left, and what everyone took. */
