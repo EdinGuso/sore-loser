@@ -218,7 +218,7 @@ function setPlay(p: Play): void {
 }
 /** Takes over the names of the match, at its start and when a bot plays on for somebody. */
 function rename(): void {
-  names = play.match.players.map(({ id }) => (id === play.me ? 'You' : lobby?.names[id] ?? ''));
+  names = play.match.players.map(({ id }) => lobby?.names[id] ?? '');
   const people = lobby?.state?.seats.filter((s) => s.kind !== 'bot').map((s) => s.name) ?? [];
   hud.setup(play.match, play.me, names, names.map((n, id) => id !== play.me && !people.includes(n)));
   view.tags.setup(play.match, play.me, names);

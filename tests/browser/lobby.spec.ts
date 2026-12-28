@@ -67,14 +67,14 @@ test('a new list of players does not swallow a click', async ({ page }) => {
   await expect(page.locator('#team0 li:not(.free)')).toHaveCount(2);
 });
 
-// Bug (2026-12-28): a name of 12 letters that are each as wide as a word covered most of the screen of everybody.
+// Bug (2026-12-28): a name of letters that are each as wide as a word covered most of the screen of everybody.
 test('very wide names stay in their place', async ({ page }) => {
   await host(page);
   await page.setViewportSize({ width: 1024, height: 640 });
   await page.evaluate(`{
     const { lobby } = game;
     lobby.fill(4);
-    for (const p of lobby.places) p.name = '\\u{1242b}'.repeat(12);
+    for (const p of lobby.places) p.name = '\\u{1242b}'.repeat(16);
     lobby.changed();
   }`);
   const widest = (what: string): Promise<number> => page.evaluate(`Math.max(...[...document.querySelectorAll('${what}')].map((e) => e.getBoundingClientRect().width))`);
@@ -115,7 +115,8 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   await page.click('button:has-text("Quick")');
   await expect(mia.locator('#toast')).toContainText('The host changed: rounds');
   await mia.reload();
-  await expect(mia.locator('#ready')).toBeVisible();
+  // Failed once on GitHub (2026-12-28) for an unknown reason, so it tells what the guest saw.
+  await expect(mia.locator('#ready')).toBeVisible().catch(async (e: Error) => { throw new Error(`${await mia.evaluate('[game.mode, messageTitle.textContent, messageText.textContent].join(" | ")')}\n${e.message}`); });
   await expect(page.locator('#team1')).toContainText('Mia');
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
   await mia.click('#leave');
