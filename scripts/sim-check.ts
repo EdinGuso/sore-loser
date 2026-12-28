@@ -2,7 +2,7 @@
 import { Bot } from '../src/sim/bot.ts';
 import { TICK_RATE } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
-import { cleanRules, teamsOf } from '../src/sim/rules.ts';
+import { cleanRules, FUN_IDS, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 
 const LONGEST = 180; // seconds. Bots who need longer do something wrong
@@ -46,3 +46,4 @@ const n = Number(process.argv[2] ?? 20);
 play('1 against 1', n, () => ({}));
 play('4 against 4', n / 4, () => ({ teams: teamsOf(4, 4) }));
 play('uneven teams', n / 2, (i) => ({ rounds: 3, teams: teamsOf(1 + (i % 3), 2 + (i % 3)), friendlyFire: i % 2 === 0 }));
+play('fun modifiers', FUN_IDS.length * 2, (i) => ({ rounds: 2, fun: [FUN_IDS[i % FUN_IDS.length]], bots: i % 3, speed: 70 + (i % 3) * 40, startCards: i % 2 }));

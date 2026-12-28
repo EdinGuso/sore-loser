@@ -17,6 +17,7 @@ import { World } from './world.ts';
 /** Own team and other team, as seen from this screen. */
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
 const plain = (a: THREE.Vector3): V3 => v3(a.x, a.y, a.z);
+const PODIUM_Y = 26; // above everything else
 const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
 
 export class View {
@@ -53,6 +54,7 @@ export class View {
   private ring: THREE.Mesh; // under my feet in team matches
   /** Added to the drawn position of each player, to hide small network corrections. */
   offset: V3[] = [];
+  private podium: { mesh: THREE.Group; winner: number } | null = null; // on the end screen
   private slow = 0;
   private smooth = 0;
   private sinceRaise = 99;
@@ -125,6 +127,8 @@ export class View {
     this.me = this.watch = me;
     this.teams = m.players.map((p) => p.team);
     for (const c of this.chars) c.dispose();
+    this.podium?.mesh.removeFromParent();
+    this.podium = null;
     const duel = m.players.length === 2;
     // In team matches the names carry the health of teammates, and that of opponents stays unknown.
     this.chars = m.players.map((p) => new Character(this.scene, this.color(p.id), duel && p.id !== me, duel ? null : p.id));
@@ -132,6 +136,38 @@ export class View {
     this.offset = m.players.map(() => v3());
     this.tags.setup(m, me, names);
     this.world.build(m.arenaIndex);
+  }
+
+  /** Shows everybody side by side with all their cards, the winners in front. Until the next match. */
+  showPodium(m: Match, winner: number): void {
+    const mesh = new THREE.Group(), most = this.mostInTeam;
+    for (const c of this.chars) c.bar.visible = false;
+    for (const [i, w, color] of [[0, most * 2.7 + 2, COLORS[winner === this.teams[this.me] ? 0 : 1]], [1, most * 2.7 + 5, '#4a3490']] as const) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 2.4), new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color, emissiveIntensity: 0.25 }));
+      step.position.set(0, PODIUM_Y - 0.25 + i * 0.9, -i * 2.4);
+      step.receiveShadow = true;
+      mesh.add(step);
+    }
+    this.scene.add(mesh);
+    this.podium = { mesh, winner };
+    this.fx.trauma = 0;
+  }
+
+  private get mostInTeam(): number { return Math.max(...[0, 1].map((t) => this.teams.filter((x) => x === t).length)); }
+
+  private renderPodium(m: Match, winner: number, dt: number, time: number): void {
+    const { camera } = this, most = this.mostInTeam, away = 3.9 + most * 1.25;
+    camera.position.set(Math.sin(time * 0.4) * 1.2, PODIUM_Y + 1.6 + most * 0.2, away);
+    // The lower half of the screen belongs to the numbers.
+    camera.lookAt(0, PODIUM_Y + 0.55 - most * 0.45, -1.2);
+    camera.updateMatrixWorld();
+    for (const p of m.players) {
+      const won = p.team === winner, team = m.players.filter((q) => q.team === p.team), place = team.indexOf(p) - (team.length - 1) / 2;
+      const hop = won && !this.fx.calm ? Math.abs(Math.sin(time * 5 + p.id * 1.3)) * 0.55 : 0;
+      const spot = this.spots[p.id].set(place * 2.6 + (won ? -0.65 : 0.85), PODIUM_Y + (won ? hop : 0.9), won ? 0 : -2.3);
+      const stands: Player = { ...p, alive: true, grounded: hop < 0.05, vel: v3(), blockT: 0, reloadT: 0 };
+      this.chars[p.id].update(stands, spot, Math.PI + Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z) * 0.8, won ? 0.1 : -0.45, dt, time, camera, true);
+    }
   }
 
   startFight(m: Match): void {
@@ -224,6 +260,15 @@ export class View {
 
   /** alpha: how far the picture is between the last two game steps. dt follows slow motion, realDt does not. */
   render(m: Match, alpha: number, dt: number, realDt: number, time: number, menu: boolean): void {
+    if (this.podium) {
+      this.renderPodium(m, this.podium.winner, realDt, performance.now() / 1000);
+      this.ring.visible = this.fpGun.visible = false;
+      this.bullets.count = 0;
+      this.world.update(performance.now() / 1000, this.fx.detail);
+      this.fx.update(realDt, realDt);
+      this.composer.render(realDt);
+      return;
+    }
     const mine = m.players[this.me], teams = m.players.length > 2;
     for (const p of m.players) {
       const o = this.offset[p.id];

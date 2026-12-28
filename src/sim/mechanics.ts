@@ -21,7 +21,7 @@ export const gravityAt = ({ zones }: Arena, { x, y, z }: V3): number =>
 /** The damaged panes of an arena: their place in its boxes and the health that is left. */
 export type Panes = [number, number][];
 
-/** From this speed on, someone thrown up by the energy field breaks through glass above. */
+/** From this speed on, someone thrown up by the energy field breaks through glass above. For normal gravity: with less, everything thrown up is slower. */
 export const SMASH = 14;
 
 /** How far a moving box is on its way after this many steps, and how many seconds it still rests, 0 while it moves. */

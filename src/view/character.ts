@@ -41,7 +41,7 @@ export class Character {
   private arms: THREE.InstancedMesh;
   private skin: THREE.MeshStandardMaterial;
   private shield: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
-  private bar = new THREE.Group();
+  bar = new THREE.Group();
   private barFill: THREE.Mesh;
   private dressed = '-';
   private squash = 0;

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS, arenasFor, padHeight } from '../src/sim/arenas.ts';
 import type { Arena } from '../src/sim/arenas.ts';
-import { BODY, FALL, ROUND } from '../src/sim/config.ts';
-import { cos, hypot, makeRng, sin, v3 } from '../src/sim/math.ts';
+import { BODY, FALL, MOVE, ROUND } from '../src/sim/config.ts';
+import { cos, dist, hypot, makeRng, sin, v3 } from '../src/sim/math.ts';
 import type { Box, V3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Bullet, Cmd, GameEvent } from '../src/sim/match.ts';
@@ -197,6 +197,61 @@ test('someone thrown up by the energy field breaks through the glass above', () 
     assert.ok(top > 1, `size ${size} got only to ${top}`);
     assert.ok(floors(m).length < before);
   }
+});
+
+// Low gravity makes everything that is thrown up slower, but not a jump. So the speed alone does not tell them apart.
+test('with any gravity, thrown up players break the glass above, and a jump against a wall of glass does not', () => {
+  for (const rules of [{ gravity: 40 }, { gravity: 70 }, { gravity: 120 }, { fun: ['moon'] }] as Partial<Rules>[]) {
+    for (const size of [0.35, 1, 1.7]) {
+      const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)], rules), before = floors(m).length, p = m.players[1];
+      p.stats = { ...p.stats, size };
+      let top = -9;
+      for (let i = 0; i < 180; i++) { wait(m); top = Math.max(top, p.pos.y); }
+      assert.ok(top > 1 && floors(m).length < before, `${JSON.stringify(rules)}, size ${size}: only ${top} m high`);
+    }
+    const m = fightIn('Glass House', [v3(-10, 0, -5)], rules), high = [0, 0];
+    for (let i = 0; i < 120; i++) { wait(m, 1, { moveX: 1, jump: i % 40 === 0 }); high[0] = Math.max(high[0], m.players[0].vel.y); high[1] = Math.max(high[1], m.players[0].pos.x); }
+    assert.ok(high[0] > 9 && high[1] > -9.1, 'the test did not jump against the wall');
+    assert.deepEqual(m.panes, [], JSON.stringify(rules));
+  }
+});
+
+test('on the screen of a guest, someone thrown up goes through the glass although the host has not said yet that it broke', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)]), guest = new Match(m.rules, 2);
+  while (m.players[1].vel.y <= 0) wait(m);
+  guest.load(m.save());
+  guest.predict = true;
+  for (let i = 0; i < 60; i++) { wait(m); wait(guest); assert.ok(dist(m.players[1].pos, guest.players[1].pos) < 0.01, `step ${i}: ${JSON.stringify([m.players[1].pos, guest.players[1].pos])}`); }
+  assert.ok(m.panes.length && !guest.panes.length, 'no glass broke');
+});
+
+test('gravity and speed settings also count for pads, light air and belts', () => {
+  each(({ name, pads = [], zones = [], belts = [] }) => {
+    for (const gravity of [40, 120]) {
+      for (const pad of pads) {
+        const m = fightIn(name, [v3(pad.x, pad.y, pad.z)], { gravity }), me = m.players[0];
+        let top = 0;
+        for (let i = 0; i < 200; i++) { wait(m); top = Math.max(top, me.pos.y - pad.y); }
+        assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
+      }
+      for (const { min, max, gravity: light } of zones) {
+        const m = fightIn(name, [v3(min.x + 0.5, max.y - 3, min.z + 0.5)], { gravity }), me = m.players[0], vy = me.vel.y;
+        wait(m, 10);
+        assert.ok(Math.abs((vy - me.vel.y) * 6 - (MOVE.gravity * light * gravity) / 100) < 0.01);
+      }
+    }
+    for (const { x, y, z, w, d, vx, vz } of belts) {
+      const speed = hypot(vx, vz), moveX = vx / speed, moveZ = vz / speed;
+      for (const fun of [[], ['ice']] as Rules['fun'][]) {
+        const m = fightIn(name, [v3(x - (moveX * w) / 3, y, z - (moveZ * d) / 3)], { speed: 70, fun }), me = m.players[0];
+        wait(m, 60);
+        assert.ok(Math.abs(me.vel.x * moveX + me.vel.z * moveZ - speed) < 0.1, 'who stands goes with the belt');
+        const n = fightIn(name, [v3(x + (moveX * w) / 3, y, z + (moveZ * d) / 3)], { speed: 70, fun }), you = n.players[0];
+        wait(n, 60, { moveX: -moveX, moveZ: -moveZ });
+        assert.ok(Math.abs(you.vel.x * moveX + you.vel.z * moveZ - speed + MOVE.speed * 0.7) < 0.1, 'who runs against it still gets along');
+      }
+    }
+  });
 });
 
 /** Every arena box that moves, with its place in the list. */

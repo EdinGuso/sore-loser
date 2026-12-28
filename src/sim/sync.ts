@@ -3,6 +3,7 @@ import { DT, MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
+import { standsOn } from './mechanics.ts';
 
 /*
  * How online play stays in sync:
@@ -171,6 +172,8 @@ export class GuestSync {
   receive(m: StateMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Number.isInteger(m.ack) || m.n > this.newest + 3600) return;
     if (Array.isArray(m.e)) this.remote.push(...m.e.slice(0, 4000).filter((e) => validEvent(e, this.offset.length)));
+    // Nobody takes them while the page is in the background. Then only the start of the fight still matters.
+    if (this.remote.length > 9000) this.remote = [...this.remote.filter((e) => e.type === 'fightStart').slice(-1), ...this.remote.slice(-1000)];
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
     this.state = m;
@@ -230,10 +233,11 @@ export class GuestSync {
       this.started = true;
       // Best guess for the others: they keep going the way they are going.
       this.guess = match.players.map((p) => {
-        const speed = hypot(p.vel.x, p.vel.z), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
+        const belt = standsOn(match.arena.belts, p), x = p.vel.x - (belt?.vx ?? 0), z = p.vel.z - (belt?.vz ?? 0); // without what carries them
+        const speed = hypot(x, z), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
         return {
           ...idleCmd(), aim: add(add(p.pos, v3(0, 1.02 * p.stats.size, 0)), aim, 30),
-          moveX: speed > 1 ? p.vel.x / Math.max(speed, 9) : 0, moveZ: speed > 1 ? p.vel.z / Math.max(speed, 9) : 0,
+          moveX: speed > 1 ? x / Math.max(speed, match.speed) : 0, moveZ: speed > 1 ? z / Math.max(speed, match.speed) : 0,
         };
       });
       this.pending = this.pending.filter((p) => p.n > m.ack);

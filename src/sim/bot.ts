@@ -5,7 +5,6 @@ import { add, clamp, copy, dist, hypot, lerp, makeRng, segBoxes, segSphere, sub,
 import type { Box, V3 } from './math.ts';
 import { centre, eye } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
-import { gravityAt } from './mechanics.ts';
 
 const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
   x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
@@ -18,6 +17,13 @@ const flat = (dx: number, dz: number): { x: number; z: number } => {
   const l = hypot(dx, dz) || 1;
   return { x: dx / l, z: dz / l };
 };
+
+/** By Rules.bots: easy, normal, hard. */
+const LEVELS = [
+  { ...BOT, reactionTicks: 18, aimError: 0.12, aimFollow: 6, blockChance: 0.15, fallBlockChance: 0.2, dodgeChance: 0.1 },
+  BOT,
+  { ...BOT, reactionTicks: 7, aimError: 0.035, aimFollow: 13, blockChance: 0.6, fallBlockChance: 0.8, dodgeChance: 0.45 },
+];
 
 export class Bot {
   private seen: { pos: V3; vel: V3 }[] = [];
@@ -38,6 +44,7 @@ export class Bot {
   private target: Player | null = null;
   private targetT = 0;
   private pickT = 0;
+  private skill = BOT;
   private rng: () => number; // its own sequence, so a recorded match replays without the bot
 
   constructor(seed: number) { this.rng = makeRng(seed); }
@@ -65,12 +72,13 @@ export class Bot {
     }
     if (!me.alive) return cmd;
     this.solid = m.boxes.filter((b) => !b.glass);
+    this.skill = LEVELS[m.rules.bots];
     const foe = this.chooseTarget(m, me);
     if (fresh) this.aim = centre(foe);
 
     // The bot reacts to where the opponent was a moment ago.
     this.seen.push({ pos: centre(foe), vel: copy(foe.vel) });
-    if (this.seen.length > BOT.reactionTicks) this.seen.shift();
+    if (this.seen.length > this.skill.reactionTicks) this.seen.shift();
     const target = this.seen[0];
     const from = eye(me);
     const d = dist(from, target.pos);
@@ -116,16 +124,16 @@ export class Bot {
   }
 
   private aimAt(m: Match, me: Player, target: { pos: V3; vel: V3 }, d: number, cmd: Cmd): void {
-    const t = d / me.stats.bulletSpeed + BOT.reactionTicks * DT * 0.6;
+    const t = d / me.stats.bulletSpeed + this.skill.reactionTicks * DT * 0.6;
     const want = v3(target.pos.x + target.vel.x * t, target.pos.y + target.vel.y * t * 0.35, target.pos.z + target.vel.z * t);
     this.errT -= DT;
     if (this.errT <= 0) {
       this.errT = 0.3 + this.rng() * 0.5;
-      const e = d * BOT.aimError * 1.7;
+      const e = d * this.skill.aimError * 1.7;
       this.errTo = v3((this.rng() - 0.5) * 2 * e, (this.rng() - 0.5) * e, (this.rng() - 0.5) * 2 * e);
     }
     this.err = add(this.err, sub(this.errTo, this.err), 6 * DT);
-    const k = Math.fround(1 - Math.exp(-BOT.aimFollow * DT)); // fround: the same in every browser
+    const k = Math.fround(1 - Math.exp(-this.skill.aimFollow * DT)); // fround: the same in every browser
     const goal = add(want, this.err);
     this.aim = v3(lerp(this.aim.x, goal.x, k), lerp(this.aim.y, goal.y, k), lerp(this.aim.z, goal.z, k));
     cmd.aim = this.aim;
@@ -140,8 +148,10 @@ export class Bot {
     const here = floors
       .filter((f) => inside(f, me.pos.x, me.pos.z, 0.5) && f.max.y <= me.pos.y + 0.5)
       .sort((a, b) => b.max.y - a.max.y)[0];
-    const climb = 3.3 / gravityAt(m.arena, me.pos);
-    const options = here ? floors.filter((f) => f === here || (gap(f, here) < 7.5 && f.max.y - here.max.y < climb)) : floors;
+    // How far and high two jumps reach. Slower or heavier players reach less, but always the next island. Light air on the way helps.
+    const weight = m.gravityAt(me.pos), climb = 3.3 / weight;
+    const far = (f: Box): number => clamp((7.5 * m.rules.speed) / 100 / Math.min(weight, m.gravityAt(v3((f.min.x + f.max.x) / 2, f.max.y, (f.min.z + f.max.z) / 2))), 5.5, 14);
+    const options = here ? floors.filter((f) => f === here || (gap(f, here) < far(f) && f.max.y - here.max.y < climb)) : floors;
     // Higher floors that a pad on this floor leads to. The nearest pad counts.
     const lifts = new Map<Box, Pad>(), way = (p: Pad): number => hypot(p.x - me.pos.x, p.z - me.pos.z);
     for (const pad of here ? m.arena.pads ?? [] : []) {
@@ -226,7 +236,7 @@ export class Bot {
   private defend(m: Match, me: Player, cmd: Cmd): void {
     // Falling: decide once per fall whether the timing works out.
     if (me.vel.y < 0 && me.pos.y < m.fieldY + 5) {
-      if (this.fallPlan === 'none') this.fallPlan = this.rng() < BOT.fallBlockChance ? 'block' : 'panic';
+      if (this.fallPlan === 'none') this.fallPlan = this.rng() < this.skill.fallBlockChance ? 'block' : 'panic';
       if (this.fallPlan === 'block' && me.pos.y + me.vel.y * 0.15 < m.fieldY) cmd.block = true;
     } else if (me.vel.y > 0) this.fallPlan = 'none';
 
@@ -240,8 +250,8 @@ export class Bot {
       if (t < 0 || t > 0.22 || hypot(x - vel.x * t, y - vel.y * t, z - vel.z * t) > 1.6) continue;
       this.judged.add(b.id);
       const roll = this.rng();
-      if (roll < BOT.blockChance && me.blockCd <= 0) cmd.block = true;
-      else if (roll > 1 - BOT.dodgeChance) cmd.jump = true;
+      if (roll < this.skill.blockChance && me.blockCd <= 0) cmd.block = true;
+      else if (roll > 1 - this.skill.dodgeChance) cmd.jump = true;
     }
   }
 }

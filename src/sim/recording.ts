@@ -81,7 +81,7 @@ export function replay(r: Recording | OldRecording, each: (m: Match, step: numbe
     else if (now !== v) throw new Error(`${k} in config.ts was ${v}, now it is ${now}. Set it back to replay this recording.`);
   }
   const old = r.format === 1 ? r : null;
-  const m = new Match(r.format === 1 ? cleanRules({ rounds: r.target, fights: 1, pickTime: 0 }) : r.rules, r.seed), prints: number[] = [];
+  const m = new Match(r.format === 1 ? cleanRules({ rounds: r.target, fights: 1, pickTime: 0 }) : cleanRules(r.rules), r.seed), prints: number[] = [];
   // Before there were teams, the next fight began with the pick, and a bot's pick was not in the file.
   if (old) ROUND.reveal = 0;
   const picks = r.format === 1 ? r.picks.map(([step, i]) => [step, null, i] as const) : [...r.picks];

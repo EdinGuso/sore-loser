@@ -233,5 +233,12 @@ export const ARENAS: Arena[] = [
   },
 ];
 
-/** The arenas made for teams of this size, as places in ARENAS. */
-export const arenasFor = (size: number): number[] => ARENAS.flatMap(({ fits: [a, b] }, i) => (size >= a && size <= b ? [i] : []));
+export const fits = (a: Arena, size: number): boolean => size >= a.fits[0] && size <= a.fits[1];
+/**
+ * The arenas that teams of this size play in, as places in ARENAS: from the chosen ones those that are made for them.
+ * If none is, all chosen ones, because every arena works with every size. chosen: names, empty for all.
+ */
+export function arenasFor(size: number, chosen: string[] = []): number[] {
+  const from = ARENAS.flatMap(({ name }, i) => (!chosen.length || chosen.includes(name) ? [i] : [])), fit = from.filter((i) => fits(ARENAS[i], size));
+  return fit.length ? fit : from;
+}
