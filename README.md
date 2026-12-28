@@ -63,6 +63,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 - When everybody has picked, all taken tickets stay on the screen for 4 seconds, between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
 - Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
+- From 25 m up, nobody can jump again in the air. The highest platform is at 15 m.
 - After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
 
