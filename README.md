@@ -30,9 +30,9 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 
 ## Play with friends
 
-PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
+PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
 
-- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody.
+- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code. To prevent that, leave and invite again: that makes a new code.
 - The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
@@ -40,9 +40,16 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.
-- The public PeerJS service introduces the browsers. No match data goes through it.
-- There is no relay server. On some strict networks, for example in offices, the connection fails and the game says so.
+- There is no relay server for the match. On some strict networks, for example in offices, the connection fails and the game says so.
 - A link from a locally started game only works on the same PC.
+
+## Privacy
+
+There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, settings and options on your own PC.
+
+- GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
+- When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
+- The host and each guest see each other's address. The host also gets your name, a random number for this browser tab, so that somebody can be removed, and whether you look at another window. The other guests see your name.
 
 ## Rules
 
@@ -110,10 +117,10 @@ There are 13. A match plays all that fit the larger team in a random order, and 
 In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
 - Six presets: Classic, Quick, Moon, Sniper, Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
-- The six modes are always visible. The button with the sliders opens all options on one page: rounds to win (1 to 999), fights per round, strength of the bots, arenas, health, damage, bullet speed, running speed, gravity, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, fall damage, friendly fire, help for the smaller team, time limit of a fight, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
+- The six modes are always visible. The button with the sliders opens all options on one page: rounds to win (1 to 100), fights per round, strength of the bots, arenas, health, damage, bullet speed, running speed, gravity, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, fall damage, friendly fire, help for the smaller team, time limit of a fight, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
 - What is different from the normal game is yellow with a dot. Guests see all options, but only the host changes them.
 
-Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
 Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. Every new round starts a bit calmer than the last one ended.
 
