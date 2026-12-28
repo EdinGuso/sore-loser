@@ -189,7 +189,7 @@ export class View {
     }
     this.updateFpGun(mine, menu, dt, time);
     this.updateBullets(m, alpha);
-    this.world.update(time);
+    this.world.update(time, this.fx.detail);
     this.fx.update(dt, realDt);
     this.composer.render(realDt);
   }
@@ -236,7 +236,7 @@ export class View {
       if (last) {
         const d = last.distanceTo(pos), step = Math.max(0.28, b.size * 0.9);
         const count = Math.min(8, Math.floor(d / step));
-        for (let i = 1; i <= count; i++) this.fx.emit(last.clone().lerp(pos, i / count), { x: 0, y: 0, z: 0 }, 0.2, b.size * 0.8, colors[this.slot(b.owner)], 1.1);
+        this.fx.trail(last, pos, count, b.size, colors[this.slot(b.owner)]);
         if (count) last.copy(pos);
       } else this.trails.set(b.id, pos.clone());
     }
