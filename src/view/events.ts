@@ -4,6 +4,7 @@ import type { V3 } from '../sim/math.ts';
 import type { GameEvent, Match } from '../sim/match.ts';
 import type { Sound } from './audio.ts';
 import type { Hud } from './hud.ts';
+import { heatOf } from './heat.ts';
 import { COLORS } from './view.ts';
 import type { View } from './view.ts';
 
@@ -18,6 +19,7 @@ export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { vi
   switch (e.type) {
     case 'roundStart':
       view.startRound(match);
+      view.world.heat = quiet ? 0.3 : heatOf(match);
       view.chars.forEach((c) => c.bounce(4));
       break;
     case 'go': if (!quiet) sound.go(); break;
@@ -73,7 +75,7 @@ export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { vi
       sound.explode(vol(e.pos));
       break;
     case 'fallBounce':
-      view.world.hitField(e.pos);
+      view.world.pulse(e.pos);
       fx.burst(e.pos, 40, 13, 0.18, e.saved ? '#b9c9ff' : view.world.fieldColor(), { dir: { x: 0, y: 0.8, z: 0 }, glow: 2, life: 0.8 });
       char(e.id).bounce(7);
       if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved) hud.toast('Fall blocked'); }
