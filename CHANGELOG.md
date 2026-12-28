@@ -3,6 +3,8 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Whoever joins tries again every 5 seconds, for 20 seconds in all, and the first connection that opens counts. Sometimes one never opens although nothing
+  blocks it: it happened twice on GitHub to a guest who reloaded the page, who then read that no connection was possible.
 - After the first match with friends: everybody sees their own name instead of "You", so all screens and screenshots say the same. In the lobby the own tooth
   has a yellow frame, elsewhere the own name is underlined. Names go up to 16 letters, not 12.
 - The code in the lobby is smaller, and the sign for copying stands beside it, so that the code itself is in the middle.

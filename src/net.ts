@@ -10,7 +10,7 @@ import { decode, encode } from './sim/wire.ts';
 const PREFIX = 'sore-loser-';
 const LETTERS = 'bcdfghjkmnpqrstvwxyz23456789'; // no vowels, so no words, and nothing that looks alike
 const CODE_LENGTH = 6;
-const CONNECT_TIMEOUT = 20000;
+const CONNECT_TIMEOUT = 20000, TRY_AGAIN = 5000;
 const SILENCE_TIMEOUT = 12000;
 /** Messages per second, a reserve for hiccups, and letters per message. Far more than is needed: a guest sends 60 commands per second, a host 60 states. */
 const FROM_GUEST = { rate: 150, burst: 600, letters: 4000 }, FROM_HOST = { rate: 300, burst: 2000, letters: 20000 };
@@ -175,12 +175,14 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
 
 /** Connects to a game. closed is called once, when that did not work or when the connection is over. */
 export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: string) => void }): Line {
-  let peer: Peer | null = null, link: Link | null = null, over = false;
+  let peer: Peer | null = null, link: Link | null = null, over = false, again = 0;
+  const tries: Link[] = []; // the first one that opens becomes the link
   const end = (reason?: string): void => {
     if (over) return;
     over = true;
     clearTimeout(limit);
-    link?.close();
+    clearInterval(again);
+    for (const l of tries) l.close();
     setTimeout(() => peer?.destroy(), 300);
     if (reason) on.closed(reason);
   };
@@ -191,9 +193,22 @@ export function joinRoom(code: string, on: { open: (link: Link) => void; message
       peer = p;
       if (over) { p.destroy(); return; }
       p.on('error', (e) => { if (e.type === 'peer-unavailable') end('There is no open game with this code. Check it, or ask for a new link.'); });
-      link = new Link(p.connect(PREFIX + code, { reliable: false, serialization: 'raw' }), false, {
-        open: () => { clearTimeout(limit); on.open(link!); }, message: (m) => { if (!over) on.message(m); }, closed: end,
-      });
+      const connect = (): void => {
+        const l: Link = new Link(p.connect(PREFIX + code, { reliable: false, serialization: 'raw' }), false, {
+          open: () => {
+            link = l;
+            clearTimeout(limit);
+            clearInterval(again);
+            for (const other of tries) if (other !== l) other.close();
+            on.open(l);
+          },
+          message: (m) => { if (!over) on.message(m); }, closed: (reason) => { if (l === link) end(reason); },
+        });
+        tries.push(l);
+      };
+      connect();
+      // Now and then a connection never opens although nothing blocks it. A slow one goes on beside the new one.
+      again = window.setInterval(connect, TRY_AGAIN);
     } catch (e) { end(problem(e)); }
   })();
   return { close: () => end() };
