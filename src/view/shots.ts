@@ -70,7 +70,8 @@ export class Shots {
     this.crowd.put(shape, m4.multiplyMatrices(base, local), tint.set(color), glow, tier, fade);
   }
 
-  private dress(b: Bullet, { form, colors, pairs }: Style, time: number, age: number): void {
+  /** team: the colour of whoever it belongs to now. */
+  private dress(b: Bullet, { form, colors, pairs }: Style, team: string, time: number, age: number): void {
     const r = b.size, spin = time * 14 + (b.id % 1000);
     if (b.mode === MODE.hole) { // everything turns around a dark middle
       const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5) * (this.crowd.calm ? 1 : 1 + 0.12 * Math.sin(time * 22));
@@ -78,11 +79,11 @@ export class Shots {
       for (let i = 0; i < 4; i++) { const t = (b.life * 1.6 + i / 4) % 1, w = (0.65 + t * 1.5) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.3 + 0.6 * (1 - t)); }
       return;
     }
-    if (b.mode === MODE.stuck) { // slime with a light that blinks faster and faster
+    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster
       const late = 1 - b.life / POWER.clingTime, blink = Math.sin((time + b.id % 7) * (6 + 22 * late * late)) > 0, k = 0.22 + 0.3 * r;
       this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#7ad03a', 0.2, [0, 0, 0], 1);
-      for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, '#5fae2a', 0.2);
-      this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, blink ? '#ff3d3d' : '#5a1a1a', blink ? (this.crowd.calm ? 1 : 2.4) : 0);
+      for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, team, 0.5);
+      this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, team, blink ? (this.crowd.calm ? 1 : 2.4) : 0);
       return;
     }
     if (b.look === LOOK.piano) { // the front with the keys looks to where it flies when it comes back, and up when it falls
@@ -99,7 +100,7 @@ export class Shots {
       return;
     }
     if (b.look === LOOK.kid) { // a small one with eyes, that looks where it goes
-      this.put('ball', [r * 1.5, r * 1.5, r * 1.5], 0, 0, 0, '#ffa8c8', 0.35);
+      this.put('ball', [r * 1.5, r * 1.5, r * 1.5], 0, 0, 0, team, 0.6);
       for (const s of [-1, 1]) { this.put('ball', [r * 0.55, r * 0.7, r * 0.4], s * r * 0.65, r * 0.4, r * 1.15, '#ffffff', 0.3); this.put('ball', [r * 0.25, r * 0.32, r * 0.25], s * r * 0.6, r * 0.4, r * 1.5, '#120d18', 0); }
       return;
     }
@@ -138,15 +139,15 @@ export class Shots {
     }
   }
 
-  /** Where a piano comes down: a ring that closes, so that everybody can get out of the way. */
-  private warn(m: Match, b: Bullet): void {
+  /** Where a piano comes down: a ring that closes, red for whoever it can hit and pale for the others. */
+  private warn(m: Match, b: Bullet, hits: boolean): void {
     const y = Math.max(...m.boxes.filter(({ min, max }) => b.pos.x > min.x && b.pos.x < max.x && b.pos.z > min.z && b.pos.z < max.z && max.y < b.pos.y).map((x) => x.max.y));
     if (!Number.isFinite(y)) return;
     const far = Math.min(1, (b.pos.y - y) / POWER.pianoHeight);
     local.compose(at.set(b.pos.x, y + 0.06, b.pos.z), q2.setFromEuler(e.set(-Math.PI / 2, 0, 0)), size.set(1.3 + far * 2, 1.3 + far * 2, 0.6));
-    this.crowd.put('ring', local, tint.set('#ff3d3d'), 1.6);
+    this.crowd.put('ring', local, tint.set(hits ? '#ff3d3d' : '#ffffff'), hits ? 1.6 : 0.4, 0, hits ? 1 : 0.3);
     local.compose(at, q2.identity(), size.set(1.25, 0.02, 1.25));
-    this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, 0.75 - 0.4 * far);
+    this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, (0.75 - 0.4 * far) * (hits ? 1 : 0.4));
   }
 
   update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number): void {
@@ -169,11 +170,12 @@ export class Shots {
       const r = b.size * small * (style.form === 'bubble' && !b.child ? 0.5 : 1), long = b.child || b.mode ? 1 : style.form === 'needle' ? 7 : b.look === LOOK.last ? 4 : style.form === 'bubble' ? 1 : 2;
       this.cores.setMatrixAt(n, m4.compose(pos, q, size.set(r, r, r * long)));
       this.cores.setColorAt(n++, sad ? tint.copy(bright[b.owner]).multiplyScalar(0.55) : bright[b.owner]);
-      if (b.look === LOOK.piano && b.owner === b.by) this.warn(m, b);
-      if (near && extras < EXTRAS && (style.power > 0 || b.child)) {
+      if (b.look === LOOK.piano && b.owner === b.by) this.warn(m, b, m.canHit(b.owner, m.players[me]));
+      const danger = b.mode === MODE.stuck || b.mode === MODE.hole || b.look === LOOK.piano; // always drawn, there are few and their core is hidden
+      if (near && (extras < EXTRAS || danger) && (style.power > 0 || b.child)) {
         extras++;
         base.compose(pos, q, size.set(1, 1, 1));
-        this.dress(b, style, time, age);
+        this.dress(b, style, chars[b.owner].color, time, age);
       }
       const last = this.trails.get(b.id);
       if (!last) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3 }); continue; }
