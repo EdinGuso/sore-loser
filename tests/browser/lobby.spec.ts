@@ -123,6 +123,24 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   expect(await mia.evaluate('location.hash')).toBe('');
 });
 
+// Bug (2026-12-28): a connection that never opened was the only try, and after 20 seconds the guest was sent away.
+test('a guest gets in although the first try to connect is lost', async ({ page, browser }) => {
+  await host(page);
+  const mia = await (await browser.newContext()).newPage();
+  let lost = 0;
+  await mia.routeWebSocket(/9199/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((m) => { if (!lost && String(m).includes('"OFFER"')) lost++; else server.send(m); });
+  });
+  await mia.goto('/?peer=9199');
+  await mia.click('#toJoin');
+  await mia.fill('#code', (await page.locator('#roomCode').textContent())!);
+  await mia.press('#code', 'Enter');
+  await expect(mia.locator('#ready')).toBeVisible({ timeout: 15_000 });
+  expect(lost).toBe(1);
+  await expect(page.locator('.jaw li.guest')).toHaveCount(1);
+});
+
 // Bug (2026-12-28): online the match goes on behind the pause, and the cards were hidden there until the time to pick was over.
 test('the card pick shows up when the pause is open online', async ({ page }) => {
   await host(page);
