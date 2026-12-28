@@ -8,6 +8,8 @@ export interface Palette {
   /** For arenas with blocks in several colours, which take turns. */
   covers?: string[];
 }
+/** The same in every arena, so that everybody knows it at once. */
+export const ICE = '#1b4264';
 /** A rectangle on the ground at height y, given by its centre and size. */
 export interface Area { x: number; y: number; z: number; w: number; d: number }
 /** Throws everyone who steps on it straight up with this speed. */
@@ -41,6 +43,9 @@ const cover = (x: number, base: number, z: number, w: number, h: number, d: numb
 
 /** 50 health are two normal bullets. */
 const glass = (b: Box): Box => ({ ...b, glass: 50 });
+
+const ice = (b: Box): Box => ({ ...b, ice: true });
+const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
 
 const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });
 
@@ -230,6 +235,101 @@ export const ARENAS: Arena[] = [
     ],
     pads: pads(-17.5, 0, -12.5, 15),
     spawns: spawns([-23.5, 0, 0], [-23.5, 0, 3.5], [-23.5, 0, -3.5], [-23.5, 0, -7]),
+  },
+  {
+    name: 'Lemon Jelly', fits: [1, 2],
+    text: 'A small room with walls of jelly. You are light, and they throw you back.',
+    palette: { sky: '#0a5a4a', low: '#7f9a1a', body: '#7a7a10', top: '#c2c02c', cover: '#a8b82a', glow: '#fbffc0', accent: '#ff3fa8', field: '#12c86a' },
+    boxes: [
+      floor(0, 0, 0, 24, 19, 1.8),
+      ...pair(bouncy(cover(-11.4, 0, 0, 1.2, 4, 11))), ...pair(bouncy(cover(0, 0, -8.9, 14, 4, 1.2))),
+      ...pair(bouncy(cover(-3.6, 0, 0, 1.4, 2.4, 3.6))),
+      ...pair(floor(-5.5, 3.6, -5, 5, 4, 0.7)), floor(0, 6.6, 0, 6, 5, 0.8),
+      ...pair(cover(-6.4, 0, 4.7, 2.4, 1.3, 1.4)),
+    ],
+    zones: [{ min: v3(-12, -2, -9.5), max: v3(12, 14, 9.5), gravity: 0.5 }],
+    spawns: spawns([-9, 0, 0], [-9, 0, 3], [-9, 0, -3], [-9, 0, 6]),
+  },
+  {
+    name: 'Thin Ice', fits: [1, 2],
+    text: 'A frozen pond. You slide, and the middle breaks when somebody shoots at it.',
+    palette: { sky: '#1a2a5a', low: '#a82a4a', body: '#24344e', top: '#c8c0a8', cover: '#b8ac94', glow: '#e8f6ff', accent: '#5dffa0', field: '#e01a2a' },
+    boxes: [
+      ...pair(floor(-11, 0.9, -10, 7, 6, 2)), ...pair(floor(-11, 0.9, 10, 7, 6, 2)),
+      ...pair(ice(floor(0, 0, -10.2, 15, 5.4))), ...pair(ice(floor(-10.4, 0, 0, 5.8, 14))),
+      ...[-5, 0, 5].flatMap((x) => [-5, 0, 5].flatMap((z) => (x || z ? [glass(ice(floor(x, 0, z, 4.9, 4.9, 0.4)))] : []))),
+      ice(floor(0, 0, 0, 4.9, 4.9, 2.4)), cover(0, 0, 0, 2, 2.6, 2),
+      ...pair(cover(-11, 0.9, -9.6, 2.4, 1.5, 1.4)), ...pair(cover(-10.6, 0, 2.4, 1.4, 2.2, 3)), ...pair(cover(2.8, 0, -10.6, 3, 1.4, 1.4)),
+    ],
+    spawns: spawns([-13, 0.9, -11.5], [-13, 0.9, 11.5], [-9, 0.9, -11.6], [-9, 0.9, 11.6]),
+  },
+  {
+    name: 'Pinball', fits: [2, 3],
+    text: 'Bumpers throw you across the table. Three of them come up and go down again.',
+    palette: { sky: '#3a0410', low: '#8a6a3a', body: '#7a0a1c', top: '#b80f3a', cover: '#d0c49a', glow: '#fff6d8', accent: '#3dff9a', field: '#b81aff' },
+    boxes: [
+      floor(0, 0, 0, 34, 20, 3.4),
+      ...pair(bouncy(cover(0, 0, -9.4, 26, 1.7, 1.2))),
+      ...pair(bouncy(cover(-8, 0, -4.2, 2, 1.7, 2))), ...pair(bouncy(cover(-8, 0, 4.2, 2, 1.7, 2))), ...pair(bouncy(cover(-12, 0, 0, 1.4, 1.7, 3))),
+      move(bouncy(cover(0, -2.55, 0, 2.6, 2.5, 2.6)), 0, 2.5, 0, 9, 0.5, 0.35),
+      ...pair(move(bouncy(cover(-4.6, -2.55, 0, 2, 2.5, 2)), 0, 2.5, 0, 9, 0, 0.35)),
+      ...pair(floor(-2.5, 3.9, -6.4, 11, 3.4, 0.7)),
+    ],
+    pads: pads(-10.5, 0, -7, 18),
+    spawns: spawns([-15.4, 0, 0], [-15.4, 0, 3.4], [-15.4, 0, -3.4], [-15.4, 0, 6.8]),
+  },
+  {
+    name: 'Ski Lift', fits: [2, 3],
+    text: 'Two icy mountains and a valley. Slide down, or take a gondola across.',
+    palette: { sky: '#021a1c', low: '#0f8a5a', body: '#1c2c3c', top: '#6fa07c', cover: '#1f6a4a', glow: '#d8ffe8', accent: '#ffe23d', field: '#8a2dff' },
+    boxes: [
+      ...pair(floor(-24.5, 6, 0, 9, 16, 3)), ...pair(ice(floor(-17, 4, 0, 6, 18, 3))), ...pair(ice(floor(-11.5, 2, 0, 5, 20, 3))),
+      floor(0, 0, 0, 18, 22, 1.8),
+      ...pair(move(floor(-13.5, 7.7, -5, 5, 4.4, 0.8), 27, 0, 0, 22)),
+      ...pair(cover(-23, 6, 0, 1.4, 1.5, 5)), ...pair(cover(-22, 6, -6, 2.4, 1.3, 1.4)), ...pair(cover(-17, 4, 6, 1.4, 1.5, 3)),
+      ...pair(cover(-4, 0, -4, 2, 2.6, 2)), ...pair(cover(-4.5, 0, 6, 4, 1.4, 1.4)), cover(0, 0, 0, 1.6, 2.6, 5),
+    ],
+    spawns: spawns([-26.5, 6, 0], [-26.5, 6, 3.5], [-26.5, 6, -3.5], [-26.5, 6, 6.5]),
+  },
+  {
+    name: 'Treehouse', fits: [2, 4],
+    text: 'Branches wind up around a huge tree. The higher you sit, the more people see you.',
+    palette: { sky: '#032a1a', low: '#5ab02a', body: '#1c3a12', top: '#3f8a1e', cover: '#2f6a14', covers: ['#2f6a14', '#5a3a2a'], glow: '#e8ff7a', accent: '#ff5fd0', field: '#7a3dff' },
+    boxes: [
+      floor(0, 0, 0, 30, 26, 1.8), ...pair(cover(-2.6, 11.4, 0, 5.2, 3.4, 9)), ...pair(cover(-1.25, 0, 0, 2.5, 11.4, 5)),
+      ...pair(floor(-6.5, 3, -5, 7, 6, 0.8)), ...pair(floor(-7, 5.8, 4, 6, 7, 0.8)), ...pair(floor(0, 8.6, 7, 8, 6, 0.8)),
+      ...pair(floor(-21, 3, 0, 8, 12, 4.4)), ...pair(floor(-14.5, 5.8, -9.5, 6, 6, 0.8)),
+      ...pair(cover(-21, 3, 0, 1.4, 1.5, 5)), ...pair(cover(-10, 0, -9, 2.4, 1.4, 2.4)), ...pair(cover(-10, 0, 2, 1.4, 2.4, 4)), ...pair(cover(-2, 0, 9, 4, 1.4, 1.4)), ...pair(cover(-6, 3, -6, 1.2, 1.2, 2)),
+    ],
+    pads: pads(-4, 0, 10.5, 20),
+    spawns: spawns([-23.5, 3, 0], [-23.5, 3, 3.5], [-23.5, 3, -3.5], [-19, 3, 5]),
+  },
+  {
+    name: 'Pyramid', fits: [2, 4],
+    text: 'Everybody wants the top, and everybody sees who has it.',
+    palette: { sky: '#0a4a5a', low: '#a08a4a', body: '#6a5a2a', top: '#cfc79a', cover: '#6a5a30', glow: '#fff4c0', accent: '#2dffb0', field: '#c01a8a' },
+    boxes: [
+      floor(0, 0, 0, 48, 34, 1.8), floor(0, 1.6, 0, 28, 22, 1.6), floor(0, 3.2, 0, 19, 15, 1.6), floor(0, 4.8, 0, 10, 8, 1.6),
+      ...pair(cover(-3.6, 4.8, 2.6, 1.2, 2.6, 1.2)), ...pair(cover(-3.6, 4.8, -2.6, 1.2, 2.6, 1.2)),
+      ...pair(cover(-18.5, 0, 0, 1.6, 2.4, 6)), ...pair(cover(-17, 0, -11, 2, 5, 2)), ...pair(cover(-17, 0, 11, 2, 5, 2)), ...pair(cover(-5, 0, -14, 4, 1.4, 1.6)),
+      ...pair(cover(-11.8, 1.6, -5, 1.4, 1.3, 3)), ...pair(cover(-7, 3.2, 5, 2.4, 1.3, 1.4)), ...pair(cover(-22, 0, 7, 2.4, 1.3, 2.4)),
+    ],
+    pads: pads(3, 0, -12.6, 19),
+    spawns: spawns([-22, 0, 1.8], [-22, 0, -1.8], [-22, 0, 4.6], [-22, 0, -5]),
+  },
+  {
+    name: 'Slap Shot', fits: [3, 4],
+    text: 'An ice rink with bouncy boards. Getting going is slow, stopping is slower.',
+    palette: { sky: '#10103a', low: '#c03050', body: '#2a3050', top: '#c01440', cover: '#c0b8a0', glow: '#eef6ff', accent: '#d00020', field: '#20c060' },
+    boxes: [
+      ice(floor(0, 0, 0, 50, 27, 1.8)),
+      ...pair(bouncy(cover(0, 0, -13, 44, 1.3, 1))), ...pair(bouncy(cover(-24.5, 0, 0, 1, 1.3, 20))),
+      ...pair(floor(0, 1.6, -16.5, 26, 5, 3)),
+      ...pair(glass(cover(-20.5, 0, 0, 0.5, 2.4, 6))), ...pair(glass(cover(-19.2, 0, 3, 2.2, 2.4, 0.5))), ...pair(glass(cover(-19.2, 0, -3, 2.2, 2.4, 0.5))),
+      ...pair(move(cover(-4.5, 0, -7.5, 2.6, 2.2, 4.6), 0, 0, 15, 12)),
+      ...pair(cover(-11, 0, -6, 2.2, 1.4, 2.2)), ...pair(cover(-11, 0, 6, 2.2, 2.4, 2.2)), ...pair(cover(-6, 1.6, -17, 3, 1.3, 1.2)),
+    ],
+    spawns: spawns([-22.4, 0, 0], [-22.4, 0, 4.5], [-22.4, 0, -4.5], [-22.4, 0, 8]),
   },
 ];
 

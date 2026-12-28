@@ -53,7 +53,7 @@ test('all arenas that fit are played in turn, never one twice in a row', () => {
 
 test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [], belts = [] }) => {
   const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
-  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && a.glass === b.glass && JSON.stringify(a.move && { ...a.move, x: 0 - a.move.x, z: 0 - a.move.z }) === JSON.stringify(b.move) && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
+  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && a.glass === b.glass && a.ice === b.ice && a.bouncy === b.bouncy && JSON.stringify(a.move && { ...a.move, x: 0 - a.move.x, z: 0 - a.move.z }) === JSON.stringify(b.move) && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
     same(a.min.x, -b.max.x) && same(a.max.x, -b.min.x) && same(a.min.z, -b.max.z) && same(a.max.z, -b.min.z);
   if (name !== 'Ring') for (const b of boxes) assert.ok(boxes.some((o) => turned(b, o)), `${name} ${JSON.stringify(b)}`);
   for (const p of pads) assert.ok(pads.some((o) => same(o.x, -p.x) && same(o.z, -p.z) && o.y === p.y && o.up === p.up), `${name} ${JSON.stringify(p)}`);

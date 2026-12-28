@@ -14,6 +14,19 @@ export function standsOn<T extends Area>(areas: T[] | undefined, { pos, grounded
   return grounded ? areas?.find((a) => Math.abs(pos.y - a.y) < 0.05 && Math.abs(pos.x - a.x) < a.w / 2 && Math.abs(pos.z - a.z) < a.d / 2) : undefined;
 }
 
+/** Whether all that this player stands on is ice. A foot on something else gives grip. */
+export function onIce(boxes: Box[], { pos, grounded, stats }: Pick<Player, 'pos' | 'grounded' | 'stats'>): boolean {
+  if (!grounded) return false;
+  const h = BODY.half * stats.size;
+  let ice = false;
+  for (const b of boxes) {
+    if (Math.abs(pos.y - b.max.y) > 0.01 || pos.x + h <= b.min.x || pos.x - h >= b.max.x || pos.z + h <= b.min.z || pos.z - h >= b.max.z) continue;
+    if (!b.ice) return false;
+    ice = true;
+  }
+  return ice;
+}
+
 /** Share of the normal gravity for a player whose feet are here. */
 export const gravityAt = ({ zones }: Arena, { x, y, z }: V3): number =>
   zones?.find(({ min, max }) => x > min.x && x < max.x && y > min.y && y < max.y && z > min.z && z < max.z)?.gravity ?? 1;

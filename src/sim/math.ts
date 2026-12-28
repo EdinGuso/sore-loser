@@ -4,6 +4,10 @@ export interface Box {
   /** Health of a pane that breaks. */
   glass?: number;
   move?: Move;
+  /** Slippery to walk on. */
+  ice?: true;
+  /** Its sides throw players back, and every bullet flies off them. */
+  bouncy?: true;
   /** Set on boxes that move: their place in the list of the arena, because the box itself is new in every step. */
   src?: number;
 }

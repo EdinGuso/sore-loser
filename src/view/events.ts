@@ -132,6 +132,11 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       fx.pad(e.pos, view.world.hues()[0], color(e.id));
       if (fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.4);
       break;
+    case 'bump':
+      char(e.id).bounce(9);
+      fx.bump(e.pos, e.n, view.world.hues()[0], color(e.id));
+      if (!quiet && e.id === me) fx.shake(0.3);
+      break;
     case 'glass': {
       const pane = match.arena.boxes[e.i];
       if (!pane) break;

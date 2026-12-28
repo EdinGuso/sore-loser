@@ -62,6 +62,22 @@ const LOOKS = {
     float rim = up * smoothstep(.5 + aa, .5, edge), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);
     diffuseColor.rgb *= 1. - .75 * rim;
     totalEmissiveRadiance += accent * rim * dash * (.55 + .3 * heat) + glow * up * (.1 * smoothstep(1.6, 0., edge) + ring(place.xz, 22., 2.2) * .35);`,
+  // Ice: pale and shiny, with the scratches of those who slid over it
+  ice: `vec2 e = ext.xz - abs(at.xz); float edge = min(e.x, e.y), aa = fwidth(edge) + .01, up = step(ext.y - .02, at.y);
+    vec2 p = place.xz, k = abs(fract(p.yx * .11 + .3) - .5), l = abs(fract(vec2(p.x * .23 + p.y * .11 + k.x * .8, p.y * .19 - p.x * .07 - k.y * 1.1)) - .5);
+    float scratch = smoothstep(.012 + fwidth(l.x), .004, l.x) + smoothstep(.012 + fwidth(l.y), .004, l.y);
+    float shine = pow(1. - abs(normalize(vViewPosition).y), 3.), glint = smoothstep(.9, 1., sin(p.x * .5 + p.y * .35 + vViewPosition.x * .12));
+    diffuseColor.rgb *= 1. - up * (.12 * smoothstep(.3, .7, sin(p.x * .31 + 1.7 * sin(p.y * .23))));
+    totalEmissiveRadiance += up * (mix(glow, field, .3) * shine * .16 + glow * scratch * .11 + glow * .12 * glint + glow * (.13 * smoothstep(1.8, 0., edge) + smoothstep(.05 + aa, .05, abs(edge - .5)) * (.2 + .25 * heat) + ring(place.xz, 22., 2.2) * .3));`,
+  // Bouncy wall: diamonds of light run out of its sides and seem to push away. Lift pads do the same upwards.
+  jelly: `vec3 e = ext - abs(at); float side = step(.12, e.y), u = e.x < e.z ? at.z : at.x, wide = e.x < e.z ? ext.z : ext.x;
+    float n = max(1., floor(wide / min(1.4, ext.y * 1.3) + .5)), c = (fract((u + wide) / (2. * wide) * n) - .5) * 2. * wide / n;
+    float r = abs(c) * ext.y * n / wide + abs(at.y), size = 1.25 * ext.y, aa = fwidth(r / size) + .02, run = fract(r / size * 1.7 - flow * .8);
+    float wave = smoothstep(.5 - aa, .5, run) * smoothstep(1., 1. - aa, run) * smoothstep(1.15, .85, r / size);
+    float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z));
+    diffuseColor.rgb *= .8 + .35 * smoothstep(-ext.y, ext.y, at.y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, accent * .5, side * wave * .8);
+    totalEmissiveRadiance += accent * (side * wave * (.45 + .35 * heat) + smoothstep(.16, .1, edge) * (.4 + .3 * heat)) + glow * ring(place.xz, 22., 2.2) * .35;`,
   // A gate: a block with stripes at its upper end
   gate: `vec3 e = ext - abs(at); float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z)), aa = fwidth(edge) + .01, s = (at.x + at.z + at.y) * 1.1, w = fwidth(s) + .02;
     float top = smoothstep(ext.y - .62, ext.y - .6, at.y), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);

@@ -3,6 +3,15 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Seven new arenas, 20 in all. Each has one idea that nobody has to explain and its own strong colour, because the older ones lean towards purple and pink.
+- Ice gives exactly as little grip as the fun modifier, so there is one number to learn. One foot on something else is enough for grip.
+- Ice is dark in every arena. White ice was so bright that light players and the blue team disappeared on it, above all late in a match.
+- Bouncy walls throw everybody back at least as fast as 15 m/s, also those who only lean against them, so that the same thing always happens. Only the sides
+  do it. Every bullet flies off them for free, whatever cards it has: a rule without exceptions can be seen at the first shot.
+- A bouncy wall throws up with 7.1 m/s and not 7. With 7 one landed exactly at the starting height, and rounding decided on each side whether that was one step sooner or later.
+- The diamonds on the boards of Slap Shot are a darker red. For people who cannot tell red from green, the first red was as bright as the board behind it.
+- Bots brake on ice before an edge, and rather choose ways without a bouncy wall in between.
+- Pinball is not made for one against one: bots needed 32 seconds for a fight there, twice as long as elsewhere.
 - The game has a version with three numbers and shows it on the start screen. It starts at 0.9.0, because the plain number before was 9. Libraries raise the
   middle number for new features. Here it means that old and new pages cannot play together any more, because that is what players notice. 1.0.0 comes when the owner says so.
 - An invitation link fills in the code and waits for a click on JOIN. It used to connect at once, so whoever had made the link could see the internet

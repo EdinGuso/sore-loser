@@ -8,10 +8,11 @@ import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 
 test('the most bullets that can fly are all drawn and all reach the guest', () => {
-  const rules = cleanRules({ teams: teamsOf(4, 4) }), m = new Match(rules, 1), guest = new Match(rules, 2), start = m.save();
+  const rules = cleanRules({ teams: teamsOf(4, 4), arenas: ['Market Day'] }), m = new Match(rules, 1), guest = new Match(rules, 2), start = m.save();
   const cards: [CardId, number][] = [['buck', 6], ['rapid', 30], ['reload', 5], ['orbs', 1]]; // as many and as fast as the limits allow
   for (const p of start.players) { p.cards = cards.flatMap(([id, n]) => Array<CardId>(n).fill(id)); p.ammo = 999; p.hp = 999; }
   m.load(start);
+  // Under the open sky: a roof would stop the bullets early.
   const cmd = { ...idleCmd(), aim: v3(0, 60, 0), fire: true };
   let most = 0;
   for (let i = 0; i < 600; i++) {

@@ -19,7 +19,14 @@ export const MOVE = {
   doubleJump: 10.5,
   coyote: 0.1,
   jumpBuffer: 0.12,
+  iceAccel: 14, // grip on ice, also to stop
 };
+
+/**
+ * Bouncy walls: the slowest and the fastest they throw somebody back, how much faster than before, and how fast up.
+ * up is not 7: such a jump would come down exactly at the height where it began, where rounding decides whether that is the ground.
+ */
+export const BOUNCY = { least: 15, most: 26, more: 1.1, up: 7.1 };
 
 export const BODY = { half: 0.5, height: 1.5 };
 

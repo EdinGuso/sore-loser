@@ -163,7 +163,7 @@ const NO_STATE: MatchState = {
 // An object, so that the type-check names a missing one. The order decides the number that is sent.
 const EVENTS = Object.keys({
   shoot: 0, jump: 0, doubleJump: 0, land: 0, block: 0, reload: 0, reloaded: 0, hit: 0, reflect: 0, impact: 0, bounce: 0, explode: 0,
-  fallBounce: 0, death: 0, picked: 0, fightStart: 0, go: 0, fightOver: 0, matchOver: 0, pad: 0, glass: 0, effect: 0,
+  fallBounce: 0, death: 0, picked: 0, fightStart: 0, go: 0, fightOver: 0, matchOver: 0, pad: 0, glass: 0, effect: 0, bump: 0,
 } satisfies Record<GameEvent['type'], 0>) as GameEvent['type'][];
 const NO_EVENT = {
   type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, i: 0, broken: false, card: CARD_IDS[0], look: 0, to: v3(),
@@ -177,6 +177,7 @@ function event(io: Io, given: GameEvent): GameEvent {
     case 'reflect': return { type, id: id(), pos: pos(), key };
     case 'effect': return { type, id: id(), card: CARD_IDS[io.u8(CARD_IDS.indexOf(e.card))] as Family, pos: pos(), to: point(io, e.to) };
     case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded': case 'pad': return { type, id: id(), pos: pos() };
+    case 'bump': return { type, id: id(), pos: pos(), n: direction(io, e.n) };
     case 'hit': return { type, id: id(), by: orNull(io, e.by), pos: pos(), dir: direction(io, e.dir), damage: io.f32(e.damage) };
     case 'impact': case 'bounce': return { type, owner: owner(), pos: pos(), n: direction(io, e.n), size: io.f32(e.size), key };
     case 'explode': return { type, owner: owner(), pos: pos(), radius: io.f32(e.radius), direct: !!io.u8(Number(e.direct)), key };

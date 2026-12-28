@@ -162,6 +162,12 @@ Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points
 - A fight takes 10 to 22 s (median), the longest 59 s. One side won 47 to 55% everywhere. The 55% are Market Day with 3 against 3, which is the same after half a turn, so this is probably chance.
 - Falls per fight: 0 in Night Shift and Market Day, up to 8 in Two Castles with 4 against 4.
 - One step of the rules with 8 bots takes 0.03 to 0.05 ms, most in Pistons.
+- The seven arenas with ice and bouncy walls, 500 fights each for the smallest and the largest teams: 11 to 24 s (median), the longest 82 s. One side won 47 to 56%.
+  The 56% were Slap Shot with 4 against 4: another 2099 fights there gave 47%, together 49%, so it was chance.
+- Bots are thrown back 1.4 times per fight and bot in Lemon Jelly, 3 in Pinball and 1.2 in Slap Shot. With an opponent that never dies they fell off the ice of Thin Ice
+  6 times in 360 s, in Ski Lift and Slap Shot never.
+- Pinball one against one: 32 s (median of 200 fights), so it is only for larger teams.
+- On ice, somebody who stops at full speed slides on for almost 3 m, on other floors less than 0.6 m.
 - A picture with 8 players at 1600 x 900 on Intel UHD graphics takes 12.5 to 13.1 ms at the start of a match and 13.2 to 14.3 ms when it is at its wildest (median of 300, Crossing, Pistons and Two Castles). Shadows take about 2 ms of that, the glow 2 ms, the characters 2 ms and the arena 1 ms.
 
 ## Testing

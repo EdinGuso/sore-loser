@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { padHeight } from '../sim/arenas.ts';
+import { ICE, padHeight } from '../sim/arenas.ts';
 import type { Arena, Belt, Pad, Zone } from '../sim/arenas.ts';
 import { DT, FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
@@ -22,11 +22,12 @@ type Piece = [Kind, THREE.BufferGeometry];
 /** The parts of a box around its own centre. */
 function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
+  if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
   const list: Piece[] = [
     ['body', block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2).translate(0, -0.12, 0)],
-    [b.move ? 'moving' : 'top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
+    [b.ice ? 'ice' : b.move ? 'moving' : 'top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
     ['glow', block(w - 0.04, 0.15, d - 0.04, 2, 0.05).translate(0, top - 0.42, 0)],
   ];
   if (b.move?.y) {
@@ -208,6 +209,9 @@ export class ArenaView {
     mats.belt.color.set(pal.body).multiplyScalar(0.6);
     mats.pad.color.set(pal.body).multiplyScalar(0.4);
     for (const m of [mats.top, mats.moving]) { m.color.set(pal.top); m.emissive.set(pal.top).multiplyScalar(0.08); }
+    mats.ice.color.set(ICE);
+    mats.jelly.color.set(pal.cover);
+    mats.jelly.emissive.set(pal.cover).multiplyScalar(0.1);
     mats.gate.color.set(pal.cover);
     mats.cover.emissive.set(pal.cover).multiplyScalar(0.1);
   }

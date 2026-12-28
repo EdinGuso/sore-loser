@@ -84,6 +84,7 @@ test('fights win rounds, rounds win the match, and the whole losing team picks',
   win(m, 0);
   assert.deepEqual([m.phase, m.fights, m.score], ['pick', [0, 0], [1, 0]]);
   assert.deepEqual(m.picks.map((p) => p.id), [1, 3]);
+  const { picks } = m, taken = (id: number, i: number): number => (picks.find((p) => p.id === id)!.offer[i] === 'box' ? 2 : 1); // a Mystery Box holds two
   assert.ok(!m.pick(0, 0) && !m.pick(1, 3) && !m.pick(1, -1), 'a pick that is not allowed');
   assert.ok(m.pick(3, 2) && !m.pick(3, 1), 'two cards');
   wait(m, 60);
@@ -91,7 +92,7 @@ test('fights win rounds, rounds win the match, and the whole losing team picks',
   assert.ok(m.pick(1, 0));
   wait(m, Math.ceil(ROUND.reveal / DT) + 1);
   assert.equal(m.phase, 'countdown');
-  assert.deepEqual(m.players.map((p) => p.cards.length), [0, 1, 0, 1]);
+  assert.deepEqual(m.players.map((p) => p.cards.length), [0, taken(1, 0), 0, taken(3, 2)]);
   win(m, 0);
   win(m, 0);
   assert.deepEqual([m.phase, m.score], ['matchOver', [2, 0]]);
