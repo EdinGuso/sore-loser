@@ -17,6 +17,8 @@ export class Music implements Stage {
   private door: BiquadFilterNode;
   private pumped: GainNode;
   private layers: Record<Layer, GainNode>;
+  private back = 0; // when the band goes on after a knock-out
+  private cymbal: AudioBufferSourceNode | undefined;
 
   constructor(mixer: Mixer) {
     this.mixer = mixer;
@@ -45,9 +47,9 @@ export class Music implements Stage {
     g.setTargetAtTime(1 - depth, t, 0.004);
     g.setTargetAtTime(1, t + 0.05, 0.07);
   }
-  note({ id, layer, t, gain, speed, pan, sec, skip = 0 }: Note, to: AudioNode = this.layers[layer]): void {
+  note({ id, layer, t, gain, speed, pan, sec, skip = 0 }: Note, to: AudioNode = this.layers[layer]): AudioBufferSourceNode | undefined {
     const { ctx, shelf } = this.mixer, buffer = shelf.get(id);
-    if (!buffer) return;
+    if (!buffer) return undefined;
     const s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = buffer;
     s.playbackRate.value = speed;
@@ -58,16 +60,20 @@ export class Music implements Stage {
     node.connect(to);
     s.start(t, skip);
     if (sec) s.stop(t + sec + 0.25);
+    return s;
   }
 
   /** A knock-out: the band stops for a moment, as if it had to look as well, and comes back on a beat. */
   hole(least: number): void {
     if (this.calm) return;
     const t = this.mixer.ctx.currentTime, back = this.band.beat(t + least), g = this.gate.gain;
+    if (back <= this.back) return;
+    if (t < this.back) this.cymbal?.stop(); // it would come in the middle of the longer silence
+    this.back = back;
     g.cancelScheduledValues(t);
     g.setTargetAtTime(0, t, 0.012);
     g.setValueAtTime(0, back - 0.012);
     g.linearRampToValueAtTime(1, back);
-    if (this.band.mood !== 'calm') this.note({ id: drumId('crash', 0), layer: 'fill', t: back, gain: 0.06 + 0.1 * this.band.heat, speed: 1, pan: 0 }, this.mixer.duck);
+    this.cymbal = this.band.mood === 'calm' ? undefined : this.note({ id: drumId('crash', 0), layer: 'fill', t: back, gain: 0.06 + 0.1 * this.band.heat, speed: 1, pan: 0 }, this.mixer.duck);
   }
 }

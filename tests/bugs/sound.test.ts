@@ -53,3 +53,20 @@ test('a page in the background is silent, although it draws no pictures that cou
   sound.background(false);
   assert.equal(ctx.state, 'suspended', 'the sound is off');
 });
+
+test('no cymbal in the silence after the knock-out that decides the match, and a second knock-out does not end it early', () => {
+  const { ctx, music, mixer } = start(Quiet);
+  mixer.shelf.set('drum:crash:0', {});
+  music.band.mood = 'fight';
+  const cymbals = (): number[] => [...ctx.playing.values()];
+  music.hole(0.4);
+  const [first] = cymbals();
+  assert.ok(first >= 0.4 && first < 1.5);
+  music.hole(2.4);
+  assert.equal(cymbals().length, 1);
+  assert.ok(cymbals()[0] >= 2.4);
+  ctx.currentTime = 0.5;
+  music.hole(0.4);
+  assert.equal(cymbals().length, 1);
+  assert.ok(cymbals()[0] >= 2.4);
+});
