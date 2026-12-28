@@ -3,6 +3,11 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- An independent test of online play, lobby and options found ten bugs, all fixed with a test. The most important ones: after 12
+  rejected guests nobody could join any more, and typing a number of rounds was disturbed every 2 seconds.
+- Without a time limit for picking, a bot picks for a guest who is away after 20 seconds, the normal time to pick. A guest who is
+  there may still think as long as they like, because the host has chosen that.
+- The address keeps the code while somebody is in a game, so that reloading the page leads back to it.
 - One lobby for everything: alone it is a game without guests. So teams, bots and options work the same everywhere, and
   there is only one screen to maintain. The host's list is the only true one, and the whole list is sent after each change.
 - Codes have 6 letters and numbers instead of 12, so that they can be told and typed. There are about 480 million, no

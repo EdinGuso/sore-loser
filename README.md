@@ -35,7 +35,8 @@ Choose "Open a game" and send the link, or tell your friends the code of 6 lette
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody.
 - The host sees who is ready and starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
-- When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back.
+- When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
+- Whoever reloads the page comes back to the same game. During a match they wait for the next one.
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.
