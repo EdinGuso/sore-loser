@@ -49,7 +49,7 @@
 #legend { position: fixed; z-index: 5; left: 50%; bottom: 130px; margin-left: -330px; width: 660px; zoom: var(--ui, 1); display: grid; grid-template-columns: 180px 1fr; align-items: center; padding: 14px 26px 16px; opacity: 0; pointer-events: none; color: var(--ink); background: var(--gold); border: 8px solid var(--ink); rotate: -2deg; } #legend.on { animation: legend 2.6s; } #legend div { grid-row: span 2; } #legend .picture { display: block; width: 160px; overflow: visible; } #legend strong { font-size: 58px; line-height: 1; align-self: end; } #legend b { justify-self: start; max-width: 400px; margin-top: 10px; padding: 2px 18px 6px; font-size: 34px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes legend { 0% { opacity: 0; transform: translateY(300px) rotate(14deg); } 10%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(300px); } }
 /* While you still choose, it must not cover your own cards. */
-body:has(#pick:not([hidden]) .ticket:enabled:not(.chosen, .lost)) #legend { left: 380px; top: 50px; bottom: auto; margin: 0; zoom: calc(.55 * var(--ui, 1)); } body:has(#pick:not([hidden]) .ticket:enabled:not(.chosen, .lost)) #legend.on { animation: slow-legend 2.6s; }
+body:has(#pick:not([hidden]) .ticket:enabled:not(.chosen, .lost)) #legend { left: 1745px; top: 180px; bottom: auto; margin: 0; zoom: calc(.55 * var(--ui, 1)); } body:has(#pick:not([hidden]) .ticket:enabled:not(.chosen, .lost)) #legend.on { animation: slow-legend 2.6s; }
 
 .calm #scores .new, .calm .low #teeth, .calm #shield.ready { animation: none; } .calm #scores { transition: none; }
 .calm #lostTeeth path { animation: fade-out .9s forwards; } @keyframes fade-out { to { opacity: 0; } }

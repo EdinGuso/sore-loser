@@ -4,11 +4,12 @@ import type { CardPick, Match } from '../sim/match.ts';
 import { oddsStep } from '../sim/offer.ts';
 import { chipHtml, chipsOf } from './chips.ts';
 import { bigEyes, FOE, INK, ME, steady } from './draw.ts';
-import { $, draw, make } from './hud.ts';
+import { $, draw, make, miniCards } from './hud.ts';
 import type { Hud } from './hud.ts';
 import { lookAt } from './look.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
+import { inWords, valuesOf } from './values.ts';
 import './pick.css';
 
 /** The paper of each tier: length and depth of the teeth at its sides. */
@@ -30,12 +31,17 @@ function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
     (strip ? `<path class="holes" d="M22 ${strip.offsetTop}h${w - 40}"/>` : '');
 }
 
+/** Kinds of cards that fit into the bar at the bottom, in one row and in two smaller ones. */
+const ONE_ROW = 6, TWO_ROWS = 16;
+
 /** The mouth that spits out the tickets, and swallows those that nobody took. */
 export class PickScreen {
   private hud: Hud;
   private names: string[] = [];
   private others = '';
   private taken = -1;
+  /** The match and the player whose values are at the bottom, while there is something to choose. */
+  private own: { m: Match; me: number } | null = null;
 
   constructor(hud: Hud) { this.hud = hud; }
 
@@ -58,6 +64,8 @@ export class PickScreen {
     if (oddsStep(behind)) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
     $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign); e.append(make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
     $('rays').replaceChildren();
+    this.own = mine ? { m, me } : null;
+    this.showValues();
     $('offer').replaceChildren(...(shown?.offer ?? []).map((id, i) => this.ticket(id, i, best, mine ? onPick : null)));
     $('pick').hidden = false;
     this.cutAll();
@@ -66,6 +74,26 @@ export class PickScreen {
 
   private shown(m: Match, me: number): CardPick | null { return m.picks.find((p) => p.id === me) ?? (m.picks.length === 1 ? m.picks[0] : null); }
 
+  /** What the player has now at the bottom, and what this card would change. */
+  private showValues(card?: CardId): void {
+    const box = $('pickValues');
+    box.hidden = !this.own;
+    if (!this.own) return;
+    const { m, me } = this.own, p = m.players[me], values = make('div', 'values'), owned = make('div', 'owned'), all = miniCards(p), room = all.length <= ONE_ROW ? ONE_ROW : TWO_ROWS;
+    values.append(...valuesOf(m, me, card).map((v) => {
+      const e = draw('span', v.then === undefined ? 'value' : `value ${v.better ? 'up' : 'down'}`, `${symbol(v.sign)}${v.then === undefined ? `<b>${v.now}</b>` : `<s>${v.now}</s><b>${v.then}</b><i></i>`}`);
+      e.role = 'img';
+      e.ariaLabel = e.title = inWords(v);
+      return e;
+    }));
+    // The newest ones, and how many more there are.
+    if (all.length > room) { const rest = make('b', 'rest', `+${all.length - room + 1}`); rest.title = all.slice(0, 1 - room).map((e) => e.title).join(', '); owned.append(rest, ...all.slice(1 - room)); } else owned.append(...all);
+    owned.classList.toggle('small', room === TWO_ROWS);
+    box.replaceChildren(values, owned);
+    // Many changes at once: everything gets a little smaller instead of leaving the screen.
+    values.style.zoom = String(Math.min(1, values.clientWidth / values.scrollWidth));
+  }
+
   private ticket(id: CardId, i: number, best: number, onPick: ((i: number) => void) | null): HTMLElement {
     const card = CARDS[id], chips = chipsOf(card), b = make('button', `ticket ${card.tier}`) as HTMLButtonElement, top = TIERS.indexOf(card.tier);
     const costs = chips.filter((c) => c.kind === 'bad'), gains = chips.filter((c) => c.kind !== 'bad');
@@ -73,7 +101,7 @@ export class PickScreen {
     b.type = 'button';
     b.disabled = !onPick;
     b.classList.toggle('many', chips.length > 3);
-    b.setAttribute('aria-label', `${card.name}, ${card.tier}. ${chips.map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`);
+    b.setAttribute('aria-label', `${card.name}, ${card.tier}. ${chips.map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}${this.own ? `. ${valuesOf(this.own.m, this.own.me, id).filter((v) => v.then).map(inWords).join('. ')}` : ''}`);
     // The best card comes last, and sticks in the mouth for a moment.
     b.style.setProperty('--wait', `${top === best && top > 1 ? 0.55 : i * 0.12}s`);
     b.style.setProperty('--tilt', `${[1.4, -1.6, 1.2][i % 3]}deg`);
@@ -83,7 +111,7 @@ export class PickScreen {
     if (onPick) {
       b.onclick = () => onPick(i);
       // Only a mouse that moves: it often lies where a ticket comes out.
-      b.onmousemove = b.onfocus = () => this.point(b);
+      b.onmousemove = b.onfocus = () => this.point(b, id);
     }
     return b;
   }
@@ -95,9 +123,10 @@ export class PickScreen {
   }
 
   /** The ticket comes out further and shows its words. */
-  private point(ticket: HTMLElement): void {
+  private point(ticket: HTMLElement, id: CardId): void {
     if (this.taken >= 0 || ticket.classList.contains('on')) return;
     for (const t of $('offer').children) t.classList.toggle('on', t === ticket);
+    this.showValues(id);
     this.cutAll();
     const r = ticket.getBoundingClientRect();
     lookAt(r.left + r.width / 2, r.bottom, 1);
@@ -123,7 +152,7 @@ export class PickScreen {
     const others = m.picks.filter((p) => p !== shown), key = `${others.length} ${others.map((p) => p.chosen).join()}`;
     if (this.others === key) return;
     this.others = key;
-    $('pickOthers').className = shown ? '' : 'alone';
+    $('pickOthers').className = !shown ? 'alone' : others.length > 3 ? 'crowd' : '';
     $('pickOthers').replaceChildren(...others.map((p) => {
       const box = make('div'), ids = p.chosen === null ? [] : p.offer[p.chosen] === 'box' ? p.box : [p.offer[p.chosen]];
       box.append(this.hud.head(p.id), make('b', '', this.names[p.id]));
