@@ -28,7 +28,7 @@ Other rules win over it.
 
 ## Game rules (src/sim)
 - No browser APIs and no Three.js: Node runs these files directly in the checks.
-- Imports need the `.ts` extension. The type-check does not catch a missing one.
+- Imports need the `.ts` extension.
 - Never use Math.random or the clock. Use `rand(player)` for a player's shots and `match.rng` for the
   rest. The bot has its own numbers. Otherwise recordings do not replay and the guest predicts wrongly.
 - Use `sin`, `cos`, `atan2`, `asin` and `hypot` from math.ts, not from Math: browsers round those differently.
