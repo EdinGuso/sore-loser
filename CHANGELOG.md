@@ -3,6 +3,12 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- The start screen has two choices: PLAY always opens a lobby, and JOIN takes a code. There is one kind of lobby. It stays on the own PC, with a real
+  pause and without internet, until somebody presses INVITE. Before, the big button started a match against a bot at once, and the way to friends was hidden behind another page.
+- The joke of a card stands under its name like a subtitle. Between the good and the bad side it read like one of them.
+- Who knocks out whom is shown with names in the colours of the teams. The faces were hard to tell apart in a fight.
+- Volume and mouse speed are thin lines with a ball. The row of thick balls looked clumsy. Calm effects are only in the settings, not a second time on the start screen.
+- The news that somebody took a legendary card moves to the corner while one still chooses. It covered the own cards.
 - The "Big Mouth" interface is built. The symbols on a card come from its numbers, and a test compares them with its words, so that they cannot
   promise something else. The words and the joke only show on the card one points at.
 - Health above 200 lies on top of the second row of teeth in light blue, above 300 in purple. A tooth always stands for 10 health. Otherwise the

@@ -30,7 +30,7 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 
 ## Play with friends
 
-Choose FRIENDS, then NEW, and send the link, or tell your friends the code of 6 letters and numbers. They choose FRIENDS and type it. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
+PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
 
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody.
 - The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
@@ -107,13 +107,13 @@ There are 13. A match plays all that fit the larger team in a random order, and 
 
 ## Options
 
-Behind the button with the sliders on the start screen, and in the lobby as the host. The options are the same alone and online, and the browser remembers them.
+In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
 - Six presets: Classic, Quick, Moon, Sniper, Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
 - The six modes are always visible. The button with the sliders opens all options on one page: rounds to win (1 to 999), fights per round, strength of the bots, arenas, health, damage, bullet speed, running speed, gravity, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, fall damage, friendly fire, help for the smaller team, time limit of a fight, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
 - What is different from the normal game is yellow with a dot. Guests see all options, but only the host changes them.
 
-Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Volume counts for everything, and effects and music have their own sliders below it. Calm effects (the lightning) reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
 Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. Every new round starts a bit calmer than the last one ended.
 
