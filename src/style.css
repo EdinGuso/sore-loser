@@ -134,6 +134,11 @@ button.waiting { background: #ffd83d; box-shadow: 0 5px 0 #a3820c; color: #2b220
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 summary { cursor: pointer; font-weight: 800; }
 
+/* Names come from other people, and a single letter of some scripts is wider than a whole word. */
+#mates span, .tag, #feed b, #players b, #table td:first-child, .award b, #foeName, #watching, #notice, #toast, #lobbyTitle, #lobbyNote, #pickTitle, #pickHint, #pickOthers div, #endTitle { overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; max-width: 92vw; }
+#mates span, .tag, #feed b, #players b, #table td:first-child, .award b, #foeName { max-width: 16em; }
+#mates span { display: block; } #feed b { display: inline-block; vertical-align: bottom; } #endTitle { padding: 0 .1em; }
+
 /* Start */
 #slogan { font-size: 18px; font-weight: 700; margin-top: 6px; }
 #nameRow { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 18px; }
