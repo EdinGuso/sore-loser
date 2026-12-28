@@ -3,6 +3,16 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- The "Big Mouth" interface is built. The symbols on a card come from its numbers, and a test compares them with its words, so that they cannot
+  promise something else. The words and the joke only show on the card one points at.
+- Health above 200 lies on top of the second row of teeth in light blue, above 300 in purple. A tooth always stands for 10 health. Otherwise the
+  same hit would knock out a different number of teeth for each player.
+- The next score ball fills up and opens one eye with the fights won in the running round, so no second row of points is needed.
+- The notes about flashing lights and about the internet address are shown in words once. After that a symbol is enough, which says it again.
+- Sliders in the options became buttons with the possible values. One click is enough, and it is the same for every option.
+- Teammates have only a small arrow over their heads. The name shows on whoever one looks at, their health stands beside their face at the top.
+- The lists of cards during a fight and the row of cards at match point are gone. Tab shows all cards.
+- The two fonts are served by the game itself, not by Google, so no other company hears who plays.
 - The interface gets its own style, "Big Mouth": the creature itself is the interface. The first one had too much text and looked generated. Chosen
   from four drawn directions, because it fits only this game and shows the least during a fight.
 - Cards show a picture, a name and symbols with numbers. Good points up and is green, bad points down and is red, neutral is an outline, so that it
