@@ -169,9 +169,11 @@ export class Bot {
       if (sees && rnd() < 0.5 * DT) cmd.jump = true;
     } else {
       const over = this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
-      const goalAbove = this.goal.floor.max.y > me.pos.y - 0.2;
-      if (!over && me.pos.y < this.goal.floor.max.y - 1.2) dir = this.recover(m, me);
-      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || goalAbove) && me.pos.y > m.fieldY + 5) cmd.jump = true;
+      // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
+      const { floor } = this.goal, climbs = floor.max.y > me.pos.y - 0.2 && inside(floor, me.pos.x, me.pos.z, 2.5);
+      // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
+      if (!over && me.vel.y < 0 && me.pos.y < this.goal.floor.max.y - 1.2) dir = this.recover(m, me);
+      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || climbs) && me.pos.y > m.fieldY + 5) cmd.jump = true;
     }
     cmd.moveX = dir.x;
     cmd.moveZ = dir.z;
