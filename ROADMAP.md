@@ -3,7 +3,11 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. Finish and merge the test setup (branch `test/setup`).
+1. Finish and merge the test setup (branch `test/setup`). Still open:
+   - The four browser tests (`playwright.config.ts`, `tests/browser/`), the `check:browser` script and `test-results/` in `.gitignore`.
+   - A browser test that saves a recording with F8 and replays it.
+   - The new `.github/workflows/pages.yml`, which runs all checks on pull requests.
+   - Fixing what the trial with planted bugs shows about gaps in the checks.
 2. On GitHub, add `Rules` and `Browser` as required checks to the ruleset `main`, and require branches to be up to date. Only the owner can do this, and only after both checks have run once.
 3. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
 4. Clean-ups before new game features, one small pull request each, gameplay unchanged:
