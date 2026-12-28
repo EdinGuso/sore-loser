@@ -1,32 +1,16 @@
 import * as THREE from 'three';
 import { BLOCK, BODY } from '../sim/config.ts';
-import { cardById } from '../sim/cards.ts';
+import { CARDS } from '../sim/cards.ts';
+import type { CardId } from '../sim/cards.ts';
 import type { Player } from '../sim/match.ts';
-
-const sphere = new THREE.SphereGeometry(1, 28, 20);
-const small = new THREE.SphereGeometry(1, 12, 8);
-const cone = new THREE.ConeGeometry(1, 1, 10);
-const tube = new THREE.CylinderGeometry(1, 1, 1, 14);
-const std = (color: THREE.ColorRepresentation, emissive = 0, rough = 0.55): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({ color, roughness: rough, emissive: color, emissiveIntensity: emissive });
-const WHITE = std(0xffffff, 0.15), BLACK = std(0x15101f), METAL = std(0x3a3450, 0.05, 0.35);
-
-function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, s: [number, number, number], p: [number, number, number]): THREE.Mesh {
-  const m = new THREE.Mesh(geo, mat);
-  m.scale.set(...s);
-  m.position.set(...p);
-  m.castShadow = true;
-  parent.add(m);
-  return m;
-}
+import { CARD_VIEW, countCards } from './cards.ts';
+import { BLACK, METAL, part, small, sphere, std, tube, WHITE } from './parts.ts';
 
 /** The gun changes shape with the cards. Points along -Z. Also used as the first person gun. */
-export function buildGun(cards: string[], color: string): THREE.Group {
-  const g = new THREE.Group();
-  const n = (id: string): number => cards.filter((c) => c === id).length;
-  const width = 0.085 * Math.min(2.2, 1 + n('big') * 0.4);
-  const barrels = Math.min(7, 1 + n('buck') * 2);
-  const accent = std(color, 0.5);
+export function buildGun(cards: CardId[], color: string): THREE.Group {
+  const g = new THREE.Group(), shape = { width: 0.085, barrels: 1 }, counts = countCards(cards);
+  for (const [id, n] of counts) CARD_VIEW[id].look.shape?.(shape, n);
+  const { width, barrels } = shape, accent = std(color, 0.5);
   part(g, tube, METAL, [width * 1.5, 0.42, width * 1.5], [0, 0, 0]).rotation.x = Math.PI / 2;
   part(g, tube, accent, [width * 1.65, 0.07, width * 1.65], [0, 0, 0.12]).rotation.x = Math.PI / 2;
   for (let i = 0; i < barrels; i++) {
@@ -36,12 +20,7 @@ export function buildGun(cards: string[], color: string): THREE.Group {
     part(g, tube, accent, [w * 1.15, 0.05, w * 1.15], [Math.cos(a) * r, Math.sin(a) * r, -0.63]).rotation.x = Math.PI / 2;
   }
   part(g, tube, METAL, [0.05, 0.26, 0.06], [0, -0.16, 0.1]).rotation.x = 0.25;
-  if (n('rapid')) part(g, tube, std(cardById('rapid').color, 0.4), [0.13, 0.09, 0.13], [0, -0.17, -0.1]).rotation.z = Math.PI / 2;
-  if (n('homing')) {
-    part(g, small, std(cardById('homing').color, 1.4), [0.06, 0.06, 0.06], [0, 0.24, 0]);
-    part(g, tube, METAL, [0.015, 0.16, 0.015], [0, 0.15, 0]);
-  }
-  if (n('bounce')) for (let i = 0; i < Math.min(3, n('bounce')); i++) part(g, new THREE.TorusGeometry(width * 1.9, 0.025, 8, 18), std(cardById('bounce').color, 0.9), [1, 1, 1], [0, 0, -0.18 - i * 0.12]);
+  for (const [id, n] of counts) CARD_VIEW[id].look.gun?.(g, n, CARDS[id].color, shape);
   return g;
 }
 
@@ -53,7 +32,8 @@ export class Character {
   private body = new THREE.Group();
   private face = new THREE.Group();
   private extras = new THREE.Group();
-  private shards = new THREE.Group();
+  private faceExtras = new THREE.Group();
+  private orbit = new THREE.Group();
   private feet: THREE.Mesh[] = [];
   private pupils: THREE.Mesh[] = [];
   private lids: THREE.Mesh[] = [];
@@ -82,11 +62,12 @@ export class Character {
       this.feet.push(part(this.root, sphere, std(new THREE.Color(color).multiplyScalar(0.55)), [0.19, 0.12, 0.27], [x, 0.1, 0]));
     }
     part(this.face, small, BLACK, [0.1, 0.028, 0.04], [0, -0.13, -0.6]);
+    this.face.add(this.faceExtras);
     this.body.add(this.face, this.extras);
     this.arms = new THREE.InstancedMesh(small, this.skin, 22);
     this.arms.castShadow = true;
     this.arms.frustumCulled = false;
-    this.root.add(this.body, this.gun, this.arms, this.shards);
+    this.root.add(this.body, this.gun, this.arms, this.orbit);
 
     this.shield = new THREE.Mesh(sphere, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -116,24 +97,9 @@ export class Character {
     this.dressed = key;
     this.gun.clear();
     this.gun.add(buildGun(p.cards, this.color));
-    this.extras.clear();
-    this.shards.clear();
-    const n = (id: string): number => p.cards.filter((c) => c === id).length;
-    const c = (id: string): string => cardById(id).color;
-    if (n('vampire')) for (const x of [-0.08, 0.08]) part(this.face, cone, WHITE, [0.035, 0.13, 0.035], [x, -0.2, -0.6]).rotation.x = Math.PI;
-    for (let i = 0; i < Math.min(9, n('boom') * 3); i++) {
-      const a = (i / Math.min(9, n('boom') * 3)) * Math.PI * 2;
-      const s = part(this.extras, cone, std(c('boom'), 0.5), [0.1, 0.32, 0.1], [Math.cos(a) * 0.34, 0.6, Math.sin(a) * 0.34]);
-      s.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
-    }
-    if (n('tank')) part(this.extras, new THREE.TorusGeometry(0.63, 0.07, 10, 32), std(c('tank'), 0.3), [1, 1, 1], [0, -0.12, 0]).rotation.x = Math.PI / 2;
-    if (n('reload')) for (const x of [-0.6, 0.6]) part(this.extras, small, std(c('reload'), 0.7), [0.13, 0.13, 0.13], [x, 0.02, 0.18]);
-    const shardCount = Math.min(8, n('guard') * 2);
-    for (let i = 0; i < shardCount; i++) {
-      const a = (i / shardCount) * Math.PI * 2;
-      const s = part(this.shards, new THREE.OctahedronGeometry(1), std(c('guard'), 1.1), [0.07, 0.2, 0.07], [Math.cos(a) * 1.05, 0, Math.sin(a) * 1.05]);
-      s.castShadow = false;
-    }
+    const at = { body: this.extras, face: this.faceExtras, orbit: this.orbit };
+    for (const group of Object.values(at)) group.clear();
+    for (const [id, n] of countCards(p.cards)) CARD_VIEW[id].look.body?.(at, n, CARDS[id].color);
   }
 
   update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, visible: boolean): void {
@@ -184,8 +150,8 @@ export class Character {
     this.arm(11, [-0.5, by - 0.05, -0.1], [-0.55, by - 0.62 + sag, -0.75], [0.44, 0.8, -0.72]);
     this.arms.instanceMatrix.needsUpdate = true;
 
-    this.shards.position.y = 0.85;
-    this.shards.rotation.y = time * 1.6 - yaw;
+    this.orbit.position.y = 0.85;
+    this.orbit.rotation.y = time * 1.6 - yaw;
 
     // Damage flash and shield
     this.hurtT = Math.max(0, this.hurtT - dt);
@@ -211,7 +177,7 @@ export class Character {
       this.barFill.position.x = -0.62 * (1 - f);
     }
     // Hidden in first person, but the shield stays visible.
-    this.body.visible = this.gun.visible = this.arms.visible = this.shards.visible = visible;
+    this.body.visible = this.gun.visible = this.arms.visible = this.orbit.visible = visible;
     for (const f of this.feet) f.visible = visible;
   }
 

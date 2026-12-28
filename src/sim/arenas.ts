@@ -1,7 +1,8 @@
 import { cos, sin, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 
-export interface Arena { name: string; boxes: Box[]; spawns: [V3, V3] }
+export interface Palette { sky: string; low: string; body: string; top: string; cover: string; glow: string; field: string }
+export interface Arena { name: string; palette: Palette; boxes: Box[]; spawns: [V3, V3] }
 
 /** Platform given by its centre, the height of its top and its size. */
 const floor = (x: number, top: number, z: number, w: number, d: number, h = 1.4): Box => ({
@@ -20,6 +21,7 @@ const ring = Array.from({ length: 6 }, (_, i) => {
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing',
+    palette: { sky: '#1b1140', low: '#5a1f5e', body: '#2c2150', top: '#5540a8', cover: '#7a55d0', glow: '#b48cff', field: '#ff3d81' },
     boxes: [
       floor(0, 0, 0, 18, 18, 1.8),
       cover(-4.5, 0, -3, 2, 2.4, 5), cover(4.5, 0, 3, 2, 2.4, 5),
@@ -33,6 +35,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Ring',
+    palette: { sky: '#08251f', low: '#14573f', body: '#173528', top: '#2c6e4a', cover: '#4f9a52', glow: '#a6ff6d', field: '#ff7a2e' },
     boxes: [
       floor(0, 1, 0, 9, 9, 1.8),
       cover(0, 1, 0, 2.6, 3, 2.6),
@@ -43,6 +46,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Lanes',
+    palette: { sky: '#260f2c', low: '#702048', body: '#3f1a35', top: '#8f3460', cover: '#c04a78', glow: '#ff9fd0', field: '#8f5bff' },
     boxes: [
       floor(0, 0, -7.5, 30, 6.5), floor(0, 0, 7.5, 30, 6.5),
       floor(0, 2.2, 0, 7, 7),

@@ -1,6 +1,6 @@
 import { CODE, Link, newCode } from './net.ts';
 import { Bot } from './sim/bot.ts';
-import { cardById } from './sim/cards.ts';
+import { CARDS } from './sim/cards.ts';
 import { DT, ROUND } from './sim/config.ts';
 import { dist, v3 } from './sim/math.ts';
 import { Match } from './sim/match.ts';
@@ -367,7 +367,7 @@ function onEvent(e: GameEvent): void {
     case 'picked':
       if (quiet) break;
       sound.picked();
-      if (net && e.id !== me) hud.toast(`${foeName()} took ${cardById(e.card)?.name}`);
+      if (net && e.id !== me) hud.toast(`${foeName()} took ${CARDS[e.card].name}`);
       break;
     default: break;
   }

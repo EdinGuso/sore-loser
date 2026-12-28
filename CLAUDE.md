@@ -49,7 +49,8 @@ Other rules win over it.
 ## Content
 - The `good` and `bad` texts of a card must match what `apply` does. Cards stack without a limit, so
   check many copies and add a cap in `statsFor` if needed.
-- A new arena needs its own entry in `PALETTES` (src/view/world.ts), or it reuses older colours.
+- A new card needs an entry in src/sim/cards.ts and one in src/view/cards.ts (icon and look on the character).
+  The type-check names what is missing.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.

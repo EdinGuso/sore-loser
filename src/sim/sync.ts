@@ -1,4 +1,4 @@
-import { cardById } from './cards.ts';
+import { isCardId } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
@@ -49,7 +49,7 @@ function validEvent(x: unknown): x is GameEvent {
     case 'hit': return isId(e.id) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
     case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
     case 'explode': return isId(e.owner) && isVec(e.pos) && finite(e.radius);
-    case 'picked': return isId(e.id) && !!cardById(e.card);
+    case 'picked': return isId(e.id) && isCardId(e.card);
     case 'roundStart': case 'go': case 'roundOver': case 'matchOver': return true;
     default: return false;
   }
