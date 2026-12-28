@@ -62,7 +62,7 @@ export const POWER = {
   chillTime: 1.2,
   markTime: 3, markTeam: 0.2,
   pepTime: 4, pepReach: 10,
-  parryTime: 0.15, parryDamage: 2, parryCooldown: 0.5,
+  parryTime: 0.15, parryDamage: 2, parryCooldown: 0.5, parryRest: 0.8, // parryRest: seconds without a shield that always stay
   flyTime: 3,
   stompFrom: 9, stompReach: 4.5, stompDamage: [8, 35], stompMax: 45, stompPush: 9, // stompFrom: slowest fall that counts
   wrapFrom: 10, wrapDamage: 0.6, // smallest damage that counts as a hit, and what is left of it

@@ -57,7 +57,8 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
   const { stats: s, fx } = p;
   if (s.parry && p.blockT > s.blockTime - POWER.parryTime) {
     b.damage *= POWER.parryDamage;
-    p.blockCd *= POWER.parryCooldown;
+    // Once, however many bullets it catches, and never so much that quick bullets keep it shielded most of the time.
+    p.blockCd = Math.min(p.blockCd, Math.max(p.blockT + POWER.parryRest, s.blockCooldown * POWER.parryCooldown));
     m.effect('parry', p, b.pos);
   }
   if (s.snack && !fx.fed) {
@@ -73,7 +74,7 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
     }
     m.effect('pep', p, centre(p));
   }
-  if (s.swap && from !== p && from.alive && !from.fx.ghost) m.swaps.push([p, from, b]);
+  if (s.swap && from !== p && from.alive && !from.fx.ghost && !m.swaps.some(([a]) => a === p)) m.swaps.push([p, from, b]);
 }
 
 /** Two players change places, and the caught bullet flies on from the new one. */
@@ -197,6 +198,7 @@ export function comeBack(m: Match, b: Bullet): boolean {
   const p = m.players[b.by], way = sub(centre(p), b.pos), speed = len(b.vel);
   if (!p.alive) return false;
   if (len(way) < POWER.backCatch) {
+    if (p.stats.one) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
     if (p.reloadT <= 0) p.ammo = Math.min(p.stats.ammo, p.ammo + 1);
     return true;
   }
