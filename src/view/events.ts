@@ -29,6 +29,7 @@ export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { vi
       view.startFight(match);
       fx.heat = view.world.heat = quiet ? 0.3 : heatOf(match);
       fx.hues = view.world.hues();
+      fx.edge = view.world.arena.radius;
       view.chars.forEach((c) => c.bounce(4));
       break;
     case 'go': if (!quiet) sound.go(); break;

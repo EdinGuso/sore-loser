@@ -247,6 +247,7 @@ export class View {
     this.tags.update(m, this.me, this.watch, this.spots, this.camera, realDt);
     this.world.arena.follow(Math.max(0, m.clock - 1 + alpha), m.panes);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
+    for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.updateFpGun(mine, menu, dt, time);
     this.updateBullets(m, alpha);

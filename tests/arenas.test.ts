@@ -301,6 +301,8 @@ test('no arena has the colours of the players, not even where its lights mix', (
     for (const c of [top, cover, ...covers]) assert.ok(near(linear(c)) > 52, `${name}: ${c} is only ${near(linear(c))} away`);
     for (const [a, b] of [[glow, accent], [glow, field], [accent, field]]) assert.ok(apart(linear(a), linear(b)) > 35, `${name}: ${a} and ${b} look alike`);
     assert.ok(near(linear(field)) > 32, `${name}: ${field}`);
+    const rim = linear(accent).map((x, i) => (x + linear(field)[i]) / 2); // the light from behind
+    assert.ok(apart(rim, players[0]) > 28, `${name}: orange light from ${accent} and ${field}`);
     for (const f of [0, 0.25, 0.5, 0.75, 1]) { // along the edges of platforms
       const mix = linear(glow).map((x, i) => x + (linear(accent)[i] - x) * f);
       assert.ok(near(mix) > 28, `${name}: ${glow} with ${f} of ${accent} is only ${near(mix)} away`);

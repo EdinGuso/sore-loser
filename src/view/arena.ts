@@ -63,6 +63,8 @@ export class ArenaView {
   radius = 20;
   /** Where something started or stopped in this picture. */
   kicks: V3[] = [];
+  /** Random places on the edges of what moves now, for sparks. */
+  wakes: V3[] = [];
   /** Gates that warn in this picture. */
   alarms: V3[] = [];
   private built = new THREE.Group();
@@ -223,6 +225,7 @@ export class ArenaView {
   follow(clock: number, panes: Panes): void {
     shared.run.value = clock * DT * this.beltSpeed;
     this.kicks = [];
+    this.wakes = clock > 1 ? this.belts.map(({ x, y, z, w, d, vx, vz }) => ({ x: x + (vx ? Math.sign(vx) : Math.random() * 2 - 1) * w / 2, y, z: z + (vz ? Math.sign(vz) : Math.random() * 2 - 1) * d / 2 })) : [];
     this.alarms = [];
     for (const m of this.movers) {
       const move = m.box.move!, { f, rests } = progress(move, clock), blink = (t: number): boolean => t > 0 && t < 1 && (t * 2) % 1 > 0.5;
@@ -231,6 +234,10 @@ export class ArenaView {
       if (isGate(m.box)) {
         if (blink(rests) && !blink(m.rests)) this.alarms.push(m.at.position);
         m.lamp.color.copy(shared.accent.value).multiplyScalar(rests === 0 || blink(rests) ? 1.6 : 0.25);
+      }
+      else if (!rests && m.box.kind === 'floor') {
+        const { min, max } = m.box, side = Math.random() < 0.5 ? -0.5 : 0.5, along = Math.random() - 0.5, turn = Math.random() < 0.5, { x, y, z } = m.at.position;
+        this.wakes.push({ x: x + (max.x - min.x) * (turn ? side : along), y: y + (max.y - min.y) / 2, z: z + (max.z - min.z) * (turn ? along : side) });
       }
       m.rests = rests;
     }

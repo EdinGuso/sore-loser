@@ -107,7 +107,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Shoebox', fits: [1, 2],
     text: 'A tiny room with two walls. You meet at once.',
-    palette: { sky: '#1c0a5c', low: '#a02ab0', body: '#3a1a78', top: '#7a34c8', cover: '#ff5c9e', glow: '#ffd0f4', accent: '#eaff5a', field: '#2ee68a' },
+    palette: { sky: '#1c0a5c', low: '#a02ab0', body: '#3a1a78', top: '#7a34c8', cover: '#d94fe0', glow: '#ffd0f4', accent: '#eaff5a', field: '#2ee68a' },
     boxes: [
       floor(0, 0, 0, 18, 18, 1.8), floor(0, 1.2, 0, 5, 5, 1.2),
       ...pair(cover(-5, 0, -3, 1.2, 2.6, 5)), ...pair(cover(2.5, 0, -6.5, 4, 1.3, 1.2)),
@@ -130,7 +130,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Ferry', fits: [1, 2],
     text: 'Two islands and two ferries that meet halfway. Lifts at the sides.',
-    palette: { sky: '#0c0a48', low: '#5a2ac0', body: '#1e1a5a', top: '#4038b0', cover: '#e050b8', glow: '#ecd0ff', accent: '#eaff5a', field: '#1fe08a' },
+    palette: { sky: '#0c0a48', low: '#5a2ac0', body: '#1e1a5a', top: '#4038b0', cover: '#c84ae0', glow: '#ecd0ff', accent: '#eaff5a', field: '#1fe08a' },
     boxes: [
       ...pair(floor(-16, 0, 0, 9, 18)), floor(0, 1.5, 0, 9, 6), cover(0, 1.5, 0, 1.4, 2.2, 3),
       ...pair(move(floor(-7.2, 0.4, -7, 5, 5), 14.4, 0, 0, 14)),
@@ -155,7 +155,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Night Shift', fits: [2, 3],
     text: 'Two belts run around the block in the middle. Ride them, or shoot from the roof.',
-    palette: { sky: '#0c0820', low: '#a01a5a', body: '#1c1828', top: '#3d3650', cover: '#8a4aa8', glow: '#c49aff', accent: '#fff04d', field: '#e0246a' },
+    palette: { sky: '#0c0820', low: '#8a1a6a', body: '#1c1828', top: '#3d3650', cover: '#8a4aa8', glow: '#c49aff', accent: '#fff04d', field: '#a82aff' },
     boxes: [
       floor(0, 0, 0, 42, 25, 1.8), floor(0, 2.6, 0, 14, 7, 2.6), cover(0, 2.6, 0, 1.4, 1.5, 3.4),
       ...pair(cover(-12, 0, -4.5, 2.4, 1.4, 2.4)), ...pair(cover(-12.5, 0, 3.5, 1.4, 2.4, 4.5)),
@@ -180,7 +180,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Gatehouse', fits: [2, 4],
     text: 'A wall with three gates that open in turn. Wait, or go over it.',
-    palette: { sky: '#2a0420', low: '#a81a50', body: '#32123a', top: '#6e2a62', cover: '#c2306e', glow: '#ffc4e6', accent: '#6dff8a', field: '#a02dff' },
+    palette: { sky: '#2a0420', low: '#a81a50', body: '#32123a', top: '#6e2a62', cover: '#b83aa0', glow: '#ffc4e6', accent: '#6dff8a', field: '#a02dff' },
     boxes: [
       ...pair(floor(-10.5, 0, 0, 21, 26, 3.4)),
       ...pair(floor(0, 3.2, -4, 2.4, 4, 3.2)), ...pair(floor(0, 3.2, -11.5, 2.4, 3, 3.2)),

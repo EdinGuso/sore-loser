@@ -27,6 +27,9 @@ export class Effects {
   detail = 1;
   /** Extra colours that mix in when the match gets hot. */
   hues: Color[] = ['#ffffff'];
+  /** From the middle of the arena to its furthest corner. */
+  edge = 25;
+  private toJet = 1;
   private frame = 1 / 60;
   private parts: Particle[] = [];
   private next = 0;
@@ -247,6 +250,21 @@ export class Effects {
     this.flash(p, 75, '#ff9a4a');
   }
 
+  /** Sparks fly off machines that run, once the match is warm. */
+  wake(p: V3, color: Color): void {
+    if (this.calm || this.heat < 0.25 || Math.random() > (0.12 + 0.5 * this.heat) * this.detail) return;
+    const a = Math.random() * 6.283;
+    this.emit(p, { x: Math.cos(a) * 1.5, y: 1 + Math.random() * 3 * this.heat, z: Math.sin(a) * 1.5 }, 0.4 + 0.6 * this.heat, 0.05, this.hue(color), 1.9, 7, 0.5, 'streak');
+  }
+
+  /** The energy field spits light around the arena when the match is hot. */
+  private jet(): void {
+    const a = Math.random() * 6.283, r = this.edge + 3 + Math.random() * 12, at = { x: Math.cos(a) * r, y: -9, z: Math.sin(a) * r }, color = this.hues[Math.floor(Math.random() * this.hues.length)];
+    this.sprite('ring', at, 1, 6, 0.8, color, 1.3, UP);
+    this.burst(at, 9, 9, 0.16, color, { dir: { x: 0, y: 1.6 + this.heat, z: 0 }, glow: 1.7, life: 1.5, g: 16, drag: 0.2, shape: 'streak' });
+    this.burst(at, 5, 6, 0.3, color, { dir: { x: 0, y: 1.5, z: 0 }, glow: 1.3, life: 1.1, g: 13, drag: 0.4 });
+  }
+
   /** Something heavy starts or stops. */
   clank(p: V3, color: Color): void {
     this.burst(p, 5, 7, 0.05, color, { glow: 1.6, life: 0.4, g: 12, shape: 'streak' });
@@ -325,6 +343,10 @@ export class Effects {
     for (const l of this.later) if ((l.t -= dt) <= 0) l.run();
     this.later = this.later.filter((l) => l.t > 0);
 
+    if (this.heat > 0.55 && !this.calm && (this.toJet -= dt * this.detail) < 0) {
+      this.toJet = 1.3 - this.heat + Math.random() * 0.4;
+      this.jet();
+    }
     this.updateParticles(dt);
     this.updateSprites(dt);
     let n = 0;
