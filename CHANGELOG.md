@@ -22,6 +22,8 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Bots expect only two thirds of the fall. That makes them exactly as good as before. With all of it, the hard ones would hit twice as often on 30 m.
 - The backgrounds are calm, also chosen by the owner after the play test: they distracted from the fight. Only the background: players, shots, platforms and
   confetti get as wild as before. Rocks are few, dark, far away and above eye level, so that nobody takes them for a player.
+- Whoever joins tries again every 5 seconds, for 20 seconds in all, and the first connection that opens counts. Sometimes one never opens although nothing
+  blocks it: it happened twice on GitHub to a guest who reloaded the page, who then read that no connection was possible.
 - After the first match with friends: everybody sees their own name instead of "You", so all screens and screenshots say the same. In the lobby the own tooth
   has a yellow frame, elsewhere the own name is underlined. Names go up to 16 letters, not 12.
 - The code in the lobby is smaller, and the sign for copying stands beside it, so that the code itself is in the middle.
