@@ -320,7 +320,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Slap Shot', fits: [3, 4],
     text: 'An ice rink with bouncy boards. Getting going is slow, stopping is slower.',
-    palette: { sky: '#10103a', low: '#c03050', body: '#2a3050', top: '#c01440', cover: '#c0b8a0', glow: '#eef6ff', accent: '#ff3050', field: '#20c060' },
+    palette: { sky: '#10103a', low: '#c03050', body: '#2a3050', top: '#c01440', cover: '#c0b8a0', glow: '#eef6ff', accent: '#d00020', field: '#20c060' },
     boxes: [
       ice(floor(0, 0, 0, 50, 27, 1.8)),
       ...pair(bouncy(cover(0, 0, -13, 44, 1.3, 1))), ...pair(bouncy(cover(-24.5, 0, 0, 1, 1.3, 20))),
