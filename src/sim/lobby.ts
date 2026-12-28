@@ -254,7 +254,7 @@ export class HostLobby {
     this.inMatch = Array.from({ length: TEAM_SIZE }, (_, i) => [own[i], others[i]]).flat().filter((p) => p);
     this.names = this.inMatch.map((p) => p.name);
     // With several fun modifiers the order is a surprise.
-    const rng = makeRng(this.seed()), left = [...this.options.fun ?? []], fun = left.map(() => left.splice(Math.floor(rng() * left.length), 1)[0]);
+    const rng = makeRng(this.seed()), left = [...this.options.fun ?? []], fun = [...left].map(() => left.splice(Math.floor(rng() * left.length), 1)[0]);
     // Alone nobody waits, so there is all the time in the world to pick.
     const rules = cleanRules({ ...(this.people.length ? {} : { pickTime: 0 }), ...this.options, fun, teams: this.inMatch.map((p) => p.team) });
     this.game++;
