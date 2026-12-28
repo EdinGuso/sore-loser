@@ -162,7 +162,7 @@ export class World {
     low.value.set(pal.low);
     cover.value.set(pal.cover);
     moon.value.set(Math.cos(a), 0.55, Math.sin(a)).normalize();
-    this.rocks.material.color.set(pal.body).multiplyScalar(0.45);
+    this.rocks.material.color.set(pal.body).multiplyScalar(0.8);
     this.hemiColor.set(pal.glow).lerp(WHITE, 0.7);
     this.hemi.groundColor.set(pal.field).multiplyScalar(0.7);
     this.rim.color.set(pal.accent).lerp(col.set(pal.field), 0.5);
