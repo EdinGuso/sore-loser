@@ -8,7 +8,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   They used to add up, with limits, so that long matches stay playable. The owner prefers late rounds that get wild.
 - Not chosen: tickets that show what a card does for you right now, because then the same card always looks different, and a second percentage in the bar, which confuses.
 - Almost all limits are gone: health, healing, speed, block cooldown, size, bonuses, copies and more. The owner: "If you made a good healing build you should get
-  rewarded for it, you can make this argument for most of them." What is left is what the computer needs, in `LIMITS` in src/sim/cards.ts: one shot per step, a bullet that crosses an
+  rewarded for it, you can make this argument for most of them." What is left is mostly what the computer needs, in `LIMITS` in src/sim/cards.ts: one shot per step, a bullet that crosses an
   arena in one step, 140 bullets in the air, sizes and amounts that make sense. Players can only get so fast that no wall is jumped over in one step.
 - A second copy of a card that is only switched on, for example Switcheroo, is still not offered: it could not do what it says.
 - Big Shot makes the reload 8, 15 and 27% longer instead of 0.1, 0.2 and 0.35 s. That is the same without other cards. An amount and a percentage of the same value cannot both be
@@ -19,6 +19,14 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The gun shoots and reloads exactly as fast as the bar says. The time between shots was rounded up to whole steps: 6.7 instead of 7.5 shots a second with an epic Trigger Happy.
   What is left of a step counts for the next shot, but only while the button is held, so nobody saves up shots.
 - Where a limit is left, the bar of the card pick says MAX.
+- Slow News makes bullets twice as large and not three times. Three copies made a bullet 9 m wide that hit through walls, and five won 95% against cards of the same tiers, now 65%.
+  The damage stays at +100%, because less of it changed nothing.
+- After every block there are at least 0.7 s without a shield. With five Quick Guards the next block began before the last one was over, so nobody could hit that player. A bot
+  that held the button won all of 60 fights with four Quick Guards and an Umbrella Policy, now about half.
+- At that limit a longer block also means a later next one. The bar shows it in white and not in red, because Umbrella Policy does not take anything away.
+- Nobody gets larger than 200%. From five epic Big Boys on, 24 of 236 starting places were partly inside a wall. The health goes on growing.
+- From 25 m up, nobody jumps again in the air. Tactical Retreat with a fast reload climbed without end, and so did many Spring Chickens. It is the height where shooting down already
+  ended, and the highest platform is at 15 m.
 
 ## 2026-12-28
 - A jump never makes anybody slower. It used to set the speed upwards, so pressing it when the energy field or a lift pad threw somebody up took most of the

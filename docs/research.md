@@ -77,31 +77,40 @@ Whole matches to 5 with 2 fights a round, equal bots that take the best card:
 
 ### Percentages that multiply, almost no limits (0.15.0)
 
-Bots against bots on 2026-12-29, all arenas for the team size, both sides in turn. "Same tiers" means random cards of the same tiers. The numbers are for the cards as they were then.
+Bots against bots on 2026-12-29, all arenas for the team size, both sides in turn. "Same tiers" means random cards of the same tiers.
 
-Full matches, before and after. Damage is what a player could do in a second with every shot hitting:
+Full matches, before and with 0.15.0. Damage is what a player could do in a second with every shot hitting. The rows with a star were played before the four changes below. The other two were
+played before and after them, with the same result within the error:
 
 | Match | Rounds | Median damage | 9 of 10 below | Median length of a fight | Under 3 s |
 | --- | --- | --- | --- | --- | --- |
-| 1 against 1 to 5 | 4 to 6 | 59, 61 | 107, 112 | 8.9, 8.4 s | 8, 8% |
-| 1 against 1 to 10 | from 11 on | 103, 115 | 210, 254 | 6.3, 5.7 s | 15, 21% |
-| 1 against 1 to 20 | from 11 on | 146, 191 | 326, 650 | 5.5, 4.7 s | 18, 27% |
-| 2 against 2 to 10 | from 11 on | 109, 124 | 231, 276 | 8.7, 8.1 s | 3, 5% |
-| 4 against 4 to 10 | from 11 on | 104, 111 | 211, 229 | 13, 12 s | 0, 0% |
+| 1 against 1 to 5 * | 4 to 6 | 59, 61 | 107, 112 | 8.9, 8.4 s | 8, 8% |
+| 1 against 1 to 10 | from 11 on | 103, 113 | 210, 250 | 6.3, 5.6 s | 15, 22% |
+| 1 against 1 to 20 * | from 11 on | 146, 191 | 326, 650 | 5.5, 4.7 s | 18, 27% |
+| 2 against 2 to 10 * | from 11 on | 109, 124 | 231, 276 | 8.7, 8.1 s | 3, 5% |
+| 4 against 4 to 10 | from 11 on | 104, 111 | 211, 237 | 13, 12 s | 0, 0% |
 
-- In these fights, about 9,000, none took over 50 s and no rule was broken. A step took more than 4 ms in at most 0.07% of the steps, the largest state had 9 KB.
+- None of these fights took over 50 s and no rule was broken. A step took more than 4 ms in at most 0.07% of the steps, the largest state had 9 KB.
+
+What the four changes against broken builds do:
+
+| Change | Without it | With it |
+| --- | --- | --- |
+| Slow News makes bullets twice as large, not three times | 2, 3 and 5 copies win 60, 74 and 95% against the same tiers | 45, 56, 65% (600 fights, +-4) |
+| At least 0.7 s without a shield after a block | Button always held: shielded 79% of the time with four rare Quick Guards, always with five or with an Umbrella Policy | 35%, 43% with an Umbrella Policy, 53% with three Quick Guards and three of those |
+| Nobody larger than 200% | 24 of 236 starting places partly inside a wall from five epic Big Boys on | 0 |
+| No jump in the air above 25 m | Five epic Spring Chickens reach 87 m. Tactical Retreat with two rare Fast Hands never comes down, 105 m in 20 s | 30 m and 27 m |
+
 - One copy of each card against no cards (400 fights, +-5): 48 to 68%. The strongest known builds win 66 to 74% against the same tiers.
-- Copies of one card against the same tiers (400 fights, +-5), 2, 3 and 5 of them: Slow News 60, 74, 96%, epic Big Boy 63, 72, 81%, epic Big Shot 59, 68, 80%,
-  Umbrella Policy 63, 68, 77%. More of the same is often weaker than a mix: five of Glass Jaw 34%, rare New Shoes 26%, epic Scatterbrain 14%.
-- A search over about 1,500 builds of 4, 8 and 12 cards: epic Big Boy with Umbrella Policy is the best with 4 (82%), five or more Slow News with 8 and 12 (98%).
-- The width of the bullet matters more than its damage. Slow News makes it three times as wide each time: 1, 3, 9 and 26 m with 1 to 4 copies. Five epic Big Shots win
-  80%, with half the extra damage as well, but 65% with 70% instead of 110% more size.
+- 3 and 5 copies of one card against the same tiers: epic Big Boy 72, 86%, epic Big Shot 68, 79%, Umbrella Policy 68, 77%. Eight epic Big Boys 97%.
+  More of the same is often weaker than a mix: five of Glass Jaw 34%, rare New Shoes 26%, epic Scatterbrain 14%.
+- Strongest builds from a search over about 500 of each size (400 fights, +-5): with 4 cards three epic Big Boys and an Umbrella Policy (85%), or two of those with Perfect Timing and Bubble Wrap (80%).
+  With 8 cards, and at most two of the same epic and three of any other card, two Umbrella Policies, Perfect Timing, three rare Big Boys, New Shoes and Tactical Retreat (86%).
+  With any number of copies, seven epic Big Shots (95%).
+- The width of the bullet matters more than its damage: five epic Big Shots win as often with half of the extra damage, but 65% with 70% instead of 110% more size.
 - How many copies somebody gets who always takes a card when it is offered (15 offers): one epic card at most 1 for 9 of 10 people and 3 for 1 of 100, any Big Boy 2 in the middle and 4 for 1 of 10.
-- **Shield** with the block button always held: 29% of the time with two rare Quick Guards, 48% with three, 79% with four, always with five, or with four and an Umbrella Policy.
-- **Two who heal:** with 4 rare Vampires and 4 epic Big Boys on both sides, 96% of the fights take over 90 s (3% before), with Free Lunch, Quick Guard and Big Boy 98% (2%).
-- **Size:** from five epic Big Boys on (2.5 times as large), 24 of 236 starting places are partly inside a wall.
+- **Two who heal:** with 4 rare Vampires and 4 epic Big Boys on both sides, 96% of the fights take over 90 s (3% before 0.15.0), with Free Lunch, Quick Guard and Big Boy 98% (2%).
 - **Tiny:** a normal bot hits somebody who runs on 12 m with 13% of its shots, with one Fun Size 9%, with two 6%, three 5%, six 2%.
-- **Height:** three epic Spring Chickens reach 42 m, five 87 m. Tactical Retreat with two rare Fast Hands climbs without end, also before and with normal gravity.
 - Eight players who all have 9 to 11 cards for more bullets reach the limit of 1,120 bullets as before: 34 KB for a state instead of 32, because it holds larger numbers.
 
 ### The 16 cards from 60 to 75
