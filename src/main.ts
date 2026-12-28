@@ -376,7 +376,7 @@ function updatePhase(): void {
   if (p !== lastPhase) {
     lastPhase = p;
     lastCount = 0;
-    hud.setHeat(heatOf(match));
+    hud.setHeat(heatOf(match, false)); // without the calmer start, because it only changes here
     if (p === 'pick') {
       hud.banner('');
       sound.deal(hud.showPick(match, me, choose));

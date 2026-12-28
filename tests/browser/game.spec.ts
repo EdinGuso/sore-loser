@@ -191,6 +191,12 @@ test('sounds are made in the background, are never too many, and nothing plays w
   const before = await page.evaluate('({ ...heard })');
   await page.clock.runFor(3000);
   expect(await page.evaluate('heard')).toEqual(before);
+
+  // The last round has the wildest banners, although each round starts a bit calmer.
+  await page.evaluate('game.match.score = [3, 3]');
+  await until(page, 'game.match.phase === "countdown" && Math.max(...game.match.score) === 4', 120);
+  await page.clock.runFor(100);
+  expect(await page.evaluate('document.body.dataset.heat')).toBe('3');
   expect(errors).toEqual([]);
 });
 
