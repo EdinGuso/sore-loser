@@ -20,7 +20,8 @@ const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Giz
 /** Short and harmless: no control characters, nothing invisible, no towers of accents. Empty when nothing is left. */
 export function cleanName(x: unknown, length = NAME_LENGTH): string {
   const s = (typeof x === 'string' ? x.slice(0, 200) : '').normalize('NFC')
-    .replace(/\s+/gu, ' ').replace(/[\p{C}\p{Z}]/gu, (c) => (c === ' ' ? c : '')).replace(/(\p{M}{2})\p{M}+/gu, '$1').trim();
+    // The last ones look like nothing, but count as letters or signs.
+    .replace(/\s+/gu, ' ').replace(/[\p{C}\p{Z}\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/gu, (c) => (c === ' ' ? c : '')).replace(/(\p{M}{2})\p{M}+/gu, '$1').trim();
   return [...s].slice(0, length).join('').trim();
 }
 
@@ -231,7 +232,7 @@ export class HostLobby {
     this.changed();
   }
 
-  private botName(): string { return BOT_NAMES.find((n) => !this.places.some((p) => p.name === n)) ?? 'Bot'; }
+  private botName(): string { return BOT_NAMES.find((n) => ![...this.places, ...this.waiting].some((p) => p.name === n)) ?? 'Bot'; }
   private seatBot(team: number): void { this.places.push({ team, name: this.botName(), person: null }); }
 
   /** Makes the teams equal: moves a bot, takes one away or adds one. */
