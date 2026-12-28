@@ -151,7 +151,7 @@ export class PickScreen {
     lit.forEach((t, i) => { (rays.children[i] as HTMLElement).style.left = `${t.offsetLeft + t.offsetWidth / 2}px`; });
     // Everything on the board fits on the screen, whatever was taken.
     const board = $('board'), { clientWidth: wide, clientHeight: high } = $('pick');
-    if (board.offsetWidth) board.style.scale = String(Math.min(1, (wide - 48) / board.offsetWidth, (high - board.offsetTop - 26) / board.offsetHeight));
+    if (board.offsetWidth) board.style.scale = String(Math.min(1, (wide - 110) / board.offsetWidth, (high - board.offsetTop - 26) / board.offsetHeight));
   }
 
   /** Keeps the screen up to date: the time left, and what everyone took. */
