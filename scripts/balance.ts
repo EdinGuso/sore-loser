@@ -9,12 +9,13 @@ import { arenasFor } from '../src/sim/arenas.ts';
 import { Bot } from '../src/sim/bot.ts';
 import { CARD_IDS, CARDS, isCardId, TIERS } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
-import { TICK_RATE } from '../src/sim/config.ts';
+import { ROUND, TICK_RATE } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
 import { makeRng } from '../src/sim/math.ts';
 import { useful } from '../src/sim/offer.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 
+ROUND.intro = 0; // only the fights count
 interface Job { name: string; a: CardId[]; b: CardId[] | null } // b null: random cards of the same tiers as a
 interface Sum { won: number; fights: number; draws: number; long: number; seconds: number }
 const option = (name: string, normal: number): number => Number(process.argv.find((x) => x.startsWith(`--${name}=`))?.split('=')[1] ?? normal);
