@@ -7,7 +7,6 @@ What is planned and which bugs are known, in order. One line each where possible
    - The four browser tests (`playwright.config.ts`, `tests/browser/`), the `check:browser` script and `test-results/` in `.gitignore`.
    - A browser test that saves a recording with F8 and replays it.
    - The new `.github/workflows/pages.yml`, which runs all checks on pull requests.
-   - Fixing what the trial with planted bugs shows about gaps in the checks.
 2. On GitHub, add `Rules` and `Browser` as required checks to the ruleset `main`, and require branches to be up to date. Only the owner can do this, and only after both checks have run once.
 3. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
 4. Clean-ups before new game features, one small pull request each, gameplay unchanged:
@@ -28,3 +27,4 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Known bugs
 - The guest very rarely sees one of its own explosions twice: 1 of 535 in a test with explosive cards. Only the picture is affected. (found 2026-12-28)
+- Some bullets are invisible but still hit when more than 400 fly at once, for example 468 with 4 Buckshot and 3 Trigger Happy each. `MAX_BULLETS` in `src/view/view.ts` is 400. Counted in the rules, not seen on screen. (found 2026-12-28)
