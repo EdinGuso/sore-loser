@@ -1,6 +1,7 @@
 // Rules that must hold at every moment of every match, whatever the players do and whichever cards they have.
 import { BODY, FALL } from '../src/sim/config.ts';
 import { hypot } from '../src/sim/math.ts';
+import { MAX_BULLETS } from '../src/sim/match.ts';
 import type { Match } from '../src/sim/match.ts';
 
 /** Returns a function to call after every step of one match. It lists the rules that are broken now. */
@@ -25,7 +26,7 @@ export function ruleChecker(m: Match): () => string[] {
     const now = m.score[0] + m.score[1];
     rule(now - points <= 1, 'two points at once');
     rule(now === points || m.players.some((p) => p.alive), 'a point although both died');
-    rule(m.bullets.length <= 400, `${m.bullets.length} bullets, more than are drawn`);
+    rule(m.bullets.length <= MAX_BULLETS, `${m.bullets.length} bullets, more than are drawn`);
     points = now;
     alive = m.players.map((p) => p.alive);
     return broken;

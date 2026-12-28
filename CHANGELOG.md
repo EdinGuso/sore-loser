@@ -3,8 +3,17 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- `src/sim` is type-checked without browser types, so that Node and a later server can run it. Scripts and tests are
+  type-checked with the Node types that come with the `peer` package. No new package.
+- A card lives in two places, rules and look, because the rules must not know the graphics. The type-check names the
+  missing one. Arena colours are part of the arena.
+- Match control lives in `src/sim`, although it is not a rule: there it is checked to need no page.
+- Screen shake is only a picture. The aim ignores it, so stronger effects cannot change who hits.
+- Recordings hold one number per round. The whole state of every round would be exact too, but make files larger.
+- At most 5000 bullets are drawn and sent, enough for 4 against 4 with today's card limits. Growing without a limit was
+  not chosen, because a broken message could then fill the guest's memory.
 - Every fixed bug gets a permanent test. Most tests run the rules without a browser, because that is fast and exact.
-  Only four browser tests, no screenshot comparison and no retries, because those fail without a real reason.
+  Only a few browser tests, no screenshot comparison and no retries, because those fail without a real reason.
 - The browser tests use the installed Edge and a connection server on the same PC, so they download nothing and do not
   depend on a public service.
 - The browser test for recordings compares every step with the replay in Node, not only the end: each round starts

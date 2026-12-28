@@ -105,6 +105,39 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// Bug (2026-12-28): the aim followed the shaking camera, so a hit or an explosion moved the player's shots.
+test('screen shake does not move the aim', async ({ page }) => {
+  await openFrozen(page, '/');
+  await page.click('button[type=submit]');
+  await until(page, 'game.match.phase === "fight"', 5);
+  const look = (shake: number): Promise<{ aim: number[]; turn: number }> => page.evaluate(`{
+    const { view, match } = game;
+    view.fx.trauma = ${shake};
+    view.render(match, 1, 0, 0, 0.3, false);
+    ({ aim: Object.values(view.aimPoint(match)), turn: view.camera.rotation.y });
+  }`);
+  const calm = await look(0), shaken = await look(1);
+  expect(Math.abs(shaken.turn - calm.turn), 'the test did not shake the camera').toBeGreaterThan(0.01);
+  shaken.aim.forEach((x, i) => expect(x).toBeCloseTo(calm.aim[i], 6));
+});
+
+// Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/invisible-bullets.test.ts counts how many can fly.
+test('every bullet is drawn', async ({ page }) => {
+  await openFrozen(page, '/');
+  await page.click('button[type=submit]');
+  await until(page, 'game.match.phase === "fight"', 5);
+  await page.mouse.move(320, 180);
+  await page.mouse.down();
+  await until(page, 'game.match.bullets.length > 0', 1);
+  const drawn = await page.evaluate(`{
+    const { view, match } = game, [b] = match.bullets;
+    match.bullets = Array.from({ length: 1200 }, (_, id) => ({ ...b, id }));
+    view.render(match, 1, 0, 0, 0, false);
+    view.bullets.count;
+  }`);
+  expect(drawn).toBe(1200);
+});
+
 test('two browsers play an online match by invitation link', async ({ browser }) => {
   test.setTimeout(300_000); // runs in real time: usually about a minute, but bots can take far longer
   const host = await (await browser.newContext()).newPage(), guest = await (await browser.newContext()).newPage();

@@ -1,4 +1,4 @@
-import { cardById } from './cards.ts';
+import { isCardId } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
@@ -17,6 +17,16 @@ import type { Cmd, GameEvent, MatchState } from './match.ts';
  *   their way.
  * This file knows nothing about the actual connection, so it can be tested without one.
  */
+
+/** Any message from the other browser. Only t is certain, the rest has to be checked. */
+export type Message = { t: string } & Record<string, unknown>;
+export interface Connection {
+  send(m: object): void;
+  /** True when messages pile up, so sending more would only add delay. */
+  readonly busy: boolean;
+  /** Seconds since the last message from the other side. */
+  readonly silence: number;
+}
 
 export type Wire = [number, number, number, number, number, number, number]; // the last one is the step of the host that was on screen
 export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[] }
@@ -49,7 +59,7 @@ function validEvent(x: unknown): x is GameEvent {
     case 'hit': return isId(e.id) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
     case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
     case 'explode': return isId(e.owner) && isVec(e.pos) && finite(e.radius);
-    case 'picked': return isId(e.id) && !!cardById(e.card);
+    case 'picked': return isId(e.id) && isCardId(e.card);
     case 'roundStart': case 'go': case 'roundOver': case 'matchOver': return true;
     default: return false;
   }

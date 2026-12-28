@@ -1,7 +1,7 @@
 import { ARENAS } from './arenas.ts';
 import type { Arena } from './arenas.ts';
-import { CARDS, cardById, statsFor } from './cards.ts';
-import type { Stats } from './cards.ts';
+import { CARD_IDS, isCardId, statsFor } from './cards.ts';
+import type { CardId, Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
@@ -18,7 +18,7 @@ export interface Player {
   id: 0 | 1; pos: V3; prev: V3; vel: V3; yaw: number; pitch: number;
   hp: number; alive: boolean; grounded: boolean; jumpsLeft: number;
   coyote: number; jumpBuf: number; ammo: number; reloadT: number; fireCd: number;
-  blockT: number; blockCd: number; cards: string[]; stats: Stats;
+  blockT: number; blockCd: number; cards: CardId[]; stats: Stats;
   seed: number; shots: number; // own random sequence and bullet counter, so a guest can predict its own shots exactly
 }
 
@@ -39,16 +39,21 @@ export type GameEvent =
   | { type: 'explode'; owner: 0 | 1; pos: V3; radius: number; direct: boolean; key: string }
   | { type: 'fallBounce'; id: 0 | 1; pos: V3; saved: boolean }
   | { type: 'death'; id: 0 | 1; pos: V3 }
-  | { type: 'picked'; id: 0 | 1; card: string }
+  | { type: 'picked'; id: 0 | 1; card: CardId }
   | { type: 'roundStart' | 'go' | 'roundOver' | 'matchOver' };
 
 /** Complete state of a match as plain data, as sent from host to guest. */
 export interface MatchState {
   target: number; score: number[]; phase: Phase; phaseT: number; round: number; arenaIndex: number;
-  roundWinner: 0 | 1 | null; picker: 0 | 1; offer: string[];
+  roundWinner: 0 | 1 | null; picker: 0 | 1; offer: CardId[];
   players: Omit<Player, 'stats' | 'prev'>[]; bullets: Omit<Bullet, 'prev'>[];
 }
 
+/**
+ * No match has more bullets than this. They all have to be drawn and to reach the guest, or they hit without
+ * being seen. With the limits in statsFor, one player can have 585 in the air.
+ */
+export const MAX_BULLETS = 5000;
 const PHASES: Phase[] = ['countdown', 'fight', 'roundOver', 'pick', 'matchOver'];
 
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
@@ -69,7 +74,7 @@ export class Match {
   arenaIndex = 0;
   roundWinner: 0 | 1 | null = null;
   picker: 0 | 1 = 0;
-  offer: string[] = [];
+  offer: CardId[] = [];
   botChoice = 0;
   /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
   predict = false;
@@ -166,7 +171,7 @@ export class Match {
         this.events.push({ type: 'matchOver' });
       } else {
         this.picker = (1 - this.roundWinner) as 0 | 1;
-        const pool = CARDS.map((c) => c.id);
+        const pool = [...CARD_IDS];
         this.offer = [0, 1, 2].map(() => pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
         this.botChoice = Math.floor(this.rng() * 3);
         this.setPhase('pick');
@@ -196,7 +201,7 @@ export class Match {
     const num = (x: unknown): number => { if (typeof x !== 'number' || !Number.isFinite(x)) throw new Error('bad state'); return x; };
     const vec = (a: V3): V3 => v3(num(a.x), num(a.y), num(a.z));
     const id = (x: unknown): 0 | 1 => (x === 1 ? 1 : 0);
-    const cards = (a: string[]): string[] => a.slice(0, 2000).filter((c) => cardById(c));
+    const cards = (a: unknown[]): CardId[] => a.slice(0, 2000).filter(isCardId);
     this.target = num(s.target);
     this.score = [num(s.score[0]), num(s.score[1])];
     this.phase = PHASES.includes(s.phase) ? s.phase : 'countdown';
@@ -214,7 +219,7 @@ export class Match {
       p.alive = !!n.alive; p.grounded = !!n.grounded;
       for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots'] as const) p[k] = num(n[k]);
     });
-    this.bullets = s.bullets.slice(0, 1000).map((b) => {
+    this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
       const pos = vec(b.pos);
       return {
         id: num(b.id), owner: id(b.owner), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),

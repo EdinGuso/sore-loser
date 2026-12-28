@@ -1,5 +1,5 @@
 // Plays matches with players who do random things and have random cards, and checks that no rule is ever broken.
-import { CARDS, statsFor } from '../src/sim/cards.ts';
+import { CARD_IDS, statsFor } from '../src/sim/cards.ts';
 import { cos, makeRng, sin, v3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Cmd } from '../src/sim/match.ts';
@@ -13,7 +13,7 @@ for (let seed = 1; seed <= matches && !failed; seed++) {
   const r = makeRng(seed * 7717), m = new Match(5, [false, false], seed);
   const start = m.save();
   for (const p of start.players) {
-    for (let n = Math.floor(r() * 12); n > 0; n--) p.cards.push(CARDS[Math.floor(r() * CARDS.length)].id);
+    for (let n = Math.floor(r() * 12); n > 0; n--) p.cards.push(CARD_IDS[Math.floor(r() * CARD_IDS.length)]);
     const s = statsFor(p.cards);
     p.hp = s.maxHp; p.ammo = s.ammo;
   }

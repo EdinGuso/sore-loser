@@ -31,3 +31,13 @@ test('a replay with other commands is noticed', () => {
   r.cmds = r.cmds.slice(60);
   assert.ok(!replay(r).exact);
 });
+
+// Bug (2026-12-28): only the end was compared, but each round starts fresh and hides a difference in the one before.
+test('a difference in an early round is noticed, although the end is the same', () => {
+  const r = record([false, true], 9);
+  r.cmds[20][0][2] += 5; // looks elsewhere for one step of the first countdown
+  const { match, exact, round } = replay(r);
+  assert.deepEqual(JSON.parse(JSON.stringify(match.save())), r.end, 'the test changed the end');
+  assert.ok(!exact);
+  assert.equal(round, 1);
+});

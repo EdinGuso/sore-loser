@@ -26,6 +26,6 @@ if (isMainThread) {
   }
 } else {
   // Cards help the loser of a round and so hide an advantage. Here they do nothing.
-  for (const c of CARDS) c.apply = () => {};
+  for (const c of Object.values(CARDS)) c.apply = () => {};
   for (const { ping, seed } of workerData) parentPort!.postMessage({ ping, score: run(ping / 1000, 0.05, seed).score });
 }

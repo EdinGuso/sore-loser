@@ -28,16 +28,16 @@ Other rules win over it.
 
 ## Game rules (src/sim)
 - No browser APIs and no Three.js: Node runs these files directly in the checks.
-- Imports need the `.ts` extension. The type-check does not catch a missing one.
+- Imports need the `.ts` extension.
 - Never use Math.random or the clock. Use `rand(player)` for a player's shots and `match.rng` for the
   rest. The bot has its own numbers. Otherwise recordings do not replay and the guest predicts wrongly.
 - Use `sin`, `cos`, `atan2`, `asin` and `hypot` from math.ts, not from Math: browsers round those differently.
-- Change a match only through `step` and `pick` of the `Recorder` in src/main.ts, or recordings miss it.
+- Change a match only through `step` and `pick` of a `Play` (src/sim/play.ts), or recordings miss it.
 - One step is always `DT`. Do not slow or skip steps for effects, do that in src/view.
 
 ## Online play
 - The host decides damage, deaths and match flow. The guest only predicts.
-- Raise `VERSION` in src/main.ts when messages, match state, rules, cards, arenas or tuning values
+- Raise `VERSION` in src/sim/lobby.ts when messages, match state, rules, cards, arenas or tuning values
   change. Otherwise an old open page can join a new one and drift apart.
 - These fail without an error when forgotten:
   - new `Player` field: add it to `Match.load`
@@ -49,7 +49,8 @@ Other rules win over it.
 ## Content
 - The `good` and `bad` texts of a card must match what `apply` does. Cards stack without a limit, so
   check many copies and add a cap in `statsFor` if needed.
-- A new arena needs its own entry in `PALETTES` (src/view/world.ts), or it reuses older colours.
+- A new card needs an entry in src/sim/cards.ts and one in src/view/cards.ts (icon and look on the character).
+  The type-check names what is missing.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.

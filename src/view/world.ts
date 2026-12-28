@@ -4,13 +4,6 @@ import { ARENAS } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { V3 } from '../sim/math.ts';
 
-interface Palette { sky: string; low: string; body: string; top: string; cover: string; glow: string; field: string }
-const PALETTES: Palette[] = [
-  { sky: '#1b1140', low: '#5a1f5e', body: '#2c2150', top: '#5540a8', cover: '#7a55d0', glow: '#b48cff', field: '#ff3d81' },
-  { sky: '#08251f', low: '#14573f', body: '#173528', top: '#2c6e4a', cover: '#4f9a52', glow: '#a6ff6d', field: '#ff7a2e' },
-  { sky: '#260f2c', low: '#702048', body: '#3f1a35', top: '#8f3460', cover: '#c04a78', glow: '#ff9fd0', field: '#8f5bff' },
-];
-
 /** Arena blocks, sky, floating rocks and the energy field that throws players back up. */
 export class World {
   private group = new THREE.Group();
@@ -90,7 +83,7 @@ export class World {
   build(index: number): void {
     if (index === this.current) return;
     this.current = index;
-    const pal = PALETTES[index % PALETTES.length];
+    const { palette: pal, boxes } = ARENAS[index];
     for (const o of this.group.children) if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
     this.group.clear();
     const add = (geo: THREE.BufferGeometry, color: string, x: number, y: number, z: number, glow = 0): void => {
@@ -99,7 +92,7 @@ export class World {
       mesh.castShadow = mesh.receiveShadow = glow < 0.5;
       this.group.add(mesh);
     };
-    for (const b of ARENAS[index].boxes) {
+    for (const b of boxes) {
       const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z;
       const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2;
       if (b.kind === 'floor') {
@@ -119,10 +112,11 @@ export class World {
     (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.7);
   }
 
-  fieldColor(): string { return PALETTES[this.current % PALETTES.length].field; }
+  fieldColor(): string { return ARENAS[this.current].palette.field; }
 
-  hitField(p: V3, time: number): void {
-    this.field.material.uniforms.ripples.value[this.ripple++ % 4].set(p.x, p.z, time);
+  hitField(p: V3): void {
+    const { ripples, time } = this.field.material.uniforms;
+    ripples.value[this.ripple++ % 4].set(p.x, p.z, time.value);
   }
 
   update(time: number): void {

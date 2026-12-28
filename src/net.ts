@@ -1,4 +1,5 @@
 import type { DataConnection, Peer as PeerType } from 'peerjs';
+import type { Connection, Message } from './sim/sync.ts';
 
 /** Browser to browser connection for one host and one guest. PeerJS is only loaded when it is needed. */
 
@@ -9,7 +10,7 @@ const SILENCE_TIMEOUT = 12000;
 
 export interface LinkEvents {
   open: () => void;
-  message: (m: { t: string } & Record<string, unknown>) => void;
+  message: (m: Message) => void;
   /** Called once, when the connection is over or could not be made. The text is meant for the player. */
   closed: (reason: string) => void;
 }
@@ -23,7 +24,7 @@ const LAG = Number(dev.get('lag') ?? 0), LATE = Number(dev.get('late') ?? 0) / 1
 // "?peer=9199" uses a local connection server on that port and no public service. The build removes it.
 const PEER = import.meta.env.DEV && Number(dev.get('peer'));
 
-export class Link {
+export class Link implements Connection {
   /** Round trip time in milliseconds. */
   ping = 0;
   private peer: PeerType | null = null;
@@ -36,7 +37,6 @@ export class Link {
 
   constructor(on: LinkEvents) { this.on = on; }
 
-  /** Seconds since the last message from the other side. */
   get silence(): number { return this.heard ? (performance.now() - this.heard) / 1000 : 0; }
 
   /** Waits for one guest under the given code. Resolves when the invitation can be shared. */
@@ -62,7 +62,6 @@ export class Link {
     setTimeout(() => { if (conn.open) void conn.send(data); }, wait);
   }
 
-  /** True when messages pile up, so sending more would only add delay. */
   get busy(): boolean { return (this.conn?.dataChannel?.bufferedAmount ?? 0) > 60000; }
 
   close(): void {
@@ -120,7 +119,7 @@ export class Link {
     c.on('data', (raw) => {
       if (this.done || typeof raw !== 'string') return;
       this.heard = performance.now();
-      let m: { t: string } & Record<string, unknown>;
+      let m: Message;
       try { m = JSON.parse(raw); } catch { return; }
       if (!m || typeof m.t !== 'string') return;
       if (m.t === 'ping') this.send({ t: 'pong', at: m.at });
