@@ -21,7 +21,8 @@ const option = (name: string, normal: number): number => Number(process.argv.fin
 const LONGEST = 90; // seconds. A fight that takes longer counts as a draw
 /** The strongest builds found by a search on 2026-12-28. They won 60 to 80% against random builds of the same tiers. */
 const STRONG = ['reload,jump,homing,homing', 'brolly,guard.r,buck,tank.e', 'jump,homing,bloom,big.e', 'wrap,bloom,homing,orbs', 'jump,homing,buck.e,cheque',
-  'brolly,buck,tank.e,angle', 'angle,parry,guard.r,brolly', 'parry,snack.r,guard.r,brolly', 'snack.r,snack.r,guard.r,brolly', 'sore,buck.e,homing,rapid.e'];
+  'brolly,buck,tank.e,angle', 'angle,parry,guard.r,brolly', 'parry,snack.r,guard.r,brolly', 'snack.r,snack.r,guard.r,brolly', 'sore,buck.e,homing,rapid.e',
+  'shove,guard.r,snack.r,brolly', 'echo,homing,buck.e'];
 const TOO_STRONG = 90, TOO_LONG = 0.05; // win chance in percent, and share of the fights that take longer than LONGEST
 
 function sameTiers(a: CardId[], seed: number): CardId[] {

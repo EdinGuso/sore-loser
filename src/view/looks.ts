@@ -641,7 +641,7 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     for (const y of [-0.08, 0.08]) w.add(front, 'tube', [0.05, 0.95 * k, 0.05], [0, y, 0], { color: '#dfe6f0', turn: [0, 0, PI / 2], tier: 1 });
     for (const x of [-1, 1]) {
       w.add(front, 'tube', [0.055, 0.3, 0.055], [x * 0.3 * k, 0, -0.02], { color: '#dfe6f0', tier: 1 });
-      w.add(front, 'ball', [0.1, 0.1, 0.05], [x * 0.17 * k, 0.17, -0.03], { color: '#fff2a0', glow: 1.6 });
+      w.add(front, 'ball', [0.1, 0.1, 0.05], [x * 0.17 * k, 0.17, -0.03], { color: '#fff2a0', glow: 0.8 });
       // Horns of a bull, in three pieces that bend upwards.
       let at: THREE.Object3D = group(w.body, x * 0.52, 0.34, -0.12);
       for (let i = 0; i < 4; i++) { const g = group(at, x * (i ? 0.15 : 0.05) * k, i ? 0.02 : 0, 0); g.rotation.z = x * (i ? 0.42 : 0.15); w.add(g, i === 3 ? 'cone' : 'tube', [(0.1 - i * 0.02) * k, 0.2 * k, (0.1 - i * 0.02) * k], [x * 0.07 * k, 0, 0], { color: i === 3 ? DARK : '#fff3dc', turn: [0, 0, -x * PI / 2] }); at = g; }

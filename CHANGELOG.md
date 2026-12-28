@@ -3,6 +3,14 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- 16 new cards make 75. 14 are new kinds, because a stronger number is less fun than a new idea. Only Boom and Spring Chicken get an epic tier.
+- What the new cards leave in the world are bullets that do not fly. Lists of their own would have needed their own saving, sending, checks and limits.
+- Keep the Change sends a blocked bullet back and keeps a copy. When it only kept them, bots lost 60% of their fights with it, because a returned
+  bullet always flies straight at the enemy.
+- Small bullets of Family Pack, Clearance Sale and Keep the Change trigger no other cards, but bounce on. Otherwise nine bullets with Boom would become 27 explosions.
+  Echo Chamber is the exception: an echo is the same shot again, with everything.
+- Pianos fall on the host's word, only under the open sky, and a red ring shows where. A roof or a block is the answer to them.
+- Power Nap heals at most 50 in a fight, so nobody can wait forever. Group Hug, the healing near teammates, stays on the list for later for the same reason.
 - The start screen has two choices: PLAY always opens a lobby, and JOIN takes a code. There is one kind of lobby. It stays on the own PC, with a real
   pause and without internet, until somebody presses INVITE. Before, the big button started a match against a bot at once, and the way to friends was hidden behind another page.
 - The joke of a card stands under its name like a subtitle. Between the good and the bad side it read like one of them.

@@ -65,6 +65,8 @@ Other rules win over it.
 - A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and a drawing in src/view/pictures.ts. A
   new kind of value also needs its symbol in src/view/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
   src/sim/config.ts.
+- What a card leaves in the world (slime, an open vacuum cleaner, a waiting echo, a piano) is a bullet with a `mode` or a `look`.
+  So it is saved, sent, limited and removed without extra code.
 - What cards and players do must use `m.boxes` (moves and breaks), `m.speed`, `m.gravityAt` and `m.rules.damage`, not the
   plain values of the arena and config.ts. tests/together.test.ts has examples.
 - New effects need a weaker version for `calm`.
