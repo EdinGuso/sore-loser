@@ -10,14 +10,22 @@
     "typecheck": "tsc",
     "check:sim": "node scripts/sim-check.ts",
     "check:net": "node scripts/net-check.ts",
-    "check:fair": "node scripts/fair-check.ts"
+    "check:fair": "node scripts/fair-check.ts",
+    "check:rules": "node scripts/rules-check.ts",
+    "check:fingerprints": "node scripts/fingerprint-check.ts",
+    "check:bugs": "node --test \"tests/**/*.test.ts\"",
+    "check": "npm run typecheck && npm run check:bugs && npm run check:rules && npm run check:fingerprints && npm run check:sim && npm run check:net && npm run check:fair",
+    "fingerprints:update": "node scripts/fingerprint-check.ts --update",
+    "replay": "node scripts/replay.ts"
   },
   "dependencies": {
     "peerjs": "1.5.5",
     "three": "0.188.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/three": "0.188.0",
+    "peer": "1.0.2",
     "typescript": "7.1.2",
     "vite": "8.4.6"
   }
