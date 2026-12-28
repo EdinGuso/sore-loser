@@ -7,6 +7,7 @@ What is planned and which bugs are known, in order. One line each where possible
 2. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
 
 ## Later
+- A menu switch for calm effects: set `calm` on `view.world` and `view.fx`.
 - More polish, cards and arenas.
 - 8 or more players per match, first player-hosted, to see how it works. A rented server only if and when it is needed. Before that:
   1. Move input and screens out of `src/main.ts`.

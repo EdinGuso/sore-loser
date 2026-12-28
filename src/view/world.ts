@@ -1,74 +1,147 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ARENAS } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { V3 } from '../sim/math.ts';
+import { block, SHARED, shared, surface, WAVES } from './surfaces.ts';
+import type { Kind } from './surfaces.ts';
+
+const ROCKS = 60, COMETS = 7, MOTES = 220, BEAMS = 10;
+const WHITE = new THREE.Color('#ffffff');
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
+
+const FORWARD = new THREE.Vector3(0, 0, 1);
+
+const SKY = `uniform vec3 sky; uniform vec3 low; uniform vec3 cover; uniform vec3 moon; varying vec3 d;
+  float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7))) * 43758.5); }
+  vec2 turn(vec2 p, float a){ float s = sin(a), c = cos(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+  float stars(vec3 v, float size, float share){
+    vec3 g = floor(v * size); float r = h(g);
+    return step(share, r) * smoothstep(.5, .05, length(fract(v * size) - .5)) * (.6 + .4 * sin(time * 2. + r * 4e4));
+  }
+  void main(){
+    vec3 v = normalize(d);
+    float up = v.y, high = smoothstep(.04, .4 - .16 * heat, up);
+    vec3 c = mix(low * (.55 + .3 * heat), sky, smoothstep(-.05, .45, up));
+    c = mix(c, sky * .3 + field * .03, smoothstep(.02, -.3, up)); // dark below, so that the energy field stands out
+    float wave = .03 * sin(atan(v.z, v.x) * 5. + flow * .1);
+    c += mix(low, cover, .5 + .4 * sin(atan(v.z, v.x) * 2. + flow * .07)) * (.12 + .3 * heat) * smoothstep(.13 + .12 * heat, 0., abs(up + .02 + wave));
+    c += mix(field, cover, .5 + .5 * sin(atan(v.z, v.x) + flow * .2)) * .22 * heat * heat * smoothstep(.3, .1, abs(up - .22)); // a second belt above it
+    if (up > 0.) {
+      // Nebula: clouds made of bent waves
+      vec3 n = v * 2.3;
+      for (int i = 0; i < 3; i++) n += .6 * sin(n.yzx * 1.7 + flow * .035 + vec3(0., 1.3, 2.6));
+      float cloud = .5 + .5 * sin(n.x * 1.4 + n.y * 1.1);
+      c += mix(field, cover, smoothstep(-.4, .9, sin(n.z * 1.3))) * cloud * cloud * high * (.09 + .22 * heat);
+      // Northern lights. The hotter the match, the more they turn into a whirl above the middle
+      vec2 p = v.xz / (up + .22);
+      float r = length(p);
+      p = turn(p, heat * heat * 2.6 / (r + .35) - flow * .02);
+      float bend = p.y * 1.5 + sin(p.x * 1.4 + flow * .1) * .9 + .4 * sin(p.x * 3.7 - flow * .16);
+      float curtain = pow(.5 + .5 * sin(bend * 1.8), 5.) * (.65 + .35 * sin(p.x * 16. + bend * 5. + flow * .5));
+      c += mix(accent, field * 1.5, smoothstep(-.25, .25, sin(bend * .6 + flow * .13))) * curtain * high * (.09 + 1.3 * heat * heat);
+      // Planet with a ring
+      float near = dot(v, moon);
+      if (near > .9) {
+        vec3 side = normalize(cross(moon, vec3(0., 1., 0.)));
+        vec2 b = vec2(dot(v, side), dot(v, cross(side, moon))) / .2;
+        float rr = length(b), aa = fwidth(rr) * 1.5;
+        vec2 o = turn(b, .45);
+        float hoop = length(vec2(o.x, o.y * 4.2)), front = step(o.y, 0.);
+        float z = sqrt(max(0., 1. - rr * rr)), light = smoothstep(-.35, .8, dot(vec3(b, z), vec3(-.6, .55, .45)));
+        float band = .5 + .5 * sin(o.y * 9. + sin(o.x * 3. + flow * .12) * .8);
+        vec3 ball = mix(cover, mix(field, sky, .3), band * .7) * (.12 + .75 * light);
+        float crack = smoothstep(.1, 0., abs(sin(o.x * 5. + 2. * sin(o.y * 4.)) * sin(o.y * 6. + 2. * sin(o.x * 5.))));
+        ball += accent * crack * smoothstep(.55, 1., heat) * 1.6;
+        float inside = smoothstep(1., 1. - aa, rr);
+        c = mix(c, ball, inside) + cover * .35 * smoothstep(1.5, 1., rr) * (1. - inside);
+        float disc = smoothstep(1.35, 1.4, hoop) * smoothstep(1.95, 1.9, hoop) * (.55 + .45 * step(.12, abs(hoop - 1.68)));
+        c = mix(c, glow * (.35 + .4 * light + .3 * heat), disc * max(front, 1. - inside) * .8);
+      }
+    }
+    float s = stars(v, 95., .9972) + 1.6 * stars(v.zxy, 46., .9965);
+    c += mix(vec3(1.), mix(glow, accent, h(floor(v * 40.))), .45) * s * 1.3 * smoothstep(-.15, .1, up);
+    gl_FragColor = vec4(c + (h(v * 900.) - .5) * .004, 1.); // a trace of noise hides steps in the dark colours
+  }`;
+
+const FIELD = `varying vec2 p; varying float lift;
+  void main(){
+    float r = length(p), fade = smoothstep(64., 14., r);
+    if (fade <= 0.) discard;
+    vec2 g = abs(fract(p / 3.) - .5) / fwidth(p / 3.);
+    float line = 1. - min(min(g.x, g.y), 1.);
+    // Veins of light that flow into each other
+    vec2 w = p * .11;
+    for (int i = 0; i < 2; i++) w += .8 * sin(w.yx * 1.6 + vec2(flow * .35, -flow * .27));
+    float vein = pow(1. - abs(sin(w.x + w.y + .4 * sin(p.x * .4 - p.y * .3))), 8.), deep = .5 + .5 * sin(w.x - w.y);
+    // Single tiles light up
+    vec2 tile = floor(p / 3. + .5);
+    float n = fract(sin(dot(tile, vec2(12.9, 78.2))) * 43758.5), lit = pow(.5 + .5 * sin(flow * (.6 + n) + n * 40.), 12.) * step(.55 - .3 * heat, n);
+    float hit = ring(p, 17., 1.8) * 2.2, beat = pow(max(0., sin(r * .22 - flow * 1.4)), 8.) * heat;
+    vec3 c = field * (.07 + .09 * deep + .1 * lift + hit + .25 * beat) + mix(field, accent, .85) * vein * (.07 + .5 * heat) + field * lit * (.25 + .5 * heat);
+    c += mix(field, vec3(1.), .1) * line * (.35 + .5 * lit + .3 * vein + hit + .5 * beat + .3 * heat);
+    gl_FragColor = vec4(c * fade, 1.);
+  }`;
+
+const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 
 /** Arena blocks, sky, floating rocks and the energy field that throws players back up. */
 export class World {
+  /** From 0 (clean) to 1 (chaos), see heatOf. The picture follows slowly. */
+  heat = 0;
+  /** For people who are sensitive to flashes and motion. */
+  calm = false;
   private group = new THREE.Group();
+  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow') };
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private ring = new THREE.Group(); // rocks and crystals, turns around the arena
   private rocks: THREE.InstancedMesh<THREE.IcosahedronGeometry, THREE.MeshLambertMaterial>;
-  private hemi: THREE.HemisphereLight;
+  private crystals: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
+  private comets: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private spots = Array.from({ length: ROCKS }, () => {
+    const a = Math.random() * 6.283, r = 46 + Math.random() * 50, s = 1 + Math.random() ** 2 * 6;
+    return { x: Math.cos(a) * r, y: -14 + Math.random() * 44, z: Math.sin(a) * r, s, tall: 0.6 + Math.random(), turn: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.5 };
+  });
+  private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
+  private rim = new THREE.DirectionalLight(0xffffff, 0.9);
   private scene: THREE.Scene;
   private current = -1;
-  private ripple = 0;
+  private wave = 0;
+  private last = 0;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
-    scene.fog = new THREE.Fog(0x000000, 40, 130);
+    scene.fog = new THREE.Fog(0x000000, 40, 140);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, time: { value: 0 } },
-      vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `uniform vec3 a; uniform vec3 b; uniform float time; varying vec3 d;
-        float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7))) * 43758.5); }
-        void main(){
-          float t = smoothstep(-.5,.55,d.y);
-          vec3 c = mix(b, a * .55, t);
-          c += b * .25 * smoothstep(.12, 0., abs(d.y + .05 + .05 * sin(atan(d.z, d.x) * 5. + time * .1)));
-          vec3 g = floor(d * 95.);
-          float s = step(.9975, h(g)) * smoothstep(.5, .1, length(fract(d * 95.) - .5));
-          gl_FragColor = vec4(c + s * (.5 + .5 * sin(time * 2. + h(g + 1.) * 40.)), 1.);
-        }`,
+      uniforms: { ...shared, sky: { value: new THREE.Color() }, low: { value: new THREE.Color() }, cover: { value: new THREE.Color() }, moon: { value: new THREE.Vector3() } },
+      vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: SHARED + SKY,
     }));
     this.sky.frustumCulled = false;
     this.sky.renderOrder = 1; // drawn after the arena, so covered pixels cost nothing
 
-    this.field = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-      uniforms: {
-        tint: { value: new THREE.Color() }, time: { value: 0 },
-        ripples: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -10)) },
-      },
-      vertexShader: 'varying vec2 p; void main(){ vec4 w = modelMatrix * vec4(position,1.); p = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `uniform vec3 tint; uniform float time; uniform vec3 ripples[4]; varying vec2 p;
+    this.field = new THREE.Mesh(new THREE.PlaneGeometry(130, 130, 72, 72).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+      ...additive, side: THREE.DoubleSide, uniforms: shared,
+      vertexShader: `${SHARED} varying vec2 p; varying float lift;
         void main(){
-          vec2 g = abs(fract(p / 3.) - .5) / fwidth(p / 3.);
-          float line = 1. - min(min(g.x, g.y), 1.);
-          float fade = smoothstep(62., 12., length(p));
-          float k = .1 + .05 * sin(length(p) * .5 - time * 2.);
-          for (int i = 0; i < 4; i++) {
-            float age = time - ripples[i].z;
-            if (age > 0. && age < 1.6) k += (1. - age / 1.6) * 2.2 * smoothstep(1.6, 0., abs(length(p - ripples[i].xy) - age * 17.));
-          }
-          gl_FragColor = vec4(tint * (k + line * (.35 + k)) * fade, 1.);
+          p = position.xz;
+          lift = sin(p.x * .21 + flow * .7) * sin(p.y * .17 - flow * .5);
+          float y = lift * (.25 + .5 * heat) + ring(p, 17., 3.) * 1.1;
+          gl_Position = projectionMatrix * viewMatrix * vec4(p.x, ${(FALL.y - 0.4).toFixed(2)} + y, p.y, 1.);
         }`,
+      fragmentShader: SHARED + FIELD,
     }));
-    this.field.rotation.x = -Math.PI / 2;
-    this.field.position.y = FALL.y - 0.2;
+    this.field.frustumCulled = false;
+    this.field.renderOrder = 2;
 
-    this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), 60);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    for (let i = 0; i < 60; i++) {
-      const a = Math.random() * 6.283, r = 46 + Math.random() * 55, s = 1 + Math.random() ** 2 * 7;
-      m.compose(new THREE.Vector3(Math.cos(a) * r, -14 + Math.random() * 44, Math.sin(a) * r), q.setFromEuler(e.set(a, r, s)), new THREE.Vector3(s, s * (0.6 + Math.random()), s));
-      this.rocks.setMatrixAt(i, m);
-    }
-    this.rocks.frustumCulled = false;
+    this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), ROCKS);
+    this.crystals = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), ROCKS);
+    this.comets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5).rotateX(-Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ ...additive }), COMETS);
+    for (const mesh of [this.rocks, this.crystals, this.comets]) { mesh.frustumCulled = false; mesh.setColorAt(0, WHITE); }
+    this.ring.add(this.rocks, this.crystals);
 
-    const sun = new THREE.DirectionalLight(0xfff0dd, 2.6);
+    const sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
     sun.position.set(14, 34, 10);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536);
@@ -76,53 +149,160 @@ export class World {
     c.left = c.bottom = -28; c.right = c.top = 28; c.near = 5; c.far = 75;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
-    scene.add(this.group, this.sky, this.field, this.rocks, sun, this.hemi);
+    this.rim.position.set(-20, 6, -16); // coloured light from the other side
+    scene.add(this.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), sun, this.rim, this.hemi);
+  }
+
+  /** Specks of light that rise from the energy field. The graphics card moves them. */
+  private motes(): THREE.Mesh {
+    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.OctahedronGeometry(1, 0), seed = new Float32Array(MOTES * 4);
+    geo.setAttribute('position', base.attributes.position);
+    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+    geo.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4));
+    geo.instanceCount = MOTES;
+    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      ...additive, uniforms: shared,
+      vertexShader: `${SHARED} attribute vec4 seed; varying vec3 c;
+        void main(){
+          float t = fract(seed.z + flow * (.02 + .05 * seed.w)), a = seed.x * 6.283 + sin(flow * .2 + seed.w * 9.) * .15, r = 9. + 34. * seed.y;
+          float on = step(seed.w, .25 + .75 * heat) * sin(t * 3.1416);
+          vec3 at = vec3(cos(a) * r, -9. + 30. * t, sin(a) * r) + position * vec3(1., 1.8, 1.) * (.05 + .07 * seed.w) * (1. + heat) * on;
+          c = mix(accent, seed.x > .5 ? glow : field * 1.5, step(.4, seed.w)) * (1.1 + heat);
+          gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.);
+        }`,
+      fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.); }',
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    return mesh;
+  }
+
+  /** Beams of light around the arena, only when the match is hot. */
+  private beams(): THREE.Mesh {
+    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.CylinderGeometry(1, 0.35, 1, 10, 1, true).translate(0, 0.5, 0), id = new Float32Array(BEAMS);
+    geo.index = base.index;
+    for (const k of ['position', 'normal']) geo.setAttribute(k, base.attributes[k]);
+    for (let i = 0; i < BEAMS; i++) id[i] = i / BEAMS;
+    geo.setAttribute('id', new THREE.InstancedBufferAttribute(id, 1));
+    geo.instanceCount = BEAMS;
+    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      ...additive, uniforms: shared,
+      vertexShader: `${SHARED} attribute float id; varying vec3 c; varying vec3 n; varying vec3 e; varying float up;
+        void main(){
+          float on = smoothstep(.5, 1., heat), a = id * 6.283 + flow * .03, lean = .35 * sin(flow * .3 + id * 20.);
+          up = position.y;
+          vec3 q = vec3(position.x * 2.6 * on, up * 85., position.z * 2.6 * on);
+          q.xz += vec2(cos(a + 1.57), sin(a + 1.57)) * lean * q.y;
+          vec4 v = viewMatrix * vec4(q + vec3(cos(a) * 56., -12., sin(a) * 56.), 1.);
+          n = normalize(mat3(viewMatrix) * normal); e = normalize(v.xyz);
+          c = mix(accent, mod(id * ${BEAMS}., 2.) < 1. ? glow : field, .6) * on;
+          gl_Position = projectionMatrix * v;
+        }`,
+      fragmentShader: 'varying vec3 c; varying vec3 n; varying vec3 e; varying float up; void main(){ float f = abs(dot(n, e)); gl_FragColor = vec4(c * f * f * .5 * (1. - up) * smoothstep(0., .2, up), 1.); }',
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    return mesh;
   }
 
   build(index: number): void {
     if (index === this.current) return;
     this.current = index;
-    const { palette: pal, boxes } = ARENAS[index];
-    for (const o of this.group.children) if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    const { palette: pal, boxes } = ARENAS[index], { mats } = this;
+    for (const o of this.group.children) (o as THREE.Mesh).geometry.dispose();
     this.group.clear();
-    const add = (geo: THREE.BufferGeometry, color: string, x: number, y: number, z: number, glow = 0): void => {
-      const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: glow }));
+    const add = (geo: THREE.BufferGeometry, kind: Kind, x: number, y: number, z: number): void => {
+      const mesh = new THREE.Mesh(geo, mats[kind]);
       mesh.position.set(x, y, z);
-      mesh.castShadow = mesh.receiveShadow = glow < 0.5;
+      mesh.castShadow = mesh.receiveShadow = kind !== 'glow';
       this.group.add(mesh);
     };
     for (const b of boxes) {
       const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z;
       const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2;
       if (b.kind === 'floor') {
-        add(new RoundedBoxGeometry(w - 0.2, h - 0.3, d - 0.2, 3, 0.2), pal.body, x, y - 0.12, z);
-        add(new RoundedBoxGeometry(w, 0.34, d, 3, 0.14), pal.top, x, b.max.y - 0.17, z, 0.06);
-        add(new RoundedBoxGeometry(w - 0.04, 0.15, d - 0.04, 2, 0.05), pal.glow, x, b.max.y - 0.42, z, 1.1);
+        add(block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2), 'body', x, y - 0.12, z);
+        add(block(w, 0.34, d, 3, 0.14), 'top', x, b.max.y - 0.17, z);
+        add(block(w - 0.04, 0.15, d - 0.04, 2, 0.05), 'glow', x, b.max.y - 0.42, z);
+        // A hanging step with a second line of light, only where nobody walks below.
+        if (b.min.y < 1.5) {
+          add(block(w * 0.62, 0.8, d * 0.62, 3, 0.25), 'body', x, b.min.y - 0.35, z);
+          add(block(w * 0.63, 0.12, d * 0.63, 2, 0.05), 'glow', x, b.min.y - 0.4, z);
+        }
       } else {
-        add(new RoundedBoxGeometry(w, h, d, 3, 0.14), pal.cover, x, y, z, 0.08);
+        add(block(w, h, d, 3, 0.14), 'cover', x, y, z);
       }
     }
-    this.sky.material.uniforms.a.value.set(pal.sky);
-    this.sky.material.uniforms.b.value.set(pal.low);
-    this.field.material.uniforms.tint.value.set(pal.field);
-    this.rocks.material.color.set(pal.body);
-    this.hemi.color.set(pal.glow).lerp(new THREE.Color('#ffffff'), 0.8);
-    this.hemi.groundColor.set(pal.field).multiplyScalar(0.55);
-    (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.7);
+    mats.body.color.set(pal.body);
+    mats.top.color.set(pal.top);
+    mats.top.emissive.set(pal.top).multiplyScalar(0.08);
+    mats.cover.color.set(pal.cover);
+    mats.cover.emissive.set(pal.cover).multiplyScalar(0.1);
+    shared.glow.value.set(pal.glow);
+    shared.accent.value.set(pal.accent);
+    shared.field.value.set(pal.field);
+    shared.pattern.value = index % 3;
+    const { sky, low, cover, moon } = this.sky.material.uniforms, a = index * 2.4 + 0.6;
+    sky.value.set(pal.sky).multiplyScalar(0.7);
+    low.value.set(pal.low);
+    cover.value.set(pal.cover);
+    moon.value.set(Math.cos(a), 0.55, Math.sin(a)).normalize();
+    const rock = [pal.body, pal.cover, pal.top].map((c) => new THREE.Color(c)), gem = [pal.accent, pal.field, pal.glow].map((c) => new THREE.Color(c));
+    for (let i = 0; i < ROCKS; i++) {
+      this.rocks.setColorAt(i, rock[i % 3]);
+      this.crystals.setColorAt(i, gem[i % 3]);
+    }
+    this.rocks.instanceColor!.needsUpdate = this.crystals.instanceColor!.needsUpdate = true;
+    this.hemi.color.set(pal.glow).lerp(WHITE, 0.7);
+    this.hemi.groundColor.set(pal.field).multiplyScalar(0.7);
+    this.rim.color.set(pal.accent).lerp(col.set(pal.field), 0.5);
+    (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.8);
   }
 
   fieldColor(): string { return ARENAS[this.current].palette.field; }
 
-  hitField(p: V3): void {
-    const { ripples, time } = this.field.material.uniforms;
-    ripples.value[this.ripple++ % 4].set(p.x, p.z, time.value);
+  /** The colours of the arena that effects may mix in. */
+  hues(): string[] { const { glow, accent, field } = ARENAS[this.current].palette; return [accent, field, glow]; }
+
+  /** A ring of light that runs through the energy field and over all platforms. */
+  pulse(p: V3, strength = 1): void {
+    shared.waves.value[this.wave++ % WAVES].set(p.x, p.z, shared.time.value, this.calm ? strength * 0.3 : strength);
   }
 
-  update(time: number): void {
-    this.sky.material.uniforms.time.value = time;
-    this.field.material.uniforms.time.value = time;
-    this.rocks.position.y = Math.sin(time * 0.25) * 1.2;
-    this.rocks.rotation.y = time * 0.004;
+  /** detail: 1 normal, lower when pictures are slow. */
+  update(time: number, detail = 1): void {
+    const dt = Math.max(0, Math.min(0.1, time - this.last)), { heat, flow } = shared;
+    this.last = time;
+    const want = Math.min(this.heat, this.calm ? 0.25 : 1, detail < 0.6 ? 0.6 : 1);
+    heat.value += (want - heat.value) * (1 - Math.exp(-1.5 * dt));
+    const h = heat.value;
+    shared.time.value = time;
+    flow.value += dt * (1 + 2 * h);
+
+    this.ring.rotation.y += dt * (0.006 + 0.05 * h * h);
+    this.spots.forEach((s, i) => {
+      const t = flow.value;
+      pos.set(s.x, s.y + Math.sin(t * 0.35 + s.turn) * (0.8 + 2 * h), s.z);
+      q.setFromEuler(e.set(s.turn + t * s.spin * 0.5, s.turn * 2 + t * s.spin, s.turn));
+      this.rocks.setMatrixAt(i, m4.compose(pos, q, scl.set(s.s, s.s * s.tall, s.s)));
+      // Crystals grow out of every second rock.
+      const k = i % 2 ? 0 : s.s * (0.75 + 0.5 * h);
+      this.crystals.setMatrixAt(i, m4.compose(pos, q, scl.set(k * 0.45, k * 2.1 * s.tall, k * 0.45)));
+    });
+    this.rocks.instanceMatrix.needsUpdate = this.crystals.instanceMatrix.needsUpdate = true;
+    this.crystals.material.color.setScalar(1.1 + 1.5 * h);
+
+    for (let i = 0; i < COMETS; i++) {
+      // Each comet flies on its own line, then waits. More of them fly when it is hot.
+      const every = 9 + i * 2.3, t = time / every + i * 0.37, n = Math.floor(t), f = (t - n) * every / 2.2;
+      const a = n * 2.4 + i * 1.7, on = f < 1 && i < 1 + h * COMETS ? Math.sin(f * Math.PI) : 0;
+      pos.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(115);
+      const dir = scl.set(-Math.sin(a), -0.45, Math.cos(a)).normalize();
+      pos.addScaledVector(dir, (f - 0.5) * 130).y += 62;
+      q.setFromUnitVectors(FORWARD, dir);
+      this.comets.setMatrixAt(i, m4.compose(pos, q, scl.set(0.55, 0.55, 26).multiplyScalar(on)));
+      this.comets.setColorAt(i, col.copy(i % 2 ? shared.accent.value : shared.glow.value).lerp(WHITE, 0.4).multiplyScalar(1.6));
+    }
+    this.comets.instanceMatrix.needsUpdate = this.comets.instanceColor!.needsUpdate = true;
   }
 }
