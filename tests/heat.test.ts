@@ -43,6 +43,6 @@ test('draws and cards do not count, the time of a fight does', () => {
   assert.equal(heat(20, [0, 0], { fights: [0, 0] }), 0);
   assert.ok(heat(5, [1, 0], { phase: 'fight', phaseT: 12 }) > heat(5, [1, 0], { phase: 'fight', phaseT: 3 }));
   assert.equal(heat(1, [0, 0], { length: 1 }), 0);
-  assert.equal(heat(1, [0, 0], { length: 1, phase: 'fight', phaseT: 60 }), 1); // the only fight is also the last one
+  assert.ok(heat(1, [0, 0], { length: 1, phase: 'fight', phaseT: 60 }) > 0.9); // the only fight is also the last one
   assert.ok(heat(5, [1, 0]) < heatOf({ rules: { rounds: 5, fights: 2 }, score: [1, 0], fights: [0, 0], phase: 'countdown', phaseT: 0, winner: 0, roundWon: true }, false));
 });

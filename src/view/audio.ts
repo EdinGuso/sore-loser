@@ -3,7 +3,7 @@ import { CARDS, TIERS } from '../sim/cards.ts';
 import type { V3 } from '../sim/math.ts';
 import { LOOK } from '../sim/match.ts';
 import type { GameEvent, Match } from '../sim/match.ts';
-import { toneId } from '../sound/bank.ts';
+import { drumId, soundId, toneId } from '../sound/bank.ts';
 import type { Made } from '../sound/bank.ts';
 import type { Mood } from '../sound/band.ts';
 import { clamp, join } from '../sound/dsp.ts';
@@ -74,7 +74,7 @@ export class Sound {
   update(mood: Mood, heat: number, machines: number, light: boolean, slow: boolean): void {
     this.heat = heat;
     if (!this.on) return;
-    const { ctx, mixer, shelf } = this, buffer = shelf.get('sound:machines:0');
+    const { ctx, mixer, shelf } = this, buffer = shelf.get(soundId('machines', 0));
     mixer.slow = slow;
     mixer.muffle(light);
     if (this.volume.music && shelf.has(toneId('choir', 72).id)) this.music.update(mood, heat); // the last instrument of the menu music
@@ -199,7 +199,7 @@ export class Sound {
   /** The countdown. heat: with a deeper drum the wilder the match is. */
   tick(heat = 0): void {
     this.over('tick', 0.3, 0.1);
-    if (heat > 0.25 && this.on && this.volume.effects) this.mixer.note({ id: 'drum:tom:0', speed: 0.9 }, 0, 0.35 * heat);
+    if (heat > 0.25 && this.on && this.volume.effects) this.mixer.note({ id: drumId('tom', 0), speed: 0.9 }, 0, 0.35 * heat);
   }
   heartbeat(): void { this.over('heart', 0.6, 0); }
   /** The energy field starts to rise. */
