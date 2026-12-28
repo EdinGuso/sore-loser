@@ -3,6 +3,10 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- A jump never makes anybody slower. It used to set the speed upwards, so pressing it when the energy field or a lift pad threw somebody up took most of the
+  throw away: -7.1 m instead of 3.8 m, and whoever pressed it all the time never came back. Now such a jump waits, and stays for later when it comes too early.
+- Bullets are drawn on a straight way from the gun to where they really are, which they reach after 10 m. They still start at the head, so what they hit is the
+  same. Slime on a wall is drawn where it is from the start.
 - New order of the next tasks, set by the owner after more matches with friends: two quick fixes, cards that new players understand, and about 30 arenas for
   every team size, because a match of 1 against 1 repeats its 9 arenas. Then tidier options, returning players, free-for-all and what the host can do.
 - There will be no dash: players are fast enough. Returning players moved from high to middle, because nobody has lost the connection in a match so far.

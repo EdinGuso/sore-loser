@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CARDS } from '../sim/cards.ts';
 import type { CardId, Family } from '../sim/cards.ts';
-import { POWER } from '../sim/config.ts';
+import { DT, POWER } from '../sim/config.ts';
 import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
 import type { Character } from './character.ts';
@@ -31,6 +31,8 @@ export function styleOf(cards: CardId[], color: string): Style {
   };
 }
 
+/** Bullets start at the eye. They are drawn on a straight way from the gun, and after so many metres where they really are. */
+const FROM_GUN = 10;
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
 const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
 const pos = new THREE.Vector3(), vel = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
@@ -42,7 +44,8 @@ export class Shots {
   /** By the number of the player. */
   styles: Style[] = [];
   private cores: THREE.InstancedMesh;
-  private trails = new Map<number, { p: THREE.Vector3; way: number }>();
+  /** gun: from the start of a bullet to the gun, until it is drawn where it is. */
+  private trails = new Map<number, { p: THREE.Vector3; way: number; gun: THREE.Vector3 | null }>();
   private beams: Beam[] = [];
   private crowd: Crowd;
   private fx: Effects;
@@ -161,9 +164,12 @@ export class Shots {
       alive.add(b.id);
       const style = this.styles[b.by], age = m.players[b.by].stats.life - b.life;
       pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
-      // Bullets start at the player's eye. For the first metres, draw them coming from the gun instead.
-      if (age < 0.12 && b.by === b.owner && !b.child) pos.lerp(chars[b.owner].muzzle, Math.min(1, 1 - age / 0.12) * 0.8);
-      vel.set(b.vel.x, b.vel.y, b.vel.z).normalize();
+      vel.set(b.vel.x, b.vel.y, b.vel.z);
+      const flown = Math.max(0, age - (1 - alpha) * DT), left = 1 - (flown * vel.length()) / FROM_GUN;
+      const seen = this.trails.get(b.id), shot = left > 0 && b.by === b.owner && !b.child && b.mode !== MODE.stuck && b.mode !== MODE.hole;
+      const gun = !shot ? null : seen ? seen.gun : chars[b.owner].muzzle.clone().sub(pos).addScaledVector(vel, flown);
+      if (gun) pos.addScaledVector(gun, left);
+      vel.normalize();
       q.setFromUnitVectors(Z, vel);
       const near = pos.distanceToSquared(camera) < SIGHT * SIGHT, sad = b.look === LOOK.unlucky;
       const small = b.look === LOOK.piano || b.mode === MODE.hole ? 0.2 : b.mode === MODE.stuck ? 0.5 : 1;
@@ -177,12 +183,12 @@ export class Shots {
         base.compose(pos, q, size.set(1, 1, 1));
         this.dress(b, style, chars[b.owner].color, time, age);
       }
-      const last = this.trails.get(b.id);
-      if (!last) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3 }); continue; }
-      const d = last.p.distanceTo(pos), step = Math.max(0.28, b.size * 0.9), count = Math.min(8, Math.floor(d / step));
+      if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun }); continue; }
+      seen.gun = gun;
+      const d = seen.p.distanceTo(pos), step = Math.max(0.28, b.size * 0.9), count = Math.min(8, Math.floor(d / step));
       const own = b.owner === b.by ? undefined : chars[b.owner].color; // a blocked one belongs to somebody else now
-      this.fx.trail(last.p, pos, count, r, own ?? (sad ? '#6a6678' : b.look === LOOK.lucky || b.look === LOOK.last ? GOLD : null), style, last.way, near);
-      if (count) { last.p.copy(pos); last.way += count; }
+      this.fx.trail(seen.p, pos, count, r, own ?? (sad ? '#6a6678' : b.look === LOOK.lucky || b.look === LOOK.last ? GOLD : null), style, seen.way, near);
+      if (count) { seen.p.copy(pos); seen.way += count; }
     }
     for (const id of this.trails.keys()) if (!alive.has(id)) this.trails.delete(id);
     this.cores.count = n;
