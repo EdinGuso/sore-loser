@@ -62,3 +62,20 @@ test('very wide names stay in their place', async ({ page }) => {
   expect(await widest('#players b')).toBeLessThan(300);
   expect(await widest('.tag.mate')).toBeLessThan(300);
 });
+
+// Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
+test('a guest who reloads the page is back in the same game', async ({ page, browser }) => {
+  await host(page);
+  const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
+  await mia.goto('/?peer=9199');
+  await mia.fill('#name', 'Mia');
+  await mia.fill('#code', code);
+  await mia.press('#code', 'Enter');
+  await expect(mia.locator('#ready')).toBeVisible();
+  await mia.reload();
+  await expect(mia.locator('#ready')).toBeVisible();
+  await expect(page.locator('#team1')).toContainText('Mia');
+  await expect(page.locator('.team li.guest')).toHaveCount(1);
+  await mia.click('#leave');
+  expect(await mia.evaluate('location.hash')).toBe('');
+});

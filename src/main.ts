@@ -300,6 +300,8 @@ function openLobby(online: boolean): HostLobby {
 function join(c: string): void {
   leave();
   code = c;
+  // Whoever reloads the page comes back to the same game.
+  history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
   lastOptions = {};
   message('Joining', 'Connecting to the host...', 'Cancel');
   const mine: Line = line = joinRoom(c, {
