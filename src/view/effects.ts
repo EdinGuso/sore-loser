@@ -247,6 +247,15 @@ export class Effects {
     this.flash(p, 75, '#ff9a4a');
   }
 
+  /** A lift pad throws someone up. */
+  pad(p: V3, color: Color, who: Color): void {
+    const at = { x: p.x, y: p.y + 0.15, z: p.z }, h = this.heat;
+    for (let i = 0; i < 3; i++) this.after(i * 0.06, () => this.sprite('ring', { ...at, y: at.y + i * 1.3 }, 0.6, 2.2 - i * 0.4 + h, 0.4, color, 1.7, UP));
+    this.sprite('glow', at, 2.4, 1.2, 0.2, color, 0.9);
+    this.burst(at, 20, 13, 0.07, color, { dir: { x: 0, y: 1.4, z: 0 }, glow: 2, life: 0.5, g: 8, drag: 1.5, shape: 'streak' });
+    this.burst(at, 8, 6, 0.12, who, { dir: UP, glow: 1.4, life: 0.5, g: 6, drag: 2 });
+  }
+
   /** Someone falls into the energy field and is thrown back up. */
   splash(p: V3, color: Color): void {
     const at = { x: p.x, y: p.y + 0.3, z: p.z }, up = (y: number): V3 => ({ x: 0, y, z: 0 });

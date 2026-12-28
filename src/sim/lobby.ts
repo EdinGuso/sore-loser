@@ -4,7 +4,7 @@ import { cleanRules } from './rules.ts';
 import type { Rules } from './rules.ts';
 import type { Connection, Message } from './sync.ts';
 
-export const VERSION = 3; // raise when host and guest pages of different age no longer fit together
+export const VERSION = 4; // raise when host and guest pages of different age no longer fit together
 
 /** What the screens show. */
 export interface LobbyEvents {

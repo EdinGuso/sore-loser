@@ -21,6 +21,7 @@ export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: nu
 export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false) {
   const host = new Match(rules, seed), bots = rules.teams.map((_, i) => new Bot(seed * 10 + i));
   let now = 0, rs = seed * 7919, bytes = 0, biggest = 0, hits = 0, i = 0, hostDeaths = 0, guestTime = 0;
+  const arenas = new Set<string>();
   const rnd = () => ((rs = (rs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   // A lost message on the real channel is sent again, so it arrives late instead of never.
   const send = (to: Wire, rtt: number, m: object): number => {
@@ -63,6 +64,7 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       }
       host.step(bots.map((b, id) => guests[id - 1]?.hs.next(host) ?? b.think(host, id)));
       const events = host.events;
+      arenas.add(host.arena.name);
       host.events = [];
       for (const e of events) {
         if (e.type === 'hit') hits++;
@@ -100,5 +102,5 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
     if (deaths !== hostDeaths) throw new Error(`the deaths of guest ${id} differ: ${deaths} ${hostDeaths}`);
     if (match.players.some((p, k) => p.cards.join() !== host.players[k].cards.join())) throw new Error(`the cards of guest ${id} differ`);
   }
-  return { guests: guests.map((g) => g.seen), bytes, biggest, hits, seconds: i * DT, score: host.score, guestStep: guestTime / i / guests.length };
+  return { arenas, guests: guests.map((g) => g.seen), bytes, biggest, hits, seconds: i * DT, score: host.score, guestStep: guestTime / i / guests.length };
 }

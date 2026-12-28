@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { ARENAS } from '../sim/arenas.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ARENAS, padHeight } from '../sim/arenas.ts';
+import type { Pad } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
-import type { V3 } from '../sim/math.ts';
-import { block, SHARED, shared, surface, WAVES } from './surfaces.ts';
+import type { Box, V3 } from '../sim/math.ts';
+import { block, disc, SHARED, shared, surface, WAVES } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
 const ROCKS = 60, COMETS = 7, MOTES = 220, BEAMS = 10;
@@ -82,16 +84,40 @@ const FIELD = `varying vec2 p; varying float lift;
     gl_FragColor = vec4(rise * c * fade, 1.);
   }`;
 
+function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.BufferGeometry {
+  const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) rgb.set([r, g, b], i * 3);
+  return geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+}
+
+/** One part of a box: its shape, already in place, and its surface. */
+type Piece = [Kind, THREE.BufferGeometry];
+/** The parts of a box around its own centre. */
+function pieces(b: Box, color: THREE.Color): Piece[] {
+  const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
+  if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
+  const list: Piece[] = [
+    ['body', block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2).translate(0, -0.12, 0)],
+    ['top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
+    ['glow', block(w - 0.04, 0.15, d - 0.04, 2, 0.05).translate(0, top - 0.42, 0)],
+  ];
+  // A hanging step with a second line of light, only where nobody walks below.
+  if (b.min.y < 1.5) list.push(['body', block(w * 0.62, 0.8, d * 0.62, 3, 0.25).translate(0, -top - 0.35, 0)], ['glow', block(w * 0.63, 0.12, d * 0.63, 2, 0.05).translate(0, -top - 0.4, 0)]);
+  return list;
+}
+
 const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 
 /** Arena blocks, sky, floating rocks and the energy field that throws players back up. */
 export class World {
   /** From 0 (clean) to 1 (chaos), see heatOf. The picture follows slowly. */
   heat = 0;
+  /** From the middle of the arena to its furthest corner. */
+  radius = 20;
   /** For people who are sensitive to flashes and motion. */
   calm = false;
   private group = new THREE.Group();
-  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow') };
+  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow'), pad: surface('pad') };
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private ring = new THREE.Group(); // rocks and crystals, turns around the arena
@@ -102,6 +128,8 @@ export class World {
     const a = Math.random() * 6.283, r = 46 + Math.random() * 50, s = 1 + Math.random() ** 2 * 6;
     return { x: Math.cos(a) * r, y: -14 + Math.random() * 44, z: Math.sin(a) * r, s, tall: 0.6 + Math.random(), turn: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.5 };
   });
+  private springs = this.padRings();
+  private sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
   private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
   private scene: THREE.Scene;
@@ -111,6 +139,7 @@ export class World {
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
+    this.mats.cover.vertexColors = true;
     scene.fog = new THREE.Fog(0x000000, 40, 140);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
@@ -141,16 +170,16 @@ export class World {
     for (const mesh of [this.rocks, this.crystals, this.comets]) { mesh.frustumCulled = false; mesh.setColorAt(0, WHITE); }
     this.ring.add(this.rocks, this.crystals);
 
-    const sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
+    const { sun } = this;
     sun.position.set(14, 34, 10);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536);
     const c = sun.shadow.camera;
-    c.left = c.bottom = -28; c.right = c.top = 28; c.near = 5; c.far = 75;
+    c.near = 5; c.far = 75;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
     this.rim.position.set(-20, 6, -16); // coloured light from the other side
-    scene.add(this.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), sun, this.rim, this.hemi);
+    scene.add(this.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), this.springs, sun, this.rim, this.hemi);
   }
 
   /** Specks of light that rise from the energy field. The graphics card moves them. */
@@ -205,38 +234,59 @@ export class World {
     return mesh;
   }
 
+  /** Rings that rise from the lift pads as high as they throw. */
+  private padRings(): THREE.Mesh<THREE.InstancedBufferGeometry> {
+    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.TorusGeometry(1, 0.035, 6, 40).rotateX(Math.PI / 2);
+    geo.index = base.index;
+    geo.setAttribute('position', base.attributes.position);
+    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      ...additive, uniforms: shared,
+      vertexShader: `${SHARED} attribute vec4 pad; attribute vec2 high; varying vec3 c;
+        void main(){
+          float t = fract(flow * .3 + high.y), on = sin(t * 3.1416);
+          vec3 at = position * vec3(1., 1. + heat, 1.) * pad.w * mix(.5, .34, t);
+          at.y += t * high.x * (1. + .6 * smoothstep(.5, .8, heat));
+          c = accent * on * (.75 + .5 * heat);
+          gl_Position = projectionMatrix * viewMatrix * vec4(at + pad.xyz, 1.);
+        }`,
+      fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.); }',
+    }));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    return mesh;
+  }
+
+  private buildPads(pads: Pad[]): Piece[] {
+    const RINGS = 6, geo = this.springs.geometry, list = pads.flatMap((p) => Array.from({ length: RINGS }, (_, i) => [p.x, p.y, p.z, p.w, padHeight(p), i / RINGS]));
+    this.springs.visible = pads.length > 0;
+    geo.setAttribute('pad', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(0, 4))), 4));
+    geo.setAttribute('high', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(4))), 2));
+    geo.instanceCount = list.length;
+    return pads.map((p) => ['pad', disc(p.w, 0.1).translate(p.x, p.y + 0.05, p.z)]);
+  }
+
   build(index: number): void {
     if (index === this.current) return;
     this.current = index;
-    const { palette: pal, boxes } = ARENAS[index], { mats } = this;
-    for (const o of this.group.children) (o as THREE.Mesh).geometry.dispose();
+    const { palette: pal, boxes, pads = [] } = ARENAS[index], { mats } = this;
+    this.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     this.group.clear();
-    const add = (geo: THREE.BufferGeometry, kind: Kind, x: number, y: number, z: number): void => {
-      const mesh = new THREE.Mesh(geo, mats[kind]);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = mesh.receiveShadow = kind !== 'glow';
-      this.group.add(mesh);
-    };
-    for (const b of boxes) {
-      const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z;
-      const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2;
-      if (b.kind === 'floor') {
-        add(block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2), 'body', x, y - 0.12, z);
-        add(block(w, 0.34, d, 3, 0.14), 'top', x, b.max.y - 0.17, z);
-        add(block(w - 0.04, 0.15, d - 0.04, 2, 0.05), 'glow', x, b.max.y - 0.42, z);
-        // A hanging step with a second line of light, only where nobody walks below.
-        if (b.min.y < 1.5) {
-          add(block(w * 0.62, 0.8, d * 0.62, 3, 0.25), 'body', x, b.min.y - 0.35, z);
-          add(block(w * 0.63, 0.12, d * 0.63, 2, 0.05), 'glow', x, b.min.y - 0.4, z);
-        }
-      } else {
-        add(block(w, h, d, 3, 0.14), 'cover', x, y, z);
-      }
-    }
+    const tones = (pal.covers ?? [pal.cover]).map((c) => new THREE.Color(c));
+    let blocks = 0; // blocks come in pairs, one for each side
+    const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
+    this.join(this.group, [
+      ...boxes.flatMap((b) => pieces(b, b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE).map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))])),
+      ...this.buildPads(pads),
+    ]);
+    const cam = this.sun.shadow.camera;
+    this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
+    cam.right = cam.top = this.radius + 2;
+    cam.left = cam.bottom = -cam.right;
+    cam.updateProjectionMatrix();
     mats.body.color.set(pal.body);
+    mats.pad.color.set(pal.body).multiplyScalar(0.4);
     mats.top.color.set(pal.top);
     mats.top.emissive.set(pal.top).multiplyScalar(0.08);
-    mats.cover.color.set(pal.cover);
     mats.cover.emissive.set(pal.cover).multiplyScalar(0.1);
     shared.glow.value.set(pal.glow);
     shared.accent.value.set(pal.accent);
@@ -257,6 +307,15 @@ export class World {
     this.hemi.groundColor.set(pal.field).multiplyScalar(0.7);
     this.rim.color.set(pal.accent).lerp(col.set(pal.field), 0.5);
     (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.8);
+  }
+
+  /** Draws all parts with the same surface at once. */
+  private join(to: THREE.Object3D, list: Piece[]): void {
+    for (const kind of new Set(list.map(([k]) => k))) {
+      const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
+      mesh.castShadow = mesh.receiveShadow = kind !== 'glow';
+      to.add(mesh);
+    }
   }
 
   /** Height of the energy field, and whether it rises at the end of a long fight. */

@@ -1,0 +1,106 @@
+// Every arena is fair and has no place to get stuck, its mechanics do what they say, and arenas take turns.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ARENAS, arenasFor, padHeight } from '../src/sim/arenas.ts';
+import type { Arena } from '../src/sim/arenas.ts';
+import { BODY, FALL, ROUND } from '../src/sim/config.ts';
+import { cos, hypot, makeRng, sin, v3 } from '../src/sim/math.ts';
+import type { Box, V3 } from '../src/sim/math.ts';
+import { Match } from '../src/sim/match.ts';
+import type { Cmd, GameEvent } from '../src/sim/match.ts';
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
+import type { Rules } from '../src/sim/rules.ts';
+import { idleCmd } from '../src/sim/sync.ts';
+
+/** A match in the first fight, in the arena with this name, with the players at these places. */
+function fightIn(name: string, at: V3[] = [], rules: Partial<Rules> = {}): Match {
+  const m = new Match(cleanRules(rules), 1);
+  m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === name), phase: 'countdown', phaseT: ROUND.countdown });
+  m.players.forEach((p, i) => { p.pos = { ...(at[i] ?? m.arena.spawns[p.team][i >> 1]) }; });
+  wait(m);
+  assert.equal(m.phase, 'fight');
+  m.events = [];
+  return m;
+}
+/** Lets time pass. Player 0 does what mine says. */
+const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): GameEvent[] => {
+  const from = m.events.length;
+  for (let i = 0; i < steps; i++) m.step(m.players.map((_, id) => ({ ...idleCmd(), ...(id ? {} : mine) })));
+  return m.events.slice(from);
+};
+const each = (run: (a: Arena) => void): void => ARENAS.forEach(run);
+
+test('all arenas that fit are played in turn, never one twice in a row', () => {
+  for (const [a, b] of [[1, 1], [2, 2], [3, 3], [4, 4], [1, 3]]) {
+    const fit = arenasFor(Math.max(a, b)), orders = new Set<string>();
+    assert.ok(fit.length > 1, `only ${fit.length} arenas for ${a} against ${b}`);
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = new Match(cleanRules({ rounds: 999, fights: 5, teams: teamsOf(a, b) }), seed), played: number[] = [];
+      while (played.length < 3 * fit.length) {
+        while (m.phase !== 'fight') { wait(m); for (const p of m.picks) m.pick(p.id, 0); }
+        played.push(m.arenaIndex);
+        for (const p of m.players) if (p.team) Object.assign(p, { alive: false, hp: 0 });
+        wait(m);
+      }
+      for (let i = 0; i < 3; i++) assert.deepEqual(played.slice(i * fit.length, (i + 1) * fit.length).sort((x, y) => x - y), fit);
+      assert.ok(played.every((x, i) => x !== played[i - 1]), `twice in a row: ${played}`);
+      orders.add(played.join());
+    }
+    assert.ok(orders.size > 1, 'always the same order');
+  }
+});
+
+test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [] }) => {
+  const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
+    same(a.min.x, -b.max.x) && same(a.max.x, -b.min.x) && same(a.min.z, -b.max.z) && same(a.max.z, -b.min.z);
+  if (name !== 'Ring') for (const b of boxes) assert.ok(boxes.some((o) => turned(b, o)), `${name} ${JSON.stringify(b)}`);
+  for (const p of pads) assert.ok(pads.some((o) => same(o.x, -p.x) && same(o.z, -p.z) && o.y === p.y && o.up === p.up), `${name} ${JSON.stringify(p)}`);
+  for (const b of boxes) for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) assert.ok(hypot(x, z) < FALL.maxRadius - 2, `${name} ends at ${hypot(x, z)}`);
+}));
+
+test('nobody can get stuck anywhere, small or large', () => each(({ name, boxes }) => {
+  const r = makeRng(5), wide = Math.max(...boxes.map((b) => b.max.x)) + 2, deep = Math.max(...boxes.map((b) => b.max.z)) + 2;
+  for (const size of [0.55, 1, 1.7]) {
+    for (let i = 0; i < 50; i++) {
+      const at = v3((r() * 2 - 1) * wide, r() * 14 - 3, (r() * 2 - 1) * deep), m = fightIn(name, [], { timeLimit: 0 }), me = m.players[0];
+      const reset = (pos: V3): void => { Object.assign(me, { pos: { ...pos }, vel: v3(), hp: 1e9, alive: true }); };
+      m.players[1].pos = v3(0, 60, 0);
+      me.stats = { ...me.stats, size };
+      const free = (p: V3): boolean => m.boxes.every((b) => p.x + size / 2 <= b.min.x || p.x - size / 2 >= b.max.x || p.z + size / 2 <= b.min.z || p.z - size / 2 >= b.max.z || p.y + BODY.height * size <= b.min.y || p.y >= b.max.y);
+      if (!free(at)) continue;
+      reset(at);
+      wait(m, 90);
+      const rest = { ...me.pos }, clock = m.clock;
+      const away = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => {
+        reset(rest);
+        m.clock = clock;
+        for (let s = 0; s < 90; s++) {
+          m.players[1].pos = v3(0, 60, 0);
+          wait(m, 1, { moveX: cos(k * 0.7854), moveZ: sin(k * 0.7854), jump: s % 25 === 10 });
+        }
+        return hypot(me.pos.x - rest.x, me.pos.z - rest.z) > 2.5;
+      });
+      assert.ok(away, `${name}: size ${size} is stuck at ${JSON.stringify(rest)}`);
+    }
+  }
+}));
+
+test('a pad throws everyone who steps on it to its height, but not in the countdown', () => {
+  let tested = 0;
+  each(({ name, pads = [] }) => {
+    for (const pad of pads) {
+      const at = v3(pad.x, pad.y, pad.z), m = fightIn(name, [at]), me = m.players[0];
+      let top = 0, thrown = 0;
+      for (let i = 0; i < 120; i++) { thrown += wait(m).filter((e) => e.type === 'pad').length; top = Math.max(top, me.pos.y - pad.y); if (i === 5) assert.equal(me.jumpsLeft, 1); }
+      assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
+      assert.ok(thrown >= 1);
+      tested++;
+    }
+  });
+  assert.ok(tested > 6);
+  const m = fightIn('Springs', [v3(-12, 0, 5)]);
+  m.phase = 'countdown'; m.phaseT = 0;
+  Object.assign(m.players[0], { pos: v3(-12, 0, 5), vel: v3(), grounded: true });
+  assert.deepEqual(wait(m, 60).filter((e) => e.type === 'pad'), []);
+});

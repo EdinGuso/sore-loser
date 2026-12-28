@@ -42,7 +42,7 @@ export class Tags {
       at.copy(spots[id]).sub(camera.position);
       const far = at.length(), dir = at.dot(ahead) / far;
       const show = p.alive && id !== watch && id !== me && dir > 0.2 &&
-        (mate || ((dir > NEAR_AIM || this.hitT[id] > 0) && !segBoxes(from, sub(centre(p), from), m.arena.boxes)));
+        (mate || ((dir > NEAR_AIM || this.hitT[id] > 0) && !segBoxes(from, sub(centre(p), from), m.boxes)));
       box.hidden = !show;
       if (!show) return;
       at.copy(spots[id]);

@@ -1,10 +1,11 @@
-import { ARENAS } from './arenas.ts';
+import { ARENAS, arenasFor } from './arenas.ts';
 import type { Arena } from './arenas.ts';
 import { CARD_IDS, isCardId, statsFor } from './cards.ts';
 import type { CardId, Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
+import { standsOn } from './mechanics.ts';
 import type { Rules } from './rules.ts';
 
 /** Everything a player can ask for in one tick. Human, bot or (later) network input all use this. */
@@ -35,7 +36,7 @@ export type Phase = 'countdown' | 'fight' | 'fightOver' | 'pick' | 'reveal' | 'm
 
 export type GameEvent =
   | { type: 'shoot'; id: number; pos: V3; key: string }
-  | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded'; id: number; pos: V3 }
+  | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
   // by: the player who did it, null for the energy field
   | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number }
   // key: the same for the same happening on host and guest, so it is shown only once
@@ -80,13 +81,15 @@ export class Match {
   clock = 0;
   /** Counts every fight of the match, from 1 on. */
   fight = 0;
-  arenaIndex = 0;
+  arenaIndex = -1;
   /** The team that won the last fight, null for a draw. */
   winner: number | null = null;
   /** One entry for each player of the team that lost the round. */
   picks: CardPick[] = [];
   /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
   predict = false;
+  /** The arenas of the next fights. */
+  private arenas: number[] = [];
   private lag: number[];
   /** Where the players were after each of the last steps, newest last. Not kept on the guest. */
   private past: Pick<Player, 'pos' | 'blockT'>[][] = [];
@@ -94,13 +97,15 @@ export class Match {
   constructor(rules: Rules, seed: number) {
     this.rules = rules;
     this.rng = makeRng(seed);
-    this.arenaIndex = Math.floor(this.rng() * ARENAS.length);
     this.players = rules.teams.map((team, id) => this.makePlayer(id, team));
     this.lag = this.players.map(() => 0);
     this.startFight();
   }
 
   get arena(): Arena { return ARENAS[this.arenaIndex]; }
+
+  /** The boxes of the arena as they are now. */
+  get boxes(): Box[] { return this.arena.boxes; }
 
   /** Height of the energy field. It rises when the time limit of a fight is over. */
   get fieldY(): number { return FALL.y + Math.max(0, this.overtime) * FALL.rise; }
@@ -136,10 +141,20 @@ export class Match {
     return s;
   }
 
+  /** All arenas that fit the larger team take turns in a random order, and none comes twice in a row. */
+  private nextArena(): number {
+    if (!this.arenas.length) {
+      const { teams } = this.rules, left = arenasFor(Math.max(...[0, 1].map((t) => teams.filter((x) => x === t).length)));
+      while (left.length) this.arenas.push(left.splice(Math.floor(this.rng() * left.length), 1)[0]);
+      if (this.arenas[0] === this.arenaIndex) this.arenas.push(this.arenas.shift()!);
+    }
+    return this.arenas.shift()!;
+  }
+
   private startFight(): void {
     this.fight++;
     this.clock = 0;
-    this.arenaIndex = (this.arenaIndex + 1) % ARENAS.length;
+    this.arenaIndex = this.nextArena();
     this.bullets = [];
     this.past = [];
     this.picks = [];
@@ -350,6 +365,15 @@ export class Match {
     } else if (this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
       this.shoot(p, dir);
     }
+
+    const pad = live && standsOn(this.arena.pads, p);
+    if (pad) {
+      p.vel.y = pad.up;
+      p.grounded = false;
+      p.jumpsLeft = 1;
+      p.coyote = 0;
+      this.events.push({ type: 'pad', id: p.id, pos: v3(pad.x, pad.y, pad.z) });
+    }
   }
 
   private shoot(p: Player, dir: V3): void {
@@ -384,7 +408,7 @@ export class Match {
     p.grounded = false;
     for (const k of ['x', 'z', 'y'] as const) {
       p.pos[k] += p.vel[k] * DT;
-      for (const b of this.arena.boxes) {
+      for (const b of this.boxes) {
         if (!this.isIn(p, b)) continue;
         if (k === 'y') {
           if (p.vel.y <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = b.min.y - tall - 1e-4;
@@ -416,7 +440,7 @@ export class Match {
     p.vel.y = FALL.bounce;
     p.jumpsLeft = 1;
     // If a platform is right above, push the player out from under it.
-    const h = BODY.half * p.stats.size + 0.6, { boxes } = this.arena;
+    const h = BODY.half * p.stats.size + 0.6, { boxes } = this;
     const roof = boxes.find((b) => b.kind === 'floor' && b.max.y > y &&
       p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
     if (roof && roof.min.y < y + BODY.height * p.stats.size + 1) {
@@ -514,7 +538,7 @@ export class Match {
     let left = 1;
     for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
       const d = scale(b.vel, DT * left);
-      const wall = segBoxes(b.pos, d, this.arena.boxes, Math.min(0.35, b.size * 0.6));
+      const wall = segBoxes(b.pos, d, this.boxes, Math.min(0.35, b.size * 0.6));
       const wallT = wall ? wall.t : 1.0001;
 
       // The first one on the way counts. A shield is larger than its player, so it always comes first.

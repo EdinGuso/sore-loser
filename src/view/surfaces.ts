@@ -50,6 +50,10 @@ const LOOKS = {
     c = mix(c, field * 1.4, smoothstep(.1, .9, -turn) * heat);
     totalEmissiveRadiance = c * (1. + .12 * sin(flow * 1.6) + .9 * heat * pow(max(run, 0.), 6.)) + mix(accent, vec3(1.), .4) * ring(place.xz, 22., 3.) * 1.6;
     diffuseColor.rgb = vec3(0.);`,
+  // Lift pad: rings of light run inwards and seem to push up.
+  pad: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01;
+    float run = fract(r * 1.6 + flow * .9), wave = smoothstep(.55, .9, run) * smoothstep(1., .94, run);
+    totalEmissiveRadiance += accent * (up * (wave * .5 * smoothstep(1., .75, r) + smoothstep(.24 + aa, .24, r) * .45) + smoothstep(.88 - aa, .88, r) * .8);`,
 };
 export type Kind = keyof typeof LOOKS;
 
@@ -58,8 +62,8 @@ export function surface(kind: Kind): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 ext0; varying vec3 at; varying vec3 ext; varying vec3 place;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nat = position; ext = ext0; place = (modelMatrix * vec4(position, 1.)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 at0; attribute vec3 ext0; varying vec3 at; varying vec3 ext; varying vec3 place;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nat = at0; ext = ext0; place = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 at; varying vec3 ext; varying vec3 place;\n${SHARED}`)
       .replace('#include <emissivemap_fragment>', LOOKS[kind]);
   };
@@ -67,9 +71,13 @@ export function surface(kind: Kind): THREE.MeshLambertMaterial {
   return m;
 }
 
-/** Rounded box that knows its size, which the surfaces need to find its edges. */
-export function block(w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry {
-  const geo = new RoundedBoxGeometry(w, h, d, segments, radius), n = geo.attributes.position.count, ext = new Float32Array(n * 3);
+/** Remembers the size of a shape and each place in it, also after it was moved. The surfaces need both to find edges. */
+function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
+  const n = geo.attributes.position.count, ext = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) ext.set([w / 2, h / 2, d / 2], i * 3);
-  return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3));
+  return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3)).setAttribute('at0', geo.attributes.position.clone());
 }
+export const block = (w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry =>
+  sized(new RoundedBoxGeometry(w, h, d, segments, radius), w, h, d);
+export const disc = (w: number, h: number): THREE.BufferGeometry =>
+  sized(new THREE.CylinderGeometry(w / 2, w / 2 + 0.12, h, 40).toNonIndexed(), w, h, w);

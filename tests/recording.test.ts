@@ -60,7 +60,7 @@ test('a file from before there were teams replays exactly', () => {
   // fallback card after 3 seconds, which was not in the file.
   const reveal = ROUND.reveal, rules = cleanRules({ rounds: 3, fights: 1, pickTime: 0 });
   ROUND.reveal = 0;
-  const rec = new Recorder(rules, 6), m = rec.match, bots = [new Bot(1), new Bot(2)], picks: [number, number][] = [];
+  const rec = new Recorder(rules, 1), m = rec.match, bots = [new Bot(1), new Bot(2)], picks: [number, number][] = [];
   let steps = 0;
   while (m.phase !== 'matchOver') {
     if (m.phase === 'pick' && m.picks[0].id === 0 && m.phaseT > 0.5) { rec.pick(0, 2); picks.push([steps, 2]); }

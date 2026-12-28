@@ -37,6 +37,12 @@ export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { vi
       fx.jump(e.pos, color(e.id), e.type === 'doubleJump');
       sound.jump(vol(e.pos), e.type === 'doubleJump');
       break;
+    case 'pad':
+      char(e.id).bounce(9);
+      fx.pad(e.pos, view.world.hues()[0], color(e.id));
+      if (fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.4);
+      sound.pad(vol(e.pos));
+      break;
     case 'land':
       char(e.id).bounce(-4.5);
       fx.land(e.pos, color(e.id));

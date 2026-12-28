@@ -56,7 +56,7 @@ function validEvent(x: unknown, players: number): x is GameEvent {
   const e = x as GameEvent | null;
   switch (e?.type) {
     case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
-    case 'reflect': case 'fallBounce': return isId(e.id) && isVec(e.pos);
+    case 'pad': case 'reflect': case 'fallBounce': return isId(e.id) && isVec(e.pos);
     case 'death': return isId(e.id) && by(e.by) && isVec(e.pos);
     case 'hit': return isId(e.id) && by(e.by) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
     case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
@@ -179,7 +179,7 @@ export class GuestSync {
   private fromHost(e: GameEvent): boolean {
     switch (e.type) {
       case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
-      case 'reflect': case 'fallBounce': return e.id !== this.me;
+      case 'pad': case 'reflect': case 'fallBounce': return e.id !== this.me;
       case 'impact': case 'bounce': return e.owner !== this.me;
       // Whether somebody was really hit is only certain on the host.
       case 'explode': return e.owner !== this.me || e.direct;
