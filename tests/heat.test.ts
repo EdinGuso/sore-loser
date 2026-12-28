@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { heatOf } from '../src/view/heat.ts';
 
-const heat = (target: number, a: number, b: number, cards = [0, 0], round = a + b + 1): number =>
-  heatOf({ target, score: [a, b], round, players: cards.map((n) => ({ cards: Array(n).fill('big') })) });
+const heat = (rounds: number, a: number, b: number, cards = [0, 0], fight = a + b + 1): number =>
+  heatOf({ rules: { rounds, fights: 1 }, score: [a, b], fight, players: cards.map((n) => ({ cards: Array(n).fill('big') })) });
 
 test('heat starts at 0, never falls during a match and is 1 at match point', () => {
   assert.equal(heat(5, 0, 0), 0);

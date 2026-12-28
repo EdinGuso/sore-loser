@@ -64,7 +64,7 @@ const SKY = `uniform vec3 sky; uniform vec3 low; uniform vec3 cover; uniform vec
   }`;
 
 const FIELD = `varying vec2 p; varying float lift;
-  void main(){
+  uniform float rise; void main(){
     float r = length(p), fade = smoothstep(64., 14., r);
     if (fade <= 0.) discard;
     vec2 g = abs(fract(p / 3.) - .5) / fwidth(p / 3.);
@@ -79,7 +79,7 @@ const FIELD = `varying vec2 p; varying float lift;
     float hit = ring(p, 17., 1.8) * 2.2, beat = pow(max(0., sin(r * .22 - flow * 1.4)), 8.) * heat;
     vec3 c = field * (.07 + .09 * deep + .1 * lift + hit + .25 * beat) + mix(field, accent, .85) * vein * (.07 + .5 * heat) + field * lit * (.25 + .5 * heat);
     c += mix(field, vec3(1.), .1) * line * (.35 + .5 * lit + .3 * vein + hit + .5 * beat + .3 * heat);
-    gl_FragColor = vec4(c * fade, 1.);
+    gl_FragColor = vec4(rise * c * fade, 1.);
   }`;
 
 const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
@@ -122,7 +122,7 @@ export class World {
     this.sky.renderOrder = 1; // drawn after the arena, so covered pixels cost nothing
 
     this.field = new THREE.Mesh(new THREE.PlaneGeometry(130, 130, 72, 72).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      ...additive, side: THREE.DoubleSide, uniforms: shared,
+      ...additive, side: THREE.DoubleSide, uniforms: { ...shared, rise: { value: 1 } },
       vertexShader: `${SHARED} varying vec2 p; varying float lift;
         void main(){
           p = position.xz;
@@ -257,6 +257,12 @@ export class World {
     this.hemi.groundColor.set(pal.field).multiplyScalar(0.7);
     this.rim.color.set(pal.accent).lerp(col.set(pal.field), 0.5);
     (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.8);
+  }
+
+  /** Height of the energy field, and whether it rises at the end of a long fight. */
+  setField(y: number, rising: boolean): void {
+    this.field.position.y = y - 0.2;
+    this.field.material.uniforms.rise.value = rising ? 2.5 : 1;
   }
 
   fieldColor(): string { return ARENAS[this.current].palette.field; }

@@ -1,21 +1,41 @@
-// Plays host against guest over a simulated connection with delay, jitter and late messages.
+// Plays a host against guests over simulated connections with delay, jitter and late messages.
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
+import type { Rules } from '../src/sim/rules.ts';
 import { run } from './net-match.ts';
+import type { Seen } from './net-match.ts';
 
-const q = (a: number[], f: number) => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)];
-for (const [rtt, late, stall] of [[0, 0, false], [0.04, 0.01, false], [0.08, 0.05, false], [0.08, 0.05, true], [0.15, 0.05, false]] as const) {
-  const all = Array.from({ length: 12 }, (_, s) => run(rtt, late, s + 1, stall));
-  const join = (k: 'own' | 'foe' | 'ahead') => all.flatMap((r) => r[k]);
-  const sum = (f: (r: (typeof all)[0]) => number) => all.reduce((a, r) => a + f(r), 0);
-  console.log(`ping ${rtt * 1000} ms, ${late * 100}% late${stall ? ', with stalls' : ''}: ` + JSON.stringify({
-    ownCorrectionCm: { p95: +(q(join('own'), 0.95) * 100).toFixed(1), p99: +(q(join('own'), 0.99) * 100).toFixed(1) },
-    foeCorrectionCm: { p50: +(q(join('foe'), 0.5) * 100).toFixed(1), p95: +(q(join('foe'), 0.95) * 100).toFixed(1) },
-    stepsAhead: q(join('ahead'), 0.5), hostToGuestKBs: +(sum((r) => r.bytes) / sum((r) => r.seconds) / 1000).toFixed(0),
-    biggestMessageKB: +(Math.max(...all.map((r) => r.biggest)) / 1000).toFixed(1),
-    guestShots: sum((r) => r.myShots), shownTwice: sum((r) => r.twice), usedByHost: sum((r) => r.hostSawShots), roundsHostGuest: [sum((r) => r.score[0]), sum((r) => r.score[1])], guestPicks: sum((r) => r.picks),
-  }));
-  // Limits above today's values (own 0, opponent 0.2 at 150 ms), so that only a real change for the worse fails.
-  const limit = (ok: boolean, text: string) => { if (!ok) { console.error(text); process.exitCode = 1; } };
-  limit(q(join('own'), 0.95) < 0.01, 'The guest\'s own movement gets corrected.');
-  limit(q(join('foe'), 0.95) < 0.25, 'The opponent jumps too much on the guest\'s screen.');
-  limit(sum((r) => r.twice) === 0, 'The guest sees own shots twice.');
+const q = (a: number[], f: number): number => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)];
+const duel = { rounds: 2 }, teams = (n: number): Partial<Rules> => ({ rounds: 1, teams: teamsOf(n, n) });
+const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: number; stall?: boolean }[] = [
+  { rules: duel, pings: [0], late: 0, matches: 8 },
+  { rules: duel, pings: [40], late: 0.01, matches: 8 },
+  { rules: duel, pings: [80], late: 0.05, matches: 8 },
+  { rules: duel, pings: [80], late: 0.05, matches: 8, stall: true },
+  { rules: duel, pings: [150], late: 0.05, matches: 8 },
+  { rules: { ...teams(2), rounds: 2 }, pings: [30, 80, 150], late: 0.05, matches: 3 },
+  { rules: teams(4), pings: [20, 40, 60, 80, 100, 150, 200], late: 0.02, matches: 5 },
+];
+for (const { rules, pings, late, matches, stall } of cases) {
+  const all = Array.from({ length: matches }, (_, s) => run(cleanRules(rules), pings.map((p) => p / 1000), late, s + 1, stall));
+  const sum = (f: (r: (typeof all)[0]) => number): number => all.reduce((a, r) => a + f(r), 0);
+  console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}: ${JSON.stringify({
+    hostUploadKBs: +(sum((r) => r.bytes) / sum((r) => r.seconds) / 1000).toFixed(1), biggestMessageKB: +(Math.max(...all.map((r) => r.biggest)) / 1000).toFixed(1),
+    guestStepMs: +(sum((r) => r.guestStep) / matches).toFixed(3), score: [sum((r) => r.score[0]), sum((r) => r.score[1])],
+  })}`);
+  pings.forEach((ping, k) => {
+    const mine = all.map((r) => r.guests[k]), join = (key: 'own' | 'foe' | 'ahead'): number[] => mine.flatMap((g) => g[key]);
+    const total = (key: keyof Seen & ('twice' | 'shots' | 'usedByHost' | 'picks')): number => mine.reduce((a, g) => a + g[key], 0);
+    const own = q(join('own'), 0.95), foe = q(join('foe'), 0.95);
+    console.log(`  guest ${k + 1}: ${JSON.stringify({
+      ownCorrectionCm: +(own * 100).toFixed(1), othersCorrectionCm: +(foe * 100).toFixed(1), stepsAhead: q(join('ahead'), 0.5),
+      shots: total('shots'), shownTwice: total('twice'), usedByHost: total('usedByHost'), picks: total('picks'),
+    })}`);
+    // Limits above today's values (own 0, others 0.2 at 150 ms), so that only a real change for the worse fails.
+    const limit = (ok: boolean, text: string): void => { if (!ok) { console.error(`ping ${ping} ms: ${text}`); process.exitCode = 1; } };
+    // In a crowd, others push the guest from places it could only guess.
+    limit(own < (pings.length > 1 ? 0.03 : 0.01), 'The guest\'s own movement gets corrected.');
+    limit(foe < (ping > 150 ? 0.4 : 0.25), 'The others jump too much on the guest\'s screen.');
+    limit(total('twice') === 0, 'The guest sees own shots twice.');
+    limit(total('usedByHost') >= total('shots') * 0.99 - 2, 'The host does not use all shots of the guest.');
+  });
 }

@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import { v3 } from '../../src/sim/math.ts';
 import { Match, MAX_BULLETS } from '../../src/sim/match.ts';
 import type { CardId } from '../../src/sim/cards.ts';
+import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 
 test('the most bullets that can fly are all drawn and all reach the guest', () => {
-  const m = new Match(5, [false, false], 1), guest = new Match(5, [false, false], 2), start = m.save();
+  const m = new Match(cleanRules({}), 1), guest = new Match(cleanRules({}), 2), start = m.save();
   const cards: [CardId, number][] = [['buck', 6], ['rapid', 30], ['reload', 5]]; // as many and as fast as the limits allow
   for (const p of start.players) { p.cards = cards.flatMap(([id, n]) => Array<CardId>(n).fill(id)); p.ammo = 999; p.hp = 999; }
   m.load(start);

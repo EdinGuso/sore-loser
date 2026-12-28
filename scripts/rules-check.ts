@@ -1,40 +1,57 @@
-// Plays matches with players who do random things and have random cards, and checks that no rule is ever broken.
-import { CARD_IDS, statsFor } from '../src/sim/cards.ts';
+// Plays matches with players who do random things and have random cards, in teams of any size and with random
+// settings, and checks that no rule is ever broken.
+import { CARD_IDS } from '../src/sim/cards.ts';
 import { cos, makeRng, sin, v3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
-import type { Cmd } from '../src/sim/match.ts';
+import type { Cmd, MatchState } from '../src/sim/match.ts';
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
+import { decode, encode } from '../src/sim/wire.ts';
 import { ruleChecker } from './rules.ts';
 
+/** Equal except for the last digits, which the packed message leaves out. */
+const close = (a: unknown, b: unknown): boolean => {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 0.0011 + Math.abs(a) * 1e-6;
+  if (typeof a !== 'object' || a === null || b === null) return a === b;
+  const x = a as Record<string, unknown>, y = b as Record<string, unknown>, keys = Object.keys(x);
+  return keys.length === Object.keys(y).length && keys.every((k) => close(x[k], y[k]));
+};
+/** Running times below 0 mean the same as 0 and are not sent. */
+const timers = (s: MatchState): MatchState => ({ ...s, players: s.players.map((p) => ({ ...p, coyote: Math.max(0, p.coyote), jumpBuf: Math.max(0, p.jumpBuf) })) });
+
 const matches = Number(process.argv[2] ?? 60);
-const copy = new Match(5, [false, false], 0);
 let steps = 0, failed = false;
 for (let seed = 1; seed <= matches && !failed; seed++) {
-  const r = makeRng(seed * 7717), m = new Match(5, [false, false], seed);
-  const start = m.save();
-  for (const p of start.players) {
-    for (let n = Math.floor(r() * 12); n > 0; n--) p.cards.push(CARD_IDS[Math.floor(r() * CARD_IDS.length)]);
-    const s = statsFor(p.cards);
-    p.hp = s.maxHp; p.ammo = s.ammo;
-  }
+  const r = makeRng(seed * 7717), any = (n: number): number => Math.floor(r() * n);
+  // Every other match is one against one, the others have teams and a time limit that is reached.
+  const rules = cleanRules(seed % 2 ? {} : { teams: teamsOf(1 + any(4), 1 + any(4)), fights: 1 + any(3), friendlyFire: r() < 0.5, pickTime: any(3), timeLimit: any(20) });
+  const m = new Match(rules, seed), copy = new Match(rules, 0), start = m.save();
+  for (const p of start.players) for (let n = any(12); n > 0; n--) p.cards.push(CARD_IDS[any(CARD_IDS.length)]);
   m.load(start);
-  const cmds: [Cmd, Cmd] = [idleCmd(), idleCmd()], broken = ruleChecker(m);
+  for (const p of m.players) { p.hp = p.stats.maxHp; p.ammo = p.stats.ammo; }
+  const cmds: Cmd[] = m.players.map(idleCmd), broken = ruleChecker(m);
   for (let i = 0; i < 3600 && m.phase !== 'matchOver'; i++, steps++) {
     cmds.forEach((c, id) => {
       if (r() < 0.05) { const a = r() * 7, l = r(); c.moveX = cos(a) * l; c.moveZ = sin(a) * l; }
-      if (r() < 0.1) { const f = m.players[1 - id].pos; c.aim = r() < 0.7 ? v3(f.x + r() - 0.5, f.y + r(), f.z + r() - 0.5) : v3(r() * 40 - 20, r() * 20 - 10, r() * 40 - 20); }
-      c.fire = r() < 0.6; c.jump = r() < 0.04; c.block = r() < 0.05; c.reload = r() < 0.01;
+      if (r() < 0.1) { const f = m.players[any(m.players.length)].pos; c.aim = r() < 0.7 ? v3(f.x + r() - 0.5, f.y + r(), f.z + r() - 0.5) : v3(r() * 40 - 20, r() * 20 - 10, r() * 40 - 20); }
+      c.fire = r() < 0.6; c.jump = r() < 0.04; c.block = r() < 0.05; c.reload = r() < 0.01; c.lag = id ? any(20) : 0;
     });
-    if (m.phase === 'pick') m.pick(Math.floor(r() * 3));
+    if (m.phase === 'pick' && r() < 0.1) m.pick(any(m.players.length), any(4)); // often someone who may not
     m.step(cmds);
+    const events = m.events;
     m.events = [];
     const b = broken();
     if (i % 5 === 0) { // what the host sends has to arrive complete at the guest
-      const sent = JSON.stringify(m.save());
-      copy.load(JSON.parse(sent));
-      if (JSON.stringify(copy.save()) !== sent) b.push('Match.load loses a part of the state');
+      const sent = encode({ t: 'st', g: 1, n: i, ack: i, s: m.save(), e: events }) as Uint8Array<ArrayBuffer>;
+      const got = decode(sent.buffer) as unknown as { n: number; s: MatchState; e: { type: string }[] } | null;
+      if (!got) b.push('the packed state cannot be read');
+      else {
+        copy.load(got.s);
+        if (!close(timers(m.save()), timers(copy.save()))) b.push('a part of the state gets lost on the way to the guest');
+        if (got.n !== i || got.e.map((e) => e.type).join() !== events.map((e) => e.type).join()) b.push('an event gets lost on the way to the guest');
+      }
     }
-    if (b.length) { console.error(`match ${seed}, step ${i}, arena ${m.arena.name}: ${b.join(', ')}`); failed = true; break; }
+    if (b.length) { console.error(`match ${seed}, step ${i}, arena ${m.arena.name}, ${JSON.stringify(rules)}: ${b.join(', ')}`); failed = true; break; }
   }
 }
 if (failed) process.exitCode = 1;

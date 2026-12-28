@@ -1,63 +1,104 @@
-// One match of host against guest, both played by bots, over a simulated connection with delay, jitter and late messages.
+// One match of a host with guests, all played by bots, over simulated connections with delay, jitter and late messages.
 import { Bot } from '../src/sim/bot.ts';
 import { DT } from '../src/sim/config.ts';
 import { dist } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
-import type { GameEvent } from '../src/sim/match.ts';
+import type { GameEvent, MatchState } from '../src/sim/match.ts';
+import type { Rules } from '../src/sim/rules.ts';
 import { GuestSync, HostSync } from '../src/sim/sync.ts';
+import type { InputMsg, StateMsg } from '../src/sim/sync.ts';
+import { decode, encode } from '../src/sim/wire.ts';
 
-/** stall: the guest's messages are held back for 250 ms every 20 seconds. */
-export const run = (rtt: number, late: number, seed: number, stall = false) => {
-  const host = new Match(3, [false, false], seed), guest = new Match(3, [false, false], seed + 1);
-  guest.predict = true;
-  const hs = new HostSync(1), gs = new GuestSync(1);
-  const bots = [new Bot(seed * 2), new Bot(seed * 2 + 1)];
-  const wire: { at: number; to: 'h' | 'g'; data: string }[] = [];
-  let now = 0, rs = seed * 7919;
+type Wire = { at: number; data: string | ArrayBuffer }[];
+
+/** What is measured on the screen of one guest. */
+export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: number; shots: number; usedByHost: number; picks: number }
+
+/**
+ * The guests are the players from 1 on, one for each entry of rtts (ping in seconds). Bots play the rest at the host.
+ * stall: the messages of all guests are held back for 250 ms every 20 seconds.
+ */
+export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false) {
+  const host = new Match(rules, seed), bots = rules.teams.map((_, i) => new Bot(seed * 10 + i));
+  let now = 0, rs = seed * 7919, bytes = 0, biggest = 0, hits = 0, i = 0, hostDeaths = 0, guestTime = 0;
   const rnd = () => ((rs = (rs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   // A lost message on the real channel is sent again, so it arrives late instead of never.
-  const send = (to: 'h' | 'g', m: unknown) => wire.push({ at: now + rtt / 2 + rnd() * 0.015 + (rnd() < late ? rtt + 0.05 : 0), to, data: JSON.stringify(m) });
-  const shown = new Set<string>();
-  let twice = 0;
-  const show = (list: GameEvent[]) => { for (const e of list) if (e.type === 'shoot' && e.id === 1) { if (shown.has(e.key)) twice++; shown.add(e.key); } };
-  const own: number[] = [], foe: number[] = [], ahead: number[] = [];
-  const history = new Map<number, { x: number; y: number; z: number }>();
-  let bytes = 0, states = 0, biggest = 0, hits = 0, guestDeaths = 0, hostDeaths = 0, picks = 0, i = 0, hostSawShots = 0;
-  for (; host.phase !== 'matchOver' || guest.phase !== 'matchOver'; i++) {
-    if (i > 60 * 60 * 20) throw new Error(`no end: rtt ${rtt} seed ${seed} host ${host.phase} guest ${guest.phase}`);
+  const send = (to: Wire, rtt: number, m: object): number => {
+    const data = encode(m);
+    to.push({ at: now + rtt / 2 + rnd() * 0.015 + (rnd() < late ? rtt + 0.05 : 0), data: typeof data === 'string' ? data : data.buffer });
+    return typeof data === 'string' ? data.length : data.byteLength;
+  };
+  const arrive = (from: Wire, held: boolean, take: (m: Record<string, unknown>) => void): void => {
+    for (let k = from.length - 1; k >= 0; k--) if (from[k].at <= now && !held) take(decode(from.splice(k, 1)[0].data)!);
+  };
+  const guests = rtts.map((rtt, k) => {
+    const id = k + 1, match = new Match(rules, seed + id), hs = new HostSync(1), gs = new GuestSync(1, id, rules.teams.length);
+    match.predict = true;
+    match.events = [];
+    const seen: Seen = { own: [], foe: [], ahead: [], twice: 0, shots: 0, usedByHost: 0, picks: 0 };
+    return { id, rtt, match, hs, gs, seen, up: [] as Wire, down: [] as Wire, keys: new Set<string>(), deaths: 0, picked: 0 };
+  });
+  const show = (g: (typeof guests)[0], list: GameEvent[]): void => {
+    for (const e of list) {
+      if (e.type === 'death') g.deaths++;
+      if (e.type !== 'shoot' || e.id !== g.id) continue;
+      if (g.keys.has(e.key)) g.seen.twice++;
+      g.keys.add(e.key);
+    }
+  };
+  for (; host.phase !== 'matchOver' || guests.some((g) => g.match.phase !== 'matchOver'); i++) {
+    if (i > 60 * 60 * 20) throw new Error(`no end: rtts ${rtts} seed ${seed} host ${host.phase}`);
     now += DT;
-    for (let k = wire.length - 1; k >= 0; k--) {
-      if (wire[k].at > now || (stall && wire[k].to === 'h' && now % 20 < 0.25)) continue;
-      const w = wire.splice(k, 1)[0], m = JSON.parse(w.data);
-      if (w.to === 'h') m.t === 'pick' ? (host.phase === 'pick' && host.picker === 1 && m.round === host.round && (host.pick(m.i), picks++)) : hs.receive(m);
-      else gs.receive(m);
+    for (const g of guests) {
+      arrive(g.up, stall && now % 20 < 0.25, (m) => {
+        if (m.t !== 'pick') g.hs.receive(m as unknown as InputMsg);
+        else if (m.fight === host.fight && host.pick(g.id, m.i as number)) g.seen.picks++;
+      });
+      arrive(g.down, false, (m) => g.gs.receive(m as unknown as StateMsg));
     }
-    // Host
     if (host.phase !== 'matchOver') {
-      if (host.phase === 'pick' && host.picker === 0 && host.phaseT > 1) host.pick(0);
-      host.step([bots[0].think(host, 0), hs.next(host)]);
-      const ev = host.events; host.events = [];
-      for (const e of ev) { if (e.type === 'hit') hits++; if (e.type === 'death') hostDeaths++; if (e.type === 'shoot' && e.id === 1) hostSawShots++; }
-      const st = hs.after(host, ev);
-      if (st) { const l = JSON.stringify(st).length; bytes += l; states++; biggest = Math.max(biggest, l); send('g', st); }
+      for (const p of host.phase === 'pick' ? host.picks : []) {
+        const c = p.chosen === null && !guests[p.id - 1] ? bots[p.id].pick(host) : null;
+        if (c !== null) host.pick(p.id, c);
+      }
+      host.step(bots.map((b, id) => guests[id - 1]?.hs.next(host) ?? b.think(host, id)));
+      const events = host.events;
+      host.events = [];
+      for (const e of events) {
+        if (e.type === 'hit') hits++;
+        if (e.type === 'death') hostDeaths++;
+        if (e.type === 'shoot' && guests[e.id - 1]) guests[e.id - 1].seen.usedByHost++;
+      }
+      let state: MatchState | null = null;
+      for (const g of guests) {
+        const m = g.hs.after(() => state ??= host.save(), events);
+        if (m) { const n = send(g.down, g.rtt, m); bytes += n; biggest = Math.max(biggest, n); }
+      }
     }
-    // Guest
-    const seen = guest.players.map((p) => ({ ...p.pos })), r = guest.round, ph = guest.phase;
-    const got = gs.apply(guest, DT);
-    show(got);
-    for (const e of got) if (e.type === 'death') guestDeaths++;
-    if (ph === 'fight' && guest.phase === 'fight' && r === guest.round) {
-      if (guest.players[1].alive) own.push(dist(seen[1], guest.players[1].pos));
-      if (guest.players[0].alive) foe.push(dist(seen[0], guest.players[0].pos));
+    for (const g of guests) {
+      const { match, gs, id, seen } = g, before = match.players.map((p) => ({ ...p.pos })), fight = match.fight, wasFight = match.phase === 'fight';
+      const t = performance.now();
+      show(g, gs.apply(match, DT));
+      guestTime += performance.now() - t;
+      if (wasFight && match.phase === 'fight' && fight === match.fight) {
+        for (const p of match.players) if (p.alive) (p.id === id ? seen.own : seen.foe).push(dist(before[p.id], p.pos));
+      }
+      seen.ahead.push(gs.ahead);
+      if (match.phase === 'pick' && match.phaseT > 1 && g.picked !== match.fight && match.picks.some((p) => p.id === id)) {
+        g.picked = match.fight;
+        send(g.up, g.rtt, { t: 'pick', i: 1, fight: match.fight });
+      }
+      const cmd = bots[id].think(match, id), t2 = performance.now(), o = gs.step(match, cmd);
+      guestTime += performance.now() - t2;
+      show(g, o.events);
+      if (o.msg) send(g.up, g.rtt, o.msg);
     }
-    ahead.push(gs.ahead);
-    if (guest.phase === 'pick' && guest.picker === 1 && guest.phaseT > 1 && !history.has(guest.round)) { history.set(guest.round, { x: 0, y: 0, z: 0 }); send('h', { t: 'pick', i: 1, round: guest.round }); }
-    const o = gs.step(guest, bots[1].think(guest, 1));
-    show(o.events);
-    if (o.msg) send('h', o.msg);
   }
-  if (guest.score.join() !== host.score.join()) throw new Error('scores differ');
-  if (guestDeaths !== hostDeaths) throw new Error(`deaths differ ${guestDeaths} ${hostDeaths}`);
-  if (guest.players.some((p, k) => p.cards.join() !== host.players[k].cards.join())) throw new Error('cards differ');
-  return { own, foe, ahead, bytes, states, biggest, hits, seconds: i * DT, score: host.score, picks, myShots: shown.size, twice, hostSawShots };
-};
+  for (const { match, deaths, id, keys, seen } of guests) {
+    seen.shots = keys.size;
+    if (match.score.join() !== host.score.join()) throw new Error(`the score of guest ${id} differs`);
+    if (deaths !== hostDeaths) throw new Error(`the deaths of guest ${id} differ: ${deaths} ${hostDeaths}`);
+    if (match.players.some((p, k) => p.cards.join() !== host.players[k].cards.join())) throw new Error(`the cards of guest ${id} differ`);
+  }
+  return { guests: guests.map((g) => g.seen), bytes, biggest, hits, seconds: i * DT, score: host.score, guestStep: guestTime / i / guests.length };
+}

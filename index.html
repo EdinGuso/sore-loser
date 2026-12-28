@@ -13,10 +13,15 @@
 
   <div id="hud" hidden>
     <div id="scores">
-      <div class="side you"><span>YOU</span><b id="score0">0</b></div>
+      <div class="side you"><span id="myName">YOU</span><b id="score0"></b><u id="fights0"></u></div>
       <div id="target"></div>
-      <div class="side bot"><b id="score1">0</b><span id="foeName">BOT</span></div>
+      <div class="side bot"><u id="fights1"></u><b id="score1"></b><span id="foeName">BOT</span></div>
     </div>
+    <div id="alive" hidden></div>
+    <div id="tags"></div>
+    <div id="mates"></div>
+    <div id="feed"></div>
+    <div id="watching"></div>
     <div id="cross"><i></i><i></i><i></i><i></i><u></u></div>
     <div id="ammo"></div>
     <div id="vitals">
@@ -25,6 +30,7 @@
     </div>
     <div id="cards0" class="owned"></div>
     <div id="cards1" class="owned right"></div>
+    <div id="players" hidden></div>
     <div id="banner"></div>
   </div>
   <div id="fps"></div>
@@ -32,9 +38,10 @@
   <div id="toast"></div>
 
   <div id="pick" class="overlay" hidden>
-    <h2 id="pickTitle"></h2>
+    <h2><span id="pickTitle"></span> <small id="pickTime"></small></h2>
     <p id="pickHint"></p>
     <div id="offer"></div>
+    <div id="pickOthers"></div>
   </div>
 
   <div id="menu" class="overlay">
@@ -52,6 +59,7 @@
       <dt>Left mouse</dt><dd>Shoot</dd>
       <dt>Right mouse / E</dt><dd>Block: reflects bullets, prevents fall damage</dd>
       <dt>R</dt><dd>Reload</dd>
+      <dt>Tab</dt><dd>Hold to see all players and their cards</dd>
       <dt>V</dt><dd>Third person / first person</dd>
       <dt>M | F</dt><dd>Mute | frame rate</dd>
       <dt>F8</dt><dd>Save a recording of the match, for bug reports</dd>

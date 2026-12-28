@@ -4,6 +4,7 @@ import { CARDS } from '../sim/cards.ts';
 import type { CardId } from '../sim/cards.ts';
 import type { Player } from '../sim/match.ts';
 import { CARD_VIEW, countCards } from './cards.ts';
+import { head } from './heads.ts';
 import { BLACK, METAL, part, small, sphere, std, tube, WHITE } from './parts.ts';
 
 /** The gun changes shape with the cards. Points along -Z. Also used as the first person gun. */
@@ -51,7 +52,8 @@ export class Character {
   private lag = new THREE.Vector3();
   color: string;
 
-  constructor(scene: THREE.Scene, color: string, showBar: boolean) {
+  /** place: in team matches the number of the player, which decides what is on the head. */
+  constructor(scene: THREE.Scene, color: string, showBar: boolean, place: number | null) {
     this.color = color;
     this.skin = std(color, 0.32, 0.5);
     part(this.body, sphere, this.skin, [0.62, 0.62, 0.62], [0, 0, 0]);
@@ -64,6 +66,7 @@ export class Character {
     part(this.face, small, BLACK, [0.1, 0.028, 0.04], [0, -0.13, -0.6]);
     this.face.add(this.faceExtras);
     this.body.add(this.face, this.extras);
+    if (place !== null) this.body.add(head(place));
     this.arms = new THREE.InstancedMesh(small, this.skin, 22);
     this.arms.castShadow = true;
     this.arms.frustumCulled = false;
@@ -86,6 +89,12 @@ export class Character {
       this.root.add(this.bar);
     } else this.barFill = back0;
     scene.add(this.root);
+  }
+
+  dispose(): void {
+    this.root.removeFromParent();
+    this.arms.dispose();
+    this.root.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose(); });
   }
 
   hurt(): void { this.hurtT = 0.16; this.squashV -= 5; }

@@ -11,8 +11,10 @@ import { MAX_BULLETS } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { buildGun, Character } from './character.ts';
 import { Effects } from './effects.ts';
+import { Tags } from './tags.ts';
 import { World } from './world.ts';
 
+/** Own team and other team, as seen from this screen. */
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
 const plain = (a: THREE.Vector3): V3 => v3(a.x, a.y, a.z);
 const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
@@ -21,7 +23,8 @@ export class View {
   camera = new THREE.PerspectiveCamera(75, 1, 0.05, 400);
   fx: Effects;
   world: World;
-  chars: [Character, Character];
+  chars: Character[] = []; // by the number of the player
+  tags = new Tags();
   firstPerson = false;
   yaw = 0;
   pitch = 0;
@@ -38,11 +41,18 @@ export class View {
   private camDist = 5;
   private aimDir = new THREE.Vector3(0, 0, -1); // where the camera looks without screen shake, which must not move shots
   private viewMix = 0; // 0 third person, 1 first person
-  private spots: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
-  /** Which player is sitting at this screen. Always drawn as the orange one. */
-  me: 0 | 1 = 0;
+  private spots: THREE.Vector3[] = []; // where the feet of the players are drawn
+  private teams: number[] = [];
+  /** Which player is sitting at this screen. */
+  me = 0;
+  /** The player the camera follows: me, or a teammate once I am out of a team fight. */
+  watch = 0;
+  private outT = 0; // seconds since I am out
+  private camYaw = 0;
+  private camPitch = 0;
+  private ring: THREE.Mesh; // under my feet in team matches
   /** Added to the drawn position of each player, to hide small network corrections. */
-  offset: [V3, V3] = [v3(), v3()];
+  offset: V3[] = [];
   private slow = 0;
   private smooth = 0;
   private sinceRaise = 99;
@@ -55,7 +65,9 @@ export class View {
     this.renderer.toneMappingExposure = 1;
     this.world = new World(this.scene);
     this.fx = new Effects(this.scene);
-    this.chars = [new Character(this.scene, COLORS[0], false), new Character(this.scene, COLORS[1], true)];
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }));
+    this.ring.rotation.x = -Math.PI / 2;
+    this.scene.add(this.ring);
     this.bullets = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial(), MAX_BULLETS);
     this.bullets.frustumCulled = false;
     this.bullets.setColorAt(0, new THREE.Color());
@@ -108,29 +120,59 @@ export class View {
     this.resize();
   }
 
-  startRound(m: Match): void {
+  /** Puts the players of a new match on screen. */
+  setup(m: Match, me: number, names: string[]): void {
+    this.me = this.watch = me;
+    this.teams = m.players.map((p) => p.team);
+    for (const c of this.chars) c.dispose();
+    const duel = m.players.length === 2;
+    // In team matches the names carry the health of teammates, and that of opponents stays unknown.
+    this.chars = m.players.map((p) => new Character(this.scene, this.color(p.id), duel && p.id !== me, duel ? null : p.id));
+    this.spots = m.players.map(() => new THREE.Vector3());
+    this.offset = m.players.map(() => v3());
+    this.tags.setup(m, me, names);
+    this.world.build(m.arenaIndex);
+  }
+
+  startFight(m: Match): void {
     this.world.build(m.arenaIndex);
     this.trails.clear();
+    this.watch = this.me;
     this.yaw = m.players[this.me].yaw;
     this.pitch = -0.08;
   }
 
-  /** Place of a player in the picture lists: 0 is me, 1 is the opponent. */
-  slot(id: 0 | 1): 0 | 1 { return id === this.me ? 0 : 1; }
+  /** Own team is orange on every screen, the other team is blue. */
+  color(id: number): string { return COLORS[this.teams[id] === this.teams[this.me] ? 0 : 1]; }
+
+  /** Watches the next living teammate, or with -1 the one before. */
+  watchNext(m: Match, by: number): void {
+    const mates = m.players.filter((p) => p.alive && p.id !== this.me && p.team === this.teams[this.me]);
+    if (!mates.length) return;
+    const now = mates.findIndex((p) => p.id === this.watch);
+    this.watch = mates[now < 0 ? 0 : (now + by + mates.length) % mates.length].id;
+  }
+
+  /** After a moment at the place where I went down, the camera follows a teammate. */
+  private follow(m: Match, dt: number): void {
+    if (m.players[this.me].alive) { this.watch = this.me; this.outT = 0; return; }
+    this.outT += dt;
+    if (this.outT > 1.2 && !m.players[this.watch].alive) this.watchNext(m, 1);
+  }
 
   /** World point under the crosshair. Bullets fly from the player to this point. */
   aimPoint(m: Match): V3 {
     const dir = plain(this.aimDir);
     const o = plain(this.camera.position);
     // Start the ray level with the player, so things between camera and player are ignored.
-    const p = this.spots[0];
+    const p = this.spots[this.me];
     const skip = Math.max(0, (p.x - o.x) * dir.x + (p.y + 1 - o.y) * dir.y + (p.z - o.z) * dir.z) + 0.4;
     const from = v3(o.x + dir.x * skip, o.y + dir.y * skip, o.z + dir.z * skip);
     const reach = 90, d = v3(dir.x * reach, dir.y * reach, dir.z * reach);
     let t = segBoxes(from, d, m.arena.boxes)?.t ?? 1;
-    const foe = m.players[1 - this.me], f = this.spots[1], r = BODY.height * foe.stats.size * 0.5;
-    if (foe.alive) {
-      const h = segSphere(from, d, v3(f.x, f.y + r, f.z), r);
+    for (const foe of m.players) {
+      if (!foe.alive || !m.canHit(this.me, foe)) continue;
+      const f = this.spots[foe.id], r = BODY.height * foe.stats.size * 0.5, h = segSphere(from, d, v3(f.x, f.y + r, f.z), r);
       if (h >= 0 && h < t) t = h;
     }
     return v3(from.x + d.x * t, from.y + d.y * t, from.z + d.z * t);
@@ -143,11 +185,18 @@ export class View {
       cam.lookAt(0, 0.5, 0);
       return;
     }
-    this.viewMix += ((this.firstPerson ? 1 : 0) - this.viewMix) * (1 - Math.exp(-14 * dt));
-    if (Math.abs(this.viewMix - (this.firstPerson ? 1 : 0)) < 0.01) this.viewMix = this.firstPerson ? 1 : 0;
+    const inside = this.firstPerson && this.watch === this.me ? 1 : 0;
+    this.viewMix += (inside - this.viewMix) * (1 - Math.exp(-14 * dt));
+    if (Math.abs(this.viewMix - inside) < 0.01) this.viewMix = inside;
+    if (this.watch === this.me) { this.camYaw = this.yaw; this.camPitch = this.pitch; }
+    else {
+      const k = 1 - Math.exp(-7 * dt), turn = p.yaw - this.camYaw;
+      this.camYaw += (turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) * k; // the short way round
+      this.camPitch += (p.pitch - this.camPitch) * k;
+    }
     const size = p.stats.size, tp = 1 - this.viewMix;
-    cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
-    const pivot = this.spots[0].clone();
+    cam.rotation.set(this.camPitch, this.camYaw, 0, 'YXZ');
+    const pivot = this.spots[p.id].clone();
     pivot.y += BODY.height * size * 0.68 + 0.55 * tp;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
@@ -174,19 +223,28 @@ export class View {
 
   /** alpha: how far the picture is between the last two game steps. dt follows slow motion, realDt does not. */
   render(m: Match, alpha: number, dt: number, realDt: number, time: number, menu: boolean): void {
-    const mine = m.players[this.me];
+    const mine = m.players[this.me], teams = m.players.length > 2;
     for (const p of m.players) {
       const o = this.offset[p.id];
-      this.spots[this.slot(p.id)].set(p.prev.x + (p.pos.x - p.prev.x) * alpha + o.x, p.prev.y + (p.pos.y - p.prev.y) * alpha + o.y, p.prev.z + (p.pos.z - p.prev.z) * alpha + o.z);
+      this.spots[p.id].set(p.prev.x + (p.pos.x - p.prev.x) * alpha + o.x, p.prev.y + (p.pos.y - p.prev.y) * alpha + o.y, p.prev.z + (p.pos.z - p.prev.z) * alpha + o.z);
     }
-    this.placeCamera(m, mine, realDt, time, menu);
+    if (teams) this.follow(m, realDt);
+    this.placeCamera(m, m.players[this.watch], realDt, time, menu);
     this.camera.updateMatrixWorld();
 
     for (const p of m.players) {
-      const i = this.slot(p.id), own = i === 0 && !menu;
-      const near = own && (this.viewMix > 0.75 || this.camDist < 1.3);
-      this.chars[i].update(p, this.spots[i], own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, !near);
+      const spot = this.spots[p.id], own = p.id === this.me && !menu;
+      const hide = !menu && (p.id === this.watch ? this.viewMix > 0.75 || this.camDist < 1.3
+        // A teammate right in front of the camera would cover everything.
+        : p.team === mine.team && this.camera.position.distanceTo(spot) < 2);
+      this.chars[p.id].update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, !hide);
     }
+    this.ring.visible = teams && !menu && mine.alive && this.viewMix < 0.5;
+    this.ring.position.copy(this.spots[this.me]);
+    this.ring.position.y += 0.04;
+    this.ring.scale.setScalar(mine.stats.size);
+    this.tags.update(m, this.me, this.watch, this.spots, this.camera, realDt);
+    this.world.setField(m.fieldY, m.overtime >= 0);
     this.updateFpGun(mine, menu, dt, time);
     this.updateBullets(m, alpha);
     this.world.update(time, this.fx.detail);
@@ -205,18 +263,21 @@ export class View {
       this.fpGun.add(buildGun(p.cards, COLORS[0]));
     }
     const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0;
-    const kick = this.chars[0].kick;
+    const char = this.chars[p.id], { kick } = char;
     this.fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (p.reloadT > 0 ? 0.14 : 0), -0.6 + kick * 0.08);
     const tilt = p.reloadT > 0 ? -0.6 : 0;
     this.fpGun.rotation.x += (tilt + kick * 0.3 - this.fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
     this.fpGun.updateMatrixWorld();
-    this.chars[0].muzzle.set(0, 0, -0.65).applyMatrix4(this.fpGun.matrixWorld);
+    char.muzzle.set(0, 0, -0.65).applyMatrix4(this.fpGun.matrixWorld);
   }
 
   private updateBullets(m: Match, alpha: number): void {
     const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), vel = new THREE.Vector3();
     const fwd = new THREE.Vector3(0, 0, 1), size = new THREE.Vector3();
-    const colors = COLORS.map((c) => new THREE.Color(c)), bright = colors.map((c) => c.clone().lerp(new THREE.Color('#ffffff'), 0.45).multiplyScalar(2));
+    const white = new THREE.Color('#ffffff'), colors = this.chars.map((c) => new THREE.Color(c.color));
+    // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
+    const dim = this.chars.map((_, id) => (id !== this.me && this.teams[id] === this.teams[this.me] ? 0.6 : 1));
+    const bright = colors.map((c, id) => c.clone().lerp(white, 0.45).multiplyScalar(2 * dim[id]));
     const alive = new Set<number>();
     let n = 0;
     for (const b of m.bullets) {
@@ -225,18 +286,18 @@ export class View {
       pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
       // Bullets start at the player's eye. For the first metres, draw them coming from the gun instead.
       const age = GUN.bulletLife - b.life;
-      if (age < 0.12) pos.lerp(this.chars[this.slot(b.owner)].muzzle, Math.max(0, 1 - age / 0.12) * 0.8);
+      if (age < 0.12) pos.lerp(this.chars[b.owner].muzzle, Math.max(0, 1 - age / 0.12) * 0.8);
       vel.set(b.vel.x, b.vel.y, b.vel.z).normalize();
       q.setFromUnitVectors(fwd, vel);
       mat.compose(pos, q, size.set(b.size, b.size, b.size * 2));
       this.bullets.setMatrixAt(n, mat);
-      this.bullets.setColorAt(n, bright[this.slot(b.owner)]);
+      this.bullets.setColorAt(n, bright[b.owner]);
       n++;
       const last = this.trails.get(b.id);
       if (last) {
         const d = last.distanceTo(pos), step = Math.max(0.28, b.size * 0.9);
         const count = Math.min(8, Math.floor(d / step));
-        this.fx.trail(last, pos, count, b.size, colors[this.slot(b.owner)]);
+        this.fx.trail(last, pos, count, b.size, colors[b.owner]);
         if (count) last.copy(pos);
       } else this.trails.set(b.id, pos.clone());
     }

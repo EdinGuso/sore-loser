@@ -16,9 +16,9 @@ test('the guest ignores broken states and goes on with the next good one', () =>
     assert.doesNotThrow(() => o.gs.apply(o.guest, 1 / 60), JSON.stringify(b).slice(0, 60));
     assert.ok(o.guest.score.every(Number.isFinite), 'a text got into the score');
   }
-  o.gs.receive({ ...msg, n: 90, s: { ...good, round: 4 } } as never);
+  o.gs.receive({ ...msg, n: 90, s: { ...good, fight: 4 } } as never);
   o.gs.apply(o.guest, 1 / 60);
-  assert.equal(o.guest.round, 4, 'the guest is frozen');
+  assert.equal(o.guest.fight, 4, 'the guest is frozen');
 });
 
 test('the host ignores broken commands', () => {

@@ -10,7 +10,33 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0714; use
 .side { display: flex; align-items: center; gap: 12px; padding: 6px 16px; border-radius: 12px; background: #120d20b0; letter-spacing: 1px; }
 .side b { font-size: 32px; line-height: 1; }
 .side.you { color: var(--you); } .side.bot { color: var(--bot); }
-#target { font-size: 13px; opacity: .75; }
+#target { font-size: 13px; opacity: .75; white-space: nowrap; }
+.side b, .side u { display: flex; gap: 5px; align-items: center; text-decoration: none; }
+.side i { width: 15px; height: 15px; border: 2px solid; border-radius: 50%; }
+.side u i { width: 11px; height: 11px; border-radius: 2px; }
+.side i.on { background: currentColor; }
+
+#alive { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); font-size: 13px; opacity: .85; text-shadow: 0 1px 3px #000; }
+.tag { position: absolute; left: 0; top: 0; font-size: 13px; line-height: 1.2; color: var(--bot); text-shadow: 0 0 3px #000, 0 1px 2px #000; white-space: nowrap; will-change: transform; }
+.tag i { display: none; }
+.tag.mate { color: var(--you); }
+.tag.mate i, #mates i { display: block; height: 4px; border-radius: 2px; background: #000a; overflow: hidden; }
+.tag b, #mates b { display: block; height: 100%; background: var(--you); transform-origin: left; }
+.tag.mate i { min-width: 44px; }
+#mates { position: absolute; top: 40px; left: 22px; display: flex; flex-direction: column; gap: 8px; width: 210px; }
+#mates div { padding: 6px 10px; border-radius: 8px; background: #120d20b0; border-left: 4px solid var(--you); font-size: 14px; }
+#mates small { display: block; margin-top: 4px; font-size: 11px; font-weight: 500; opacity: .8; }
+#mates .down { opacity: .5; } #mates .down span { text-decoration: line-through; }
+#feed { position: absolute; top: 40px; right: 22px; text-align: right; font-size: 14px; }
+#feed div { margin-bottom: 4px; padding: 3px 10px; border-radius: 8px; background: #120d20b0; }
+#watching { position: absolute; bottom: 96px; width: 100%; text-align: center; text-shadow: 0 1px 3px #000; }
+.watching #cross, .watching #ammo, .watching #guard { visibility: hidden; }
+.watching #healthFill { background: #a9a3b8; }
+#players { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); display: flex; gap: 22px; width: min(860px, 90vw); padding: 18px 22px; border-radius: 14px; background: #120d20f0; font-size: 14px; }
+#players[hidden] { display: none; }
+#players div { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-content: start; }
+#players b { color: var(--you); } #players .bot b { color: var(--bot); }
+#players span { font-weight: 500; opacity: .9; }
 
 #cross { position: absolute; left: 50%; top: 50%; --gap: 6px; }
 #cross i { position: absolute; background: #fff; box-shadow: 0 0 3px #000; border-radius: 1px; }
@@ -69,6 +95,8 @@ button.quiet { font-size: 15px; padding: 9px 20px; color: var(--ink); background
 .keys { display: grid; grid-template-columns: auto auto; gap: 6px 18px; margin: 8px 0 0; font-size: 14px; }
 .keys dt { text-align: right; font-weight: 800; color: var(--bot); } .keys dd { margin: 0; opacity: .9; }
 
+#pickTime { font-size: .6em; opacity: .8; }
+#pickOthers { display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
 #offer { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
 .card { width: 220px; min-height: 310px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); font-size: 14px; font-weight: 600;
   background: linear-gradient(#2a2042, #171026); border: 4px solid var(--c); border-radius: 20px; box-shadow: 0 10px 0 #0006, 0 0 34px color-mix(in srgb, var(--c) 35%, transparent); animation: deal .45s backwards cubic-bezier(.2, 1.4, .4, 1); transition: transform .15s, opacity .3s, box-shadow .15s; }
