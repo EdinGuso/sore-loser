@@ -131,6 +131,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 #pauseText { position: absolute; left: 34px; top: 30px; max-width: 420px; white-space: pre-line; font: 400 29px/1.2 var(--small); color: #fff; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
 .panel { position: fixed; z-index: 4; right: 34px; top: 118px; padding: 30px 40px 32px 44px; color: #fff; background: var(--ink); --k: var(--ink); zoom: var(--ui, 1); clip-path: polygon(0 1.5%, 100% 0, 99.4% 98%, 1% 100%); }
 [data-mode=paused] #settings { display: block !important; top: auto; bottom: 0; right: 0; padding: 40px 44px 34px 52px; clip-path: polygon(2.5% 6%, 100% 0, 100% 100%, 0 100%); }
+[data-mode=paused]:has(#controls:not([hidden])) #settings { visibility: hidden; }
 .setting { display: flex; align-items: center; gap: 24px; height: 78px; font: 400 32px/1 var(--small); } .setting .sym { width: 50px; height: 50px; }
 /* A slider is a noodle: the more balls, the higher the value. It works for every plain input of this kind, see main.ts for --v. */
 input[type=range] { appearance: none; width: 252px; height: 46px; cursor: pointer; background: radial-gradient(circle 6px, #fff 95%, transparent) 6px 0 / 24px 100%; }

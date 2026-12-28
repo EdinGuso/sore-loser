@@ -103,7 +103,8 @@ export class PickScreen {
     lookAt(r.left + r.width / 2, r.bottom, 1);
   }
 
-  private cutAll(): void {
+  /** Fits the paper and the light to the tickets. Also after the window has changed. */
+  cutAll(): void {
     const all = [...$('offer').children] as HTMLElement[];
     all.forEach((t, i) => cut(t, TIERS.find((x) => t.classList.contains(x))!, i * 7 + 12));
     // The light behind legendary cards is a layer of its own, so that it never falls on another ticket.

@@ -486,7 +486,7 @@ function updatePhase(): void {
 }
 
 // The screens are drawn for 1536 x 864 and grow and shrink with the window.
-function fit(): void { document.body.style.setProperty('--ui', String(Math.min(innerWidth / 1536, innerHeight / 864))); }
+function fit(): void { document.body.style.setProperty('--ui', String(Math.min(innerWidth / 1536, innerHeight / 864))); pick.cutAll(); }
 addEventListener('resize', fit);
 fit();
 

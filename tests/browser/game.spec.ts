@@ -176,7 +176,7 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   // The next offer holds the tallest cards, once closed and once with words.
   await page.evaluate(`{
     const m = game.match, step = m.step.bind(m);
-    m.step = (cmds) => { step(cmds); if (m.phase === 'pick') m.picks.forEach((p) => { p.offer = ['orbs', 'big', 'rapid']; }); };
+    m.step = (cmds) => { step(cmds); if (m.phase === 'pick') m.picks.forEach((p) => { p.offer = ['orbs', 'one', 'rapid']; }); };
     m.players.forEach((p) => { if (p.team === 0) m.hurt(p, 9999, { x: 0, y: 1, z: 0 }, m.players[1]); });
   }`);
   await until(page, 'game.match.phase === "pick"', 10);
@@ -191,6 +191,11 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
     expect(await room(), `ticket ${seen.at(-1)} with words`).toBeGreaterThan(0);
   }
   expect(seen).toEqual([0, 1, 2, 0, 2]);
+  // Bug (2026-12-28): the light behind a legendary card stayed where it was when the window changed.
+  await page.setViewportSize({ width: 1000, height: 360 });
+  await page.clock.runFor(100);
+  const middle = (what: string): Promise<number> => page.evaluate(`(({ left, right }) => (left + right) / 2)(document.querySelector('${what}').getBoundingClientRect())`);
+  expect(Math.abs(await middle('#rays i') - await middle('.ticket.legendary'))).toBeLessThan(5);
   expect(await page.evaluate('game.mode')).toBe('play');
 });
 
