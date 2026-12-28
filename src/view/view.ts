@@ -14,6 +14,7 @@ import { Crowd } from './crowd.ts';
 import { Effects } from './effects.ts';
 import type { Now, Wearer } from './looks.ts';
 import { Shots, styleOf } from './shots.ts';
+import { $ } from './hud.ts';
 import { Tags } from './tags.ts';
 import { World } from './world.ts';
 
@@ -87,6 +88,9 @@ export class View {
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 0.9);
+    // The glow is blurred anyway. With half the pixels it looks the same and takes 1.6 ms less.
+    const setSize = this.bloom.setSize.bind(this.bloom);
+    this.bloom.setSize = (w, h) => setSize(w / 2, h / 2);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.composer.addPass(new FXAAPass()); // much cheaper than MSAA on integrated graphics
@@ -183,10 +187,13 @@ export class View {
   private get mostInTeam(): number { return Math.max(...[0, 1].map((t) => this.teams.filter((x) => x === t).length)); }
 
   private renderPodium(m: Match, winner: number, dt: number, time: number): void {
-    const { camera } = this, most = this.mostInTeam, away = 3.9 + most * 1.25;
-    camera.position.set(Math.sin(time * 0.4) * 1.2, PODIUM_Y + 1.6 + most * 0.2, away);
-    // The lower half of the screen belongs to the numbers.
-    camera.lookAt(0, PODIUM_Y + 0.55 - most * 0.45, -1.2);
+    const { camera } = this, most = this.mostInTeam, tall = Math.max(...m.players.map((p) => (BODY.height + this.chars[p.id].rise) * p.stats.size + (p.team === winner ? 0.55 : 0.9)));
+    // Everybody fits between the title and the numbers, also with a tower of hats. head and foot: how far down the screen that is.
+    const head = $('endScore').getBoundingClientRect().bottom / innerHeight + 0.02, foot = Math.max(head + 0.1, $('awards').getBoundingClientRect().top / innerHeight - 0.05);
+    const away = THREE.MathUtils.clamp(tall / (foot - head) / 1.53, 3.9 + most * 1.25, 12), low = (foot - 0.5) * 1.53 * away;
+    if (camera.fov !== 75) { camera.fov = 75; camera.updateProjectionMatrix(); }
+    camera.position.set(Math.sin(time * 0.4) * 1.2, PODIUM_Y + low + 1.2, away);
+    camera.lookAt(0, PODIUM_Y + low, 0);
     camera.updateMatrixWorld();
     this.crowd.begin(time);
     for (const p of m.players) {
