@@ -3,6 +3,26 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- 45 kinds of cards in four tiers instead of 10 cards. Simple number cards exist in several tiers, special ones in one.
+  The losers get better chances only from 2 rounds behind: enough to notice, not worth losing on purpose.
+- Cards are data. Bonuses add up and penalties multiply, so the order never matters and nothing explodes in long matches.
+  The words on a card are made from its numbers, so they cannot be wrong.
+- No list says which card is a wasted pick. The game compares the values with and without it and does not offer it when
+  its main value gets less than 5% better.
+- Changed numbers of old cards: common Big Shot +35% damage, because +20% never saves a hit. Quick Guard has no health
+  any more, it was the strongest card because of it. The block always leaves at least 1.3 seconds without a shield.
+  Seeker stops at two. Buckshot is now called Scatterbrain, because ROUNDS has a Buckshot.
+- What is in a Mystery Box is drawn with the offer, not with the click, so the order of the clicks still changes nothing.
+- The moon of Night Shift numbers its bullets apart from the shots of its owner. Otherwise a guest would see own shots twice.
+- Switcheroo changes places at the end of a step, because during a step the others can stand at their places of the past.
+- One player has at most 140 bullets in the air. Fewer were planned (120), but then the test for invisible bullets could
+  no longer reach the numbers it was written for.
+- Perfect Timing and One and Done do not stop the picture, as first planned. The camera jumps closer for a moment, which
+  needs no second clock.
+- All parts of all characters are drawn with one call per shape. 8 players with 8 cards each have about 840 parts and
+  take about 15 ms per picture on an Intel UHD at 1600 x 900, without cards about 13.
+- With many effects at once, each one gets weaker. Otherwise a late fight turned white instead of colourful.
+- Bots take the best card, and one that fits if there is a choice. Balance tests let them take any.
 - Teams of 1 to 4 players a side, uneven allowed. One against one is a team match with one player per team, not a second
   mode: 177 fights recorded before the change replay exactly with the same settings.
 - Two won fights are a round by default, as in ROUNDS, so cards come less often. The owner's choice. The other settings of

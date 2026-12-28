@@ -42,6 +42,9 @@ Choose "Play with a friend", send the link and keep the page open. The match sta
 ## Rules
 
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack.
+- There are 45 kinds of cards in four tiers: common, rare, epic and legendary. Some come in several tiers with other numbers. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
+- A card is only offered when it does something for you. One of the three leans towards what you already have.
+- Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins. The start screen accepts any number from 1 to 999.
 - Online, picking takes at most 20 seconds, then a random card is taken.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
@@ -60,9 +63,14 @@ In teams:
 
 | File | Content |
 | --- | --- |
-| `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values |
-| `src/sim/cards.ts` | Cards and their effects |
-| `src/view/cards.ts` | Icon of each card and how it changes the character |
+| `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values, and the numbers of special cards (`POWER`) |
+| `src/sim/cards.ts` | All cards as data: tiers, numbers, limits. The words on a card come from its numbers |
+| `src/sim/offer.ts` | Which three cards are offered, and the chances of the tiers |
+| `src/sim/powers.ts` | What the special cards do, called from `match.ts` |
+| `src/view/looks.ts` | How each card changes the character |
+| `src/view/icons.ts` | Icon of each card |
+| `src/view/shots.ts`, `pairs.ts` | How the cards change bullets, and pairs of cards with a special look |
+| `src/view/crowd.ts` | Draws all parts of all characters, one call per shape |
 | `src/sim/arenas.ts` | Arena layouts and colours |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
 | `src/sim/rules.ts` | Settings of a match: rounds, fights, teams, friendly fire, time limits |
@@ -90,13 +98,15 @@ In teams:
 | Command | Fails when |
 | --- | --- |
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, host and guest do not get from the invitation to a rematch, or a rule of team matches is broken |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says or cannot be seen on the character, host and guest do not get from the invitation to a rematch, or a rule of team matches is broken |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:fingerprints` | Eight fixed matches play differently than before |
 | `check:sim` | A match between bots, alone or in teams, crashes or never ends |
 | `check:net` | A host and up to 7 guests disagree with simulated delays and late messages |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
 | `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, an online match or the published version does not work in a real browser |
+
+`node scripts/balance.ts` is not a check. It lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. Bots aim badly and block too well, so a number is a question and not an answer.
 
 `check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed.
 

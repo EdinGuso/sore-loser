@@ -10,7 +10,9 @@ What is planned and which bugs are known, in order. One line each where possible
 ## Later
 - Arenas for 3 against 3 and 4 against 4. The three of today are made for fewer players, but can be played.
 - A menu switch for calm effects: set `calm` on `view.world` and `view.fx`.
-- More polish, cards and arenas.
+- Watch in real matches, because bots cannot tell: One and Done with Glass Jaw and Big Shot, Rush Hour, Blank Cheque with Vampire, all block cards together, and how often Sore Loser makes a draw. First knobs are in `POWER` in `src/sim/config.ts`.
+- Card ideas that are not built: bullets that break into three at a wall, bullets that stick and explode, a last bullet that pulls everybody in, keeping blocked bullets for the next shot, blocking that pushes everyone away.
+- More polish and arenas.
 - A rented server only if and when it is needed. Before more screens: move input and screens out of `src/main.ts`.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 
