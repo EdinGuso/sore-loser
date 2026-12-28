@@ -31,9 +31,7 @@ export class Sound {
   private mixer!: Mixer;
   private music!: Music;
   private shelf: Shelf = new Map();
-  private worker: Worker | null = null;
   private volume = { all: 0, effects: 0, music: 0 };
-  private calm = false;
   private clicked = false;
   private engine: GainNode | null = null;
   private heat = 0;
@@ -43,25 +41,24 @@ export class Sound {
 
   /** muted, and all from 0 to 1. Nothing is prepared or worked out while the sound is off. */
   set(muted: boolean, all: number, effects: number, music: number, calm: boolean): void {
-    this.volume = { all: muted ? 0 : all ** 0.75, effects, music }; // half on the slider is 4.5 dB less than full
-    this.calm = calm;
-    if (this.volume.all) this.prepare();
-    if (this.clicked) this.unlock();
-  }
-  private apply(): void {
-    const { all, effects, music } = this.volume;
-    this.mixer.setVolume(all, effects, music);
-    this.mixer.setCalm(this.calm);
-    this.music.calm = this.calm;
-    if (all) void this.ctx!.resume();
+    const v = this.volume = { all: muted ? 0 : all ** 0.75, effects, music }; // half on the slider is 4.5 dB less than full
+    if (v.all) this.prepare();
+    if (!this.ctx) return;
+    this.mixer.setVolume(v.all, effects, music);
+    this.mixer.setCalm(calm);
+    this.music.calm = calm;
+    if (v.all) this.wake();
     else setTimeout(() => { if (!this.volume.all) void this.ctx!.suspend(); }, 150); // after it has faded out
   }
 
   /** Works out the sounds in the background. Until one is there, it is not played. */
   private prepare(): void {
-    if (this.worker) return;
-    this.worker = new Worker(new URL('../sound/worker.ts', import.meta.url), { type: 'module' });
-    this.worker.onmessage = ({ data: { id, rate, sides } }: MessageEvent<Made>) => {
+    if (this.ctx) return;
+    this.ctx = new AudioContext(); // takes 0.1 s, so not at the first click
+    this.mixer = new Mixer(this.ctx, this.shelf);
+    this.music = new Music(this.mixer);
+    const worker = new Worker(new URL('../sound/worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data: { id, rate, sides } }: MessageEvent<Made>) => {
       const b = new AudioBuffer({ length: sides[0].length, numberOfChannels: sides.length, sampleRate: rate });
       sides.forEach((d, i) => b.copyToChannel(d, i));
       this.shelf.set(id, b);
@@ -69,17 +66,9 @@ export class Sound {
   }
 
   /** Browsers only allow sound after a click or key press. */
-  unlock(): void {
-    this.clicked = true;
-    if (!this.ctx) {
-      if (!this.volume.all) return;
-      this.ctx = new AudioContext();
-      this.mixer = new Mixer(this.ctx, this.shelf);
-      this.music = new Music(this.mixer);
-    }
-    this.apply();
-  }
-  private get on(): boolean { return !!this.ctx && this.volume.all > 0; }
+  unlock(): void { this.clicked = true; this.wake(); }
+  private wake(): void { if (this.on) void this.ctx!.resume(); }
+  private get on(): boolean { return this.clicked && !!this.ctx && this.volume.all > 0; }
 
   /** With every picture. machines: how loud they are here, from 0 to 1. light: whether the air is light. slow: whether pictures are. */
   update(mood: Mood, heat: number, machines: number, light: boolean, slow: boolean): void {

@@ -21,7 +21,7 @@ interface Voice { src: AudioBufferSourceNode; out: GainNode; kind: Kind; loud: n
 /**
  * Threshold of the compressor, and what takes back that it makes everything louder by itself, measured in Edge. SOFT leaves
  * small sounds a little louder (3.03 would be even), because the loud ones lose so much. */
-const NORMAL = { threshold: -13, undo: 1.651 }, SOFT = { threshold: -24, undo: 2.6 };
+const NORMAL = { threshold: -13, undo: 1.651 }, SOFT = { threshold: -24, undo: 2.2 };
 
 /**
  * Effects and music have their own volume. Then a compressor, a curve that never lets anything over the limit, and last the
