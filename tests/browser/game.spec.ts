@@ -134,10 +134,12 @@ test('every bullet is drawn', async ({ page }) => {
   await until(page, 'game.match.phase === "fight"', 5);
   await page.mouse.move(320, 180);
   await page.mouse.down();
-  await until(page, 'game.match.bullets.length > 0', 1);
+  // In front of a wall a bullet is gone after one step, so every step is looked at.
+  await page.evaluate('{ const m = game.match, step = m.step.bind(m); m.step = (cmds) => { step(cmds); window.fired ??= m.bullets[0]; }; }');
+  await until(page, '!!window.fired', 1);
   const drawn = await page.evaluate(`{
-    const { view, match } = game, [b] = match.bullets;
-    match.bullets = Array.from({ length: 1200 }, (_, id) => ({ ...b, id }));
+    const { view, match } = game;
+    match.bullets = Array.from({ length: 1200 }, (_, id) => ({ ...fired, id }));
     view.render(match, 1, 0, 0, 0, false);
     view.shots.count;
   }`);
