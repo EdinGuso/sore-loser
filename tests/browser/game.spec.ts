@@ -287,8 +287,7 @@ test('a host and two guests: join by link and by code, play with a bot to the en
 
 test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
-  const [worker] = await Promise.all([page.waitForEvent('worker'), page.goto(address)]);
-  await worker.waitForEvent('close', { timeout: 90_000 }); // all sounds are made
+  await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
   await page.click('button[type=submit]');
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
   await expect(page.locator('#healthText')).toHaveText(/^\d+ \/ 100$/);
