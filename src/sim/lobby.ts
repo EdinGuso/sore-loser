@@ -325,6 +325,7 @@ export class GuestLobby {
   private seen = 0; // number of the newest list or start
   private asked = 0;
   private hostAway = false;
+  private replaced = new Set<unknown>(); // players for whom a bot plays on
   private early: Message[] = []; // states that have overtaken the start of their match
   private link: LobbyLink;
   private on: LobbyEvents;
@@ -350,8 +351,9 @@ export class GuestLobby {
       else if (Number(m.g) > this.game && this.early.length < 100) this.early.push(m);
     } else if (m.t === 'start') this.start(m);
     else if (m.t === 'lobby') this.update(m);
-    else if (m.t === 'left' && m.g === this.game && this.names[m.id as number] !== undefined && m.id !== this.play?.me) {
+    else if (m.t === 'left' && m.g === this.game && this.names.some((_, i) => i === m.id) && m.id !== this.play?.me && !this.replaced.has(m.id)) {
       const name = this.names[m.id as number];
+      this.replaced.add(m.id);
       this.names[m.id as number] = `Bot (${name})`;
       this.on.left(name);
     } else if (m.t === 'end' && m.g === this.game && this.play) this.on.rows(cleanRows(m.rows, this.names.length));
@@ -379,6 +381,7 @@ export class GuestLobby {
     if (!Number.isInteger(m.g) || (m.g as number) <= this.game || !Number.isInteger(m.n) || rules.teams[you as number] === undefined) return;
     this.game = m.g as number;
     this.seen = Math.max(this.seen, m.n as number);
+    this.replaced.clear();
     this.names = rules.teams.map((_, i) => cleanName(Array.isArray(m.names) ? m.names[i] : '') || 'Player');
     this.play = new GuestPlay(rules, you as number, this.game, this.link);
     for (const s of this.early.splice(0)) if (s.g === this.game) this.play.receive(s);
