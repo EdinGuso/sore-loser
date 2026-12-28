@@ -3,12 +3,12 @@ import type { Arena } from './arenas.ts';
 import { isCardId, statsFor } from './cards.ts';
 import type { CardId, Family, Stats } from './cards.ts';
 import { BLOCK, BODY, BOUNCY, DT, FALL, GUN, HEALTH, MAX_LAG, MOVE, POWER, ROUND } from './config.ts';
-import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
+import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, lob, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -765,7 +765,7 @@ export class Match {
         if (ahead > best) { best = ahead; want = to; }
       }
       if (want) b.vel = scale(norm(add(cur, want, Math.min(0.5, 2.6 * b.homing * DT * part))), speed);
-    } else b.vel.y -= GUN.bulletGravity * (b.child ? 1 : maker.gravity) * DT * part;
+    } else b.vel.y -= fallOf(this, b) * DT * part;
 
     let left = part;
     for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
@@ -784,11 +784,11 @@ export class Match {
       if (foe) {
         b.pos = add(b.pos, d, first);
         if (shield) {
-          const from = this.players[b.owner], back = norm(sub(centre(from), b.pos));
-          b.vel = scale(back, Math.min(80, len(b.vel) * BLOCK.reflectSpeed));
+          const from = this.players[b.owner], speed = Math.min(80, len(b.vel) * BLOCK.reflectSpeed);
           b.owner = foe.id;
           b.life = b.child ? GUN.bulletLife : maker.life;
           b.back = 0;
+          b.vel = scale(norm(lob(sub(centre(from), b.pos), speed, fallOf(this, b))), speed);
           b.skip = -1;
           if (foe.blockT <= 0) { // Guardian Angle, which triggers none of the cards for blocking
             foe.fx.angle = POWER.angleEvery;

@@ -1,13 +1,13 @@
 import { padHeight } from './arenas.ts';
 import type { Pad } from './arenas.ts';
 import { CARDS, TIERS } from './cards.ts';
-import { BOT, DT, MOVE, ROUND } from './config.ts';
-import { add, clamp, copy, dist, hypot, lerp, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
+import { BOT, DT, GUN, MOVE, ROUND } from './config.ts';
+import { add, clamp, copy, dist, hypot, lerp, lob, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { onIce } from './mechanics.ts';
 import { centre, eye, MODE } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
-import { pace } from './powers.ts';
+import { fallOf, pace } from './powers.ts';
 
 const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
   x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
@@ -95,7 +95,7 @@ export class Bot {
     const d = dist(from, target.pos);
     const sees = foe.alive && !foe.fx.ghost && !segBoxes(from, sub(target.pos, from), this.solid);
 
-    this.aimAt(m, me, target, d, cmd);
+    this.aimAt(me, target, d, cmd);
     this.move(m, me, foe, sees, cmd);
     this.aims.push(sub(this.aim, target.pos));
     if (this.aims.length > 6) this.aims.shift();
@@ -137,8 +137,8 @@ export class Bot {
     return m.players.some((p) => p !== me && p.team === me.team && p.alive && segSphere(from, d, centre(p), 0.8 * p.stats.size) >= 0);
   }
 
-  private aimAt(m: Match, me: Player, target: { pos: V3; vel: V3 }, d: number, cmd: Cmd): void {
-    const t = d / me.stats.bulletSpeed + this.skill.reactionTicks * DT * 0.6;
+  private aimAt(me: Player, target: { pos: V3; vel: V3 }, d: number, cmd: Cmd): void {
+    const { bulletSpeed, gravity, homing } = me.stats, from = eye(me), t = d / bulletSpeed + this.skill.reactionTicks * DT * 0.6;
     const want = v3(target.pos.x + target.vel.x * t, target.pos.y + target.vel.y * t * 0.35, target.pos.z + target.vel.z * t);
     this.errT -= DT;
     if (this.errT <= 0) {
@@ -148,7 +148,7 @@ export class Bot {
     }
     this.err = add(this.err, sub(this.errTo, this.err), 6 * DT);
     const k = Math.fround(1 - Math.exp(-this.skill.aimFollow * DT)); // fround: the same in every browser
-    const goal = add(want, this.err);
+    const goal = add(add(from, lob(sub(want, from), bulletSpeed, homing ? 0 : GUN.bulletGravity * gravity * BOT.dropGuess)), this.err);
     this.aim = v3(lerp(this.aim.x, goal.x, k), lerp(this.aim.y, goal.y, k), lerp(this.aim.z, goal.z, k));
     cmd.aim = this.aim;
   }
@@ -290,7 +290,7 @@ export class Bot {
       const speed = hypot(vel.x, vel.y, vel.z), reach = speed * 0.22 + 1.7;
       if (x * x + y * y + z * z > reach * reach || !m.canHit(b.owner, me) || this.judged.has(b.id)) continue;
       const t = (x * vel.x + y * vel.y + z * vel.z) / (speed * speed);
-      if (t < 0 || t > 0.22 || hypot(x - vel.x * t, y - vel.y * t, z - vel.z * t) > 1.6) continue;
+      if (t < 0 || t > 0.22 || hypot(x - vel.x * t, y - vel.y * t + (fallOf(m, b) * t * t) / 2, z - vel.z * t) > 1.6) continue;
       this.judged.add(b.id);
       const roll = this.rng();
       if (roll < this.skill.blockChance && me.blockCd <= 0) cmd.block = true;
