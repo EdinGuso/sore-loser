@@ -55,14 +55,18 @@ test('a difference in an early fight is noticed, although the end is the same', 
 });
 
 test('a file from before the arenas were introduced replays exactly', () => {
-  const { intro } = ROUND;
-  ROUND.intro = 0;
-  const r = record(DUEL, 9);
-  delete (r.config.ROUND as Partial<typeof ROUND>).intro;
-  ROUND.intro = intro;
-  const { exact } = replay(r);
-  ROUND.intro = intro;
-  assert.ok(exact);
+  const now = { ...ROUND };
+  // Bug (2026-12-28): with several starting cards it waited for the new, longer time between them.
+  for (const rules of [DUEL, { ...DUEL, startCards: 3 }]) {
+    Object.assign(ROUND, { intro: 0, reveal: 0.8, revealNext: 0.8 });
+    const r = record(rules, 9), then = r.config.ROUND as Partial<typeof ROUND>;
+    delete then.intro;
+    delete then.revealNext;
+    Object.assign(ROUND, now);
+    const { exact } = replay(r);
+    Object.assign(ROUND, now);
+    assert.ok(exact);
+  }
 });
 
 // Last, because it changes config.ts for good.
