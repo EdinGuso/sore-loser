@@ -42,3 +42,23 @@ test('a new list of players does not swallow a click', async ({ page }) => {
   await page.mouse.up();
   await expect(page.locator('#team0 li:not(.free)')).toHaveCount(2);
 });
+
+// Bug (2026-12-28): a name of 12 letters that are each as wide as a word covered most of the screen of everybody.
+test('very wide names stay in their place', async ({ page }) => {
+  await host(page);
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await page.evaluate(`{
+    const { lobby } = game;
+    lobby.fill(4);
+    for (const p of lobby.places) p.name = '\\u{1242b}'.repeat(12);
+    lobby.start();
+  }`);
+  const widest = (what: string): Promise<number> => page.evaluate(`Math.max(...[...document.querySelectorAll('${what}')].map((e) => e.getBoundingClientRect().width))`);
+  await expect(page.locator('#mates span')).toHaveCount(3);
+  expect(await widest('#mates span')).toBeLessThan(230);
+  await page.waitForFunction('game.match.phase === "fight"');
+  await page.keyboard.down('Tab');
+  await expect(page.locator('#players b')).toHaveCount(8);
+  expect(await widest('#players b')).toBeLessThan(300);
+  expect(await widest('.tag.mate')).toBeLessThan(300);
+});
