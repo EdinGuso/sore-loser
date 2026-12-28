@@ -4,7 +4,7 @@ import { CARDS, TIERS } from './cards.ts';
 import { BOT, DT, MOVE, ROUND } from './config.ts';
 import { add, clamp, copy, dist, hypot, lerp, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { centre, eye } from './match.ts';
+import { centre, eye, MODE } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
 import { pace } from './powers.ts';
 
@@ -160,7 +160,8 @@ export class Bot {
   private wanted(me: Player, foe: Player): number {
     const s = me.stats;
     if (foe.fx.ghost) return 40;
-    if (s.pellets > 1 || s.stomp) return 6;
+    if (s.ram) return 1;
+    if (s.pellets > 1 || s.stomp || s.sale) return 6;
     if (foe.stats.bulletSpeed < 25) return 4; // hardly anything comes out of a slow gun up close
     return s.bulletSpeed > 90 || s.bloom ? 18 : BOT.preferredDistance;
   }
@@ -209,6 +210,10 @@ export class Bot {
     if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
     if (me.grounded && (!this.goal || this.goalT <= 0 || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8)) this.chooseGoal(m, me, foe);
     if (!this.goal) return;
+    // Excuse Me: straight at whoever stands on the same floor.
+    if (me.stats.ram && !me.fx.ram && sees && Math.abs(foe.pos.y - me.pos.y) < 1.5 && inside(this.goal.floor, foe.pos.x, foe.pos.z)) this.goal = { ...this.goal, x: foe.pos.x, z: foe.pos.z, pad: undefined };
+    // Power Nap: rests while nobody looks.
+    if (me.stats.nap && me.fx.nap && me.grounded && !sees && me.hp < me.stats.maxHp * 0.7 && m.overtime < 0) return;
     const to = (me.grounded && this.goal.pad) || this.goal;
     let dir = flat(to.x - me.pos.x, to.z - me.pos.z);
 
@@ -270,7 +275,9 @@ export class Bot {
     } else if (me.vel.y > 0) this.fallPlan = 'none';
 
     const c = centre(me);
+    if (me.stats.shove && me.blockCd <= 0 && m.enemies(me).some((q) => q.alive && !q.fx.ghost && dist(q.pos, me.pos) < 4) && this.rng() < 2 * DT) cmd.block = true;
     for (const b of m.bullets) {
+      if (b.mode && b.mode !== MODE.hoover) continue; // it does not fly
       // All of them are looked at in every step, so the cheap test comes first and nothing is allocated.
       const x = c.x - b.pos.x, y = c.y - b.pos.y, z = c.z - b.pos.z, { vel } = b;
       const speed = hypot(vel.x, vel.y, vel.z), reach = speed * 0.22 + 1.7;

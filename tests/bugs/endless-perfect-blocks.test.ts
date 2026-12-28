@@ -18,7 +18,7 @@ test('a bullet between two perfect blocks does not get stronger without end', ()
   [a, b].forEach((p, i) => Object.assign(p, { pos: v3(i * 3.6, 20, 0), prev: v3(i * 3.6, 20, 0), vel: v3(), grounded: false }));
   m.step(m.players.map(() => ({ ...idleCmd(), block: true })));
   const c = centre(a), cooldown = a.blockCd;
-  m.bullets = [{ id: 1, owner: 0, by: 0, pos: v3(c.x + 1.8, c.y, 0), prev: c, vel: v3(60), damage: GUN.damage, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0 }];
+  m.bullets = [{ id: 1, owner: 0, by: 0, pos: v3(c.x + 1.8, c.y, 0), prev: c, vel: v3(60), damage: GUN.damage, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0 }];
   m.events = [];
   for (let i = 0; i < 8; i++) m.step(m.players.map(idleCmd));
   const blocked = m.events.filter((e) => e.type === 'reflect').length;

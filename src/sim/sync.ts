@@ -4,7 +4,7 @@ import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.t
 import type { V3 } from './math.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
 import { standsOn } from './mechanics.ts';
-import { pace } from './powers.ts';
+import { pace, wind } from './powers.ts';
 
 /*
  * How online play stays in sync:
@@ -235,7 +235,7 @@ export class GuestSync {
       this.started = true;
       // Best guess for the others: they keep going the way they are going.
       this.guess = match.players.map((p) => {
-        const belt = standsOn(match.arena.belts, p), x = p.vel.x - (belt?.vx ?? 0), z = p.vel.z - (belt?.vz ?? 0); // without what carries them
+        const belt = standsOn(match.arena.belts, p), pull = wind(match, p), x = p.vel.x - (belt?.vx ?? 0) - (pull?.x ?? 0), z = p.vel.z - (belt?.vz ?? 0) - (pull?.z ?? 0); // without what carries them
         const speed = hypot(x, z), top = Math.max(speed, pace(match, p)), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
         return {
           ...idleCmd(), aim: add(add(p.pos, v3(0, 1.02 * p.stats.size, 0)), aim, 30),

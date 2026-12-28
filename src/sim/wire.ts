@@ -95,7 +95,7 @@ const cards = (io: Io, ids: (typeof CARD_IDS)): typeof CARD_IDS =>
 
 /** Few of them run at the same time. They stay exact for the same reason as the timers of a player. */
 const effects = (io: Io, fx: Fx): Fx => {
-  const running = io.u16(FX.reduce((n, k, i) => n | (Number(fx[k] !== 0) << i), 0)), got = noFx();
+  const running = io.u32(FX.reduce((n, k, i) => n | (Number(fx[k] !== 0) << i), 0)), got = noFx(); // room for 31
   FX.forEach((k, i) => { if (running & (1 << i)) got[k] = io.f64(fx[k]); });
   return got;
 };
@@ -125,8 +125,8 @@ const NO_PLAYER: NetPlayer = {
 
 type NetBullet = MatchState['bullets'][0];
 /** What many bullets of the same gun have in common. */
-type Kind = Pick<Bullet, 'owner' | 'by' | 'child' | 'look' | 'damage' | 'size' | 'homing' | 'blast' | 'pierce' | 'skip' | 'back'>;
-const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size: 0, homing: 0, blast: 0, pierce: 0, skip: -1, back: 0 };
+type Kind = Pick<Bullet, 'owner' | 'by' | 'child' | 'look' | 'damage' | 'size' | 'homing' | 'blast' | 'pierce' | 'skip' | 'back' | 'mode'>;
+const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size: 0, homing: 0, blast: 0, pierce: 0, skip: -1, back: 0, mode: 0 };
 const KIND = Object.keys(NO_KIND) as (keyof Kind)[];
 const NO_BULLET: NetBullet = { id: 0, pos: v3(), vel: v3(), bounces: 0, life: 0, ...NO_KIND };
 function bullets(io: Io, all: NetBullet[]): NetBullet[] {
@@ -138,7 +138,7 @@ function bullets(io: Io, all: NetBullet[]): NetBullet[] {
   }
   const kinds = io.list(found, NO_KIND, MAX_BULLETS, (k) => ({
     owner: io.u8(k.owner), by: io.u8(k.by), child: !!io.u8(Number(k.child)), look: io.u8(k.look), damage: io.f32(k.damage), size: io.f32(k.size),
-    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u8(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back),
+    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u8(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode),
   }));
   return io.list(all, NO_BULLET, MAX_BULLETS, (b) => ({
     ...(kinds[io.u16(index.get(b) ?? 0)] ?? NO_KIND),

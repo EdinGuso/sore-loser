@@ -15,6 +15,7 @@ const BASE = {
   gravity: 1, life: GUN.bulletLife, speed: 1, jump: 1, airJumps: 1, knock: 1, field: 1,
   last: 0, pierce: 0, bloom: 0, back: 0, chill: 0, mark: 0, snack: 0, parry: 0, swap: 0, pep: 0, stomp: 0, recoil: 0, flyer: 0, wrap: 0,
   mood: 0, coin: 0, lap: 0, retreat: 0, sore: 0, one: 0, angle: 0, rush: 0, moon: 0, cheque: 0, copy: 0,
+  hang: 0, early: 0, loyal: 0, shove: 0, spicy: 0, nap: 0, pack: 0, cling: 0, change: 0, echo: 0, ram: 0, vacuum: 0, piano: 0, sale: 0,
 };
 type Value = keyof typeof BASE;
 export type Stats = typeof BASE & { fireInterval: number };
@@ -55,6 +56,20 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   moon: () => 'A helper shoots for you',
   cheque: () => `Shoot without ammo for ${POWER.chequeCost} health a shot`,
   copy: () => 'Copies the best enemy card each fight',
+  hang: () => 'Shooting in the air slows your fall',
+  early: (v) => `First ${POWER.earlyTime} s of a fight: +${pct(v)} damage, +${pct(v / 2)} speed`,
+  loyal: (v) => `A hit puts ${v} bullet back into your gun`,
+  shove: () => `Blocking pushes enemies within ${POWER.shoveReach} m away`,
+  spicy: (v) => `Hits burn for ${pct(v)} more damage over ${POWER.burnTime} s`,
+  nap: (v) => `Stand still for ${POWER.napAfter} s: heal, up to ${v} health per fight`,
+  pack: (v) => `Bullets break into ${v} at the first wall`,
+  cling: () => `Bullets stick to walls for ${POWER.clingTime} s and explode near enemies`,
+  change: () => 'Blocked bullets are yours. They fly out with your next shot',
+  echo: (v) => `Every shot comes again after ${POWER.echoAfter} s with ${pct(v)} damage`,
+  ram: (v) => `Run into an enemy: ${v} damage, and they fly`,
+  vacuum: () => 'The last bullet of a magazine pulls all enemies in, then bursts',
+  piano: () => `A piano falls on an enemy every ${POWER.pianoEvery} s`,
+  sale: () => `Reloading throws every bullet you used in all directions, twice`,
 };
 /** Values where less is better. */
 const LOW: Value[] = ['reload', 'size', 'blockCooldown', 'field', 'spread'];
@@ -112,6 +127,11 @@ const KINDS = {
     bad: ['Counts for one bullet only'],
     rare: { plus: { last: 0.4 } },
   },
+  echo: {
+    name: 'Echo Chamber', text: 'You said it twice. You said it twice.', color: '#9ad0ff', group: 'gun', main: 'echo', max: 2,
+    bad: ['It comes from where you stood'],
+    epic: { plus: { echo: 0.5 } },
+  },
   // ---------- Bullets ----------
   bounce: {
     name: 'Rubber Rounds', text: 'Shoot around corners.', color: '#5dff8f', group: 'bullet', main: 'bounces',
@@ -125,6 +145,7 @@ const KINDS = {
   boom: {
     name: 'Boom', text: 'Also good for jumping.', color: '#ff4d6d', group: 'bullet', main: 'blast', good: ['Blast pushes you too'], bad: ['It hurts you a little, too'],
     rare: { plus: { blast: 2.4 }, less: { rate: 0.85 } },
+    epic: { plus: { blast: 3.6 }, more: { damage: 0.3 }, less: { rate: 0.75 } },
   },
   pierce: {
     name: 'Through and Through', text: 'Cover is a state of mind.', color: '#9fb4c8', group: 'bullet', main: 'pierce',
@@ -144,6 +165,16 @@ const KINDS = {
     bad: ['They do not wait for you'],
     epic: { plus: { back: 1 }, more: { damage: 0.1 } },
   },
+  pack: {
+    name: 'Family Pack', text: 'Bring the kids.', color: '#ffa8c8', group: 'bullet', main: 'pack', max: 2,
+    bad: [`Each one deals ${pct(POWER.packDamage)} damage`],
+    epic: { plus: { pack: 3 }, more: { damage: 0.2 } },
+  },
+  cling: {
+    name: 'Clingy', text: 'Please do not go.', color: '#8be04a', group: 'bullet', main: 'cling', max: 1,
+    bad: [`At most ${POWER.clingMost} at the same time`],
+    epic: { plus: { cling: 1 } },
+  },
   // ---------- On hit ----------
   vampire: {
     name: 'Vampire', text: 'Take back what is yours.', color: '#e0284f', group: 'hit', main: 'lifesteal',
@@ -161,6 +192,14 @@ const KINDS = {
   mark: {
     name: 'Highlighter', text: 'You are here. We know.', color: '#f4ff3d', group: 'hit', main: 'mark', max: 1, good: ['Marked enemies show through walls'],
     rare: { plus: { mark: 0.5 } },
+  },
+  loyal: {
+    name: 'Loyalty Card', text: 'Buy one hit, get one bullet.', color: '#f0a05a', group: 'hit', main: 'loyal', max: 2, not: ['one'],
+    common: { plus: { loyal: 1 }, more: { damage: 0.1 } },
+  },
+  spicy: {
+    name: 'Spicy Rounds', text: 'It hurts again tomorrow.', color: '#ff5a1f', group: 'hit', main: 'spicy', max: 3, bad: ['A block puts the fire out'],
+    rare: { plus: { spicy: 0.35 } },
   },
   // ---------- Block ----------
   guard: {
@@ -189,6 +228,15 @@ const KINDS = {
     name: 'Pep Talk', text: 'You are all doing great.', color: '#ff7ab8', group: 'block', main: 'pep', max: 2,
     rare: { plus: { pep: 0.35 }, less: { blockCooldown: 0.85 } },
   },
+  shove: {
+    name: 'Do Not Disturb', text: 'There is a sign on the door.', color: '#ff9a8a', group: 'block', main: 'shove', max: 2,
+    rare: { plus: { shove: 16 }, less: { blockCooldown: 0.8 } },
+  },
+  change: {
+    name: 'Keep the Change', text: 'Oh, for me? You should not have.', color: '#ffe27a', group: 'block', main: 'change', max: 1,
+    bad: [`You can hold ${POWER.keptMost}`],
+    epic: { plus: { change: 1 }, less: { blockCooldown: 0.65 } },
+  },
   // ---------- Movement ----------
   shoes: {
     name: 'New Shoes', text: 'They light up when you run.', color: '#ff6ad5', group: 'move', main: 'speed',
@@ -198,6 +246,7 @@ const KINDS = {
   jump: {
     name: 'Spring Chicken', text: 'Technically a bird.', color: '#ffe066', group: 'move', main: 'airJumps',
     common: { plus: { airJumps: 1 }, more: { jump: 0.1 } },
+    epic: { plus: { airJumps: 3 }, more: { jump: 0.2, speed: 0.15 } },
   },
   stomp: {
     name: 'Heavy Landing', text: 'The floor started it.', color: '#a8a29a', group: 'move', main: 'stomp', max: 2, bad: ['You have to get close'],
@@ -210,6 +259,14 @@ const KINDS = {
   flyer: {
     name: 'Frequent Flyer', text: 'Down is just another direction.', color: '#6ac8ff', group: 'move', main: 'field', max: 2,
     common: { less: { field: 0.3 }, plus: { flyer: 0.3 } },
+  },
+  hang: {
+    name: 'Hang Time', text: 'Gravity can wait.', color: '#b8f0d0', group: 'move', main: 'hang', max: 2, bad: ['Not while reloading'],
+    common: { plus: { hang: 1 }, more: { jump: 0.12, damage: 0.1 } },
+  },
+  ram: {
+    name: 'Excuse Me', text: 'Coming through.', color: '#e8503a', group: 'move', main: 'ram', max: 2, bad: ['A block stops you'],
+    epic: { plus: { ram: 35 }, more: { speed: 0.2 } },
   },
   // ---------- Body ----------
   tank: {
@@ -226,7 +283,15 @@ const KINDS = {
     name: 'Bubble Wrap', text: 'Handle with care.', color: '#d8f4ff', group: 'body', main: 'wrap',
     common: { plus: { wrap: 2 } },
   },
+  nap: {
+    name: 'Power Nap', text: 'Five more minutes.', color: '#a8b0ff', group: 'body', main: 'nap', max: 2, bad: ['Enemies do not wait'],
+    rare: { plus: { nap: 50 } },
+  },
   // ---------- Risk and reward ----------
+  early: {
+    name: 'Early Bird', text: 'The worm had no chance.', color: '#ffb84d', group: 'risk', main: 'early', max: 2, bad: ['Nothing afterwards'],
+    common: { plus: { early: 0.4 } },
+  },
   mood: {
     name: 'Bad Mood', text: 'Do not talk to me right now.', color: '#ff3d2e', group: 'risk', main: 'mood', max: 2, bad: ['Nothing above half health'],
     rare: { plus: { mood: 0.4 } },
@@ -280,6 +345,21 @@ const KINDS = {
     name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1, not: ['one', 'last', 'retreat'], bad: [`You are paying, down to ${POWER.chequeStop} health`],
     legendary: { plus: { cheque: 1 }, more: { damage: 0.35 } },
   },
+  vacuum: {
+    name: 'Vacuum Cleaner', text: 'Nobody asked for a clean house.', color: '#7a5cff', group: 'bullet', main: 'vacuum', max: 1, not: ['one'],
+    bad: ['Running away helps'],
+    legendary: { plus: { vacuum: 1 }, less: { reload: 0.8 } },
+  },
+  piano: {
+    name: 'Special Delivery', text: 'Cloudy, with a chance of piano.', color: '#d8b08a', group: 'risk', main: 'piano', max: 1,
+    bad: ['Not under a roof', 'A block sends it back'],
+    legendary: { plus: { piano: 1 } },
+  },
+  sale: {
+    name: 'Clearance Sale', text: 'Everything must go.', color: '#ff4f7a', group: 'gun', main: 'sale', max: 1,
+    bad: [`They deal ${pct(POWER.saleDamage)} damage`],
+    legendary: { plus: { sale: 1 }, less: { reload: 0.8 } },
+  },
   copy: {
     name: 'Plagiarism', text: 'We had the same idea. Yours.', color: '#ff9af0', group: 'risk', main: 'copy', max: 1, bad: ['Depends on their taste'],
     legendary: { plus: { copy: 1 }, more: { damage: 0.1, maxHp: 0.1 } },
@@ -331,7 +411,7 @@ export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Ob
 /** No value gets higher than this, however many cards somebody has. */
 export const MOST = {
   pellets: 9, bulletSize: 1, spread: 0.2, bulletSpeed: 180, blast: 6, homing: 2, bounces: 12, pierce: 6, speed: 1.6, lifesteal: 0.8, chill: 0.5,
-  jump: 1.4, airJumps: 5, blockTime: 0.7, reach: 2, maxHp: 400, snack: 30, wrap: 6, life: 5,
+  jump: 1.4, airJumps: 5, blockTime: 0.7, reach: 2, maxHp: 400, snack: 30, wrap: 6, life: 5, ram: 60, nap: 100, echo: 1, pack: 6,
 } satisfies Part;
 
 export function statsFor(cards: CardId[]): Stats {

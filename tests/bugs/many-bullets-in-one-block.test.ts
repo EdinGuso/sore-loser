@@ -23,7 +23,7 @@ function caught(card: CardId, bullets: number): Match {
   for (let i = 0; i < bullets; i++) {
     m.bullets.push({
       id: 900 + i, owner: 1, by: 1, pos: v3(x + 2.6, y + i * 0.05, z), prev: v3(), vel: v3(-40, 0, 0), damage: 10, size: 0.16, bounces: 0, homing: 0,
-      blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0,
+      blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0,
     });
   }
   m.step(idle);
