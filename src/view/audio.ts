@@ -3,6 +3,7 @@ export class Sound {
   muted = false;
   private ctx: AudioContext | null = null;
   private out!: GainNode;
+  private muffle!: BiquadFilterNode;
   private noise!: AudioBuffer;
   private engine: GainNode | null = null;
 
@@ -13,7 +14,9 @@ export class Sound {
     const comp = this.ctx.createDynamicsCompressor();
     this.out = this.ctx.createGain();
     this.out.gain.value = this.muted ? 0 : 0.5;
-    this.out.connect(comp).connect(this.ctx.destination);
+    this.muffle = this.ctx.createBiquadFilter();
+    this.muffle.frequency.value = 20000;
+    this.out.connect(this.muffle).connect(comp).connect(this.ctx.destination);
     this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -58,9 +61,10 @@ export class Sound {
     s.stop(e.t + dur);
   }
 
-  /** The machines of the arena, all the time. v: how loud, from 0 to 1. */
-  machines(v: number): void {
+  /** The place of the player on screen, all the time. machines: how loud they are, from 0 to 1. light: whether the air is light. */
+  surroundings(machines: number, light: boolean): void {
     if (!this.ctx) return;
+    this.muffle.frequency.setTargetAtTime(light ? 1100 : 20000, this.ctx.currentTime, 0.08);
     if (!this.engine) {
       this.engine = this.ctx.createGain();
       this.engine.gain.value = 0;
@@ -76,7 +80,7 @@ export class Sound {
       s.start();
       o.start();
     }
-    this.engine.gain.setTargetAtTime(v * 0.35, this.ctx.currentTime, 0.12);
+    this.engine.gain.setTargetAtTime(machines * 0.35, this.ctx.currentTime, 0.12);
   }
 
   shoot(v: number, heavy: number): void {

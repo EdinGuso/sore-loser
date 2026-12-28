@@ -5,6 +5,7 @@ import { add, clamp, copy, dist, hypot, lerp, makeRng, segBoxes, segSphere, sub,
 import type { Box, V3 } from './math.ts';
 import { centre, eye } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
+import { gravityAt } from './mechanics.ts';
 
 const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
   x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
@@ -138,7 +139,8 @@ export class Bot {
     const here = floors
       .filter((f) => inside(f, me.pos.x, me.pos.z, 0.5) && f.max.y <= me.pos.y + 0.5)
       .sort((a, b) => b.max.y - a.max.y)[0];
-    const options = here ? floors.filter((f) => f === here || (gap(f, here) < 7.5 && f.max.y - here.max.y < 3.3)) : floors;
+    const climb = 3.3 / gravityAt(m.arena, me.pos);
+    const options = here ? floors.filter((f) => f === here || (gap(f, here) < 7.5 && f.max.y - here.max.y < climb)) : floors;
     // Higher floors that a pad on this floor leads to. The nearest pad counts.
     const lifts = new Map<Box, Pad>(), way = (p: Pad): number => hypot(p.x - me.pos.x, p.z - me.pos.z);
     for (const pad of here ? m.arena.pads ?? [] : []) {

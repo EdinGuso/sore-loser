@@ -14,6 +14,8 @@ export interface Area { x: number; y: number; z: number; w: number; d: number }
 export interface Pad extends Area { up: number }
 /** Carries everyone who stands on it along with this speed. All belts of an arena are equally fast. */
 export interface Belt extends Area { vx: number; vz: number }
+/** A space in which players, not bullets, fall more slowly. It ends well above the energy field, or its bounce would throw them out of sight. */
+export interface Zone { min: V3; max: V3; gravity: number }
 /** How high a pad throws, about. */
 export const padHeight = (p: Pad): number => (p.up * p.up) / (2 * MOVE.gravity);
 
@@ -25,7 +27,7 @@ export interface Arena {
   /** The smallest and the largest team it is made for. */
   fits: [number, number];
   palette: Palette; boxes: Box[]; spawns: [V3[], V3[]];
-  pads?: Pad[]; belts?: Belt[];
+  pads?: Pad[]; belts?: Belt[]; zones?: Zone[];
 }
 
 /** Platform given by its centre, the height of its top and its size. */
@@ -128,6 +130,19 @@ export const ARENAS: Arena[] = [
     ],
     belts: belts(0, 0, -9.2, 32, 4, 5, 0),
     spawns: spawns([-19, 0, 0], [-19, 0, 4.5], [-19, 0, -4.5], [-19, 0, 9]),
+  },
+  {
+    name: 'Moon Garden', fits: [2, 3],
+    text: 'You are light in the middle: jump up to the islands and float.',
+    palette: { sky: '#05031c', low: '#4a24a8', body: '#3a2a6a', top: '#a4a684', cover: '#7a4fd0', glow: '#fff2a0', accent: '#8dffb8', field: '#d03dff' },
+    boxes: [
+      floor(0, 0, 0, 14, 12, 1.8), cover(0, 0, 0, 3, 2.4, 3),
+      ...pair(floor(-19.5, 0, 0, 11, 17)), ...pair(cover(-17, 0, -4, 1.4, 2.4, 4.5)), ...pair(cover(-17, 0, 4.5, 2.4, 1.3, 2.4)),
+      ...pair(floor(-8, 4.2, -10.5, 7, 6)), ...pair(floor(7.5, 6.5, -9.5, 6, 6, 1)), floor(0, 10, 0, 6, 6, 1),
+      ...pair(cover(5, 0, -4, 2, 1.3, 2)), ...pair(cover(-8, 4.2, -10.5, 1.2, 1.4, 2.4)),
+    ],
+    zones: [{ min: v3(-13, -2, -15), max: v3(13, 16, 15), gravity: 0.4 }],
+    spawns: spawns([-23, 0, 0], [-23, 0, 4], [-23, 0, -4], [-23, 0, 7]),
   },
   {
     name: 'Two Castles', fits: [3, 4],

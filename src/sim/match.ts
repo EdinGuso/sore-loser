@@ -5,7 +5,7 @@ import type { CardId, Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { standsOn } from './mechanics.ts';
+import { gravityAt, standsOn } from './mechanics.ts';
 import type { Rules } from './rules.ts';
 
 /** Everything a player can ask for in one tick. Human, bot or (later) network input all use this. */
@@ -337,7 +337,7 @@ export class Match {
         this.events.push({ type: 'doubleJump', id: p.id, pos: copy(p.pos) });
       }
     }
-    p.vel.y = Math.max(-MOVE.maxFall, p.vel.y - MOVE.gravity * DT);
+    p.vel.y = Math.max(-MOVE.maxFall, p.vel.y - MOVE.gravity * gravityAt(this.arena, p.pos) * DT);
     this.moveBody(p);
 
     // Block

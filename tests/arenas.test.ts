@@ -126,3 +126,19 @@ test('a belt carries who stands on it, adds to the own speed and lets go in the 
   });
   assert.ok(tested > 1);
 });
+
+test('light air slows the fall of players inside it, not of bullets', () => {
+  let tested = 0;
+  each(({ name, zones = [], boxes }) => {
+    for (const { min, max, gravity } of zones) {
+      const fall = (y: number): number => { const m = fightIn(name, [v3(min.x + 0.5, y, min.z + 0.5)]); wait(m, 10); return -m.players[0].vel.y; };
+      assert.ok(Math.abs(fall(max.y - 3) / fall(max.y + 5) - gravity) < 0.01);
+      const drop = (y: number): number => { const m = fightIn(name); m.bullets = [{ id: 9, owner: 0, pos: v3(min.x + 0.5, y, min.z + 0.5), prev: v3(), vel: v3(), damage: 1, size: 0.1, bounces: 0, homing: 0, blast: 0, life: 3 }]; wait(m, 10); return m.bullets[0].vel.y; };
+      assert.equal(drop(max.y - 3), drop(max.y + 5));
+      assert.ok(min.y > FALL.y + 5, 'the energy field would throw players very high');
+      assert.ok(boxes.some((b) => b.max.y > 5), 'nothing to jump up to');
+      tested++;
+    }
+  });
+  assert.ok(tested);
+});

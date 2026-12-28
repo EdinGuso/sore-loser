@@ -3,6 +3,7 @@ import { Bot } from './sim/bot.ts';
 import { DT, ROUND } from './sim/config.ts';
 import { Lobby } from './sim/lobby.ts';
 import type { Cmd, GameEvent, Match, Phase } from './sim/match.ts';
+import { gravityAt } from './sim/mechanics.ts';
 import { menuPlay, soloPlay } from './sim/play.ts';
 import type { Play } from './sim/play.ts';
 import type { Recorder } from './sim/recording.ts';
@@ -352,7 +353,8 @@ function frame(now: number): void {
     hud.showPlayers(match, me, keys.has('Tab'));
   }
   view.render(match, acc / DT, dt, real, clock, attract());
-  sound.machines(attract() || !running ? 0 : view.world.noise(match.players[view.watch].pos));
+  const at = match.players[view.watch].pos, playing = running && !attract();
+  sound.surroundings(playing ? view.world.noise(at) : 0, playing && gravityAt(match.arena, at) < 1);
 }
 if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get net() { return net?.lobby; }, view } });
 setPlay(play);

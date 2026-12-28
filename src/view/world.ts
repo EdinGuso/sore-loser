@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ARENAS, padHeight } from '../sim/arenas.ts';
-import type { Belt, Pad } from '../sim/arenas.ts';
+import type { Belt, Pad, Zone } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { block, disc, SHARED, shared, surface, WAVES } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
-const ROCKS = 60, COMETS = 7, MOTES = 220, BEAMS = 10;
+const ROCKS = 60, COMETS = 7, MOTES = 220, SPECKS = 260, BEAMS = 10;
 const WHITE = new THREE.Color('#ffffff');
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
 
@@ -134,6 +134,7 @@ export class World {
     return { x: Math.cos(a) * r, y: -14 + Math.random() * 44, z: Math.sin(a) * r, s, tall: 0.6 + Math.random(), turn: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.5 };
   });
   private springs = this.padRings();
+  private light = this.lightAir();
   private sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
   private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
@@ -185,7 +186,7 @@ export class World {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
     this.rim.position.set(-20, 6, -16); // coloured light from the other side
-    scene.add(this.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), this.springs, sun, this.rim, this.hemi);
+    scene.add(this.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), this.springs, this.light, sun, this.rim, this.hemi);
   }
 
   /** Specks of light that rise from the energy field. The graphics card moves them. */
@@ -240,6 +241,51 @@ export class World {
     return mesh;
   }
 
+  /** Air in which players are light: a curtain of light around it, and specks that float up inside. */
+  private lightAir(): THREE.Group {
+    const box = { low: { value: new THREE.Vector3() }, size: { value: new THREE.Vector3() } }, group = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5), new THREE.ShaderMaterial({
+      ...additive, side: THREE.DoubleSide, uniforms: { ...shared, ...box },
+      vertexShader: 'uniform vec3 low; uniform vec3 size; varying vec3 at; varying vec3 n; void main(){ at = position; n = normal; gl_Position = projectionMatrix * viewMatrix * vec4(low + position * size, 1.); }',
+      fragmentShader: `${SHARED} uniform vec3 size; varying vec3 at; varying vec3 n;
+        void main(){
+          if (abs(n.y) > .5) discard;
+          float along = abs(n.x) > .5 ? at.z * size.z : at.x * size.x, y = at.y * size.y, edge = min(along, (abs(n.x) > .5 ? size.z : size.x) - along);
+          float wave = .5 + .5 * sin(along * .9 + sin(y * .35 - flow * .5) * 1.6), rise = fract(y / 6. - flow * .06);
+          float k = (.025 + .06 * wave * wave) * smoothstep(1., .25, at.y) + .25 * smoothstep(.12, 0., edge) * (1. - at.y) + .07 * smoothstep(.96, 1., rise) * (1. - at.y);
+          gl_FragColor = vec4(mix(accent, field, at.y * .8) * k * smoothstep(0., .1, at.y) * (1. + heat), 1.);
+        }`,
+    }));
+    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.OctahedronGeometry(1, 0), seed = new Float32Array(SPECKS * 4);
+    geo.setAttribute('position', base.attributes.position);
+    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+    geo.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4));
+    geo.instanceCount = SPECKS;
+    const specks = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      ...additive, uniforms: { ...shared, ...box },
+      vertexShader: `${SHARED} uniform vec3 low; uniform vec3 size; attribute vec4 seed; varying vec3 c;
+        void main(){
+          vec3 s = vec3(seed.x + .02 * sin(flow * .4 + seed.w * 9.), fract(seed.y + flow * (.012 + .02 * seed.w)), seed.z + .02 * cos(flow * .3 + seed.w * 20.));
+          vec4 v = viewMatrix * vec4(low + s * size + position * (.05 + .09 * seed.w) * sin(s.y * 3.1416), 1.);
+          c = mix(accent, glow, step(.5, seed.w)) * .9 * smoothstep(1., 5., -v.z);
+          gl_Position = projectionMatrix * v;
+        }`,
+      fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.); }',
+    }));
+    for (const mesh of [wall, specks]) { mesh.frustumCulled = false; mesh.renderOrder = 3; group.add(mesh); }
+    group.userData = box;
+    return group;
+  }
+
+  /** shortcut: one per arena, more need one mesh each. */
+  private buildZone(zone: Zone | undefined): void {
+    this.light.visible = !!zone;
+    if (!zone) return;
+    const { low, size } = this.light.userData as Record<string, THREE.IUniform<THREE.Vector3>>, { min, max } = zone;
+    low.value.set(min.x, min.y, min.z);
+    size.value.set(max.x - min.x, max.y - min.y, max.z - min.z);
+  }
+
   /** Rings that rise from the lift pads as high as they throw. */
   private padRings(): THREE.Mesh<THREE.InstancedBufferGeometry> {
     const geo = new THREE.InstancedBufferGeometry(), base = new THREE.TorusGeometry(1, 0.035, 6, 40).rotateX(Math.PI / 2);
@@ -274,12 +320,13 @@ export class World {
   build(index: number): void {
     if (index === this.current) return;
     this.current = index;
-    const { palette: pal, boxes, pads = [], belts = [] } = ARENAS[index], { mats } = this;
+    const { palette: pal, boxes, pads = [], belts = [], zones } = ARENAS[index], { mats } = this;
     this.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     this.group.clear();
     const tones = (pal.covers ?? [pal.cover]).map((c) => new THREE.Color(c));
     let blocks = 0; // blocks come in pairs, one for each side
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
+    this.buildZone(zones?.[0]);
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.group, [
       ...boxes.flatMap((b) => pieces(b, b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE).map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))])),
