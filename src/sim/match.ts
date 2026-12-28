@@ -2,10 +2,10 @@ import { ARENAS, arenasFor } from './arenas.ts';
 import type { Arena } from './arenas.ts';
 import { isCardId, statsFor } from './cards.ts';
 import type { CardId, Family, Stats } from './cards.ts';
-import { BLOCK, BODY, DT, FALL, GUN, HEALTH, MAX_LAG, MOVE, POWER, ROUND } from './config.ts';
+import { BLOCK, BODY, BOUNCY, DT, FALL, GUN, HEALTH, MAX_LAG, MOVE, POWER, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { Boxes, carry, gravityAt, SMASH, standsOn } from './mechanics.ts';
+import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
 import { bonus, comeBack, flow, FX, moonShot, noFx, onCatch, onDown, onHit, onLand, pace, runTimers, soften, swapPlaces, turnBack } from './powers.ts';
@@ -58,6 +58,8 @@ export type GameEvent =
   | { type: 'explode'; owner: number; pos: V3; radius: number; direct: boolean; key: string }
   | { type: 'fallBounce'; id: number; pos: V3; saved: boolean }
   | { type: 'death'; id: number; by: number | null; pos: V3 }
+  // Thrown back by a bouncy wall. pos: the place on the wall
+  | { type: 'bump'; id: number; pos: V3; n: V3 }
   | { type: 'picked'; id: number; card: CardId }
   // i: place of the pane in the boxes of the arena
   | { type: 'glass'; i: number; pos: V3; broken: boolean }
@@ -418,10 +420,10 @@ export class Match {
     let mx = live ? c.moveX : 0, mz = live ? c.moveZ : 0;
     const ml = hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    const speed = hypot(p.vel.x, p.vel.z), top = pace(this, p), ice = this.fun === 'ice' && p.grounded;
+    const speed = hypot(p.vel.x, p.vel.z), top = pace(this, p), ice = p.grounded && (this.fun === 'ice' || onIce(boxes, p));
     let accel = p.grounded ? MOVE.groundAccel : ml > 0.05 ? MOVE.airAccel : 12;
     if (speed > top * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
-    if (ice) accel = 14;
+    if (ice) accel = MOVE.iceAccel;
     const belt = live ? standsOn(this.arena.belts, p) : undefined;
     const tx = mx * top + (belt?.vx ?? 0) - p.vel.x, tz = mz * top + (belt?.vz ?? 0) - p.vel.z;
     const tl = hypot(tx, tz);
@@ -545,7 +547,9 @@ export class Match {
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
     const smash = SMASH * Math.sqrt(this.gravity), broken = boxes.filter((b) => b.glass && this.isIn(p, b));
     for (const k of ['x', 'z', 'y'] as const) {
-      p.pos[k] += p.vel[k] * DT;
+      const speed = p.vel[k];
+      let bouncy = false;
+      p.pos[k] += speed * DT;
       for (const b of boxes) {
         if (!this.isIn(p, b)) continue;
         if (broken.includes(b)) continue;
@@ -554,9 +558,11 @@ export class Match {
           if (p.vel.y <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = b.min.y - tall - 1e-4;
         } else {
           p.pos[k] = p.vel[k] > 0 ? b.min[k] - h - 1e-4 : b.max[k] + h + 1e-4;
+          bouncy ||= !!b.bouncy;
         }
         p.vel[k] = 0;
       }
+      if (bouncy && k !== 'y') this.throwBack(p, k, speed, wasGrounded);
     }
     if (p.grounded) {
       p.jumpsLeft = 1 + p.stats.airJumps;
@@ -570,6 +576,17 @@ export class Match {
       p.pos.x *= FALL.maxRadius / r;
       p.pos.z *= FALL.maxRadius / r;
     }
+  }
+
+  /** A bouncy wall has stopped a player who came with this speed along one axis. */
+  private throwBack(p: Player, k: 'x' | 'z', speed: number, fromGround: boolean): void {
+    const n = v3(), pos = centre(p);
+    n[k] = speed > 0 ? -1 : 1;
+    pos[k] -= n[k] * BODY.half * p.stats.size;
+    p.vel[k] = n[k] * clamp(Math.abs(speed) * BOUNCY.more, BOUNCY.least, BOUNCY.most);
+    p.vel.y = Math.max(p.vel.y, BOUNCY.up * Math.sqrt(this.gravity)); // always the same height
+    if (fromGround) p.jumpsLeft = Math.min(p.jumpsLeft, p.stats.airJumps);
+    this.events.push({ type: 'bump', id: p.id, pos, n });
   }
 
   /** The energy field under the arena hurts and throws the player back up. A block prevents the damage. */
@@ -767,6 +784,11 @@ export class Match {
       b.pos = add(add(b.pos, d, wall.t), wall.n, 0.002);
       left *= 1 - wall.t;
       this.chip(wall.box, b.damage, b.pos);
+      if (wall.box.bouncy && !wall.n.y) { // costs no bounce, and no card gets a bullet through
+        b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
+        this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}:${Math.round(b.life / DT)}` });
+        continue;
+      }
       if (b.pierce > 0 && (wall.box.kind === 'cover' || wall.box.glass)) {
         this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
         b.pierce--;

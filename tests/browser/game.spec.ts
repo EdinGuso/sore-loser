@@ -261,7 +261,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await choose('fights', 2);
   await choose('fun', 1);
   await choose('arenas', 2);
-  await expect(page.locator('#options .note')).toHaveText('2 of 4 fit 2v2. The rest is left out.');
+  await expect(page.locator('#options .note')).toHaveText('4 of 7 fit 2v2. The rest is left out.');
   // What lies behind the options cannot be reached with the keyboard.
   await page.focus('#go');
   await expect(page.locator('#go')).not.toBeFocused();

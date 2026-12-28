@@ -49,15 +49,15 @@ const PRESETS: { name: string; text: string; skin: Skin; options: Options }[] = 
   { name: 'Chaos', text: 'Another surprise every round', skin: ['#ff62c0', '#c01f83'], options: { fun: FUN_IDS, startCards: 3, cardsForAll: true, luck: 2 } },
 ];
 
-const calm = (a: Arena): boolean => !a.belts && !a.zones && !a.boxes.some((b) => b.move || b.glass);
+const calm = (a: Arena): boolean => !a.belts && !a.zones && !a.boxes.some((b) => b.move || b.glass || b.ice || b.bouncy);
 const namesOf = (test: (a: Arena) => boolean): string[] => ARENAS.filter(test).map((a) => a.name);
 /** Groups of arenas to choose with one click. */
 const ARENA_SETS: { name: string; text: string; arenas?: string[] }[] = [
   { name: 'All', text: 'Everything that fits your teams' },
   { name: 'Small', text: 'Made for one or two players a side', arenas: namesOf((a) => a.fits[1] <= 2) },
   { name: 'Large', text: 'Made for up to four players a side', arenas: namesOf((a) => a.fits[1] === 4) },
-  { name: 'Calm', text: 'Nothing moves or breaks', arenas: namesOf(calm) },
-  { name: 'Wild', text: 'Belts, glass, light air and platforms that move', arenas: namesOf((a) => !calm(a)) },
+  { name: 'Calm', text: 'Nothing moves, breaks, slips or throws you back', arenas: namesOf(calm) },
+  { name: 'Wild', text: 'Belts, glass, ice, jelly, light air and platforms that move', arenas: namesOf((a) => !calm(a)) },
 ];
 
 const same = (a: unknown, b: unknown): boolean => String(a) === String(b);

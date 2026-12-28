@@ -4,6 +4,7 @@ import { CARDS, TIERS } from './cards.ts';
 import { BOT, DT, MOVE, ROUND } from './config.ts';
 import { add, clamp, copy, dist, hypot, lerp, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
+import { onIce } from './mechanics.ts';
 import { centre, eye } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
 import { pace } from './powers.ts';
@@ -185,6 +186,7 @@ export class Bot {
       }
     }
     for (const f of lifts.keys()) if (!options.includes(f)) options.push(f);
+    const bouncy = m.boxes.filter((b) => b.bouncy);
     let best = -Infinity;
     for (let i = 0; i < 9; i++) {
       const f = options[Math.floor(this.rng() * options.length)];
@@ -193,8 +195,9 @@ export class Bot {
       const p = v3(x, f.max.y + 1, z), c = centre(foe);
       const clear = !segBoxes(p, sub(c, p), this.solid);
       const score = -Math.abs(dist(p, c) - this.wanted(me, foe)) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here ? 0 : 1.5);
+      const bumps = bouncy.length > 0 && !!segBoxes(v3(me.pos.x, f.max.y + 0.7, me.pos.z), v3(x - me.pos.x, 0, z - me.pos.z), bouncy, 0.6) ? 6 : 0; // a wall on the way would throw it back
       const crowd = m.players.some((q) => q !== me && q.team === me.team && q.alive && dist(q.pos, p) < BOT.elbowRoom) ? 5 : 0;
-      if (score - crowd > best) { best = score - crowd; this.goal = { x, z, floor: f, pad: lifts.get(f) }; }
+      if (score - crowd - bumps > best) { best = score - crowd - bumps; this.goal = { x, z, floor: f, pad: lifts.get(f) }; }
     }
     this.goalT = 1 + this.rng() * 1.6;
   }
@@ -218,6 +221,10 @@ export class Bot {
       if (!this.groundBelow(boxes, ax, me.pos.y, az, 1.6)) {
         if (inside(this.goal.floor, me.pos.x, me.pos.z)) this.goal = null;
         else cmd.jump = true;
+      } else if (inside(this.goal.floor, me.pos.x, me.pos.z) && onIce(boxes, me)) {
+        // It slides on for a while. When that ends beside the ice, it has to push back now.
+        const speed = hypot(me.vel.x, me.vel.z), slide = speed / (2 * MOVE.iceAccel) + 0.12;
+        if (speed > 2 && !this.groundBelow(boxes, me.pos.x + me.vel.x * slide, me.pos.y, me.pos.z + me.vel.z * slide, 1.6)) dir = flat(-me.vel.x, -me.vel.z);
       }
       this.stuck = hypot(me.vel.x, me.vel.z) < 2 ? this.stuck + DT : 0;
       if (this.stuck > 0.2) { cmd.jump = true; this.stuck = 0; }
