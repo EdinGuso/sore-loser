@@ -224,8 +224,11 @@ test('while a guest is away a bot helps out, but one against one waits', () => {
 test('pages of different age do not play together', () => {
   const g = game(), old = g.join('x');
   const link: LobbyLink = { ...old.down, close: (why) => log.push(why!) }, log: string[] = [];
-  g.lobby.receive({ t: 'hello', v: VERSION - 1, name: 'Old' }, link);
-  assert.deepEqual([log, g.lobby.people.length], [['version'], 1]);
+  const [first, middle, last] = VERSION.split('.').map(Number), others = [9, undefined, '', `${first}.${middle}`, `${first}.${middle + 1}.${last}`, `${first + 1}.${middle}.${last}`, `${VERSION}x`];
+  for (const v of others) g.lobby.receive({ t: 'hello', v, name: 'Old' }, link);
+  assert.deepEqual([log, g.lobby.people.length], [others.map(() => 'version'), 1]);
+  g.lobby.receive({ t: 'hello', v: `${first}.${middle}.${last + 1}`, name: 'Newer looks' }, link);
+  assert.deepEqual([log.length, g.lobby.people.length], [others.length, 2]);
 });
 
 test('messages that overtake each other do no harm', () => {

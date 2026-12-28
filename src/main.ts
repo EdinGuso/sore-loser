@@ -5,7 +5,7 @@ import { loadSettings, saveSettings } from './settings.ts';
 import { Bot } from './sim/bot.ts';
 import { CARDS } from './sim/cards.ts';
 import { DT, ROUND } from './sim/config.ts';
-import { cleanName, GuestLobby, HostLobby } from './sim/lobby.ts';
+import { cleanName, GuestLobby, HostLobby, VERSION } from './sim/lobby.ts';
 import type { LobbyEvents, LobbyLink } from './sim/lobby.ts';
 import type { Cmd, GameEvent, Match, Phase } from './sim/match.ts';
 import { menuPlay } from './sim/play.ts';
@@ -556,6 +556,7 @@ for (const e of document.querySelectorAll<HTMLElement>('[data-symbol]')) e.inner
 for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHTML = EYES[e.dataset.eyes as keyof typeof EYES];
 startLooking(() => mode !== 'play' || picking());
 $('flashNote').hidden = settings.warned;
+$('version').textContent = VERSION;
 settings.warned = true;
 applySettings();
 setPlay(play);

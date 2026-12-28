@@ -58,6 +58,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 #nameRow span { position: absolute; right: 24px; top: 14px; opacity: 0; } #nameRow:hover span { opacity: 1; }
 #play { --w: 560px; left: 250px; bottom: 24px; font-size: 170px; }
 #toJoin { --w: 356px; --h: 104px; right: 50px; bottom: 60px; font-size: 70px; }
+#version { position: absolute; left: 34px; bottom: 26px; font: 400 27px/1 var(--small); color: var(--ink); }
 #flashNote { position: absolute; right: 34px; top: 122px; padding: 13px 19px 15px; font: 400 27px/1.1 var(--small); color: #fff; background: var(--ink); } #flashNote::before { content: ""; position: absolute; right: 98px; bottom: 100%; border: 15px solid transparent; border-bottom-color: var(--ink); }
 
 #menu:has([aria-expanded=true]) #flashNote { display: none; }
