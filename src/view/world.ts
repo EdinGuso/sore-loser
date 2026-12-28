@@ -1,85 +1,52 @@
 import * as THREE from 'three';
 import { ARENAS } from '../sim/arenas.ts';
-import type { Palette } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { V3 } from '../sim/math.ts';
 import { ArenaView } from './arena.ts';
 import { additive, SHARED, shared, WAVES } from './surfaces.ts';
 
-const ROCKS = 60, SHARDS = 14, COMETS = 7, MOTES = 220, BEAMS = 10;
+const ROCKS = 10, BEAMS = 6;
 const WHITE = new THREE.Color('#ffffff');
-const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
+const col = new THREE.Color();
 
-const FORWARD = new THREE.Vector3(0, 0, 1);
-
+// Players and bullets have to stand out, so the sky and the field stay darker than the platforms and hardly move.
 const SKY = `uniform vec3 sky; uniform vec3 low; uniform vec3 cover; uniform vec3 moon; varying vec3 d;
   float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7))) * 43758.5); }
-  vec2 turn(vec2 p, float a){ float s = sin(a), c = cos(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
-  float stars(vec3 v, float size, float share){
-    vec3 g = floor(v * size); float r = h(g);
-    return step(share, r) * smoothstep(.5, .05, length(fract(v * size) - .5)) * (.6 + .4 * sin(time * 2. + r * 4e4));
-  }
   void main(){
     vec3 v = normalize(d);
-    float up = v.y, high = smoothstep(.04, .4 - .16 * heat, up);
-    vec3 c = mix(low * (.55 + .3 * heat), sky, smoothstep(-.05, .45, up));
+    float up = v.y;
+    vec3 c = mix(low * (.45 + .1 * heat), sky, smoothstep(-.05, .45, up));
     c = mix(c, sky * .3 + field * .03, smoothstep(.02, -.3, up)); // dark below, so that the energy field stands out
-    float wave = .03 * sin(atan(v.z, v.x) * 5. + flow * .1);
-    c += mix(low, cover, .5 + .4 * sin(atan(v.z, v.x) * 2. + flow * .07)) * (.12 + .3 * heat) * smoothstep(.13 + .12 * heat, 0., abs(up + .02 + wave));
-    c += mix(field, cover, .5 + .5 * sin(atan(v.z, v.x) + flow * .2)) * .22 * heat * heat * smoothstep(.3, .1, abs(up - .22)); // a second belt above it
     if (up > 0.) {
-      // Nebula: clouds made of bent waves
-      vec3 n = v * 2.3;
-      for (int i = 0; i < 3; i++) n += .6 * sin(n.yzx * 1.7 + flow * .035 + vec3(0., 1.3, 2.6));
+      // Soft clouds made of bent waves
+      vec3 n = v * 2.3 + vec3(0., 0., time * .01);
+      n += .6 * sin(n.yzx * 1.7);
+      n += .6 * sin(n.yzx * 1.7 + 2.);
       float cloud = .5 + .5 * sin(n.x * 1.4 + n.y * 1.1);
-      c += mix(field, cover, smoothstep(-.4, .9, sin(n.z * 1.3))) * cloud * cloud * high * (.09 + .22 * heat);
-      // Northern lights. The hotter the match, the more they turn into a whirl above the middle
-      vec2 p = v.xz / (up + .22);
-      float r = length(p);
-      p = turn(p, heat * heat * 2.6 / (r + .35) - flow * .02);
-      float bend = p.y * 1.5 + sin(p.x * 1.4 + flow * .1) * .9 + .4 * sin(p.x * 3.7 - flow * .16);
-      float curtain = pow(.5 + .5 * sin(bend * 1.8), 5.) * (.65 + .35 * sin(p.x * 16. + bend * 5. + flow * .5));
-      c += mix(accent, field * 1.5, smoothstep(-.25, .25, sin(bend * .6 + flow * .13))) * curtain * high * (.09 + 1.3 * heat * heat);
-      // Planet with a ring
-      float near = dot(v, moon);
-      if (near > .9) {
-        vec3 side = normalize(cross(moon, vec3(0., 1., 0.)));
-        vec2 b = vec2(dot(v, side), dot(v, cross(side, moon))) / .2;
-        float rr = length(b), aa = fwidth(rr) * 1.5;
-        vec2 o = turn(b, .45);
-        float hoop = length(vec2(o.x, o.y * 4.2)), front = step(o.y, 0.);
-        float z = sqrt(max(0., 1. - rr * rr)), light = smoothstep(-.35, .8, dot(vec3(b, z), vec3(-.6, .55, .45)));
-        float band = .5 + .5 * sin(o.y * 9. + sin(o.x * 3. + flow * .12) * .8);
-        vec3 ball = mix(cover, mix(field, sky, .3), band * .7) * (.12 + .75 * light);
-        float crack = smoothstep(.1, 0., abs(sin(o.x * 5. + 2. * sin(o.y * 4.)) * sin(o.y * 6. + 2. * sin(o.x * 5.))));
-        ball += accent * crack * smoothstep(.55, 1., heat) * 1.6;
-        float inside = smoothstep(1., 1. - aa, rr);
-        c = mix(c, ball, inside) + cover * .35 * smoothstep(1.5, 1., rr) * (1. - inside);
-        float disc = smoothstep(1.35, 1.4, hoop) * smoothstep(1.95, 1.9, hoop) * (.55 + .45 * step(.12, abs(hoop - 1.68)));
-        c = mix(c, glow * (.35 + .4 * light + .3 * heat), disc * max(front, 1. - inside) * .8);
-      }
+      c += mix(field, cover, .5 + .5 * sin(n.z * 1.3)) * cloud * cloud * smoothstep(.04, .4, up) * (.08 + .1 * heat);
+      // A dim planet
+      vec3 side = normalize(cross(moon, vec3(0., 1., 0.)));
+      vec2 b = vec2(dot(v, side), dot(v, cross(side, moon))) / .17;
+      float r = dot(b, b), ball = smoothstep(1., .96, r) * step(0., dot(v, moon));
+      c = mix(c, mix(sky, cover, .05 + .2 * smoothstep(-.4, 1., dot(vec3(b, sqrt(max(0., 1. - r))), vec3(-.6, .55, .45)))), ball);
+      // A few stars
+      vec3 g = floor(v * 80.);
+      c += step(.998, h(g)) * smoothstep(.4, .05, length(fract(v * 80.) - .5)) * .5 * smoothstep(0., .2, up) * (1. - ball);
     }
-    float s = stars(v, 95., .9972) + 1.6 * stars(v.zxy, 46., .9965);
-    c += mix(vec3(1.), mix(glow, accent, h(floor(v * 40.))), .45) * s * 1.3 * smoothstep(-.15, .1, up);
     gl_FragColor = vec4(c + (h(v * 900.) - .5) * .004, 1.); // a trace of noise hides steps in the dark colours
   }`;
 
-const FIELD = `varying vec2 p; varying float lift;
+const FIELD = `varying vec2 p;
   uniform float rise; void main(){
     float r = length(p), fade = smoothstep(64., 14., r);
     if (fade <= 0.) discard;
     vec2 g = abs(fract(p / 3.) - .5) / fwidth(p / 3.);
-    float line = 1. - min(min(g.x, g.y), 1.);
-    // Veins of light that flow into each other
+    float line = 1. - min(min(g.x, g.y), 1.), hit = ring(p, 17., 1.8);
+    // Wide veins of light that flow into each other
     vec2 w = p * .11;
-    for (int i = 0; i < 2; i++) w += .8 * sin(w.yx * 1.6 + vec2(flow * .35, -flow * .27));
-    float vein = pow(1. - abs(sin(w.x + w.y + .4 * sin(p.x * .4 - p.y * .3))), 8.), deep = .5 + .5 * sin(w.x - w.y);
-    // Single tiles light up
-    vec2 tile = floor(p / 3. + .5);
-    float n = fract(sin(dot(tile, vec2(12.9, 78.2))) * 43758.5), lit = pow(.5 + .5 * sin(flow * (.6 + n) + n * 40.), 12.) * step(.55 - .3 * heat, n);
-    float hit = ring(p, 17., 1.8) * 2.2, beat = pow(max(0., sin(r * .22 - flow * 1.4)), 8.) * heat;
-    vec3 c = field * (.07 + .09 * deep + .1 * lift + hit + .25 * beat) + mix(field, accent, .85) * vein * (.07 + .5 * heat) + field * lit * (.25 + .5 * heat);
-    c += mix(field, vec3(1.), .1) * line * (.35 + .5 * lit + .3 * vein + hit + .5 * beat + .3 * heat);
+    w += .8 * sin(w.yx * 1.6 + vec2(time * .2, -time * .15));
+    float vein = pow(1. - abs(sin(w.x + w.y)), 6.);
+    vec3 c = field * (.12 + hit) + mix(field, accent, .4) * vein * (.05 + .08 * heat) + field * line * (.16 + .14 * heat + hit);
     gl_FragColor = vec4(rise * c * fade, 1.);
   }`;
 
@@ -92,19 +59,9 @@ export class World {
   readonly arena = new ArenaView();
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  private ring = new THREE.Group(); // rocks and crystals, turns around the arena
   private rocks: THREE.InstancedMesh<THREE.IcosahedronGeometry, THREE.MeshLambertMaterial>;
-  private crystals: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
-  private comets: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  /** Pieces of the arenas before drift by when the match is hot: a slab and its line of light. */
-  private shards = [new THREE.MeshLambertMaterial(), new THREE.MeshBasicMaterial({ fog: false })].map((m) => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, SHARDS));
-  private before: Palette[] = [];
   private hemiColor = new THREE.Color();
   private sunColor = new THREE.Color(0xfff0dd);
-  private spots = Array.from({ length: ROCKS }, () => {
-    const a = Math.random() * 6.283, r = 46 + Math.random() * 50, s = 1 + Math.random() ** 2 * 6;
-    return { x: Math.cos(a) * r, y: -14 + Math.random() * 44, z: Math.sin(a) * r, s, tall: 0.6 + Math.random(), turn: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.5 };
-  });
   private sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
   private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
@@ -125,13 +82,12 @@ export class World {
     this.sky.frustumCulled = false;
     this.sky.renderOrder = 1; // drawn after the arena, so covered pixels cost nothing
 
-    this.field = new THREE.Mesh(new THREE.PlaneGeometry(130, 130, 72, 72).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    this.field = new THREE.Mesh(new THREE.PlaneGeometry(130, 130, 48, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       ...additive, side: THREE.DoubleSide, uniforms: { ...shared, rise: { value: 1 } },
-      vertexShader: `${SHARED} varying vec2 p; varying float lift;
+      vertexShader: `${SHARED} varying vec2 p;
         void main(){
           p = position.xz;
-          lift = sin(p.x * .21 + flow * .7) * sin(p.y * .17 - flow * .5);
-          float y = lift * (.25 + .5 * heat) + ring(p, 17., 3.) * 1.1;
+          float y = .25 * sin(p.x * .21 + time * .5) * sin(p.y * .17 - time * .4) + ring(p, 17., 3.) * 1.1;
           gl_Position = projectionMatrix * viewMatrix * vec4(p.x, ${(FALL.y - 0.4).toFixed(2)} + y, p.y, 1.);
         }`,
       fragmentShader: SHARED + FIELD,
@@ -139,11 +95,14 @@ export class World {
     this.field.frustumCulled = false;
     this.field.renderOrder = 2;
 
-    this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), ROCKS);
-    this.crystals = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), ROCKS);
-    this.comets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5).rotateX(-Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ ...additive }), COMETS);
-    for (const mesh of [this.rocks, this.crystals, this.comets, ...this.shards]) { mesh.frustumCulled = false; mesh.setColorAt(0, WHITE); }
-    this.ring.add(this.rocks, this.crystals, ...this.shards);
+    // Dark, far away and above eye level, so that nobody takes them for a player or a platform.
+    this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true, fog: false }), ROCKS);
+    this.rocks.frustumCulled = false;
+    for (let i = 0; i < ROCKS; i++) {
+      const a = ((i + Math.random() * 0.7) / ROCKS) * 6.283, r = 85 + Math.random() * 40, s = 2.5 + Math.random() ** 2 * 5;
+      this.rocks.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * r, 10 + Math.random() * 35, Math.sin(a) * r),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(a * 7, a * 5, a * 3)), new THREE.Vector3(s, s * (0.6 + Math.random()), s)));
+    }
 
     const { sun } = this;
     sun.position.set(14, 34, 10);
@@ -154,34 +113,10 @@ export class World {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
     this.rim.position.set(-20, 6, -16); // coloured light from the other side
-    scene.add(this.arena.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), sun, this.rim, this.hemi);
+    scene.add(this.arena.group, this.sky, this.field, this.rocks, this.beams(), sun, this.rim, this.hemi);
   }
 
-  /** Specks of light that rise from the energy field. The graphics card moves them. */
-  private motes(): THREE.Mesh {
-    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.OctahedronGeometry(1, 0), seed = new Float32Array(MOTES * 4);
-    geo.setAttribute('position', base.attributes.position);
-    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
-    geo.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4));
-    geo.instanceCount = MOTES;
-    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      ...additive, uniforms: shared,
-      vertexShader: `${SHARED} attribute vec4 seed; varying vec3 c;
-        void main(){
-          float t = fract(seed.z + flow * (.02 + .05 * seed.w)), a = seed.x * 6.283 + sin(flow * .2 + seed.w * 9.) * .15, r = 9. + 34. * seed.y;
-          float on = step(seed.w, .25 + .75 * heat) * sin(t * 3.1416);
-          vec3 at = vec3(cos(a) * r, -9. + 30. * t, sin(a) * r) + position * vec3(1., 1.8, 1.) * (.05 + .07 * seed.w) * (1. + heat) * on;
-          c = mix(accent, seed.x > .5 ? glow : field * 1.5, step(.4, seed.w)) * (1.1 + heat);
-          gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.);
-        }`,
-      fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.); }',
-    }));
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 3;
-    return mesh;
-  }
-
-  /** Beams of light around the arena, only when the match is hot. */
+  /** Thin beams of light far around the arena, only when the match is hot. */
   private beams(): THREE.Mesh {
     const geo = new THREE.InstancedBufferGeometry(), base = new THREE.CylinderGeometry(1, 0.35, 1, 10, 1, true).translate(0, 0.5, 0), id = new Float32Array(BEAMS);
     geo.index = base.index;
@@ -193,16 +128,16 @@ export class World {
       ...additive, uniforms: shared,
       vertexShader: `${SHARED} attribute float id; varying vec3 c; varying vec3 n; varying vec3 e; varying float up;
         void main(){
-          float on = smoothstep(.5, 1., heat), a = id * 6.283 + flow * .03, lean = .35 * sin(flow * .3 + id * 20.);
+          float on = smoothstep(.5, 1., heat), a = id * 6.283 + time * .02, lean = .2 * sin(time * .15 + id * 20.);
           up = position.y;
-          vec3 q = vec3(position.x * 2.6 * on, up * 85., position.z * 2.6 * on);
+          vec3 q = vec3(position.x * 2. * on, up * 85., position.z * 2. * on);
           q.xz += vec2(cos(a + 1.57), sin(a + 1.57)) * lean * q.y;
-          vec4 v = viewMatrix * vec4(q + vec3(cos(a) * 56., -12., sin(a) * 56.), 1.);
+          vec4 v = viewMatrix * vec4(q + vec3(cos(a) * 75., -12., sin(a) * 75.), 1.);
           n = normalize(mat3(viewMatrix) * normal); e = normalize(v.xyz);
           c = mix(accent, mod(id * ${BEAMS}., 2.) < 1. ? glow : field, .6) * on;
           gl_Position = projectionMatrix * v;
         }`,
-      fragmentShader: 'varying vec3 c; varying vec3 n; varying vec3 e; varying float up; void main(){ float f = abs(dot(n, e)); gl_FragColor = vec4(c * f * f * .5 * (1. - up) * smoothstep(0., .2, up), 1.); }',
+      fragmentShader: 'varying vec3 c; varying vec3 n; varying vec3 e; varying float up; void main(){ float f = abs(dot(n, e)); gl_FragColor = vec4(c * f * f * .16 * (1. - up) * smoothstep(0., .2, up), 1.); }',
     }));
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
@@ -211,15 +146,8 @@ export class World {
 
   build(index: number): void {
     if (index === this.current) return;
-    if (this.current >= 0) this.before = [ARENAS[this.current].palette, ...this.before].slice(0, 4);
     this.current = index;
     const { palette: pal } = ARENAS[index];
-    for (let i = 0; i < SHARDS && this.before.length; i++) {
-      const { top, glow } = this.before[i % this.before.length];
-      this.shards[0].setColorAt(i, col.set(top));
-      this.shards[1].setColorAt(i, col.set(glow));
-    }
-    for (const s of this.shards) s.instanceColor!.needsUpdate = true;
     this.arena.build(ARENAS[index]);
     const { camera } = this.sun.shadow;
     camera.right = camera.top = this.arena.radius + 2;
@@ -234,12 +162,7 @@ export class World {
     low.value.set(pal.low);
     cover.value.set(pal.cover);
     moon.value.set(Math.cos(a), 0.55, Math.sin(a)).normalize();
-    const rock = [pal.body, pal.cover, pal.top].map((c) => new THREE.Color(c)), gem = [pal.accent, pal.field, pal.glow].map((c) => new THREE.Color(c));
-    for (let i = 0; i < ROCKS; i++) {
-      this.rocks.setColorAt(i, rock[i % 3]);
-      this.crystals.setColorAt(i, gem[i % 3]);
-    }
-    this.rocks.instanceColor!.needsUpdate = this.crystals.instanceColor!.needsUpdate = true;
+    this.rocks.material.color.set(pal.body).multiplyScalar(0.45);
     this.hemiColor.set(pal.glow).lerp(WHITE, 0.7);
     this.hemi.groundColor.set(pal.field).multiplyScalar(0.7);
     this.rim.color.set(pal.accent).lerp(col.set(pal.field), 0.5);
@@ -272,45 +195,9 @@ export class World {
     shared.time.value = time;
     flow.value += dt * (1 + 2 * h);
 
-    this.ring.rotation.y += dt * (0.006 + 0.05 * h * h);
-    this.spots.forEach((s, i) => {
-      const t = flow.value;
-      pos.set(s.x, s.y + Math.sin(t * 0.35 + s.turn) * (0.8 + 2 * h), s.z);
-      q.setFromEuler(e.set(s.turn + t * s.spin * 0.5, s.turn * 2 + t * s.spin, s.turn));
-      this.rocks.setMatrixAt(i, m4.compose(pos, q, scl.set(s.s, s.s * s.tall, s.s)));
-      // Crystals grow out of every second rock.
-      const k = i % 2 ? 0 : s.s * (0.75 + 0.5 * h);
-      this.crystals.setMatrixAt(i, m4.compose(pos, q, scl.set(k * 0.45, k * 2.1 * s.tall, k * 0.45)));
-    });
-    this.rocks.instanceMatrix.needsUpdate = this.crystals.instanceMatrix.needsUpdate = true;
-    this.crystals.material.color.setScalar(1.1 + 1.5 * h);
-
-    const big = this.before.length ? Math.max(0, Math.min(1, (h - 0.5) * 4)) : 0;
-    for (const s of this.shards) s.visible = big > 0;
-    for (let i = 0; i < SHARDS && big; i++) {
-      const s = this.spots[i * 4 + 1], t = flow.value * 0.4 + i;
-      pos.set(s.x * 1.08, s.y * 0.8 + 6 + Math.sin(t) * 3, s.z * 1.08);
-      q.setFromEuler(e.set(Math.sin(t * 0.7) * 0.7 + s.turn, t * 0.3, 0.4 * Math.cos(t)));
-      const w = (6 + 8 * s.tall) * big, d = (6 + 9 * Math.abs(s.spin)) * big;
-      this.shards[0].setMatrixAt(i, m4.compose(pos, q, scl.set(w, 1.6 * big, d)));
-      this.shards[1].setMatrixAt(i, m4.compose(pos, q, scl.set(w * 1.03, 0.35 * big, d * 1.03)));
-    }
-    for (const s of this.shards) s.instanceMatrix.needsUpdate = true;
+    this.rocks.rotation.y += dt * 0.004;
     // The light takes on the colours of the arena, but only a little: players have to keep theirs.
     this.hemi.color.copy(this.hemiColor).lerp(this.sky.material.uniforms.cover.value as THREE.Color, h * h * (0.2 + 0.1 * Math.sin(flow.value * 0.25)));
     this.sun.color.copy(this.sunColor).lerp(shared.glow.value, h * h * (0.25 + 0.15 * Math.sin(flow.value * 0.2 + 2)));
-
-    for (let i = 0; i < COMETS; i++) {
-      // Each comet flies on its own line, then waits. More of them fly when it is hot.
-      const every = 9 + i * 2.3, t = time / every + i * 0.37, n = Math.floor(t), f = (t - n) * every / 2.2;
-      const a = n * 2.4 + i * 1.7, on = f < 1 && i < 1 + h * COMETS ? Math.sin(f * Math.PI) : 0;
-      pos.set(Math.cos(a), 0, Math.sin(a)).multiplyScalar(115);
-      const dir = scl.set(-Math.sin(a), -0.45, Math.cos(a)).normalize();
-      pos.addScaledVector(dir, (f - 0.5) * 130).y += 62;
-      q.setFromUnitVectors(FORWARD, dir);
-      this.comets.setMatrixAt(i, m4.compose(pos, q, scl.set(0.55, 0.55, 26).multiplyScalar(on)));
-      this.comets.setColorAt(i, col.copy(i % 2 ? shared.accent.value : shared.glow.value).lerp(WHITE, 0.4).multiplyScalar(1.6));
-    }
-    this.comets.instanceMatrix.needsUpdate = this.comets.instanceColor!.needsUpdate = true;
   }
 }
