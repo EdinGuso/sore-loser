@@ -6,7 +6,7 @@ import { v3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Cmd, Phase } from '../src/sim/match.ts';
 import { menuPlay } from '../src/sim/play.ts';
-import { cleanRules } from '../src/sim/rules.ts';
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import { online } from './online.ts';
@@ -70,6 +70,20 @@ test('the taken cards stay for a while, between two starting cards for a shorter
   take();
   near(pass(m), ROUND.reveal, 'after a round');
   assert.equal(m.phase, 'intro');
+});
+
+test('the more cards there are to read, the longer they stay', () => {
+  for (const [size, cards, more] of [[1, 2, 0], [2, 4, 1], [3, 6, 2], [4, 8, 2]]) {
+    const m = match({ startCards: 1, teams: teamsOf(size, size) });
+    assert.equal(m.picks.length, cards);
+    m.picks.forEach((p) => m.pick(p.id, 0));
+    near(pass(m), ROUND.reveal + more * ROUND.revealMore, `${cards} cards`);
+  }
+  const m = match({ fights: 1, teams: teamsOf(3, 3) });
+  lose(m, 1);
+  pass(m);
+  m.picks.forEach((p) => m.pick(p.id, 0));
+  near(pass(m), ROUND.reveal + ROUND.revealMore, 'three have lost');
 });
 
 test('behind the menu the fights go straight on', () => {

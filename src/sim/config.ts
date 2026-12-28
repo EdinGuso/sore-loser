@@ -106,7 +106,8 @@ export const ROUND = {
   intro: 5, // the arena from above, before every countdown. 0 leaves it out
   countdown: 2.4,
   overTime: 2.2,
-  reveal: 4, // time to see which cards everybody has taken
+  reveal: 4, // time to see which cards everybody has taken, when it is one or two
+  revealMore: 2, // on top of it with three or four, and once more from five on
   revealNext: 2, // the same when the next starting card follows
   botPick: [1, 3], // a bot takes a card after a time between these
 };

@@ -23,7 +23,7 @@ const diff = (a: unknown, b: unknown, at = 'state'): string | null => {
 /** Running times below 0 mean the same as 0 and are not sent. */
 const timers = (s: MatchState): MatchState => ({ ...s, players: s.players.map((p) => ({ ...p, coyote: Math.max(0, p.coyote), jumpBuf: Math.max(0, p.jumpBuf) })) });
 
-Object.assign(ROUND, { intro: 0.5, reveal: 0.8 }); // nothing happens in them, so that there is more time for the fights
+Object.assign(ROUND, { intro: 0.5, reveal: 0.8, revealMore: 0 }); // nothing happens in them, so that there is more time for the fights
 const matches = Number(process.argv[2] ?? 60);
 let steps = 0, failed = false;
 for (let seed = 1; seed <= matches && !failed; seed++) {
