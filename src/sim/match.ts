@@ -486,23 +486,26 @@ export class Match {
 
     this.fallCheck(p, boxes);
 
-    // Gun
-    p.fireCd = Math.max(0, p.fireCd - DT);
-    if (p.reloadT > 0) {
-      p.reloadT -= DT;
-      if (p.reloadT <= 0) {
-        p.reloadT = 0;
-        p.ammo = s.ammo;
-        this.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
-      }
-    } else if (live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
-      p.reloadT = s.reload;
+    // Gun. Neither the time between two shots nor a reload is a whole number of steps. What is left of a step, a time below 0,
+    // counts for the next shot if that comes at once. So whoever holds the button shoots exactly as often as the values say.
+    if (p.fireCd > 0) p.fireCd -= DT;
+    if (p.reloadT > 0 && (p.reloadT -= DT) <= 0) {
+      if (p.fireCd <= 0) p.fireCd = p.reloadT;
+      p.reloadT = 0;
+      p.ammo = s.ammo;
+      this.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
+    }
+    const loaded = p.reloadT <= 0;
+    if (loaded && live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
+      // An empty gun has been reloading since its last shot, which was a step ago.
+      p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && p.fireCd ? s.fireInterval - p.fireCd : 0));
       if (s.sale && this.phase === 'fight') clearance(this, p);
       if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
       this.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
-    } else if (this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
+    } else if (loaded && this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
       this.shoot(p, dir);
     }
+    p.fireCd = Math.max(0, p.fireCd); // nobody saves up shots by waiting
     moonShot(this, p);
     pianoDrop(this, p);
     if (s.ram) ram(this, p);
@@ -536,7 +539,7 @@ export class Match {
       p.hp = Math.max(POWER.chequeStop, p.hp - POWER.chequeCost);
       look = LOOK.paid;
     }
-    p.fireCd = s.fireInterval;
+    p.fireCd += s.fireInterval;
     const right = norm(v3(-dir.z, 0, dir.x));
     const up = v3(right.y * dir.z - right.z * dir.y, right.z * dir.x - right.x * dir.z, right.x * dir.y - right.y * dir.x);
     for (let i = 0; i < s.pellets; i++) {
