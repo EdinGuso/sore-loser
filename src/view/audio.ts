@@ -136,6 +136,7 @@ export class Sound {
       if (stats.airJumps > 1 && !jumpsLeft) this.move('cluck', 0.2, e, m, view);
     },
     land: (e, m, view) => this.move('land', 0.2, e, m, view),
+    bump: (e, m, view) => this.move('pad', 0.3, e, m, view, 1.35),
     pad: (e, m, view) => this.move('pad', 0.26, e, m, view),
     block: (e, m, view) => this.move('block', 0.22, e, m, view, this.key),
     reload: (e, m, view) => { if (e.id === view.me) this.move('magOut', 0.22, e, m, view); },

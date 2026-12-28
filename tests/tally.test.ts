@@ -7,7 +7,7 @@ import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import { awards, cleanRows, hitRate, Tally } from '../src/sim/tally.ts';
 
 test('counting a match of bots adds up', () => {
-  const m = new Match(cleanRules({ rounds: 2, teams: teamsOf(2, 2) }), 4), bots = m.players.map((p) => new Bot(p.id)), t = new Tally(4);
+  const m = new Match(cleanRules({ arenas: ['Springs'], rounds: 2, teams: teamsOf(2, 2) }), 4), bots = m.players.map((p) => new Bot(p.id)), t = new Tally(4);
   let deaths = 0, falls = 0;
   while (m.phase !== 'matchOver') {
     for (const p of m.picks) m.pick(p.id, 0);

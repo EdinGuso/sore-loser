@@ -327,6 +327,14 @@ export class Effects {
     this.burst(at, 8, 6, 0.12, who, { dir: UP, glow: 1.4, life: 0.5, g: 6, drag: 2 });
   }
 
+  /** Someone is thrown back by a bouncy wall. */
+  bump(p: V3, n: V3, color: Color, who: Color): void {
+    const h = this.heat, dir = { x: n.x, y: 0.35, z: n.z };
+    for (let i = 0; i < 3; i++) this.after(i * 0.05, () => this.sprite('ring', { x: p.x + n.x * i * 0.5, y: p.y, z: p.z + n.z * i * 0.5 }, 0.4, 2.4 - i * 0.5 + h, 0.35, color, 1.7, n));
+    this.burst(p, 16, 12, 0.07, color, { dir, glow: 2, life: 0.45, g: 8, drag: 1.5, shape: 'streak' });
+    this.burst(p, 8, 6, 0.12, who, { dir, glow: 1.4, life: 0.5, g: 6, drag: 2 });
+  }
+
   /** Someone falls into the energy field and is thrown back up. */
   splash(p: V3, color: Color): void {
     const at = { x: p.x, y: p.y + 0.3, z: p.z }, up = (y: number): V3 => ({ x: 0, y, z: 0 });

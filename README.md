@@ -30,9 +30,9 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 
 ## Play with friends
 
-PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
+PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
 
-- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody.
+- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code. To prevent that, leave and invite again: that makes a new code.
 - The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
@@ -40,9 +40,16 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.
-- The public PeerJS service introduces the browsers. No match data goes through it.
-- There is no relay server. On some strict networks, for example in offices, the connection fails and the game says so.
+- There is no relay server for the match. On some strict networks, for example in offices, the connection fails and the game says so.
 - A link from a locally started game only works on the same PC.
+
+## Privacy
+
+There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, settings and options on your own PC.
+
+- GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
+- When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
+- The host and each guest see each other's address. The host also gets your name, a random number for this browser tab, so that somebody can be removed, and whether you look at another window. The other guests see your name.
 
 ## Rules
 
@@ -83,7 +90,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 13. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves or breaks) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 20. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 | Arena | Made for | What happens there |
 | --- | --- | --- |
@@ -92,16 +99,25 @@ There are 13. A match plays all that fit the larger team in a random order, and 
 | Springs | 1v1, 2v2 | Lift pads throw you up to a tower |
 | Ferry | 1v1, 2v2 | Ferries and lifts carry you |
 | Glass House | 1v1, 2v2 | Walls and floor of glass |
+| Lemon Jelly | 1v1, 2v2 | A small room with bouncy walls, and you are light |
+| Thin Ice | 1v1, 2v2 | A frozen pond with a middle of glass |
 | Lanes | 1v1 to 3v3 | Two lanes and a bridge |
 | Night Shift | 2v2, 3v3 | Two belts carry you along |
 | Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
+| Pinball | 2v2, 3v3 | Bumpers throw you across the table, three of them come and go |
+| Ski Lift | 2v2, 3v3 | Two icy mountains, a valley and two gondolas |
 | Gatehouse | 2v2 to 4v4 | Three gates open in turn |
 | Pistons | 2v2 to 4v4 | Twelve platforms rise and sink |
+| Treehouse | 2v2 to 4v4 | Branches wind up around a huge tree |
+| Pyramid | 2v2 to 4v4 | Everybody wants the top |
 | Two Castles | 3v3, 4v4 | Two forts, pads lead up to the roofs |
 | Market Day | 3v3, 4v4 | A wide square with stalls |
+| Slap Shot | 3v3, 4v4 | An ice rink with bouncy boards and goals of glass |
 
 - A lift pad throws you straight up, as high as its rings of light rise. You steer in the air and have one more jump.
 - Glass breaks after two normal bullets or a blast, and is back in the next fight. If the energy field throws you up, you break through glass above you.
+- Ice is dark blue with white scratches. Getting going and stopping take long, unless you have a foot beside it.
+- Bouncy walls have diamonds of light on their sides. They throw you back, and every bullet flies off them without using up a bounce, also one that explodes or goes through walls. Their top is an ordinary block.
 - A gate blinks and ticks for a second before it moves. It lifts you when you stand on it.
 - With less gravity, lift pads and the energy field throw you as high as always, only slower. Your own jumps get higher.
 
@@ -110,10 +126,10 @@ There are 13. A match plays all that fit the larger team in a random order, and 
 In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
 - Six presets: Classic, Quick, Moon, Sniper, Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
-- The six modes are always visible. The button with the sliders opens all options on one page: rounds to win (1 to 999), fights per round, strength of the bots, arenas, health, damage, bullet speed, running speed, gravity, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, fall damage, friendly fire, help for the smaller team, time limit of a fight, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
+- The six modes are always visible. The button with the sliders opens all options on one page: rounds to win (1 to 100), fights per round, strength of the bots, arenas, health, damage, bullet speed, running speed, gravity, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, fall damage, friendly fire, help for the smaller team, time limit of a fight, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
 - What is different from the normal game is yellow with a dot. Guests see all options, but only the host changes them.
 
-Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
 Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. Every new round starts a bit calmer than the last one ended.
 
@@ -157,7 +173,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sound/band.ts` | The music: tunes, who plays at which heat, pauses |
 | `src/sound/bank.ts`, `worker.ts` | Works out all sounds in the background, the most important ones first |
 | `src/sound/mixer.ts`, `music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
-| `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, gates and how their surfaces look |
+| `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, ice, bouncy walls, gates and how their surfaces look |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |
@@ -201,6 +217,14 @@ http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms
 4. Fix the bug. The test passes, and stays forever.
 
 Bugs in pictures, sound or on the guest's side are not in a recording. They need a browser test or a test like the ones in `tests/bugs/`.
+
+## Version
+
+The version stands in the corner of the start screen, for example 0.9.0. Two people can play together when the first two numbers are the same. Otherwise the game asks both to reload the page.
+
+- The last number goes up for looks, sound, texts and small fixes.
+- The middle number goes up when rules, cards, arenas, balance or the online messages change.
+- The first number stands for a big milestone.
 
 ## Publishing
 

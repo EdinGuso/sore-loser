@@ -37,10 +37,17 @@ Other rules win over it.
 - Change a match only through `step` and `pick` of a `Play` (src/sim/play.ts), or recordings miss it.
 - One step is always `DT`. Do not slow or skip steps for effects, do that in src/view.
 
+## Version
+`VERSION` in src/sim/lobby.ts is the only place. Every pull request that changes the game raises it once, not one with only
+docs, tests or tools. A higher number sets the ones after it back to 0. Write the new version into the pull request.
+- Last number (0.9.1): looks, sound, texts, and fixes that leave the rules and the online messages alone.
+- Middle number (0.10.0): messages, match state, rules, cards, arenas or tuning values change, even in a fix. Otherwise an old open
+  page can join a new one and drift apart.
+- First number (1.0.0): only when the owner says so.
+
 ## Online play
 - The host decides damage, deaths and match flow. The guest only predicts.
-- Raise `VERSION` in src/sim/lobby.ts when messages, match state, rules, cards, arenas or tuning values
-  change. Otherwise an old open page can join a new one and drift apart.
+- Pages play together while the first two numbers of `VERSION` are the same. See Version.
 - States travel as packed numbers (src/sim/wire.ts), one description for both directions. The type-check names
   a new field or event that is missing there.
 - These fail without an error when forgotten:

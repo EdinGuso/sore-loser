@@ -46,7 +46,7 @@ for (const [index, arena] of ARENAS.entries()) {
     const q = (f: number): string => seconds[Math.floor((fights - 1) * f)].toFixed(0), won = fights - draws, floors = arena.boxes.filter((b) => b.kind === 'floor').length;
     const per = (x = 0): string => (x / fights).toFixed(1);
     console.log(`${arena.name.padEnd(12)} ${size} against ${size}: seconds ${q(0.1)} | ${q(0.5)} | ${q(0.9)}, longest ${q(1)}, first side won ${Math.round((first / won) * 100)}% +- ${Math.round(50 / Math.sqrt(won))}, ` +
-      `per fight ${per(count.fallBounce)} falls, ${per(falls)} deadly, ${per(count.pad)} pads, ${per(count.glass)} glass, ${per(still)} times still, floors used ${used.size}/${floors}, ${(worked / steps).toFixed(3)} ms per step`);
+      `per fight ${per(count.fallBounce)} falls, ${per(falls)} deadly, ${per(count.pad)} pads, ${per(count.bump)} thrown back, ${per(count.glass)} glass, ${per(still)} times still, floors used ${used.size}/${floors}, ${(worked / steps).toFixed(3)} ms per step`);
     if (Math.abs(first / won - 0.5) > 1.5 / Math.sqrt(won)) console.warn(`  Warning: in ${arena.name}, one side wins more often.`);
   }
 }

@@ -17,7 +17,7 @@ Two tabs do not work well, because a hidden tab stands still. Use one page with 
 1. Open `<address>/src/style.css`, a page without the game, and add two iframes with
    `/?auto&lag=80&late=5` side by side. More frames are more guests.
 2. In the first, click `#play`, then `#invite`, and read `#link`. Load the second with the part after `#`.
-3. When the second shows `#ready`, click it, then `#go` in the first.
+3. In the second, click `#joinGo`. When it shows `#ready`, click it, then `#go` in the first.
 4. Compare `game.match.score`, `phase` and `players` in both frames until `game.mode` is `end`.
 
 ## Know the limits

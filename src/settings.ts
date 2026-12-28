@@ -3,7 +3,7 @@ import { clamp } from './sim/math.ts';
 import { cleanOptions, TEAM_SIZE } from './sim/rules.ts';
 import type { Options } from './sim/rules.ts';
 
-/** What this browser remembers for the person who plays here. Nothing of it is sent, except the name to the others in a game. */
+/** What this browser remembers for the person who plays here. Online the others get the name, and as host the options and the teams. */
 export interface Settings {
   name: string; calm: boolean; muted: boolean;
   /** In percent. volume: of everything. */
