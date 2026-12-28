@@ -249,6 +249,123 @@ test('the receipts beside the cards: nothing moves, touches or gets too small wh
   }
 });
 
+/** Everybody has these cards to choose from. Whoever is in `open` still thinks, the others have taken the first one. */
+const deal = (page: Page, offers: string[][], open: number[]): Promise<void> => page.evaluate(`{
+  const m = game.match, open = ${JSON.stringify(open)};
+  m.load({ ...m.save(), phase: 'pick', phaseT: 0.5, fight: m.fight + 1, bullets: [], picks: ${JSON.stringify(offers)}.map((offer, id) => ({ id, offer, box: ['mag', 'hang'], fallback: 0, chosen: open.includes(id) ? null : 0 })) });
+}`);
+const EIGHT = [['big', 'tank', 'one'], ...['box', 'orbs', 'one', 'cheque', 'change', 'mark', 'sniper'].map((id) => [id, 'big', 'boom'])];
+
+test('the cards of eight people: the one somebody points at gets large with its words, and all others stay', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await deal(page, EIGHT, [0, 3]);
+  await page.clock.runFor(100);
+  await page.keyboard.press('1');
+  await page.clock.runFor(1500);
+  const look = page.locator('#look'), cell = (id: number) => page.locator(`#board [data-id="${id}"]`), name = (id: number): Promise<string> => page.evaluate<string>(`game.lobby.names[${id}]`);
+  const places = (): Promise<string> => page.evaluate(`JSON.stringify([...document.querySelectorAll('#board .cell, #board .ticket')].map((e) => { const { x, y, width, height } = e.getBoundingClientRect(); return [x, y, width, height]; }))`);
+  await expect(page.locator('#board .cell')).toHaveCount(8);
+  await expect(look).toBeEmpty();
+  await expect(cell(2).locator('.rows').first()).toBeHidden();
+  const before = await places();
+  for (const id of [2, 1, 7]) {
+    await cell(id).hover();
+    await expect(look.locator('.plate')).toHaveText(await name(id));
+    await expect(look.locator('.rows em').last()).toBeVisible();
+    const { x, y, width, height } = (await look.boundingBox())!;
+    expect(Math.min(x, y, 1024 - x - width, 640 - y - height), 'on the screen').toBeGreaterThan(0);
+    expect(await places()).toBe(before);
+  }
+  // Somebody leaves, and a bot takes the place.
+  await page.evaluate('game.lobby.names[7] = "Bot (Mia)"; game.lobby.on.left("Mia")');
+  await expect(look.locator('.plate')).toHaveText('Bot (Mia)');
+  await expect(cell(7)).toHaveAttribute('aria-label', /^Bot \(Mia\): Straight Answer/);
+  // Whoever still thinks has nothing to show, until the card is there.
+  await cell(3).hover();
+  await expect(look).toBeEmpty();
+  await page.evaluate('game.match.pick(3, 0)');
+  await page.clock.runFor(100);
+  await expect(look).toContainText('One and Done');
+  await page.mouse.move(5, 5);
+  await expect(look).toBeEmpty();
+  await page.keyboard.press('Tab');
+  await expect(look.locator('.plate')).toHaveText(await name(0));
+  await expect(look).toHaveClass(/keys/);
+});
+
+test('up to four cards on the board always have their words', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=2');
+  await play(page);
+  await deal(page, EIGHT.slice(0, 4), []);
+  await page.clock.runFor(1500);
+  // The Mystery Box says what both of its cards do.
+  for (const [id, words] of [[0, ['More damage', 'Bigger bullets', 'Slower reload']], [1, ['More bullets', 'Shooting in the air: fall slowly', 'Jump higher', 'More damage']]] as const) await expect(page.locator(`#board [data-id="${id}"] .rows em:visible`)).toHaveText([...words]);
+  await expect(page.locator('#board .chips:visible')).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#look')).toBeEmpty();
+});
+
+test('while choosing, the cards of the others hang down from their heads, and a click there takes nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await deal(page, EIGHT, [0, 3]);
+  await page.clock.runFor(1500);
+  const look = page.locator('#look'), at = (id: number) => page.locator(`#pickOthers [data-id="${id}"]`);
+  await expect(at(7)).toBeVisible();
+  await at(1).click();
+  await expect(look).toContainText('Deep Pockets');
+  await expect(look).toContainText('Hang Time');
+  await expect(look.locator('kbd')).toHaveCount(0);
+  expect(await page.evaluate('game.match.picks[0].chosen')).toBeNull();
+  await expect(page.locator('.value:is(.up, .down)')).toHaveCount(0);
+  // It stays while the mouse does, also when somebody else takes a card and the row is drawn again.
+  await page.evaluate('game.match.pick(3, 0)');
+  await page.clock.runFor(100);
+  await expect(look).toContainText('Hang Time');
+  await at(3).hover();
+  await expect(look).toContainText('One and Done');
+  const ticket = (await page.locator('#offer .ticket').first().boundingBox())!;
+  await page.mouse.move(ticket.x + 40, ticket.y + 200);
+  await expect(look).toBeEmpty();
+  await expect(page.locator('#offer .ticket').first()).toHaveClass(/ on/);
+});
+
+// Browsers give the mouse back without a click only to a page that had it and let it go itself. Without that, everybody would stand still in the next fight.
+test('the mouse is free to point at many cards, and captured again for the fight without a click', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  const captured = (): Promise<boolean> => page.evaluate('!!document.pointerLockElement');
+  const settles = (what: boolean): Promise<void> => expect.poll(async () => { await page.clock.runFor(50); return captured(); }).toBe(what);
+  await settles(true);
+  await deal(page, EIGHT, [0]);
+  await settles(false);
+  await page.keyboard.press('1');
+  await until(page, 'game.match.phase === "reveal" && game.match.phaseT > 1', 3);
+  expect(await captured(), 'the board has eight cards').toBe(false);
+  expect(await page.evaluate('game.mode')).toBe('play');
+  await until(page, 'game.match.phase === "countdown"', 9);
+  await settles(true);
+  await expect(page.locator('#grab')).toBeHidden();
+  // Four cards have their words, so there is nothing to point at.
+  await deal(page, EIGHT.slice(0, 4), [0]);
+  await settles(false);
+  await page.keyboard.press('1');
+  await settles(true);
+  await until(page, 'game.match.phase === "countdown"', 9);
+  // Those who only watch can point too, and Escape still pauses.
+  await deal(page, EIGHT, []);
+  await settles(false);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate('game.mode')).toBe('paused');
+  await page.click('#resume');
+  await until(page, 'game.match.phase === "reveal" || game.match.phaseT > 0.6', 3);
+  expect(await captured()).toBe(false);
+  expect(await page.evaluate('game.mode')).toBe('play');
+});
+
 test('between the fights: own values, the tickets of everybody, and the next arena from above', async ({ page }) => {
   const errors = watch(page), height = (): Promise<number> => page.evaluate('game.view.camera.position.y - game.match.players[0].pos.y');
   await openFrozen(page, '/?teams=2&fights=1');

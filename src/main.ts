@@ -65,6 +65,8 @@ const attract = (): boolean => mode === 'menu' || mode === 'join' || mode === 'l
 const duel = (): boolean => play.match.players.length === 2;
 /** Whether the player who sits here still has a card to choose. */
 const canPick = (): boolean => play.match.phase === 'pick' && play.match.picks.some((p) => p.id === play.me && p.chosen === null);
+/** Whether pointing at something helps: at the own cards, and at a board with so many that they have no words. A guest waits for the host after choosing. */
+const pointing = (): boolean => picking() && (play.match.picks.length > 4 || (canPick() && !pick.chosen));
 const onEvent = (e: GameEvent): void => showEvent(e, play.match, { view, hud, sound }, attract(), names);
 
 // ---------- Input ----------
@@ -98,6 +100,7 @@ const input = new Input($<HTMLCanvasElement>('view'), {
     return false;
   },
   released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && play.match.phase !== 'matchOver') pause(); },
+  free: () => mode !== 'play' || pointing(),
 });
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), { once: true }); // music on the start screen
 addEventListener('blur', () => { if (lobby?.online) input.clear(); else if (mode === 'play') pause(); });
@@ -467,9 +470,9 @@ function updatePhase(): void {
     if (p === 'pick') {
       if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
       sound.deal(pick.show(match, me, names, choose));
-      if (canPick()) { input.clear(); input.release(); }
+      if (pointing()) { input.clear(); input.release(); }
     }
-    if (!picking()) $('pick').hidden = true;
+    if (!picking() && !$('pick').hidden) { $('pick').hidden = true; if (mode === 'play') input.lock(); } // without a click, see Input
     hud.largeScore(p === 'fightOver');
     if (p === 'fightOver') {
       const w = match.winner, who = w === null ? 'both' : w === mine ? 'me' : 'foe';
