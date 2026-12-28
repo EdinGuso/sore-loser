@@ -12,7 +12,7 @@ import type { Row } from './tally.ts';
  * after every change. Guests only ask. A person alone with bots is a host without guests.
  */
 
-export const VERSION = 4; // raise when host and guest pages of different age no longer fit together
+export const VERSION = 5; // raise when host and guest pages of different age no longer fit together
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
 const NAME_LENGTH = 12;
 const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
@@ -60,7 +60,7 @@ export interface LobbyLink extends Connection {
   close(why?: Why): void;
 }
 
-interface Person extends Guest { link: LobbyLink; name: string; token: string; ready: boolean; asked: number }
+interface Person extends Guest { link: LobbyLink; name: string; token: string; ready: boolean; asked: number; awaySince: number }
 /** person: null for a bot, and for the host, who is always the first. standIn: a bot that plays on for a guest who left. */
 interface Place { team: number; name: string; person: Person | null; standIn?: boolean }
 
@@ -109,7 +109,7 @@ export class HostLobby {
     const person = [...this.people, ...this.waiting].find((p) => p.link === link);
     if (m.t === 'hello') { if (!person) this.welcome(m, link); return; }
     if (!person) return;
-    if (m.t === 'away') person.away = m.v === true;
+    if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; } }
     else if (m.t !== 'set') this.play?.receive(m, link);
     else if (Number.isInteger(m.k) && (m.k as number) > person.asked) {
       person.asked = m.k as number;
@@ -127,7 +127,7 @@ export class HostLobby {
     const token = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
     if (token && this.banned.has(token)) { link.close('removed'); return; }
     if (this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
-    const person: Person = { link, away: false, name: '', token, ready: false, asked: 0 };
+    const person: Person = { link, away: m.away === true, name: '', token, ready: false, asked: 0, awaySince: 0 };
     person.name = this.free(cleanName(m.name) || 'Friend');
     if (this.playing) this.waiting.push(person); else this.seat(person);
     this.changed();
@@ -301,6 +301,12 @@ export class HostLobby {
     return people[0].away ? 'away' : people[0].link.silence > 3 ? 'silent' : null;
   }
 
+  /** Tells the guests that the host looks at another window, or is back. */
+  away(v: boolean): void {
+    this.sent++;
+    for (const p of this.people) p.link.send({ t: 'away', v, n: this.sent });
+  }
+
   private stateFor(to: Person | null): LobbyState {
     const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0 }));
     return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, even: this.even, playing: this.playing, waiting: this.waiting.map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
@@ -325,6 +331,7 @@ export class GuestLobby {
   private seen = 0; // number of the newest list or start
   private asked = 0;
   private hostAway = false;
+  private awaySince = 0; // number of the newest message about that
   private replaced = new Set<unknown>(); // players for whom a bot plays on
   private early: Message[] = []; // states that have overtaken the start of their match
   private link: LobbyLink;
@@ -332,20 +339,23 @@ export class GuestLobby {
 
   constructor(link: LobbyLink, on: LobbyEvents) { this.link = link; this.on = on; }
 
-  /** Call when the connection is open. token: tells the host after a while that it is the same person again. */
-  hello(name: string, token: string): void { this.link.send({ t: 'hello', v: VERSION, name: cleanName(name), token }); }
+  /**
+   * Call when the connection is open. token: tells the host after a while that it is the same person again.
+   * away: whether this person looks at another window right now.
+   */
+  hello(name: string, token: string, away = false): void { this.link.send({ t: 'hello', v: VERSION, name: cleanName(name), token, away }); }
 
   ready(ready: boolean): void { this.ask({ ready, seen: this.seen }); }
   switchTeam(): void { this.ask({ other: true }); }
   private ask(what: object): void { this.link.send({ t: 'set', k: ++this.asked, ...what }); }
 
   /** Tells the host that this person looks at another window, or is back. */
-  away(v: boolean): void { this.link.send({ t: 'away', v }); }
+  away(v: boolean): void { this.link.send({ t: 'away', v, k: ++this.asked }); }
 
   get waitFor(): 'away' | 'silent' | null { return this.hostAway ? 'away' : this.link.silence > 3 ? 'silent' : null; }
 
   receive(m: Message): void {
-    if (m.t === 'away') this.hostAway = m.v === true;
+    if (m.t === 'away') { if (Number(m.n) > this.awaySince) { this.awaySince = Number(m.n); this.hostAway = m.v === true; } }
     else if (m.t === 'st') {
       if (m.g === this.game) this.play?.receive(m);
       else if (Number(m.g) > this.game && this.early.length < 100) this.early.push(m);
