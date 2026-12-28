@@ -5,7 +5,8 @@ import type { CardId, Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { gravityAt, standsOn } from './mechanics.ts';
+import { Boxes, gravityAt, SMASH, standsOn } from './mechanics.ts';
+import type { Panes } from './mechanics.ts';
 import type { Rules } from './rules.ts';
 
 /** Everything a player can ask for in one tick. Human, bot or (later) network input all use this. */
@@ -46,12 +47,14 @@ export type GameEvent =
   | { type: 'fallBounce'; id: number; pos: V3; saved: boolean }
   | { type: 'death'; id: number; by: number | null; pos: V3 }
   | { type: 'picked'; id: number; card: CardId }
+  // i: place of the pane in the boxes of the arena
+  | { type: 'glass'; i: number; pos: V3; broken: boolean }
   | { type: 'fightStart' | 'go' | 'fightOver' | 'matchOver' };
 
 /** What changes during a match as plain data, as sent from host to guest. The rules are sent only once. */
 export interface MatchState {
   score: number[]; fights: number[]; phase: Phase; phaseT: number; clock: number; fight: number; arenaIndex: number;
-  winner: number | null; picks: CardPick[];
+  winner: number | null; picks: CardPick[]; panes: Panes;
   players: Omit<Player, 'stats' | 'prev' | 'team'>[]; bullets: Omit<Bullet, 'prev'>[];
 }
 
@@ -86,6 +89,9 @@ export class Match {
   winner: number | null = null;
   /** One entry for each player of the team that lost the round. */
   picks: CardPick[] = [];
+  /** Glass that was hit in this fight. */
+  panes: Panes = [];
+  private ground = new Boxes();
   /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
   predict = false;
   /** The arenas of the next fights. */
@@ -105,7 +111,7 @@ export class Match {
   get arena(): Arena { return ARENAS[this.arenaIndex]; }
 
   /** The boxes of the arena as they are now. */
-  get boxes(): Box[] { return this.arena.boxes; }
+  get boxes(): Box[] { return this.ground.at(this.arena, this.panes); }
 
   /** Height of the energy field. It rises when the time limit of a fight is over. */
   get fieldY(): number { return FALL.y + Math.max(0, this.overtime) * FALL.rise; }
@@ -158,6 +164,7 @@ export class Match {
     this.bullets = [];
     this.past = [];
     this.picks = [];
+    this.panes = [];
     const placed = [0, 0];
     for (const p of this.players) {
       p.stats = this.statsOf(p);
@@ -255,9 +262,9 @@ export class Match {
   }
 
   save(): MatchState {
-    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks } = this;
+    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes } = this;
     return {
-      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks,
+      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes,
       players: this.players.map(({ stats: _s, prev: _p, team: _t, ...rest }) => rest),
       bullets: this.bullets.map(({ prev: _p, ...b }) => b),
     };
@@ -277,6 +284,8 @@ export class Match {
     this.clock = num(s.clock);
     this.fight = num(s.fight);
     this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
+    const panes = s.panes.slice(0, this.arena.boxes.length).filter(([i]) => this.arena.boxes[i]?.glass).map(([i, hp]): [number, number] => [i, num(hp)]);
+    if (panes.join() !== this.panes.join()) this.panes = panes;
     this.winner = s.winner === null ? null : team(s.winner);
     this.picks = s.picks.slice(0, this.players.length).map((p) => {
       const offer = cards(p.offer).slice(0, 3);
@@ -411,6 +420,7 @@ export class Match {
       p.pos[k] += p.vel[k] * DT;
       for (const b of this.boxes) {
         if (!this.isIn(p, b)) continue;
+        if (b.glass && p.vel.y > SMASH) { this.chip(b, b.glass, p.pos); continue; }
         if (k === 'y') {
           if (p.vel.y <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = b.min.y - tall - 1e-4;
         } else {
@@ -443,7 +453,7 @@ export class Match {
     // If a platform is right above, push the player out from under it.
     const h = BODY.half * p.stats.size + 0.6, { boxes } = this;
     const roof = boxes.find((b) => b.kind === 'floor' && b.max.y > y &&
-      p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
+      !b.glass && p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
     if (roof && roof.min.y < y + BODY.height * p.stats.size + 1) {
       // The rising field leaves no room below the platform: throw the player through it.
       p.pos.y = roof.max.y;
@@ -458,6 +468,14 @@ export class Match {
     }
     this.events.push({ type: 'fallBounce', id: p.id, pos: copy(p.pos), saved });
     if (!saved) this.hurt(p, FALL.damage, v3(0, 1, 0), null);
+  }
+
+  /** Glass loses health. Only the host decides, so a guest sees it break a moment later. */
+  private chip(pane: Box, damage: number, pos: V3): void {
+    if (!pane.glass || this.predict) return;
+    const i = this.arena.boxes.indexOf(pane), hp = (this.panes.find(([k]) => k === i)?.[1] ?? pane.glass) - damage;
+    this.panes = [...this.panes.filter(([k]) => k !== i), [i, hp]];
+    this.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
   }
 
   private hurt(p: Player, damage: number, dir: V3, from: Player | null): void {
@@ -570,6 +588,7 @@ export class Match {
       if (!wall) { b.pos = add(b.pos, d); return true; }
       b.pos = add(add(b.pos, d, wall.t), wall.n, 0.002);
       left *= 1 - wall.t;
+      this.chip(wall.box, b.damage, b.pos);
       if (b.bounces <= 0) {
         if (b.blast > 0) this.explode(b, null);
         else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
@@ -584,6 +603,11 @@ export class Match {
 
   /** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. */
   private explode(b: Bullet, direct: Player | null): void {
+    for (const pane of this.boxes) {
+      if (!pane.glass) continue;
+      const near = v3(clamp(b.pos.x, pane.min.x, pane.max.x), clamp(b.pos.y, pane.min.y, pane.max.y), clamp(b.pos.z, pane.min.z, pane.max.z)), d = dist(near, b.pos);
+      if (d < b.blast) this.chip(pane, b.damage * (1 - (d / b.blast) * 0.7) * 0.6, near);
+    }
     this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: !!direct, key: `e${b.id}` });
     for (const p of this.players) {
       const own = p.id === b.owner;

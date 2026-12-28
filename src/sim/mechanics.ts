@@ -1,5 +1,5 @@
 import type { Area, Arena } from './arenas.ts';
-import type { V3 } from './math.ts';
+import type { Box, V3 } from './math.ts';
 import type { Player } from './match.ts';
 
 /*
@@ -15,3 +15,27 @@ export function standsOn<T extends Area>(areas: T[] | undefined, { pos, grounded
 /** Share of the normal gravity for a player whose feet are here. */
 export const gravityAt = ({ zones }: Arena, { x, y, z }: V3): number =>
   zones?.find(({ min, max }) => x > min.x && x < max.x && y > min.y && y < max.y && z > min.z && z < max.z)?.gravity ?? 1;
+
+/** The damaged panes of an arena: their place in its boxes and the health that is left. */
+export type Panes = [number, number][];
+
+/** From this speed on, someone thrown up by the energy field breaks through glass above. */
+export const SMASH = 14;
+
+/** The boxes of an arena as they are now. Remembers them, because everybody asks many times per step. */
+export class Boxes {
+  private arena: Arena | null = null;
+  private panes: Panes = [];
+  private now: Box[] = [];
+
+  /** panes must be a new list after every change. */
+  at(arena: Arena, panes: Panes): Box[] {
+    if (arena !== this.arena || panes !== this.panes) {
+      const broken = new Set(panes.flatMap(([i, hp]) => (hp <= 0 ? [i] : [])));
+      this.now = broken.size ? arena.boxes.filter((_, i) => !broken.has(i)) : arena.boxes;
+      this.arena = arena;
+      this.panes = panes;
+    }
+    return this.now;
+  }
+}

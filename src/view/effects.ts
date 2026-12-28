@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { V3 } from '../sim/math.ts';
+import type { Box, V3 } from '../sim/math.ts';
 
 const MAX = 3000, SPRITES = 140, SHELLS = 16, TRAIL = 150; // TRAIL: new trail particles per picture
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
@@ -245,6 +245,22 @@ export class Effects {
       this.after(0.09, () => this.sprite('ring', p, r * 0.3, r * (1.6 + h), 0.45, this.hue('#ff5a6a', 1), 1.6, UP));
     }
     this.flash(p, 75, '#ff9a4a');
+  }
+
+  /** A pane gets cracks, or falls into pieces. */
+  glass(p: V3, pane: Box, broken: boolean, color: Color): void {
+    if (!broken) {
+      this.sprite('star', p, 0.3, 0.7, 0.1, color, 1.4);
+      this.burst(p, 7, 6, 0.06, color, { glow: 1.6, life: 0.5, g: 14, shape: 'confetti' });
+      return;
+    }
+    const { min, max } = pane, any = (a: number, b: number): number => a + Math.random() * (b - a);
+    this.sprite('rays', p, 0.8, 2.6 + this.heat, 0.25, color, 1.4);
+    for (let i = this.many(34); i > 0; i--) {
+      const at = { x: any(min.x, max.x), y: any(min.y, max.y), z: any(min.z, max.z) }, d = { x: at.x - p.x, y: at.y - p.y, z: at.z - p.z }, l = Math.hypot(d.x, d.y, d.z) + 0.6, k = 5 / l;
+      this.emit(at, { x: d.x * k + any(-1, 1), y: d.y * k + any(-1, 2.5), z: d.z * k + any(-1, 1) }, any(0.7, 1.5), any(0.08, 0.26), this.hue(color, 0.4), 1.3, 17, 0.4, 'confetti');
+    }
+    this.burst(p, 14, 13, 0.05, '#ffffff', { glow: 2, life: 0.35, g: 6, drag: 3, shape: 'streak' });
   }
 
   /** A lift pad throws someone up. */

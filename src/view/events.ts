@@ -43,6 +43,13 @@ export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { vi
       if (fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.4);
       sound.pad(vol(e.pos));
       break;
+    case 'glass': {
+      const pane = match.arena.boxes[e.i];
+      if (!pane) break;
+      fx.glass(e.pos, pane, e.broken, view.world.hues()[2]);
+      sound.glass(vol(e.pos), e.broken);
+      break;
+    }
     case 'land':
       char(e.id).bounce(-4.5);
       fx.land(e.pos, color(e.id));

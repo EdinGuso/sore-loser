@@ -59,6 +59,15 @@ const LOOKS = {
   belt: `float side = abs(at.z), f = (at.x + side * .8 - run) / 2.2, aa = fwidth(f) + .01, up = step(ext.y - .02, at.y);
     float arrow = smoothstep(.62 - aa, .62, fract(f)) * smoothstep(1., 1. - aa, fract(f)) * step(side, ext.z - .45);
     totalEmissiveRadiance += accent * up * (arrow * (.5 + .4 * heat) + smoothstep(ext.z - .22, ext.z - .2, side) * .8);`,
+  // Glass: clear with bright edges. health goes from 1 to 0 and shows as cracks.
+  glass: `vec3 e = ext - abs(at), big = step(vec3(.3), ext); vec2 p = big.y < .5 ? at.xz : big.x < .5 ? at.zy : at.xy;
+    float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z)), aa = fwidth(edge) + .01, line = smoothstep(.06 + aa, .06, edge);
+    // Lines with sharp bends, from three saws that bend each other
+    vec2 k = abs(fract(p.yx * vec2(.43, .37) + .2) - .5), l = abs(fract(vec2(p.x * .5 + k.x * 1.7, p.y * .55 - k.y * 1.9) + .25) - .5);
+    float crack = (1. - health) * smoothstep(.022, .008, min(min(l.x, l.y), abs(fract((p.x + p.y) * .31 + k.x * .8) - .5)));
+    float shine = smoothstep(.96, 1., sin((p.x + p.y) * 1.1 + 2.)) * .12;
+    diffuseColor = vec4(glow, .1 + shine + .6 * max(line, crack) + .5 * ring(place.xz, 22., 2.2));
+    totalEmissiveRadiance += glow * (.05 + .22 * max(line, crack) + .2 * heat * line) + accent * ring(place.xz, 22., 2.2);`,
 };
 export type Kind = keyof typeof LOOKS;
 
@@ -72,6 +81,16 @@ export function surface(kind: Kind): THREE.MeshLambertMaterial {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 at; varying vec3 ext; varying vec3 place;\n${SHARED}`)
       .replace('#include <emissivemap_fragment>', LOOKS[kind]);
   };
+  if (kind === 'glass') {
+    Object.assign(m, { transparent: true, depthWrite: false });
+    const compile = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      compile(s, r);
+      s.vertexShader = s.vertexShader.replace('attribute vec3 ext0;', 'attribute vec3 ext0; attribute float health0; varying float health;')
+        .replace('ext = ext0;', 'ext = ext0; health = health0; transformed *= step(.001, health0);'); // a broken pane is not drawn
+      s.fragmentShader = s.fragmentShader.replace('varying vec3 at;', 'varying vec3 at; varying float health;');
+    };
+  }
   m.customProgramCacheKey = () => kind;
   return m;
 }

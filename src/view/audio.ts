@@ -98,6 +98,11 @@ export class Sound {
   explode(v: number): void { this.hiss(1500, 60, 0.5, 0.9 * v); this.tone('sine', 130, 28, 0.45, 0.9 * v); }
   jump(v: number, second: boolean): void { this.tone('sine', second ? 380 : 260, second ? 720 : 480, 0.11, 0.2 * v); }
   land(v: number): void { this.tone('sine', 130, 55, 0.09, 0.32 * v); }
+  glass(v: number, broken: boolean): void {
+    if (!broken) { this.tone('triangle', 2900, 2500, 0.05, 0.2 * v); this.hiss(6500, 4000, 0.05, 0.25 * v, 'highpass'); return; }
+    this.hiss(5200, 2600, 0.45, 0.75 * v, 'highpass');
+    for (let i = 0; i < 7; i++) this.tone('triangle', 2000 + Math.random() * 3200, 1700 + Math.random() * 1500, 0.12 + Math.random() * 0.2, 0.13 * v, i * 0.035 + Math.random() * 0.05);
+  }
   /** Boing. */
   pad(v: number): void { this.tone('sine', 140, 620, 0.22, 0.5 * v); this.tone('triangle', 210, 930, 0.26, 0.22 * v, 0.03); this.tone('sine', 480, 700, 0.2, 0.14 * v, 0.2); }
   reload(v: number): void { this.hiss(3000, 1500, 0.04, 0.3 * v, 'bandpass'); }

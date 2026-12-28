@@ -61,6 +61,7 @@ function validEvent(x: unknown, players: number): x is GameEvent {
     case 'hit': return isId(e.id) && by(e.by) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
     case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
     case 'explode': return isId(e.owner) && isVec(e.pos) && finite(e.radius);
+    case 'glass': return Number.isInteger(e.i) && isVec(e.pos);
     case 'picked': return isId(e.id) && isCardId(e.card);
     case 'fightStart': case 'go': case 'fightOver': case 'matchOver': return true;
     default: return false;

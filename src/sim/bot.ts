@@ -34,6 +34,7 @@ export class Bot {
   private judged = new Set<number>();
   private fallPlan: 'none' | 'block' | 'panic' = 'none';
   private fight = -1;
+  private solid: Box[] = []; // what it cannot see through
   private target: Player | null = null;
   private targetT = 0;
   private pickT = 0;
@@ -63,6 +64,7 @@ export class Bot {
       this.fallPlan = 'none';
     }
     if (!me.alive) return cmd;
+    this.solid = m.boxes.filter((b) => !b.glass);
     const foe = this.chooseTarget(m, me);
     if (fresh) this.aim = centre(foe);
 
@@ -70,10 +72,9 @@ export class Bot {
     this.seen.push({ pos: centre(foe), vel: copy(foe.vel) });
     if (this.seen.length > BOT.reactionTicks) this.seen.shift();
     const target = this.seen[0];
-    const boxes = m.boxes;
     const from = eye(me);
     const d = dist(from, target.pos);
-    const sees = foe.alive && !segBoxes(from, sub(target.pos, from), boxes);
+    const sees = foe.alive && !segBoxes(from, sub(target.pos, from), this.solid);
 
     this.aimAt(m, me, target, d, cmd);
     this.move(m, me, foe, sees, cmd);
@@ -100,7 +101,7 @@ export class Bot {
     let best = Infinity, next = old ?? foes[0];
     for (const p of foes) {
       if (!p.alive) continue;
-      const c = centre(p), d = dist(from, c) + (segBoxes(from, sub(c, from), m.boxes) ? 1000 : 0);
+      const c = centre(p), d = dist(from, c) + (segBoxes(from, sub(c, from), this.solid) ? 1000 : 0);
       if (d < best) { best = d; next = p; }
     }
     this.targetT = BOT.keepTarget;
@@ -158,7 +159,7 @@ export class Bot {
       const x = lerp(f.min.x + 1.2, f.max.x - 1.2, this.rng()), z = lerp(f.min.z + 1.2, f.max.z - 1.2, this.rng());
       if (m.boxes.some((b) => b.kind === 'cover' && inside(b, x, z, 0.7))) continue;
       const p = v3(x, f.max.y + 1, z), c = centre(foe);
-      const clear = !segBoxes(p, sub(c, p), m.boxes);
+      const clear = !segBoxes(p, sub(c, p), this.solid);
       const score = -Math.abs(dist(p, c) - BOT.preferredDistance) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here ? 0 : 1.5);
       const crowd = m.players.some((q) => q !== me && q.team === me.team && q.alive && dist(q.pos, p) < BOT.elbowRoom) ? 5 : 0;
       if (score - crowd > best) { best = score - crowd; this.goal = { x, z, floor: f, pad: lifts.get(f) }; }
@@ -169,6 +170,7 @@ export class Bot {
   private move(m: Match, me: Player, foe: Player, sees: boolean, cmd: Cmd): void {
     const boxes = m.boxes, rnd = this.rng;
     this.goalT -= DT;
+    if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
     if (me.grounded && (!this.goal || this.goalT <= 0 || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8)) this.chooseGoal(m, me, foe);
     if (!this.goal) return;
     const to = (me.grounded && this.goal.pad) || this.goal;

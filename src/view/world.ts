@@ -5,6 +5,7 @@ import type { Belt, Pad, Zone } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { block, disc, SHARED, shared, surface, WAVES } from './surfaces.ts';
+import type { Panes } from '../sim/mechanics.ts';
 import type { Kind } from './surfaces.ts';
 
 const ROCKS = 60, COMETS = 7, MOTES = 220, SPECKS = 260, BEAMS = 10;
@@ -122,7 +123,7 @@ export class World {
   /** For people who are sensitive to flashes and motion. */
   calm = false;
   private group = new THREE.Group();
-  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow'), pad: surface('pad'), belt: surface('belt') };
+  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow'), pad: surface('pad'), belt: surface('belt'), glass: surface('glass') };
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private ring = new THREE.Group(); // rocks and crystals, turns around the arena
@@ -141,6 +142,10 @@ export class World {
   private scene: THREE.Scene;
   private current = -1;
   private wave = 0;
+  /** All panes in one, in the order of the boxes. */
+  private glass: THREE.Mesh | null = null;
+  private panes: Panes | null = null;
+  private paneCount = 0;
   private beltSpeed = 0;
   private last = 0;
 
@@ -329,10 +334,21 @@ export class World {
     this.buildZone(zones?.[0]);
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.group, [
-      ...boxes.flatMap((b) => pieces(b, b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE).map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))])),
+      ...boxes.flatMap((b) => (b.glass ? [] : pieces(b, b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE).map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
       ...this.buildPads(pads), ...belts.map(strip),
     ]);
     const cam = this.sun.shadow.camera;
+    const glass = boxes.filter((b) => b.glass).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
+    this.glass = this.panes = null;
+    this.paneCount = glass.length;
+    if (glass.length) {
+      const all = mergeGeometries(glass);
+      all.setAttribute('health0', new THREE.BufferAttribute(new Float32Array(all.attributes.position.count).fill(1), 1));
+      this.glass = new THREE.Mesh(all, mats.glass);
+      this.glass.receiveShadow = true;
+      this.glass.renderOrder = 3;
+      this.group.add(this.glass);
+    }
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
     cam.right = cam.top = this.radius + 2;
     cam.left = cam.bottom = -cam.right;
@@ -379,9 +395,20 @@ export class World {
     this.field.material.uniforms.rise.value = rising ? 2.5 : 1;
   }
 
-  /** Shows the moving parts as they are at this time of the fight, in seconds. */
-  follow(clock: number): void {
+  /** Shows the arena as it is at this time of the fight, in seconds. */
+  follow(clock: number, panes: Panes): void {
     shared.run.value = clock * this.beltSpeed;
+    if (!this.glass || panes === this.panes) return;
+    this.panes = panes;
+    const left = new Map(panes), all = this.glass.geometry.getAttribute('health0') as THREE.BufferAttribute;
+    let from = 0;
+    ARENAS[this.current].boxes.forEach((b, i) => {
+      if (!b.glass) return;
+      const to = from + all.count / this.paneCount;
+      all.array.fill(Math.max(0, (left.get(i) ?? b.glass) / b.glass), from, to);
+      from = to;
+    });
+    all.needsUpdate = true;
   }
 
   /** How loud the machines of the arena are at this place, from 0 to 1. */

@@ -39,6 +39,9 @@ const cover = (x: number, base: number, z: number, w: number, h: number, d: numb
   min: v3(x - w / 2, base, z - d / 2), max: v3(x + w / 2, base + h, z + d / 2), kind: 'cover',
 });
 
+/** 50 health are two normal bullets. */
+const glass = (b: Box): Box => ({ ...b, glass: 50 });
+
 /** The box and the same after half a turn. */
 const pair = (b: Box): Box[] => [b, { ...b, min: v3(-b.max.x, b.min.y, -b.max.z), max: v3(-b.min.x, b.max.y, -b.min.z) }];
 
@@ -118,6 +121,19 @@ export const ARENAS: Arena[] = [
     ],
     pads: [...pads(4.4, 0, -4.4, 20, 1.8), ...pads(-12, 0, 5, 20)],
     spawns: spawns([-17.5, 0, 0], [-17.5, 0, 4.5], [-17.5, 0, -4.5], [-14, 0, 2.5]),
+  },
+  {
+    name: 'Glass House', fits: [1, 2],
+    text: 'Glass walls and a glass floor. Shoot your opponent, or what they stand on.',
+    palette: { sky: '#3a0640', low: '#e04a9a', body: '#3a1440', top: '#8a3a80', cover: '#cf6ac0', glow: '#ffe0fa', accent: '#d0ff5a', field: '#7a3dff' },
+    boxes: [
+      ...pair(floor(-11.5, 0, 0, 9, 20)),
+      ...[-7.5, -2.5, 2.5, 7.5].flatMap((z) => [-4.7, 0, 4.7].map((x) => glass(floor(x, 0, z, 4.5, 4.8, 0.4)))),
+      ...pair(floor(0, 2.6, -14.5, 14, 6)),
+      ...pair(glass(cover(-8.2, 0, -5, 0.5, 2.6, 6))), ...pair(glass(cover(-8.2, 0, 5, 0.5, 2.6, 4))),
+      ...pair(cover(-12, 0, 0, 1.4, 1.5, 3)), ...pair(glass(cover(0, 2.6, -13, 5, 1.6, 0.5))),
+    ],
+    spawns: spawns([-14, 0, 0], [-14, 0, 5], [-14, 0, -5], [-11, 0, 8]),
   },
   {
     name: 'Night Shift', fits: [2, 3],

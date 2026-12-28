@@ -1,5 +1,9 @@
 export interface V3 { x: number; y: number; z: number }
-export interface Box { min: V3; max: V3; kind: 'floor' | 'cover' }
+export interface Box {
+  min: V3; max: V3; kind: 'floor' | 'cover';
+  /** Health of a pane that breaks. */
+  glass?: number;
+}
 
 /*
  * Browsers and Node round Math.sin, cos, atan2, asin and hypot differently in the last digit, which adds up

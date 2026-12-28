@@ -245,7 +245,7 @@ export class View {
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
     this.tags.update(m, this.me, this.watch, this.spots, this.camera, realDt);
-    this.world.follow(Math.max(0, m.clock - 1 + alpha) * DT);
+    this.world.follow(Math.max(0, m.clock - 1 + alpha) * DT, m.panes);
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.updateFpGun(mine, menu, dt, time);
     this.updateBullets(m, alpha);

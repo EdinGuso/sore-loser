@@ -7,7 +7,7 @@ import { BODY, FALL, ROUND } from '../src/sim/config.ts';
 import { cos, hypot, makeRng, sin, v3 } from '../src/sim/math.ts';
 import type { Box, V3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
-import type { Cmd, GameEvent } from '../src/sim/match.ts';
+import type { Bullet, Cmd, GameEvent } from '../src/sim/match.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
@@ -52,7 +52,7 @@ test('all arenas that fit are played in turn, never one twice in a row', () => {
 
 test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [], belts = [] }) => {
   const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
-  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
+  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && a.glass === b.glass && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
     same(a.min.x, -b.max.x) && same(a.max.x, -b.min.x) && same(a.min.z, -b.max.z) && same(a.max.z, -b.min.z);
   if (name !== 'Ring') for (const b of boxes) assert.ok(boxes.some((o) => turned(b, o)), `${name} ${JSON.stringify(b)}`);
   for (const p of pads) assert.ok(pads.some((o) => same(o.x, -p.x) && same(o.z, -p.z) && o.y === p.y && o.up === p.up), `${name} ${JSON.stringify(p)}`);
@@ -141,4 +141,59 @@ test('light air slows the fall of players inside it, not of bullets', () => {
     }
   });
   assert.ok(tested);
+});
+
+const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, ...more });
+const floors = (m: Match): Box[] => m.boxes.filter((b) => b.glass && b.kind === 'floor');
+
+test('glass stops two bullets, then it is gone until the next fight', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, 0, 2.5)]), all = m.boxes.length;
+  const shoot = (): void => { m.bullets = [bullet(v3(0, 5, 7.5), v3(0, -60, 0))]; m.events = []; wait(m, 8); };
+  shoot();
+  assert.deepEqual([m.boxes.length, m.panes.map((p) => p[1])], [all, [25]]);
+  assert.ok(m.players[1].grounded);
+  shoot();
+  assert.equal(m.boxes.length, all - 1);
+  assert.deepEqual(m.events.filter((e) => e.type === 'glass').map((e) => e.type === 'glass' && e.broken), [true]);
+  shoot();
+  assert.equal(m.boxes.length, all - 1, 'the bullet hit a pane that is gone');
+  assert.ok(m.panes.length === 1 && m.players[1].grounded, 'another pane broke');
+  const guest = new Match(m.rules, 2);
+  guest.load(m.save());
+  assert.equal(guest.boxes.length, all - 1);
+  // A guest does not decide by itself.
+  guest.predict = true;
+  guest.bullets = [bullet(v3(4.7, 5, 7.5), v3(0, -60, 0), { damage: 99 })];
+  for (let i = 0; i < 8; i++) guest.step(guest.players.map(idleCmd));
+  assert.equal(guest.boxes.length, all - 1);
+  m.load({ ...m.save(), players: m.save().players.map((p) => ({ ...p, alive: p.id === 0 })) });
+  while (m.fight === 1) wait(m);
+  assert.deepEqual(m.panes, []);
+});
+
+test('a blast breaks several panes', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(14, 0, 5)]), before = floors(m).length;
+  m.bullets = [bullet(v3(2.3, 2, 2.5), v3(0, -60, 0), { damage: 200, blast: 4 })];
+  wait(m, 20);
+  assert.ok(floors(m).length <= before - 2, `${before - floors(m).length} panes broke`);
+});
+
+test('who stands on a pane that breaks falls', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, 0, 2.5)]);
+  wait(m, 30);
+  assert.ok(m.players[1].grounded);
+  m.panes = [[m.arena.boxes.findIndex((b) => b.glass && b.min.x < 0 && b.max.x > 0 && b.min.z < 2.5 && b.max.z > 2.5), 0]];
+  wait(m, 30);
+  assert.ok(m.players[1].pos.y < -2);
+});
+
+test('someone thrown up by the energy field breaks through the glass above', () => {
+  for (const size of [0.55, 1, 1.7]) {
+    const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)]), before = floors(m).length, p = m.players[1];
+    p.stats = { ...p.stats, size };
+    let top = -9;
+    for (let i = 0; i < 90; i++) { wait(m); top = Math.max(top, p.pos.y); }
+    assert.ok(top > 1, `size ${size} got only to ${top}`);
+    assert.ok(floors(m).length < before);
+  }
 });
