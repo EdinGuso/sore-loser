@@ -14,6 +14,23 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The lists of cards during a fight and the row of cards at match point are gone. Tab shows all cards.
 - When several people pick at the same time, the tickets are a bit smaller, so that the row of the others never covers what a card costs.
 - The two fonts are served by the game itself, not by Google, so no other company hears who plays.
+- New order of the next tasks, set by the owner: first more content (20 arenas, 75 card versions) and returning players, then free-for-all, small
+  online features and known bugs, then the dash. The 75 count every tier of a card, as the 59 of today do.
+- All sounds and the music are made by code in a worker while the start screen is open, and then played like recordings. A sound that is not
+  ready is not played, so nothing is ever late. Dark sounds have half the samples and most are mono: 30 MB instead of 60 in the first version.
+- The owner likes the direction, silly in a fun way, but it must not get tiring. So the silly extras come only at special moments: the slide whistle
+  for the knock-out that decides a round, the squeak for hits of 45 damage or more, choir and brass for the first shot after a moment
+  of quiet, the full fanfare or the sad horn at the end of a match and a short one after a round. The music pauses for a few bars, more often when the match is calm.
+- At half volume, which is the normal setting, everything is about 4 dB quieter than the old sounds in a fight of 8, and the volume no longer changes how it sounds.
+- At most 24 sounds at once, and a limit for each kind. The most important ones win: own before others, near before far.
+- Every change in the music waits for the next bar. Only a knock-out stops it at once.
+- Pictures and sound build up by the share of the match and not by the number of rounds. In an even match to 30 everything was at its maximum
+  for 90% of the time. The number of cards no longer counts: every character already shows its own.
+- The build-up also climbs with the time of a fight. Otherwise a match with one fight per round could not start calmer and climb again.
+- Calm effects also cover sound. Without that they were only half done.
+- Before publishing, a run asks GitHub whether its commit is still the newest one of `main`, and otherwise skips publishing. After two
+  merges within a few minutes the older run finished last, and the older version replaced the newer one (pull requests 8 and 9).
+  It asks twice: before it gets in line, because GitHub lets only one job wait there and throws out the one before, and when it is its turn.
 - The interface gets its own style, "Big Mouth": the creature itself is the interface. The first one had too much text and looked generated. Chosen
   from four drawn directions, because it fits only this game and shows the least during a fight.
 - Cards show a picture, a name and symbols with numbers. Good points up and is green, bad points down and is red, neutral is an outline, so that it

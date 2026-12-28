@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { replay } from '../../src/sim/recording.ts';
 import type { Recording } from '../../src/sim/recording.ts';
+import { JOBS } from '../../src/sound/bank.ts';
 
 /** Collects what the browser reports as an error. */
 function watch(...pages: Page[]): string[] {
@@ -199,11 +200,45 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   expect(await page.evaluate('game.mode')).toBe('play');
 });
 
+test('sounds are made in the background, are never too many, and nothing plays while the sound is off', async ({ page }) => {
+  const errors = watch(page);
+  await openFrozen(page, '/?auto&teams=4&fights=1');
+  await expect.poll(() => page.evaluate('game.sound.shelf.size'), { timeout: 90_000 }).toBe(JOBS.length);
+  await page.evaluate(`{
+    const { mixer, music } = game.sound, play = mixer.play.bind(mixer), note = music.note.bind(music);
+    window.heard = { sounds: 0, most: 0, notes: 0 };
+    mixer.play = (...a) => { play(...a); heard.sounds++; heard.most = Math.max(heard.most, mixer.voices.length); };
+    music.note = (...a) => { note(...a); heard.notes++; };
+  }`);
+  await page.click('button[type=submit]');
+  await until(page, 'heard.sounds > 100', 60);
+  const { most } = await page.evaluate<{ most: number }>('heard');
+  expect(most).toBeGreaterThan(0);
+  expect(most).toBeLessThanOrEqual(24);
+  await expect.poll(() => page.evaluate('heard.notes'), { message: 'music' }).toBeGreaterThan(0);
+
+  await page.keyboard.press('KeyM');
+  await page.clock.runFor(200);
+  await expect.poll(() => page.evaluate('game.sound.ctx.state')).toBe('suspended');
+  const before = await page.evaluate('({ ...heard })');
+  await page.clock.runFor(3000);
+  expect(await page.evaluate('heard')).toEqual(before);
+
+  // The last round has the most confetti, although each round starts a bit calmer.
+  await page.evaluate('game.match.score = [3, 3]');
+  await until(page, 'game.match.phase === "countdown" && Math.max(...game.match.score) === 4', 120);
+  await page.clock.runFor(100);
+  expect(await page.evaluate('game.hud.heat')).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test('options, teams and personal settings take effect and are remembered', async ({ page }) => {
   const errors = watch(page), choose = async (key: string, i: number): Promise<void> => { await page.click(`#tile-${key}`); await page.click(`label:has(#opt-${key}-${i})`); };
   await openFrozen(page, '/');
   await page.fill('#name', '<b>Kim\u202e</b>');
   await page.click('#calmButton');
+  await page.click('[data-panel=settings]');
+  await page.fill('#music', '40');
   await page.click('#setup');
   await expect(page.locator('#team0 li').first()).toHaveAttribute('title', '<b>Kim</b>');
   await page.click('#fill-2');
@@ -255,6 +290,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.reload();
   await expect(page.locator('#name')).toHaveValue('<b>Kim</b>');
   await expect(page.locator('#calm')).toBeChecked();
+  expect(await page.evaluate("['volume', 'effects', 'music'].map((id) => document.getElementById(id).value)")).toEqual(['50', '100', '40']);
   await expect(page.locator('#soloText')).toHaveText('2v2');
   await expect(page.locator('#setup')).toHaveAttribute('title', /^rounds: 4, /);
   expect(errors).toEqual([]);
@@ -335,7 +371,7 @@ test('health is a row of teeth: two rows above 100, and lost teeth fall out', as
 
 test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
-  await page.goto(address);
+  await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
   await page.click('button[type=submit]');
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);

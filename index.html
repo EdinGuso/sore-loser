@@ -133,6 +133,8 @@
   <!-- Opens on the start screen and in the lobby with the gear, and is always there in the pause. A row is a symbol and a plain slider or switch. -->
   <div id="settings" class="panel" hidden>
     <div class="setting"><button type="button" id="muteButton" data-symbol="sound" aria-label="Sound"></button><input id="volume" type="range" min="0" max="100" step="5" aria-label="Volume" /></div>
+    <label class="setting"><span data-symbol="bang"></span><input id="effects" type="range" min="0" max="100" step="5" aria-label="Volume of effects" /></label>
+    <label class="setting"><span data-symbol="note"></span><input id="music" type="range" min="0" max="100" step="5" aria-label="Volume of music" /></label>
     <label class="setting"><span data-symbol="mouse"></span><input id="mouse" type="range" min="25" max="300" step="5" aria-label="Mouse speed" /></label>
     <label class="setting"><span data-symbol="flash"></span><input id="calm" type="checkbox" class="switch" />calm effects</label>
   </div>

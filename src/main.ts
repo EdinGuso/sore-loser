@@ -95,6 +95,7 @@ const input = new Input($<HTMLCanvasElement>('view'), {
   },
   released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && play.match.phase !== 'matchOver') pause(); },
 });
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), { once: true }); // music on the start screen
 addEventListener('blur', () => { if (lobby?.online) input.clear(); else if (mode === 'play') pause(); });
 
 /** Escape closes what is open, one thing after the other. False when there is nothing to close. */
@@ -125,12 +126,12 @@ async function saveRecording(): Promise<void> {
 }
 
 // ---------- Personal settings ----------
-const SLIDERS = ['volume', 'mouse'] as const;
+const SLIDERS = ['volume', 'effects', 'music', 'mouse'] as const;
 function applySettings(): void {
-  const { calm, muted, volume, mouse, name } = settings;
+  const { calm, muted, volume, effects, music, mouse, name } = settings;
   view.world.calm = view.fx.calm = hud.calm = calm;
   document.body.classList.toggle('calm', calm);
-  sound.set(muted, volume / 100);
+  sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
   $<HTMLInputElement>('name').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
@@ -145,8 +146,12 @@ const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings()
 const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
 $('calm').oninput = $('calmButton').onclick = toggleCalm;
 $('soundButton').onclick = $('muteButton').onclick = toggleSound;
-$('volume').oninput = () => { settings.volume = Number($<HTMLInputElement>('volume').value); settings.muted = false; applySettings(); sound.unlock(); sound.tick(); };
-$('mouse').oninput = () => { settings.mouse = Number($<HTMLInputElement>('mouse').value); applySettings(); };
+for (const id of SLIDERS) $(id).oninput = () => {
+  settings[id] = Number($<HTMLInputElement>(id).value);
+  if (id === 'volume') settings.muted = false;
+  applySettings();
+  if (id === 'volume' || id === 'effects') { sound.unlock(); sound.tick(); }
+};
 $('name').onchange = () => { settings.name = cleanName($<HTMLInputElement>('name').value) || settings.name; applySettings(); };
 $('name').onkeydown = (e) => { if (e.key === 'Enter') $('name').blur(); };
 for (const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick = () => togglePanel(b.dataset.panel!, b);
@@ -393,7 +398,7 @@ $('joinForm').addEventListener('submit', (e) => {
   e.preventDefault();
   sound.unlock();
   const c = codeIn($<HTMLInputElement>('code').value);
-  if (c) { haveRead(); join(c); } else hud.toast('That is not a code. It has 6 letters and numbers');
+  if (c) { haveRead(); join(c); } else hud.toast('That is not a code. A code never has A, E, I, O, U, L, 0 or 1');
 });
 $('messageBack').onclick = toMenu;
 $('leave').onclick = toMenu;
@@ -421,6 +426,7 @@ $('rematch').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   lobby?.away(document.hidden);
+  sound.background(document.hidden);
 });
 addEventListener('pagehide', () => line?.close());
 addEventListener('hashchange', () => { if (invited()) location.reload(); });
@@ -437,7 +443,7 @@ function updatePhase(): void {
   if (p !== lastPhase) {
     lastPhase = p;
     lastCount = 0;
-    hud.setHeat(heatOf(match));
+    hud.setHeat(heatOf(match, false)); // without the calmer start, because it only changes here
     if (p === 'pick') {
       hud.banner(null);
       if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
@@ -538,7 +544,7 @@ function frame(now: number): void {
   view.render(match, acc / DT, dt, real, clock, attract());
   surround(match, { view, sound }, running && !attract());
 }
-if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view } });
+if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });
 const EYES = { me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), shut: shutEyes(ME[1]) };
 for (const e of document.querySelectorAll<HTMLElement>('[data-symbol]')) e.innerHTML = symbol(e.dataset.symbol as SymbolId);
 for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHTML = EYES[e.dataset.eyes as keyof typeof EYES];

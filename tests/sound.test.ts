@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { JOBS, Workshop } from '../src/sound/bank.ts';
+import { Band } from '../src/sound/band.ts';
+import type { Mood, Note } from '../src/sound/band.ts';
+import { DRUMS, TONES } from '../src/sound/instruments.ts';
+import { SOUNDS } from '../src/sound/sounds.ts';
+
+test('every sound can be heard, stays below the limit, ends softly, and all together stay small', () => {
+  const shop = new Workshop();
+  let bytes = 0;
+  for (const id of JOBS) {
+    const { sides, rate } = shop.make(id);
+    let top = 0;
+    for (const side of sides) {
+      bytes += side.byteLength;
+      for (const x of side) { if (!Number.isFinite(x)) assert.fail(`${id} has a broken number`); top = Math.max(top, Math.abs(x)); }
+      if (id !== 'sound:machines:0') assert.ok(Math.abs(side.at(-1)!) < 0.02, `${id} ends with a click`);
+    }
+    assert.ok(top > 0.3 && top <= 0.91, `${id} has a peak of ${top}`);
+    assert.ok(rate >= 8000 && sides[0].length > 0);
+  }
+  assert.ok(bytes < 32e6, `${bytes / 1e6} MB`);
+  // Nothing is forgotten in the order.
+  const all = [...Object.values(SOUNDS), ...Object.values(DRUMS)].reduce((sum, { versions }) => sum + versions, 0) + Object.values(TONES).reduce((sum, { notes: [a, b] }) => sum + (b - a) / 3 + 1, 0);
+  assert.equal(JOBS.length, all);
+});
+
+/** Lets the band play. moods: [mood, heat, until which second]. */
+function listen(moods: [Mood, number, number][], every = 0.03) {
+  const notes: Note[] = [], bars: { t: number; part: string; mood: Mood; len: number }[] = [];
+  const band: Band = new Band({ note: (n) => notes.push(n), bar: (t) => bars.push({ t, part: band.part, mood: band.mood, len: band.len }), pump: () => {} });
+  for (let t = 0; t < moods.at(-1)![2]; t += every) {
+    const now = moods.find((m) => t < m[2])!;
+    band.mood = now[0]; band.want = now[1];
+    band.run(t, t + 0.4);
+  }
+  return { notes, bars, band };
+}
+
+test('the music has no holes except its pauses, at any heat', () => {
+  for (const mood of ['calm', 'fight', 'point'] as Mood[]) for (const heat of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+    const at = `${mood} ${heat}`, { notes, bars } = listen([[mood, heat, 180]]);
+    let pause = 0;
+    bars.forEach((b, i) => {
+      const next = bars[i + 1]?.t;
+      if (!next) return;
+      assert.ok(Math.abs(next - b.t - 16 * b.len) < 1e-6, `${at}: bar ${i} is not followed by the next one`);
+      const inside = notes.filter((n) => n.t >= b.t - 1e-6 && n.t < next - 1e-6 && n.layer !== 'fill').length;
+      if (b.part === 'rest') { pause += next - b.t; assert.equal(inside, 0, `${at}: notes in a pause`); } else assert.ok(inside >= 8, `${at}: only ${inside} notes in bar ${i} of ${b.part}`);
+    });
+    assert.ok(pause / 180 > 0.03 && pause / 180 < 0.4, `${at}: ${Math.round(pause)} s of pauses in 180 s`);
+    for (const n of notes) {
+      assert.ok(JOBS.includes(n.id), `${at}: nobody makes ${n.id}`);
+      assert.ok(n.gain > 0 && n.gain <= 1.2 && n.speed > 0.7 && n.speed < 1.5 && Math.abs(n.pan) <= 1, `${at}: ${JSON.stringify(n)}`);
+    }
+  }
+});
+
+test('a change waits for the next bar, never starts with a pause, and match point is a whole tone higher', () => {
+  const { bars, band } = listen([['calm', 0, 10], ['fight', 0.9, 20], ['point', 1, 40]]);
+  const fight = bars.findIndex((b) => b.mood === 'fight'), point = bars.findIndex((b) => b.mood === 'point');
+  assert.ok(bars[fight].t >= 9.6 && bars[fight].t < 10 + 2.4 && bars[fight].part !== 'rest');
+  assert.equal(bars[point + 1].part, 'hero'); // after one bar of warning
+  assert.equal(band.key, 2);
+});
+
+test('after a long sleep or a slow picture the music goes on and does not catch up', () => {
+  const { notes, band } = listen([['fight', 0.5, 10]]);
+  notes.length = 0;
+  band.run(500, 500.4);
+  assert.ok(notes.every((n) => n.t >= 500) && notes.length < 40);
+  notes.length = 0;
+  band.run(501, 501.4);
+  assert.ok(notes.length > 0 && notes.every((n) => n.t >= 501 - 0.02), 'late notes');
+});
+
+test('settings from before there were volumes for effects and music still load', async () => {
+  let saved = '{"name":"Kim","calm":true,"muted":true,"volume":30,"mouse":120,"options":{"rounds":7},"sizes":[2,3],"warned":true}';
+  Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
+  Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => saved }, configurable: true });
+  const { loadSettings } = await import(String(new URL('../src/settings.ts', import.meta.url)));
+  assert.deepEqual(loadSettings(), { name: 'Kim', calm: true, muted: true, volume: 30, effects: 100, music: 100, mouse: 120, options: { rounds: 7 }, sizes: [2, 3], warned: true, knowsAddress: false });
+  saved = '{"volume":30,"effects":"loud","music":-5}';
+  assert.deepEqual([loadSettings().effects, loadSettings().music], [100, 0]);
+});

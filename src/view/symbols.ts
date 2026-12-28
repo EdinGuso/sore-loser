@@ -89,6 +89,8 @@ export const SYMBOLS = {
   // ---------- Buttons and options ----------
   sound: f('M3 11.5h6l8-7v23l-8-7H3z') + l('M21.5 11q4 5 0 10M25.5 7q7 9 0 18', 2.8),
   mute: f('M3 11.5h6l8-7v23l-8-7H3z') + l('M22 12l8 8M30 12l-8 8', 3),
+  bang: f(POW),
+  note: o(8, 25.5, 5) + o(24, 22.5, 5) + l('M11.5 25V8L27.5 5v17', 3) + f('M10 7.5 29 4v6.5L10 14z'),
   gear: Array.from({ length: 8 }, (_, i) => `<path d="M13.5 1.5h5l1 5h-7z" fill="currentColor" transform="rotate(${i * 45} 16 16)"/>`).join('') + o(16, 16, 10.5) + e(16, 16, 4.6),
   help: l('M9.5 10.5q0-7 6.5-7t6.5 6q0 4-4 6-2.5 1.5-2.5 4.5', 4.6) + o(16, 27.5, 3),
   back: l('M28 16H7', 4.6) + f('M14 5v22L1.5 16z'),

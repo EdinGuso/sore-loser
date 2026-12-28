@@ -14,10 +14,14 @@ import type { View } from './view.ts';
 const facing = ({ yaw, pitch }: Player): V3 => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
 
 /** The sound of the place itself, for the player on screen. on: false while nothing should be heard. */
-export function surround({ arena, players }: Match, { view, sound }: { view: View; sound: Sound }, on: boolean): void {
-  const at = players[view.watch].pos, place = view.world.arena;
-  sound.surroundings(on ? place.noise(at) : 0, on && gravityAt(arena, at) < 1);
-  if (on) for (const p of place.alarms) sound.alarm(1 / (1 + dist(p, at) * 0.08));
+export function surround(match: Match, { view, sound }: { view: View; sound: Sound }, on: boolean): void {
+  const at = match.players[view.watch].pos, place = view.world.arena, heat = heatOf(match), { phase, score, fights, rules } = match;
+  // Whether a team can win the match with this fight. It counts until the cards or the end.
+  const point = phase !== 'pick' && phase !== 'reveal' && [0, 1].some((t) => score[t] === rules.rounds || (score[t] === rules.rounds - 1 && fights[t] === rules.fights - 1));
+  sound.update(!on || phase === 'pick' || phase === 'reveal' ? 'calm' : point ? 'point' : 'fight', heat, on ? place.noise(at) : 0, on && gravityAt(match.arena, at) < 1, view.fx.detail < 0.6);
+  if (!on) return;
+  view.fx.heat = view.world.heat = heat; // climbs during a fight
+  for (const p of place.alarms) sound.alarm(p, match, view);
 }
 
 type Screen = { view: View; hud: Hud; sound: Sound };
@@ -30,7 +34,7 @@ const told = new WeakMap<Match, { names: Set<string>; stage: number }>();
 function announce(match: Match, { view, hud }: Screen, names: string[]): void {
   const seen = told.get(match) ?? { names: new Set<string>(), stage: 0 };
   told.set(match, seen);
-  const stage = Math.floor(view.fx.heat * 4);
+  const stage = Math.floor(heatOf(match, false) * 4 + 0.1);
   if (stage > seen.stage) { seen.stage = stage; hud.callout(STAGES[stage - 1], '', '#ffd23d'); }
   for (const p of match.players) {
     const cards = match.cardsOf(p), color = view.color(p.id), copied = cards.length > p.cards.length ? cards.at(-1)! : null;
@@ -45,10 +49,9 @@ function announce(match: Match, { view, hud }: Screen, names: string[]): void {
 }
 
 /** A special card has done its work. */
-function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud, sound }: Screen, vol: number, quiet: boolean): void {
+function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud }: Screen, quiet: boolean): void {
   const { fx, me } = view, p = match.players[e.id], { color } = CARDS[e.card], char = view.chars[e.id], mine = e.id === me && !quiet, body = centre(p);
   const pairs = view.shots.styles[e.id].pairs;
-  sound.effect(e.card, vol);
   switch (e.card) {
     case 'snack': fx.pop(e.pos, '#ffd08a', 0.7); fx.rain(e.pos, 12, '#c8843c', 4); hud.word(`+${p.stats.snack}`, view.onScreen(body), '#7dffa6'); char.bounce(6); break;
     case 'parry':
@@ -92,11 +95,11 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
  */
 export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boolean, names: string[]): void {
   const { view, hud, sound } = screen;
-  const { fx, me } = view, my = match.players[view.watch]; // sounds are as loud as for the player on screen
-  const vol = (p: V3): number => (quiet ? 0 : 1 / (1 + dist(p, my.pos) * 0.055));
+  const { fx, me } = view, my = match.players[view.watch];
   const char = (id: number) => view.chars[id], color = (id: number): string => view.color(id);
   const style = (id: number) => view.shots.styles[id], cause = 'by' in e && e.by !== null ? e.by : 'owner' in e ? e.owner : 'id' in e ? e.id : null;
   fx.boost = cause === null ? 0 : Math.min(1, view.chars[cause].power / 15);
+  if (!quiet) sound.hear(e, match, view);
   switch (e.type) {
     case 'fightStart':
       view.startFight(match);
@@ -106,9 +109,8 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.chars.forEach((c) => c.bounce(4));
       if (!quiet) announce(match, screen, names);
       break;
-    case 'go': if (!quiet) sound.go(); break;
     case 'shoot': {
-      const c = char(e.id), s = match.players[e.id].stats, dir = facing(match.players[e.id]), { form, pairs, colors } = style(e.id), v = vol(e.pos);
+      const c = char(e.id), s = match.players[e.id].stats, dir = facing(match.players[e.id]), { form, pairs, colors } = style(e.id);
       const gold = e.look === LOOK.lucky || e.look === LOOK.last;
       c.kick = 1;
       fx.shot(c.muzzle, dir, s.bulletSize, gold ? '#ffc62e' : color(e.id));
@@ -117,10 +119,6 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       if (form === 'comet') fx.pop(c.muzzle, '#ffd23d', 1.3, true);
       if (e.look === LOOK.paid) fx.rain(c.muzzle, 4, pairs.has('money') ? '#7dffb0' : '#ff8a8a', 3);
       if (pairs.has('rocket')) fx.rain(e.pos, 3, '#fff0c0', 4);
-      sound.shoot(v, 0.8 + s.bulletSize * 1.3);
-      const kinds = ['', 'lucky', 'unlucky', 'last', 'paid'] as const, kind = kinds[e.look];
-      if (kind) sound.special(v, kind);
-      if (form === 'needle') sound.special(v, 'crack'); else if (form === 'comet') sound.special(v, 'cannon'); else if (form === 'bubble') sound.special(v * 0.7, 'bubble');
       break;
     }
     case 'jump': case 'doubleJump':
@@ -128,31 +126,26 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       fx.jump(e.pos, color(e.id), e.type === 'doubleJump');
       if (match.players[e.id].stats.airJumps > 1 && e.type === 'doubleJump') fx.rain(e.pos, 5, '#fff0c0', 3);
       if (char(e.id).power >= 6) fx.sweep(e.pos, 1.6, style(e.id).colors.at(-1)!, 0.35);
-      sound.jump(vol(e.pos), e.type === 'doubleJump', match.players[e.id].jumpsLeft, match.players[e.id].stats.airJumps > 1);
       break;
     case 'pad':
       char(e.id).bounce(9);
       fx.pad(e.pos, view.world.hues()[0], color(e.id));
       if (fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.4);
-      sound.pad(vol(e.pos));
       break;
     case 'glass': {
       const pane = match.arena.boxes[e.i];
       if (!pane) break;
       fx.glass(e.pos, pane, e.broken, view.world.hues()[2]);
-      sound.glass(vol(e.pos), e.broken);
       break;
     }
     case 'land':
       char(e.id).bounce(-4.5);
       fx.land(e.pos, color(e.id));
-      sound.land(vol(e.pos));
       break;
-    case 'block': fx.block(e.pos); sound.block(vol(e.pos)); char(e.id).bounce(3); break;
+    case 'block': fx.block(e.pos); char(e.id).bounce(3); break;
     case 'reflect':
       fx.reflect(e.pos);
       if (!quiet && e.id === me) fx.shake(0.25);
-      sound.reflect(vol(e.pos));
       break;
     case 'hit':
       char(e.id).hurt();
@@ -165,20 +158,17 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
         if (!quiet && char(e.by).power >= 15 && Math.random() < 0.6) hud.word(WORDS[Math.floor(Math.random() * WORDS.length)], view.onScreen(e.pos), from.colors[Math.floor(Math.random() * from.colors.length)]);
       }
       if (quiet) break;
-      sound.hit(vol(e.pos));
       if (e.id === me) { fx.shake(0.3 + e.damage * 0.006); hud.hurt(e.damage); }
-      else if (e.by === me) { hud.hitMark(match.players[e.id].hp <= 0); view.tags.hit(e.id); sound.confirm(); }
+      else if (e.by === me) { hud.hitMark(match.players[e.id].hp <= 0); view.tags.hit(e.id); }
       break;
     case 'impact':
       fx.impact(e.pos, e.n, e.size, color(e.owner), char(e.owner).power >= 6 ? style(e.owner).colors : []);
-      sound.impact(vol(e.pos));
       break;
     case 'bounce':
       {
         const { colors, pairs } = style(e.owner), note = e.key ? Math.max(0, match.players[e.owner].stats.bounces - 1 - Number(e.key.split(':')[1])) : 0;
         fx.bounce(e.pos, e.n, colors[(note + 1) % colors.length]);
         if (pairs.has('popcorn')) fx.burst(e.pos, 4, 5, 0.13, '#fff3c8', { dir: e.n, glow: 1.1, life: 0.8, g: 12 });
-        sound.ricochet(vol(e.pos), note);
       }
       break;
     case 'explode':
@@ -186,30 +176,24 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       if (style(e.owner).pairs.has('popcorn')) fx.burst(e.pos, 14, 8, 0.24, '#fff3c8', { glow: 1.1, life: 1, g: 13 });
       if (fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.6);
       if (!quiet) fx.shake(0.75 / (1 + dist(e.pos, my.pos) * 0.16));
-      sound.explode(vol(e.pos));
       break;
     case 'fallBounce':
       view.world.pulse(e.pos);
       fx.splash(e.pos, e.saved ? '#b9c9ff' : view.world.fieldColor());
       char(e.id).bounce(7);
       if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved) hud.toast('Fall blocked'); }
-      sound.field(vol(e.pos), e.saved);
       break;
     case 'death':
       fx.death(e.pos, color(e.id));
       view.knockOut(match, e.id);
       view.world.pulse(e.pos, 0.6 + fx.heat);
-      if (!quiet) { fx.shake(0.9); sound.death(Math.max(0.6, vol(e.pos))); }
+      if (!quiet) fx.shake(0.9);
       if (!quiet && match.players.length > 2) hud.knockOut(e.by === e.id ? null : e.by, e.id);
       break;
-    case 'reload': if (e.id === me) sound.reload(vol(e.pos)); break;
-    case 'reloaded': if (e.id === me) sound.reloaded(vol(e.pos)); break;
     case 'picked':
-      if (quiet) break;
-      sound.picked();
-      if (CARDS[e.card].tier === 'legendary') { sound.legendary(); hud.legend(names[e.id], e.card, color(e.id)); }
+      if (!quiet && CARDS[e.card].tier === 'legendary') hud.legend(names[e.id], e.card, color(e.id));
       break;
-    case 'effect': showEffect(e, match, screen, vol(e.pos), quiet); break;
+    case 'effect': showEffect(e, match, screen, quiet); break;
     default: break;
   }
 }

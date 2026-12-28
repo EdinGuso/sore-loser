@@ -6,8 +6,8 @@ import type { Options } from './sim/rules.ts';
 /** What this browser remembers for the person who plays here. Nothing of it is sent, except the name to the others in a game. */
 export interface Settings {
   name: string; calm: boolean; muted: boolean;
-  /** In percent. */
-  volume: number; mouse: number;
+  /** In percent. volume: of everything. */
+  volume: number; effects: number; music: number; mouse: number;
   /** The last match against bots, and the last options. */
   options: Options; sizes: [number, number];
   /** Whether the notes about flashing lights and about the internet address were shown before. Then a symbol is enough. */
@@ -24,7 +24,7 @@ export function loadSettings(): Settings {
   return {
     name: cleanName(s.name) || `Player ${1000 + Math.floor(Math.random() * 9000)}`,
     calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
-    muted: s.muted === true, volume: num(s.volume, 50, 0, 100), mouse: num(s.mouse, 100, 25, 300),
+    muted: s.muted === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300),
     options: cleanOptions(s.options), sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], warned: s.warned === true, knowsAddress: s.knowsAddress === true,
   };
 }

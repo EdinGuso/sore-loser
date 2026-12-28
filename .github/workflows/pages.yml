@@ -48,6 +48,8 @@ jobs:
     needs: [rules, browser]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      newest: ${{ steps.main.outputs.newest }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,9 +61,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+      # After two merges within a few minutes, the older run can finish last. Then it must not replace the newer version.
+      - id: main
+        run: |
+          newest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          test -n "$newest"
+          echo "This run is for $GITHUB_SHA, main is at $newest"
+          if [ "$newest" = "$GITHUB_SHA" ]; then echo newest=true; else echo newest=false; fi >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: build
+    # An older run may not even get in line: only one job can wait there, and the newer one would be thrown out.
+    if: needs.build.outputs.newest == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -74,5 +85,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Asked again, because main can have moved while this job waited.
+      - id: main
+        run: |
+          newest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          test -n "$newest"
+          echo "This run is for $GITHUB_SHA, main is at $newest"
+          if [ "$newest" = "$GITHUB_SHA" ]; then echo newest=true; else echo newest=false; fi >> "$GITHUB_OUTPUT"
       - id: deployment
+        if: steps.main.outputs.newest == 'true'
         uses: actions/deploy-pages@v5
