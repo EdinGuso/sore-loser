@@ -76,6 +76,7 @@ export class OptionsPanel {
   private more: HTMLDetailsElement;
   private title: HTMLElement;
   private options: Options = {};
+  private drawn = '';
   private change: (o: Options) => void;
 
   constructor(box: HTMLElement, change: (o: Options) => void) {
@@ -102,6 +103,10 @@ export class OptionsPanel {
 
   /** host: whether the person here may change something. */
   update(o: Options, host: boolean): void {
+    // The list of players arrives all the time. It must not take away what somebody is typing or dragging right now.
+    const now = JSON.stringify([o, host]);
+    if (now === this.drawn) return;
+    this.drawn = now;
     this.options = o;
     this.fields.disabled = !host;
     this.title.textContent = host ? 'Options' : 'Options, chosen by the host';
@@ -116,6 +121,7 @@ export class OptionsPanel {
   }
 
   private set(key: Key, v: Value): void {
+    this.drawn = ''; // the field can show something that was corrected
     const { [key]: _, ...rest } = this.options;
     this.change(v === undefined ? rest : { ...rest, [key]: v });
   }
