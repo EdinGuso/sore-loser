@@ -35,11 +35,11 @@ export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
   const own = s.seats[s.me]?.team ?? 0, focused = document.activeElement?.id;
   [own, 1 - own].forEach((team, side) => {
     const seats = s.seats.map((seat, i) => ({ ...seat, i })).filter((x) => x.team === team);
-    $(`team${side}`).previousElementSibling!.textContent = side ? 'Other team' : 'Your team';
+    $(`team${side}`).previousElementSibling!.textContent = s.me < 0 ? `Team ${side + 1}` : side ? 'Other team' : 'Your team';
     $(`team${side}`).replaceChildren(...seats.map(({ i, name, kind, ready, ping }) => {
       const row = make('li', kind), who = make('b', '', name);
       const state = make('small', '', i === s.me ? 'you' : kind === 'guest' ? `${ping} ms` : kind);
-      if (kind === 'guest') state.append(make('span', ready ? 'mark' : '', ready ? 'ready' : 'not ready'));
+      if (kind === 'guest' && !s.playing) state.append(make('span', ready ? 'mark' : '', ready ? 'ready' : 'not ready'));
       who.append(state);
       row.classList.toggle('me', i === s.me);
       row.append(make('i', 'blob'), who);
