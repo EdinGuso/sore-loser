@@ -3,6 +3,8 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- New order of the next tasks, set by the owner: first more content (20 arenas, 75 card versions) and returning players, then free-for-all, small
+  online features and known bugs, then the dash. The 75 count every tier of a card, as the 59 of today do.
 - All sounds and the music are made by code in a worker while the start screen is open, and then played like recordings. A sound that is not
   ready is not played, so nothing is ever late. Dark sounds have half the samples and most are mono: 30 MB instead of 60 in the first version.
 - The owner likes the direction, silly in a fun way, but it must not get tiring. So the silly extras come only at special moments: the slide whistle
