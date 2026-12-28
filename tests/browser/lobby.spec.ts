@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { CARDS } from '../../src/sim/cards.ts';
+import type { CardId } from '../../src/sim/cards.ts';
 
 /** Opens a game as host. The lobby then gets a fresh list of players every 2 seconds. */
 async function host(page: Page): Promise<void> {
@@ -121,6 +123,23 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
+});
+
+// Bug (2026-12-28): until the first message of a match, a guest has a made-up match. Its cards and the name of its arena
+// stayed on the screen, so the guest chose from cards that were not there.
+test('a guest sees the real cards from the start', async ({ page, browser }) => {
+  const mia = await (await browser.newContext()).newPage();
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ startCards: 1 })');
+  await mia.goto('/?intro=0&peer=9199&lag=200' + new URL(await page.inputValue('#link')).hash);
+  await mia.evaluate('game.view.composer.render = () => {}');
+  await mia.click('#joinGo');
+  await mia.click('#ready');
+  await page.click('#go');
+  await mia.waitForFunction('game.match.picks.length === 2 && game.match.phaseT > 0.5');
+  const names = await mia.evaluate<string[]>(`[...document.querySelectorAll('#offer .ticket strong')].map((e) => e.textContent)`);
+  const offer = await page.evaluate<string[]>('game.match.picks.find((p) => p.id === 1).offer');
+  expect(names).toEqual(offer.map((id) => CARDS[id as CardId].name));
 });
 
 // Bug (2026-12-28): online the match goes on behind the pause, and the cards were hidden there until the time to pick was over.

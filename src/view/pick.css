@@ -36,8 +36,6 @@
 .ticket.chosen { animation: gulp .6s forwards; } .ticket.lost { animation: none; translate: 0 -108%; transition: translate .35s ease-in; } .watching .ticket:not(.chosen, .lost) { cursor: default; }
 @keyframes gulp { 0% { translate: 0 0; } 25%, 60% { translate: 0 30px; rotate: 3deg; } 100% { translate: 0 -108%; } }
 .done :is(#offer, #rays, #pickOthers, #pickValues), .done.watching #pickInfo { display: none; }
-/* News that came while you still chose. Now the ticket itself is there. */
-body:has(#pick.done:not([hidden])) #legend { visibility: hidden; }
 
 /* What you have, and what a card would change. The tickets get smaller, so that the bar never covers what a card costs. */
 #pick:has(#pickValues:not([hidden])) :is(#offer, #rays) { scale: .87; transform-origin: 50% 0; }

@@ -254,6 +254,35 @@ test('between the fights: own values, the tickets of everybody, and the next are
   expect(errors).toEqual([]);
 });
 
+// Bugs (2026-12-28): a guest who missed how the starting cards were taken kept the old offer on the screen. The board kept the name of
+// somebody who had left. And the news about a legendary card came again when the next cards were dealt.
+test('the card pick keeps up with what happens meanwhile', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=2');
+  await play(page);
+  const deal = (first: string): Promise<void> => page.evaluate(`{
+    const m = game.match;
+    m.load({ ...m.save(), phase: 'pick', phaseT: 0, picks: m.players.map(({ id }) => ({ id, offer: ['${first}', 'swap', 'one'], box: [], fallback: 0, chosen: null })) });
+  }`);
+  const first = page.locator('#offer .ticket strong').first(), news = page.locator('#legend.on');
+  await deal('big');
+  await page.clock.runFor(500);
+  await expect(first).toHaveText('Big Shot');
+  await deal('tank');
+  await page.clock.runFor(500);
+  await expect(first).toHaveText('Big Boy');
+
+  await page.evaluate('game.match.pick(1, 2)');
+  await page.clock.runFor(100);
+  await expect(news).toHaveCount(1);
+  await page.keyboard.press('1');
+  await page.clock.runFor(100);
+  await expect(news).toHaveCount(0);
+  await page.clock.runFor(900);
+  await expect(page.locator('#board .cell')).toHaveCount(4);
+  await page.evaluate('game.lobby.names[2] = "Bot (Mia)"; game.lobby.on.left("Mia")');
+  await expect(page.locator('#board [data-id="2"] b').first()).toHaveText('Bot (Mia)');
+});
+
 test('sounds are made in the background, are never too many, and nothing plays while the sound is off', async ({ page }) => {
   const errors = watch(page);
   await openFrozen(page, '/?intro=0&auto&teams=4&fights=1');

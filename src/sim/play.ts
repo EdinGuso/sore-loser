@@ -182,6 +182,9 @@ export class GuestPlay implements Play {
   /** Others are shown a moment late, but the lift under them is not: keep their feet on it. */
   get offset(): V3[] { return this.sync.offset.map((o, i) => v3(o.x, o.y + this.match.liftOf(this.match.players[i]), o.z)); }
 
+  /** Whether anything has arrived from the host. Before that, cards and arena are only made up. */
+  get started(): boolean { return this.sync.started; }
+
   receive(m: Message): void { if (m.t === 'st') this.sync.receive(m as unknown as StateMsg); }
 
   refresh(dt: number): GameEvent[] { return this.sync.apply(this.match, dt); }

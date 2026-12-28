@@ -176,11 +176,19 @@ export class PickScreen {
     }));
   }
 
+  /** A bot can take the place of somebody in the middle of the pick. */
+  rename(names: string[]): void {
+    this.names = names;
+    this.others = '';
+    for (const c of $('board').querySelectorAll<HTMLElement>('.cell')) c.querySelector('.name b')!.textContent = names[Number(c.dataset.id)];
+  }
+
   /** The mouth swallows the offer, the taken card last. Can be called again and again. */
   reveal(i: number): void {
     if (this.taken === i) return;
     this.taken = i;
     this.takenAt = performance.now();
+    this.hud.legendOver();
     [...$('offer').children].forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
     $('pick').querySelectorAll<SVGElement>('.snout .lid').forEach((lid, k) => { lid.style.rotate = `${k ? 10 : -10}deg`; });
   }

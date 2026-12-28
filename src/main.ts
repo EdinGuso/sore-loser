@@ -7,7 +7,7 @@ import { CARDS } from './sim/cards.ts';
 import { DT, ROUND } from './sim/config.ts';
 import { cleanName, GuestLobby, HostLobby, VERSION } from './sim/lobby.ts';
 import type { LobbyEvents, LobbyLink } from './sim/lobby.ts';
-import type { Cmd, GameEvent, Match, Phase } from './sim/match.ts';
+import type { Cmd, GameEvent, Match } from './sim/match.ts';
 import { menuPlay } from './sim/play.ts';
 import type { Play } from './sim/play.ts';
 import type { Recorder } from './sim/recording.ts';
@@ -217,7 +217,7 @@ function setPlay(p: Play): void {
   rename();
   view.setup(p.match, p.me, names);
   bot = new Bot(seed());
-  lastPhase = null;
+  lastScene = '';
   drawn = false;
   $('pick').hidden = true;
   showIntro(null);
@@ -228,6 +228,7 @@ function rename(): void {
   const people = lobby?.state?.seats.filter((s) => s.kind !== 'bot').map((s) => s.name) ?? [];
   hud.setup(play.match, play.me, names, names.map((n, id) => id !== play.me && !people.includes(n)));
   view.tags.setup(play.match, play.me, names);
+  pick.rename(names);
 }
 /** Puts a new match on screen. */
 function begin(p: Play): void {
@@ -447,14 +448,16 @@ const invited = (): string | null => (location.hash.startsWith('#join=') ? codeI
 setInterval(() => { if (lobby?.role === 'host' && lobby.online && !document.hidden) lobby.changed(); }, 2000);
 
 // ---------- Banners and the card choice ----------
-let lastPhase: Phase | null = null, lastFight = 0, lastCount = 0, drawn = false;
+let lastScene = '', lastCount = 0, drawn = false;
 /** Overlays and banners that depend on the phase of the match. */
 function updatePhase(): void {
   if (mode !== 'play' && !(lobby?.online && mode === 'paused')) return;
   const { match, me } = play, { phase: p, score, fights, rules } = match, mine = match.players[me].team, other = 1 - mine;
-  if (p !== lastPhase || match.fight !== lastFight) {
-    lastPhase = p;
-    lastFight = match.fight;
+  if (lobby?.role === 'guest' && !lobby.play?.started) return; // until then the match here is made up
+  // A guest can miss what is in between, for example how the starting cards were taken.
+  const scene = [p, match.fight, ...(p === 'pick' ? match.picks.map((x) => x.offer) : [])].join();
+  if (scene !== lastScene) {
+    lastScene = scene;
     lastCount = 0;
     hud.setHeat(heatOf(match, false)); // without the calmer start, because it only changes here
     if (p === 'pick' || p === 'intro') hud.banner(null);
