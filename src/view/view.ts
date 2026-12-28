@@ -36,6 +36,7 @@ export class View {
   private fpGun = new THREE.Group();
   private fpKey = '-';
   private camDist = 5;
+  private aimDir = new THREE.Vector3(0, 0, -1); // where the camera looks without screen shake, which must not move shots
   private viewMix = 0; // 0 third person, 1 first person
   private spots: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
   /** Which player is sitting at this screen. Always drawn as the orange one. */
@@ -119,7 +120,7 @@ export class View {
 
   /** World point under the crosshair. Bullets fly from the player to this point. */
   aimPoint(m: Match): V3 {
-    const dir = plain(this.camera.getWorldDirection(new THREE.Vector3()));
+    const dir = plain(this.aimDir);
     const o = plain(this.camera.position);
     // Start the ray level with the player, so things between camera and player are ignored.
     const p = this.spots[0];
@@ -162,6 +163,7 @@ export class View {
     this.camDist = want < this.camDist ? want : this.camDist + (want - this.camDist) * (1 - Math.exp(-7 * dt));
     cam.position.copy(pivot).addScaledVector(back, Math.max(0, this.camDist - 0.05));
 
+    this.aimDir.copy(back).negate();
     const s = this.fx.trauma ** 2;
     cam.rotation.x += Math.sin(time * 71) * 0.035 * s;
     cam.rotation.y += Math.sin(time * 83 + 1) * 0.035 * s;
