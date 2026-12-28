@@ -130,6 +130,8 @@ export class Hud {
   /** One ball for each round. The next one fills up and opens an eye with the fights that are won in the running round. */
   showScore(m: Match, me: number): void {
     const team = m.players[me].team, { rounds, fights } = m.rules;
+    // Too many rounds for one ball each, so the number to reach stands in the middle.
+    this.set('goal', String(rounds), rounds > MOST_BALLS ? `${symbol('cup')}${rounds}` : '');
     [team, 1 - team].forEach((t, side) => {
       const won = m.score[t], part = m.fights[t] / fights, dir = side ? -1 : 1, [skin] = side ? FOE : ME;
       if (this.last[`score${side}`] === `${won} ${part} ${rounds}`) return;
@@ -217,8 +219,8 @@ export class Hud {
     const at = (deg: number): string => `${(74 * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(74 * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
     if (p.reloadT > 0) {
       const arc = `M${at(42)}A74 74 0 0 0 ${at(-42)}`;
-      this.set('ammo', 'reload', `<path d="${arc}" stroke="${INK}" stroke-width="20"/><path class="fill" pathLength="100" d="${arc}" stroke="#fff" stroke-width="9" stroke-dasharray="100 100"/>`);
-      $('ammo').querySelector<SVGElement>('.fill')!.style.strokeDashoffset = String(Math.round(100 * (p.reloadT / s.reload)));
+      this.set('ammo', 'reload', `<path d="${arc}" stroke="${INK}" stroke-width="20"/><path class="fill" pathLength="100" d="${arc}" stroke="#fff" stroke-width="9"/>`);
+      $('ammo').querySelector<SVGElement>('.fill')!.style.strokeDasharray = `${Math.round(100 * (1 - p.reloadT / s.reload))} 200`;
       return;
     }
     if (s.cheque && !left) { this.set('ammo', 'hearts', `<g transform="translate(56 -20) scale(1.25)" color="${RED}" stroke="${INK}" stroke-width="6" paint-order="stroke">${SYMBOLS.health}</g>`); return; }
@@ -305,8 +307,9 @@ export class Hud {
     setTimeout(() => line.remove(), large ? 1400 : 2900);
   }
 
-  /** Someone took a legendary card. Everybody gets to know. */
+  /** Someone else took a legendary card. Everybody gets to know. */
   legend(name: string, id: CardId, color: string): void {
+    if (name === 'You') return; // the ticket itself is right there
     const box = this.box('legend'), who = make('b', '', name);
     who.style.background = color;
     box.replaceChildren(draw('div', '', picture(CARDS[id].family)), make('strong', '', CARDS[id].name), who);

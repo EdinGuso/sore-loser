@@ -33,7 +33,7 @@ export function showResults(m: Match, me: number, names: string[], rows: Row[] |
     const p = m.players[id], r = rows?.[id], tr = make('tr', `${hud.skin(id) === ME ? 'me' : 'foe'}${id === me ? ' self' : ''}`), who = make('td'), cards = make('td');
     who.append(hud.head(id), make('b', '', names[id]));
     const minis = miniCards(p);
-    cards.style.setProperty('--size', fitting(minis.length, 55000, 62));
+    cards.style.setProperty('--size', fitting(minis.length, m.players.length > 4 ? 30000 : 55000, 62));
     cards.append(...minis);
     tr.append(who, ...[r ? String(r.outs) : '', r ? String(Math.round(r.damage)) : '', r ? `${Math.round(hitRate(r) * 100)}%` : ''].map((t) => make('td', '', t)), cards);
     return tr;
