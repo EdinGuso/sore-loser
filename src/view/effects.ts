@@ -366,10 +366,11 @@ export class Effects {
     this.updateSprites(dt);
     let n = 0;
     this.shells = this.shells.filter((s) => (s.t += dt) < s.dur);
+    const share = Math.min(1, 2 / this.shells.length);
     for (const s of this.shells) {
       const f = s.t / s.dur, k = s.r * (0.25 + 0.75 * (1 - (1 - f) ** 3));
       this.shellMesh.setMatrixAt(n, m4.compose(pos.set(s.p.x, s.p.y, s.p.z), q.identity(), scl.setScalar(k)));
-      this.shellMesh.setColorAt(n++, col.copy(s.color).multiplyScalar((1 - f) ** 1.5));
+      this.shellMesh.setColorAt(n++, col.copy(s.color).multiplyScalar((1 - f) ** 1.5 * share));
     }
     this.shellMesh.count = n;
     this.shellMesh.instanceMatrix.needsUpdate = this.shellMesh.instanceColor!.needsUpdate = true;
@@ -424,8 +425,10 @@ export class Effects {
   private updateSprites(dt: number): void {
     this.sprites = this.sprites.filter((s) => (s.t += dt) < s.dur);
     const { geometry } = this.spriteMesh, [place, facing, color, age] = ['place', 'facing', 'color', 'age'].map((k) => geometry.getAttribute(k) as THREE.InstancedBufferAttribute);
+    // Light adds up: with many at once each one is weaker, or a wild fight turns white instead of colourful.
+    const share = Math.min(1, Math.sqrt(9 / this.sprites.length));
     this.sprites.forEach((s, i) => {
-      const f = s.t / s.dur, k = (1 - f) ** 1.3;
+      const f = s.t / s.dur, k = (1 - f) ** 1.3 * share;
       place.setXYZW(i, s.p.x, s.p.y, s.p.z, s.from + (s.to - s.from) * (1 - (1 - f) ** 3));
       facing.setXYZW(i, s.n.x, s.n.y, s.n.z, s.turn);
       color.setXYZW(i, s.color.r * k, s.color.g * k, s.color.b * k, s.kind);

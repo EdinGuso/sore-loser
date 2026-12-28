@@ -38,6 +38,8 @@ export function outfit(cards: CardId[], stats: Stats, color: string, fresh = new
 }
 
 export class Character {
+  /** The camera looks through the shield of the player it follows, so that one is weaker. */
+  followed = false;
   /** Where bullets seem to come from. */
   muzzle = new THREE.Vector3();
   kick = 0;
@@ -227,7 +229,7 @@ export class Character {
       const f = now.shield;
       this.shield.scale.setScalar((BODY.height / 2 + p.stats.reach / size) * (1.08 - 0.12 * f * f));
       this.shield.position.y = BODY.height / 2;
-      this.shield.material.uniforms.power.value = 0.5 + f * 0.9;
+      this.shield.material.uniforms.power.value = (0.5 + f * 0.9) * (this.followed ? 0.4 : 1);
     }
     this.mark.visible = p.fx.mark > 0;
     if (this.mark.visible) {

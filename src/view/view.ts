@@ -279,7 +279,9 @@ export class View {
         : p.team === mine.team && this.camera.position.distanceTo(spot) < 2);
       let foe: THREE.Vector3 | null = null;
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
-      const char = this.chars[p.id], now = char.update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
+      const char = this.chars[p.id];
+      char.followed = !menu && p.id === this.watch;
+      const now = char.update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
       char.draw(this.crowd, p, !hide);
       if (p.id === this.me) mineNow = now;
       if (p.alive && !hide && dt > 0) this.decorate(p, char, spot, dt);
