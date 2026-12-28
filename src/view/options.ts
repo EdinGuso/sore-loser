@@ -33,6 +33,7 @@ const LIST: Entry[] = [
   { key: 'startCards', label: 'Starting cards', hint: 'Picked before the first fight', choices: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
   { key: 'cardsForAll', label: 'Who gets cards', choices: [[undefined, 'Losers'], [true, 'Everybody']] },
   { key: 'luck', label: 'Card luck', hint: 'Better cards more often', choices: [[0, 'Normal'], [1, 'High'], [2, 'Wild']] },
+  { key: 'tiers', label: 'Which cards', choices: [[undefined, 'All'], [['common'], 'Simple'], [['common', 'rare', 'epic'], 'No legendaries'], [['epic', 'legendary'], 'Only the best']] },
   { key: 'pickTime', label: 'Time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
   { key: 'timeLimit', label: 'Time limit per fight', hint: 'Then the field rises. Auto: 90 s in teams', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s']] },
 ];

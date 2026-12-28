@@ -377,8 +377,7 @@ function updatePhase(): void {
     hud.setHeat(heatOf(match));
     if (p === 'pick') {
       hud.banner('');
-      hud.showPick(match, me, choose);
-      sound.card();
+      sound.deal(hud.showPick(match, me, choose));
       if (canPick()) { input.clear(); input.release(); }
     }
     if (!picking()) $('pick').hidden = true;

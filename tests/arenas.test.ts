@@ -134,7 +134,7 @@ test('light air slows the fall of players inside it, not of bullets', () => {
     for (const { min, max, gravity } of zones) {
       const fall = (y: number): number => { const m = fightIn(name, [v3(min.x + 0.5, y, min.z + 0.5)]); wait(m, 10); return -m.players[0].vel.y; };
       assert.ok(Math.abs(fall(max.y - 3) / fall(max.y + 5) - gravity) < 0.01);
-      const drop = (y: number): number => { const m = fightIn(name); m.bullets = [{ id: 9, owner: 0, pos: v3(min.x + 0.5, y, min.z + 0.5), prev: v3(), vel: v3(), damage: 1, size: 0.1, bounces: 0, homing: 0, blast: 0, life: 3 }]; wait(m, 10); return m.bullets[0].vel.y; };
+      const drop = (y: number): number => { const m = fightIn(name); m.bullets = [bullet(v3(min.x + 0.5, y, min.z + 0.5), v3())]; wait(m, 10); return m.bullets[0].vel.y; };
       assert.equal(drop(max.y - 3), drop(max.y + 5));
       assert.ok(min.y > FALL.y + 5, 'the energy field would throw players very high');
       assert.ok(boxes.some((b) => b.max.y > 5), 'nothing to jump up to');
@@ -144,7 +144,7 @@ test('light air slows the fall of players inside it, not of bullets', () => {
   assert.ok(tested);
 });
 
-const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, ...more });
+const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, ...more });
 const floors = (m: Match): Box[] => m.boxes.filter((b) => b.glass && b.kind === 'floor');
 
 test('glass stops two bullets, then it is gone until the next fight', () => {

@@ -1,0 +1,488 @@
+// The cards: their numbers and words, what is offered, and one small test for each special effect.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CARD_IDS, CARDS, FAMILIES, isCardId, statsFor } from '../src/sim/cards.ts';
+import type { CardId } from '../src/sim/cards.ts';
+import { DT, GUN, MOVE, POWER, ROUND } from '../src/sim/config.ts';
+import { centre, LOOK, Match } from '../src/sim/match.ts';
+import type { Bullet, Cmd } from '../src/sim/match.ts';
+import { dist, len, makeRng, v3 } from '../src/sim/math.ts';
+import type { V3 } from '../src/sim/math.ts';
+import { copied, makeOffer, ODDS, useful } from '../src/sim/offer.ts';
+import { bonus, pace } from '../src/sim/powers.ts';
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
+import type { Rules } from '../src/sim/rules.ts';
+import { idleCmd } from '../src/sim/sync.ts';
+
+const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): void => { for (let i = 0; i < steps; i++) m.step(m.players.map((_, id) => ({ ...idleCmd(), ...(id ? {} : mine) }))); };
+const phase = (m: Match): string => m.phase;
+const place = (m: Match, ...at: V3[]): void => at.slice(0, m.players.length).forEach((pos, i) => Object.assign(m.players[i], { pos, prev: { ...pos }, vel: v3(), grounded: false }));
+/** The first fight in the arena Crossing, high above everything. Player 0 is at x = 0, player 1 at x = 10. */
+function fight(cards: CardId[][], rules: Partial<Rules> = {}): Match {
+  const m = new Match(cleanRules({ fights: 1, ...rules }), 1), start = m.save();
+  start.arenaIndex = 0;
+  start.players.forEach((p, i) => { p.cards = cards[i] ?? []; });
+  m.load(start);
+  for (const p of m.players) Object.assign(p, { hp: p.stats.maxHp, ammo: p.stats.ammo });
+  wait(m, Math.ceil(ROUND.countdown / DT) + 1);
+  for (const p of m.players) Object.assign(p.fx, { wrap: p.stats.wrap, fly: 0 }); // the places to start belong to another arena
+  assert.equal(m.phase, 'fight');
+  place(m, v3(0, 20, 0), v3(10, 20, 0), v3(0, 20, 5), v3(10, 20, 5));
+  m.events = [];
+  return m;
+}
+/** A bullet that player 0 has fired, right before the body of player 1, or the other way round. */
+function hit(m: Match, from = 0, more: Partial<Bullet> = {}): Bullet {
+  const s = m.players[from].stats, to = centre(m.players[1 - from]), way = from ? 1 : -1;
+  const b: Bullet = {
+    id: 900 + m.bullets.length, owner: from, by: from, pos: v3(to.x + way * 2.6, to.y, to.z), prev: v3(), vel: v3(-way * 40, 0, 0), damage: s.damage, size: s.bulletSize,
+    bounces: s.bounces, homing: s.homing, blast: s.blast, life: s.life, child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, ...more,
+  };
+  m.bullets.push(b);
+  return b;
+}
+const lost = (m: Match, id: number): number => Math.round((m.players[id].stats.maxHp - m.players[id].hp) * 10) / 10;
+const seen = (m: Match, card: string): boolean => m.events.some((e) => e.type === 'effect' && e.card === card);
+/** Player 1 shoots at player 0, who blocks right before the bullet arrives. */
+function caught(cards: CardId[], late = false): Match {
+  const m = fight([cards]);
+  m.players[0].hp = 50;
+  if (late) { m.players[0].blockT = 0.1; m.players[0].blockCd = 3; } else wait(m, 1, { block: true });
+  hit(m, 1);
+  wait(m, 2);
+  assert.equal(m.bullets[0]?.owner ?? 0, 0, 'the test did not block');
+  return m;
+}
+
+// ---------- Numbers and words ----------
+test('every card has words for its numbers, and a family has rising tiers', () => {
+  assert.equal(FAMILIES.length, 45);
+  for (const id of CARD_IDS) {
+    const c = CARDS[id];
+    assert.ok(c.name && c.text && c.good.length, `${id} has no words`);
+    assert.ok([...c.good, ...c.bad].every((t) => !/undefined|NaN|Infinity/.test(t) && /^[\x20-\x7e]+$/.test(t)), `${id}: ${[...c.good, ...c.bad].join(' | ')}`);
+    assert.ok(isCardId(c.family), 'the first tier has the name of the family');
+    for (const n of c.not) assert.ok((FAMILIES as string[]).includes(n), `${id} excludes ${n}, which does not exist`);
+  }
+  assert.deepEqual([CARDS['big.r'].good, CARDS['big.r'].bad], [['+60% damage', '+60% bullet size'], ['+0.2 s reload time']]);
+  assert.deepEqual(CARDS.flyer.good, ['-70% fall damage', '+30% damage for 3 s after a fall']);
+});
+
+test('the order of the cards never matters, and any pile of cards stays within the limits', () => {
+  const r = makeRng(5), any = (n: number): number => Math.floor(r() * n);
+  for (let i = 0; i < 3000; i++) {
+    const cards = Array.from({ length: 1 + any(25) }, () => CARD_IDS[any(CARD_IDS.length)]), s = statsFor(cards);
+    assert.deepEqual(statsFor([...cards].reverse()), s, cards.join());
+    assert.ok(Object.values(s).every((x) => Number.isFinite(x) && x >= 0), cards.join());
+    assert.ok(s.fireInterval >= 0.06 && s.ammo >= 1 && s.ammo <= 40 && s.pellets <= 9 && s.maxHp >= 1 && s.size >= 0.55 && s.size <= 1.7, cards.join());
+    assert.ok(s.blockCooldown >= s.blockTime + 1.3 - 1e-9, `${cards.join()}: shielded for too long`);
+  }
+});
+
+// ---------- What is offered ----------
+test('an offer has three different cards that all do something, best one last', () => {
+  const r = makeRng(7), any = (n: number): number => Math.floor(r() * n);
+  const count = [0, 0, 0, 0];
+  for (let i = 0; i < 10000; i++) {
+    const own: CardId[] = [];
+    for (let n = any(8); n > 0; n--) { const id = CARD_IDS[any(CARD_IDS.length)]; if (id !== 'box' && useful(own, id)) own.push(id); }
+    const { offer, box } = makeOffer(r, own, [['big.r']], 1, 0), rank = offer.map((id) => ['common', 'rare', 'epic', 'legendary'].indexOf(CARDS[id].tier));
+    assert.equal(new Set(offer.map((id) => CARDS[id].family)).size, 3, offer.join());
+    assert.ok(offer.every((id) => useful(own, id)), `${own.join()} is offered ${offer.join()}`);
+    assert.deepEqual([...rank].sort(), rank);
+    assert.equal(box.length, offer.includes('box') ? 2 : 0);
+    assert.ok(box.every((id) => CARDS[id].tier === 'common'));
+    for (const t of rank) count[t]++;
+  }
+  ODDS[0].forEach((p, t) => assert.ok(Math.abs(count[t] / 300 - p) < 3, `tier ${t}: ${count[t] / 300}% instead of ${p}%`));
+});
+
+test('far behind gives better cards, and two offers without an epic card are followed by one', () => {
+  const share = (behind: number): number => {
+    const r = makeRng(3);
+    return Array.from({ length: 3000 }, () => makeOffer(r, [], [], behind, 0).offer).flat().filter((id) => ['epic', 'legendary'].includes(CARDS[id].tier)).length / 9000;
+  };
+  assert.ok(share(1) < share(3) && share(3) < share(6));
+  assert.equal(share(4), share(40), 'no limit');
+  for (let seed = 1; seed < 300; seed++) assert.equal(makeOffer(makeRng(seed), [], [], 1, 2).dry, 0);
+});
+
+test('cards still come after hundreds of rounds', () => {
+  const r = makeRng(1), own: CardId[] = [];
+  for (let i = 0; i < 300; i++) own.push(...makeOffer(r, own, [], 1, 0).offer.filter((id) => id !== 'box').slice(0, 1));
+  assert.ok(own.length > 250);
+});
+
+test('Mystery Box gives two common cards, known before the click', () => {
+  const m = fight([[]]);
+  m.phase = 'pick';
+  m.winner = 1;
+  m.picks = [{ id: 0, offer: ['big', 'box', 'mark'], box: ['jump', 'knock'], fallback: 0, chosen: null }];
+  assert.ok(m.pick(0, 1));
+  assert.deepEqual(m.players[0].cards, ['jump', 'knock']);
+  assert.deepEqual(m.events.map((e) => e.type === 'picked' && e.card), ['jump', 'knock']);
+});
+
+test('Plagiarism copies the best and newest card of the opponents that is any use', () => {
+  assert.equal(copied([], [['one']]), null);
+  assert.equal(copied(['copy'], [['big', 'glass', 'mood', 'jump']]), 'mood');
+  assert.equal(copied(['copy', 'rapid'], [['copy', 'one', 'glass']]), 'glass', 'One and Done does not go with Trigger Happy');
+  const m = fight([['copy'], ['big.e']]);
+  assert.equal(m.players[0].stats.damage, statsFor(['copy', 'big.e']).damage);
+  assert.deepEqual(m.players[0].cards, ['copy']);
+});
+
+// ---------- Gun ----------
+test('Last Word: only the last bullet is stronger, and not with one bullet', () => {
+  const m = fight([['last']]), shot = (): number => { m.bullets = []; m.players[0].fireCd = 0; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); return m.bullets[0].damage; };
+  assert.equal(shot(), GUN.damage);
+  m.players[0].ammo = 1;
+  assert.equal(shot(), GUN.damage * 3);
+  assert.equal(m.bullets[0].look, LOOK.last);
+});
+
+test('Heads or Tails: the next result is known, and half of the shots are lucky', () => {
+  const m = fight([['coin']]), p = m.players[0];
+  place(m, v3(0, 0, 0), v3(7, 0, 0));
+  let lucky = 0;
+  for (let i = 0; i < 400; i++) {
+    const next = p.fx.coin;
+    Object.assign(p, { ammo: 6, fireCd: 0, reloadT: 0 });
+    m.bullets = [];
+    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+    assert.equal(m.bullets[0].damage, GUN.damage * POWER.coin[next]);
+    lucky += next;
+  }
+  assert.ok(lucky > 160 && lucky < 240, `${lucky} of 400`);
+});
+
+test('Recoil Therapy: shooting down carries you up, as fast with a quick gun', () => {
+  const rise = (cards: CardId[]): number => {
+    const m = fight([cards]), p = m.players[0];
+    for (let i = 0; i < 30; i++) { p.ammo = 6; wait(m, 1, { fire: true, aim: v3(p.pos.x, -50, p.pos.z) }); }
+    return p.pos.y;
+  };
+  const none = rise([]), slow = rise(['recoil']), quick = rise(['recoil', 'rapid.e', 'rapid.e']);
+  assert.ok(slow > none + 1, `${slow} after ${none}`);
+  assert.ok(Math.abs(quick - slow) < 1.5, `${quick} instead of ${slow}`);
+});
+
+test('Blank Cheque: shooting goes on for health, but never below 10, and reloads afterwards', () => {
+  const m = fight([['cheque']]), p = m.players[0], fire = { fire: true, aim: v3(0, 90, 0) };
+  place(m, v3(0, 0, 0), v3(7, 0, 0));
+  p.ammo = 0;
+  p.hp = 15;
+  wait(m, 120, fire);
+  assert.equal(p.hp, 10);
+  assert.ok(m.events.some((e) => e.type === 'shoot' && e.look === LOOK.paid));
+  Object.assign(p, { reloadT: 0, ammo: 0, hp: 90 });
+  wait(m, 20, fire);
+  assert.equal(p.reloadT, 0);
+  wait(m, 2);
+  assert.ok(p.reloadT > 0);
+});
+
+test('One and Done: a hit reloads at once, a miss takes a second', () => {
+  const m = fight([['one']]), p = m.players[0];
+  assert.deepEqual([p.stats.ammo, p.stats.damage, p.stats.reload], [1, 80, GUN.reload]);
+  p.ammo = 0;
+  p.reloadT = 0.9;
+  hit(m);
+  wait(m, 3);
+  assert.deepEqual([p.ammo, p.reloadT], [1, 0]);
+  assert.equal(statsFor(['one', 'reload.r', 'reload.r', 'reload.r']).reload, POWER.oneReload);
+});
+
+test('Unpaid Intern: the moon shoots at opponents it sees, without any other card, and not on the guest', () => {
+  for (const predict of [false, true]) {
+    const m = fight([['moon', 'boom', 'homing', 'vampire']]);
+    m.predict = predict;
+    wait(m, 10);
+    const [b] = m.bullets;
+    assert.equal(!!b, !predict);
+    if (b) assert.deepEqual([b.child, b.damage, b.homing, b.blast, b.by], [true, POWER.moonDamage, 0, 0, 0]);
+  }
+});
+
+// ---------- Bullets ----------
+test('Straight Answer and Slow News fly straight, everything else falls', () => {
+  for (const [cards, falls] of [[[], true], [['sniper'], false], [['orbs'], false]] as [CardId[], boolean][]) {
+    const m = fight([cards]);
+    place(m, v3(0, 20, 0), v3(0, 20, 30));
+    wait(m, 1, { fire: true, aim: v3(30, 21.02, 0) });
+    const y = m.bullets[0].vel.y;
+    wait(m, 10);
+    assert.equal(m.bullets[0].vel.y < y - 0.1, falls, cards.join());
+  }
+});
+
+test('Late Bloomer: the longer the flight, the more damage, up to a limit', () => {
+  const done = (age: number): number => { const m = fight([['bloom']]); hit(m, 0, { life: m.players[0].stats.life - age }); wait(m, 3); return lost(m, 1); };
+  assert.ok(done(0) < 25 && done(0.3) > 32 && done(2) > 45);
+  assert.equal(done(1), done(2));
+});
+
+test('Through and Through: goes through cover and players, and gets weaker', () => {
+  const m = fight([['pierce'], [], [], []], { teams: teamsOf(1, 3) });
+  place(m, v3(0, 20, 0), v3(10, 20, 0), v3(13, 20, 0), v3(16, 20, 0));
+  const b = hit(m);
+  wait(m, 20);
+  const [first, second, third] = [1, 2, 3].map((id) => lost(m, id));
+  assert.ok(first > second && second > third && third > 0, `${first}, ${second}, ${third}`);
+  assert.equal(b.pierce, 0);
+  // Through the block beside the middle of Crossing, but not through the platform below.
+  for (const [cards, x, y, through] of [[['pierce'], 1, 0, true], [[], 1, 0, false], [['pierce'], 0, -1, false]] as [CardId[], number, number, boolean][]) {
+    const n = fight([cards]);
+    place(n, v3(-20, 20, -20), v3(-20, 20, 20));
+    hit(n, 0, { pos: x ? v3(1, 1.2, 3) : v3(0, 1, 0), vel: v3(x * 40, y * 40, 0) });
+    wait(n, 12);
+    assert.equal(n.bullets.length > 0 && (n.bullets[0].pos.x > 6 || n.bullets[0].pos.y < -2), through, `${cards.join()} ${x} ${y}`);
+  }
+});
+
+test('Boomerang Tax: a miss comes back and fills the magazine, a blocked one does not', () => {
+  const m = fight([['back']]), p = m.players[0];
+  p.ammo = 3;
+  wait(m, 1, { fire: true, aim: v3(0, 30, -40) });
+  assert.equal(p.ammo, 2);
+  for (let i = 0; i < 180 && m.bullets.length; i++) { Object.assign(p, { pos: v3(0, 20, 0), vel: v3() }); wait(m); }
+  assert.deepEqual([p.ammo, m.bullets.length], [3, 0]);
+  assert.ok(seen(m, 'back'));
+  const n = fight([['back']]);
+  n.players[1].blockT = 0.3;
+  hit(n);
+  wait(n, 2);
+  assert.deepEqual([n.bullets[0].owner, n.bullets[0].back], [1, 0]);
+});
+
+test('Rush Hour: only bullets of opponents near you are slower, with the same speed afterwards', () => {
+  const m = fight([[], ['rush']]);
+  hit(m, 0, { pos: v3(7, 24, 0), vel: v3(20, 0, 0), size: 0.1 });
+  hit(m, 0, { pos: v3(-7, 24, 0), vel: v3(20, 0, 0) });
+  hit(m, 0, { pos: v3(7, 24, 0), vel: v3(20, 0, 0), owner: 1, by: 1 });
+  wait(m);
+  const way = m.bullets.map((b) => (b.pos.x - b.prev.x) / DT / 20);
+  assert.ok(Math.abs(way[0] - POWER.rushSpeed) < 0.01 && Math.abs(way[1] - 1) < 0.01 && Math.abs(way[2] - 1) < 0.01, way.join());
+  assert.ok(Math.abs(m.bullets[0].vel.x - 20) < 0.01);
+});
+
+// ---------- On hit ----------
+test('Cold Feet: a hit slows for a while, and the strongest counts', () => {
+  const m = fight([['chill', 'chill']]), q = m.players[1];
+  q.fx.slow = 0.3;
+  q.fx.slowT = 1;
+  hit(m);
+  wait(m, 3);
+  assert.equal(pace(m, q), MOVE.speed * 0.5);
+  wait(m, Math.ceil(POWER.chillTime / DT));
+  assert.equal(pace(m, q), MOVE.speed);
+});
+
+test('Highlighter: more damage for you, a little more for your team', () => {
+  const m = fight([['mark'], [], [], []], { teams: teamsOf(2, 2) });
+  hit(m);
+  wait(m, 5);
+  assert.equal(lost(m, 1), 25);
+  hit(m, 0, { owner: 2, by: 2 });
+  wait(m, 5);
+  assert.equal(lost(m, 1), 25 + 30);
+  hit(m);
+  wait(m, 5);
+  assert.equal(lost(m, 1), 25 + 30 + 37.5);
+});
+
+test('Vampire heals from shots, but not from the moon', () => {
+  for (const child of [false, true]) {
+    const m = fight([['vampire']]);
+    m.players[0].hp = 50;
+    hit(m, 0, { child });
+    wait(m, 3);
+    assert.equal(m.players[0].hp, child ? 50 : 54.5);
+  }
+});
+
+test('Personal Space pushes further, but never faster than the limit', () => {
+  const push = (cards: CardId[]): number => { const m = fight([cards]); hit(m); wait(m, 3); return m.players[1].vel.x; };
+  assert.ok(push(['knock']) > 1.8 * push([]));
+  assert.ok(push(Array(9).fill('knock') as CardId[]) <= POWER.pushMax);
+});
+
+test('a blocked bullet does not slow or mark its own maker', () => {
+  const m = fight([['chill', 'mark']]);
+  m.players[1].blockT = 0.3;
+  hit(m);
+  wait(m, 40);
+  assert.ok(lost(m, 0) > 0, 'the test did not hit');
+  assert.deepEqual([m.players[0].fx.slowT, m.players[0].fx.mark], [0, 0]);
+});
+
+// ---------- Block ----------
+test('Free Lunch heals once per block', () => {
+  const m = fight([['snack']]);
+  m.players[0].hp = 50;
+  wait(m, 1, { block: true });
+  hit(m, 1);
+  hit(m, 1);
+  wait(m, 2);
+  assert.equal(m.players[0].hp, 60);
+});
+
+test('Perfect Timing: early blocks double the damage and halve the wait, late ones do not', () => {
+  const early = caught(['parry']), late = caught(['parry'], true);
+  assert.equal(early.bullets[0].damage, 2 * GUN.damage);
+  assert.ok(early.players[0].blockCd < 1.8);
+  assert.equal(late.bullets[0].damage, GUN.damage);
+});
+
+test('Umbrella Policy blocks longer and further', () => {
+  const m = fight([['brolly']]);
+  wait(m, 1, { block: true });
+  assert.equal(m.players[0].blockT, 0.5);
+  assert.ok(m.players[0].stats.reach > 1.1);
+});
+
+test('Switcheroo: both change places, and the bullet flies at the one who fired it', () => {
+  const m = caught(['swap']), [a, b] = m.players;
+  assert.ok(Math.abs(a.pos.x - 10) < 0.5 && Math.abs(b.pos.x) < 0.5, `${a.pos.x}, ${b.pos.x}`);
+  assert.ok(m.bullets[0].vel.x < 0 && dist(m.bullets[0].pos, centre(a)) < 4);
+  wait(m, 40);
+  assert.ok(lost(m, 1) > 0);
+});
+
+test('Switcheroo: nobody ends up inside a wall, however large they are', () => {
+  const m = fight([['swap', 'tank.e', 'tank.e', 'tank.e']]), { boxes } = m.arena, wall = boxes[1];
+  place(m, v3(10, 20, 0), v3(wall.min.x - 0.51, 0, wall.min.z + 1));
+  m.swaps.push([m.players[0], m.players[1], hit(m)]);
+  wait(m);
+  const p = m.players[0], h = 0.5 * p.stats.size;
+  assert.ok(!boxes.some((b) => p.pos.x + h > b.min.x && p.pos.x - h < b.max.x && p.pos.z + h > b.min.z && p.pos.z - h < b.max.z && p.pos.y + 1.5 * p.stats.size > b.min.y && p.pos.y < b.max.y - 0.01));
+});
+
+test('Pep Talk helps the whole team nearby, and all bonuses together stay within the limit', () => {
+  const m = fight([['pep', 'mood', 'mood', 'lap', 'lap', 'flyer'], [], [], []], { teams: teamsOf(2, 2) }), [a, b, c] = m.players;
+  a.blockT = 0.3;
+  hit(m, 1);
+  wait(m, 2);
+  assert.deepEqual([bonus(a), bonus(b), bonus(c)], [1.35, 1, 1.35]);
+  Object.assign(a, { hp: 20 });
+  a.fx.lap = 1;
+  a.fx.fly = 1;
+  assert.equal(bonus(a), 1 + POWER.bonusMax);
+  assert.ok(pace(m, a) <= MOVE.speed * POWER.paceMax);
+});
+
+test('Guardian Angle blocks one bullet by itself, without the other cards for blocking', () => {
+  const m = fight([['angle', 'snack', 'parry']]), p = m.players[0];
+  place(m, v3(0, 0, 0), v3(7, 0, 0));
+  p.hp = 50;
+  hit(m, 1);
+  wait(m, 3);
+  assert.deepEqual([p.hp, m.bullets[0].owner, m.bullets[0].damage], [50, 0, GUN.damage]);
+  m.bullets = [];
+  hit(m, 1);
+  wait(m, 3);
+  assert.equal(p.hp, 25, 'a second bullet right after');
+  wait(m, POWER.angleEvery / DT);
+  assert.equal(p.fx.angle, 0);
+});
+
+// ---------- Movement ----------
+test('New Shoes and Bad Mood make faster, Fun Size too', () => {
+  const m = fight([['shoes.r']]);
+  assert.ok(Math.abs(pace(m, m.players[0]) - MOVE.speed * 1.24) < 1e-9);
+  const n = fight([['mood']]);
+  n.players[0].hp = 49;
+  assert.ok(Math.abs(pace(n, n.players[0]) - MOVE.speed * 1.2) < 1e-9);
+  assert.equal(bonus(n.players[0]), 1.4);
+});
+
+test('Spring Chicken gives one more jump in the air', () => {
+  for (const [cards, jumps] of [[[], 1], [['jump'], 2], [Array(9).fill('jump'), 5]] as [CardId[], number][]) {
+    const m = fight([cards]);
+    place(m, v3(0, 0, 0));
+    wait(m, 5);
+    for (let i = 0; i < 200; i++) wait(m, 1, { jump: i % 8 === 0 });
+    m.events.length = 0;
+    place(m, v3(0, 0, 0));
+    wait(m, 3);
+    for (let i = 0; i < 8; i++) wait(m, 6, { jump: true });
+    assert.equal(m.events.filter((e) => e.type === 'doubleJump' && e.id === 0).length, jumps, cards.join());
+  }
+});
+
+test('Heavy Landing hurts opponents nearby, more from higher up, but not through a block', () => {
+  const land = (y: number, block = 0): number => {
+    const m = fight([['stomp']]);
+    place(m, v3(0, y, 0), v3(2, 0, 0));
+    m.players[1].blockT = block;
+    wait(m, 60);
+    return lost(m, 1);
+  };
+  assert.equal(land(0.5), 0);
+  const low = land(2), high = land(5);
+  assert.ok(low >= 8 && high > low && high <= 35, `${low}, ${high}`);
+  assert.equal(land(5, 5), 0);
+});
+
+test('Frequent Flyer: a fall costs little and makes the next shots stronger', () => {
+  const m = fight([['flyer']]), p = m.players[0];
+  place(m, v3(24, -8, 24));
+  wait(m, 40);
+  assert.equal(lost(m, 0), 9);
+  assert.equal(bonus(p), 1.3);
+});
+
+test('Tactical Retreat: faster while reloading, and one more jump', () => {
+  const m = fight([['retreat']]), p = m.players[0];
+  p.jumpsLeft = 0;
+  p.ammo = 2;
+  wait(m, 1, { reload: true });
+  assert.equal(p.jumpsLeft, 1);
+  assert.ok(pace(m, p) > MOVE.speed * 1.3);
+});
+
+// ---------- Body, risk ----------
+test('Bubble Wrap softens the first two real hits', () => {
+  const m = fight([[], ['wrap']]), after: number[] = [];
+  for (const damage of [5, 20, 20, 20]) { hit(m, 0, { damage }); wait(m, 5); after.push(lost(m, 1)); }
+  assert.deepEqual(after, [5, 17, 29, 49]);
+});
+
+test('Victory Lap: a knock-out heals and reloads, and a won fight helps in the next one', () => {
+  const m = fight([['lap']], { rounds: 9, fights: 2 }), p = m.players[0];
+  p.hp = 20;
+  p.ammo = 1;
+  m.players[1].hp = 1;
+  hit(m);
+  wait(m, 3);
+  assert.deepEqual([p.hp, p.ammo], [50, 6]);
+  while (phase(m) !== 'countdown') wait(m);
+  assert.equal(bonus(p), 1.3);
+});
+
+test('Sore Loser: a ghost cannot be hurt or win, but can make it a draw', () => {
+  for (const revenge of [true, false]) {
+    const m = fight([['sore']]), [p, q] = m.players;
+    p.hp = 1;
+    p.ammo = 0;
+    hit(m, 1);
+    wait(m, 3);
+    assert.ok(p.alive && p.fx.ghost > 2 && p.ammo === p.stats.ammo, 'no ghost');
+    assert.equal(m.phase, 'fight');
+    hit(m, 1);
+    wait(m, 5);
+    assert.ok(p.alive && m.bullets.length === 1, 'a bullet did not go through the ghost');
+    if (revenge) { q.hp = 1; hit(m); }
+    for (let i = 0; i < 3 / DT && phase(m) === 'fight'; i++) wait(m);
+    assert.deepEqual([m.phase, m.winner, q.alive], ['fightOver', revenge ? null : 1, !revenge]);
+    if (!revenge) assert.ok(!p.alive);
+  }
+});
+
+test('only so many bullets of one player are in the air, the oldest make room', () => {
+  const m = fight([['buck.e', 'buck.e', 'rapid.e', 'rapid.e', 'rapid.e', 'orbs']]), p = m.players[0];
+  let last = 0;
+  for (let i = 0; i < 300; i++) { p.ammo = 20; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); last = Math.max(last, m.bullets.length); }
+  assert.equal(last, POWER.bulletsEach);
+  assert.ok(len(m.bullets.at(-1)!.vel) > 0);
+});

@@ -132,7 +132,7 @@ test('every bullet is drawn', async ({ page }) => {
     const { view, match } = game, [b] = match.bullets;
     match.bullets = Array.from({ length: 1200 }, (_, id) => ({ ...b, id }));
     view.render(match, 1, 0, 0, 0, false);
-    view.bullets.count;
+    view.shots.count;
   }`);
   expect(drawn).toBe(1200);
 });

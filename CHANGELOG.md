@@ -3,6 +3,19 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Cards, arenas and options together. A fun modifier and the cards that do the same add up, but stay within the limits of
+  the cards. Only health and damage may go beyond them, because the host asks for it.
+- The damage option also counts for Heavy Landing and Unpaid Intern, and the bullet speed option for the latter.
+- Frequent Flyer also helps when falling is set to cost everything: a fall then costs 30% of the health. Otherwise the card
+  would promise something that is not true.
+- Once the field rises, a fall costs at least 30% of the full health instead of 30, and no card lowers it. With all cards
+  and options for health, a fight could otherwise go on for minutes.
+- Through and Through also goes through glass, and Unpaid Intern shoots at whoever it sees through it.
+- Card luck moves the chances by two or four steps of the same table that helps teams that are behind. The host can also
+  choose the tiers. When none of the chosen tiers has a useful card left, others are offered.
+- The legendary card Night Shift is now called Unpaid Intern, because an arena has the same name.
+- Calm effects also cover the cards: fewer sparks on characters and parts that fly off, no images left behind, no words in
+  the air, and cards that fade in instead of turning over.
 - Chosen arenas that do not fit the larger team are skipped, unless none fits. So "Wild" works for every team size, and
   who chooses only Market Day for one against one gets it. The options screen says what will be played.
 - Lift pads throw to the same height with any gravity, like the energy field: their rings of light show it. The speed that
@@ -47,6 +60,26 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Names are shortened to 12 characters, cleaned, and always written as text. The name and all personal settings stay in the
   browser's storage, without an account.
 - The screens and banners get wilder with the match too, in four steps. Crosshair, health and ammo never move.
+- 45 kinds of cards in four tiers instead of 10 cards. Simple number cards exist in several tiers, special ones in one.
+  The losers get better chances only from 2 rounds behind: enough to notice, not worth losing on purpose.
+- Cards are data. Bonuses add up and penalties multiply, so the order never matters and nothing explodes in long matches.
+  The words on a card are made from its numbers, so they cannot be wrong.
+- No list says which card is a wasted pick. The game compares the values with and without it and does not offer it when
+  its main value gets less than 5% better.
+- Changed numbers of old cards: common Big Shot +35% damage, because +20% never saves a hit. Quick Guard has no health
+  any more, it was the strongest card because of it. The block always leaves at least 1.3 seconds without a shield.
+  Seeker stops at two. Buckshot is now called Scatterbrain, because ROUNDS has a Buckshot.
+- What is in a Mystery Box is drawn with the offer, not with the click, so the order of the clicks still changes nothing.
+- The moon of Unpaid Intern numbers its bullets apart from the shots of its owner. Otherwise a guest would see own shots twice.
+- Switcheroo changes places at the end of a step, because during a step the others can stand at their places of the past.
+- One player has at most 140 bullets in the air. Fewer were planned (120), but then the test for invisible bullets could
+  no longer reach the numbers it was written for.
+- Perfect Timing and One and Done do not stop the picture, as first planned. The camera jumps closer for a moment, which
+  needs no second clock.
+- All parts of all characters are drawn with one call per shape. 8 players with 8 cards each have about 840 parts and
+  take about 15 ms per picture on an Intel UHD at 1600 x 900, without cards about 13.
+- With many effects at once, each one gets weaker. Otherwise a late fight turned white instead of colourful.
+- Bots take the best card, and one that fits if there is a choice. Balance tests let them take any.
 - Teams of 1 to 4 players a side, uneven allowed. One against one is a team match with one player per team, not a second
   mode: 177 fights recorded before the change replay exactly with the same settings.
 - Two won fights are a round by default, as in ROUNDS, so cards come less often. The owner's choice. The other settings of

@@ -1,3 +1,5 @@
+import type { Family } from '../sim/cards.ts';
+
 /** All sounds are generated here, there are no audio files. */
 export class Sound {
   muted = false;
@@ -97,9 +99,15 @@ export class Sound {
   block(v: number): void { this.tone('sine', 280, 760, 0.22, 0.3 * v); this.tone('triangle', 560, 1100, 0.18, 0.12 * v); }
   reflect(v: number): void { this.tone('triangle', 1500, 620, 0.28, 0.4 * v); this.tone('sine', 2300, 1900, 0.35, 0.16 * v); }
   impact(v: number): void { this.hiss(2600, 500, 0.06, 0.22 * v); }
-  ricochet(v: number): void { this.tone('sine', 700 + Math.random() * 300, 1500, 0.08, 0.16 * v); }
+  /** note: how often this bullet has bounced, so a long way round plays a scale. */
+  ricochet(v: number, note = 0): void { const f = 620 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][note % 12] / 12); this.tone('sine', f, f * 1.6, 0.09, 0.16 * v); }
   explode(v: number): void { this.hiss(1500, 60, 0.5, 0.9 * v); this.tone('sine', 130, 28, 0.45, 0.9 * v); }
-  jump(v: number, second: boolean): void { this.tone('sine', second ? 380 : 260, second ? 720 : 480, 0.11, 0.2 * v); }
+  /** left: jumps that are left in the air. The last one of a chicken clucks. */
+  jump(v: number, second: boolean, left = 0, bird = false): void {
+    const f = second ? 380 * 1.15 ** Math.max(0, 3 - left) : 260;
+    this.tone('sine', f, f * 1.9, 0.11, 0.2 * v);
+    if (bird && second && !left) { this.tone('square', 900, 1500, 0.05, 0.08 * v, 0.05); this.tone('square', 1300, 700, 0.09, 0.08 * v, 0.12); }
+  }
   land(v: number): void { this.tone('sine', 130, 55, 0.09, 0.32 * v); }
   glass(v: number, broken: boolean): void {
     if (!broken) { this.tone('triangle', 2900, 2500, 0.05, 0.2 * v); this.hiss(6500, 4000, 0.05, 0.25 * v, 'highpass'); return; }
@@ -129,4 +137,48 @@ export class Sound {
   card(): void { this.hiss(1200, 4200, 0.12, 0.2, 'bandpass'); }
   picked(): void { [523, 659, 784].forEach((f, i) => this.tone('triangle', f, f, 0.2, 0.25, i * 0.07)); }
   result(won: boolean): void { (won ? [523, 659, 784, 1046] : [440, 392, 330, 262]).forEach((f, i) => this.tone('triangle', f, f, 0.32, 0.3, i * 0.13)); }
+  /** What a special kind of shot adds to the sound of the gun. */
+  special(v: number, kind: 'lucky' | 'unlucky' | 'last' | 'paid' | 'crack' | 'cannon' | 'bubble'): void {
+    if (kind === 'lucky') { this.tone('triangle', 1318, 1318, 0.12, 0.2 * v); this.tone('triangle', 1760, 1760, 0.3, 0.22 * v, 0.07); }
+    else if (kind === 'unlucky') this.hiss(700, 160, 0.22, 0.5 * v);
+    else if (kind === 'last') { for (const [f, k] of [[392, 0.4], [786, 0.22], [1180, 0.12]]) this.tone('sine', f, f * 0.99, 1.3, k * v); }
+    else if (kind === 'paid') { this.hiss(6000, 3000, 0.06, 0.35 * v, 'highpass'); this.tone('triangle', 2093, 2093, 0.16, 0.14 * v, 0.05); }
+    else if (kind === 'crack') { this.hiss(9000, 2200, 0.05, 0.9 * v, 'highpass'); this.hiss(2400, 300, 0.45, 0.22 * v, 'bandpass', 0.12); }
+    else if (kind === 'cannon') { this.tone('sine', 110, 24, 0.7, 1 * v); this.hiss(3200, 80, 0.5, 0.8 * v); this.tone('sawtooth', 220, 40, 0.3, 0.3 * v); }
+    else { this.tone('sine', 150, 320, 0.25, 0.35 * v); this.tone('sine', 620, 1100, 0.12, 0.12 * v, 0.1); }
+  }
+
+  /** The moment a card has done its work. */
+  effect(card: Family, v: number): void {
+    const notes = (list: number[], gap: number, dur: number, vol: number, type: OscillatorType = 'triangle'): void => list.forEach((f, i) => this.tone(type, f, f, dur, vol * v, i * gap));
+    switch (card) {
+      case 'parry': notes([2637, 3520], 0.03, 0.7, 0.28, 'sine'); break;
+      case 'snack': for (let i = 0; i < 3; i++) this.hiss(2600 - i * 500, 900, 0.05, 0.4 * v, 'bandpass', i * 0.08); break;
+      case 'swap': this.tone('sine', 420, 1700, 0.16, 0.3 * v); this.tone('sine', 1700, 420, 0.18, 0.3 * v, 0.15); break;
+      case 'pep': notes([523, 659, 784, 1046], 0.05, 0.16, 0.18, 'square'); this.hiss(1800, 2600, 0.4, 0.15 * v, 'bandpass'); break;
+      case 'angle': notes([523, 659, 784, 1046, 1318], 0.012, 0.8, 0.14, 'sine'); break;
+      case 'chill': for (let i = 0; i < 4; i++) this.tone('sine', 2400 + Math.random() * 1600, 3000, 0.05, 0.1 * v, i * 0.035); break;
+      case 'mark': this.tone('sawtooth', 1500, 2300, 0.09, 0.09 * v); this.tone('sawtooth', 2200, 1600, 0.09, 0.09 * v, 0.08); break;
+      case 'one': this.hiss(3200, 1400, 0.05, 0.5 * v, 'bandpass'); notes([784, 1175], 0.07, 0.25, 0.22); break;
+      case 'wrap': for (let i = 0; i < 5; i++) this.tone('sine', 500 + Math.random() * 700, 1500, 0.03, 0.2 * v, i * 0.03); break;
+      case 'stomp': this.tone('sine', 95, 24, 0.5, 0.95 * v); this.hiss(700, 80, 0.4, 0.6 * v); break;
+      case 'sore': this.tone('sawtooth', 90, 900, 0.6, 0.22 * v); this.hiss(400, 5000, 0.6, 0.3 * v, 'bandpass'); for (let i = 0; i < 8; i++) this.tone('sine', 70, 45, 0.12, 0.5 * v, 0.6 + i * (0.32 - i * 0.02)); break;
+      case 'moon': this.tone('sine', 1568, 1560, 0.22, 0.09 * v); break;
+      case 'lap': notes([659, 784, 1046, 1318], 0.06, 0.2, 0.2); break;
+      case 'back': for (let i = 0; i < 3; i++) this.tone('triangle', 300, 520, 0.05, 0.1 * v, i * 0.09); break;
+      default: break;
+    }
+  }
+
+  /** The cards turn over, with more to hear the better the best one is. best: 0 common to 3 legendary. */
+  deal(best: number): void {
+    this.card();
+    if (best === 2) [440, 554, 659].forEach((f, i) => this.tone('triangle', f, f, 0.4, 0.14, 0.35 + i * 0.05));
+    if (best === 3) this.legendary(0.75);
+  }
+  legendary(delay = 0): void {
+    this.tone('sine', 70, 28, 1.2, 0.9, delay);
+    this.hiss(300, 5200, 0.7, 0.2, 'bandpass', Math.max(0, delay - 0.7));
+    [262, 392, 523, 659, 784, 1046].forEach((f, i) => { this.tone('triangle', f, f, 1.1, 0.15, delay + i * 0.05); this.tone('sawtooth', f / 2, f / 2, 0.7, 0.04, delay + i * 0.05); });
+  }
 }

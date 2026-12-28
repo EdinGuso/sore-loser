@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Box, V3 } from '../sim/math.ts';
+import type { Style } from './shots.ts';
 
-const MAX = 3000, SPRITES = 140, SHELLS = 16, TRAIL = 150; // TRAIL: new trail particles per picture
+const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100; // TRAIL: new trail particles per picture
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
 const col = new THREE.Color(), WHITE = new THREE.Color('#ffffff'), Z = new THREE.Vector3(0, 0, 1);
 const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
@@ -30,6 +31,8 @@ export class Effects {
   /** From the middle of the arena to its furthest corner. */
   edge = 25;
   private toJet = 1;
+  /** From 0 to 1: how much the player has collected who causes what comes next. Set before each event. */
+  boost = 0;
   private frame = 1 / 60;
   private parts: Particle[] = [];
   private next = 0;
@@ -116,7 +119,7 @@ export class Effects {
   }
 
   /** How many of something to make: more when hot, fewer when pictures are slow. */
-  private many(n: number): number { return Math.ceil(n * (1 + 1.5 * this.heat) * this.detail * (this.calm ? 0.5 : 1)); }
+  private many(n: number): number { return Math.ceil(n * (1 + 1.2 * this.heat + this.boost) * this.detail * (this.calm ? 0.5 : 1)); }
 
   /** One of the extra colours, more often when hot. */
   private hue(color: Color, often = 0.6): Color { return Math.random() < this.heat * often ? this.hues[Math.floor(Math.random() * this.hues.length)] : color; }
@@ -156,19 +159,35 @@ export class Effects {
   private after(t: number, run: () => void): void { this.later.push({ t, run }); }
 
   // ---------- What happens in the game ----------
-  /** Behind a bullet, from the last picture to this one. */
-  trail(from: V3, to: V3, count: number, size: number, color: Color): void {
-    const h = this.calm ? 0 : this.heat, dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, l = Math.hypot(dx, dy, dz) || 1;
+  /**
+   * Behind a bullet, from the last picture to this one. color: instead of the colours of the build. way: number of
+   * the first particle since the shot, so that stripes and waves go on. near: with everything, otherwise plain.
+   */
+  trail(from: V3, to: V3, count: number, size: number, only: Color | null, { colors, patterns, power }: Style, way: number, near: boolean): void {
+    const grown = Math.min(1, power / 12), h = this.calm || !near ? 0 : Math.min(1, this.heat * 0.7 + grown * 0.6), dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, l = Math.hypot(dx, dy, dz) || 1;
     for (let i = 1; i <= count && this.trailLeft > 0; i++) {
-      const f = i / count, p = { x: from.x + dx * f, y: from.y + dy * f, z: from.z + dz * f };
-      this.emit(p, NONE, 0.2 + 0.14 * h, size * 0.8, color, 1.1);
+      const f = i / count, p = { x: from.x + dx * f, y: from.y + dy * f, z: from.z + dz * f }, k = way + i;
+      const color = only ?? colors[Math.floor(k / 3) % colors.length];
+      if (patterns.includes('wave')) { const a = Math.sin(k * 0.55) * (0.1 + size); p.x -= (dz / l) * a; p.z += (dx / l) * a; }
+      this.emit(p, NONE, 0.2 + 0.14 * h + 0.16 * grown, size * (0.8 + 0.15 * grown), color, 1.1);
       this.trailLeft--;
       if (Math.random() < 0.12 + 0.2 * h) { this.trailLeft--; this.burst(p, 0.3, 1.5, size * 0.4, color, { glow: 2, life: 0.4, g: 3 }); }
+      if (near && patterns.includes('spiral')) {
+        const a = k * 0.8, w = size + 0.12;
+        this.emit({ x: p.x - (dz / l) * Math.cos(a) * w, y: p.y + Math.sin(a) * w, z: p.z + (dx / l) * Math.cos(a) * w }, NONE, 0.35, 0.045 + size * 0.1, '#dfe8f4', 1.4);
+        this.trailLeft--;
+      }
+      if (near && Math.random() < 0.3) {
+        const drift = { x: Math.random() - 0.5, y: 0.3, z: Math.random() - 0.5 };
+        if (patterns.includes('petals')) { this.emit(p, drift, 0.9, 0.07 + size * 0.15, Math.random() < 0.7 ? '#ff8fd0' : '#fff0a0', 1.1, 2, 1, 'confetti'); this.trailLeft--; }
+        if (patterns.includes('snow')) { this.emit(p, drift, 0.8, 0.045, '#e8fbff', 1.6, 1.6, 1); this.trailLeft--; }
+        if (patterns.includes('drops')) { this.emit(p, NONE, 0.5, 0.05 + size * 0.1, '#ff2a4a', 1.2, 12); this.trailLeft--; }
+      }
       if (h < 0.3) continue;
       // Two ribbons wind around the path.
       const turn = (p.x + p.y + p.z) * 2.2, w = size + 0.16 * h, side = Math.cos(turn) * w, up = Math.sin(turn) * w;
       for (const s of [1, -1]) {
-        this.emit({ x: p.x - (dz / l) * side * s, y: p.y + up * s, z: p.z + (dx / l) * side * s }, { x: (dx / l) * 6, y: (dy / l) * 6, z: (dz / l) * 6 }, 0.25 + 0.2 * h, 0.03 + size * 0.12, this.hues[s > 0 ? 0 : 1 % this.hues.length], 1.5, 0, 3, 'streak');
+        this.emit({ x: p.x - (dz / l) * side * s, y: p.y + up * s, z: p.z + (dx / l) * side * s }, { x: (dx / l) * 6, y: (dy / l) * 6, z: (dz / l) * 6 }, 0.25 + 0.2 * h, 0.03 + size * 0.12, s > 0 ? color : this.hues[k % this.hues.length], 1.5, 0, 3, 'streak');
         this.trailLeft--;
       }
     }
@@ -181,7 +200,8 @@ export class Effects {
     this.sprite('ring', { x: p.x + dir.x * 0.3, y: p.y + dir.y * 0.3, z: p.z + dir.z * 0.3 }, 0.1, s * 0.9, 0.18, color, 1.3, dir);
     this.burst(p, 6, 9, 0.05, '#ffe2a8', { dir, glow: 2.4, life: 0.18, g: 0, drag: 5, shape: 'streak' });
     this.burst(p, 2, 1.2, 0.13, '#8d7ab8', { dir, glow: 0.7, life: 0.4, g: -2, drag: 3 });
-    this.flash(p, 22 + 14 * this.heat, color);
+    if (this.boost > 0.4) this.sprite('rays', p, s, s * (1.2 + this.boost), 0.16, color, 1.4);
+    this.flash(p, 14 + 8 * this.heat, color);
   }
 
   jump(p: V3, color: Color, double: boolean): void {
@@ -214,27 +234,36 @@ export class Effects {
 
   hit(p: V3, dir: V3, damage: number, color: Color): void {
     const s = Math.min(2, 0.7 + damage * 0.015);
-    this.sprite('star', p, s * 0.5, s * (1 + 0.3 * this.heat), 0.1, color, 2.2);
-    this.sprite('rays', p, s * 0.8, s * (1.7 + this.heat), 0.24, color, 1.8);
+    this.sprite('star', p, s * 0.5, s * (1 + 0.3 * this.heat), 0.1, color, 1.6);
+    this.sprite('rays', p, s * 0.8, s * (1.7 + this.heat), 0.24, color, 1.2);
     this.burst(p, 10 + Math.min(20, damage * 0.4), 11, 0.14, color, { dir, glow: 1.5, drag: 2.5 });
     this.burst(p, 8, 16, 0.05, '#ffffff', { dir, glow: 2, life: 0.25, g: 4, drag: 4, shape: 'streak' });
     if (this.heat > 0.5) this.burst(p, 7, 10, 0.1, this.hues[0], { dir: UP, glow: 1.3, life: 1.2, g: 9, drag: 1.8, shape: 'confetti' });
   }
 
-  impact(p: V3, n: V3, size: number, color: Color): void {
+  /** colors: of the build. The more cards, the more rings and sparks follow. */
+  impact(p: V3, n: V3, size: number, color: Color, colors: Color[] = []): void {
+    colors.slice(1, 4).forEach((c, i) => this.after(0.05 * (i + 1), () => {
+      this.sprite('ring', p, 0.1, 0.6 + size * 2 + 0.25 * i, 0.24, c, 1.4, n);
+      this.burst(p, 3, 6, 0.05 + size * 0.1, c, { dir: n, glow: 1.7, life: 0.35, g: 9 });
+    }));
     this.sprite('ring', p, 0.08, 0.5 + size * 2, 0.24, color, 1.5, n);
     this.sprite('glow', p, 0.3 + size, 0.5 + size * 2, 0.16, color, 0.8);
     this.burst(p, 6, 8, 0.04 + size * 0.1, color, { dir: n, glow: 1.9, life: 0.28, g: 10, drag: 3, shape: 'streak' });
     this.burst(p, 4, 4, 0.06 + size * 0.2, color, { dir: n, glow: 1.3, life: 0.35 });
   }
 
-  bounce(p: V3, n: V3): void {
-    this.sprite('ring', p, 0.1, 0.8, 0.2, '#5dff8f', 1.6, n);
-    this.burst(p, 6, 6, 0.05, '#5dff8f', { dir: n, glow: 1.9, life: 0.25, drag: 2, shape: 'streak' });
+  bounce(p: V3, n: V3, color: Color = '#5dff8f'): void {
+    this.sprite('ring', p, 0.1, 0.8, 0.2, color, 1.6, n);
+    this.burst(p, 6, 6, 0.05, color, { dir: n, glow: 1.9, life: 0.25, drag: 2, shape: 'streak' });
   }
 
-  explode(p: V3, r: number): void {
+  explode(p: V3, r: number, colors: Color[] = []): void {
     const h = this.heat;
+    colors.slice(1, 5).forEach((c, i) => {
+      this.burst(p, 7, 5 + r * 3, 0.16, c, { glow: 1.8, life: 0.7, g: 7, drag: 2.5 });
+      this.after(0.04 + 0.06 * i, () => this.sprite('ring', p, r * 0.3, r * (1.1 + 0.25 * i), 0.4, c, 1.3, UP));
+    });
     this.sprite('glow', p, r * 1.5, r * 0.8, 0.22, '#ffb35a', 1.3);
     this.sprite('star', p, r * 0.5, r * 0.95, 0.11, '#fff0c0', 1.8);
     this.sprite('rays', p, r * 0.7, r * (1.5 + 0.5 * h), 0.32, '#ff7a3c', 1.8);
@@ -332,6 +361,47 @@ export class Effects {
     }
   }
 
+  // ---------- What the cards do ----------
+  /** A ring, sparks and, for the big moments, a star with rays. */
+  pop(p: V3, color: Color, size: number, big = false): void {
+    this.sprite('ring', p, size * 0.3, size * 1.6, 0.35, color, 1.7);
+    this.burst(p, big ? 22 : 10, 4 + size * 4, 0.09, color, { glow: 1.9, life: 0.5, g: 5, drag: 3 });
+    if (!big) return;
+    this.sprite('star', p, size * 0.6, size * 1.5, 0.16, '#ffffff', 2);
+    this.sprite('rays', p, size, size * 2.6, 0.4, color, 1.8);
+    this.burst(p, 14, 10, 0.06, '#ffffff', { glow: 2.2, life: 0.4, g: 3, drag: 4, shape: 'streak' });
+  }
+
+  /** A ring that runs over the ground. */
+  sweep(p: V3, r: number, color: Color, dur = 0.5): void {
+    this.sprite('ring', { x: p.x, y: p.y + 0.08, z: p.z }, r * 0.15, r, dur, color, 1.8, UP);
+  }
+
+  /** Drops that fly from one place to another. */
+  flow(from: V3, to: V3, n: number, color: Color, size = 0.08): void {
+    const t = 0.35;
+    for (let i = this.many(n); i > 0; i--) {
+      const j = (): number => (Math.random() - 0.5) * 3;
+      this.emit(from, { x: (to.x - from.x) / t + j(), y: (to.y - from.y) / t + j() + 3, z: (to.z - from.z) / t + j() }, t, size, color, 1.7, 6);
+    }
+  }
+
+  /** Little flat things that rain: feathers, notes, petals, confetti. */
+  rain(p: V3, n: number, color: Color, up = 5, size = 0.1): void { this.burst(p, n, up, size, color, { dir: UP, glow: 1.2, life: 1.6, g: 6, drag: 1.6, shape: 'confetti' }); }
+
+  /** What rises from a player who has collected a lot, once per picture. */
+  aura(p: V3, power: number, colors: Color[], size: number, dt: number): void {
+    if (this.calm || Math.random() > (power - 4) * 2.6 * dt * this.detail) return;
+    const a = Math.random() * 6.283, r = 0.75 * size, c = colors[Math.floor(Math.random() * colors.length)], flame = power >= 10;
+    this.emit({ x: p.x + Math.cos(a) * r, y: p.y + Math.random() * size, z: p.z + Math.sin(a) * r }, { x: 0, y: flame ? 3.4 : 1.6, z: 0 }, flame ? 0.5 : 0.9, (flame ? 0.085 : 0.05) * size, c, 1.8, flame ? -9 : -1, 0.5, 'streak');
+  }
+
+  /** Running and jumping leave something behind. */
+  step(p: V3, color: Color, power: number): void {
+    this.sprite('ring', { x: p.x, y: p.y + 0.04, z: p.z }, 0.12, 0.3 + 0.03 * power, 0.45, color, 0.9, UP);
+    if (power >= 6) this.burst(p, 3, 3, 0.05, color, { dir: UP, glow: 2, life: 0.4, shape: 'streak' });
+  }
+
   // ---------- Every picture ----------
   update(dt: number, realDt: number): void {
     // Less decoration while pictures are slow, before the view lowers the resolution.
@@ -351,10 +421,11 @@ export class Effects {
     this.updateSprites(dt);
     let n = 0;
     this.shells = this.shells.filter((s) => (s.t += dt) < s.dur);
+    const share = Math.min(1, 2 / this.shells.length);
     for (const s of this.shells) {
       const f = s.t / s.dur, k = s.r * (0.25 + 0.75 * (1 - (1 - f) ** 3));
       this.shellMesh.setMatrixAt(n, m4.compose(pos.set(s.p.x, s.p.y, s.p.z), q.identity(), scl.setScalar(k)));
-      this.shellMesh.setColorAt(n++, col.copy(s.color).multiplyScalar((1 - f) ** 1.5));
+      this.shellMesh.setColorAt(n++, col.copy(s.color).multiplyScalar((1 - f) ** 1.5 * share));
     }
     this.shellMesh.count = n;
     this.shellMesh.instanceMatrix.needsUpdate = this.shellMesh.instanceColor!.needsUpdate = true;
@@ -409,8 +480,10 @@ export class Effects {
   private updateSprites(dt: number): void {
     this.sprites = this.sprites.filter((s) => (s.t += dt) < s.dur);
     const { geometry } = this.spriteMesh, [place, facing, color, age] = ['place', 'facing', 'color', 'age'].map((k) => geometry.getAttribute(k) as THREE.InstancedBufferAttribute);
+    // Light adds up: with many at once each one is weaker, or a wild fight turns white instead of colourful.
+    const share = Math.min(1, Math.sqrt(9 / this.sprites.length));
     this.sprites.forEach((s, i) => {
-      const f = s.t / s.dur, k = (1 - f) ** 1.3;
+      const f = s.t / s.dur, k = (1 - f) ** 1.3 * share;
       place.setXYZW(i, s.p.x, s.p.y, s.p.z, s.from + (s.to - s.from) * (1 - (1 - f) ** 3));
       facing.setXYZW(i, s.n.x, s.n.y, s.n.z, s.turn);
       color.setXYZW(i, s.color.r * k, s.color.g * k, s.color.b * k, s.kind);

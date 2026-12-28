@@ -32,8 +32,8 @@ export class Tags {
   /** The player who sits here has hit this one. */
   hit(id: number): void { this.hitT[id] = SHOW_HIT; }
 
-  /** spots: where the feet of the players are drawn. watch: the player the camera follows. */
-  update(m: Match, me: number, watch: number, spots: THREE.Vector3[], camera: THREE.PerspectiveCamera, dt: number): void {
+  /** spots: where the feet of the players are drawn. rise: height of their hats. watch: the player the camera follows. */
+  update(m: Match, me: number, watch: number, spots: THREE.Vector3[], rise: number[], camera: THREE.PerspectiveCamera, dt: number): void {
     const from = v3(camera.position.x, camera.position.y, camera.position.z);
     camera.getWorldDirection(ahead);
     this.tags.forEach(({ box, fill }, id) => {
@@ -46,7 +46,7 @@ export class Tags {
       box.hidden = !show;
       if (!show) return;
       at.copy(spots[id]);
-      at.y += BODY.height * p.stats.size + 0.45;
+      at.y += (BODY.height + rise[id]) * p.stats.size + 0.45;
       at.project(camera);
       box.style.transform = `translate(-50%, -100%) translate(${((at.x + 1) * innerWidth / 2).toFixed(1)}px, ${((1 - at.y) * innerHeight / 2).toFixed(1)}px)`;
       box.style.opacity = String(Math.min(1, Math.max(0.4, 1 - (far - FADE) / FADE)));

@@ -6,10 +6,12 @@ What is planned and which bugs are known, in order. One line each where possible
 1. On GitHub, add `Rules` and `Browser` as required checks to the ruleset `main`, and require branches to be up to date. Only the owner can do this, and only after both checks have run once.
 2. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
 3. Try a game with several real people on different networks. It was only tested with several browsers on one PC.
-4. Dash on Shift and better chances for good cards: both options are prepared in `Rules`, but nothing uses them yet. When they are built, take them out of `NOT_BUILT` in src/sim/rules.ts, and they show up on the options screen.
+4. Dash on Shift: the option is prepared in `Rules`, but nothing uses it yet. When it is built, take it out of `NOT_BUILT` in src/sim/rules.ts, and it shows up on the options screen.
 
 ## Later
-- More polish and cards.
+- Watch in real matches, because bots cannot tell: One and Done with Glass Jaw and Big Shot, Rush Hour, Blank Cheque with Vampire, all block cards together, and how often Sore Loser makes a draw. First knobs are in `POWER` in `src/sim/config.ts`.
+- Card ideas that are not built: bullets that break into three at a wall, bullets that stick and explode, a last bullet that pulls everybody in, keeping blocked bullets for the next shot, blocking that pushes everyone away.
+- More polish.
 - Cheap ideas for more arenas: ice (less grip on marked floors) and bouncy walls.
 - A rented server only if and when it is needed.
 - Who loses the connection during a match could get their place back at the next fight, instead of after the match.

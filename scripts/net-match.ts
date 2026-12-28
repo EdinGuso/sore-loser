@@ -1,5 +1,6 @@
 // One match of a host with guests, all played by bots, over simulated connections with delay, jitter and late messages.
 import { Bot } from '../src/sim/bot.ts';
+import { CARD_IDS } from '../src/sim/cards.ts';
 import { DT } from '../src/sim/config.ts';
 import { dist } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
@@ -16,9 +17,10 @@ export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: nu
 
 /**
  * The guests are the players from 1 on, one for each entry of rtts (ping in seconds). Bots play the rest at the host.
- * stall: the messages of all guests are held back for 250 ms every 20 seconds.
+ * stall: the messages of all guests are held back for 250 ms every 20 seconds. cards: how many random ones everybody
+ * starts with.
  */
-export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false) {
+export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false, cards = 0) {
   const host = new Match(rules, seed), bots = rules.teams.map((_, i) => new Bot(seed * 10 + i));
   let now = 0, rs = seed * 7919, bytes = 0, biggest = 0, hits = 0, i = 0, hostDeaths = 0, guestTime = 0;
   const arenas = new Set<string>();
@@ -32,6 +34,12 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
   const arrive = (from: Wire, held: boolean, take: (m: Record<string, unknown>) => void): void => {
     for (let k = from.length - 1; k >= 0; k--) if (from[k].at <= now && !held) take(decode(from.splice(k, 1)[0].data)!);
   };
+  if (cards) {
+    const start = host.save();
+    for (const p of start.players) p.cards = Array.from({ length: cards }, () => CARD_IDS[Math.floor(rnd() * CARD_IDS.length)]);
+    host.load(start);
+    for (const p of host.players) Object.assign(p, { hp: p.stats.maxHp, ammo: p.stats.ammo });
+  }
   const guests = rtts.map((rtt, k) => {
     const id = k + 1, match = new Match(rules, seed + id), hs = new HostSync(1), gs = new GuestSync(1, id, rules.teams.length);
     match.predict = true;

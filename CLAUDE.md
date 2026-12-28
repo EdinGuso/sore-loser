@@ -56,10 +56,16 @@ Other rules win over it.
 - Matches are player-hosted. Keep the way to a server open: nothing in src/sim may need a page.
 
 ## Content
-- The `good` and `bad` texts of a card must match what `apply` does. Cards stack without a limit, so
-  check many copies and add a cap in `statsFor` if needed.
-- A new card needs an entry in src/sim/cards.ts and one in src/view/cards.ts (icon and look on the character).
-  The type-check names what is missing.
+- Cards are data in src/sim/cards.ts. `plus` and `more` add up, `less` multiplies, so the order never matters. The words
+  come from the numbers through `SAY`. Write into `good` and `bad` only what the numbers do not say.
+- Cards stack: check many copies, and add a limit to `MOST` or in `statsFor`, or `max` copies. Host options and fun
+  modifiers come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
+- A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and an icon in src/view/icons.ts. The
+  type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
+  src/sim/config.ts.
+- What cards and players do must use `m.boxes` (moves and breaks), `m.speed`, `m.gravityAt` and `m.rules.damage`, not the
+  plain values of the arena and config.ts. tests/together.test.ts has examples.
+- New effects need a weaker version for `calm`.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.
