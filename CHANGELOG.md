@@ -3,6 +3,9 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- New order of the next tasks, set by the owner after more matches with friends: two quick fixes, cards that new players understand, and about 30 arenas for
+  every team size, because a match of 1 against 1 repeats its 9 arenas. Then tidier options, returning players, free-for-all and what the host can do.
+- There will be no dash: players are fast enough. Returning players moved from high to middle, because nobody has lost the connection in a match so far.
 - Before every fight the arena is shown for 5 seconds, because in the first play test people jumped into things they did not know. With the longer look at
   the cards, bots now need 7.7 minutes for a match to 5 instead of 6.0, in 4 against 4 10.6 instead of 7.7. The time is `ROUND.intro`.
 - The camera looks from the side of the player, so that the way down is short and needs no turn. It goes around walls and roofs, from behind or from above.
