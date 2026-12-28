@@ -3,6 +3,22 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Balance test of all cards by bots with three levels of skill. Changed only what is also clear without bots:
+  - Perfect Timing halves the cooldown once per block, not once per caught bullet, and always leaves 0.8 seconds without
+    a shield. Five bullets of Scatterbrain left no cooldown at all, so the shield never went down.
+  - Switcheroo changes places once per block. With two bullets at once, both changed back and nothing happened.
+  - Glass Jaw gives +100% damage instead of +75%. Before, both sides needed 3 hits instead of 4, so the risk had no reward.
+  - One and Done reloads 20% faster. It was worth less than an average common card for bots of every skill. Its damage
+    stays, because more would win with a single hit without any other card.
+  - Sore Loser gives +25% damage. Being a ghost saves only about one lost fight in seven.
+  - A bullet of Boomerang Tax that comes back ends the reload of One and Done. Before, catching it did nothing.
+  - One against one has a time limit too, 180 seconds. Two players with many healing cards could fight for over 10 minutes.
+  - Words that hid something: Boom also hurts you, Pep Talk reaches only teammates nearby, Bubble Wrap ignores small
+    hits, Blank Cheque stops at 10 health.
+- Not changed although they win often: Seeker, Umbrella Policy and other block cards. Bots aim badly and block by reflex,
+  so only people can tell.
+- `check:balance` only looks at the ten strongest known builds and at 90%, far above what they reach (up to 80%). A
+  narrow limit would fail for reasons that are only luck.
 - 45 kinds of cards in four tiers instead of 10 cards. Simple number cards exist in several tiers, special ones in one.
   The losers get better chances only from 2 rounds behind: enough to notice, not worth losing on purpose.
 - Cards are data. Bonuses add up and penalties multiply, so the order never matters and nothing explodes in long matches.
