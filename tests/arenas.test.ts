@@ -1,0 +1,366 @@
+// Every arena is fair and has no place to get stuck, its mechanics do what they say, and arenas take turns.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ARENAS, arenasFor, padHeight } from '../src/sim/arenas.ts';
+import type { Arena } from '../src/sim/arenas.ts';
+import { BODY, FALL, MOVE, ROUND } from '../src/sim/config.ts';
+import { cos, dist, hypot, makeRng, sin, v3 } from '../src/sim/math.ts';
+import type { Box, V3 } from '../src/sim/math.ts';
+import { Match } from '../src/sim/match.ts';
+import type { Bullet, Cmd, GameEvent } from '../src/sim/match.ts';
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
+import type { Rules } from '../src/sim/rules.ts';
+import { idleCmd } from '../src/sim/sync.ts';
+import { online } from './online.ts';
+
+/** A match in the first fight, in the arena with this name, with the players at these places. */
+function fightIn(name: string, at: V3[] = [], rules: Partial<Rules> = {}): Match {
+  const m = new Match(cleanRules(rules), 1);
+  m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === name), phase: 'countdown', phaseT: ROUND.countdown });
+  m.players.forEach((p, i) => { p.pos = { ...(at[i] ?? m.arena.spawns[p.team][i >> 1]) }; });
+  wait(m);
+  assert.equal(m.phase, 'fight');
+  m.events = [];
+  return m;
+}
+/** Lets time pass. Player 0 does what mine says. */
+const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): GameEvent[] => {
+  const from = m.events.length;
+  for (let i = 0; i < steps; i++) m.step(m.players.map((_, id) => ({ ...idleCmd(), ...(id ? {} : mine) })));
+  return m.events.slice(from);
+};
+const each = (run: (a: Arena) => void): void => ARENAS.forEach(run);
+
+test('all arenas that fit are played in turn, never one twice in a row', () => {
+  for (const [a, b] of [[1, 1], [2, 2], [3, 3], [4, 4], [1, 3]]) {
+    const fit = arenasFor(Math.max(a, b)), orders = new Set<string>();
+    assert.ok(fit.length > 1, `only ${fit.length} arenas for ${a} against ${b}`);
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = new Match(cleanRules({ rounds: 999, fights: 5, teams: teamsOf(a, b) }), seed), played: number[] = [];
+      while (played.length < 3 * fit.length) {
+        while (m.phase !== 'fight') { wait(m); for (const p of m.picks) m.pick(p.id, 0); }
+        played.push(m.arenaIndex);
+        for (const p of m.players) if (p.team) Object.assign(p, { alive: false, hp: 0 });
+        wait(m);
+      }
+      for (let i = 0; i < 3; i++) assert.deepEqual(played.slice(i * fit.length, (i + 1) * fit.length).sort((x, y) => x - y), fit);
+      assert.ok(played.every((x, i) => x !== played[i - 1]), `twice in a row: ${played}`);
+      orders.add(played.join());
+    }
+    assert.ok(orders.size > 1, 'always the same order');
+  }
+});
+
+test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [], belts = [] }) => {
+  const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && a.glass === b.glass && JSON.stringify(a.move && { ...a.move, x: 0 - a.move.x, z: 0 - a.move.z }) === JSON.stringify(b.move) && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
+    same(a.min.x, -b.max.x) && same(a.max.x, -b.min.x) && same(a.min.z, -b.max.z) && same(a.max.z, -b.min.z);
+  if (name !== 'Ring') for (const b of boxes) assert.ok(boxes.some((o) => turned(b, o)), `${name} ${JSON.stringify(b)}`);
+  for (const p of pads) assert.ok(pads.some((o) => same(o.x, -p.x) && same(o.z, -p.z) && o.y === p.y && o.up === p.up), `${name} ${JSON.stringify(p)}`);
+  for (const b of belts) assert.ok(belts.some((o) => same(o.x, -b.x) && same(o.z, -b.z) && o.y === b.y && same(o.vx, -b.vx) && same(o.vz, -b.vz)), `${name} ${JSON.stringify(b)}`);
+  for (const b of boxes) for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) assert.ok(hypot(x, z) < FALL.maxRadius - 2, `${name} ends at ${hypot(x, z)}`);
+}));
+
+test('nobody can get stuck anywhere, small or large', () => each(({ name, boxes }) => {
+  const r = makeRng(5), wide = Math.max(...boxes.map((b) => b.max.x)) + 2, deep = Math.max(...boxes.map((b) => b.max.z)) + 2;
+  for (const size of [0.55, 1, 1.7]) {
+    for (let i = 0; i < 50; i++) {
+      const at = v3((r() * 2 - 1) * wide, r() * 14 - 3, (r() * 2 - 1) * deep), m = fightIn(name, [], { timeLimit: 0 }), me = m.players[0];
+      const reset = (pos: V3): void => { Object.assign(me, { pos: { ...pos }, vel: v3(), hp: 1e9, alive: true }); };
+      m.players[1].pos = v3(0, 60, 0);
+      me.stats = { ...me.stats, size };
+      const free = (p: V3): boolean => m.boxes.every((b) => p.x + size / 2 <= b.min.x || p.x - size / 2 >= b.max.x || p.z + size / 2 <= b.min.z || p.z - size / 2 >= b.max.z || p.y + BODY.height * size <= b.min.y || p.y >= b.max.y);
+      if (!free(at)) continue;
+      reset(at);
+      wait(m, 90);
+      const rest = { ...me.pos }, clock = m.clock;
+      const away = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => {
+        reset(rest);
+        m.clock = clock;
+        for (let s = 0; s < 90; s++) {
+          m.players[1].pos = v3(0, 60, 0);
+          wait(m, 1, { moveX: cos(k * 0.7854), moveZ: sin(k * 0.7854), jump: s % 25 === 10 });
+        }
+        return hypot(me.pos.x - rest.x, me.pos.z - rest.z) > 2.5;
+      });
+      assert.ok(away, `${name}: size ${size} is stuck at ${JSON.stringify(rest)}`);
+    }
+  }
+}));
+
+test('a pad throws everyone who steps on it to its height, but not in the countdown', () => {
+  let tested = 0;
+  each(({ name, pads = [] }) => {
+    for (const pad of pads) {
+      const at = v3(pad.x, pad.y, pad.z), m = fightIn(name, [at]), me = m.players[0];
+      let top = 0, thrown = 0;
+      for (let i = 0; i < 120; i++) { thrown += wait(m).filter((e) => e.type === 'pad').length; top = Math.max(top, me.pos.y - pad.y); if (i === 5) assert.equal(me.jumpsLeft, 1); }
+      assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
+      assert.ok(thrown >= 1);
+      tested++;
+    }
+  });
+  assert.ok(tested > 6);
+  const m = fightIn('Springs', [v3(-12, 0, 5)]);
+  m.phase = 'countdown'; m.phaseT = 0;
+  Object.assign(m.players[0], { pos: v3(-12, 0, 5), vel: v3(), grounded: true });
+  assert.deepEqual(wait(m, 60).filter((e) => e.type === 'pad'), []);
+});
+
+test('a belt carries who stands on it, adds to the own speed and lets go in the air', () => {
+  let tested = 0;
+  each(({ name, belts = [] }) => {
+    for (const { x, y, z, w, d, vx, vz } of belts) {
+      const speed = hypot(vx, vz), dir = { moveX: vx / speed, moveZ: vz / speed }, start = v3(x - (dir.moveX * w) / 3, y, z - (dir.moveZ * d) / 3);
+      const along = (mine: Partial<Cmd>): number => {
+        const m = fightIn(name, [start]), me = m.players[0];
+        wait(m, 30, mine);
+        return me.vel.x * dir.moveX + me.vel.z * dir.moveZ;
+      };
+      assert.ok(Math.abs(along({}) - speed) < 0.1);
+      assert.ok(Math.abs(along(dir) - 9 - speed) < 0.1);
+      assert.ok(Math.abs(along({ moveX: -dir.moveX, moveZ: -dir.moveZ }) + 9 - speed) < 0.1);
+      assert.ok(along({ jump: true }) < speed * 0.7, 'the belt moves someone in the air');
+      tested++;
+    }
+    for (const { vx, vz } of belts) assert.equal(hypot(vx, vz), hypot(belts[0].vx, belts[0].vz), 'all belts of an arena are drawn with the same speed');
+  });
+  assert.ok(tested > 1);
+});
+
+test('light air slows the fall of players inside it, not of bullets', () => {
+  let tested = 0;
+  each(({ name, zones = [], boxes }) => {
+    for (const { min, max, gravity } of zones) {
+      const fall = (y: number): number => { const m = fightIn(name, [v3(min.x + 0.5, y, min.z + 0.5)]); wait(m, 10); return -m.players[0].vel.y; };
+      assert.ok(Math.abs(fall(max.y - 3) / fall(max.y + 5) - gravity) < 0.01);
+      const drop = (y: number): number => { const m = fightIn(name); m.bullets = [{ id: 9, owner: 0, pos: v3(min.x + 0.5, y, min.z + 0.5), prev: v3(), vel: v3(), damage: 1, size: 0.1, bounces: 0, homing: 0, blast: 0, life: 3 }]; wait(m, 10); return m.bullets[0].vel.y; };
+      assert.equal(drop(max.y - 3), drop(max.y + 5));
+      assert.ok(min.y > FALL.y + 5, 'the energy field would throw players very high');
+      assert.ok(boxes.some((b) => b.max.y > 5), 'nothing to jump up to');
+      tested++;
+    }
+  });
+  assert.ok(tested);
+});
+
+const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, ...more });
+const floors = (m: Match): Box[] => m.boxes.filter((b) => b.glass && b.kind === 'floor');
+
+test('glass stops two bullets, then it is gone until the next fight', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, 0, 2.5)]), all = m.boxes.length;
+  const shoot = (): void => { m.bullets = [bullet(v3(0, 5, 7.5), v3(0, -60, 0))]; m.events = []; wait(m, 8); };
+  shoot();
+  assert.deepEqual([m.boxes.length, m.panes.map((p) => p[1])], [all, [25]]);
+  assert.ok(m.players[1].grounded);
+  shoot();
+  assert.equal(m.boxes.length, all - 1);
+  assert.deepEqual(m.events.filter((e) => e.type === 'glass').map((e) => e.type === 'glass' && e.broken), [true]);
+  shoot();
+  assert.equal(m.boxes.length, all - 1, 'the bullet hit a pane that is gone');
+  assert.ok(m.panes.length === 1 && m.players[1].grounded, 'another pane broke');
+  const guest = new Match(m.rules, 2);
+  guest.load(m.save());
+  assert.equal(guest.boxes.length, all - 1);
+  // A guest does not decide by itself.
+  guest.predict = true;
+  guest.bullets = [bullet(v3(4.7, 5, 7.5), v3(0, -60, 0), { damage: 99 })];
+  for (let i = 0; i < 8; i++) guest.step(guest.players.map(idleCmd));
+  assert.equal(guest.boxes.length, all - 1);
+  m.load({ ...m.save(), players: m.save().players.map((p) => ({ ...p, alive: p.id === 0 })) });
+  while (m.fight === 1) wait(m);
+  assert.deepEqual(m.panes, []);
+});
+
+test('a blast breaks several panes', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(14, 0, 5)]), before = floors(m).length;
+  m.bullets = [bullet(v3(2.3, 2, 2.5), v3(0, -60, 0), { damage: 200, blast: 4 })];
+  wait(m, 20);
+  assert.ok(floors(m).length <= before - 2, `${before - floors(m).length} panes broke`);
+});
+
+test('who stands on a pane that breaks falls', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, 0, 2.5)]);
+  wait(m, 30);
+  assert.ok(m.players[1].grounded);
+  m.panes = [[m.arena.boxes.findIndex((b) => b.glass && b.min.x < 0 && b.max.x > 0 && b.min.z < 2.5 && b.max.z > 2.5), 0]];
+  wait(m, 30);
+  assert.ok(m.players[1].pos.y < -2);
+});
+
+test('someone thrown up by the energy field breaks through the glass above', () => {
+  for (const size of [0.55, 1, 1.7]) {
+    const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)]), before = floors(m).length, p = m.players[1];
+    p.stats = { ...p.stats, size };
+    let top = -9;
+    for (let i = 0; i < 90; i++) { wait(m); top = Math.max(top, p.pos.y); }
+    assert.ok(top > 1, `size ${size} got only to ${top}`);
+    assert.ok(floors(m).length < before);
+  }
+});
+
+// Low gravity makes everything that is thrown up slower, but not a jump. So the speed alone does not tell them apart.
+test('with any gravity, thrown up players break the glass above, and a jump against a wall of glass does not', () => {
+  for (const rules of [{ gravity: 40 }, { gravity: 70 }, { gravity: 120 }, { fun: ['moon'] }] as Partial<Rules>[]) {
+    for (const size of [0.35, 1, 1.7]) {
+      const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)], rules), before = floors(m).length, p = m.players[1];
+      p.stats = { ...p.stats, size };
+      let top = -9;
+      for (let i = 0; i < 180; i++) { wait(m); top = Math.max(top, p.pos.y); }
+      assert.ok(top > 1 && floors(m).length < before, `${JSON.stringify(rules)}, size ${size}: only ${top} m high`);
+    }
+    const m = fightIn('Glass House', [v3(-10, 0, -5)], rules), high = [0, 0];
+    for (let i = 0; i < 120; i++) { wait(m, 1, { moveX: 1, jump: i % 40 === 0 }); high[0] = Math.max(high[0], m.players[0].vel.y); high[1] = Math.max(high[1], m.players[0].pos.x); }
+    assert.ok(high[0] > 9 && high[1] > -9.1, 'the test did not jump against the wall');
+    assert.deepEqual(m.panes, [], JSON.stringify(rules));
+  }
+});
+
+test('on the screen of a guest, someone thrown up goes through the glass although the host has not said yet that it broke', () => {
+  const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)]), guest = new Match(m.rules, 2);
+  while (m.players[1].vel.y <= 0) wait(m);
+  guest.load(m.save());
+  guest.predict = true;
+  for (let i = 0; i < 60; i++) { wait(m); wait(guest); assert.ok(dist(m.players[1].pos, guest.players[1].pos) < 0.01, `step ${i}: ${JSON.stringify([m.players[1].pos, guest.players[1].pos])}`); }
+  assert.ok(m.panes.length && !guest.panes.length, 'no glass broke');
+});
+
+test('gravity and speed settings also count for pads, light air and belts', () => {
+  each(({ name, pads = [], zones = [], belts = [] }) => {
+    for (const gravity of [40, 120]) {
+      for (const pad of pads) {
+        const m = fightIn(name, [v3(pad.x, pad.y, pad.z)], { gravity }), me = m.players[0];
+        let top = 0;
+        for (let i = 0; i < 200; i++) { wait(m); top = Math.max(top, me.pos.y - pad.y); }
+        assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
+      }
+      for (const { min, max, gravity: light } of zones) {
+        const m = fightIn(name, [v3(min.x + 0.5, max.y - 3, min.z + 0.5)], { gravity }), me = m.players[0], vy = me.vel.y;
+        wait(m, 10);
+        assert.ok(Math.abs((vy - me.vel.y) * 6 - (MOVE.gravity * light * gravity) / 100) < 0.01);
+      }
+    }
+    for (const { x, y, z, w, d, vx, vz } of belts) {
+      const speed = hypot(vx, vz), moveX = vx / speed, moveZ = vz / speed;
+      for (const fun of [[], ['ice']] as Rules['fun'][]) {
+        const m = fightIn(name, [v3(x - (moveX * w) / 3, y, z - (moveZ * d) / 3)], { speed: 70, fun }), me = m.players[0];
+        wait(m, 60);
+        assert.ok(Math.abs(me.vel.x * moveX + me.vel.z * moveZ - speed) < 0.1, 'who stands goes with the belt');
+        const n = fightIn(name, [v3(x + (moveX * w) / 3, y, z + (moveZ * d) / 3)], { speed: 70, fun }), you = n.players[0];
+        wait(n, 60, { moveX: -moveX, moveZ: -moveZ });
+        assert.ok(Math.abs(you.vel.x * moveX + you.vel.z * moveZ - speed + MOVE.speed * 0.7) < 0.1, 'who runs against it still gets along');
+      }
+    }
+  });
+});
+
+/** Every arena box that moves, with its place in the list. */
+const movers = (run: (a: Arena, b: Box, i: number) => void): void => each((a) => a.boxes.forEach((b, i) => { if (b.move) run(a, b, i); }));
+
+test('what moves is slow and never crushes anybody', () => {
+  let tested = 0;
+  movers(({ name, boxes }, b, i) => {
+    const { x, y, z, period, rest } = b.move!, at = `${name}, box ${i}`, far = hypot(x, y, z);
+    assert.ok((1.5 * far) / ((0.5 - rest) * period) < 5, `${at} is too fast`);
+    assert.ok(Number(!!x) + Number(!!y) + Number(!!z) === 1 && rest < 0.5, `${at} moves in more than one direction`);
+    // All the space it goes through
+    const lo = v3(b.min.x + Math.min(0, x), b.min.y + Math.min(0, y), b.min.z + Math.min(0, z)), hi = v3(b.max.x + Math.max(0, x), b.max.y + Math.max(0, y), b.max.z + Math.max(0, z));
+    for (const o of boxes) {
+      if (o === b || o.move) continue;
+      // Room only matters at the ends of the way, the widest player has 1.7 m.
+      const beside = (room: number): boolean => o.max.x > lo.x - (x && room) && o.min.x < hi.x + (x && room) && o.max.z > lo.z - (z && room) && o.min.z < hi.z + (z && room);
+      if (x || z) assert.ok(!beside(1.8) || o.max.y <= lo.y || o.min.y >= hi.y + 2.6, `${at} leaves no room beside ${JSON.stringify(o)}`);
+      // Under its lower end nobody can stand, unless it comes out of the floor.
+      else if (beside(0) && o.max.y <= lo.y) assert.fail(`${at} comes down on ${JSON.stringify(o)}`);
+      else if (beside(0) && o.min.y >= lo.y) assert.ok(o.min.y >= hi.y + 2.6, `${at} lifts somebody against ${JSON.stringify(o)}`);
+    }
+    tested++;
+  });
+  assert.ok(tested > 10);
+});
+
+test('who stands on something that moves goes along, small or large', () => {
+  movers(({ name, boxes }, b, i) => {
+    if (boxes.some((o) => o !== b && o.move && o.min.x < b.max.x && o.max.x > b.min.x && o.min.z < b.max.z && o.max.z > b.min.z && o.max.y > b.max.y)) return; // something stands on it
+    for (const size of [0.55, 1.7]) {
+      const m = fightIn(name, [], { timeLimit: 0 }), me = m.players[0], top = (): Box => m.boxes.find((o) => o.src === i)!;
+      me.stats = { ...me.stats, size };
+      // A gate starts inside the floor, so wait until it is up.
+      while (top().max.y < 0) wait(m);
+      const mid = (o: Box): V3 => v3((o.min.x + o.max.x) / 2, o.max.y, (o.min.z + o.max.z) / 2);
+      Object.assign(me, { pos: mid(top()), vel: v3(), grounded: true });
+      for (let s = 0; s < 60 * b.move!.period; s++) {
+        wait(m);
+        if (top().max.y < 0) break; // the gate is back in the floor
+        const c = mid(top());
+        assert.ok(me.grounded && Math.abs(me.pos.x - c.x) < 0.01 && Math.abs(me.pos.z - c.z) < 0.01 && Math.abs(me.pos.y - c.y) < 1e-6, `${name}, box ${i}, size ${size}, step ${s}: ${JSON.stringify([me.pos, c])}`);
+      }
+    }
+  });
+});
+
+test('a gate lifts whoever stands where it comes up', () => {
+  const m = fightIn('Gatehouse', [v3(0.6, 0, -8)]);
+  let top = 0;
+  for (let i = 0; i < 60 * 10; i++) { wait(m); top = Math.max(top, m.players[0].pos.y); }
+  assert.ok(top > 3, `only ${top} m`);
+});
+
+test('a delayed shot meets a gate where it was on the screen of the shooter', () => {
+  // The gate is up now, but was still low enough 12 steps ago.
+  const arrives = (lag: number): boolean => {
+    const m = fightIn('Gatehouse', [v3(4, 0, -8), v3(-4, 0, -8)]), gate = m.arena.boxes.findIndex((b) => b.move && b.min.z < -8);
+    const foe = m.players[0];
+    const top = (): number => m.boxes.find((b) => b.src === gate)!.max.y;
+    while (top() < 1.3) wait(m);
+    m.step(m.players.map((_, id) => ({ ...idleCmd(), aim: v3(4, 1.02, -8), fire: id === 1, lag: id === 1 ? lag : 0 })));
+    wait(m, 20);
+    return foe.hp < foe.stats.maxHp;
+  };
+  assert.deepEqual([arrives(0), arrives(12)], [false, true]);
+});
+
+test('on the screen of a guest, others stand on the lift that carries them', () => {
+  const o = online(5), pistons = ARENAS.findIndex((a) => a.name === 'Pistons');
+  const put = (m: Match): void => { m.load({ ...m.save(), arenaIndex: pistons, phase: 'countdown', phaseT: ROUND.countdown }); };
+  put(o.host);
+  o.host.players[0].pos = v3(-4.4, 2.6, 8);
+  o.host.players[1].pos = v3(-26.5, 1, 1.8);
+  let moved = 0, worst = 0, plain = 0;
+  for (let i = 0; i < 900; i++) {
+    o.step();
+    const p = o.guest.players[0], lift = o.guest.boxes.find((b) => b.src !== undefined && b.kind === 'floor' && b.min.x < -4.4 && b.max.x > -4.4 && b.min.z < 8 && b.max.z > 8);
+    if (i < 120 || !lift) continue;
+    const off = p.pos.y - lift.max.y;
+    plain = Math.max(plain, Math.abs(off));
+    worst = Math.max(worst, Math.abs(off + o.guest.liftOf(p)));
+    moved = Math.max(moved, p.pos.y);
+  }
+  assert.ok(moved > 2 && plain > 0.05, `the test did not reach the situation: ${moved} ${plain}`);
+  assert.ok(worst < 0.02, `${worst} m beside the lift`);
+});
+
+/** Distance between two colours as people see it (CIE Lab). */
+function apart(a: number[], b: number[]): number {
+  const [p, q] = [a, b].map((rgb) => {
+    const [x, y, z] = [[0.4339, 0.3762, 0.1899], [0.2126, 0.7152, 0.0722], [0.0177, 0.1095, 0.8729]].map((k) => Math.cbrt(k.reduce((sum, w, i) => sum + w * rgb[i], 0)));
+    return [116 * y, 500 * (x - y), 200 * (y - z)];
+  });
+  return Math.hypot(...p.map((v, i) => v - q[i]));
+}
+const linear = (hex: string): number[] => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
+
+test('no arena has the colours of the players, not even where its lights mix', () => {
+  const players = ['#ff8a3c', '#3cc4ff'].map(linear), near = (c: number[]): number => Math.min(...players.map((p) => apart(c, p)));
+  each(({ name, palette: { top, cover, covers = [], glow, accent, field } }) => {
+    for (const c of [top, cover, ...covers]) assert.ok(near(linear(c)) > 52, `${name}: ${c} is only ${near(linear(c))} away`);
+    for (const [a, b] of [[glow, accent], [glow, field], [accent, field]]) assert.ok(apart(linear(a), linear(b)) > 35, `${name}: ${a} and ${b} look alike`);
+    assert.ok(near(linear(field)) > 32, `${name}: ${field}`);
+    const rim = linear(accent).map((x, i) => (x + linear(field)[i]) / 2); // the light from behind
+    assert.ok(apart(rim, players[0]) > 28, `${name}: orange light from ${accent} and ${field}`);
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) { // along the edges of platforms
+      const mix = linear(glow).map((x, i) => x + (linear(accent)[i] - x) * f);
+      assert.ok(near(mix) > 28, `${name}: ${glow} with ${f} of ${accent} is only ${near(mix)} away`);
+    }
+  });
+});

@@ -1,10 +1,12 @@
-import { ARENAS } from './arenas.ts';
+import { ARENAS, arenasFor } from './arenas.ts';
 import type { Arena } from './arenas.ts';
 import { CARD_IDS, isCardId, statsFor } from './cards.ts';
 import type { CardId, Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
+import { Boxes, carry, gravityAt, SMASH, standsOn } from './mechanics.ts';
+import type { Panes } from './mechanics.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
 
@@ -36,7 +38,7 @@ export type Phase = 'countdown' | 'fight' | 'fightOver' | 'pick' | 'reveal' | 'm
 
 export type GameEvent =
   | { type: 'shoot'; id: number; pos: V3; key: string }
-  | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded'; id: number; pos: V3 }
+  | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
   // by: the player who did it, null for the energy field
   | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number }
   // key: the same for the same happening on host and guest, so it is shown only once
@@ -46,12 +48,14 @@ export type GameEvent =
   | { type: 'fallBounce'; id: number; pos: V3; saved: boolean }
   | { type: 'death'; id: number; by: number | null; pos: V3 }
   | { type: 'picked'; id: number; card: CardId }
+  // i: place of the pane in the boxes of the arena
+  | { type: 'glass'; i: number; pos: V3; broken: boolean }
   | { type: 'fightStart' | 'go' | 'fightOver' | 'matchOver' };
 
 /** What changes during a match as plain data, as sent from host to guest. The rules are sent only once. */
 export interface MatchState {
   score: number[]; fights: number[]; phase: Phase; phaseT: number; clock: number; fight: number; arenaIndex: number;
-  winner: number | null; picks: CardPick[];
+  winner: number | null; picks: CardPick[]; panes: Panes;
   players: Omit<Player, 'stats' | 'prev' | 'team'>[]; bullets: Omit<Bullet, 'prev'>[];
 }
 
@@ -81,13 +85,21 @@ export class Match {
   clock = 0;
   /** Counts every fight of the match, from 1 on. */
   fight = 0;
-  arenaIndex = 0;
+  arenaIndex = -1;
   /** The team that won the last fight, null for a draw. */
   winner: number | null = null;
   /** One entry for each player of the team that lost the round. */
   picks: CardPick[] = [];
+  /** Glass that was hit in this fight. */
+  panes: Panes = [];
+  private ground = new Boxes();
+  /** On the guest: this player has gone through so many more steps than the others, who are shown later. */
+  private ahead: number | null = null;
+  private late = 0;
   /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
   predict = false;
+  /** The arenas of the next fights. */
+  private arenas: number[] = [];
   private opened = 0; // picks before the first fight that are done
   private lag: number[];
   /** Where the players were after each of the last steps, newest last. Not kept on the guest. */
@@ -96,7 +108,6 @@ export class Match {
   constructor(rules: Rules, seed: number) {
     this.rules = rules;
     this.rng = makeRng(seed);
-    this.arenaIndex = Math.floor(this.rng() * ARENAS.length);
     this.players = rules.teams.map((team, id) => this.makePlayer(id, team));
     this.lag = this.players.map(() => 0);
     this.startFight();
@@ -105,6 +116,20 @@ export class Match {
 
   get arena(): Arena { return ARENAS[this.arenaIndex]; }
 
+  /** The boxes of the arena as they are now. */
+  get boxes(): Box[] { return this.boxesAt(this.clock); }
+  private boxesAt(clock: number): Box[] { return this.ground.at(this.arena, this.panes, clock); }
+
+  /** The steps of the fight that this player has gone through. */
+  private clockOf(p: Player): number { return p.id === this.ahead ? this.clock : this.clock - this.late; }
+
+  /** On the guest: how much higher the lift under another player is now than when that player stood there. */
+  liftOf(p: Player): number {
+    if (!this.late || !p.grounded) return 0;
+    const clock = this.clockOf(p), i = this.boxesAt(clock).findIndex((b) => b.src !== undefined && Math.abs(b.max.y - p.pos.y) < 0.02 &&
+      p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z);
+    return i < 0 ? 0 : this.boxes[i].max.y - this.boxesAt(clock)[i].max.y;
+  }
   /** The number of this round, from 0 on. It lasts until the cards are taken. */
   get round(): number { return this.score[0] + this.score[1] - Number(this.roundWon && this.phase !== 'countdown' && this.phase !== 'fight'); }
 
@@ -117,6 +142,8 @@ export class Match {
   /** Running speed, and gravity as a share of the normal one. */
   get speed(): number { return (MOVE.speed * this.rules.speed) / 100; }
   get gravity(): number { return this.fun === 'moon' ? 0.4 : this.rules.gravity / 100; }
+  /** The same for a player at this place, also with the light air of an arena. */
+  gravityAt(pos: V3): number { return this.gravity * gravityAt(this.arena, pos); }
 
   /** Height of the energy field. It rises when the time limit of a fight is over. */
   get fieldY(): number { return FALL.y + Math.max(0, this.overtime) * FALL.rise; }
@@ -153,10 +180,19 @@ export class Match {
     return s;
   }
 
+  /** The arenas for this match take turns in a random order. None comes twice in a row, unless there is only one. */
+  private nextArena(): number {
+    if (!this.arenas.length) {
+      const { teams, arenas } = this.rules, left = arenasFor(Math.max(...[0, 1].map((t) => teams.filter((x) => x === t).length)), arenas);
+      while (left.length) this.arenas.push(left.splice(Math.floor(this.rng() * left.length), 1)[0]);
+      if (this.arenas[0] === this.arenaIndex) this.arenas.push(this.arenas.shift()!);
+    }
+    return this.arenas.shift()!;
+  }
+
   private startFight(): void {
     this.fight++;
-    const { arenas } = this.rules;
-    do this.arenaIndex = (this.arenaIndex + 1) % ARENAS.length; while (arenas.length && !arenas.includes(this.arena.name));
+    this.arenaIndex = this.nextArena();
     this.placePlayers();
   }
 
@@ -167,6 +203,7 @@ export class Match {
     this.bullets = [];
     this.past = [];
     this.picks = [];
+    this.panes = [];
     const placed = [0, 0];
     for (const p of this.players) {
       p.stats = this.statsOf(p);
@@ -204,12 +241,18 @@ export class Match {
     if (this.phase === 'matchOver') return;
 
     const live = this.phase !== 'countdown';
-    if (live) this.clock++;
+    if (live) {
+      this.clock++;
+      if (only !== null) { this.ahead = only; this.late++; }
+    }
     for (const p of this.players) p.prev = copy(p.pos);
     if (!this.predict) this.past = [...this.past, this.players.map((p) => ({ pos: p.prev, blockT: p.blockT }))].slice(-MAX_LAG);
     for (const p of this.players) {
       this.lag[p.id] = clamp(cmds[p.id].lag ?? 0, 0, MAX_LAG);
-      if (p.alive && (only === null || p.id === only)) this.stepPlayer(p, cmds[p.id], live);
+      if (!p.alive || (only !== null && p.id !== only)) continue;
+      const clock = this.clockOf(p), boxes = this.boxesAt(clock);
+      if (live) carry(p, this.boxesAt(clock - 1), boxes);
+      this.stepPlayer(p, cmds[p.id], live, boxes);
     }
     this.separate(only);
     this.stepBullets(only);
@@ -273,9 +316,9 @@ export class Match {
   }
 
   save(): MatchState {
-    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks } = this;
+    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes } = this;
     return {
-      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks,
+      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes,
       players: this.players.map(({ stats: _s, prev: _p, team: _t, ...rest }) => rest),
       bullets: this.bullets.map(({ prev: _p, ...b }) => b),
     };
@@ -293,8 +336,12 @@ export class Match {
     this.phase = PHASES.includes(s.phase) ? s.phase : 'countdown';
     this.phaseT = num(s.phaseT);
     this.clock = num(s.clock);
+    this.late = 0;
+    this.ahead = null;
     this.fight = num(s.fight);
     this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
+    const panes = s.panes.slice(0, this.arena.boxes.length).filter(([i]) => this.arena.boxes[i]?.glass).map(([i, hp]): [number, number] => [i, num(hp)]);
+    if (panes.join() !== this.panes.join()) this.panes = panes;
     this.winner = s.winner === null ? null : team(s.winner);
     this.picks = s.picks.slice(0, this.players.length).map((p) => {
       const offer = cards(p.offer).slice(0, 3);
@@ -317,7 +364,7 @@ export class Match {
     });
   }
 
-  private stepPlayer(p: Player, c: Cmd, live: boolean): void {
+  private stepPlayer(p: Player, c: Cmd, live: boolean, boxes: Box[]): void {
     const s = p.stats;
     const dir = norm(sub(c.aim, eye(p)));
     p.yaw = atan2(-dir.x, -dir.z);
@@ -332,7 +379,8 @@ export class Match {
     let accel = p.grounded ? MOVE.groundAccel : ml > 0.05 ? MOVE.airAccel : 12;
     if (speed > top * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
     if (ice) accel = 14;
-    const tx = mx * top - p.vel.x, tz = mz * top - p.vel.z;
+    const belt = live ? standsOn(this.arena.belts, p) : undefined;
+    const tx = mx * top + (belt?.vx ?? 0) - p.vel.x, tz = mz * top + (belt?.vz ?? 0) - p.vel.z;
     const tl = hypot(tx, tz);
     if (tl > 1e-6) {
       const k = Math.min(1, (accel * DT) / tl);
@@ -356,8 +404,9 @@ export class Match {
         this.events.push({ type: 'doubleJump', id: p.id, pos: copy(p.pos) });
       }
     }
-    p.vel.y = Math.max(-MOVE.maxFall, p.vel.y - MOVE.gravity * this.gravity * DT);
-    this.moveBody(p);
+    // The limit upwards is the same height with any gravity. Without it, blasts on a moon throw players out of sight.
+    p.vel.y = clamp(p.vel.y - MOVE.gravity * this.gravityAt(p.pos) * DT, -MOVE.maxFall, MOVE.maxFall * Math.sqrt(this.gravity));
+    this.moveBody(p, boxes);
 
     // Block
     p.blockT = Math.max(0, p.blockT - DT);
@@ -368,7 +417,7 @@ export class Match {
       this.events.push({ type: 'block', id: p.id, pos: centre(p) });
     }
 
-    this.fallCheck(p);
+    this.fallCheck(p, boxes);
 
     // Gun
     p.fireCd = Math.max(0, p.fireCd - DT);
@@ -384,6 +433,15 @@ export class Match {
       this.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
     } else if (this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
       this.shoot(p, dir);
+    }
+
+    const pad = live && standsOn(this.arena.pads, p);
+    if (pad) {
+      p.vel.y = pad.up * Math.sqrt(this.gravity); // always the same height
+      p.grounded = false;
+      p.jumpsLeft = 1;
+      p.coyote = 0;
+      this.events.push({ type: 'pad', id: p.id, pos: v3(pad.x, pad.y, pad.z) });
     }
   }
 
@@ -413,14 +471,18 @@ export class Match {
   }
 
   /** Moves the player's box one axis at a time and stops it at arena boxes. */
-  private moveBody(p: Player): void {
+  private moveBody(p: Player, boxes: Box[]): void {
     const h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size;
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
+    // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
+    const smash = SMASH * Math.sqrt(this.gravity), broken = boxes.filter((b) => b.glass && this.isIn(p, b));
     for (const k of ['x', 'z', 'y'] as const) {
       p.pos[k] += p.vel[k] * DT;
-      for (const b of this.arena.boxes) {
+      for (const b of boxes) {
         if (!this.isIn(p, b)) continue;
+        if (broken.includes(b)) continue;
+        if (b.glass && k === 'y' && p.vel.y > smash) { this.chip(b, b.glass, p.pos); continue; }
         if (k === 'y') {
           if (p.vel.y <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = b.min.y - tall - 1e-4;
         } else {
@@ -443,7 +505,7 @@ export class Match {
   }
 
   /** The energy field under the arena hurts and throws the player back up. A block prevents the damage. */
-  private fallCheck(p: Player): void {
+  private fallCheck(p: Player, boxes: Box[]): void {
     const y = this.fieldY;
     if (p.pos.y > y || p.vel.y > 0) return;
     const saved = p.blockT > 0 && this.overtime < FALL.noBlock;
@@ -451,9 +513,9 @@ export class Match {
     p.vel.y = FALL.bounce * Math.sqrt(this.gravity); // always the same height
     p.jumpsLeft = 1;
     // If a platform is right above, push the player out from under it.
-    const h = BODY.half * p.stats.size + 0.6, { boxes } = this.arena;
+    const h = BODY.half * p.stats.size + 0.6;
     const roof = boxes.find((b) => b.kind === 'floor' && b.max.y > y &&
-      p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
+      !b.glass && p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
     if (roof && roof.min.y < y + BODY.height * p.stats.size + 1) {
       // The rising field leaves no room below the platform: throw the player through it.
       p.pos.y = roof.max.y;
@@ -471,6 +533,14 @@ export class Match {
     // The rising field has to end every fight.
     const { fallDamage } = this.rules, damage = fallDamage >= DEADLY ? p.hp : this.overtime < 0 ? fallDamage : Math.max(FALL.damage, fallDamage);
     if (damage) this.hurt(p, damage, v3(0, 1, 0), null);
+  }
+
+  /** Glass loses health. Only the host decides, so a guest sees it break a moment later. */
+  private chip(pane: Box, damage: number, pos: V3): void {
+    if (!pane.glass || this.predict) return;
+    const i = this.arena.boxes.indexOf(pane), hp = (this.panes.find(([k]) => k === i)?.[1] ?? pane.glass) - damage;
+    this.panes = [...this.panes.filter(([k]) => k !== i), [i, hp]];
+    this.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
   }
 
   private hurt(p: Player, damage: number, dir: V3, from: Player | null): void {
@@ -516,7 +586,7 @@ export class Match {
 
   /**
    * A delayed player shoots at others from a moment ago. So the bullet starts at that moment and flies
-   * through the real past of everyone else up to now: what was hit on the shooter's screen is hit.
+   * through the real past of everything else up to now: what was hit on the shooter's screen is hit.
    * The others then see the bullet already on its way, just as the delayed player sees theirs.
    */
   private catchUp(b: Bullet): boolean {
@@ -526,13 +596,13 @@ export class Match {
     let flying = true;
     for (let i = steps; i > 0 && flying && b.owner === by; i--) {
       for (const p of others) Object.assign(p, this.past.at(-i)?.[p.id]);
-      flying = this.stepBullet(b);
+      flying = this.stepBullet(b, this.boxesAt(this.clock - i));
     }
     others.forEach((p, i) => Object.assign(p, now[i]));
     return flying;
   }
 
-  private stepBullet(b: Bullet): boolean {
+  private stepBullet(b: Bullet, boxes = this.boxes): boolean {
     b.prev = copy(b.pos);
     b.life -= DT;
     if (b.life <= 0 || b.pos.y < FALL.y - 1) return false;
@@ -552,7 +622,7 @@ export class Match {
     let left = 1;
     for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
       const d = scale(b.vel, DT * left);
-      const wall = segBoxes(b.pos, d, this.arena.boxes, Math.min(0.35, b.size * 0.6));
+      const wall = segBoxes(b.pos, d, boxes, Math.min(0.35, b.size * 0.6));
       const wallT = wall ? wall.t : 1.0001;
 
       // The first one on the way counts. A shield is larger than its player, so it always comes first.
@@ -583,6 +653,7 @@ export class Match {
       if (!wall) { b.pos = add(b.pos, d); return true; }
       b.pos = add(add(b.pos, d, wall.t), wall.n, 0.002);
       left *= 1 - wall.t;
+      this.chip(wall.box, b.damage, b.pos);
       if (b.bounces <= 0) {
         if (b.blast > 0) this.explode(b, null);
         else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
@@ -597,6 +668,11 @@ export class Match {
 
   /** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. */
   private explode(b: Bullet, direct: Player | null): void {
+    for (const pane of this.boxes) {
+      if (!pane.glass) continue;
+      const near = v3(clamp(b.pos.x, pane.min.x, pane.max.x), clamp(b.pos.y, pane.min.y, pane.max.y), clamp(b.pos.z, pane.min.z, pane.max.z)), d = dist(near, b.pos);
+      if (d < b.blast) this.chip(pane, b.damage * (1 - (d / b.blast) * 0.7) * 0.6, near);
+    }
     this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: !!direct, key: `e${b.id}` });
     for (const p of this.players) {
       const own = p.id === b.owner;

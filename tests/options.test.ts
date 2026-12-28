@@ -67,6 +67,22 @@ test('only the chosen arenas are played', () => {
   assert.deepEqual([...new Set(seen)].sort(), [a, c].sort());
 });
 
+test('of the chosen arenas those that fit the teams are played, or all of them if none fits', () => {
+  const played = (arenas: string[], teams: number[]): string[] => {
+    const m = make({ arenas, teams, fights: 1, rounds: 99 }), seen: string[] = [];
+    for (let i = 0; i < 12; i++) { until(m, 'countdown'); seen.push(m.arena.name); winRound(m, 0); for (const p of m.picks) m.pick(p.id, 0); }
+    if (new Set(seen).size > 1) assert.ok(seen.every((x, i) => x !== seen[i - 1]), `twice in a row: ${seen}`);
+    return [...new Set(seen)].sort();
+  };
+  const all = ['Ring', 'Ferry', 'Market Day', 'Two Castles'];
+  assert.deepEqual(played(all, teamsOf(1, 1)), ['Ferry', 'Ring']);
+  assert.deepEqual(played(all, teamsOf(1, 4)), ['Market Day', 'Two Castles']);
+  assert.deepEqual(played(['Market Day', 'Two Castles'], teamsOf(1, 1)), ['Market Day', 'Two Castles']);
+  assert.deepEqual(played(['Ring', 'Ferry'], teamsOf(4, 4)), ['Ferry', 'Ring']);
+  assert.deepEqual(played(['Shoebox'], teamsOf(4, 4)), ['Shoebox']);
+  assert.deepEqual(played(['Shoebox', 'Pistons'], teamsOf(4, 4)), ['Pistons']);
+});
+
 test('everybody picks the starting cards before the first fight', () => {
   const m = make({ startCards: 2 });
   for (let n = 0; n < 2; n++) {
@@ -129,6 +145,26 @@ test('hard bots beat easy ones', () => {
   assert.ok(hard >= 5, `the hard bot won ${hard} of 6`);
 });
 
+// Bug (2026-12-28): slow and heavy bots thought that no gap is small enough, stayed at home behind their walls, and
+// a fight without a time limit never ended.
+test('slow and heavy bots still find each other', () => {
+  for (const { name, fits: [size] } of ARENAS) {
+    const m = make({ arenas: [name], teams: teamsOf(size, size), speed: 70, gravity: 120, timeLimit: 0 }), bots = m.players.map((p) => new Bot(p.id));
+    while (phase(m) !== 'fightOver') { assert.ok(m.clock < 120 / DT, `no end in ${name}`); m.step(bots.map((b, id) => b.think(m, id))); }
+  }
+});
+
+test('nobody is thrown out of sight, with any gravity', () => {
+  for (const gravity of [40, 100]) {
+    const m = make({ gravity, arenas: ['Crossing'], timeLimit: 0 }), [p] = m.players;
+    until(m, 'fight');
+    Object.assign(p, { pos: v3(0, 8, 0), vel: v3(0, 200, 0) });
+    let top = 0;
+    for (let i = 0; i < 300; i++) { m.step(m.players.map(idleCmd)); top = Math.max(top, p.pos.y); }
+    assert.ok(top > 30 && top < 36, `${top} m`);
+  }
+});
+
 test('a match with every setting changed replays exactly', () => {
   const rules = cleanRules({
     rounds: 2, fights: 1, teams: teamsOf(2, 1), friendlyFire: true, help: false, pickTime: 3, timeLimit: 60, arenas: ['Ring'], fun: FUN_IDS, bots: 2,
@@ -143,6 +179,23 @@ test('a match with every setting changed replays exactly', () => {
     m.events = [];
   }
   assert.ok(replay(JSON.parse(JSON.stringify(rec.save()))).exact);
+});
+
+test('every arena replays exactly with every fun modifier and changed gravity and speed', () => {
+  ARENAS.forEach(({ name, fits: [size] }, i) => FUN_IDS.forEach((fun, k) => {
+    const rules = cleanRules({
+      rounds: 1, fights: 1, teams: teamsOf(size, size), arenas: [name], fun: [fun], startCards: k % 3, timeLimit: 20, fallDamage: [0, 30, 100][k % 3],
+      gravity: [40, 60, 100, 120][(i + k) % 4], speed: [70, 100, 150][(i + k) % 3], damage: [50, 100, 200][k % 3],
+    });
+    const rec = new Recorder(rules, i * 10 + k), m = rec.match, bots = m.players.map((p) => new Bot(p.id));
+    while (phase(m) !== 'matchOver') {
+      for (const p of m.picks) rec.pick(p.id, 1);
+      rec.step(bots.map((b, id) => ({ ...b.think(m, id), lag: id })));
+      m.events = [];
+    }
+    assert.equal(m.arena.name, name);
+    assert.ok(replay(JSON.parse(JSON.stringify(rec.save()))).exact, `${name}, ${fun}`);
+  }));
 });
 
 test('only what differs from normal is kept as a choice', () => {

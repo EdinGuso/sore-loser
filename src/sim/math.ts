@@ -1,5 +1,14 @@
 export interface V3 { x: number; y: number; z: number }
-export interface Box { min: V3; max: V3; kind: 'floor' | 'cover' }
+export interface Box {
+  min: V3; max: V3; kind: 'floor' | 'cover';
+  /** Health of a pane that breaks. */
+  glass?: number;
+  move?: Move;
+  /** Set on boxes that move: their place in the list of the arena, because the box itself is new in every step. */
+  src?: number;
+}
+/** Back and forth without end. x, y, z: how far away the other end is. period: seconds for both ways. phase: where it starts, 0 to 1. rest: share of the period that it waits at each end. */
+export interface Move { x: number; y: number; z: number; period: number; phase: number; rest: number }
 
 /*
  * Browsers and Node round Math.sin, cos, atan2, asin and hypot differently in the last digit, which adds up

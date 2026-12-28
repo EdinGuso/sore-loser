@@ -9,14 +9,15 @@ What is planned and which bugs are known, in order. One line each where possible
 4. Dash on Shift and better chances for good cards: both options are prepared in `Rules`, but nothing uses them yet. When they are built, take them out of `NOT_BUILT` in src/sim/rules.ts, and they show up on the options screen.
 
 ## Later
+- More polish and cards.
+- Cheap ideas for more arenas: ice (less grip on marked floors) and bouncy walls.
 - Online, a host cannot remove somebody during a match, only end it for everybody. And nobody can change their name in the lobby, also not who came by link for the first time.
-- Arenas for 3 against 3 and 4 against 4. The three of today are made for fewer players, but can be played.
-- More polish, cards and arenas.
 - A rented server only if and when it is needed.
 - Who loses the connection during a match could get their place back at the next fight, instead of after the match.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 
 ## Known bugs
+- Bots rarely use lift pads where a double jump also gets them up, and never fall off Night Shift or Market Day. (found 2026-12-28)
 - Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one
   against one at 250 ms and 59% when two guests with 200 ms played against two without delay. At 200 ms one against one it is even. (found 2026-12-28)
 - If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)

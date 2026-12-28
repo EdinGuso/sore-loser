@@ -205,7 +205,7 @@ export class View {
     const skip = Math.max(0, (p.x - o.x) * dir.x + (p.y + 1 - o.y) * dir.y + (p.z - o.z) * dir.z) + 0.4;
     const from = v3(o.x + dir.x * skip, o.y + dir.y * skip, o.z + dir.z * skip);
     const reach = 90, d = v3(dir.x * reach, dir.y * reach, dir.z * reach);
-    let t = segBoxes(from, d, m.arena.boxes)?.t ?? 1;
+    let t = segBoxes(from, d, m.boxes)?.t ?? 1;
     for (const foe of m.players) {
       if (!foe.alive || !m.canHit(this.me, foe)) continue;
       const f = this.spots[foe.id], r = BODY.height * foe.stats.size * 0.5, h = segSphere(from, d, v3(f.x, f.y + r, f.z), r);
@@ -217,7 +217,8 @@ export class View {
   private placeCamera(m: Match, p: Player, dt: number, time: number, menu: boolean): void {
     const cam = this.camera;
     if (menu) {
-      cam.position.set(Math.cos(time * 0.09) * 27, 13, Math.sin(time * 0.09) * 27);
+      const r = this.world.arena.radius + 6;
+      cam.position.set(Math.cos(time * 0.09) * r, r * 0.48, Math.sin(time * 0.09) * r);
       cam.lookAt(0, 0.5, 0);
       return;
     }
@@ -236,7 +237,7 @@ export class View {
     pivot.y += BODY.height * size * 0.68 + 0.55 * tp;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
-    const boxes = m.arena.boxes;
+    const boxes = m.boxes;
     const reach = (from: THREE.Vector3, dir: THREE.Vector3, l: number): number => {
       const d = dir.clone().multiplyScalar(l);
       const h = segBoxes(plain(from), plain(d), boxes, 0.25);
@@ -289,6 +290,9 @@ export class View {
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
     this.tags.update(m, this.me, this.watch, this.spots, this.camera, realDt);
+    this.world.arena.follow(Math.max(0, m.clock - 1 + alpha), m.panes);
+    for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
+    for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.updateFpGun(mine, menu, dt, time);
     this.updateBullets(m, alpha);

@@ -12,7 +12,7 @@ import type { Row } from './tally.ts';
  * after every change. Guests only ask. A person alone with bots is a host without guests.
  */
 
-export const VERSION = 5; // raise when host and guest pages of different age no longer fit together
+export const VERSION = 6; // raise when host and guest pages of different age no longer fit together
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
 const NAME_LENGTH = 12;
 const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
@@ -255,7 +255,7 @@ export class HostLobby {
     this.inMatch = Array.from({ length: TEAM_SIZE }, (_, i) => [own[i], others[i]]).flat().filter((p) => p);
     this.names = this.inMatch.map((p) => p.name);
     // With several fun modifiers the order is a surprise.
-    const rng = makeRng(this.seed()), left = [...this.options.fun ?? []], fun = left.map(() => left.splice(Math.floor(rng() * left.length), 1)[0]);
+    const rng = makeRng(this.seed()), left = [...this.options.fun ?? []], fun = [...left].map(() => left.splice(Math.floor(rng() * left.length), 1)[0]);
     // Alone nobody waits, so there is all the time in the world to pick.
     const rules = cleanRules({ ...(this.people.length ? {} : { pickTime: 0 }), ...this.options, fun, teams: this.inMatch.map((p) => p.team) });
     this.game++;

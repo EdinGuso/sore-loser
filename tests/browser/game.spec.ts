@@ -179,7 +179,14 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await choose('fights', 2);
   await choose('fun', 1);
   await choose('arenas', 2);
-  await page.click('#options summary');
+  await expect(page.locator('#options .note')).toHaveText('2 of 4 fit teams of 2. They take turns. The rest is left out.');
+  await page.click('#fill-1');
+  await expect(page.locator('#options .note')).toHaveText('They are not made for one against one, but you can play them.');
+  await page.click('#fill-2');
+  await choose('arenas', 0);
+  await page.click('summary:has-text("one by one")');
+  await page.click('label:has(#arena-1)');
+  await page.click('summary:has-text("More options")');
   await choose('startCards', 1);
   await choose('friendlyFire', 1);
   await page.focus('#opt-gravity');

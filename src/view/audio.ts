@@ -5,7 +5,9 @@ export class Sound {
   volume = 0.5;
   private ctx: AudioContext | null = null;
   private out!: GainNode;
+  private muffle!: BiquadFilterNode;
   private noise!: AudioBuffer;
+  private engine: GainNode | null = null;
 
   /** Browsers only allow sound after a click or key press. */
   unlock(): void {
@@ -14,7 +16,9 @@ export class Sound {
     const comp = this.ctx.createDynamicsCompressor();
     this.out = this.ctx.createGain();
     this.out.gain.value = this.muted ? 0 : this.volume;
-    this.out.connect(comp).connect(this.ctx.destination);
+    this.muffle = this.ctx.createBiquadFilter();
+    this.muffle.frequency.value = 20000;
+    this.out.connect(this.muffle).connect(comp).connect(this.ctx.destination);
     this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -60,6 +64,28 @@ export class Sound {
     s.stop(e.t + dur);
   }
 
+  /** The place of the player on screen, all the time. machines: how loud they are, from 0 to 1. light: whether the air is light. */
+  surroundings(machines: number, light: boolean): void {
+    if (!this.ctx) return;
+    this.muffle.frequency.setTargetAtTime(light ? 1100 : 20000, this.ctx.currentTime, 0.08);
+    if (!this.engine) {
+      this.engine = this.ctx.createGain();
+      this.engine.gain.value = 0;
+      const deep = this.ctx.createBiquadFilter(), s = this.ctx.createBufferSource(), o = this.ctx.createOscillator(), tone = this.ctx.createGain();
+      deep.frequency.value = 170;
+      s.buffer = this.noise;
+      s.loop = true;
+      o.frequency.value = 52;
+      tone.gain.value = 0.35;
+      s.connect(deep).connect(this.engine);
+      o.connect(tone).connect(this.engine);
+      this.engine.connect(this.out);
+      s.start();
+      o.start();
+    }
+    this.engine.gain.setTargetAtTime(machines * 0.35, this.ctx.currentTime, 0.12);
+  }
+
   shoot(v: number, heavy: number): void {
     const p = (0.92 + Math.random() * 0.16) / Math.min(2.2, heavy);
     this.tone('square', 420 * p, 70 * p, 0.12, 0.22 * v);
@@ -75,6 +101,15 @@ export class Sound {
   explode(v: number): void { this.hiss(1500, 60, 0.5, 0.9 * v); this.tone('sine', 130, 28, 0.45, 0.9 * v); }
   jump(v: number, second: boolean): void { this.tone('sine', second ? 380 : 260, second ? 720 : 480, 0.11, 0.2 * v); }
   land(v: number): void { this.tone('sine', 130, 55, 0.09, 0.32 * v); }
+  glass(v: number, broken: boolean): void {
+    if (!broken) { this.tone('triangle', 2900, 2500, 0.05, 0.2 * v); this.hiss(6500, 4000, 0.05, 0.25 * v, 'highpass'); return; }
+    this.hiss(5200, 2600, 0.45, 0.75 * v, 'highpass');
+    for (let i = 0; i < 7; i++) this.tone('triangle', 2000 + Math.random() * 3200, 1700 + Math.random() * 1500, 0.12 + Math.random() * 0.2, 0.13 * v, i * 0.035 + Math.random() * 0.05);
+  }
+  /** A gate is about to move. */
+  alarm(v: number): void { this.tone('square', 990, 980, 0.07, 0.12 * v); }
+  /** Boing. */
+  pad(v: number): void { this.tone('sine', 140, 620, 0.22, 0.5 * v); this.tone('triangle', 210, 930, 0.26, 0.22 * v, 0.03); this.tone('sine', 480, 700, 0.2, 0.14 * v, 0.2); }
   reload(v: number): void { this.hiss(3000, 1500, 0.04, 0.3 * v, 'bandpass'); }
   reloaded(v: number): void { this.hiss(2600, 1800, 0.04, 0.45 * v, 'bandpass'); this.tone('square', 520, 760, 0.05, 0.1 * v, 0.05); }
   field(v: number, saved: boolean): void {

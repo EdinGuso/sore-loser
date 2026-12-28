@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { ARENAS } from '../sim/arenas.ts';
+import type { Palette } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { V3 } from '../sim/math.ts';
-import { block, SHARED, shared, surface, WAVES } from './surfaces.ts';
-import type { Kind } from './surfaces.ts';
+import { ArenaView } from './arena.ts';
+import { additive, SHARED, shared, WAVES } from './surfaces.ts';
 
-const ROCKS = 60, COMETS = 7, MOTES = 220, BEAMS = 10;
+const ROCKS = 60, SHARDS = 14, COMETS = 7, MOTES = 220, BEAMS = 10;
 const WHITE = new THREE.Color('#ffffff');
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
 
@@ -82,26 +83,29 @@ const FIELD = `varying vec2 p; varying float lift;
     gl_FragColor = vec4(rise * c * fade, 1.);
   }`;
 
-const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
-
-/** Arena blocks, sky, floating rocks and the energy field that throws players back up. */
+/** Sky, floating rocks and the energy field that throws players back up. */
 export class World {
   /** From 0 (clean) to 1 (chaos), see heatOf. The picture follows slowly. */
   heat = 0;
   /** For people who are sensitive to flashes and motion. */
   calm = false;
-  private group = new THREE.Group();
-  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow') };
+  readonly arena = new ArenaView();
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private ring = new THREE.Group(); // rocks and crystals, turns around the arena
   private rocks: THREE.InstancedMesh<THREE.IcosahedronGeometry, THREE.MeshLambertMaterial>;
   private crystals: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
   private comets: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  /** Pieces of the arenas before drift by when the match is hot: a slab and its line of light. */
+  private shards = [new THREE.MeshLambertMaterial(), new THREE.MeshBasicMaterial({ fog: false })].map((m) => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, SHARDS));
+  private before: Palette[] = [];
+  private hemiColor = new THREE.Color();
+  private sunColor = new THREE.Color(0xfff0dd);
   private spots = Array.from({ length: ROCKS }, () => {
     const a = Math.random() * 6.283, r = 46 + Math.random() * 50, s = 1 + Math.random() ** 2 * 6;
     return { x: Math.cos(a) * r, y: -14 + Math.random() * 44, z: Math.sin(a) * r, s, tall: 0.6 + Math.random(), turn: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.5 };
   });
+  private sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
   private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
   private scene: THREE.Scene;
@@ -138,19 +142,19 @@ export class World {
     this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), ROCKS);
     this.crystals = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), ROCKS);
     this.comets = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5).rotateX(-Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ ...additive }), COMETS);
-    for (const mesh of [this.rocks, this.crystals, this.comets]) { mesh.frustumCulled = false; mesh.setColorAt(0, WHITE); }
-    this.ring.add(this.rocks, this.crystals);
+    for (const mesh of [this.rocks, this.crystals, this.comets, ...this.shards]) { mesh.frustumCulled = false; mesh.setColorAt(0, WHITE); }
+    this.ring.add(this.rocks, this.crystals, ...this.shards);
 
-    const sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
+    const { sun } = this;
     sun.position.set(14, 34, 10);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536);
     const c = sun.shadow.camera;
-    c.left = c.bottom = -28; c.right = c.top = 28; c.near = 5; c.far = 75;
+    c.near = 5; c.far = 75;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
     this.rim.position.set(-20, 6, -16); // coloured light from the other side
-    scene.add(this.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), sun, this.rim, this.hemi);
+    scene.add(this.arena.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), sun, this.rim, this.hemi);
   }
 
   /** Specks of light that rise from the energy field. The graphics card moves them. */
@@ -207,37 +211,20 @@ export class World {
 
   build(index: number): void {
     if (index === this.current) return;
+    if (this.current >= 0) this.before = [ARENAS[this.current].palette, ...this.before].slice(0, 4);
     this.current = index;
-    const { palette: pal, boxes } = ARENAS[index], { mats } = this;
-    for (const o of this.group.children) (o as THREE.Mesh).geometry.dispose();
-    this.group.clear();
-    const add = (geo: THREE.BufferGeometry, kind: Kind, x: number, y: number, z: number): void => {
-      const mesh = new THREE.Mesh(geo, mats[kind]);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = mesh.receiveShadow = kind !== 'glow';
-      this.group.add(mesh);
-    };
-    for (const b of boxes) {
-      const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z;
-      const x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2;
-      if (b.kind === 'floor') {
-        add(block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2), 'body', x, y - 0.12, z);
-        add(block(w, 0.34, d, 3, 0.14), 'top', x, b.max.y - 0.17, z);
-        add(block(w - 0.04, 0.15, d - 0.04, 2, 0.05), 'glow', x, b.max.y - 0.42, z);
-        // A hanging step with a second line of light, only where nobody walks below.
-        if (b.min.y < 1.5) {
-          add(block(w * 0.62, 0.8, d * 0.62, 3, 0.25), 'body', x, b.min.y - 0.35, z);
-          add(block(w * 0.63, 0.12, d * 0.63, 2, 0.05), 'glow', x, b.min.y - 0.4, z);
-        }
-      } else {
-        add(block(w, h, d, 3, 0.14), 'cover', x, y, z);
-      }
+    const { palette: pal } = ARENAS[index];
+    for (let i = 0; i < SHARDS && this.before.length; i++) {
+      const { top, glow } = this.before[i % this.before.length];
+      this.shards[0].setColorAt(i, col.set(top));
+      this.shards[1].setColorAt(i, col.set(glow));
     }
-    mats.body.color.set(pal.body);
-    mats.top.color.set(pal.top);
-    mats.top.emissive.set(pal.top).multiplyScalar(0.08);
-    mats.cover.color.set(pal.cover);
-    mats.cover.emissive.set(pal.cover).multiplyScalar(0.1);
+    for (const s of this.shards) s.instanceColor!.needsUpdate = true;
+    this.arena.build(ARENAS[index]);
+    const { camera } = this.sun.shadow;
+    camera.right = camera.top = this.arena.radius + 2;
+    camera.left = camera.bottom = -camera.right;
+    camera.updateProjectionMatrix();
     shared.glow.value.set(pal.glow);
     shared.accent.value.set(pal.accent);
     shared.field.value.set(pal.field);
@@ -253,7 +240,7 @@ export class World {
       this.crystals.setColorAt(i, gem[i % 3]);
     }
     this.rocks.instanceColor!.needsUpdate = this.crystals.instanceColor!.needsUpdate = true;
-    this.hemi.color.set(pal.glow).lerp(WHITE, 0.7);
+    this.hemiColor.set(pal.glow).lerp(WHITE, 0.7);
     this.hemi.groundColor.set(pal.field).multiplyScalar(0.7);
     this.rim.color.set(pal.accent).lerp(col.set(pal.field), 0.5);
     (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.8);
@@ -297,6 +284,21 @@ export class World {
     });
     this.rocks.instanceMatrix.needsUpdate = this.crystals.instanceMatrix.needsUpdate = true;
     this.crystals.material.color.setScalar(1.1 + 1.5 * h);
+
+    const big = this.before.length ? Math.max(0, Math.min(1, (h - 0.5) * 4)) : 0;
+    for (const s of this.shards) s.visible = big > 0;
+    for (let i = 0; i < SHARDS && big; i++) {
+      const s = this.spots[i * 4 + 1], t = flow.value * 0.4 + i;
+      pos.set(s.x * 1.08, s.y * 0.8 + 6 + Math.sin(t) * 3, s.z * 1.08);
+      q.setFromEuler(e.set(Math.sin(t * 0.7) * 0.7 + s.turn, t * 0.3, 0.4 * Math.cos(t)));
+      const w = (6 + 8 * s.tall) * big, d = (6 + 9 * Math.abs(s.spin)) * big;
+      this.shards[0].setMatrixAt(i, m4.compose(pos, q, scl.set(w, 1.6 * big, d)));
+      this.shards[1].setMatrixAt(i, m4.compose(pos, q, scl.set(w * 1.03, 0.35 * big, d * 1.03)));
+    }
+    for (const s of this.shards) s.instanceMatrix.needsUpdate = true;
+    // The light takes on the colours of the arena, but only a little: players have to keep theirs.
+    this.hemi.color.copy(this.hemiColor).lerp(this.sky.material.uniforms.cover.value as THREE.Color, h * h * (0.2 + 0.1 * Math.sin(flow.value * 0.25)));
+    this.sun.color.copy(this.sunColor).lerp(shared.glow.value, h * h * (0.25 + 0.15 * Math.sin(flow.value * 0.2 + 2)));
 
     for (let i = 0; i < COMETS; i++) {
       // Each comet flies on its own line, then waits. More of them fly when it is hot.

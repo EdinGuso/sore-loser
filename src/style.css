@@ -209,6 +209,13 @@ li.bot .blob { border-radius: 9px; }
 .choices span { display: block; min-width: 30px; padding: 4px 9px; border-radius: 9px; text-align: center; font-weight: 700; font-size: 13px; background: #35265f; }
 .choices label:hover span { background: #4a3a86; } .choices input:checked + span { background: var(--c, #ffd83d); color: var(--dark); } .choices input:focus-visible + span { outline: 3px solid #fff; outline-offset: 1px; }
 :disabled .choices label { cursor: default; } :disabled .choices input:not(:checked) + span { opacity: .45; background: #35265f; }
+.note { flex-basis: 100%; font-size: 12px; opacity: .8; }
+.option details { grid-column: 1 / -1; } .option summary { padding: 2px 0 6px !important; }
+.arenaList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.arenaList label { padding: 6px 10px; border-radius: 10px; border: 2px solid transparent; background: #35265f; cursor: pointer; } .arenaList label:hover { background: #4a3a86; }
+.arenaList input { position: absolute; opacity: 0; width: 0; } .arenaList label:has(:checked) { border-color: var(--c); background: #4a3a86; } .arenaList label:has(:focus-visible) { outline: 3px solid #fff; }
+.arenaList b { display: flex; justify-content: space-between; align-items: baseline; color: var(--c); } .arenaList b small { font-size: 11px; font-weight: 700; color: var(--ink); opacity: .8; } .arenaList .out b small { color: #ff9db0; opacity: 1; }
+.arenaList span { font-size: 12px; line-height: 1.25; display: block; } .arenaList .skipped > * { opacity: .5; } :disabled .arenaList label { cursor: default; background: #35265f; }
 .slide { display: flex; align-items: center; gap: 10px; } .slide input { flex: 1; } .slide output { width: 46px; text-align: right; font-weight: 800; }
 .count { display: flex; align-items: center; gap: 6px; } .count input { width: 64px; padding: 3px 6px; } .count button { width: 32px; height: 32px; padding: 0; font-size: 20px; line-height: 1; background: #4a3a86; color: var(--ink); box-shadow: 0 3px 0 #0006; }
 #options details { margin-top: 6px; border-top: 1px solid #ffffff14; } #options summary { padding: 8px 0; font-size: 14px; color: #cbb8ff; }

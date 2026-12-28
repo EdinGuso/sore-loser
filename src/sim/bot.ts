@@ -1,3 +1,5 @@
+import { padHeight } from './arenas.ts';
+import type { Pad } from './arenas.ts';
 import { BOT, DT, ROUND } from './config.ts';
 import { add, clamp, copy, dist, hypot, lerp, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
@@ -29,7 +31,8 @@ export class Bot {
   private err = v3();
   private errTo = v3();
   private errT = 0;
-  private goal: { x: number; z: number; floor: Box } | null = null;
+  /** pad: the lift pad that leads there. */
+  private goal: { x: number; z: number; floor: Box; pad?: Pad } | null = null;
   private goalT = 0;
   private stuck = 0;
   private burst = 0;
@@ -37,6 +40,7 @@ export class Bot {
   private judged = new Set<number>();
   private fallPlan: 'none' | 'block' | 'panic' = 'none';
   private fight = -1;
+  private solid: Box[] = []; // what it cannot see through
   private target: Player | null = null;
   private targetT = 0;
   private pickT = 0;
@@ -67,6 +71,7 @@ export class Bot {
       this.fallPlan = 'none';
     }
     if (!me.alive) return cmd;
+    this.solid = m.boxes.filter((b) => !b.glass);
     this.skill = LEVELS[m.rules.bots];
     const foe = this.chooseTarget(m, me);
     if (fresh) this.aim = centre(foe);
@@ -75,10 +80,9 @@ export class Bot {
     this.seen.push({ pos: centre(foe), vel: copy(foe.vel) });
     if (this.seen.length > this.skill.reactionTicks) this.seen.shift();
     const target = this.seen[0];
-    const boxes = m.arena.boxes;
     const from = eye(me);
     const d = dist(from, target.pos);
-    const sees = foe.alive && !segBoxes(from, sub(target.pos, from), boxes);
+    const sees = foe.alive && !segBoxes(from, sub(target.pos, from), this.solid);
 
     this.aimAt(m, me, target, d, cmd);
     this.move(m, me, foe, sees, cmd);
@@ -105,7 +109,7 @@ export class Bot {
     let best = Infinity, next = old ?? foes[0];
     for (const p of foes) {
       if (!p.alive) continue;
-      const c = centre(p), d = dist(from, c) + (segBoxes(from, sub(c, from), m.arena.boxes) ? 1000 : 0);
+      const c = centre(p), d = dist(from, c) + (segBoxes(from, sub(c, from), this.solid) ? 1000 : 0);
       if (d < best) { best = d; next = p; }
     }
     this.targetT = BOT.keepTarget;
@@ -140,33 +144,51 @@ export class Bot {
   }
 
   private chooseGoal(m: Match, me: Player, foe: Player): void {
-    const floors = m.arena.boxes.filter((b) => b.kind === 'floor');
+    const floors = m.boxes.filter((b) => b.kind === 'floor');
     const here = floors
       .filter((f) => inside(f, me.pos.x, me.pos.z, 0.5) && f.max.y <= me.pos.y + 0.5)
       .sort((a, b) => b.max.y - a.max.y)[0];
-    // How far and high two jumps reach. Slower or heavier players reach less.
-    const far = Math.min(14, (7.5 * m.rules.speed) / 100 / m.gravity);
-    const options = here ? floors.filter((f) => f === here || (gap(f, here) < far && f.max.y - here.max.y < 3.3 / m.gravity)) : floors;
+    // How far and high two jumps reach. Slower or heavier players reach less, but always the next island. Light air on the way helps.
+    const weight = m.gravityAt(me.pos), climb = 3.3 / weight;
+    const far = (f: Box): number => clamp((7.5 * m.rules.speed) / 100 / Math.min(weight, m.gravityAt(v3((f.min.x + f.max.x) / 2, f.max.y, (f.min.z + f.max.z) / 2))), 5.5, 14);
+    const options = here ? floors.filter((f) => f === here || (gap(f, here) < far(f) && f.max.y - here.max.y < climb)) : floors;
+    // Higher floors that a pad on this floor leads to. The nearest pad counts.
+    const lifts = new Map<Box, Pad>(), way = (p: Pad): number => hypot(p.x - me.pos.x, p.z - me.pos.z);
+    for (const pad of here ? m.arena.pads ?? [] : []) {
+      if (here.max.y !== pad.y || !inside(here, pad.x, pad.z)) continue;
+      const top = pad.y + padHeight(pad) + 1.5; // with the jump that is left in the air
+      for (const f of floors) {
+        const old = lifts.get(f), reach = hypot(clamp(pad.x, f.min.x, f.max.x) - pad.x, clamp(pad.z, f.min.z, f.max.z) - pad.z) < 9;
+        if (reach && f.max.y < top && f.max.y > pad.y + 1 && (!old || way(pad) < way(old))) lifts.set(f, pad);
+      }
+    }
+    for (const f of lifts.keys()) if (!options.includes(f)) options.push(f);
     let best = -Infinity;
     for (let i = 0; i < 9; i++) {
       const f = options[Math.floor(this.rng() * options.length)];
       const x = lerp(f.min.x + 1.2, f.max.x - 1.2, this.rng()), z = lerp(f.min.z + 1.2, f.max.z - 1.2, this.rng());
-      if (m.arena.boxes.some((b) => b.kind === 'cover' && inside(b, x, z, 0.7))) continue;
+      if (m.boxes.some((b) => b.kind === 'cover' && inside(b, x, z, 0.7))) continue;
       const p = v3(x, f.max.y + 1, z), c = centre(foe);
-      const clear = !segBoxes(p, sub(c, p), m.arena.boxes);
+      const clear = !segBoxes(p, sub(c, p), this.solid);
       const score = -Math.abs(dist(p, c) - BOT.preferredDistance) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here ? 0 : 1.5);
       const crowd = m.players.some((q) => q !== me && q.team === me.team && q.alive && dist(q.pos, p) < BOT.elbowRoom) ? 5 : 0;
-      if (score - crowd > best) { best = score - crowd; this.goal = { x, z, floor: f }; }
+      if (score - crowd > best) { best = score - crowd; this.goal = { x, z, floor: f, pad: lifts.get(f) }; }
     }
     this.goalT = 1 + this.rng() * 1.6;
   }
 
   private move(m: Match, me: Player, foe: Player, sees: boolean, cmd: Cmd): void {
-    const boxes = m.arena.boxes, rnd = this.rng;
+    const boxes = m.boxes, rnd = this.rng;
     this.goalT -= DT;
+    if (this.goal?.floor.src !== undefined) { // it moves, and the goal with it
+      const { x, z, floor } = this.goal, now = boxes.find((b) => b.src === floor.src);
+      this.goal = now ? { ...this.goal, x: x + now.min.x - floor.min.x, z: z + now.min.z - floor.min.z, floor: now } : null;
+    }
+    if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
     if (me.grounded && (!this.goal || this.goalT <= 0 || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8)) this.chooseGoal(m, me, foe);
     if (!this.goal) return;
-    let dir = flat(this.goal.x - me.pos.x, this.goal.z - me.pos.z);
+    const to = (me.grounded && this.goal.pad) || this.goal;
+    let dir = flat(to.x - me.pos.x, to.z - me.pos.z);
 
     if (me.grounded) {
       this.fallPlan = 'none';
@@ -194,7 +216,7 @@ export class Bot {
   private recover(m: Match, me: Player): { x: number; z: number } {
     const near = (f: Box): number =>
       hypot(me.pos.x - clamp(me.pos.x, f.min.x, f.max.x), me.pos.z - clamp(me.pos.z, f.min.z, f.max.z)) + Math.max(0, f.max.y - 1) * 2;
-    const f = m.arena.boxes.filter((b) => b.kind === 'floor').sort((a, b) => near(a) - near(b))[0];
+    const f = m.boxes.filter((b) => b.kind === 'floor').sort((a, b) => near(a) - near(b))[0];
     const cx = (f.min.x + f.max.x) / 2, cz = (f.min.z + f.max.z) / 2;
     this.goal = { x: cx, z: cz, floor: f };
     if (me.pos.y > f.max.y - 0.3) return flat(cx - me.pos.x, cz - me.pos.z);

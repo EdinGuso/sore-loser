@@ -19,7 +19,7 @@ export function ruleChecker(m: Match): () => string[] {
       rule(alive[p.id] || !p.alive || m.phase === 'countdown', `${who} came back to life`);
       if (!p.alive) continue;
       rule(p.pos.y >= m.fieldY - 0.7, `${who} is below the energy field`);
-      const inside = m.arena.boxes.some((b) => Math.min(
+      const inside = m.boxes.some((b) => Math.min(
         p.pos.x + h - b.min.x, b.max.x - p.pos.x + h, p.pos.z + h - b.min.z, b.max.z - p.pos.z + h, p.pos.y + tall - b.min.y, b.max.y - p.pos.y) > 0.01);
       rule(!inside, `${who} is inside a wall`);
     }

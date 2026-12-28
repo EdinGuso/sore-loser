@@ -1,4 +1,5 @@
 // Plays a host against guests over simulated connections with delay, jitter and late messages.
+import { ARENAS } from '../src/sim/arenas.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { run } from './net-match.ts';
@@ -13,10 +14,13 @@ const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: nu
   { rules: duel, pings: [80], late: 0.05, matches: 8, stall: true },
   { rules: duel, pings: [150], late: 0.05, matches: 8 },
   { rules: { ...teams(2), rounds: 2 }, pings: [30, 80, 150], late: 0.05, matches: 3 },
+  { rules: { ...teams(3), rounds: 3, fights: 1 }, pings: [50, 100], late: 0.05, matches: 3 },
   { rules: teams(4), pings: [20, 40, 60, 80, 100, 150, 200], late: 0.02, matches: 5 },
 ];
+const unseen = new Set(ARENAS.map((a) => a.name));
 for (const { rules, pings, late, matches, stall } of cases) {
   const all = Array.from({ length: matches }, (_, s) => run(cleanRules(rules), pings.map((p) => p / 1000), late, s + 1, stall));
+  for (const { arenas } of all) for (const name of arenas) unseen.delete(name);
   const sum = (f: (r: (typeof all)[0]) => number): number => all.reduce((a, r) => a + f(r), 0);
   console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}: ${JSON.stringify({
     hostUploadKBs: +(sum((r) => r.bytes) / sum((r) => r.seconds) / 1000).toFixed(1), biggestMessageKB: +(Math.max(...all.map((r) => r.biggest)) / 1000).toFixed(1),
@@ -39,3 +43,4 @@ for (const { rules, pings, late, matches, stall } of cases) {
     limit(total('usedByHost') >= total('shots') * 0.99 - 2, 'The host does not use all shots of the guest.');
   });
 }
+if (unseen.size) { console.error(`Not played in: ${[...unseen].join(', ')}. Add matches.`); process.exitCode = 1; }

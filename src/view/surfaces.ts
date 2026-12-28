@@ -11,10 +11,13 @@ export const shared = {
   accent: { value: new THREE.Color() },
   field: { value: new THREE.Color() },
   pattern: { value: 0 },
+  run: { value: 0 }, // metres that the belts have moved
   waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
 };
+/** For everything that only adds light. */
+export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
-  uniform int pattern; uniform vec4 waves[${WAVES}];
+  uniform int pattern; uniform float run; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){
     float k = 0.;
     for (int i = 0; i < ${WAVES}; i++) {
@@ -50,26 +53,70 @@ const LOOKS = {
     c = mix(c, field * 1.4, smoothstep(.1, .9, -turn) * heat);
     totalEmissiveRadiance = c * (1. + .12 * sin(flow * 1.6) + .9 * heat * pow(max(run, 0.), 6.)) + mix(accent, vec3(1.), .4) * ring(place.xz, 22., 3.) * 1.6;
     diffuseColor.rgb = vec3(0.);`,
+  // Lift pad: rings of light run inwards and seem to push up.
+  pad: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01;
+    float run = fract(r * 1.6 + flow * .9), wave = smoothstep(.55, .9, run) * smoothstep(1., .94, run);
+    totalEmissiveRadiance += accent * (up * (wave * .5 * smoothstep(1., .75, r) + smoothstep(.24 + aa, .24, r) * .45) + smoothstep(.88 - aa, .88, r) * .8);`,
+  // The top of what moves: a plain one with stripes along the rim
+  moving: `vec2 e = ext.xz - abs(at.xz); float edge = min(e.x, e.y), aa = fwidth(edge) + .01, up = step(ext.y - .02, at.y), s = (at.x + at.z) * 1.1, w = fwidth(s) + .02;
+    float rim = up * smoothstep(.5 + aa, .5, edge), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);
+    diffuseColor.rgb *= 1. - .75 * rim;
+    totalEmissiveRadiance += accent * rim * dash * (.55 + .3 * heat) + glow * up * (.1 * smoothstep(1.6, 0., edge) + ring(place.xz, 22., 2.2) * .35);`,
+  // A gate: a block with stripes at its upper end
+  gate: `vec3 e = ext - abs(at); float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z)), aa = fwidth(edge) + .01, s = (at.x + at.z + at.y) * 1.1, w = fwidth(s) + .02;
+    float top = smoothstep(ext.y - .62, ext.y - .6, at.y), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);
+    diffuseColor.rgb *= 1. - .8 * top;
+    totalEmissiveRadiance += accent * (top * dash * .6 + smoothstep(.07 + aa, .07, edge) * (.4 + .3 * heat));`,
+  // The way that something takes through the air
+  rail: `totalEmissiveRadiance = accent * (.3 + .25 * heat) * step(.35, fract((at.x + at.z) * .7)); diffuseColor.rgb = vec3(0.);`,
+  // Belt: arrows that move exactly as fast as it carries. It runs along x.
+  belt: `float side = abs(at.z), f = (at.x + side * .8 - run) / 2.2, aa = fwidth(f) + .01, up = step(ext.y - .02, at.y);
+    float arrow = smoothstep(.62 - aa, .62, fract(f)) * smoothstep(1., 1. - aa, fract(f)) * step(side, ext.z - .45);
+    totalEmissiveRadiance += accent * up * (arrow * (.5 + .4 * heat) + smoothstep(ext.z - .22, ext.z - .2, side) * .8);`,
+  // Glass: clear with bright edges. health goes from 1 to 0 and shows as cracks.
+  glass: `vec3 e = ext - abs(at), big = step(vec3(.3), ext); vec2 p = big.y < .5 ? at.xz : big.x < .5 ? at.zy : at.xy;
+    float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z)), aa = fwidth(edge) + .01, line = smoothstep(.06 + aa, .06, edge);
+    // Lines with sharp bends, from three saws that bend each other
+    vec2 k = abs(fract(p.yx * vec2(.43, .37) + .2) - .5), l = abs(fract(vec2(p.x * .5 + k.x * 1.7, p.y * .55 - k.y * 1.9) + .25) - .5);
+    float crack = (1. - health) * smoothstep(.022, .008, min(min(l.x, l.y), abs(fract((p.x + p.y) * .31 + k.x * .8) - .5)));
+    float shine = smoothstep(.96, 1., sin((p.x + p.y) * 1.1 + 2.)) * .12;
+    diffuseColor = vec4(glow, .1 + shine + .6 * max(line, crack) + .5 * ring(place.xz, 22., 2.2));
+    totalEmissiveRadiance += glow * (.05 + .22 * max(line, crack) + .2 * heat * line) + accent * ring(place.xz, 22., 2.2);`,
 };
 export type Kind = keyof typeof LOOKS;
+export const KINDS = Object.keys(LOOKS) as Kind[];
 
 /** One material per kind, used by all boxes in all arenas, so nothing is compiled when the arena changes. */
 export function surface(kind: Kind): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 ext0; varying vec3 at; varying vec3 ext; varying vec3 place;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nat = position; ext = ext0; place = (modelMatrix * vec4(position, 1.)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 at0; attribute vec3 ext0; varying vec3 at; varying vec3 ext; varying vec3 place;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nat = at0; ext = ext0; place = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 at; varying vec3 ext; varying vec3 place;\n${SHARED}`)
       .replace('#include <emissivemap_fragment>', LOOKS[kind]);
   };
+  if (kind === 'glass') {
+    Object.assign(m, { transparent: true, depthWrite: false });
+    const compile = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      compile(s, r);
+      s.vertexShader = s.vertexShader.replace('attribute vec3 ext0;', 'attribute vec3 ext0; attribute float health0; varying float health;')
+        .replace('ext = ext0;', 'ext = ext0; health = health0; transformed *= step(.001, health0);'); // a broken pane is not drawn
+      s.fragmentShader = s.fragmentShader.replace('varying vec3 at;', 'varying vec3 at; varying float health;');
+    };
+  }
   m.customProgramCacheKey = () => kind;
   return m;
 }
 
-/** Rounded box that knows its size, which the surfaces need to find its edges. */
-export function block(w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry {
-  const geo = new RoundedBoxGeometry(w, h, d, segments, radius), n = geo.attributes.position.count, ext = new Float32Array(n * 3);
+/** Remembers the size of a shape and each place in it, also after it was moved. The surfaces need both to find edges. */
+function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
+  const n = geo.attributes.position.count, ext = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) ext.set([w / 2, h / 2, d / 2], i * 3);
-  return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3));
+  return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3)).setAttribute('at0', geo.attributes.position.clone());
 }
+export const block = (w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry =>
+  sized(new RoundedBoxGeometry(w, h, d, segments, radius), w, h, d);
+export const disc = (w: number, h: number): THREE.BufferGeometry =>
+  sized(new THREE.CylinderGeometry(w / 2, w / 2 + 0.12, h, 40).toNonIndexed(), w, h, w);

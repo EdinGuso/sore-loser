@@ -3,6 +3,7 @@ import { DT, MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
+import { standsOn } from './mechanics.ts';
 
 /*
  * How online play stays in sync:
@@ -56,11 +57,12 @@ function validEvent(x: unknown, players: number): x is GameEvent {
   const e = x as GameEvent | null;
   switch (e?.type) {
     case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
-    case 'reflect': case 'fallBounce': return isId(e.id) && isVec(e.pos);
+    case 'pad': case 'reflect': case 'fallBounce': return isId(e.id) && isVec(e.pos);
     case 'death': return isId(e.id) && by(e.by) && isVec(e.pos);
     case 'hit': return isId(e.id) && by(e.by) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
     case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
     case 'explode': return isId(e.owner) && isVec(e.pos) && finite(e.radius);
+    case 'glass': return Number.isInteger(e.i) && isVec(e.pos);
     case 'picked': return isId(e.id) && isCardId(e.card);
     case 'fightStart': case 'go': case 'fightOver': case 'matchOver': return true;
     default: return false;
@@ -181,7 +183,7 @@ export class GuestSync {
   private fromHost(e: GameEvent): boolean {
     switch (e.type) {
       case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
-      case 'reflect': case 'fallBounce': return e.id !== this.me;
+      case 'pad': case 'reflect': case 'fallBounce': return e.id !== this.me;
       case 'impact': case 'bounce': return e.owner !== this.me;
       // Whether somebody was really hit is only certain on the host.
       case 'explode': return e.owner !== this.me || e.direct;
@@ -231,10 +233,11 @@ export class GuestSync {
       this.started = true;
       // Best guess for the others: they keep going the way they are going.
       this.guess = match.players.map((p) => {
-        const speed = hypot(p.vel.x, p.vel.z), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
+        const belt = standsOn(match.arena.belts, p), x = p.vel.x - (belt?.vx ?? 0), z = p.vel.z - (belt?.vz ?? 0); // without what carries them
+        const speed = hypot(x, z), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
         return {
           ...idleCmd(), aim: add(add(p.pos, v3(0, 1.02 * p.stats.size, 0)), aim, 30),
-          moveX: speed > 1 ? p.vel.x / Math.max(speed, match.speed) : 0, moveZ: speed > 1 ? p.vel.z / Math.max(speed, match.speed) : 0,
+          moveX: speed > 1 ? x / Math.max(speed, match.speed) : 0, moveZ: speed > 1 ? z / Math.max(speed, match.speed) : 0,
         };
       });
       this.pending = this.pending.filter((p) => p.n > m.ack);

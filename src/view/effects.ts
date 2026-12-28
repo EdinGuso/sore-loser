@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { V3 } from '../sim/math.ts';
+import type { Box, V3 } from '../sim/math.ts';
 
 const MAX = 3000, SPRITES = 140, SHELLS = 16, TRAIL = 150; // TRAIL: new trail particles per picture
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
@@ -27,6 +27,9 @@ export class Effects {
   detail = 1;
   /** Extra colours that mix in when the match gets hot. */
   hues: Color[] = ['#ffffff'];
+  /** From the middle of the arena to its furthest corner. */
+  edge = 25;
+  private toJet = 1;
   private frame = 1 / 60;
   private parts: Particle[] = [];
   private next = 0;
@@ -247,6 +250,54 @@ export class Effects {
     this.flash(p, 75, '#ff9a4a');
   }
 
+  /** Sparks fly off machines that run, once the match is warm. */
+  wake(p: V3, color: Color): void {
+    if (this.calm || this.heat < 0.25 || Math.random() > (0.12 + 0.5 * this.heat) * this.detail) return;
+    const a = Math.random() * 6.283;
+    this.emit(p, { x: Math.cos(a) * 1.5, y: 1 + Math.random() * 3 * this.heat, z: Math.sin(a) * 1.5 }, 0.4 + 0.6 * this.heat, 0.05, this.hue(color), 1.9, 7, 0.5, 'streak');
+  }
+
+  /** The energy field spits light around the arena when the match is hot. */
+  private jet(): void {
+    const a = Math.random() * 6.283, r = this.edge + 3 + Math.random() * 12, at = { x: Math.cos(a) * r, y: -9, z: Math.sin(a) * r }, color = this.hues[Math.floor(Math.random() * this.hues.length)];
+    this.sprite('ring', at, 1, 6, 0.8, color, 1.3, UP);
+    this.burst(at, 9, 9, 0.16, color, { dir: { x: 0, y: 1.6 + this.heat, z: 0 }, glow: 1.7, life: 1.5, g: 16, drag: 0.2, shape: 'streak' });
+    this.burst(at, 5, 6, 0.3, color, { dir: { x: 0, y: 1.5, z: 0 }, glow: 1.3, life: 1.1, g: 13, drag: 0.4 });
+  }
+
+  /** Something heavy starts or stops. */
+  clank(p: V3, color: Color): void {
+    this.burst(p, 5, 7, 0.05, color, { glow: 1.6, life: 0.4, g: 12, shape: 'streak' });
+    if (this.heat < 0.6) return;
+    this.sprite('ring', p, 1, 4 + 3 * this.heat, 0.5, color, 1.2, UP);
+    this.burst(p, 10, 12, 0.07, this.hues[1 % this.hues.length], { dir: UP, glow: 1.8, life: 0.7, g: 14, drag: 1, shape: 'streak' });
+  }
+
+  /** A pane gets cracks, or falls into pieces. */
+  glass(p: V3, pane: Box, broken: boolean, color: Color): void {
+    if (!broken) {
+      this.sprite('star', p, 0.3, 0.7, 0.1, color, 1.4);
+      this.burst(p, 7, 6, 0.06, color, { glow: 1.6, life: 0.5, g: 14, shape: 'confetti' });
+      return;
+    }
+    const { min, max } = pane, any = (a: number, b: number): number => a + Math.random() * (b - a);
+    this.sprite('rays', p, 0.8, 2.6 + this.heat, 0.25, color, 1.4);
+    for (let i = this.many(34); i > 0; i--) {
+      const at = { x: any(min.x, max.x), y: any(min.y, max.y), z: any(min.z, max.z) }, d = { x: at.x - p.x, y: at.y - p.y, z: at.z - p.z }, l = Math.hypot(d.x, d.y, d.z) + 0.6, k = 5 / l;
+      this.emit(at, { x: d.x * k + any(-1, 1), y: d.y * k + any(-1, 2.5), z: d.z * k + any(-1, 1) }, any(0.7, 1.5), any(0.08, 0.26), this.hue(color, 0.4), 1.3, 17, 0.4, 'confetti');
+    }
+    this.burst(p, 14, 13, 0.05, '#ffffff', { glow: 2, life: 0.35, g: 6, drag: 3, shape: 'streak' });
+  }
+
+  /** A lift pad throws someone up. */
+  pad(p: V3, color: Color, who: Color): void {
+    const at = { x: p.x, y: p.y + 0.15, z: p.z }, h = this.heat;
+    for (let i = 0; i < 3; i++) this.after(i * 0.06, () => this.sprite('ring', { ...at, y: at.y + i * 1.3 }, 0.6, 2.2 - i * 0.4 + h, 0.4, color, 1.7, UP));
+    this.sprite('glow', at, 2.4, 1.2, 0.2, color, 0.9);
+    this.burst(at, 20, 13, 0.07, color, { dir: { x: 0, y: 1.4, z: 0 }, glow: 2, life: 0.5, g: 8, drag: 1.5, shape: 'streak' });
+    this.burst(at, 8, 6, 0.12, who, { dir: UP, glow: 1.4, life: 0.5, g: 6, drag: 2 });
+  }
+
   /** Someone falls into the energy field and is thrown back up. */
   splash(p: V3, color: Color): void {
     const at = { x: p.x, y: p.y + 0.3, z: p.z }, up = (y: number): V3 => ({ x: 0, y, z: 0 });
@@ -292,6 +343,10 @@ export class Effects {
     for (const l of this.later) if ((l.t -= dt) <= 0) l.run();
     this.later = this.later.filter((l) => l.t > 0);
 
+    if (this.heat > 0.55 && !this.calm && (this.toJet -= dt * this.detail) < 0) {
+      this.toJet = 1.3 - this.heat + Math.random() * 0.4;
+      this.jet();
+    }
     this.updateParticles(dt);
     this.updateSprites(dt);
     let n = 0;

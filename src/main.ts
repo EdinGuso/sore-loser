@@ -16,7 +16,7 @@ import type { Options } from './sim/rules.ts';
 import type { Row } from './sim/tally.ts';
 import { Sound } from './view/audio.ts';
 import { showResults } from './view/end.ts';
-import { showEvent } from './view/events.ts';
+import { showEvent, surround } from './view/events.ts';
 import { heatOf } from './view/heat.ts';
 import { $, Hud, make } from './view/hud.ts';
 import { showTeams } from './view/lobby.ts';
@@ -259,7 +259,7 @@ function showLobby(): void {
     fill: (n) => asHost((l) => l.fill(n)),
     shuffle: () => asHost((l) => l.shuffle()),
   });
-  options.update(s.options, host);
+  options.update(s.options, host, Math.max(1, ...[0, 1].map((t) => s.seats.filter((x) => x.team === t).length)));
   $('changed').replaceChildren(...describe(s.options).map((t) => make('span', '', t)));
   const guests = s.seats.filter((x) => x.kind === 'guest'), missing = guests.filter((x) => !x.ready).length, empty = [0, 1].some((t) => !s.seats.some((x) => x.team === t));
   $('lobbyNote').textContent = s.waiting.length ? `Waiting for the next match: ${s.waiting.join(', ')}`
@@ -473,6 +473,7 @@ function frame(now: number): void {
     hud.showPlayers(match, me, input.holds('Tab'));
   }
   view.render(match, acc / DT, dt, real, clock, attract());
+  surround(match, { view, sound }, running && !attract());
 }
 if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view } });
 $('flashNote').hidden = settings.warned;

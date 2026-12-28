@@ -1,4 +1,5 @@
-import { ARENAS } from '../sim/arenas.ts';
+import { ARENAS, arenasFor, fits } from '../sim/arenas.ts';
+import type { Arena } from '../sim/arenas.ts';
 import { cleanRules, DEADLY, FUN, FUN_IDS, NOT_BUILT } from '../sim/rules.ts';
 import type { FunId, Options } from '../sim/rules.ts';
 import { make } from './hud.ts';
@@ -11,6 +12,8 @@ interface Entry { key: Key; label: string; hint?: string; basic?: boolean; choic
 
 const YES: Choice[] = [[undefined, 'Off'], [true, 'On']];
 const percent = (x: number): string => `${x}%`;
+/** An option on the screen. below: more of it over the whole width. */
+interface Field { box: HTMLElement; show: (v: Value) => void; below?: HTMLElement }
 /** All options in the order they are shown. choices: buttons, range: a slider in percent, count: a number with - and +. */
 const LIST: Entry[] = [
   { key: 'rounds', label: 'Rounds to win', basic: true, count: [1, 999] },
@@ -44,6 +47,17 @@ const PRESETS: { name: string; text: string; color: string; options: Options }[]
   { name: 'Chaos', text: 'Another surprise every round', color: '#ff5dc8', options: { fun: FUN_IDS, startCards: 3, cardsForAll: true, luck: 2 } },
 ];
 
+const calm = (a: Arena): boolean => !a.belts && !a.zones && !a.boxes.some((b) => b.move || b.glass);
+const namesOf = (test: (a: Arena) => boolean): string[] => ARENAS.filter(test).map((a) => a.name);
+/** Groups of arenas to choose with one click. */
+const ARENA_SETS: { name: string; text: string; arenas?: string[] }[] = [
+  { name: 'All', text: 'Everything that fits your teams' },
+  { name: 'Small', text: 'Made for one or two players a side', arenas: namesOf((a) => a.fits[1] <= 2) },
+  { name: 'Large', text: 'Made for up to four players a side', arenas: namesOf((a) => a.fits[1] === 4) },
+  { name: 'Calm', text: 'Nothing moves or breaks', arenas: namesOf(calm) },
+  { name: 'Wild', text: 'Belts, glass, light air and platforms that move', arenas: namesOf((a) => !calm(a)) },
+];
+
 const same = (a: unknown, b: unknown): boolean => String(a) === String(b);
 const NORMAL = cleanRules({});
 /** Only what is shown, because what is not built yet is not kept either. */
@@ -53,7 +67,10 @@ const sorted = (o: Options): [string, unknown][] => Object.entries(o).sort(([a],
 
 function textOf({ key, label, choices, range }: Entry, v: Value): string {
   if (key === 'fun') return (v as FunId[]).length > 1 ? 'A surprise every round' : FUN[(v as FunId[])[0]].name;
-  if (key === 'arenas') return `Only ${(v as string[]).join(', ')}`;
+  if (key === 'arenas') {
+    const names = v as string[], set = ARENA_SETS.find((s) => same(s.arenas, names));
+    return set ? `${set.name} arenas` : names.length < 4 ? `Only ${names.join(', ')}` : `${names.length} of ${ARENAS.length} arenas`;
+  }
   if (key === 'rounds') return `First to ${v}`;
   if (key === 'fights') return `${v} fight${v === 1 ? '' : 's'} per round`;
   return `${label}: ${range ? percent(v as number) : choices?.find((c) => same(c[0], v))?.[1] ?? v}`;
@@ -68,6 +85,14 @@ export function summary(o: Options): string {
 /** Names of the options that are different, for a note to the guests. */
 export const changes = (a: Options, b: Options): string[] => SHOWN.filter((e) => !same(a[e.key], b[e.key])).map((e) => e.label);
 
+/** What the chosen arenas mean for teams of this size. */
+function arenaNote(size: number, chosen: string[]): string {
+  const from = chosen.length || ARENAS.length, play = arenasFor(size, chosen), who = size === 1 ? 'one against one' : `teams of ${size}`;
+  if (!fits(ARENAS[play[0]], size)) return `${from === 1 ? 'It is' : 'They are'} not made for ${who}, but you can play ${from === 1 ? 'it' : 'them'}.`;
+  const turns = play.length === 1 ? `You always play in ${ARENAS[play[0]].name}.` : 'They take turns.';
+  return play.length === from ? `${from === 1 ? 'It fits' : `All ${from} fit`} ${who}. ${turns}` : `${play.length} of ${from} fit ${who}. ${turns} The rest is left out.`;
+}
+
 /** The list of options. Everybody can read it, only the host can change something. */
 export class OptionsPanel {
   private fields: HTMLFieldSetElement;
@@ -76,6 +101,7 @@ export class OptionsPanel {
   private more: HTMLDetailsElement;
   private title: HTMLElement;
   private options: Options = {};
+  private size = 1; // players in the larger team
   private drawn = '';
   private change: (o: Options) => void;
 
@@ -101,13 +127,14 @@ export class OptionsPanel {
     box.replaceChildren(this.title, this.fields);
   }
 
-  /** host: whether the person here may change something. */
-  update(o: Options, host: boolean): void {
+  /** host: whether the person here may change something. size: players in the larger team. */
+  update(o: Options, host: boolean, size: number): void {
     // The list of players arrives all the time. It must not take away what somebody is typing or dragging right now.
-    const now = JSON.stringify([o, host]);
+    const now = JSON.stringify([o, host, size]);
     if (now === this.drawn) return;
     this.drawn = now;
     this.options = o;
+    this.size = size;
     this.fields.disabled = !host;
     this.title.textContent = host ? 'Options' : 'Options, chosen by the host';
     const name = presetOf(o);
@@ -133,14 +160,15 @@ export class OptionsPanel {
     reset.type = 'button';
     reset.title = `Back to normal: ${label}`;
     reset.onclick = () => this.set(key, undefined);
-    const { box, show } = entry.range ? this.slider(entry, entry.range) : entry.count ? this.counter(entry, entry.count) : key === 'arenas' ? this.arenas() : this.buttons(entry);
+    const { box, show, below }: Field = entry.range ? this.slider(entry, entry.range) : entry.count ? this.counter(entry, entry.count) : key === 'arenas' ? this.arenas() : this.buttons(entry);
     box.setAttribute('aria-labelledby', name.id);
     row.append(name, box, reset);
+    if (below) row.append(below);
     this.rows.push({ entry, row, show });
     return row;
   }
 
-  private slider({ key }: Entry, [min, max, step]: [number, number, number]): { box: HTMLElement; show: (v: Value) => void } {
+  private slider({ key }: Entry, [min, max, step]: [number, number, number]): Field {
     const box = make('div', 'slide'), input = document.createElement('input'), out = make('output');
     Object.assign(input, { type: 'range', min, max, step, id: `opt-${key}` });
     input.setAttribute('aria-labelledby', `label-${key}`);
@@ -151,7 +179,7 @@ export class OptionsPanel {
     return { box, show: (v) => { input.value = String(v ?? 100); out.textContent = percent(Number(v ?? 100)); } };
   }
 
-  private counter({ key }: Entry, [min, max]: [number, number]): { box: HTMLElement; show: (v: Value) => void } {
+  private counter({ key }: Entry, [min, max]: [number, number]): Field {
     const box = make('div', 'count'), input = document.createElement('input');
     Object.assign(input, { type: 'number', min, max, step: 1, id: `opt-${key}` });
     input.setAttribute('aria-labelledby', `label-${key}`);
@@ -168,7 +196,7 @@ export class OptionsPanel {
     return { box, show: (v) => { input.value = String(v ?? NORMAL[key]); } };
   }
 
-  private buttons({ key, choices = [] }: Entry): { box: HTMLElement; show: (v: Value) => void } {
+  private buttons({ key, choices = [] }: Entry): Field {
     const box = make('div', 'choices'), inputs = choices.map(([value, text], i) => {
       const label = make('label'), input = document.createElement('input');
       Object.assign(input, { type: 'radio', name: `opt-${key}`, id: `opt-${key}-${i}` });
@@ -185,21 +213,42 @@ export class OptionsPanel {
     } };
   }
 
-  private arenas(): { box: HTMLElement; show: (v: Value) => void } {
-    const box = make('div', 'choices'), all = ARENAS.map((a) => a.name);
-    const inputs = ['All', ...all].map((name, i) => {
+  private arenas(): Field {
+    const box = make('div', 'choices'), note = make('small', 'note'), below = document.createElement('details'), list = make('div', 'arenaList');
+    const sets = ARENA_SETS.map(({ name, text, arenas }, i) => {
       const label = make('label'), input = document.createElement('input');
-      Object.assign(input, { type: 'checkbox', id: `opt-arenas-${i}` });
-      if (i) label.style.setProperty('--c', ARENAS[i - 1].palette.glow);
+      Object.assign(input, { type: 'radio', name: 'opt-arenas', id: `opt-arenas-${i}` });
+      input.onchange = () => this.set('arenas', arenas);
+      label.title = text;
       label.append(input, make('span', '', name));
       box.append(label);
-      input.onchange = () => {
-        const chosen = i ? all.filter((_, k) => inputs[k + 1].checked) : [];
-        this.set('arenas', chosen.length && chosen.length < all.length ? chosen : undefined);
-      };
       return input;
     });
-    box.role = 'group';
-    return { box, show: (v) => { const names = (v ?? []) as string[]; inputs.forEach((input, i) => { input.checked = i ? names.includes(all[i - 1]) : !names.length; }); } };
+    box.append(note);
+    box.role = 'radiogroup';
+    const cards = ARENAS.map(({ name, text, fits: [least, most], palette }, i) => {
+      const card = make('label'), input = document.createElement('input'), title = make('b', '', name), teams = make('small', '', `${least}v${least} to ${most}v${most}`);
+      Object.assign(input, { type: 'checkbox', id: `arena-${i}` });
+      input.onchange = () => {
+        const chosen = ARENAS.map((a) => a.name).filter((_, k) => cards[k].input.checked);
+        this.set('arenas', chosen.length && chosen.length < ARENAS.length ? chosen : undefined);
+      };
+      card.style.setProperty('--c', palette.glow);
+      title.append(teams);
+      card.append(input, title, make('span', '', text));
+      list.append(card);
+      return { card, input };
+    });
+    below.append(make('summary', '', 'Choose arenas one by one'), list);
+    return { box, below, show: (v) => {
+      const chosen = (v ?? []) as string[], plays = arenasFor(this.size, chosen);
+      sets.forEach((input, i) => { input.checked = same(ARENA_SETS[i].arenas ?? [], chosen); });
+      cards.forEach(({ card, input }, i) => {
+        input.checked = chosen.includes(ARENAS[i].name);
+        card.classList.toggle('out', !fits(ARENAS[i], this.size));
+        card.classList.toggle('skipped', !plays.includes(i));
+      });
+      note.textContent = arenaNote(this.size, chosen);
+    } };
   }
 }
