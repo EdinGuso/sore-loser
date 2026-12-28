@@ -3,6 +3,9 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Before publishing, a run asks GitHub whether its commit is still the newest one of `main`, and otherwise skips publishing. After two
+  merges within a few minutes the older run finished last, and the older version replaced the newer one (pull requests 8 and 9).
+  It asks twice: before it gets in line, because GitHub lets only one job wait there and throws out the one before, and when it is its turn.
 - The interface gets its own style, "Big Mouth": the creature itself is the interface. The first one had too much text and looked generated. Chosen
   from four drawn directions, because it fits only this game and shows the least during a fight.
 - Cards show a picture, a name and symbols with numbers. Good points up and is green, bad points down and is red, neutral is an outline, so that it

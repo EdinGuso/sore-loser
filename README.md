@@ -175,6 +175,6 @@ Bugs in pictures, sound or on the guest's side are not in a recording. They need
 
 ## Publishing
 
-Each push to `main` runs all checks and then publishes the game with GitHub Pages (`.github/workflows/pages.yml`).
+Each push to `main` runs all checks and then publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
 
 The build writes the license notices of the used packages to `licenses.md`, which is published with the game.
