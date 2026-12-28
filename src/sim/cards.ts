@@ -165,7 +165,7 @@ const KINDS = {
   },
   orbs: {
     name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'life',
-    epic: { more: { damage: 1, bulletSize: 2 }, plus: { life: 2 }, less: { bulletSpeed: 0.4, gravity: 0 } },
+    epic: { more: { damage: 1, bulletSize: 1 }, plus: { life: 2 }, less: { bulletSpeed: 0.4, gravity: 0 } },
   },
   back: {
     name: 'Boomerang Tax', text: 'What goes around, comes around.', color: '#ffb347', group: 'bullet', main: 'back', max: 1,
