@@ -13,11 +13,11 @@ import type { Row } from './tally.ts';
  */
 
 /** Shown on the start screen. Which number to raise is in CLAUDE.md, under Version. */
-export const VERSION = '0.11.0';
+export const VERSION = '0.11.1';
 /** Pages of different age can play together while the first two numbers are the same. */
 const fits = (v: unknown): boolean => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v) && v.replace(/\d+$/, '') === VERSION.replace(/\d+$/, '');
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
-const NAME_LENGTH = 12;
+const NAME_LENGTH = 16, STAND_IN = NAME_LENGTH + 'Bot ()'.length;
 const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
 
 /** Short and harmless: no control characters, nothing invisible, no towers of accents. Empty when nothing is left. */
@@ -380,7 +380,7 @@ export class GuestLobby {
     this.seen = m.n as number;
     const kinds = ['host', 'guest', 'bot'] as const;
     const seats = (m.seats as Partial<Seat>[]).slice(0, MOST_PEOPLE).map((s): Seat => ({
-      name: cleanName(s?.name, 20) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)),
+      name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)),
     }));
     this.state = {
       seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), even: m.even !== false, playing: m.playing === true,
@@ -397,7 +397,7 @@ export class GuestLobby {
     this.game = m.g as number;
     this.seen = Math.max(this.seen, m.n as number);
     this.replaced.clear();
-    this.names = rules.teams.map((_, i) => cleanName(Array.isArray(m.names) ? m.names[i] : '') || 'Player');
+    this.names = rules.teams.map((_, i) => cleanName(Array.isArray(m.names) ? m.names[i] : '', STAND_IN) || 'Player');
     this.play = new GuestPlay(rules, you as number, this.game, this.link);
     for (const s of this.early.splice(0)) if (s.g === this.game) this.play.receive(s);
     this.on.start(this.play);

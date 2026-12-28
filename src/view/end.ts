@@ -22,7 +22,7 @@ export function showResults(m: Match, me: number, names: string[], rows: Row[] |
     // The number is enough, the sentence comes when somebody points at it.
     top.append(make('b', '', /[\d.]+%?/.exec(a.text)?.[0] ?? ''));
     box.title = a.text;
-    box.append(top, make('strong', '', a.title), make('span', '', names[a.id]), make('span', 'hush', a.text));
+    box.append(top, make('strong', '', a.title), make('span', a.id === me ? 'own' : '', names[a.id]), make('span', 'hush', a.text));
     return box;
   }));
   // The winners first, and in each team who knocked out the most.
@@ -31,7 +31,7 @@ export function showResults(m: Match, me: number, names: string[], rows: Row[] |
   titles.append(make('th'), ...COLUMNS.map(([sign, name]) => { const th = draw('th', '', symbol(sign)); th.title = name; th.append(make('span', 'hush', name)); return th; }));
   $('table').replaceChildren(titles, ...order.map((id) => {
     const p = m.players[id], r = rows?.[id], tr = make('tr', `${hud.skin(id) === ME ? 'me' : 'foe'}${id === me ? ' self' : ''}`), who = make('td'), cards = make('td');
-    who.append(hud.head(id), make('b', '', names[id]));
+    who.append(hud.head(id), make('b', id === me ? 'own' : '', names[id]));
     const minis = miniCards(p);
     cards.style.setProperty('--size', fitting(minis.length, m.players.length > 4 ? 30000 : 55000, 62));
     cards.append(...minis);

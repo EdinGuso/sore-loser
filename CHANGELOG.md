@@ -3,6 +3,9 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- After the first match with friends: everybody sees their own name instead of "You", so all screens and screenshots say the same. In the lobby the own tooth
+  has a yellow frame, elsewhere the own name is underlined. Names go up to 16 letters, not 12.
+- The code in the lobby is smaller, and the sign for copying stands beside it, so that the code itself is in the middle.
 - A block also protects from Do Not Disturb, as it does from blasts, Heavy Landing and Excuse Me: one rule for everything that throws.
 - 16 new cards make 75. 14 are new kinds, because a stronger number is less fun than a new idea. Only Boom and Spring Chicken get an epic tier.
 - What the new cards leave in the world are bullets that do not fly. Lists of their own would have needed their own saving, sending, checks and limits.

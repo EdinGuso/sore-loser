@@ -255,12 +255,12 @@ test('rubbish from guests and hosts', () => {
   g.deliver();
   assert.deepEqual([g.seats(), g.lobby.allReady], [['Kim0', 'Mia1'], false]);
   g.join('<img src=x onerror=alert(1)>');
-  assert.equal(g.lobby.state.seats[2].name, '<img src=x o', 'shortened, and shown as text');
+  assert.equal(g.lobby.state.seats[2].name, '<img src=x onerr', 'shortened, and shown as text');
   const { lobby } = mia, before = JSON.stringify(lobby.state);
   for (const m of [{}, { n: 'x' }, { n: 1e9, seats: 'x' }, { n: null, seats: [] }]) lobby.receive({ t: 'lobby', ...m });
   assert.equal(JSON.stringify(lobby.state), before);
   lobby.receive({ t: 'lobby', n: 1e6, seats: Array(500).fill({ name: 'a'.repeat(9999), ping: -5, team: 'x' }), me: 499, waiting: [{}, 5], options: { health: 1e9, arenas: ['<b>'] } });
-  assert.deepEqual([lobby.state!.seats.length, lobby.state!.seats[0], lobby.state!.me, lobby.state!.options], [8, { name: 'a'.repeat(20), team: 0, kind: 'guest', ready: false, ping: 0 }, -1, { health: 300 }]);
+  assert.deepEqual([lobby.state!.seats.length, lobby.state!.seats[0], lobby.state!.me, lobby.state!.options], [8, { name: 'a'.repeat(22), team: 0, kind: 'guest', ready: false, ping: 0 }, -1, { health: 300 }]);
   for (const m of [{}, { g: 1, n: 1e7, you: 9, rules: {} }, { g: 'x', n: 1, you: 0 }]) lobby.receive({ t: 'start', ...m });
   assert.equal(mia.s.play, null);
   lobby.receive({ t: 'left', g: 0, id: '__proto__' });
@@ -269,8 +269,8 @@ test('rubbish from guests and hosts', () => {
 
 test('names are short and harmless', () => {
   const cases: [unknown, string][] = [
-    ['  Kim  ', 'Kim'], ['a\u0000b\u200b\u202ec', 'abc'], ['a\n\tb', 'a b'], ['Zo\u0065\u0308', 'Zo\u00eb'], ['x'.repeat(99), 'x'.repeat(12)],
-    ['e' + '\u0316'.repeat(50), 'e\u0316\u0316'], [' \u3164 '.repeat(3), ''], [null, ''], [{ toString: 1 }, ''], ['\u{1f600}'.repeat(20), '\u{1f600}'.repeat(12)],
+    ['  Kim  ', 'Kim'], ['a\u0000b\u200b\u202ec', 'abc'], ['a\n\tb', 'a b'], ['Zo\u0065\u0308', 'Zo\u00eb'], ['x'.repeat(99), 'x'.repeat(16)],
+    ['e' + '\u0316'.repeat(50), 'e\u0316\u0316'], [' \u3164 '.repeat(3), ''], [null, ''], [{ toString: 1 }, ''], ['\u{1f600}'.repeat(20), '\u{1f600}'.repeat(16)],
   ];
   for (const [from, to] of cases) assert.equal(cleanName(from).replace(/\u3164/g, '').trim(), to, JSON.stringify(from));
 });
