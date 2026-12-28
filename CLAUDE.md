@@ -44,9 +44,12 @@ Other rules win over it.
 - These fail without an error when forgotten:
   - new `Player` field: add it to `Match.load`
   - new event type: add it to `validEvent` and `fromHost` in src/sim/sync.ts
-  - new setting in `Rules`: add it to `cleanRules` (src/sim/rules.ts)
+  - new setting in `Rules`: add it to `cleanRules` (src/sim/rules.ts) and to `LIST` in src/view/options.ts. The host's
+    choice is `Options`: only what was changed, so that a new normal value reaches everybody
   - new `Cmd` field: add it to `pack` and `unpack`
-- Everything from the other browser is untrusted. Validate it.
+- Everything from the other browser is untrusted. Validate it. Names go through `cleanName` and are written only with
+  `textContent` or `make`, never with `innerHTML`.
+- A guest can leave in every phase, and a bot takes the place. Nothing may wait for a certain person.
 - Never write "the other player" or `1 - id`. Ask `enemies`, `canHit` or `team`, there can be 8 players.
 - Every guest has its own `HostSync` with its own delay. What a guest may do is decided by the connection a
   message came through, never by what the message says.

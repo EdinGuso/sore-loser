@@ -5,13 +5,14 @@ What is planned and which bugs are known, in order. One line each where possible
 ## Next
 1. On GitHub, add `Rules` and `Browser` as required checks to the ruleset `main`, and require branches to be up to date. Only the owner can do this, and only after both checks have run once.
 2. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
-3. Team matches for people: several guests in one lobby, a bot for someone who leaves, names, and a screen for the settings. The rules, the network messages and the picture are ready, but only `?teams=4` in the local version uses them.
+3. Try a game with several real people on different networks. It was only tested with several browsers on one PC.
+4. Dash on Shift and better chances for good cards: both options are prepared in `Rules`, but nothing uses them yet. When they are built, take them out of `NOT_BUILT` in src/sim/rules.ts, and they show up on the options screen.
 
 ## Later
 - Arenas for 3 against 3 and 4 against 4. The three of today are made for fewer players, but can be played.
-- A menu switch for calm effects: set `calm` on `view.world` and `view.fx`.
 - More polish, cards and arenas.
-- A rented server only if and when it is needed. Before more screens: move input and screens out of `src/main.ts`.
+- A rented server only if and when it is needed.
+- Who loses the connection during a match could get their place back at the next fight, instead of after the match.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 
 ## Known bugs
