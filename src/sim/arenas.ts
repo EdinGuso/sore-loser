@@ -245,7 +245,7 @@ export const ARENAS: Arena[] = [
       ...pair(bouncy(cover(-11.4, 0, 0, 1.2, 4, 11))), ...pair(bouncy(cover(0, 0, -8.9, 14, 4, 1.2))),
       ...pair(bouncy(cover(-3.6, 0, 0, 1.4, 2.4, 3.6))),
       ...pair(floor(-5.5, 3.6, -5, 5, 4, 0.7)), floor(0, 6.6, 0, 6, 5, 0.8),
-      ...pair(cover(-7, 0, 4.5, 2.4, 1.3, 1.4)),
+      ...pair(cover(-6.4, 0, 4.7, 2.4, 1.3, 1.4)),
     ],
     zones: [{ min: v3(-12, -2, -9.5), max: v3(12, 14, 9.5), gravity: 0.5 }],
     spawns: spawns([-9, 0, 0], [-9, 0, 3], [-9, 0, -3], [-9, 0, 6]),
