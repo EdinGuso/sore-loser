@@ -3,7 +3,7 @@ import type { Arena } from './arenas.ts';
 import { CARDS, cardById, statsFor } from './cards.ts';
 import type { Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
-import { add, clamp, copy, dist, dot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sub, v3 } from './math.ts';
+import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 
 /** Everything a player can ask for in one tick. Human, bot or (later) network input all use this. */
@@ -107,7 +107,7 @@ export class Match {
       p.pos = copy(this.arena.spawns[(p.id + flip) % 2]);
       p.prev = copy(p.pos);
       p.vel = v3();
-      p.yaw = Math.atan2(p.pos.x, p.pos.z);
+      p.yaw = atan2(p.pos.x, p.pos.z);
       p.pitch = 0;
       p.hp = p.stats.maxHp;
       p.alive = true;
@@ -226,18 +226,18 @@ export class Match {
   private stepPlayer(p: Player, c: Cmd, live: boolean): void {
     const s = p.stats;
     const dir = norm(sub(c.aim, eye(p)));
-    p.yaw = Math.atan2(-dir.x, -dir.z);
-    p.pitch = Math.asin(clamp(dir.y, -1, 1));
+    p.yaw = atan2(-dir.x, -dir.z);
+    p.pitch = asin(clamp(dir.y, -1, 1));
 
     // Horizontal movement
     let mx = live ? c.moveX : 0, mz = live ? c.moveZ : 0;
-    const ml = Math.hypot(mx, mz);
+    const ml = hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    const speed = Math.hypot(p.vel.x, p.vel.z);
+    const speed = hypot(p.vel.x, p.vel.z);
     let accel = p.grounded ? MOVE.groundAccel : ml > 0.05 ? MOVE.airAccel : 12;
     if (speed > MOVE.speed * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
     const tx = mx * MOVE.speed - p.vel.x, tz = mz * MOVE.speed - p.vel.z;
-    const tl = Math.hypot(tx, tz);
+    const tl = hypot(tx, tz);
     if (tl > 1e-6) {
       const k = Math.min(1, (accel * DT) / tl);
       p.vel.x += tx * k;
@@ -300,7 +300,7 @@ export class Match {
     const up = v3(right.y * dir.z - right.z * dir.y, right.z * dir.x - right.x * dir.z, right.x * dir.y - right.y * dir.x);
     for (let i = 0; i < s.pellets; i++) {
       const a = rand(p) * Math.PI * 2, r = Math.sqrt(rand(p)) * s.spread;
-      const d = norm(add(add(dir, right, Math.cos(a) * r), up, Math.sin(a) * r));
+      const d = norm(add(add(dir, right, cos(a) * r), up, sin(a) * r));
       const b: Bullet = {
         id: ++p.shots * 2 + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
         damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: GUN.bulletLife,
@@ -336,7 +336,7 @@ export class Match {
     } else if (wasGrounded && p.jumpsLeft === 2 && p.vel.y <= 0) {
       p.jumpsLeft = 1; // walked off an edge: the ground jump is only left during coyote time
     }
-    const r = Math.hypot(p.pos.x, p.pos.z);
+    const r = hypot(p.pos.x, p.pos.z);
     if (r > FALL.maxRadius) {
       p.pos.x *= FALL.maxRadius / r;
       p.pos.z *= FALL.maxRadius / r;
@@ -386,7 +386,7 @@ export class Match {
     const [a, b] = this.players;
     if (!a.alive || !b.alive) return;
     const min = BODY.half * (a.stats.size + b.stats.size);
-    const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+    const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = hypot(dx, dz);
     if (d >= min || Math.abs(a.pos.y - b.pos.y) > BODY.height) return;
     const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0, k = (min - d) * 12;
     if (hold !== 0) { a.vel.x -= nx * k; a.vel.z -= nz * k; }

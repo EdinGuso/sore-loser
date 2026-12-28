@@ -1,17 +1,24 @@
 # Sore Loser
 
-Browser 1v1 arena shooter. README.md has the commands, the rules and the file map.
+Browser 1v1 arena shooter. README.md has the commands, the rules and the file map. Read ROADMAP.md at the
+start of every task: it has the next steps in order and the known bugs.
 
 ## Workflow
 - A merge to `main` publishes the game to players at once. Work on a branch and open a pull request.
   Only the owner merges.
-- Before a pull request, run every `check:*` script in package.json and `npm run build`.
+- Before a pull request, run `npm run check`, `npm run check:browser` and `npm run build`.
 - After a visible change, look at it in the running game (`verify` skill).
-- A bug fix starts with a check that fails without the fix.
+- A bug fix starts with a test in tests/bugs/ that fails without the fix. Test the rule that was broken, not
+  a whole match, and make sure the test notices when its situation did not happen. Never delete these tests.
+- A bug report with a `.json.gz` file is a recording: `npm run replay -- <file>`.
+- `check:fingerprints` fails on any rule change. Run `npm run fingerprints:update` only if the change was
+  meant, and say so in the pull request.
 - Suggest balance changes (damage, speed, card effects, bot strength), but change numbers only when the
   owner has approved them.
-- Bugs that are not fixed right away go to the owner's follow-ups list, after asking.
-- Record decisions in CHANGELOG.md with date and reason.
+- Follow-ups and bugs that are not fixed right away go to ROADMAP.md, after asking. In this project it
+  replaces the owner's private follow-ups list. The repository is public: tell the owner about a security
+  problem privately instead of writing it down, and never store anything personal.
+- Record decisions in CHANGELOG.md with date and reason, and numbers or sources in docs/research.md.
 
 ## How much code to write
 The ponytail skill applies to every coding task. It decides how much code to write, not whether to ask.
@@ -23,7 +30,9 @@ Other rules win over it.
 - No browser APIs and no Three.js: Node runs these files directly in the checks.
 - Imports need the `.ts` extension. The type-check does not catch a missing one.
 - Never use Math.random or the clock. Use `rand(player)` for a player's shots and `match.rng` for the
-  rest. Otherwise checks are not repeatable and the guest predicts wrongly.
+  rest. The bot has its own numbers. Otherwise recordings do not replay and the guest predicts wrongly.
+- Use `sin`, `cos`, `atan2`, `asin` and `hypot` from math.ts, not from Math: browsers round those differently.
+- Change a match only through `step` and `pick` of the `Recorder` in src/main.ts, or recordings miss it.
 - One step is always `DT`. Do not slow or skip steps for effects, do that in src/view.
 
 ## Online play

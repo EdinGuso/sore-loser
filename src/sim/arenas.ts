@@ -1,4 +1,4 @@
-import { v3 } from './math.ts';
+import { cos, sin, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 
 export interface Arena { name: string; boxes: Box[]; spawns: [V3, V3] }
@@ -14,7 +14,7 @@ const cover = (x: number, base: number, z: number, w: number, h: number, d: numb
 
 const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
-  return { x: Math.cos(a) * 13, z: Math.sin(a) * 13, top: i % 2 ? 2 : 0 };
+  return { x: cos(a) * 13, z: sin(a) * 13, top: i % 2 ? 2 : 0 };
 });
 
 export const ARENAS: Arena[] = [

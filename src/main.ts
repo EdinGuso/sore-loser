@@ -5,6 +5,7 @@ import { DT, ROUND } from './sim/config.ts';
 import { dist, v3 } from './sim/math.ts';
 import { Match } from './sim/match.ts';
 import type { Cmd, GameEvent, Phase } from './sim/match.ts';
+import { Recorder } from './sim/recording.ts';
 import { GuestSync, HostSync, idleCmd } from './sim/sync.ts';
 import type { InputMsg, StateMsg } from './sim/sync.ts';
 import { Sound } from './view/audio.ts';
@@ -20,8 +21,9 @@ const sound = new Sound();
 const seed = (): number => (Math.random() * 2 ** 32) >>> 0;
 
 let mode: Mode = 'menu';
+let rec: Recorder | null = null; // the last match that was run here, for F8. A guest does not run the match
 let match = new Match(999, [true, true], seed()); // two bots fight behind the menu
-let bots = [new Bot(), new Bot()];
+let bots = [new Bot(seed()), new Bot(seed())];
 // Development only: "?auto" lets a bot play for you, for hands-free testing.
 const auto = import.meta.env.DEV && new URLSearchParams(location.search).has('auto');
 
@@ -75,6 +77,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   if (e.code === 'KeyM' && !e.repeat) { sound.setMuted(!sound.muted); hud.toast(sound.muted ? 'Sound off' : 'Sound on'); }
+  if (e.code === 'F8' && !e.repeat) { e.preventDefault(); void saveRecording(); }
   if (e.code === 'KeyF' && !e.repeat) $('fps').hidden = !$('fps').hidden;
   if (mode !== 'play') return;
   if (match.phase === 'pick') {
@@ -107,6 +110,19 @@ function humanCmd(): Cmd {
   return cmd;
 }
 
+/** Saves the match as a file that replays it exactly, for bug reports. It holds no names or addresses. */
+async function saveRecording(): Promise<void> {
+  if (!rec) { hud.toast(net?.role === 'guest' ? 'Only the host can save a recording' : 'Nothing to save yet, start a match first'); return; }
+  const r = rec.save();
+  const zip = new Blob([JSON.stringify(r)]).stream().pipeThrough(new CompressionStream('gzip'));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await new Response(zip).blob());
+  a.download = `sore-loser-${r.date.slice(0, 19).replaceAll(':', '-')}.json.gz`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  hud.toast('Recording saved in your downloads');
+}
+
 // ---------- Screens ----------
 function show(m: Mode): void {
   mode = m;
@@ -124,7 +140,7 @@ function begin(m: Match, player: 0 | 1): void {
   match = m;
   me = view.me = player;
   view.offset = [v3(), v3()];
-  bots = [new Bot(), new Bot()];
+  bots = [new Bot(seed()), new Bot(seed())];
   lastPhase = null;
   clearInput();
   $('pick').hidden = true;
@@ -133,7 +149,8 @@ function begin(m: Match, player: 0 | 1): void {
 }
 function start(target: number): void {
   sound.unlock();
-  begin(new Match(target, [false, true], seed()), 0);
+  rec = new Recorder(target, [false, true], seed());
+  begin(rec.match, 0);
 }
 function toMenu(): void {
   net?.link.close();
@@ -142,7 +159,7 @@ function toMenu(): void {
   view.offset = [v3(), v3()];
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   match = new Match(999, [true, true], seed());
-  bots = [new Bot(), new Bot()];
+  bots = [new Bot(seed()), new Bot(seed())];
   lastPhase = null;
   $('pick').hidden = true;
   show('menu');
@@ -159,7 +176,7 @@ function choose(i: number): void {
     net.sentPick = match.round;
     net.link.send({ t: 'pick', g: net.game, i, round: match.round });
     hud.reveal(i);
-  } else match.pick(i);
+  } else rec?.pick(i);
   lock();
 }
 const wantedRounds = (): number => Math.max(1, Math.min(999, Math.floor(Number($<HTMLInputElement>('target-input').value)) || ROUND.defaultTarget));
@@ -203,7 +220,7 @@ function onMessage(o: Online, m: { t: string } & Record<string, unknown>): void 
   else if (m.t === 'away') o.foeAway = m.v === true;
   else if (o.role === 'host') {
     if (m.t === 'in') o.host?.receive(m as unknown as InputMsg);
-    else if (m.t === 'pick' && m.g === o.game && match.phase === 'pick' && match.picker === 1 && m.round === match.round) match.pick(Number(m.i));
+    else if (m.t === 'pick' && m.g === o.game && match.phase === 'pick' && match.picker === 1 && m.round === match.round) rec?.pick(Number(m.i));
   } else if (m.t === 'st') {
     // The first state of a new game is also the signal that it has started.
     if (m.g === o.game + 1 && o.meReady) {
@@ -214,6 +231,7 @@ function onMessage(o: Online, m: { t: string } & Record<string, unknown>): void 
       const next = new Match(o.target, [false, false], 1);
       next.predict = true;
       next.events = [];
+      rec = null;
       begin(next, 1);
     }
     o.guest?.receive(m as unknown as StateMsg);
@@ -224,7 +242,8 @@ function beginOnline(o: Online): void {
   o.game++;
   o.meReady = o.foeReady = false;
   o.host = new HostSync(o.game);
-  begin(new Match(o.target, [false, false], seed()), 0);
+  rec = new Recorder(o.target, [false, false], seed());
+  begin(rec.match, 0);
 }
 function setReady(): void {
   if (!net || net.meReady) return;
@@ -436,7 +455,9 @@ function frame(now: number): void {
       continue;
     }
     const host = attract() ? null : net?.host;
-    match.step([mine, host ? host.next(match) : bots[1].think(match, 1)]);
+    const cmds: [Cmd, Cmd] = [mine, host ? host.next(match) : bots[1].think(match, 1)];
+    if (rec?.match === match) rec.step(cmds);
+    else match.step(cmds); // the bots behind the menu
     const events = match.events;
     match.events = [];
     if (host) {

@@ -20,6 +20,8 @@ export const newCode = (): string =>
 // Development only: "?lag=80" adds that much delay to the round trip, "?late=5" makes 5% of messages late.
 const dev = import.meta.env.DEV ? new URLSearchParams(location.search) : new URLSearchParams();
 const LAG = Number(dev.get('lag') ?? 0), LATE = Number(dev.get('late') ?? 0) / 100;
+// "?peer=9199" uses a local connection server on that port and no public service. The build removes it.
+const PEER = import.meta.env.DEV && Number(dev.get('peer'));
 
 export class Link {
   /** Round trip time in milliseconds. */
@@ -88,7 +90,8 @@ export class Link {
     try { lib = await import('peerjs'); } catch { this.fail('The connection code could not be loaded. Check your internet connection.'); return null; }
     if (this.done) return null;
     // These servers only tell a browser its own public address. There is no relay, so some strict networks cannot connect.
-    const options = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
+    const options = PEER ? { host: '127.0.0.1', port: PEER, path: '/', config: { iceServers: [] } }
+      : { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
     const peer = id ? new lib.Peer(id, options) : new lib.Peer(options);
     this.peer = peer;
     return new Promise((ok) => {

@@ -1,6 +1,6 @@
 import { cardById } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
-import { add, clamp, copy, len, scale, sub, v3 } from './math.ts';
+import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import { Match } from './match.ts';
 import type { Cmd, GameEvent, MatchState } from './match.ts';
@@ -18,7 +18,7 @@ import type { Cmd, GameEvent, MatchState } from './match.ts';
  * This file knows nothing about the actual connection, so it can be tested without one.
  */
 
-type Wire = [number, number, number, number, number, number, number]; // the last one is the step of the host that was on screen
+export type Wire = [number, number, number, number, number, number, number]; // the last one is the step of the host that was on screen
 export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[] }
 export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: MatchState; e: GameEvent[] }
 
@@ -27,11 +27,11 @@ const SNAPSHOT_EVERY = 2;
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
+export const flags = (c: Cmd): number => Number(c.fire) | (Number(c.jump) << 1) | (Number(c.block) << 2) | (Number(c.reload) << 3);
 const pack = (c: Cmd, seen: number): Wire => [
-  round(c.moveX), round(c.moveZ), round(c.aim.x), round(c.aim.y), round(c.aim.z),
-  Number(c.fire) | (Number(c.jump) << 1) | (Number(c.block) << 2) | (Number(c.reload) << 3), seen,
+  round(c.moveX), round(c.moveZ), round(c.aim.x), round(c.aim.y), round(c.aim.z), flags(c), seen,
 ];
-const unpack = (w: Wire): Cmd => ({
+export const unpack = (w: Wire): Cmd => ({
   moveX: w[0], moveZ: w[1], aim: v3(w[2], w[3], w[4]),
   fire: !!(w[5] & 1), jump: !!(w[5] & 2), block: !!(w[5] & 4), reload: !!(w[5] & 8),
 });
@@ -211,9 +211,9 @@ export class GuestSync {
       this.started = true;
       const foe = m.s.players[1 - this.me];
       // Best guess for the opponent: keeps going the way it is going.
-      const speed = Math.hypot(foe.vel.x, foe.vel.z);
+      const speed = hypot(foe.vel.x, foe.vel.z);
       const f = match.players[1 - this.me];
-      const aim = v3(-Math.sin(f.yaw) * Math.cos(f.pitch), Math.sin(f.pitch), -Math.cos(f.yaw) * Math.cos(f.pitch));
+      const aim = v3(-sin(f.yaw) * cos(f.pitch), sin(f.pitch), -cos(f.yaw) * cos(f.pitch));
       this.foe = {
         ...idleCmd(), aim: add(add(f.pos, v3(0, 1.02 * f.stats.size, 0)), aim, 30),
         moveX: speed > 1 ? f.vel.x / Math.max(speed, 9) : 0, moveZ: speed > 1 ? f.vel.z / Math.max(speed, 9) : 0,

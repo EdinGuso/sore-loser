@@ -1,5 +1,5 @@
 import { BOT, DT, FALL } from './config.ts';
-import { add, clamp, copy, dist, len, lerp, norm, scale, segBoxes, sub, v3 } from './math.ts';
+import { add, clamp, copy, dist, hypot, len, lerp, makeRng, norm, scale, segBoxes, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { centre, eye } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
@@ -9,10 +9,10 @@ const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
 
 /** Gap between two platforms seen from above. */
 const gap = (a: Box, b: Box): number =>
-  Math.hypot(Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x), Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z));
+  hypot(Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x), Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z));
 
 const flat = (dx: number, dz: number): { x: number; z: number } => {
-  const l = Math.hypot(dx, dz) || 1;
+  const l = hypot(dx, dz) || 1;
   return { x: dx / l, z: dz / l };
 };
 
@@ -30,10 +30,13 @@ export class Bot {
   private judged = new Set<number>();
   private fallPlan: 'none' | 'block' | 'panic' = 'none';
   private round = -1;
+  private rng: () => number; // its own sequence, so a recorded match replays without the bot
+
+  constructor(seed: number) { this.rng = makeRng(seed); }
 
   think(m: Match, id: 0 | 1): Cmd {
     const me = m.players[id], foe = m.players[1 - id];
-    const rnd = m.rng;
+    const rnd = this.rng;
     const cmd: Cmd = { moveX: 0, moveZ: 0, aim: this.aim, fire: false, jump: false, block: false, reload: false };
 
     if (this.round !== m.round) {
@@ -75,12 +78,12 @@ export class Bot {
     const want = v3(target.pos.x + target.vel.x * t, target.pos.y + target.vel.y * t * 0.35, target.pos.z + target.vel.z * t);
     this.errT -= DT;
     if (this.errT <= 0) {
-      this.errT = 0.3 + m.rng() * 0.5;
+      this.errT = 0.3 + this.rng() * 0.5;
       const e = d * BOT.aimError * 1.7;
-      this.errTo = v3((m.rng() - 0.5) * 2 * e, (m.rng() - 0.5) * e, (m.rng() - 0.5) * 2 * e);
+      this.errTo = v3((this.rng() - 0.5) * 2 * e, (this.rng() - 0.5) * e, (this.rng() - 0.5) * 2 * e);
     }
     this.err = add(this.err, sub(this.errTo, this.err), 6 * DT);
-    const k = 1 - Math.exp(-BOT.aimFollow * DT);
+    const k = Math.fround(1 - Math.exp(-BOT.aimFollow * DT)); // fround: the same in every browser
     const goal = add(want, this.err);
     this.aim = v3(lerp(this.aim.x, goal.x, k), lerp(this.aim.y, goal.y, k), lerp(this.aim.z, goal.z, k));
     cmd.aim = this.aim;
@@ -98,21 +101,21 @@ export class Bot {
     const options = here ? floors.filter((f) => f === here || (gap(f, here) < 7.5 && f.max.y - here.max.y < 3.3)) : floors;
     let best = -Infinity;
     for (let i = 0; i < 9; i++) {
-      const f = options[Math.floor(m.rng() * options.length)];
-      const x = lerp(f.min.x + 1.2, f.max.x - 1.2, m.rng()), z = lerp(f.min.z + 1.2, f.max.z - 1.2, m.rng());
+      const f = options[Math.floor(this.rng() * options.length)];
+      const x = lerp(f.min.x + 1.2, f.max.x - 1.2, this.rng()), z = lerp(f.min.z + 1.2, f.max.z - 1.2, this.rng());
       if (m.arena.boxes.some((b) => b.kind === 'cover' && inside(b, x, z, 0.7))) continue;
       const p = v3(x, f.max.y + 1, z), c = centre(foe);
       const clear = !segBoxes(p, sub(c, p), m.arena.boxes);
-      const score = -Math.abs(dist(p, c) - BOT.preferredDistance) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + m.rng() * 6 - (f === here ? 0 : 1.5);
+      const score = -Math.abs(dist(p, c) - BOT.preferredDistance) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here ? 0 : 1.5);
       if (score > best) { best = score; this.goal = { x, z, floor: f }; }
     }
-    this.goalT = 1 + m.rng() * 1.6;
+    this.goalT = 1 + this.rng() * 1.6;
   }
 
   private move(m: Match, me: Player, foe: Player, sees: boolean, cmd: Cmd): void {
-    const boxes = m.arena.boxes, rnd = m.rng;
+    const boxes = m.arena.boxes, rnd = this.rng;
     this.goalT -= DT;
-    if (me.grounded && (!this.goal || this.goalT <= 0 || Math.hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8)) this.chooseGoal(m, me, foe);
+    if (me.grounded && (!this.goal || this.goalT <= 0 || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8)) this.chooseGoal(m, me, foe);
     if (!this.goal) return;
     let dir = flat(this.goal.x - me.pos.x, this.goal.z - me.pos.z);
 
@@ -123,7 +126,7 @@ export class Bot {
         if (inside(this.goal.floor, me.pos.x, me.pos.z)) this.goal = null;
         else cmd.jump = true;
       }
-      this.stuck = Math.hypot(me.vel.x, me.vel.z) < 2 ? this.stuck + DT : 0;
+      this.stuck = hypot(me.vel.x, me.vel.z) < 2 ? this.stuck + DT : 0;
       if (this.stuck > 0.2) { cmd.jump = true; this.stuck = 0; }
       if (sees && rnd() < 0.5 * DT) cmd.jump = true;
     } else {
@@ -139,7 +142,7 @@ export class Bot {
   /** Steers to the nearest platform: beside it while below its top, onto it once above. */
   private recover(m: Match, me: Player): { x: number; z: number } {
     const near = (f: Box): number =>
-      Math.hypot(me.pos.x - clamp(me.pos.x, f.min.x, f.max.x), me.pos.z - clamp(me.pos.z, f.min.z, f.max.z)) + Math.max(0, f.max.y - 1) * 2;
+      hypot(me.pos.x - clamp(me.pos.x, f.min.x, f.max.x), me.pos.z - clamp(me.pos.z, f.min.z, f.max.z)) + Math.max(0, f.max.y - 1) * 2;
     const f = m.arena.boxes.filter((b) => b.kind === 'floor').sort((a, b) => near(a) - near(b))[0];
     const cx = (f.min.x + f.max.x) / 2, cz = (f.min.z + f.max.z) / 2;
     this.goal = { x: cx, z: cz, floor: f };
@@ -153,14 +156,14 @@ export class Bot {
       return { x: exits.x, z: exits.z };
     }
     const px = clamp(me.pos.x, f.min.x - pad, f.max.x + pad), pz = clamp(me.pos.z, f.min.z - pad, f.max.z + pad);
-    const l = Math.hypot(px - me.pos.x, pz - me.pos.z);
+    const l = hypot(px - me.pos.x, pz - me.pos.z);
     return l < 0.3 ? { x: 0, z: 0 } : flat(px - me.pos.x, pz - me.pos.z);
   }
 
   private defend(m: Match, me: Player, cmd: Cmd): void {
     // Falling: decide once per fall whether the timing works out.
     if (me.vel.y < 0 && me.pos.y < -4) {
-      if (this.fallPlan === 'none') this.fallPlan = m.rng() < BOT.fallBlockChance ? 'block' : 'panic';
+      if (this.fallPlan === 'none') this.fallPlan = this.rng() < BOT.fallBlockChance ? 'block' : 'panic';
       if (this.fallPlan === 'block' && me.pos.y + me.vel.y * 0.15 < FALL.y) cmd.block = true;
     } else if (me.vel.y > 0) this.fallPlan = 'none';
 
@@ -172,7 +175,7 @@ export class Bot {
       if (t < 0 || t > 0.22) continue;
       if (dist(add(b.pos, scale(norm(b.vel), speed * t)), c) > 1.6) continue;
       this.judged.add(b.id);
-      const roll = m.rng();
+      const roll = this.rng();
       if (roll < BOT.blockChance && me.blockCd <= 0) cmd.block = true;
       else if (roll > 1 - BOT.dodgeChance) cmd.jump = true;
     }
