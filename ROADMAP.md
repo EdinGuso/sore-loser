@@ -3,13 +3,10 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. On GitHub, add `Rules` and `Browser` as required checks to the ruleset `main`, and require branches to be up to date. Only the owner can do this, and only after both checks have run once.
-2. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
-3. Try a game with several real people on different networks. It was only tested with several browsers on one PC.
-4. New interface in the "Big Mouth" style (designed and approved, not started): far less text, the creature's mouth runs through all screens, cards are paper tickets with symbols instead of sentences and details when pointing at them, health is a row of teeth with a large shield next to it.
-5. New sounds and music (designed and approved, not started): generated, silly but not too much, music that grows with the match, separate volumes for music and effects.
-6. Build-up by progress (approved, not started): pictures and sound depend on how far the match is, not on the number of rounds. Full chaos only in the last quarter, and each round starts a bit calmer. Today everything is at its maximum after 6 rounds, which is 90% of a match to 30.
-7. Dash on Shift: the option is prepared in `Rules`, but nothing uses it yet. When it is built, take it out of `NOT_BUILT` in src/sim/rules.ts, and it shows up on the options screen.
+1. Play online with a friend, each hosting once: does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots.
+2. Try a game with several real people on different networks. It was only tested with several browsers on one PC.
+3. New interface in the "Big Mouth" style (designed and approved, not started): far less text, the creature's mouth runs through all screens, cards are paper tickets with symbols instead of sentences and details when pointing at them, health is a row of teeth with a large shield next to it.
+4. Dash on Shift: the option is prepared in `Rules`, but nothing uses it yet. When it is built, take it out of `NOT_BUILT` in src/sim/rules.ts, and it shows up on the options screen.
 
 ## Later
 - Watch in real matches, because bots cannot tell: Seeker (in most of the strongest builds), One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), Umbrella Policy, all block cards together, Rush Hour, Blank Cheque with Vampire, how often Sore Loser makes a draw, and in 4 against 4 whether the losing team catches up too easily. First knobs are in `src/sim/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research.md, measured before the ten new arenas.

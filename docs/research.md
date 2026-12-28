@@ -125,6 +125,36 @@ in fights, before (by number of rounds and cards) and now (by share of the match
 - In an even match to 3 or 5 the maximum comes a little before the last quarter, because a single round is a large part of it. It lasts shorter than a quarter
   or close to it, because every new round starts at 0.82 or less.
 
+## Sound
+
+Measured in Edge without a window on an i9-11900H, before by the first design, which the owner heard. Loudness is LUFS over the whole piece at 100% volume. At 50%
+everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good is for ears to decide.
+
+| | First design | Game | Game, calm effects |
+| --- | --- | --- | --- |
+| 8 players without cards, start of a match, with music | -16.6 | -18.4 | -21.8 |
+| 8 players with 12 worth of cards, end of a match, with music | -14.4 | -16.1 | -20.6 |
+| Music in the menu | -26.1 | -26.5 | |
+| Music in a fight at heat 0, 0.5, 1 | -25.4, -22.1, -17.1 | -27.6, -25.8, -22.1 | |
+| Share of pauses in the music at heat 0, 0.5, 1 | 0 | 30%, 13%, 6% | |
+| Most sounds at once | 32 | 24 | |
+| Highest peak in the worst moment: 8 cannons, 8 explosions, fanfares and music at once | | -0.9 dB | |
+| Work of the sound with 8 players, share of one core | 20% | 16% | 12% |
+| Making all sounds | 8.5 s, on the page | 4.3 to 4.9 s, in a worker | |
+| Until every sound of a fight can be heard once | | 0.4 to 0.8 s | |
+| Memory | 60 MB | 30 MB | |
+
+- While the sounds are made, 99% of the pictures come within 17 ms, the same as with the sound off.
+- The browser's compressor makes everything 1.65 times louder with these settings, and 3.03 times with those for calm effects. That cannot be turned off, so it is taken back afterwards.
+- All instruments are in tune within 12 cents.
+- Creating the audio context takes 0.1 s. It happens while the page loads, because at the first click it was seen as a hitch.
+
+## Very long matches
+
+34 matches between bots to 30 and 60 to 3 that started with 30 cards each, from 1 against 1 to 4 against 4: at the end up to 59 cards each. Every match ended, no broken numbers, and everything
+reached the guest. Fights lasted 3 to 13 s in the middle, 40 s at most. At most 740 bullets and 23 KB for a state, 0.01 to 0.17 ms per step. Once a player had 142 bullets in the air instead of 141 because of
+blocked ones, which does no harm.
+
 ## Arenas
 
 Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points for the share of one side:

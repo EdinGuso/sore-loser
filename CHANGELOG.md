@@ -3,6 +3,18 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- All sounds and the music are made by code in a worker while the start screen is open, and then played like recordings. A sound that is not
+  ready is not played, so nothing is ever late. Dark sounds have half the samples and most are mono: 30 MB instead of 60 in the first version.
+- The owner likes the direction, silly in a fun way, but it must not get tiring. So the silly extras come only at special moments: the slide whistle
+  for the knock-out that decides a round, the squeak for hits of 45 damage or more, choir and brass for the first shot after a moment
+  of quiet, the full fanfare or the sad horn at the end of a match and a short one after a round. The music pauses for a few bars, more often when the match is calm.
+- At half volume, which is the normal setting, everything is about 4 dB quieter than the old sounds in a fight of 8, and the volume no longer changes how it sounds.
+- At most 24 sounds at once, and a limit for each kind. The most important ones win: own before others, near before far.
+- Every change in the music waits for the next bar. Only a knock-out stops it at once.
+- Pictures and sound build up by the share of the match and not by the number of rounds. In an even match to 30 everything was at its maximum
+  for 90% of the time. The number of cards no longer counts: every character already shows its own.
+- The build-up also climbs with the time of a fight. Otherwise a match with one fight per round could not start calmer and climb again.
+- Calm effects also cover sound. Without that they were only half done.
 - Before publishing, a run asks GitHub whether its commit is still the newest one of `main`, and otherwise skips publishing. After two
   merges within a few minutes the older run finished last, and the older version replaced the newer one (pull requests 8 and 9).
   It asks twice: before it gets in line, because GitHub lets only one job wait there and throws out the one before, and when it is its turn.

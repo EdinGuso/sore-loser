@@ -97,7 +97,9 @@ Under "Teams and options", or in the lobby as the host. The options are the same
 - Under "More options": friendly fire, help for the smaller team, health, damage, bullet speed, running speed, gravity, fall damage, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, time limit of a fight.
 - A yellow dot marks what is different from the normal game. Guests see all options, but only the host changes them.
 
-Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Calm effects reduce flashing, shaking and movement, and start switched on when the system asks for less motion.
+Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+
+Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. Every new round starts a bit calmer than the last one ended.
 
 ## Where to change things
 
@@ -127,12 +129,17 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 | `src/net.ts` | Codes and connections between the browsers, and how much a guest may send |
 | `src/input.ts`, `src/settings.ts` | Keyboard and mouse, and what the browser remembers |
 | `src/view/heads.ts`, `src/view/tags.ts` | What tells the players of a team match apart |
-| `src/view/heat.ts` | How wild the match looks, from 0 to 1, worked out from score and cards |
+| `src/view/heat.ts` | How wild the match looks and sounds, from 0 to 1, worked out from the score |
+| `src/view/audio.ts` | What is heard of everything that happens in a match, how loud and from where |
+| `src/sound/sounds.ts`, `instruments.ts` | How every sound and every instrument is made. There are no audio files |
+| `src/sound/band.ts` | The music: tunes, who plays at which heat, pauses |
+| `src/sound/bank.ts`, `worker.ts` | Works out all sounds in the background, the most important ones first |
+| `src/sound/mixer.ts`, `music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
 | `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, gates and how their surfaces look |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |
-| `src/view/` | The rest of graphics and sound |
+| `src/view/` | The rest of the graphics |
 | `src/main.ts` | Moves between the screens, and the main loop |
 
 `src/sim` does not use the browser or Three.js. Humans, bots and online players all send the same small command object.
@@ -144,7 +151,7 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 | Command | Fails when |
 | --- | --- |
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, or an arena has a place to get stuck or a side with an advantage in its layout |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:balance` | One of the ten strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
 | `check:fingerprints` | Eight fixed matches play differently than before |
@@ -152,7 +159,7 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 | `check:arenas` | A fight between bots does not end in one of the arenas. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
 | `check:net` | A host and up to 7 guests disagree with simulated delays and late messages, in any arena |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
-| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, a game of a host with two guests or the published version does not work in a real browser |
+| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, the sounds, a game of a host with two guests or the published version does not work in a real browser |
 
 `node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
 
