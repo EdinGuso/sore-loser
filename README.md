@@ -59,6 +59,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
 - With other people, picking takes at most 20 seconds, then a random card is taken.
+- Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
 - After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
@@ -131,7 +132,7 @@ In the lobby, for whoever opened it. The options are the same alone and online, 
 
 Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
-Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. Every new round starts a bit calmer than the last one ended.
+Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. The background stays calm and only gets a few beams of light and a little more colour. Every new round starts a bit calmer than the last one ended.
 
 ## Where to change things
 
