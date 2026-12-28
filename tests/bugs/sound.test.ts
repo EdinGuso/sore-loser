@@ -1,4 +1,5 @@
 // Bugs in the first version of the new sound (2026-12-28), found before it was published.
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Not by name, because the type-check for the tests knows no browser.
@@ -18,7 +19,7 @@ class Context {
   async resume() { this.state = 'running'; }
   async suspend() { this.state = 'suspended'; }
 }
-type Out = { ctx: Context; music: { band: { mood: string }; hole: (least: number) => void }; mixer: { shelf: Map<string, unknown> } } & Record<'set' | 'unlock' | 'update' | 'tick', (...a: unknown[]) => void>;
+type Out = { ctx: Context; music: { band: { mood: string }; hole: (least: number) => void }; mixer: { shelf: Map<string, unknown> } } & Record<'set' | 'unlock' | 'update' | 'tick' | 'background', (...a: unknown[]) => void>;
 class Quiet { onmessage = null; }
 /** A game with the sound on. */
 function start(worker: unknown, context: unknown = Context) {
@@ -38,4 +39,17 @@ test('the game runs without sound when the browser refuses the worker or the sou
     sound.tick(1);
     sound.set(true, 1, 1, 1, true);
   }
+});
+
+test('a page in the background is silent, although it draws no pictures that could turn the machines off', () => {
+  const { sound, ctx } = start(Quiet);
+  assert.equal(ctx.state, 'running');
+  sound.background(true);
+  assert.equal(ctx.state, 'suspended');
+  sound.background(false);
+  assert.equal(ctx.state, 'running');
+  sound.set(true, 1, 1, 1, false);
+  void ctx.suspend();
+  sound.background(false);
+  assert.equal(ctx.state, 'suspended', 'the sound is off');
 });

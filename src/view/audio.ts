@@ -71,6 +71,8 @@ export class Sound {
   /** Browsers only allow sound after a click or key press. */
   unlock(): void { this.clicked = true; this.wake(); }
   private wake(): void { if (this.on) void this.ctx!.resume(); }
+  /** A page in the background draws no pictures, so nothing would turn the machines off. */
+  background(hidden: boolean): void { if (hidden) void this.ctx?.suspend(); else this.wake(); }
   private get on(): boolean { return this.clicked && !!this.ctx && this.volume.all > 0; }
 
   /** With every picture. machines: how loud they are here, from 0 to 1. light: whether the air is light. slow: whether pictures are. */

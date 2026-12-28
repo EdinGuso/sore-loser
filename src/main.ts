@@ -359,6 +359,7 @@ $('rematch').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   lobby?.away(document.hidden);
+  sound.background(document.hidden);
 });
 addEventListener('pagehide', () => line?.close());
 addEventListener('hashchange', () => { if (invited()) location.reload(); });
