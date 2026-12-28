@@ -1,6 +1,8 @@
 /** All sounds are generated here, there are no audio files. */
 export class Sound {
   muted = false;
+  /** From 0 to 1. */
+  volume = 0.5;
   private ctx: AudioContext | null = null;
   private out!: GainNode;
   private noise!: AudioBuffer;
@@ -11,16 +13,17 @@ export class Sound {
     this.ctx = new AudioContext();
     const comp = this.ctx.createDynamicsCompressor();
     this.out = this.ctx.createGain();
-    this.out.gain.value = this.muted ? 0 : 0.5;
+    this.out.gain.value = this.muted ? 0 : this.volume;
     this.out.connect(comp).connect(this.ctx.destination);
     this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
 
-  setMuted(m: boolean): void {
-    this.muted = m;
-    if (this.ctx) this.out.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.02);
+  set(muted: boolean, volume: number): void {
+    this.muted = muted;
+    this.volume = volume;
+    if (this.ctx) this.out.gain.setTargetAtTime(muted ? 0 : volume, this.ctx.currentTime, 0.02);
   }
 
   private env(vol: number, dur: number, delay: number): { g: GainNode; t: number } | null {
@@ -79,7 +82,12 @@ export class Sound {
     if (!saved) this.hiss(4500, 500, 0.3, 0.4 * v);
   }
   death(v: number): void { this.explode(v); this.tone('sawtooth', 520, 40, 0.7, 0.25 * v); }
-  tick(): void { this.tone('sine', 520, 520, 0.12, 0.25); }
+  /** The countdown. heat: with a deeper drum the wilder the match is. */
+  tick(heat = 0): void {
+    this.tone('sine', 520, 520, 0.12, 0.25);
+    if (heat > 0.25) { this.tone('sine', 150, 42, 0.3, 0.7 * heat); this.hiss(900, 80, 0.12, 0.25 * heat); }
+  }
+  heartbeat(): void { for (const d of [0, 0.17]) this.tone('sine', 78, 40, 0.2, d ? 0.6 : 0.9, d); }
   go(): void { this.tone('triangle', 780, 1040, 0.3, 0.35); }
   /** The energy field starts to rise. */
   siren(): void { for (let i = 0; i < 3; i++) this.tone('sawtooth', 330, 660, 0.45, 0.2, i * 0.5); }

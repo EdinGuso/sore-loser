@@ -1,23 +1,28 @@
-import type { DataConnection, Peer as PeerType } from 'peerjs';
-import type { Connection, Message } from './sim/sync.ts';
+import type { DataConnection, Peer, PeerError } from 'peerjs';
+import { Limit } from './sim/limit.ts';
+import { MOST_PEOPLE } from './sim/lobby.ts';
+import type { LobbyLink, Why } from './sim/lobby.ts';
+import type { Message } from './sim/sync.ts';
 import { decode, encode } from './sim/wire.ts';
 
-/** Browser to browser connection for one host and one guest. PeerJS is only loaded when it is needed. */
+/** Direct connections between the browser of the host and those of the guests. PeerJS is only loaded when it is needed. */
 
 const PREFIX = 'sore-loser-';
-export const CODE = /^[a-z0-9]{12}$/;
+const LETTERS = 'bcdfghjkmnpqrstvwxyz23456789'; // no vowels, so no words, and nothing that looks alike
+const CODE_LENGTH = 6;
 const CONNECT_TIMEOUT = 20000;
 const SILENCE_TIMEOUT = 12000;
+/** Messages per second, a reserve for hiccups, and letters per message. Far more than is needed: a guest sends 60 commands per second, a host 60 states. */
+const FROM_GUEST = { rate: 150, burst: 600, letters: 4000 }, FROM_HOST = { rate: 300, burst: 2000, letters: 20000 };
+const WANTS_RATE = 5, WANTS_BURST = 30; // wishes in the lobby, because the host answers each one to everybody
 
-export interface LinkEvents {
-  open: () => void;
-  message: (m: Message) => void;
-  /** Called once, when the connection is over or could not be made. The text is meant for the player. */
-  closed: (reason: string) => void;
+const newCode = (): string => [...crypto.getRandomValues(new Uint8Array(CODE_LENGTH))].map((b) => LETTERS[b % LETTERS.length]).join('');
+
+/** The code in what somebody typed or pasted: the code with or without spaces, or the whole link. Null when there is none. */
+export function codeIn(text: string): string | null {
+  const code = text.slice(0, 500).replace(/^.*#join=/s, '').toLowerCase().replace(/[\s-]/g, '');
+  return code.length === CODE_LENGTH && [...code].every((c) => LETTERS.includes(c)) ? code : null;
 }
-
-export const newCode = (): string =>
-  [...crypto.getRandomValues(new Uint8Array(12))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 
 // Development only: "?lag=80" adds that much delay to the round trip, "?late=5" makes 5% of messages late.
 const dev = import.meta.env.DEV ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -25,110 +30,165 @@ const LAG = Number(dev.get('lag') ?? 0), LATE = Number(dev.get('late') ?? 0) / 1
 // "?peer=9199" uses a local connection server on that port and no public service. The build removes it.
 const PEER = import.meta.env.DEV && Number(dev.get('peer'));
 
-export class Link implements Connection {
-  /** Round trip time in milliseconds. */
+/** Texts for the player when a connection is over. */
+const REASONS: Record<Why | 'lost', string> = {
+  left: 'The host has left the game.',
+  full: 'This game is full. It has room for 8 people.',
+  removed: 'The host has removed you from the game.',
+  version: 'You and the host have different versions of the game open. Both reload the page, then try again.',
+  flood: 'The connection was closed, because it sent too much.',
+  lost: 'The connection to the host was lost.',
+};
+
+export interface LinkEvents { open: () => void; message: (m: Message) => void; closed: (reason: string) => void }
+
+/** One open or opening connection. */
+export class Link implements LobbyLink {
   ping = 0;
-  private peer: PeerType | null = null;
-  private conn: DataConnection | null = null;
-  private on: LinkEvents;
+  private conn: DataConnection;
   private done = false;
   private heard = 0;
   private timer = 0;
-  private limit = 0;
 
-  constructor(on: LinkEvents) { this.on = on; }
+  /** guest: whether the other side is a guest, who may send only little. */
+  constructor(conn: DataConnection, guest: boolean, on: LinkEvents) {
+    this.conn = conn;
+    const end = (reason: string): void => { if (!this.done) { this.close(); on.closed(reason); } };
+    const most = guest ? FROM_GUEST : FROM_HOST, all = new Limit(most.rate, most.burst), wants = new Limit(WANTS_RATE, WANTS_BURST);
+    conn.on('open', () => {
+      this.heard = performance.now();
+      this.timer = window.setInterval(() => {
+        this.send({ t: 'ping', at: performance.now() });
+        if (performance.now() - this.heard > SILENCE_TIMEOUT) end(REASONS.lost);
+      }, 1000);
+      on.open();
+    });
+    conn.on('data', (raw) => {
+      if (this.done) return;
+      const now = performance.now();
+      // Only the host sends packed messages, and their parts are limited where they are read.
+      if ((typeof raw === 'string' ? raw.length > most.letters : guest) || !all.allows(now / 1000)) { this.close('flood'); on.closed(REASONS.flood); return; }
+      const m = decode(raw);
+      if (!m) return;
+      this.heard = now;
+      if (m.t === 'ping') this.send({ t: 'pong', at: m.at });
+      else if (m.t === 'pong') { if (typeof m.at === 'number') this.ping = Math.min(9999, Math.max(0, Math.round(this.ping ? this.ping * 0.7 + (now - m.at) * 0.3 : now - m.at))); }
+      else if (m.t === 'bye') end(REASONS[Object.keys(REASONS).includes(String(m.why)) ? m.why as Why : 'left']);
+      else if (guest && ['set', 'away', 'hello'].includes(m.t) && !wants.allows(now / 1000)) { this.close('flood'); on.closed(REASONS.flood); }
+      else on.message(m);
+    });
+    conn.on('close', () => end(REASONS.lost));
+    conn.on('error', () => { if (!conn.open) end(REASONS.lost); });
+  }
 
   get silence(): number { return this.heard ? (performance.now() - this.heard) / 1000 : 0; }
-
-  /** Waits for one guest under the given code. Resolves when the invitation can be shared. */
-  async host(code: string): Promise<void> {
-    const peer = await this.create(PREFIX + code);
-    peer?.on('connection', (c) => {
-      if (this.conn) { c.on('open', () => { void c.send(JSON.stringify({ t: 'full' })); setTimeout(() => c.close(), 500); }); return; }
-      this.use(c);
-    });
-  }
-
-  async join(code: string): Promise<void> {
-    this.limit = window.setTimeout(() => this.fail('No connection to your friend was possible. One of your networks may block it: try another network, for example a phone hotspot.'), CONNECT_TIMEOUT);
-    const peer = await this.create();
-    if (peer) this.use(peer.connect(PREFIX + code, { reliable: false, serialization: 'raw' }));
-  }
+  get busy(): boolean { return (this.conn.dataChannel?.bufferedAmount ?? 0) > 60000; }
 
   send(m: object): void {
-    if (this.done || !this.conn?.open) return;
-    const data = encode(m), conn = this.conn;
+    if (this.done || !this.conn.open) return;
+    const data = encode(m), { conn } = this;
     if (!LAG && !LATE) { void conn.send(data); return; }
     const wait = LAG / 2 + Math.random() * 10 + (Math.random() < LATE ? LAG + 50 : 0);
     setTimeout(() => { if (conn.open) void conn.send(data); }, wait);
   }
 
-  get busy(): boolean { return (this.conn?.dataChannel?.bufferedAmount ?? 0) > 60000; }
-
-  close(): void {
+  close(why: Why = 'left'): void {
     if (this.done) return;
-    if (this.conn?.open) void this.conn.send(JSON.stringify({ t: 'bye' }));
-    this.end();
-  }
-
-  private fail(reason: string): void {
-    if (this.done) return;
-    this.end();
-    this.on.closed(reason);
-  }
-
-  private end(): void {
+    const { conn } = this;
+    if (conn.open) void conn.send(JSON.stringify({ t: 'bye', why }));
     this.done = true;
     clearInterval(this.timer);
-    clearTimeout(this.limit);
-    const p = this.peer;
-    setTimeout(() => p?.destroy(), 150); // lets a last "bye" get out
+    setTimeout(() => conn.close(), 150); // lets the last message get out
   }
+}
 
-  private async create(id?: string): Promise<PeerType | null> {
-    let lib: typeof import('peerjs');
-    try { lib = await import('peerjs'); } catch { this.fail('The connection code could not be loaded. Check your internet connection.'); return null; }
-    if (this.done) return null;
-    // These servers only tell a browser its own public address. There is no relay, so some strict networks cannot connect.
-    const options = PEER ? { host: '127.0.0.1', port: PEER, path: '/', config: { iceServers: [] } }
-      : { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
-    const peer = id ? new lib.Peer(id, options) : new lib.Peer(options);
-    this.peer = peer;
-    return new Promise((ok) => {
-      peer.on('open', () => ok(peer));
-      peer.on('error', (e) => {
-        const type = String(e.type);
-        if (type === 'peer-unavailable') this.fail('This invitation is no longer open. Ask your friend for a new link.');
-        else if (!this.conn?.open) this.fail(type === 'browser-incompatible' ? 'This browser does not support direct connections.' : 'The connection service could not be reached. Try again in a moment.');
-        // Once connected, trouble with the connection service no longer matters.
-        ok(null);
+/** Something that can be closed at any time, also while it still opens. */
+export interface Line { close(): void }
+
+/** Loads PeerJS and registers with the connection service, under the given name or any. */
+async function register(name?: string): Promise<Peer> {
+  const lib = await import('peerjs');
+  // These servers only tell a browser its own public address. There is no relay, so some strict networks cannot connect.
+  const options = PEER ? { host: '127.0.0.1', port: PEER, path: '/', config: { iceServers: [] } }
+    : { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
+  const peer = name ? new lib.Peer(name, options) : new lib.Peer(options);
+  return new Promise((ok, fail) => {
+    peer.on('open', () => ok(peer));
+    peer.on('error', fail); // later errors change nothing any more: open connections do not need the service
+    // The service is needed again for the next guest.
+    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 3000));
+  });
+}
+const problem = (e: unknown): string => {
+  const type = String((e as PeerError<string> | null)?.type);
+  if (type === 'browser-incompatible') return 'This browser does not support direct connections.';
+  return type === 'undefined' ? 'The connection code could not be loaded. Check your internet connection.' : 'The connection service could not be reached. Try again in a moment.';
+};
+
+/** Opens a game for guests. The code works until it is closed. */
+export function openRoom(on: { code: (code: string) => void; failed: (reason: string) => void; message: (m: Message, link: Link) => void; left: (link: Link) => void }): Line {
+  const links = new Set<Link>();
+  let peer: Peer | null = null, closed = false;
+  const accept = (c: DataConnection): void => {
+    // A few more than there are places, so that the lobby can say that it is full.
+    if (closed || links.size >= MOST_PEOPLE + 4) { c.close(); return; }
+    let greeted = false;
+    const link = new Link(c, true, {
+      open: () => {}, closed: () => { links.delete(link); on.left(link); },
+      message: (m) => { greeted ||= m.t === 'hello'; on.message(m, link); },
+    });
+    links.add(link);
+    setTimeout(() => { if (!greeted) { links.delete(link); link.close(); } }, CONNECT_TIMEOUT);
+  };
+  void (async () => {
+    for (let tries = 5; !closed; tries--) {
+      const code = newCode();
+      try {
+        const p = await register(PREFIX + code);
+        if (closed) { p.destroy(); return; }
+        peer = p;
+        p.on('connection', accept);
+        on.code(code);
+        return;
+      } catch (e) {
+        const taken = (e as PeerError<string> | null)?.type === 'unavailable-id';
+        if (closed || (taken && tries > 0)) continue;
+        on.failed(problem(e));
+        return;
+      }
+    }
+  })();
+  return {
+    close: () => {
+      closed = true;
+      for (const l of links) l.close();
+      setTimeout(() => peer?.destroy(), 300);
+    },
+  };
+}
+
+/** Connects to a game. closed is called once, when that did not work or when the connection is over. */
+export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: string) => void }): Line {
+  let peer: Peer | null = null, link: Link | null = null, over = false;
+  const end = (reason?: string): void => {
+    if (over) return;
+    over = true;
+    clearTimeout(limit);
+    link?.close();
+    setTimeout(() => peer?.destroy(), 300);
+    if (reason) on.closed(reason);
+  };
+  const limit = setTimeout(() => end('No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.'), CONNECT_TIMEOUT);
+  void (async () => {
+    try {
+      const p = await register();
+      peer = p;
+      if (over) { p.destroy(); return; }
+      p.on('error', (e) => { if (e.type === 'peer-unavailable') end('There is no open game with this code. Check it, or ask for a new link.'); });
+      link = new Link(p.connect(PREFIX + code, { reliable: false, serialization: 'raw' }), false, {
+        open: () => { clearTimeout(limit); on.open(link!); }, message: (m) => { if (!over) on.message(m); }, closed: end,
       });
-    });
-  }
-
-  private use(c: DataConnection): void {
-    this.conn = c;
-    c.on('open', () => {
-      clearTimeout(this.limit);
-      this.heard = performance.now();
-      this.timer = window.setInterval(() => {
-        this.send({ t: 'ping', at: performance.now() });
-        if (performance.now() - this.heard > SILENCE_TIMEOUT) this.fail('The connection to your friend was lost.');
-      }, 1000);
-      this.on.open();
-    });
-    c.on('data', (raw) => {
-      if (this.done) return;
-      this.heard = performance.now();
-      const m = decode(raw);
-      if (!m) return;
-      if (m.t === 'ping') this.send({ t: 'pong', at: m.at });
-      else if (m.t === 'pong') { if (typeof m.at === 'number') this.ping = Math.round(this.ping ? this.ping * 0.7 + (performance.now() - m.at) * 0.3 : performance.now() - m.at); }
-      else if (m.t === 'bye') this.fail('Your friend left the game.');
-      else if (m.t === 'full') this.fail('Someone else has already joined this game.');
-      else this.on.message(m);
-    });
-    c.on('close', () => this.fail('The connection to your friend was lost.'));
-    c.on('error', () => { if (!c.open) this.fail('No connection to your friend was possible.'); });
-  }
+    } catch (e) { end(problem(e)); }
+  })();
+  return { close: () => end() };
 }

@@ -44,8 +44,7 @@ async function until(page: Page, condition: string, seconds: number): Promise<vo
 
 test('a solo match runs to the end, replays exactly from its F8 file and can be played again', async ({ page }) => {
   const errors = watch(page);
-  await openFrozen(page, '/?auto');
-  await page.fill('#target-input', '2');
+  await openFrozen(page, '/?auto&rounds=2');
   await page.click('button[type=submit]');
   // Every step is compared, because each fight starts fresh and would hide a difference in the one before.
   await page.evaluate(`{
@@ -166,23 +165,85 @@ test('four against four: names, watching a teammate after going down, and cards 
   expect(errors).toEqual([]);
 });
 
-test('two browsers play an online match by invitation link', async ({ browser }) => {
-  test.setTimeout(300_000); // runs in real time: usually about a minute, but bots can take far longer
-  const host = await (await browser.newContext()).newPage(), guest = await (await browser.newContext()).newPage();
-  const errors = watch(host, guest);
-  await open(host, '/?auto&peer=9199&fights=1');
-  await host.fill('#target-input', '2');
+test('options, teams and personal settings take effect and are remembered', async ({ page }) => {
+  const errors = watch(page), choose = (key: string, i: number): Promise<void> => page.click(`label:has(#opt-${key}-${i})`);
+  await openFrozen(page, '/');
+  await page.fill('#name', '<b>Kim\u202e</b>');
+  await page.click('label:has(#calm)');
+  await page.click('#setup');
+  await expect(page.locator('#team0 li').first()).toContainText('<b>Kim</b>');
+  await page.click('#fill-2');
+  await page.click('button:has-text("Sniper")');
+  await page.click('[aria-label="Fewer"]');
+  await choose('fights', 2);
+  await choose('fun', 1);
+  await choose('arenas', 2);
+  await page.click('#options summary');
+  await choose('startCards', 1);
+  await choose('friendlyFire', 1);
+  await page.focus('#opt-gravity');
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.locator('#changed span').allTextContents()).toEqual(['First to 4', '3 fights per round', 'Moon', 'Only Ring', 'Friendly fire: On', 'Health: 50%', 'Damage: 200%', 'Bullet speed: 200%', 'Gravity: 90%', 'Starting cards: 1']);
+  await page.click('#go');
+  await page.clock.runFor(500);
+  await expect(page.locator('#pickTitle')).toHaveText('Pick starting card 1 of 1');
+  await page.keyboard.press('2');
+  await until(page, 'game.match.phase === "fight"', 10);
+  const [rules, gravity, arena, damage, cards] = await page.evaluate<[object, number, string, number, number[]]>('[game.match.rules, game.match.gravity, game.match.arena.name, game.match.bullets.length, game.match.players.map((p) => p.cards.length)]');
+  expect(rules).toMatchObject({ rounds: 4, fights: 3, teams: [0, 1, 0, 1], friendlyFire: true, health: 50, damage: 200, bulletSpeed: 200, gravity: 90, pickTime: 0 });
+  expect([gravity, arena, damage, cards]).toEqual([0.4, 'Ring', 0, [1, 1, 1, 1]]);
+  expect(await page.evaluate('[game.view.fx.shake(1), game.view.fx.trauma, document.body.className]')).toEqual([undefined, 0, 'calm']);
+
+  await page.reload();
+  await expect(page.locator('#name')).toHaveValue('<b>Kim</b>');
+  await expect(page.locator('#calm')).toBeChecked();
+  await expect(page.locator('#soloText')).toContainText('2 against 2 | First to 4');
+  expect(errors).toEqual([]);
+});
+
+test('a host and two guests: join by link and by code, play with a bot to the end, meet again, leave', async ({ browser }) => {
+  const [host, mia, tom] = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
+  const errors = watch(host, mia, tom), mode = (page: Page, m: string): Promise<unknown> => page.waitForFunction(`game.mode === "${m}"`);
+  await open(host, '/?auto&peer=9199&rounds=1&fights=2');
   await host.click('#invite');
   await expect(host.locator('#link')).toHaveValue(/#join=/);
-  await open(guest, '/?auto&peer=9199' + new URL(await host.inputValue('#link')).hash);
-  for (const page of [host, guest]) await page.click('#ready');
-  for (const page of [host, guest]) await expect(page.locator('#endScore')).toBeVisible({ timeout: 240_000 });
-  const score = await host.evaluate<number[]>('game.match.score');
-  expect(Math.max(...score)).toBe(2);
-  await expect(host.locator('#endScore')).toHaveText(`Final score ${score[0]} : ${score[1]}`);
-  await expect(guest.locator('#endScore')).toHaveText(`Final score ${score[1]} : ${score[0]}`);
-  await host.click('#toMenu');
-  await expect(guest.locator('#lobbyText')).toHaveText('Your friend left the game.');
+  await host.click('button:has-text("Sniper")'); // short fights
+  await host.fill('#opt-rounds', '1');
+  await host.press('#opt-rounds', 'Tab');
+  await open(mia, '/?auto&peer=9199' + new URL(await host.inputValue('#link')).hash);
+  await expect(mia.locator('#ready')).toBeVisible();
+  await open(tom, '/?auto&peer=9199');
+  await tom.fill('#name', 'Tom');
+  await tom.fill('#code', (await host.locator('#roomCode').textContent())!.toLowerCase());
+  await tom.press('#code', 'Enter');
+  await expect(tom.locator('#ready')).toBeVisible();
+  for (const page of [host, mia, tom]) await expect(page.locator('.team li:not(.free)')).toHaveCount(4);
+  await expect(tom.locator('#changed')).toContainText('Damage: 200%');
+  await expect(tom.locator('#opt-rounds')).toBeDisabled();
+
+  await tom.click('#team0 .me button');
+  await expect(host.locator('#team0')).toContainText('Tom');
+  for (const page of [mia, tom]) await page.click('#ready');
+  await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');
+  await host.click('#go');
+  for (const page of [host, mia, tom]) await mode(page, 'end');
+  const score = await host.evaluate<number[]>('game.match.score'), cells = (page: Page): Promise<string[]> => page.locator('#table td:nth-child(3)').allTextContents();
+  expect(score[0] + score[1]).toBe(1);
+  await expect(tom.locator('#endScore')).toHaveText(`Final score ${score[0]} : ${score[1]}`);
+  await expect(mia.locator('#endScore')).toHaveText(`Final score ${score[1]} : ${score[0]}`);
+  await expect.poll(() => cells(mia)).toEqual(await cells(host));
+
+  for (const page of [host, mia, tom]) await page.click('#rematch');
+  await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');
+  await host.click('#go');
+  await tom.waitForFunction('game.match.phase === "fight"');
+  await tom.close();
+  await expect.poll(() => host.evaluate('game.lobby.names')).toContain('Bot (Tom)');
+  await expect.poll(() => mia.evaluate('game.lobby.names')).toContain('Bot (Tom)');
+  const step = await host.evaluate<number>('game.match.fight * 1e6 + game.match.clock');
+  await host.waitForFunction(`game.mode === "end" || game.match.fight * 1e6 + game.match.clock > ${step}`);
+  await host.evaluate('document.getElementById("quit").click()');
+  await expect(mia.locator('#messageText')).toHaveText('The host has left the game.');
   expect(errors).toEqual([]);
 });
 

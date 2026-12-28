@@ -170,6 +170,8 @@ export class GuestSync {
   receive(m: StateMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Number.isInteger(m.ack) || m.n > this.newest + 3600) return;
     if (Array.isArray(m.e)) this.remote.push(...m.e.slice(0, 4000).filter((e) => validEvent(e, this.offset.length)));
+    // Nobody takes them while the page is in the background. Then only the start of the fight still matters.
+    if (this.remote.length > 9000) this.remote = [...this.remote.filter((e) => e.type === 'fightStart').slice(-1), ...this.remote.slice(-1000)];
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
     this.state = m;
