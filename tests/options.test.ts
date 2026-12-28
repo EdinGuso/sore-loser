@@ -44,7 +44,7 @@ test('health, damage and bullet speed change the values of every player, also wi
   const s = m.save();
   s.players[0].cards = ['tank'];
   m.load(s);
-  assert.equal(p.stats.maxHp, make({}).players[0].stats.maxHp * 2 * 1.5);
+  assert.equal(p.stats.maxHp, make({}).players[0].stats.maxHp * 2 * 1.2);
 });
 
 test('speed, gravity and fall damage', () => {
@@ -168,7 +168,7 @@ test('nobody is thrown out of sight, with any gravity', () => {
 test('a match with every setting changed replays exactly', () => {
   const rules = cleanRules({
     rounds: 2, fights: 1, teams: teamsOf(2, 1), friendlyFire: true, help: false, pickTime: 3, timeLimit: 60, arenas: ['Ring'], fun: FUN_IDS, bots: 2,
-    health: 150, damage: 150, speed: 120, gravity: 60, bulletSpeed: 150, fallDamage: 15, startCards: 2, cardsForAll: true, luck: 2, dash: true,
+    health: 150, damage: 150, speed: 120, gravity: 60, bulletSpeed: 150, fallDamage: 15, startCards: 2, cardsForAll: true, luck: 2, tiers: ['common', 'epic'], dash: true,
   });
   const normal = cleanRules({});
   for (const k of Object.keys(rules) as (keyof Rules)[]) assert.notDeepEqual(rules[k], normal[k], `${k} is not changed here`);

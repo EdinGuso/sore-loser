@@ -28,7 +28,7 @@ if (isMainThread) {
   }
 } else {
   // Cards help the loser of a round and so hide an advantage. Here they do nothing.
-  for (const c of Object.values(CARDS)) c.apply = () => {};
+  for (const c of Object.values(CARDS)) Object.assign(c, { plus: {}, more: {}, less: {} });
   for (const { k, seed } of workerData) {
     const { pings } = CASES[k], half = (pings.length + 1) / 2;
     // With one fight per round and no cards, every fight counts and is as long as any other.

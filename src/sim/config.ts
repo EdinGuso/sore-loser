@@ -45,6 +45,36 @@ export const BLOCK = {
   reflectSpeed: 1.15,
 };
 
+/** Values of the special cards. What a card adds to a player is in cards.ts. */
+export const POWER = {
+  bonusMax: 1, // all damage bonuses that come and go, added up
+  paceMax: 1.7, // speed with all bonuses that come and go
+  pushMax: 26, // speed from one hit
+  bulletsEach: 140, // bullets of one player in the air. The oldest makes room, to protect slow computers
+  lastMax: 2.4,
+  coin: [0.5, 2], // damage of an unlucky and a lucky shot
+  recoilUp: 14, recoilCeiling: 25, // fastest way up by shooting down, and the height where it ends
+  chequeCost: 2, chequeStop: 10, // health for each shot, and the health that always stays
+  oneDamage: 3.2, oneReload: 1,
+  bloomMax: 1.2,
+  pierceDamage: 0.8,
+  backAfter: 0.7, backDamage: 1.3, backCatch: 1.6,
+  chillTime: 1.2,
+  markTime: 3, markTeam: 0.2,
+  pepTime: 4, pepReach: 10,
+  parryTime: 0.15, parryDamage: 2, parryCooldown: 0.5,
+  parryRest: 0.8, parryMax: 8, // seconds without a shield that always stay, and the limit for one bullet as a multiple of its maker's damage
+  flyTime: 3,
+  stompFrom: 9, stompReach: 4.5, stompDamage: [8, 35], stompMax: 45, stompPush: 9, // stompFrom: slowest fall that counts
+  wrapFrom: 10, wrapDamage: 0.6, // smallest damage that counts as a hit, and what is left of it
+  moodBelow: 0.5,
+  lapHeal: 30,
+  ghostTime: 2.5,
+  angleEvery: 8,
+  rushReach: 6, rushSpeed: 0.45,
+  moonEvery: 0.9, moonDamage: 8, moonReach: 24, moonSpeed: 40,
+};
+
 export const FALL = {
   y: -9, // height of the energy field below the arena
   damage: 30,

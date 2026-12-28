@@ -1,6 +1,10 @@
-import { CARDS } from '../sim/cards.ts';
+import { CARDS, TIERS } from '../sim/cards.ts';
+import type { CardId } from '../sim/cards.ts';
 import type { Match, Player } from '../sim/match.ts';
-import { CARD_VIEW, countCards } from './cards.ts';
+import { oddsStep } from '../sim/offer.ts';
+import { ICONS } from './icons.ts';
+import { wornBy } from './looks.ts';
+import './cards.css';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 /** For names and other text that comes from people. It never becomes part of the page's code. */
@@ -10,9 +14,10 @@ export function make(tag: string, className = '', text = ''): HTMLElement {
   e.textContent = text;
   return e;
 }
-const MOST_DOTS = 7;
+const MOST_DOTS = 7, MOST_BULLETS = 16, MOST_WORDS = 14;
 
-export const cardList = (p: Player): string => [...countCards(p.cards)].map(([c, n]) => `${CARDS[c].name}${n > 1 ? ` x${n}` : ''}`).join(', ');
+export const cardList = (p: Player): string => [...wornBy(p.cards)].map(([c, { n }]) => `${CARDS[c].name}${n > 1 ? ` x${n}` : ''}`).join(', ');
+const picture = (id: CardId): string => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[CARDS[id].family]}</svg>`;
 
 export class Hud {
   /** For people who are sensitive to flashes and motion. The page's code for it is the class calm on the body. */
@@ -82,11 +87,16 @@ export class Hud {
     g.style.setProperty('--p', `${100 * (1 - p.blockCd / s.blockCooldown)}%`);
     g.classList.toggle('ready', p.blockCd <= 0);
     $('cross').style.setProperty('--gap', `${5 + spread}px`);
+    const left = p.ammo, coin = s.coin ? (p.fx.coin ? 'lucky' : 'unlucky') : '';
     if (p.reloadT > 0) {
       if (this.last.ammo !== 'reload') this.set('ammo', 'reload', '<div class="bar"><div></div></div>');
       ($('ammo').querySelector('.bar div') as HTMLElement).style.width = `${100 * (1 - p.reloadT / s.reload)}%`;
-    } else {
-      this.set('ammo', `${p.ammo}/${s.ammo}`, Array.from({ length: s.ammo }, (_, i) => `<i class="${i < p.ammo ? '' : 'off'}"></i>`).join(''));
+    } else if (s.cheque && !left) this.set('ammo', 'hearts', '<b class="hearts">&#9829; &#9829; &#9829;</b>');
+    else {
+      // The next bullet stands on the right. Its colour says what the coin will do, the first one is gold with Last Word.
+      const mark = (i: number): string => (i >= left ? 'off' : i === 0 && s.last ? 'last' : i === left - 1 ? coin : '');
+      this.set('ammo', `${left}/${s.ammo}${coin}${s.last}`, s.ammo > MOST_BULLETS ? `<i class="${mark(left - 1)}"></i><b>${left}</b>`
+        : Array.from({ length: s.ammo }, (_, i) => `<i class="${mark(i)}"></i>`).join(''));
     }
     this.owned('cards0', m.players[me]);
     if (m.players.length === 2) this.owned('cards1', m.players[1 - me]);
@@ -150,7 +160,7 @@ export class Hud {
   }
 
   private owned(id: string, p: Player): void {
-    this.set(id, p.cards.join(), [...countCards(p.cards)].map(([c, n]) => `<span style="--c:${CARDS[c].color}">${CARDS[c].name}${n > 1 ? ` x${n}` : ''}</span>`).join(''));
+    this.set(id, p.cards.join(), [...wornBy(p.cards)].map(([c, { n, tier }]) => `<span class="${TIERS[tier]}" style="--c:${CARDS[c].color}">${CARDS[c].name}${n > 1 ? ` x${n}` : ''}</span>`).join(''));
   }
 
   banner(text: string, small = '', color = ''): void {
@@ -165,23 +175,28 @@ export class Hud {
     $('banner').replaceChildren(...(text ? [d] : []));
   }
 
-  /** Everyone who lost picks at the same time. The others see who is still choosing, or in a duel the cards. */
-  showPick(m: Match, me: number, onPick: (i: number) => void): void {
+  /**
+   * Everyone who lost picks at the same time. The others see who is still choosing, or in a duel the cards.
+   * Returns the best tier on the table, 0 common to 3 legendary.
+   */
+  showPick(m: Match, me: number, onPick: (i: number) => void): number {
     const mine = m.picks.find((p) => p.id === me), only = m.picks.length === 1 ? m.picks[0] : null, shown = mine ?? only;
-    const loser = only && !mine ? this.names[only.id] : 'The other team';
+    const loser = only && !mine ? this.names[only.id] : 'The other team', team = m.players[(mine ?? m.picks[0]).id].team, behind = m.score[1 - team] - m.score[team];
     $('pickTitle').textContent = mine ? (m.opening ? `Pick starting card ${m.players[me].cards.length + 1} of ${m.rules.startCards}` : 'Pick a card') : `${loser} ${only ? 'picks a card' : 'picks cards'}`;
     const why = m.opening ? 'Everybody starts with an upgrade.' : m.rules.cardsForAll ? 'Everybody gets an upgrade.' : 'You lost the round, so you get an upgrade.';
     $('pickHint').textContent = mine ? `${why} Click one or press 1, 2 or 3.` : `${loser} lost the round and gets an upgrade.`;
-    const box = $('offer');
+    if (oddsStep(behind)) $('pickHint').append(make('b', '', `${mine ? 'You are' : only ? `${loser} is` : 'They are'} ${behind} rounds behind: better cards`));
+    const box = $('offer'), best = Math.max(0, ...(shown?.offer ?? []).map((id) => TIERS.indexOf(CARDS[id].tier)));
     box.replaceChildren();
+    $('pick').className = `overlay best-${TIERS[best]}`;
     shown?.offer.forEach((id, i) => {
       const c = CARDS[id], b = document.createElement('button');
-      b.className = 'card';
+      b.className = `card ${c.tier}`;
       b.type = 'button';
       b.disabled = !mine;
       b.style.setProperty('--c', c.color);
-      b.style.animationDelay = `${i * 0.09}s`;
-      b.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${CARD_VIEW[id].icon}</svg><strong>${c.name}</strong><em>${c.text}</em>` +
+      b.style.setProperty('--i', String(i));
+      b.innerHTML = `<small>${c.tier}</small>${picture(id)}<strong>${c.name}</strong><em>${c.text}</em>` +
         c.good.map((t) => `<span class="good">${t}</span>`).join('') + c.bad.map((t) => `<span class="bad">${t}</span>`).join('') +
         (mine ? `<kbd>${i + 1}</kbd>` : '');
       b.onclick = () => onPick(i);
@@ -189,12 +204,13 @@ export class Hud {
     });
     this.last.others = '';
     $('pick').hidden = false;
+    return best;
   }
 
   /** Keeps the pick screen up to date: the time left, and what everyone took. */
   updatePick(m: Match, me: number): void {
     const shown = m.picks.find((p) => p.id === me) ?? (m.picks.length === 1 ? m.picks[0] : null);
-    if (shown && shown.chosen !== null) this.reveal(shown.chosen);
+    if (shown && shown.chosen !== null) this.reveal(shown.chosen, shown.offer[shown.chosen] === 'box' ? shown.box : []);
     const left = Math.max(0, Math.ceil(m.rules.pickTime - m.phaseT));
     $('pickTime').textContent = m.rules.pickTime && m.phase === 'pick' ? `0:${String(left).padStart(2, '0')}` : '';
     const others = m.picks.filter((p) => p !== shown), key = others.map((p) => p.chosen).join();
@@ -202,15 +218,62 @@ export class Hud {
     this.last.others = `${others.length} ${key}`;
     $('pickOthers').replaceChildren(...others.map((p) => {
       const line = make('div', '', `${this.names[p.id]}: `), card = p.chosen === null ? null : CARDS[p.offer[p.chosen]];
-      const what = make('b', '', card ? `took ${card.name}` : 'choosing...');
+      const what = make('b', card?.tier ?? '', card ? `took ${card.name}${card.family === 'box' ? ` (${p.box.map((id) => CARDS[id].name).join(', ')})` : ''}` : 'choosing...');
       if (card) what.style.color = card.color;
       line.append(what);
       return line;
     }));
   }
 
-  reveal(i: number): void {
+  /** inside: what jumps out of a Mystery Box. */
+  reveal(i: number, inside: CardId[] = []): void {
     [...$('offer').children].forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
+    const card = $('offer').children[i];
+    if (!inside.length || !card || card.classList.contains('open')) return;
+    card.classList.add('open');
+    const box = make('div', 'inside');
+    box.innerHTML = inside.map((id) => `<div style="--c:${CARDS[id].color}">${picture(id)}<strong>${CARDS[id].name}</strong></div>`).join('');
+    card.append(box);
+  }
+
+  private box(id: string): HTMLElement {
+    const e = $(id) ?? make('div');
+    if (!e.id) { e.id = id; document.body.append(e); }
+    return e;
+  }
+
+  /** A line in the upper part of the screen that goes away by itself: names of pairs, stages, great moments. */
+  callout(title: string, small: string, color: string, large = false): void {
+    const line = make('div', large ? 'large' : '', title);
+    line.style.setProperty('--c', color);
+    if (small) line.append(make('small', '', small));
+    const box = this.box('callouts');
+    box.append(line);
+    while (box.children.length > 4) box.firstElementChild!.remove();
+    setTimeout(() => line.remove(), large ? 1400 : 2900);
+  }
+
+  /** Someone took a legendary card. Everybody gets to know. */
+  legend(name: string, id: CardId, color: string): void {
+    const box = this.box('legend'), who = make('b', '', name);
+    who.style.color = color;
+    box.innerHTML = `${picture(id)}<strong></strong><span></span>`;
+    box.style.setProperty('--c', CARDS[id].color);
+    box.querySelector('strong')!.textContent = CARDS[id].name;
+    box.querySelector('span')!.append(who, name === 'You' ? ' have it now' : ' has it now');
+    box.classList.remove('on');
+    void box.offsetWidth; // starts the animation again
+    box.classList.add('on');
+  }
+
+  /** A word in the air, like in a comic. at: from View.onScreen. */
+  word(text: string, at: { x: number; y: number } | null, color: string): void {
+    const box = this.box('words');
+    if (!at || this.calm || box.children.length >= MOST_WORDS) return;
+    const e = make('b', '', text);
+    e.style.cssText = `left:${at.x.toFixed(0)}px;top:${at.y.toFixed(0)}px;--c:${color};--r:${(Math.random() * 30 - 15).toFixed(0)}deg`;
+    box.append(e);
+    setTimeout(() => e.remove(), 750);
   }
 
   hitMark(kill: boolean): void {

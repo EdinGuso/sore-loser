@@ -1,5 +1,6 @@
 import { ARENAS } from './arenas.ts';
-import type { Stats } from './cards.ts';
+import { MOST, TIERS } from './cards.ts';
+import type { Stats, Tier } from './cards.ts';
 import { FALL } from './config.ts';
 import { clamp } from './math.ts';
 
@@ -43,12 +44,14 @@ export interface Rules {
   cardsForAll: boolean;
   /** Better cards more often: 0 normal, 1 high, 2 wild. */
   luck: number;
+  /** The tiers of the cards that are offered. Empty for all. */
+  tiers: Tier[];
   /** Whether Shift is a dash. */
   dash: boolean;
 }
 
 /** Settings that nothing uses yet. The options screen leaves them out. Take a name away when its rule is built. */
-export const NOT_BUILT: (keyof Rules)[] = ['luck', 'dash'];
+export const NOT_BUILT: (keyof Rules)[] = ['dash'];
 
 export const TEAM_SIZE = 4;
 export const DEADLY = 100;
@@ -86,7 +89,7 @@ export function cleanRules(x: unknown): Rules {
     friendlyFire: r.friendlyFire === true,
     help: r.help !== false,
     pickTime: num(r.pickTime, 20, 0, 600),
-    timeLimit: num(r.timeLimit, teams.length > 2 ? 90 : 0, 0, 600),
+    timeLimit: num(r.timeLimit, teams.length > 2 ? 90 : 180, 0, 600),
     arenas: some(r.arenas, ARENAS.map((a) => a.name)),
     fun: some(r.fun, FUN_IDS),
     bots: num(r.bots, 1, 0, 2),
@@ -99,6 +102,7 @@ export function cleanRules(x: unknown): Rules {
     startCards: num(r.startCards, 0, 0, 5),
     cardsForAll: r.cardsForAll === true,
     luck: num(r.luck, 0, 0, 2),
+    tiers: some(r.tiers, [...TIERS]),
     dash: r.dash === true,
   };
 }
@@ -114,13 +118,16 @@ export function cleanOptions(x: unknown): Options {
     (depends.includes(k) || String(v) !== String(normal[k as keyof Rules])))) as Options;
 }
 
-/** Applies the settings and the fun modifier to the values of a player, after the cards. */
+/**
+ * Applies the settings and the fun modifier to the values of a player, after the cards. What the cards and a modifier
+ * both give adds up, within the same limits. Only health and damage may go beyond them, because the host asked for it.
+ */
 export function applyRules(s: Stats, r: Rules, fun: FunId | null): void {
   s.maxHp = Math.max(1, Math.round((s.maxHp * r.health * (fun === 'glass' ? 0.25 : 1)) / 100));
   s.damage *= r.damage / 100;
-  s.bulletSpeed *= r.bulletSpeed / 100;
-  if (fun === 'rubber') s.bounces += 2;
-  if (fun === 'boom') s.blast = Math.min(8, s.blast + 2.4);
-  if (fun === 'tiny') s.size *= 0.6;
-  if (fun === 'vampires') s.lifesteal += 0.35;
+  s.bulletSpeed = Math.min(MOST.bulletSpeed, (s.bulletSpeed * r.bulletSpeed) / 100);
+  if (fun === 'rubber') s.bounces = Math.min(MOST.bounces, s.bounces + 2);
+  if (fun === 'boom') s.blast = Math.min(MOST.blast, s.blast + 2.4);
+  if (fun === 'tiny') s.size = Math.max(0.4, s.size * 0.6);
+  if (fun === 'vampires') s.lifesteal = Math.min(MOST.lifesteal, s.lifesteal + 0.35);
 }

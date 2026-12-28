@@ -1,12 +1,15 @@
 import { ARENAS, arenasFor } from './arenas.ts';
 import type { Arena } from './arenas.ts';
-import { CARD_IDS, isCardId, statsFor } from './cards.ts';
-import type { CardId, Stats } from './cards.ts';
-import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
+import { isCardId, statsFor } from './cards.ts';
+import type { CardId, Family, Stats } from './cards.ts';
+import { BLOCK, BODY, DT, FALL, GUN, HEALTH, MAX_LAG, MOVE, POWER, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
+import { copied, makeOffer } from './offer.ts';
+import { bonus, comeBack, flow, FX, moonShot, noFx, onCatch, onDown, onHit, onLand, pace, runTimers, soften, swapPlaces, turnBack } from './powers.ts';
+import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
 
@@ -22,22 +25,30 @@ export interface Player {
   id: number; team: number; pos: V3; prev: V3; vel: V3; yaw: number; pitch: number;
   hp: number; alive: boolean; grounded: boolean; jumpsLeft: number;
   coyote: number; jumpBuf: number; ammo: number; reloadT: number; fireCd: number;
-  blockT: number; blockCd: number; cards: CardId[]; stats: Stats;
+  blockT: number; blockCd: number; cards: CardId[]; stats: Stats; fx: Fx;
+  dry: number; // offers in a row without an epic card
   seed: number; shots: number; // own random sequence and bullet counter, so a guest can predict its own shots exactly
 }
 
 export interface Bullet {
   id: number; owner: number; pos: V3; prev: V3; vel: V3; damage: number; size: number;
   bounces: number; homing: number; blast: number; life: number;
+  by: number; // who fired it. owner changes when it is blocked
+  child: boolean; // made by a card, and triggers no other card
+  look: number; // what kind of shot it was, only for the picture
+  pierce: number; skip: number; // things it can still go through, and the player it went through last or -1
+  back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
 }
+/** Values of Bullet.look. */
+export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4 };
 
-/** A player who lost the round and what they may choose from. chosen is a place in offer. */
-export interface CardPick { id: number; offer: CardId[]; fallback: number; chosen: number | null }
+/** A player who lost the round and what they may choose from. box: what is in the Mystery Box. chosen is a place in offer. */
+export interface CardPick { id: number; offer: CardId[]; box: CardId[]; fallback: number; chosen: number | null }
 
 export type Phase = 'countdown' | 'fight' | 'fightOver' | 'pick' | 'reveal' | 'matchOver';
 
 export type GameEvent =
-  | { type: 'shoot'; id: number; pos: V3; key: string }
+  | { type: 'shoot'; id: number; pos: V3; look: number; key: string }
   | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
   // by: the player who did it, null for the energy field
   | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number }
@@ -50,6 +61,8 @@ export type GameEvent =
   | { type: 'picked'; id: number; card: CardId }
   // i: place of the pane in the boxes of the arena
   | { type: 'glass'; i: number; pos: V3; broken: boolean }
+  // A special card has done its work. to: a second place, where there is one
+  | { type: 'effect'; id: number; card: Family; pos: V3; to: V3 }
   | { type: 'fightStart' | 'go' | 'fightOver' | 'matchOver' };
 
 /** What changes during a match as plain data, as sent from host to guest. The rules are sent only once. */
@@ -61,7 +74,7 @@ export interface MatchState {
 
 /**
  * No match has more bullets than this. They all have to be drawn and to reach the guest, or they hit without
- * being seen. With the limits in statsFor, one player can have 585 in the air.
+ * being seen. One player can have POWER.bulletsEach in the air.
  */
 export const MAX_BULLETS = 5000;
 export const PHASES: Phase[] = ['countdown', 'fight', 'fightOver', 'pick', 'reveal', 'matchOver'];
@@ -101,7 +114,10 @@ export class Match {
   /** The arenas of the next fights. */
   private arenas: number[] = [];
   private opened = 0; // picks before the first fight that are done
+  /** Switcheroo: who changes places at the end of the step, with the caught bullet. */
+  swaps: [Player, Player, Bullet][] = [];
   private lag: number[];
+  private dealt = ''; // the cards of everybody and the fun modifier when the values were worked out
   /** Where the players were after each of the last steps, newest last. Not kept on the guest. */
   private past: Pick<Player, 'pos' | 'blockT'>[][] = [];
 
@@ -165,13 +181,19 @@ export class Match {
     return {
       id, team, pos: v3(), prev: v3(), vel: v3(), yaw: 0, pitch: 0, hp: 0, alive: true, grounded: false,
       jumpsLeft: 2, coyote: 0, jumpBuf: 0, ammo: 0, reloadT: 0, fireCd: 0, blockT: 0, blockCd: 0,
-      cards: [], stats: statsFor([]), seed: Math.floor(this.rng() * 2 ** 32), shots: 0,
+      cards: [], stats: statsFor([]), fx: noFx(), dry: 0, seed: Math.floor(this.rng() * 2 ** 32), shots: 0,
     };
+  }
+
+  /** The cards that count for a player: the own ones, and what Plagiarism copies. */
+  cardsOf(p: Player): CardId[] {
+    const extra = copied(p.cards, this.enemies(p).map((q) => q.cards));
+    return extra ? [...p.cards, extra] : p.cards;
   }
 
   /** The values of a player. The smaller team can get more health. */
   private statsOf(p: Player): Stats {
-    const s = statsFor(p.cards);
+    const s = statsFor(this.cardsOf(p));
     applyRules(s, this.rules, this.fun);
     if (this.rules.help) {
       const own = this.rules.teams.filter((t) => t === p.team).length, others = this.rules.teams.length - own;
@@ -204,6 +226,8 @@ export class Match {
     this.past = [];
     this.picks = [];
     this.panes = [];
+    this.swaps = [];
+    this.dealt = '';
     const placed = [0, 0];
     for (const p of this.players) {
       p.stats = this.statsOf(p);
@@ -217,8 +241,13 @@ export class Match {
       p.hp = p.stats.maxHp;
       p.alive = true;
       p.grounded = true;
-      p.jumpsLeft = 2;
+      p.jumpsLeft = 1 + p.stats.airJumps;
       p.ammo = p.stats.ammo;
+      p.fx = noFx();
+      p.fx.wrap = p.stats.wrap;
+      p.fx.lap = p.stats.lap && this.winner === p.team ? 1 : 0;
+      p.fx.moon = POWER.moonEvery;
+      if (p.stats.coin) p.fx.coin = Number(rand(p) < 0.5);
       p.reloadT = p.fireCd = p.blockT = p.blockCd = p.coyote = p.jumpBuf = 0;
     }
     this.events.push({ type: 'fightStart' });
@@ -256,6 +285,8 @@ export class Match {
     }
     this.separate(only);
     this.stepBullets(only);
+    for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
+    this.swaps = [];
     if (this.predict) return;
 
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
@@ -263,8 +294,9 @@ export class Match {
       this.past = []; // no shot reaches back to before the fight
       this.events.push({ type: 'go' });
     } else if (this.phase === 'fight') {
-      const up = new Set(this.players.filter((p) => p.alive).map((p) => p.team));
-      if (up.size < 2) {
+      const up = new Set(this.players.filter((p) => p.alive && !p.fx.ghost).map((p) => p.team));
+      // A ghost counts as down, but the fight waits for it: it may still take the last opponents along.
+      if (!up.size || (up.size < 2 && !this.players.some((p) => p.alive && !up.has(p.team)))) {
         // The last players of both teams going down in the same step is a draw: no point, no card, new fight.
         this.winner = up.size ? [...up][0] : null;
         if (this.winner !== null && ++this.fights[this.winner] >= this.rules.fights) {
@@ -288,10 +320,12 @@ export class Match {
 
   private offerCards(to: Player[]): void {
     // Everything random is drawn now, so the order of the clicks does not change what comes next.
+    const most = Math.max(...this.score);
     this.picks = to.map(({ id }) => {
-      const pool = [...CARD_IDS];
-      const offer = [0, 1, 2].map(() => pool.splice(Math.floor(this.rng() * pool.length), 1)[0]);
-      return { id, offer, fallback: Math.floor(this.rng() * 3), chosen: null };
+      const p = this.players[id], { luck, tiers } = this.rules;
+      const { offer, box, dry } = makeOffer(this.rng, p.cards, this.enemies(p).map((q) => q.cards), most - this.score[p.team], p.dry, luck, tiers);
+      p.dry = dry;
+      return { id, offer, box, fallback: Math.floor(this.rng() * 3), chosen: null };
     });
     this.setPhase('pick');
   }
@@ -307,8 +341,10 @@ export class Match {
     const p = this.phase === 'pick' && this.picks.find((x) => x.id === id);
     if (!p || p.chosen !== null || !p.offer[i]) return false;
     p.chosen = i;
-    this.players[id].cards.push(p.offer[i]);
-    this.events.push({ type: 'picked', id, card: p.offer[i] });
+    for (const card of p.offer[i] === 'box' ? p.box : [p.offer[i]]) {
+      this.players[id].cards.push(card);
+      this.events.push({ type: 'picked', id, card });
+    }
     if (this.picks.every((x) => x.chosen !== null)) {
       if (ROUND.reveal > 0) this.setPhase('reveal'); else this.afterPicks();
     }
@@ -319,7 +355,7 @@ export class Match {
     const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes } = this;
     return {
       score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes,
-      players: this.players.map(({ stats: _s, prev: _p, team: _t, ...rest }) => rest),
+      players: this.players.map(({ stats: _s, prev: _p, team: _t, ...rest }) => ({ ...rest, fx: { ...rest.fx } })),
       bullets: this.bullets.map(({ prev: _p, ...b }) => b),
     };
   }
@@ -345,20 +381,27 @@ export class Match {
     this.winner = s.winner === null ? null : team(s.winner);
     this.picks = s.picks.slice(0, this.players.length).map((p) => {
       const offer = cards(p.offer).slice(0, 3);
-      return { id: id(p.id), offer, fallback: num(p.fallback), chosen: p.chosen === null || !offer[p.chosen] ? null : p.chosen };
+      return { id: id(p.id), offer, box: cards(p.box).slice(0, 2), fallback: num(p.fallback), chosen: p.chosen === null || !offer[p.chosen] ? null : p.chosen };
     });
     this.players.forEach((p, i) => {
-      const n = s.players[i], own = cards(n.cards);
+      const own = cards(s.players[i].cards);
       if (own.join() !== p.cards.join()) p.cards = own;
-      p.stats = this.statsOf(p);
+    });
+    const dealt = `${this.fun}|${this.players.map((p) => p.cards.join()).join('|')}`;
+    if (dealt !== this.dealt) for (const p of this.players) p.stats = this.statsOf(p);
+    this.dealt = dealt;
+    this.players.forEach((p, i) => {
+      const n = s.players[i];
+      p.fx = noFx();
+      for (const k of FX) p.fx[k] = num(n.fx[k]);
       p.pos = vec(n.pos); p.prev = copy(p.pos); p.vel = vec(n.vel);
       p.alive = !!n.alive; p.grounded = !!n.grounded;
-      for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots'] as const) p[k] = num(n[k]);
+      for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots', 'dry'] as const) p[k] = num(n[k]);
     });
     this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
       const pos = vec(b.pos);
       return {
-        id: num(b.id), owner: id(b.owner), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
+        id: num(b.id), owner: id(b.owner), by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
         bounces: num(b.bounces), homing: num(b.homing), blast: num(b.blast), life: num(b.life),
       };
     });
@@ -366,6 +409,7 @@ export class Match {
 
   private stepPlayer(p: Player, c: Cmd, live: boolean, boxes: Box[]): void {
     const s = p.stats;
+    if (!runTimers(this, p)) return;
     const dir = norm(sub(c.aim, eye(p)));
     p.yaw = atan2(-dir.x, -dir.z);
     p.pitch = asin(clamp(dir.y, -1, 1));
@@ -374,8 +418,7 @@ export class Match {
     let mx = live ? c.moveX : 0, mz = live ? c.moveZ : 0;
     const ml = hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    const speed = hypot(p.vel.x, p.vel.z);
-    const top = this.speed, ice = this.fun === 'ice' && p.grounded;
+    const speed = hypot(p.vel.x, p.vel.z), top = pace(this, p), ice = this.fun === 'ice' && p.grounded;
     let accel = p.grounded ? MOVE.groundAccel : ml > 0.05 ? MOVE.airAccel : 12;
     if (speed > top * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
     if (ice) accel = 14;
@@ -393,12 +436,12 @@ export class Match {
     p.jumpBuf = live && c.jump ? MOVE.jumpBuffer : p.jumpBuf - DT;
     if (p.jumpBuf > 0) {
       if (p.coyote > 0) {
-        p.vel.y = MOVE.jump;
-        p.jumpsLeft = 1;
+        p.vel.y = MOVE.jump * Math.sqrt(s.jump); // the height grows with the square of the speed
+        p.jumpsLeft = s.airJumps;
         p.coyote = p.jumpBuf = 0;
         this.events.push({ type: 'jump', id: p.id, pos: copy(p.pos) });
       } else if (p.jumpsLeft > 0) {
-        p.vel.y = MOVE.doubleJump;
+        p.vel.y = MOVE.doubleJump * Math.sqrt(s.jump);
         p.jumpsLeft--;
         p.jumpBuf = 0;
         this.events.push({ type: 'doubleJump', id: p.id, pos: copy(p.pos) });
@@ -412,7 +455,8 @@ export class Match {
     p.blockT = Math.max(0, p.blockT - DT);
     p.blockCd = Math.max(0, p.blockCd - DT);
     if (live && c.block && p.blockCd <= 0) {
-      p.blockT = BLOCK.active;
+      p.blockT = s.blockTime;
+      p.fx.fed = 0;
       p.blockCd = s.blockCooldown;
       this.events.push({ type: 'block', id: p.id, pos: centre(p) });
     }
@@ -428,28 +472,43 @@ export class Match {
         p.ammo = s.ammo;
         this.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
       }
-    } else if (live && (p.ammo <= 0 || (c.reload && p.ammo < s.ammo))) {
+    } else if (live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
       p.reloadT = s.reload;
+      if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
       this.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
     } else if (this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
       this.shoot(p, dir);
     }
+    moonShot(this, p);
 
     const pad = live && standsOn(this.arena.pads, p);
     if (pad) {
       p.vel.y = pad.up * Math.sqrt(this.gravity); // always the same height
       p.grounded = false;
-      p.jumpsLeft = 1;
+      p.jumpsLeft = s.airJumps;
       p.coyote = 0;
       this.events.push({ type: 'pad', id: p.id, pos: v3(pad.x, pad.y, pad.z) });
     }
   }
 
   private shoot(p: Player, dir: V3): void {
-    const s = p.stats;
-    p.ammo--;
+    const s = p.stats, from = eye(p);
+    let power = s.damage * bonus(p), look = LOOK.normal;
+    if (s.coin) {
+      power *= POWER.coin[p.fx.coin ? 1 : 0];
+      look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
+      p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
+    }
+    if (s.last && p.ammo === 1 && s.ammo > 1) {
+      power *= 1 + Math.min(POWER.lastMax, s.last * (s.ammo - 1));
+      look = LOOK.last;
+    }
+    if (p.ammo > 0) p.ammo--;
+    else { // Blank Cheque
+      p.hp = Math.max(POWER.chequeStop, p.hp - POWER.chequeCost);
+      look = LOOK.paid;
+    }
     p.fireCd = s.fireInterval;
-    const from = eye(p);
     const right = norm(v3(-dir.z, 0, dir.x));
     const up = v3(right.y * dir.z - right.z * dir.y, right.z * dir.x - right.x * dir.z, right.x * dir.y - right.y * dir.x);
     for (let i = 0; i < s.pellets; i++) {
@@ -457,11 +516,19 @@ export class Match {
       const d = norm(add(add(dir, right, cos(a) * r), up, sin(a) * r));
       const b: Bullet = {
         id: ++p.shots * this.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
-        damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: GUN.bulletLife,
+        damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: s.life,
+        by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back,
       };
       if (this.catchUp(b)) this.bullets.push(b);
     }
-    this.events.push({ type: 'shoot', id: p.id, pos: from, key: `s${p.shots}` });
+    const own = this.bullets.filter((b) => b.by === p.id), old = new Set(own.slice(0, Math.max(0, own.length - POWER.bulletsEach)));
+    if (old.size) this.bullets = this.bullets.filter((b) => !old.has(b));
+    if (s.recoil && p.pos.y < POWER.recoilCeiling) { // the same push per second for every gun
+      const up = p.vel.y;
+      p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
+      if (p.vel.y > up) p.vel.y = Math.max(up, Math.min(POWER.recoilUp * Math.sqrt(this.gravity), p.vel.y));
+    }
+    this.events.push({ type: 'shoot', id: p.id, pos: from, look, key: `s${p.shots}` });
   }
 
   private isIn(p: Player, b: Box): boolean {
@@ -492,10 +559,11 @@ export class Match {
       }
     }
     if (p.grounded) {
-      p.jumpsLeft = 2;
+      p.jumpsLeft = 1 + p.stats.airJumps;
       if (!wasGrounded && fallSpeed > 4) this.events.push({ type: 'land', id: p.id, pos: copy(p.pos) });
-    } else if (wasGrounded && p.jumpsLeft === 2 && p.vel.y <= 0) {
-      p.jumpsLeft = 1; // walked off an edge: the ground jump is only left during coyote time
+      if (!wasGrounded) onLand(this, p, fallSpeed);
+    } else if (wasGrounded && p.jumpsLeft > p.stats.airJumps && p.vel.y <= 0) {
+      p.jumpsLeft = p.stats.airJumps; // walked off an edge: the ground jump is only left during coyote time
     }
     const r = hypot(p.pos.x, p.pos.z);
     if (r > FALL.maxRadius) {
@@ -511,7 +579,8 @@ export class Match {
     const saved = p.blockT > 0 && this.overtime < FALL.noBlock;
     p.pos.y = y;
     p.vel.y = FALL.bounce * Math.sqrt(this.gravity); // always the same height
-    p.jumpsLeft = 1;
+    p.jumpsLeft = p.stats.airJumps;
+    if (p.stats.flyer) p.fx.fly = POWER.flyTime;
     // If a platform is right above, push the player out from under it.
     const h = BODY.half * p.stats.size + 0.6;
     const roof = boxes.find((b) => b.kind === 'floor' && b.max.y > y &&
@@ -530,8 +599,9 @@ export class Match {
     }
     this.events.push({ type: 'fallBounce', id: p.id, pos: copy(p.pos), saved });
     if (saved) return;
-    // The rising field has to end every fight.
-    const { fallDamage } = this.rules, damage = fallDamage >= DEADLY ? p.hp : this.overtime < 0 ? fallDamage : Math.max(FALL.damage, fallDamage);
+    const { fallDamage } = this.rules, { maxHp, field } = p.stats, cost = fallDamage >= DEADLY ? maxHp : fallDamage;
+    // The rising field has to end every fight, so no card helps then, and much health only a little.
+    const damage = this.overtime < 0 ? cost * field : Math.max(cost, (maxHp * FALL.damage) / HEALTH);
     if (damage) this.hurt(p, damage, v3(0, 1, 0), null);
   }
 
@@ -543,20 +613,46 @@ export class Match {
     this.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
   }
 
-  private hurt(p: Player, damage: number, dir: V3, from: Player | null): void {
-    if (!p.alive || this.phase !== 'fight' || this.predict) return;
+  /** heals: whether the lifesteal of the one who did it counts. */
+  hurt(p: Player, damage: number, dir: V3, from: Player | null, heals = false): void {
+    if (!p.alive || p.fx.ghost || this.phase !== 'fight' || this.predict) return;
+    damage = soften(this, p, damage, from);
     p.hp -= damage;
-    if (from && from.team !== p.team && from.alive && this.overtime < 0) from.hp = Math.min(from.stats.maxHp, from.hp + damage * from.stats.lifesteal);
+    if (heals && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
     this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage });
-    if (p.hp <= 0) {
-      p.hp = 0;
-      p.alive = false;
-      this.events.push({ type: 'death', id: p.id, by: from ? from.id : null, pos: centre(p) });
-    }
+    if (p.hp > 0) return;
+    p.hp = 0;
+    if (!onDown(this, p, from)) this.die(p, from);
   }
 
-  private push(p: Player, dir: V3, amount: number): void {
-    p.vel = add(p.vel, dir, amount / p.stats.size);
+  die(p: Player, from: Player | null): void {
+    p.alive = false;
+    p.fx.ghost = 0;
+    this.events.push({ type: 'death', id: p.id, by: from ? from.id : null, pos: centre(p) });
+  }
+
+  heal(p: Player, amount: number): void {
+    if (p.alive && !p.fx.ghost && !this.predict && this.overtime < 0) p.hp = Math.min(p.stats.maxHp, p.hp + amount);
+  }
+
+  /** Tells the picture that a special card has done its work. */
+  effect(card: Family, p: Player, pos: V3, to = pos): void {
+    this.events.push({ type: 'effect', id: p.id, card, pos: copy(pos), to: copy(to) });
+  }
+
+  push(p: Player, dir: V3, amount: number): void {
+    p.vel = add(p.vel, dir, Math.min(POWER.pushMax, amount / p.stats.size));
+  }
+
+  /** Puts a player somewhere else at once. Sizes differ, so it may have to go up until there is room. */
+  moveTo(p: Player, pos: V3): void {
+    const { boxes } = this;
+    p.pos = copy(pos);
+    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) p.pos.y = b.max.y;
+    p.prev = copy(p.pos);
+    p.vel = v3();
+    // Shots of delayed players must not count at the old place.
+    this.past = this.past.map((all) => all.map((q, id) => (id === p.id ? { ...q, pos: p.prev } : q)));
   }
 
   private separate(only: number | null): void {
@@ -603,23 +699,27 @@ export class Match {
   }
 
   private stepBullet(b: Bullet, boxes = this.boxes): boolean {
+    const maker = this.players[b.by].stats, part = flow(this, b);
     b.prev = copy(b.pos);
-    b.life -= DT;
+    b.life -= DT * part;
     if (b.life <= 0 || b.pos.y < FALL.y - 1) return false;
 
-    if (b.homing > 0) {
+    if (b.back === 1 && maker.life - b.life > POWER.backAfter) turnBack(this, b);
+    if (b.back === 2) {
+      if (comeBack(this, b)) return false;
+    } else if (b.homing > 0) {
       const speed = len(b.vel), cur = scale(b.vel, 1 / speed);
       // Curves towards the enemy closest to its direction, and only when that one is roughly ahead.
       let best = 0.2, want: V3 | null = null;
       for (const p of this.players) {
-        if (!p.alive || p.team === this.players[b.owner].team) continue;
+        if (!p.alive || p.fx.ghost || p.team === this.players[b.owner].team) continue;
         const to = norm(sub(centre(p), b.pos)), ahead = dot(to, cur);
         if (ahead > best) { best = ahead; want = to; }
       }
-      if (want) b.vel = scale(norm(add(cur, want, Math.min(0.5, 2.6 * b.homing * DT))), speed);
-    } else b.vel.y -= GUN.bulletGravity * DT;
+      if (want) b.vel = scale(norm(add(cur, want, Math.min(0.5, 2.6 * b.homing * DT * part))), speed);
+    } else b.vel.y -= GUN.bulletGravity * (b.child ? 1 : maker.gravity) * DT * part;
 
-    let left = 1;
+    let left = part;
     for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
       const d = scale(b.vel, DT * left);
       const wall = segBoxes(b.pos, d, boxes, Math.min(0.35, b.size * 0.6));
@@ -628,38 +728,58 @@ export class Match {
       // The first one on the way counts. A shield is larger than its player, so it always comes first.
       let foe: Player | null = null, first = wallT, shield = false;
       for (const p of this.players) {
-        if (!p.alive || !this.canHit(b.owner, p)) continue;
-        const blocks = p.blockT > 0;
-        const t = segSphere(b.pos, d, centre(p), blocks ? hitRadius(p) + BLOCK.reach + b.size : hitRadius(p) + b.size * 0.6);
+        if (!p.alive || p.fx.ghost || p.id === b.skip || !this.canHit(b.owner, p)) continue;
+        const blocks = p.blockT > 0 || (p.stats.angle > 0 && p.fx.angle <= 0);
+        const t = segSphere(b.pos, d, centre(p), hitRadius(p) + (blocks ? (p.blockT > 0 ? p.stats.reach : 0.2) + b.size : b.size * 0.6));
         if (t >= 0 && (t < first || (!foe && t <= wallT))) { foe = p; first = t; shield = blocks; }
       }
       if (foe) {
         b.pos = add(b.pos, d, first);
         if (shield) {
-          const back = norm(sub(centre(this.players[b.owner]), b.pos));
+          const from = this.players[b.owner], back = norm(sub(centre(from), b.pos));
           b.vel = scale(back, Math.min(80, len(b.vel) * BLOCK.reflectSpeed));
           b.owner = foe.id;
-          b.life = GUN.bulletLife;
+          b.life = b.child ? GUN.bulletLife : maker.life;
+          b.back = 0;
+          b.skip = -1;
+          if (foe.blockT <= 0) { // Guardian Angle, which triggers none of the cards for blocking
+            foe.fx.angle = POWER.angleEvery;
+            if (!this.predict) this.effect('angle', foe, b.pos);
+          } else if (!this.predict) onCatch(this, foe, b, from);
           this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos), key: `r${b.id}:${b.bounces}` });
           return true;
         }
-        const dir = norm(b.vel);
-        this.push(foe, dir, b.damage * GUN.knockback);
-        this.hurt(foe, b.damage, dir, this.players[b.owner]);
-        if (b.blast > 0) this.explode(b, foe);
-        return false;
+        const dir = norm(b.vel), grown = b.child ? 1 : 1 + Math.min(POWER.bloomMax, maker.bloom * (maker.life - b.life));
+        const damage = b.damage * grown;
+        this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
+        this.hurt(foe, damage, dir, this.players[b.owner], !b.child);
+        onHit(this, foe, b);
+        if (b.blast > 0) this.explode(b, damage, foe);
+        if (b.pierce <= 0) return false;
+        b.pierce--;
+        b.damage *= POWER.pierceDamage;
+        b.skip = foe.id;
+        left *= 1 - first;
+        continue;
       }
 
       if (!wall) { b.pos = add(b.pos, d); return true; }
       b.pos = add(add(b.pos, d, wall.t), wall.n, 0.002);
       left *= 1 - wall.t;
       this.chip(wall.box, b.damage, b.pos);
-      if (b.bounces <= 0) {
-        if (b.blast > 0) this.explode(b, null);
+      if (b.pierce > 0 && (wall.box.kind === 'cover' || wall.box.glass)) {
+        this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
+        b.pierce--;
+        b.damage *= POWER.pierceDamage;
+        b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
+        continue;
+      }
+      if (b.bounces <= 0 && b.back === 1) turnBack(this, b);
+      else if (b.bounces <= 0) {
+        if (b.blast > 0) this.explode(b, b.damage, null);
         else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
         return false;
-      }
-      b.bounces--;
+      } else b.bounces--;
       b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
       this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}` });
     }
@@ -667,24 +787,24 @@ export class Match {
   }
 
   /** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. */
-  private explode(b: Bullet, direct: Player | null): void {
+  private explode(b: Bullet, damage: number, direct: Player | null): void {
     for (const pane of this.boxes) {
       if (!pane.glass) continue;
       const near = v3(clamp(b.pos.x, pane.min.x, pane.max.x), clamp(b.pos.y, pane.min.y, pane.max.y), clamp(b.pos.z, pane.min.z, pane.max.z)), d = dist(near, b.pos);
-      if (d < b.blast) this.chip(pane, b.damage * (1 - (d / b.blast) * 0.7) * 0.6, near);
+      if (d < b.blast) this.chip(pane, damage * (1 - (d / b.blast) * 0.7) * 0.6, near);
     }
-    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: !!direct, key: `e${b.id}` });
+    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: !!direct, key: `e${b.id}:${b.pierce}` });
     for (const p of this.players) {
       const own = p.id === b.owner;
-      if (!p.alive || p.blockT > 0 || (!own && !this.canHit(b.owner, p))) continue;
+      if (!p.alive || p.fx.ghost || p.blockT > 0 || (!own && !this.canHit(b.owner, p))) continue;
       const c = centre(p);
       const d = Math.max(0, dist(c, b.pos) - hitRadius(p));
       if (d > b.blast) continue;
       const f = 1 - (d / b.blast) * 0.7;
       const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
-      this.push(p, dir, (5 + b.damage * 0.15) * f);
+      this.push(p, dir, (5 + damage * 0.15) * f);
       if (p === direct) continue;
-      this.hurt(p, b.damage * f * (own ? 0.15 : 0.6), dir, this.players[b.owner]);
+      this.hurt(p, damage * f * (own ? 0.15 : 0.6), dir, this.players[b.owner], !b.child);
     }
   }
 }

@@ -132,7 +132,7 @@ test('every bullet is drawn', async ({ page }) => {
     const { view, match } = game, [b] = match.bullets;
     match.bullets = Array.from({ length: 1200 }, (_, id) => ({ ...b, id }));
     view.render(match, 1, 0, 0, 0, false);
-    view.bullets.count;
+    view.shots.count;
   }`);
   expect(drawn).toBe(1200);
 });
@@ -148,7 +148,8 @@ test('four against four: names, watching a teammate after going down, and cards 
   expect(await page.locator('.tag.mate:visible').count(), 'names over the heads of teammates').toBeGreaterThan(0);
 
   await page.evaluate('game.match.players[0].hp = 0.1');
-  await until(page, '!game.match.players[0].alive', 60);
+  // Nobody else goes down before, or there might be no teammate left to watch.
+  await until(page, '(game.match.players.forEach((p) => { if (p.id) p.hp = p.stats.maxHp; }), !game.match.players[0].alive)', 60);
   const mate = 'game.match.players[game.view.watch]';
   // The text follows one picture after the view.
   await until(page, `game.view.watch !== 0 && ${mate}.team === 0 && ${mate}.alive && document.querySelector('#watching').textContent !== ''`, 3);

@@ -47,9 +47,13 @@ Choose "Open a game" and send the link, or tell your friends the code of 6 lette
 ## Rules
 
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack.
+- There are 45 kinds of cards in four tiers: common, rare, epic and legendary. Some come in several tiers with other numbers. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
+- A card is only offered when it does something for you. One of the three leans towards what you already have.
+- Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
 - With other people, picking takes at most 20 seconds, then a random card is taken.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
+- After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
 
 In teams:
@@ -58,7 +62,6 @@ In teams:
 - Everyone in the losing team picks a card at the same time, from their own three.
 - Shots and blasts do nothing to teammates, and teammates' shields let them pass.
 - A smaller team gets more health, for example 150% with 2 against 3.
-- After 90 seconds the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - Your own team is orange on your screen, the other team blue. You have a white ring under your feet, and teammates have a name over their heads.
 
 ## Arenas
@@ -91,7 +94,7 @@ Under "Teams and options", or in the lobby as the host. The options are the same
 
 - Six presets: Classic, Quick, Moon, Sniper, Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
 - Always visible: rounds to win (1 to 999), fights per round, strength of the bots, arenas, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
-- Under "More options": friendly fire, help for the smaller team, health, damage, bullet speed, running speed, gravity, fall damage, starting cards, who gets cards, time to pick, time limit of a fight.
+- Under "More options": friendly fire, help for the smaller team, health, damage, bullet speed, running speed, gravity, fall damage, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, time limit of a fight.
 - A yellow dot marks what is different from the normal game. Guests see all options, but only the host changes them.
 
 Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Calm effects reduce flashing, shaking and movement, and start switched on when the system asks for less motion.
@@ -100,9 +103,15 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 
 | File | Content |
 | --- | --- |
-| `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values |
-| `src/sim/cards.ts` | Cards and their effects |
-| `src/view/cards.ts` | Icon of each card and how it changes the character |
+| `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values, and the numbers of special cards (`POWER`) |
+| `src/sim/cards.ts` | All cards as data: tiers, numbers, limits. The words on a card come from its numbers |
+| `src/sim/offer.ts` | Which three cards are offered, and the chances of the tiers |
+| `src/sim/powers.ts` | What the special cards do, called from `match.ts` |
+| `src/view/looks.ts` | How each card changes the character |
+| `src/view/icons.ts` | Icon of each card |
+| `src/view/shots.ts`, `pairs.ts` | How the cards change bullets, and pairs of cards with a special look |
+| `src/view/crowd.ts` | Draws all parts of all characters, one call per shape |
+| `src/view/cards.css` | The pick screen, and what cards add to the screen |
 | `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
@@ -135,8 +144,9 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 | Command | Fails when |
 | --- | --- |
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, or an arena has a place to get stuck or a side with an advantage in its layout |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, or an arena has a place to get stuck or a side with an advantage in its layout |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
+| `check:balance` | One of the ten strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
 | `check:fingerprints` | Eight fixed matches play differently than before |
 | `check:sim` | A match between bots, alone or in teams, crashes or never ends |
 | `check:arenas` | A fight between bots does not end in one of the arenas. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
@@ -144,9 +154,11 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
 | `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, a game of a host with two guests or the published version does not work in a real browser |
 
+`node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
+
 `check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed.
 
-The browser tests take about 2 minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
+The browser tests take about 3 minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
 
 When a browser test fails, it saves a trace: every step with pictures, errors and network traffic. Open it with `npx playwright show-trace <zip>`. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
 

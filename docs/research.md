@@ -21,7 +21,7 @@ Eight players with many cards, 170 ms ping, median and worst 5% of the steps. A 
 | 15, all for more bullets | 1109 | 32 KB | 0.2, 0.6 ms | 0.5, 1.0 ms | 1.4, 3.3 ms |
 
 - Before walls far away were skipped early, the guest needed 9.9 and 19.6 ms in the last two rows. Larger arenas and more cards make this worse again, so measure then.
-- A picture with 8 players takes 11.7 ms at 1600 x 900 on Intel UHD graphics, 12.5 ms with 8 cards each.
+- A picture with 8 players and 8 cards each takes 13 ms in Pistons and 14 ms in Market Day at 1600 x 900 on Intel UHD graphics (median, worst 10% above 14 and 16 ms). Without cards 1 to 2 ms less.
 - Uneven teams of equal bots without cards, share of fights the smaller team won, 150 fights each, +- 4 points: 31% at 1 against 2, 31% at 2 against 3, 45% at 3 against 4. Without the extra health: 13% at 2 against 3, 16% at 3 against 4.
 - Half of the home connections in [Germany](https://telecomlead.com/broadband/germany-isp-performance-2026-deutsche-glasfaser-tops-broadband-speeds-as-fiber-rollout-accelerates-126828) upload less than about 38 Mbit/s.
 - Every guest needs a direct connection to the host. In [data from 2015-16](https://webrtchacks.com/usage-stats/), 22% of sessions needed a relay.
@@ -33,6 +33,47 @@ Eight players with many cards, 170 ms ping, median and worst 5% of the steps. A 
 | [Fly.io](https://docs.fly.io/about/pricing) (best fit: runs `src/sim` in plain Node) | from $2.19 a month plus traffic, about 2 cents per hour with 8 players (estimate) | WebSocket |
 | [Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) | free for about 1 to 2 hours a day with 8 players, then from $5 a month. Not known whether it keeps 60 steps per second | WebSocket |
 | [Hetzner CPX02](https://www.hetzner.com/cloud/regular-performance/) | from EUR 5.49 a month plus VAT | any, managed by ourselves |
+
+## Card balance
+
+Measured on 2026-12-28 with about 2 million fights between bots, in the three arenas there were then and from both sides. The bots had three levels: as in the game ("bot"),
+better aim and half the blocks ("human", an estimate, not measured with people), and very good aim ("sharp").
+
+- **Value of a card in a real build:** 60,000 fights of random builds with 4 cards against each other for each level, then a fit that
+  gives every card its share. Replacing an average common card with this one wins this often (+-1.5 points):
+
+| Tier | Average: bot, human, sharp | Lowest (human) | Highest (human) |
+| --- | --- | --- | --- |
+| Common | 50, 50, 50 | Tactical Retreat, Cold Feet 48 | Umbrella Policy 56 |
+| Rare | 51, 51, 52 | Through and Through 49 | Seeker 62 |
+| Epic | 55, 56, 55 | Switcheroo 51 | Slow News 60 |
+| Legendary | 55, 55, 56 | One and Done 50 | Guardian Angle 60 |
+
+- **Strongest builds:** a search over about 6,000 builds of 3 to 5 cards found none above 80% against random builds of the same tiers.
+  The best were Spring Chicken, Seeker, epic Scatterbrain and Blank Cheque (72 to 80%) and Umbrella Policy, rare Quick Guard, Scatterbrain and epic Big Boy (78%).
+  The weakest won about a third. 90% of random builds are between 35 and 65%.
+- **Shield:** at most 16% of the time in any tested build.
+- **Length of a fight** with 4 cards each: median 10 s, 99% under 37 s. Two players with 8 cards for health and healing fought for more than
+  10 minutes in 7 of 150 fights, so one against one now has a time limit too.
+- **In teams** every card moves closer to the average, because more cards are in play. Of the 15 cards that could
+  grow with more players, none gained more than about 8 points from 1v1 to 4v4 (+-6).
+
+Whole matches to 5 with 2 fights a round, equal bots that take the best card:
+
+| | 1 against 1 | 2 against 2 | 4 against 4 |
+| --- | --- | --- | --- |
+| Matches measured | 900 | 300 | 300 |
+| Time without picking, median | 5.6 min | 6.7 min | 7.5 min |
+| Loser of a round wins the next one | 56% | 57% | 59% |
+| Same, after the first round | 62% | 66% | 69% |
+| Same, when 2 rounds behind | 70% | 75% | 81% |
+| Match still won after being 2 behind | 26% | 34% | 33% |
+| Goes to the last possible round | 44% | 52% | 57% |
+| A legendary is offered to somebody | 70% | 90% | 98% |
+
+- The first lost round helps more than it hurts. For comparison: with a coin toss for every round, 27% of the matches go to the last round.
+- The swings come from the number of cards, not from the better odds: without better odds the numbers are the same within the error,
+  except that comebacks from 2 behind in 4 against 4 fall from 33 to 27% (+-6).
 
 ## Host advantage
 

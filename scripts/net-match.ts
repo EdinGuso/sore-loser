@@ -1,5 +1,6 @@
 // One match of a host with guests, all played by bots, over simulated connections with delay, jitter and late messages.
 import { Bot } from '../src/sim/bot.ts';
+import { CARD_IDS } from '../src/sim/cards.ts';
 import { DT } from '../src/sim/config.ts';
 import { dist } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
@@ -16,9 +17,10 @@ export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: nu
 
 /**
  * The guests are the players from 1 on, one for each entry of rtts (ping in seconds). Bots play the rest at the host.
- * stall: the messages of all guests are held back for 250 ms every 20 seconds.
+ * stall: the messages of all guests are held back for 250 ms every 20 seconds. cards: how many random ones everybody
+ * starts with.
  */
-export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false) {
+export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false, cards = 0) {
   const host = new Match(rules, seed), bots = rules.teams.map((_, i) => new Bot(seed * 10 + i));
   let now = 0, rs = seed * 7919, bytes = 0, biggest = 0, hits = 0, i = 0, hostDeaths = 0, guestTime = 0;
   const arenas = new Set<string>();
@@ -32,12 +34,18 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
   const arrive = (from: Wire, held: boolean, take: (m: Record<string, unknown>) => void): void => {
     for (let k = from.length - 1; k >= 0; k--) if (from[k].at <= now && !held) take(decode(from.splice(k, 1)[0].data)!);
   };
+  if (cards) {
+    const start = host.save();
+    for (const p of start.players) p.cards = Array.from({ length: cards }, () => CARD_IDS[Math.floor(rnd() * CARD_IDS.length)]);
+    host.load(start);
+    for (const p of host.players) Object.assign(p, { hp: p.stats.maxHp, ammo: p.stats.ammo });
+  }
   const guests = rtts.map((rtt, k) => {
     const id = k + 1, match = new Match(rules, seed + id), hs = new HostSync(1), gs = new GuestSync(1, id, rules.teams.length);
     match.predict = true;
     match.events = [];
     const seen: Seen = { own: [], foe: [], ahead: [], twice: 0, shots: 0, usedByHost: 0, picks: 0 };
-    return { id, rtt, match, hs, gs, seen, up: [] as Wire, down: [] as Wire, keys: new Set<string>(), deaths: 0, picked: 0 };
+    return { id, rtt, match, hs, gs, seen, up: [] as Wire, down: [] as Wire, keys: new Set<string>(), used: new Set<string>(), late: new Set<string>(), deaths: 0, picked: 0 };
   });
   const show = (g: (typeof guests)[0], list: GameEvent[]): void => {
     for (const e of list) {
@@ -45,6 +53,7 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       if (e.type !== 'shoot' || e.id !== g.id) continue;
       if (g.keys.has(e.key)) g.seen.twice++;
       g.keys.add(e.key);
+      if (host.phase !== 'fight' || !host.players[g.id].alive) g.late.add(e.key);
     }
   };
   for (; host.phase !== 'matchOver' || guests.some((g) => g.match.phase !== 'matchOver'); i++) {
@@ -69,7 +78,9 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       for (const e of events) {
         if (e.type === 'hit') hits++;
         if (e.type === 'death') hostDeaths++;
-        if (e.type === 'shoot' && guests[e.id - 1]) guests[e.id - 1].seen.usedByHost++;
+        if (e.type === 'shoot') guests[e.id - 1]?.used.add(e.key);
+        // What a guest fires until it hears that it is out, or that the fight is over, cannot count.
+        for (const g of guests) if (e.type === 'fightOver' || (e.type === 'death' && e.id === g.id)) for (const k of g.keys) if (!g.used.has(k)) g.late.add(k);
       }
       let state: MatchState | null = null;
       for (const g of guests) {
@@ -96,8 +107,9 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       if (o.msg) send(g.up, g.rtt, o.msg);
     }
   }
-  for (const { match, deaths, id, keys, seen } of guests) {
-    seen.shots = keys.size;
+  for (const { match, deaths, id, keys, used, late, seen } of guests) {
+    seen.shots = [...keys].filter((k) => used.has(k) || !late.has(k)).length;
+    seen.usedByHost = used.size;
     if (match.score.join() !== host.score.join()) throw new Error(`the score of guest ${id} differs`);
     if (deaths !== hostDeaths) throw new Error(`the deaths of guest ${id} differ: ${deaths} ${hostDeaths}`);
     if (match.players.some((p, k) => p.cards.join() !== host.players[k].cards.join())) throw new Error(`the cards of guest ${id} differ`);

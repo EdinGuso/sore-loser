@@ -7,6 +7,8 @@ start of every task: it has the next steps in order and the known bugs.
 - A merge to `main` publishes the game to players at once. Work on a branch and open a pull request.
   Only the owner merges.
 - Before a pull request, run `npm run check`, `npm run check:browser` and `npm run build`.
+- Pull request descriptions follow .github/pull_request_template.md, in simple words. Visible changes need pictures
+  or short clips of the game. The files go to the branch `pr-media`, which is never merged, and are linked from there.
 - After a visible change, look at it in the running game (`verify` skill).
 - A bug fix starts with a test in tests/bugs/ that fails without the fix. Test the rule that was broken, not
   a whole match, and make sure the test notices when its situation did not happen. Never delete these tests.
@@ -56,10 +58,16 @@ Other rules win over it.
 - Matches are player-hosted. Keep the way to a server open: nothing in src/sim may need a page.
 
 ## Content
-- The `good` and `bad` texts of a card must match what `apply` does. Cards stack without a limit, so
-  check many copies and add a cap in `statsFor` if needed.
-- A new card needs an entry in src/sim/cards.ts and one in src/view/cards.ts (icon and look on the character).
-  The type-check names what is missing.
+- Cards are data in src/sim/cards.ts. `plus` and `more` add up, `less` multiplies, so the order never matters. The words
+  come from the numbers through `SAY`. Write into `good` and `bad` only what the numbers do not say.
+- Cards stack: check many copies, and add a limit to `MOST` or in `statsFor`, or `max` copies. Host options and fun
+  modifiers come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
+- A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and an icon in src/view/icons.ts. The
+  type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
+  src/sim/config.ts.
+- What cards and players do must use `m.boxes` (moves and breaks), `m.speed`, `m.gravityAt` and `m.rules.damage`, not the
+  plain values of the arena and config.ts. tests/together.test.ts has examples.
+- New effects need a weaker version for `calm`.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.

@@ -41,7 +41,7 @@ export type Seed = () => number;
 
 export function botSeat(id: number, seed: number): Seat {
   const bot = new Bot(seed);
-  return { next: (m) => bot.think(m, id), pick: (m) => bot.pick(m) };
+  return { next: (m) => bot.think(m, id), pick: (m) => bot.pick(m, id) };
 }
 
 /** A match that runs here. The person here is player 0, the seats are the players from 1 on. */

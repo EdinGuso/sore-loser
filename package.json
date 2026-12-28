@@ -13,10 +13,11 @@
     "check:net": "node scripts/net-check.ts",
     "check:fair": "node scripts/fair-check.ts",
     "check:rules": "node scripts/rules-check.ts",
+    "check:balance": "node scripts/balance.ts --check",
     "check:fingerprints": "node scripts/fingerprint-check.ts",
     "check:bugs": "node --test \"tests/**/*.test.ts\"",
     "check:browser": "playwright test",
-    "check": "npm run typecheck && npm run check:bugs && npm run check:rules && npm run check:fingerprints && npm run check:sim && npm run check:arenas && npm run check:net && npm run check:fair",
+    "check": "npm run typecheck && npm run check:bugs && npm run check:rules && npm run check:balance && npm run check:fingerprints && npm run check:sim && npm run check:arenas && npm run check:net && npm run check:fair",
     "fingerprints:update": "node scripts/fingerprint-check.ts --update",
     "replay": "node scripts/replay.ts"
   },
