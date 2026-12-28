@@ -66,12 +66,17 @@ test('very wide names stay in their place', async ({ page }) => {
 // Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
 test('a guest who reloads the page is back in the same game', async ({ page, browser }) => {
   await host(page);
+  await page.click('button:has-text("Sniper")');
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
   await mia.goto('/?peer=9199');
   await mia.fill('#name', 'Mia');
   await mia.fill('#code', code);
   await mia.press('#code', 'Enter');
   await expect(mia.locator('#ready')).toBeVisible();
+  // Bug (2026-12-28): it said "The host changed: ..." to everybody who had just come in.
+  await expect(mia.locator('#toast')).toHaveText('');
+  await page.click('button:has-text("Quick")');
+  await expect(mia.locator('#toast')).toContainText('The host changed: Rounds to win');
   await mia.reload();
   await expect(mia.locator('#ready')).toBeVisible();
   await expect(page.locator('#team1')).toContainText('Mia');

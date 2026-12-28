@@ -241,7 +241,7 @@ const asHost = (run: (l: HostLobby) => void): void => {
   run(lobby);
   if (!lobby.online) { const { sizes, state } = lobby, own = state.seats[0].team; settings.sizes = [sizes[own], sizes[1 - own]]; saveSettings(settings); }
 };
-let lastOptions: Options = {};
+let lastOptions: Options | null = null; // null until a guest has seen them for the first time
 
 function showLobby(): void {
   const s = lobby?.state;
@@ -277,7 +277,7 @@ function showLobby(): void {
     : !host ? (me!.ready ? 'Waiting for the host to start.' : 'Press Ready when you like the teams and options.')
     : !online ? '' : !guests.length ? 'Friends type the code or open the link. Keep this page open.'
     : missing ? `${missing} not ready yet` : 'Everybody is ready';
-  const changed = changes(lastOptions, s.options);
+  const changed = lastOptions ? changes(lastOptions, s.options) : [];
   if (!host && changed.length) hud.toast(`The host changed: ${changed.join(', ')}`);
   lastOptions = s.options;
 }
@@ -302,7 +302,7 @@ function join(c: string): void {
   code = c;
   // Whoever reloads the page comes back to the same game.
   history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
-  lastOptions = {};
+  lastOptions = null;
   message('Joining', 'Connecting to the host...', 'Cancel');
   const mine: Line = line = joinRoom(c, {
     open: (to) => {
