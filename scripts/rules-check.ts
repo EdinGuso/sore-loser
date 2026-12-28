@@ -1,10 +1,11 @@
 // Plays matches with players who do random things and have random cards, in teams of any size and with random
 // settings, and checks that no rule is ever broken.
+import { ARENAS } from '../src/sim/arenas.ts';
 import { CARD_IDS } from '../src/sim/cards.ts';
 import { cos, makeRng, sin, v3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Cmd, MatchState } from '../src/sim/match.ts';
-import { cleanRules, teamsOf } from '../src/sim/rules.ts';
+import { cleanRules, FUN_IDS, teamsOf } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import { decode, encode } from '../src/sim/wire.ts';
 import { ruleChecker } from './rules.ts';
@@ -23,8 +24,12 @@ const matches = Number(process.argv[2] ?? 60);
 let steps = 0, failed = false;
 for (let seed = 1; seed <= matches && !failed; seed++) {
   const r = makeRng(seed * 7717), any = (n: number): number => Math.floor(r() * n);
-  // Every other match is one against one, the others have teams and a time limit that is reached.
-  const rules = cleanRules(seed % 2 ? {} : { teams: teamsOf(1 + any(4), 1 + any(4)), fights: 1 + any(3), friendlyFire: r() < 0.5, pickTime: any(3), timeLimit: any(20) });
+  // Every other match is one against one, the others have teams and a time limit that is reached. Half of all have wild settings.
+  const wild = seed % 4 < 2 ? {} : {
+    fun: r() < 0.7 ? [FUN_IDS[any(FUN_IDS.length)], FUN_IDS[any(FUN_IDS.length)]] : [], health: 50 + any(250), damage: 50 + any(150), speed: 70 + any(80), gravity: 40 + any(80),
+    bulletSpeed: 50 + any(150), fallDamage: any(101), startCards: any(3), cardsForAll: r() < 0.5, arenas: [ARENAS[any(ARENAS.length)].name],
+  };
+  const rules = cleanRules({ ...wild, ...(seed % 2 ? {} : { teams: teamsOf(1 + any(4), 1 + any(4)), fights: 1 + any(3), friendlyFire: r() < 0.5, pickTime: any(3), timeLimit: any(20) }) });
   const m = new Match(rules, seed), copy = new Match(rules, 0), start = m.save();
   for (const p of start.players) for (let n = any(12); n > 0; n--) p.cards.push(CARD_IDS[any(CARD_IDS.length)]);
   m.load(start);

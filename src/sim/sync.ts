@@ -232,7 +232,7 @@ export class GuestSync {
         const speed = hypot(p.vel.x, p.vel.z), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
         return {
           ...idleCmd(), aim: add(add(p.pos, v3(0, 1.02 * p.stats.size, 0)), aim, 30),
-          moveX: speed > 1 ? p.vel.x / Math.max(speed, 9) : 0, moveZ: speed > 1 ? p.vel.z / Math.max(speed, 9) : 0,
+          moveX: speed > 1 ? p.vel.x / Math.max(speed, match.speed) : 0, moveZ: speed > 1 ? p.vel.z / Math.max(speed, match.speed) : 0,
         };
       });
       this.pending = this.pending.filter((p) => p.n > m.ack);
