@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, comeBack, flow, FX, moonShot, noFx, onCatch, onDown, onHit, onLand, pace, runTimers, soften, swapPlaces, turnBack } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -38,9 +38,12 @@ export interface Bullet {
   look: number; // what kind of shot it was, only for the picture
   pierce: number; skip: number; // things it can still go through, and the player it went through last or -1
   back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
+  mode: number; // whether it flies at all, see MODE
 }
 /** Values of Bullet.look. */
-export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4 };
+export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4, kept: 5, kid: 6, piano: 7, sale: 8 };
+/** Values of Bullet.mode. stuck: on a wall, Clingy. hole and hoover: Vacuum Cleaner, open and on the way. wait: Echo Chamber. */
+export const MODE = { fly: 0, stuck: 1, hole: 2, wait: 3, hoover: 4 };
 
 /** A player who lost the round and what they may choose from. box: what is in the Mystery Box. chosen is a place in offer. */
 export interface CardPick { id: number; offer: CardId[]; box: CardId[]; fallback: number; chosen: number | null }
@@ -120,6 +123,8 @@ export class Match {
   private opened = 0; // picks before the first fight that are done
   /** Switcheroo: who changes places at the end of the step, with the caught bullet. */
   swaps: [Player, Player, Bullet][] = [];
+  /** Bullets that others have broken into. They fly from the next step on. */
+  born: Bullet[] = [];
   private lag: number[];
   private dealt = ''; // the cards of everybody and the fun modifier when the values were worked out
   /** Where the players were after each of the last steps, newest last. Not kept on the guest. */
@@ -231,6 +236,7 @@ export class Match {
     this.picks = [];
     this.panes = [];
     this.swaps = [];
+    this.born = [];
     this.dealt = '';
     const placed = [0, 0];
     for (const p of this.players) {
@@ -251,6 +257,8 @@ export class Match {
       p.fx.wrap = p.stats.wrap;
       p.fx.lap = p.stats.lap && this.winner === p.team ? 1 : 0;
       p.fx.moon = POWER.moonEvery;
+      p.fx.piano = POWER.pianoEvery;
+      p.fx.nap = p.stats.nap;
       if (p.stats.coin) p.fx.coin = Number(rand(p) < 0.5);
       p.reloadT = p.fireCd = p.blockT = p.blockCd = p.coyote = p.jumpBuf = 0;
     }
@@ -296,6 +304,7 @@ export class Match {
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
       this.setPhase('fight');
       this.past = []; // no shot reaches back to before the fight
+      for (const p of this.players) if (p.stats.early) p.fx.early = POWER.earlyTime;
       this.events.push({ type: 'go' });
     } else if (this.phase === 'fight') {
       const up = new Set(this.players.filter((p) => p.alive && !p.fx.ghost).map((p) => p.team));
@@ -405,7 +414,7 @@ export class Match {
     this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
       const pos = vec(b.pos);
       return {
-        id: num(b.id), owner: id(b.owner), by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
+        id: num(b.id), owner: id(b.owner), by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), mode: num(b.mode), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
         bounces: num(b.bounces), homing: num(b.homing), blast: num(b.blast), life: num(b.life),
       };
     });
@@ -426,8 +435,9 @@ export class Match {
     let accel = p.grounded ? MOVE.groundAccel : ml > 0.05 ? MOVE.airAccel : 12;
     if (speed > top * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
     if (ice) accel = MOVE.iceAccel;
-    const belt = live ? standsOn(this.arena.belts, p) : undefined;
-    const tx = mx * top + (belt?.vx ?? 0) - p.vel.x, tz = mz * top + (belt?.vz ?? 0) - p.vel.z;
+    const belt = live ? standsOn(this.arena.belts, p) : undefined, pull = wind(this, p);
+    if (pull && !p.grounded) accel = MOVE.airAccel;
+    const tx = mx * top + (belt?.vx ?? 0) + (pull?.x ?? 0) - p.vel.x, tz = mz * top + (belt?.vz ?? 0) + (pull?.z ?? 0) - p.vel.z;
     const tl = hypot(tx, tz);
     if (tl > 1e-6) {
       const k = Math.min(1, (accel * DT) / tl);
@@ -453,6 +463,7 @@ export class Match {
     }
     // The limit upwards is the same height with any gravity. Without it, blasts on a moon throw players out of sight.
     p.vel.y = clamp(p.vel.y - MOVE.gravity * this.gravityAt(p.pos) * DT, -MOVE.maxFall, MOVE.maxFall * Math.sqrt(this.gravity));
+    if (s.hang && p.fireCd > 0 && !p.grounded) p.vel.y = Math.max(p.vel.y, -POWER.hangFall / s.hang);
     this.moveBody(p, boxes);
 
     // Block
@@ -460,8 +471,9 @@ export class Match {
     p.blockCd = Math.max(0, p.blockCd - DT);
     if (live && c.block && p.blockCd <= 0) {
       p.blockT = s.blockTime;
-      p.fx.fed = 0;
+      p.fx.fed = p.fx.burn = 0;
       p.blockCd = s.blockCooldown;
+      if (s.shove) shove(this, p);
       this.events.push({ type: 'block', id: p.id, pos: centre(p) });
     }
 
@@ -478,12 +490,16 @@ export class Match {
       }
     } else if (live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
       p.reloadT = s.reload;
+      if (s.sale && this.phase === 'fight') clearance(this, p);
       if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
       this.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
     } else if (this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
       this.shoot(p, dir);
     }
     moonShot(this, p);
+    pianoDrop(this, p);
+    if (s.ram) ram(this, p);
+    if (s.nap) nap(this, p);
 
     const pad = live && standsOn(this.arena.pads, p);
     if (pad) {
@@ -498,6 +514,7 @@ export class Match {
   private shoot(p: Player, dir: V3): void {
     const s = p.stats, from = eye(p);
     let power = s.damage * bonus(p), look = LOOK.normal;
+    const hoover = s.vacuum > 0 && p.ammo === 1;
     if (s.coin) {
       power *= POWER.coin[p.fx.coin ? 1 : 0];
       look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
@@ -521,12 +538,13 @@ export class Match {
       const b: Bullet = {
         id: ++p.shots * this.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
         damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: s.life,
-        by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back,
+        by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly,
       };
-      if (this.catchUp(b)) this.bullets.push(b);
+      const all = s.echo ? [b, echoOf(b, s)] : [b];
+      if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });
+      for (const x of all) if (this.catchUp(x)) this.bullets.push(x);
     }
-    const own = this.bullets.filter((b) => b.by === p.id), old = new Set(own.slice(0, Math.max(0, own.length - POWER.bulletsEach)));
-    if (old.size) this.bullets = this.bullets.filter((b) => !old.has(b));
+    if (p.fx.kept) throwKept(this, p, from, dir, right);
     if (s.recoil && p.pos.y < POWER.recoilCeiling) { // the same push per second for every gun
       const up = p.vel.y;
       p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
@@ -696,7 +714,12 @@ export class Match {
       // A bullet with a new owner was just reflected.
       if (waits || (this.stepBullet(b) && (b.owner === by || this.catchUp(b)))) keep.push(b);
     }
-    this.bullets = keep;
+    this.bullets = [...keep, ...this.born];
+    this.born = [];
+    // The oldest ones make room.
+    if (this.bullets.length <= POWER.bulletsEach) return;
+    const spare = this.players.map((p) => this.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
+    this.bullets = this.bullets.filter((b) => spare[b.by]-- <= 0);
   }
 
   /**
@@ -711,16 +734,22 @@ export class Match {
     let flying = true;
     for (let i = steps; i > 0 && flying && b.owner === by; i--) {
       for (const p of others) Object.assign(p, this.past.at(-i)?.[p.id]);
-      flying = this.stepBullet(b, this.boxesAt(this.clock - i));
+      flying = this.stepBullet(b, this.clock - i);
     }
     others.forEach((p, i) => Object.assign(p, now[i]));
     return flying;
   }
 
-  private stepBullet(b: Bullet, boxes = this.boxes): boolean {
-    const maker = this.players[b.by].stats, part = flow(this, b);
+  private stepBullet(b: Bullet, clock = this.clock): boolean {
+    const maker = this.players[b.by].stats, boxes = this.boxesAt(clock), part = flow(this, b);
     b.prev = copy(b.pos);
     b.life -= DT * part;
+    if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(this, b, this.boxesAt(clock - 1), boxes);
+    if (b.mode === MODE.wait) {
+      if (b.life > maker.life) return true;
+      b.mode = MODE.fly;
+    }
+    if (b.mode === MODE.hoover && this.players.some((p) => p.alive && !p.fx.ghost && p.blockT <= 0 && this.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(this, b);
     if (b.life <= 0 || b.pos.y < FALL.y - 1) return false;
 
     if (b.back === 1 && maker.life - b.life > POWER.backAfter) turnBack(this, b);
@@ -766,13 +795,15 @@ export class Match {
             if (!this.predict) this.effect('angle', foe, b.pos);
           } else if (!this.predict) onCatch(this, foe, b, from);
           this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos), key: `r${b.id}:${b.bounces}` });
+          if (foe.blockT > 0) keep(foe, b);
           return true;
         }
+        if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
         const dir = norm(b.vel), grown = b.child ? 1 : 1 + Math.min(POWER.bloomMax, maker.bloom * (maker.life - b.life));
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], !b.child);
-        onHit(this, foe, b);
+        onHit(this, foe, b, damage);
         if (b.blast > 0) this.explode(b, damage, foe);
         if (b.pierce <= 0) return false;
         b.pierce--;
@@ -791,6 +822,7 @@ export class Match {
         this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}:${Math.round(b.life / DT)}` });
         continue;
       }
+      if (b.mode === MODE.hoover) return openHole(this, b, wall.n);
       if (b.pierce > 0 && (wall.box.kind === 'cover' || wall.box.glass)) {
         this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
         b.pierce--;
@@ -798,10 +830,13 @@ export class Match {
         b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
         continue;
       }
+      if (maker.pack && !b.child && b.back !== 2) split(this, b, wall.n);
+      if (b.bounces <= 0 && maker.cling && !b.child && b.back !== 2) return stick(this, b, wall.n);
       if (b.bounces <= 0 && b.back === 1) turnBack(this, b);
       else if (b.bounces <= 0) {
         if (b.blast > 0) this.explode(b, b.damage, null);
         else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
+        if (b.look === LOOK.piano && !this.predict) this.effect('piano', this.players[b.by], b.pos);
         return false;
       } else b.bounces--;
       b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
@@ -810,14 +845,14 @@ export class Match {
     return true;
   }
 
-  /** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. */
-  private explode(b: Bullet, damage: number, direct: Player | null): void {
+  /** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. sure: whether only the host can know that it happened. */
+  explode(b: Bullet, damage: number, direct: Player | null, sure = !!direct): void {
     for (const pane of this.boxes) {
       if (!pane.glass) continue;
       const near = v3(clamp(b.pos.x, pane.min.x, pane.max.x), clamp(b.pos.y, pane.min.y, pane.max.y), clamp(b.pos.z, pane.min.z, pane.max.z)), d = dist(near, b.pos);
       if (d < b.blast) this.chip(pane, damage * (1 - (d / b.blast) * 0.7) * 0.6, near);
     }
-    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: !!direct, key: `e${b.id}:${b.pierce}` });
+    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: sure, key: `e${b.id}:${b.pierce}` });
     for (const p of this.players) {
       const own = p.id === b.owner;
       if (!p.alive || p.fx.ghost || p.blockT > 0 || (!own && !this.canHit(b.owner, p))) continue;
@@ -828,7 +863,7 @@ export class Match {
       const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
       this.push(p, dir, (5 + damage * 0.15) * f);
       if (p === direct) continue;
-      this.hurt(p, damage * f * (own ? 0.15 : 0.6), dir, this.players[b.owner], !b.child);
+      this.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, this.players[b.owner], !b.child);
     }
   }
 }

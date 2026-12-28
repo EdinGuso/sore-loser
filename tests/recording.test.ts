@@ -60,14 +60,21 @@ test('a file from before there were teams replays exactly', () => {
   // fallback card after 3 seconds, which was not in the file.
   const reveal = ROUND.reveal, rules = cleanRules({ rounds: 3, fights: 1, pickTime: 0 });
   ROUND.reveal = 0;
-  const rec = new Recorder(rules, 7), m = rec.match, bots = [new Bot(1), new Bot(2)], picks: [number, number][] = [];
-  let steps = 0;
-  while (m.phase !== 'matchOver') {
-    if (m.phase === 'pick' && m.picks[0].id === 0 && m.phaseT > 0.5) { rec.pick(0, 2); picks.push([steps, 2]); }
-    rec.step(bots.map((b, id) => b.think(m, id)));
-    steps++;
-    if (m.phase === 'pick' && m.picks[0].id === 1 && m.phaseT >= 3) m.pick(1, m.picks[0].fallback);
-  }
+  const play = (seed: number) => {
+    const rec = new Recorder(rules, seed), m = rec.match, bots = [new Bot(1), new Bot(2)], picks: [number, number][] = [];
+    let steps = 0;
+    while (m.phase !== 'matchOver') {
+      if (m.phase === 'pick' && m.picks[0].id === 0 && m.phaseT > 0.5) { rec.pick(0, 2); picks.push([steps, 2]); }
+      rec.step(bots.map((b, id) => b.think(m, id)));
+      steps++;
+      if (m.phase === 'pick' && m.picks[0].id === 1 && m.phaseT >= 3) m.pick(1, m.picks[0].fallback);
+    }
+    return { rec, m, picks };
+  };
+  // Which match it is depends on the cards and arenas there are. Both players have to lose a round.
+  let first = 1;
+  while (first < 50 && !play(first).m.players.every((p) => p.cards.length)) first++;
+  const { rec, m, picks } = play(first);
   ROUND.reveal = reveal;
   const { cmds, date, seed, config } = rec.save();
   const old = { format: 1 as const, date, seed, target: 3, isBot: [false, true] as [boolean, boolean], config: { ...config, ROUND: { countdown: 2.4, overTime: 2.2, botPickTime: 3 } }, picks, cmds };

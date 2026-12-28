@@ -54,7 +54,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 ## Rules
 
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack.
-- There are 45 kinds of cards in four tiers: common, rare, epic and legendary. Some come in several tiers with other numbers. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
+- There are 59 kinds of cards in four tiers. Some come in several tiers with other numbers, which makes 75 cards: 20 common, 30 rare, 15 epic and 10 legendary. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
 - A card is only offered when it does something for you. One of the three leans towards what you already have.
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.

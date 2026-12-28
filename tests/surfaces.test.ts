@@ -32,7 +32,7 @@ function fightIn(name: string, at: V3, cards: CardId[] = [], rules: Partial<Rule
   m.players[1].pos = v3(0, 60, 0);
   return m;
 }
-const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, ...more });
+const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, mode: 0, pierce: 0, skip: -1, back: 0, ...more });
 const RINK = v3(-15, 0, 0), SNOW = v3(-22, 6, 4); // a long way of ice along x, and the summit of Ski Lift
 
 test('ice and bouncy walls are in at least two arenas each', () => {

@@ -397,6 +397,14 @@ export class Effects {
   /** Little flat things that rain: feathers, notes, petals, confetti. */
   rain(p: V3, n: number, color: Color, up = 5, size = 0.1): void { this.burst(p, n, up, size, color, { dir: UP, glow: 1.2, life: 1.6, g: 6, drag: 1.6, shape: 'confetti' }); }
 
+  /** An open Vacuum Cleaner, with every picture: streaks from all sides that turn into the middle. */
+  suck(p: V3, r: number, dt: number): void {
+    for (let i = Math.floor((this.calm ? 25 : 90) * dt * this.detail + Math.random()); i > 0; i--) {
+      const a = Math.random() * 6.283, y = (Math.random() - 0.35) * r * 0.5, d = r * (0.4 + Math.random() * 0.6), x = Math.cos(a) * d, z = Math.sin(a) * d, t = 0.45;
+      this.emit({ x: p.x + x, y: p.y + y, z: p.z + z }, { x: (-x - z * 0.5) / t, y: -y / t, z: (-z + x * 0.5) / t }, t, 0.09, i % 2 ? '#c8b0ff' : this.hue('#7a5cff'), 1.8, 0, 0, 'streak');
+    }
+  }
+
   /** What rises from a player who has collected a lot, once per picture. */
   aura(p: V3, power: number, colors: Color[], size: number, dt: number): void {
     if (this.calm || Math.random() > (power - 4) * 2.6 * dt * this.detail) return;

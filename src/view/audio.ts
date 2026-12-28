@@ -21,6 +21,7 @@ const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
 const EFFECTS: Partial<Record<Family, [SoundName, number, number]>> = {
   parry: ['parry', 0.32, 0.4], snack: ['snack', 0.4, 0.1], swap: ['swap', 0.18, 0.3], pep: ['pep', 0.3, 0.2], angle: ['angle', 0.35, 0.4], chill: ['chill', 0.25, 0.3], mark: ['mark', 0.2, 0.1],
   one: ['one', 0.45, 0.2], wrap: ['wrap', 0.3, 0.1], stomp: ['stomp', 0.65, 0.3], sore: ['sore', 0.5, 0.4], moon: ['moon', 0.14, 0.1], lap: ['lap', 0.35, 0.2], back: ['back', 0.25, 0.1],
+  loyal: ['loyal', 0.12, 0], spicy: ['spicy', 0.16, 0.1], nap: ['nap', 0.3, 0.1], shove: ['shove', 0.42, 0.2], change: ['change', 0.24, 0.1], ram: ['ram', 0.36, 0.15], vacuum: ['vacuum', 0.36, 0.2], piano: ['piano', 0.6, 0.3], sale: ['sale', 0.34, 0.2],
 };
 /** [marimba notes] for a picked card, more the better it is. */
 const PICKED = [[77, 81], [77, 81, 84], [74, 77, 81, 84, 89], [77, 81, 84, 89, 93]];
@@ -187,7 +188,8 @@ export class Sound {
       if (tier === 3) this.over('angle', 0.3, 0.4, 0.3);
     },
     effect: (e, m, view) => {
-      const known = EFFECTS[e.card], own = e.id === view.watch, at = this.place(e.pos, own, m, view);
+      const falls = e.card === 'piano' && e.to.y < e.pos.y - 1, known: [SoundName, number, number] | undefined = falls ? ['pianoFalls', 0.16, 0.2] : EFFECTS[e.card], own = e.id === view.watch, at = this.place(e.pos, own, m, view);
+      if (falls) at.gain = Math.max(0.5, at.gain); // whoever is below has to hear it
       if (known) this.play(known[0], { ...at, gain: known[1] * at.gain * (own ? 1 : 0.8), room: known[2] });
     },
   };

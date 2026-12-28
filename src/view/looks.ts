@@ -235,6 +235,18 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
       if (shine.visible) w.gun.position.x += sin(s.time * 70) * 0.012;
     });
   },
+  echo: (w, c) => {
+    // A pale second gun above the first one, which kicks a moment later.
+    for (let i = 1; i <= c.n; i++) {
+      const twin = group(w.gun, 0, 0.3 * i, 0), fade = 0.65 - 0.15 * i;
+      w.add(twin, 'tube', [w.width * 1.5, 0.42, w.width * 1.5], [0, 0, 0], { turn: [PI / 2, 0, 0], glow: 0.9, fade });
+      w.add(twin, 'tube', [w.width, w.length - 0.15, w.width], [0, 0, -0.15 - (w.length - 0.15) / 2], { turn: [PI / 2, 0, 0], glow: 0.9, fade });
+      let late = 9;
+      w.moves.push((s) => { late = s.kick > 0.95 ? 0 : late + s.dt; twin.position.z = 0.24 * Math.exp(-14 * Math.abs(late - POWER.echoAfter)); });
+    }
+    const rings = [0, 1, 2].map((i) => w.add(w.tip, 'ring', [0.13 + i * 0.05, 0.13 + i * 0.05, 0.3], [0, 0, -0.1 - i * 0.12], { glow: 0.7, fade: 0.8 - i * 0.2 }));
+    w.moves.push((s) => rings.forEach((o, i) => { o.position.z = -0.1 - ((s.time * 0.5 + i / 3) % 1) * 0.4; }));
+  },
   // ---------- Bullets ----------
   bounce: (w, c) => {
     for (let i = 0; i < min(4, c.level + 1); i++) w.add(w.gun, 'ring', [w.width * 1.7, w.width * 1.7, 0.35], [0, 0, -0.24 - i * 0.1], { glow: 0.5 });
@@ -313,6 +325,31 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
       w.moves.push((s) => { wing.rotation.y = x * (0.35 + 0.25 * sin(s.time * (3 + 9 * Number(!s.p.grounded)))); });
     }
   },
+  pack: (w, c) => {
+    // The kids ride on the shoulders.
+    for (let i = 0; i < 2 * c.n; i++) {
+      const x = i % 2 ? 1 : -1, kid = group(w.body, x * (0.6 + 0.14 * (i >> 1)), 0.34 + 0.34 * (i >> 1), 0.08);
+      w.add(kid, 'ball', 0.23, [0, 0, 0], { glow: 0.3 });
+      for (const e of [-1, 1]) { w.add(kid, 'ball', [0.075, 0.095, 0.05], [e * 0.09, 0.05, -0.19], { color: WHITE, glow: 0.3 }); w.add(kid, 'ball', [0.034, 0.045, 0.03], [e * 0.085, 0.045, -0.235], { color: DARK, glow: 0 }); }
+      w.add(kid, 'cone', [0.1, 0.17, 0.1], [0, 0.26, 0], { color: ['#ffd83d', '#4dabff', '#5dff8f', '#c77dff'][i % 4], glow: 0.4 });
+      w.moves.push((s) => { kid.position.y = 0.34 + 0.34 * (i >> 1) + Math.abs(sin(s.time * (4 + 6 * s.speed) + i * 1.3)) * (0.05 + 0.1 * s.speed); kid.rotation.y = s.way + sin(s.time * 1.7 + i * 2) * 0.4; });
+    }
+  },
+  cling: (w) => {
+    // A plunger, and slime wherever it holds on.
+    w.hat(0.7, (g) => {
+      w.add(g, 'half', [0.28, 0.24, 0.28], [0, -0.03, 0], { color: '#d8403a', tier: 1 });
+      w.add(g, 'ring', [0.28, 0.28, 0.4], [0, -0.02, 0], { color: '#8a1f1c', turn: [PI / 2, 0, 0] });
+      w.add(g, 'tube', [0.035, 0.5, 0.035], [0, 0.4, 0], { color: WOOD });
+    });
+    around(9, 0.6, (x, z, a) => {
+      if (z < -0.5) return; // the mouth stays free
+      const l = 0.12 + 0.07 * (Math.round(a * 5) % 3), drip = w.add(w.body, 'ball', [0.11, l, 0.07], [x, -0.12 - l, z], { glow: 0.15, turn: [0, a, 0] });
+      w.add(w.body, 'ball', [0.17, 0.08, 0.09], [x, -0.1, z], { glow: 0.15, turn: [0, a, 0] });
+      w.moves.push((s) => { drip.scale.y = l * (1 + 0.25 * sin(s.time * 2.2 + a * 3)); });
+    });
+    for (let i = 0; i < 3; i++) w.add(w.gun, 'ball', [0.05, 0.1 + 0.03 * i, 0.05], [0, -w.width - 0.08, -0.2 - i * 0.14], { glow: 0.2 });
+  },
   // ---------- On hit ----------
   vampire: (w, c) => {
     const l = 0.13 + 0.03 * min(5, c.level);
@@ -376,6 +413,28 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     w.add(g, 'cone', [0.14, 0.18, 0.14], [0, 0.56, 0], { color: WHITE });
     w.add(g, 'box', [0.1, 0.1, 0.05], [0, 0.66, 0], { glow: 1.4 });
   }),
+  loyal: (w, c) => {
+    // The card hangs on a ribbon at the side. One stamp for each bullet in the gun.
+    for (let k = 0; k < c.n; k++) {
+      const x = k ? -1 : 1, card = group(w.body, x * 0.43, -0.2, -0.6), stamps: Piece[] = [];
+      card.scale.setScalar(1.45);
+      card.rotation.set(0.1, -x * 0.5, x * 0.12);
+      w.add(card, 'box', [0.42, 0.3, 0.025], [0, 0, 0], { color: WHITE, glow: 0.2 });
+      w.add(card, 'box', [0.42, 0.06, 0.03], [0, 0.12, 0], { glow: 0.5 });
+      w.add(w.body, 'ring', [0.63, 0.63, 0.55], [0, 0.02, 0], { turn: [PI / 2 - x * 0.12, 0.3 * x, 0] }); // the ribbon
+      for (let i = 0; i < 8; i++) stamps.push(w.add(card, 'tube', [0.036, 0.03, 0.036], [(i % 4 - 1.5) * 0.095, 0.03 - (i >> 2) * 0.1, -0.012], { color: RED, glow: 0.4, turn: [PI / 2, 0, 0] }));
+      w.moves.push((s) => stamps.forEach((o, i) => { o.visible = i < Math.ceil((8 * s.p.ammo) / s.p.stats.ammo); }));
+    }
+  },
+  spicy: (w, c) => {
+    w.hat(0.42, (g) => {
+      for (let i = 0; i < 7; i++) { const t = i / 6; w.add(g, 'ball', [0.17 - 0.12 * t * t, 0.15 - 0.09 * t, 0.17 - 0.12 * t * t], [-0.3 + 0.62 * t, 0.12 + 0.24 * sin(t * 2.6), 0], { color: '#ff2f1a', glow: 0.35, tier: 1 }); }
+      w.add(g, 'cone', [0.12, 0.13, 0.12], [-0.42, 0.1, 0], { color: GREEN, turn: [0, 0, 1.2] });
+      w.add(g, 'tube', [0.03, 0.18, 0.03], [-0.52, 0.16, 0], { color: GREEN, turn: [0, 0, 0.7] });
+    });
+    const flames = [0, 1, 2, 3].slice(0, 2 + c.n).map((i) => w.add(w.gun, 'cone', [0.05, 0.2, 0.05], [0, w.width + 0.08, -0.25 - i * 0.12], { color: i % 2 ? '#ffc02e' : '#ff6a1f', glow: 2 }));
+    w.moves.push((s) => flames.forEach((o, i) => { o.scale.y = 0.14 + 0.06 * sin(s.time * 13 + i * 2) + 0.2 * s.kick; o.position.y = w.width + o.scale.y / 2; }));
+  },
   // ---------- Block ----------
   guard: (w, c) => {
     const rings = c.level >= 4 ? 2 : 1, all: Piece[] = [];
@@ -450,6 +509,28 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     });
     if (c.n > 1) over(9, ([x, y, z]) => w.add(w.hand, 'gem', 0.1, [x * 0.13, y * 0.13, z * 0.13], { glow: 0.5 }));
   },
+  shove: (w, c) => w.hat(0.5 + 0.12 * c.n, (g) => {
+    // No entry.
+    const sign = group(g, 0, 0.42, 0), r = 0.27 + 0.05 * c.n;
+    w.add(g, 'tube', [0.03, 0.3, 0.03], [0, 0.1, 0], { color: METAL });
+    w.add(sign, 'tube', [r, 0.05, r], [0, 0, 0], { color: '#e0284f', turn: [PI / 2, 0, 0], glow: 0.5, tier: 1 });
+    for (const z of [-0.03, 0.03]) w.add(sign, 'box', [r * 1.3, 0.1, 0.02], [0, 0, z], { color: WHITE, glow: 0.6 });
+    let spin = 0;
+    w.moves.push((s) => { spin = s.shield > 0.9 ? 1 : max(0, spin - s.dt * 1.2); sign.rotation.y = spin * spin * 14; });
+  }),
+  change: (w) => {
+    w.pack((g) => {
+      w.add(g, 'ball', [0.3, 0.26, 0.24], [0, 0.12, 0.16], { color: '#ff9ac0', tier: 1 });
+      w.add(g, 'tube', [0.11, 0.08, 0.11], [0, 0.1, 0.42], { color: '#ff7aa8', turn: [PI / 2, 0, 0] });
+      for (const x of [-1, 1]) { w.add(g, 'cone', [0.07, 0.14, 0.05], [x * 0.17, 0.37, 0.2], { color: '#ff7aa8', turn: [0, 0, -x * 0.4] }); w.add(g, 'ball', 0.032, [x * 0.1, 0.2, 0.38], { color: DARK, glow: 0 }); w.add(g, 'ball', 0.022, [x * 0.045, 0.1, 0.465], { color: DARK, glow: 0 }); }
+      w.add(g, 'box', [0.18, 0.03, 0.05], [0, 0.37, 0.14], { color: DARK, glow: 0 });
+      w.add(g, 'tube', [0.1, 0.03, 0.1], [0, 0.45, 0.14], { color: GOLD, glow: 0.5, turn: [PI / 2, 0, 0], tier: 2 });
+    });
+    // What it holds turns around the player.
+    const coins = group(w.orbit), all: Piece[] = [];
+    around(POWER.keptMost, 1.15, (x, z, a) => all.push(w.add(coins, 'tube', [0.13, 0.05, 0.13], [x, 0.15, z], { color: GOLD, glow: 1, turn: [PI / 2, a, 0], tier: 2 })));
+    w.moves.push((s) => { coins.rotation.y = s.time * 3; all.forEach((o, i) => { o.visible = i < s.p.fx.kept; }); });
+  },
   // ---------- Movement ----------
   shoes: (w, c) => {
     w.wear(c.level, (g, side) => {
@@ -473,7 +554,7 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
       for (const a of [-0.6, 0, 0.6]) w.add(g, 'cone', [0.045, 0.24, 0.03], [sin(a) * 0.11, -0.06, -0.1], { turn: [-PI / 2, 0, -a], color: '#ff9a2e' });
       w.add(g, 'cone', [0.03, 0.12, 0.03], [0, -0.06, 0.08], { turn: [PI / 2, 0, 0], color: '#ff9a2e' });
     });
-    if (c.n > 1) for (const x of [-1, 1]) {
+    if (c.n > 1 || c.tier > 1) for (const x of [-1, 1]) {
       const wing = group(w.body, x * 0.55, 0.12, 0.12);
       for (let i = 0; i < 4; i++) w.add(wing, 'ball', [0.3 - i * 0.045, 0.045, 0.1], [x * (0.22 - i * 0.03), -i * 0.05, i * 0.1], { color: i % 2 ? '#ffe9a0' : WHITE, turn: [0, 0, -x * 0.12 * i] });
       w.moves.push((s) => { wing.rotation.z = x * (s.p.grounded ? -0.7 + 0.1 * sin(s.time * 5) : 0.25 + 0.8 * sin(s.time * 26)); });
@@ -531,6 +612,43 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
       w.add(g, 'ball', [0.19, 0.23, 0.19], [(i - 1) * 0.3, 0.85 + (i % 2) * 0.16, 0.1], { color, tier: 1 });
     }));
   },
+  hang: (w, c) => {
+    // A folded parachute that opens with every shot in the air.
+    w.pack((g) => {
+      w.add(g, 'box', [0.38, 0.4, 0.2], [0, 0.08, 0.06], { color: '#2f9a6a' });
+      w.add(g, 'box', [0.4, 0.07, 0.22], [0, 0.12, 0.06], { color: WHITE });
+      w.add(g, 'ring', [0.07, 0.07, 0.3], [0.22, 0, 0.16], { color: GOLD });
+    });
+    for (const x of [-1, 1]) w.add(w.body, 'ring', [0.63, 0.63, 0.65], [x * 0.1, 0, 0], { color: '#2f9a6a', turn: [0, PI / 2 + x * 0.55, 0] }); // straps
+    w.add(w.body, 'box', [0.16, 0.1, 0.05], [0, -0.34, -0.57], { color: GOLD, turn: [-0.5, 0, 0] });
+    const sail = group(w.above, 0, 0.55, 0.1);
+    for (let i = 0; i < c.n; i++) {
+      const top = group(sail, 0, 0.45 * i, 0), k = 1 - 0.28 * i;
+      w.add(top, 'half', [1.05 * k, 0.5 * k, 1.05 * k], [0, 0.25, 0], { glow: 0.3 });
+      around(6, 0.98 * k, (x, z, a) => w.add(top, 'ball', [0.3 * k, 0.09, 0.12], [x, 0.26, z], { color: Math.round(a) % 2 ? WHITE : '#4fd39a', turn: [0, a, 0] }));
+    }
+    around(4, 0.5, (x, z) => w.add(sail, 'tube', [0.012, 1.1, 0.012], [x * 0.85, -0.25, z * 0.85], { color: WHITE, turn: [z * 0.9, 0, -x * 0.9] }));
+    let open = 0;
+    w.moves.push((s) => {
+      open += ((!s.p.grounded && s.up < 0 && s.p.fireCd > 0 ? 1 : 0) - open) * min(1, s.dt * 9);
+      sail.visible = open > 0.05;
+      sail.scale.set(open, 0.4 + 0.6 * open, open);
+      sail.rotation.z = sin(s.time * 3) * 0.1;
+    });
+  },
+  ram: (w, c) => {
+    const k = 1 + 0.25 * (c.n - 1), front = group(w.body, 0, -0.33, -0.62);
+    for (const y of [-0.08, 0.08]) w.add(front, 'tube', [0.05, 0.95 * k, 0.05], [0, y, 0], { color: '#dfe6f0', turn: [0, 0, PI / 2], tier: 1 });
+    for (const x of [-1, 1]) {
+      w.add(front, 'tube', [0.055, 0.3, 0.055], [x * 0.3 * k, 0, -0.02], { color: '#dfe6f0', tier: 1 });
+      w.add(front, 'ball', [0.1, 0.1, 0.05], [x * 0.17 * k, 0.17, -0.03], { color: '#fff2a0', glow: 0.8 });
+      // Horns of a bull, in three pieces that bend upwards.
+      let at: THREE.Object3D = group(w.body, x * 0.52, 0.34, -0.12);
+      for (let i = 0; i < 4; i++) { const g = group(at, x * (i ? 0.15 : 0.05) * k, i ? 0.02 : 0, 0); g.rotation.z = x * (i ? 0.42 : 0.15); w.add(g, i === 3 ? 'cone' : 'tube', [(0.1 - i * 0.02) * k, 0.2 * k, (0.1 - i * 0.02) * k], [x * 0.07 * k, 0, 0], { color: i === 3 ? DARK : '#fff3dc', turn: [0, 0, -x * PI / 2] }); at = g; }
+    }
+    w.add(w.face, 'ring', [0.1, 0.1, 0.45], [0, -0.09, -0.67], { color: GOLD, glow: 0.6, tier: 2 });
+    w.moves.push((s) => { w.lean = max(w.lean, 0.02); front.position.z = -0.62 - 0.14 * s.speed; front.rotation.x = 0.1 * sin(s.time * 20) * s.speed; });
+  },
   // ---------- Body ----------
   tank: (w, c) => {
     w.add(w.body, 'ring', [0.635, 0.635, 0.9 + 0.3 * c.form], [0, -0.14, 0], { turn: [PI / 2, 0, 0] });
@@ -556,7 +674,40 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     w.add(w.body, 'box', [0.2, 0.04, 0.025], [0.24, -0.355, -0.555], { color: WHITE, turn: [-0.6, -0.4, 0.15], glow: 0.4 });
     w.moves.push((s) => { const left = s.p.stats.wrap ? s.p.fx.wrap / s.p.stats.wrap : 1; all.forEach((o, i) => { o.visible = i % 8 < left * 8; }); });
   },
+  nap: (w, c) => {
+    w.hat(0.36, (g) => {
+      w.add(g, 'tube', [0.4, 0.13, 0.4], [0, -0.02, 0], { color: WHITE });
+      let at: THREE.Object3D = group(g, 0, 0.08, 0);
+      const cap: THREE.Group[] = [], n = 5 + c.n;
+      for (let i = 0; i < n; i++) { const part = group(at, 0, i ? 0.13 : 0, 0), r = 0.36 * (1 - i / (n + 1)); w.add(part, 'tube', [r, 0.15, r], [0, 0.05, 0], { color: i % 2 ? '#5a6aff' : '#c8d0ff' }); cap.push(part); at = part; }
+      w.add(at, 'ball', 0.12, [0, 0.17, 0], { color: WHITE, glow: 0.4 });
+      w.moves.push((s) => cap.forEach((part, i) => { part.rotation.set(i ? 0.06 + 0.05 * sin(s.time * 2 - i) : 0, 0, i ? -0.34 - 0.06 * sin(s.time * 1.6 - i * 0.5) : 0); }));
+    });
+    const zs = [0, 1, 2].map((i) => {
+      const z = group(w.above);
+      for (const y of [-0.12, 0.12]) w.add(z, 'box', [0.24, 0.055, 0.05], [0, y, 0], { color: WHITE, glow: 0.6 });
+      w.add(z, 'box', [0.3, 0.055, 0.05], [0, 0, 0], { color: WHITE, glow: 0.6, turn: [0, 0, 0.85] });
+      return { z, i };
+    });
+    w.moves.push((s) => {
+      const asleep = s.p.fx.still > POWER.napAfter && s.p.fx.nap > 0 && s.hp < 1;
+      for (const { z, i } of zs) { const t = (s.time * 0.45 + i / 3) % 1; z.visible = asleep; z.position.set(0.3 + t * 0.5 + 0.1 * sin(t * 9), 0.1 + t * 1.1, 0); z.scale.setScalar(0.5 + t); }
+    });
+  },
   // ---------- Risk and reward ----------
+  early: (w, c) => w.hat(0.36, (g) => {
+    // A nest. While the bonus lasts, the bird is awake.
+    for (let i = 0; i < 3; i++) w.add(g, 'ring', [0.34 - i * 0.02, 0.34 - i * 0.02, 1], [0, 0.0 + i * 0.07, 0], { color: i % 2 ? '#c89058' : WOOD, turn: [PI / 2 + 0.06 * (i - 1), 0, 0] });
+    around(7, 0.36, (x, z, a) => w.add(g, 'tube', [0.012, 0.3, 0.012], [x, 0.08, z], { color: '#d8a868', turn: [0.5, a, 1.2] }));
+    for (let i = 0; i < c.n; i++) {
+      const bird = group(g, c.n > 1 ? (i - 0.5) * 0.28 : 0, 0.2, 0);
+      w.add(bird, 'ball', [0.21, 0.22, 0.21], [0, 0, 0], { color: '#ff6a5a', glow: 0.3 });
+      w.add(bird, 'cone', [0.07, 0.18, 0.07], [0, 0.0, -0.26], { color: '#ffb02e', turn: [-PI / 2, 0, 0], glow: 0.5 });
+      for (const x of [-1, 1]) { w.add(bird, 'ball', 0.065, [x * 0.09, 0.1, -0.15], { color: WHITE, glow: 0.3 }); w.add(bird, 'ball', 0.032, [x * 0.09, 0.1, -0.205], { color: DARK, glow: 0 }); }
+      w.add(bird, 'cone', [0.06, 0.16, 0.06], [0, 0.27, 0.02], { color: '#c8302a', turn: [0.4, 0, 0] });
+      w.moves.push((s) => { const awake = s.p.fx.early > 0 ? 1 : 0; bird.position.y = 0.24 + 0.06 * awake + awake * Math.abs(sin(s.time * 9 + i)) * 0.16; bird.rotation.y = s.way * awake; });
+    }
+  }),
   mood: (w, c) => {
     for (const x of [-1, 1]) w.add(w.face, 'box', [0.27, 0.07, 0.07], [x * 0.2, 0.37, -0.57], { color: DARK, turn: [0, 0, x * 0.42], glow: 0 });
     const cloud = group(w.above, 0, 0.15, 0), puffs: Piece[] = [], bolts: Piece[] = [];
@@ -714,6 +865,66 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
       if (s.p.ammo === 0 && s.kick > 0.95) paid = min(11, paid + 0.5);
       if (s.p.reloadT > 0) paid = max(0, paid - s.dt * 6);
       strips.forEach((g, i) => { g.visible = i < 3 + paid; g.rotation.x = (i ? 0.06 - 0.05 * s.speed : 0.5 - 0.35 * s.speed) + sin(s.time * 6 - i * 0.8) * 0.16; g.rotation.y = sin(s.time * 2.3 - i * 0.5) * 0.12; });
+    });
+  },
+  vacuum: (w) => {
+    w.pack((g) => {
+      w.add(g, 'tube', [0.27, 0.55, 0.27], [0, 0.08, 0.16], { tier: 3 });
+      w.add(g, 'half', [0.27, 0.2, 0.27], [0, 0.35, 0.16], { color: '#4a34b8' });
+      w.add(g, 'ring', [0.28, 0.28, 0.6], [0, 0.02, 0.16], { color: WHITE, turn: [PI / 2, 0, 0], glow: 0.1 });
+      w.add(g, 'tube', [0.11, 0.05, 0.11], [0, 0.16, 0.42], { color: '#7dffb0', turn: [PI / 2, 0, 0], glow: 0.7 });
+      for (const x of [-1, 1]) w.add(g, 'tube', [0.12, 0.07, 0.12], [x * 0.24, -0.24, 0.16], { color: DARK, turn: [0, 0, PI / 2] });
+    });
+    // The hose runs from the back around the side to the gun, which ends in a wide mouth.
+    for (let i = 0; i < 11; i++) { const t = i / 10; w.add(w.body, 'ring', [0.085, 0.085, 0.75], [0.2 + 0.56 * sin(t * 1.9), 0.3 - 0.35 * t, 0.62 - 0.85 * t], { color: i % 2 ? DARK : '#6a5a90', turn: [0, 0.5 - t * 1.2, 0] }); }
+    const mouth = w.add(w.tip, 'cone', [w.width * 2.6, 0.26, w.width * 1.5], [0, 0, 0.02], { turn: [PI / 2, 0, 0], color: '#4a34b8', tier: 1 });
+    const rings = [0, 1, 2].map(() => w.add(w.tip, 'ring', [0.2, 0.2, 0.3], [0, 0, 0], { glow: 1.6 }));
+    w.moves.push((s) => {
+      const on = s.p.ammo === 1 && s.p.reloadT <= 0;
+      mouth.glow = on ? 0.8 : 0.1;
+      rings.forEach((o, i) => { const t = 1 - ((s.time * 1.6 + i / 3) % 1); o.visible = on; o.position.z = -0.15 - t * 0.7; o.scale.set(0.1 + t * 0.35, 0.1 + t * 0.35, 0.3); });
+    });
+  },
+  piano: (w) => w.hat(0.66, (g) => {
+    const piano = group(g, 0, 0.14, 0), lid = group(piano, 0, 0.2, 0.22);
+    w.add(piano, 'box', [0.8, 0.26, 0.5], [0, 0.05, 0], { color: '#3a2068', tier: 1 });
+    w.add(piano, 'box', [0.74, 0.05, 0.17], [0, 0.03, -0.31], { color: WHITE, glow: 0.15 });
+    for (const i of [0, 1, 3, 4, 5]) w.add(piano, 'box', [0.05, 0.06, 0.1], [-0.27 + i * 0.108, 0.05, -0.28], { color: DARK, glow: 0 });
+    w.add(lid, 'box', [0.8, 0.03, 0.48], [0, 0.0, -0.22], { color: '#5a3a8a', tier: 3 });
+    for (const x of [-0.33, 0.33]) w.add(piano, 'tube', [0.035, 0.2, 0.035], [x, -0.14, -0.16], { color: GOLD });
+    const rope = w.add(piano, 'tube', [0.02, 0.4, 0.02], [0, 0.5, 0.05], { color: '#d8b08a' });
+    w.moves.push((s) => {
+      const soon = 1 - s.p.fx.piano / POWER.pianoEvery; // it rises before the next one falls
+      piano.position.y = 0.14 + 0.35 * max(0, soon - 0.6);
+      piano.rotation.z = sin(s.time * 11) * 0.12 * max(0, soon - 0.6) * 2.5;
+      lid.rotation.x = 0.45 + 0.15 * sin(s.time * 4);
+      rope.visible = soon > 0.6;
+    });
+  }),
+  sale: (w) => {
+    // Price tags on a string, and a loud sign on the back.
+    const colors = [RED, '#ffe03d', WHITE], tags = group(w.orbit, 0, -0.18, 0), all: THREE.Group[] = [];
+    w.add(tags, 'ring', [0.98, 0.98, 0.16], [0, 0.14, 0], { color: WOOD, turn: [PI / 2, 0, 0], glow: 0.1 });
+    around(12, 0.98, (x, z, a) => {
+      const g = group(tags, x, 0.12, z), i = Math.round((a / TAU) * 12);
+      g.rotation.y = a;
+      w.add(g, 'box', [0.24, 0.2, 0.025], [0, -0.16, 0], { color: colors[i % 3], glow: 0.2, tier: 1 });
+      w.add(g, 'cone', [0.12, 0.1, 0.02], [0, -0.01, 0], { color: colors[i % 3], glow: 0.2 });
+      all.push(g);
+    });
+    w.pack((g) => {
+      const sign = group(g, 0, 0.5, 0.06);
+      w.add(g, 'tube', [0.025, 0.8, 0.025], [0, 0.1, 0.06], { color: WOOD });
+      for (const a of [0, PI / 4]) w.add(sign, 'box', [0.5, 0.5, 0.05], [0, 0, 0], { color: RED, turn: [0, 0, a], glow: 0.3, tier: 1 });
+      for (const z of [-0.035, 0.035]) { w.add(sign, 'tube', [0.035, 0.36, 0.015], [0, 0, z], { color: WHITE, turn: [0, 0, z > 0 ? -0.6 : 0.6], glow: 1 }); for (const s of [-1, 1]) w.add(sign, 'ball', [0.07, 0.07, 0.02], [s * 0.12 * (z > 0 ? -1 : 1) * -1, s * -0.1, z], { color: WHITE, glow: 1 }); }
+      w.moves.push((s) => { sign.rotation.z = sin(s.time * 3) * 0.15; });
+    });
+    let fast = 0, turn = 0;
+    w.moves.push((s) => {
+      fast = s.p.reloadT > 0 ? 1 : max(0, fast - s.dt * 2);
+      turn += s.dt * (1 + 11 * fast);
+      tags.rotation.y = turn;
+      all.forEach((g, i) => { g.rotation.x = -0.15 - fast * 1.1 + sin(s.time * 6 + i) * 0.1; });
     });
   },
   copy: (w) => {

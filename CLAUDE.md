@@ -6,7 +6,9 @@ start of every task: it has the next steps in order and the known bugs.
 ## Workflow
 - A merge to `main` publishes the game to players at once. Work on a branch and open a pull request.
   Only the owner merges.
-- Before a pull request, run `npm run check`, `npm run check:browser` and `npm run build`.
+- On the owner's PC, run only the type-check and what covers the change: single files with `node --test`, one part of `check`
+  (for example `check:net` for messages), or one browser test with `npx playwright test -g "<name>"`. GitHub runs everything on
+  each pull request. Call a pull request ready only when `Rules` and `Browser` have passed there.
 - Pull request descriptions follow .github/pull_request_template.md, in simple words. Visible changes need pictures
   or short clips of the game. The files go to the branch `pr-media`, which is never merged, and are linked from there.
 - After a visible change, look at it in the running game (`verify` skill).
@@ -72,6 +74,8 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and a drawing in src/view/pictures.ts. A
   new kind of value also needs its symbol in src/view/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
   src/sim/config.ts.
+- What a card leaves in the world (slime, an open vacuum cleaner, a waiting echo, a piano) is a bullet with a `mode` or a `look`.
+  So it is saved, sent, limited and removed without extra code.
 - What cards and players do must use `m.boxes` (moves and breaks), `m.speed`, `m.gravityAt` and `m.rules.damage`, not the
   plain values of the arena and config.ts. tests/together.test.ts has examples.
 - New effects need a weaker version for `calm`.

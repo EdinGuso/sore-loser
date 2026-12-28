@@ -80,6 +80,20 @@ export const POWER = {
   angleEvery: 8,
   rushReach: 6, rushSpeed: 0.45,
   moonEvery: 0.9, moonDamage: 8, moonReach: 24, moonSpeed: 40,
+  hangFall: 4, // fastest fall while shooting
+  earlyTime: 6,
+  shoveReach: 5, shoveUp: 0.5, shoveDamage: 12,
+  burnTime: 3, burnTicks: 3, // the damage of a burn comes in so many parts
+  napAfter: 1, napHeal: 12, // seconds without moving, then health per second
+  packDamage: 0.5, packSpread: 0.6,
+  clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6, clingMost: 10, // most: bullets of one player that stick at the same time
+  keptMost: 8,
+  echoAfter: 0.5,
+  ramFrom: 7, ramEvery: 0.8, ramPush: 20,
+  vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumMax: 130, vacuumOpens: 2.5,
+  splash: 0.6, // part of the damage that a blast does to those it has not hit directly
+  pianoEvery: 4, pianoDamage: 55, pianoHeight: 15, pianoSpeed: 13, pianoSize: 0.9,
+  saleEach: 3, saleLeast: 9, saleMost: 30, // each: bullets for one that was used. least and most bullets of one sale
 };
 
 export const FALL = {

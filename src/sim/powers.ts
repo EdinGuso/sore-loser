@@ -1,6 +1,8 @@
-import { DT, GUN, POWER } from './config.ts';
-import { add, clamp, copy, dist, len, norm, scale, segBoxes, sub, v3 } from './math.ts';
-import { centre } from './match.ts';
+import type { Stats } from './cards.ts';
+import { DT, FALL, GUN, POWER } from './config.ts';
+import { add, clamp, copy, cos, dist, dot, hypot, len, norm, scale, segBoxes, sin, sub, v3 } from './math.ts';
+import type { Box, V3 } from './math.ts';
+import { centre, LOOK, MODE } from './match.ts';
 import type { Bullet, Match, Player } from './match.ts';
 
 /*
@@ -9,7 +11,7 @@ import type { Bullet, Match, Player } from './match.ts';
  * `pace` and the timers, so that a guest predicts its own steps and shots correctly.
  */
 
-/** What a player carries for a while. Values ending in T, and mark, fly, angle, moon and ghost, are times that run out. */
+/** What a player carries for a while. Values ending in T, and mark, fly, angle, moon, ghost, early, ram and piano, are times that run out. */
 export const FX = [
   'slow', 'slowT', // Cold Feet: how much slower
   'mark',
@@ -21,30 +23,42 @@ export const FX = [
   'angle', 'moon', // until the next one
   'lap', // 1 when the last fight was won
   'coin', // 1 when the next shot is a lucky one
+  'early',
+  'burn', 'burnT', 'burnBy', // Spicy Rounds: damage that is still to come, and number of the player who did it + 1
+  'nap', 'still', // Power Nap: health that is left in this fight, and how long the player has not moved
+  'kept', 'keep', // Keep the Change: how many bullets, and the damage of each
+  'ram', 'piano', // until the next one
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
 export const noFx = (): Fx => Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
-const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon'] as const;
+const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon', 'early', 'burnT', 'ram', 'piano'] as const;
 
 const low = (p: Player): boolean => p.hp < p.stats.maxHp * POWER.moodBelow;
 
 /** Factor for the damage of a shot. All bonuses that come and go are added, never multiplied with each other. */
 export function bonus(p: Player): number {
   const { stats: s, fx } = p;
-  return 1 + Math.min(POWER.bonusMax, (low(p) ? s.mood : 0) + (fx.pepT > 0 ? fx.pep : 0) + (fx.fly > 0 ? s.flyer : 0) + (fx.lap ? s.lap : 0));
+  return 1 + Math.min(POWER.bonusMax, (low(p) ? s.mood : 0) + (fx.pepT > 0 ? fx.pep : 0) + (fx.fly > 0 ? s.flyer : 0) + (fx.lap ? s.lap : 0) + (fx.early > 0 ? s.early : 0));
 }
 
 /** Top speed on the ground right now. */
 export function pace(m: Match, p: Player): number {
   const { stats: s, fx } = p;
-  const fast = s.speed * (1 + (low(p) ? s.mood / 2 : 0) + (fx.lap ? s.lap / 2 : 0) + (p.reloadT > 0 ? s.retreat : 0));
+  const fast = s.speed * (1 + (low(p) ? s.mood / 2 : 0) + (fx.lap ? s.lap / 2 : 0) + (fx.early > 0 ? s.early / 2 : 0) + (p.reloadT > 0 ? s.retreat : 0));
   return m.speed * Math.min(POWER.paceMax, fast) * (fx.slowT > 0 ? 1 - fx.slow : 1);
 }
 
-/** Runs the timers. False when a ghost is gone for good. */
+/** Runs the timers. False when the player is out: burnt, or a ghost that is gone for good. */
 export function runTimers(m: Match, p: Player): boolean {
-  const { fx } = p;
+  const { fx } = p, parts = (): number => Math.ceil((fx.burnT * POWER.burnTicks) / POWER.burnTime), before = parts();
   for (const k of TIMERS) fx[k] = Math.max(0, fx[k] - DT);
+  if (fx.burn > 0 && parts() < before && !m.predict) {
+    const part = fx.burn / before;
+    fx.burn -= part;
+    m.effect('spicy', p, centre(p));
+    m.hurt(p, part, v3(0, 1, 0), m.players[fx.burnBy - 1]);
+    if (!p.alive) return false;
+  }
   if (!fx.ghost) return true;
   fx.ghost = Math.max(m.predict ? 1e-3 : 0, fx.ghost - DT); // the guest waits for the host to end it
   if (fx.ghost) return true;
@@ -95,9 +109,21 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
 }
 
 /** A bullet has hit a player directly. Only its maker's cards count: a blocked one does nothing extra to them. */
-export function onHit(m: Match, p: Player, b: Bullet): void {
+export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
   const from = m.players[b.by], s = from.stats, { fx } = p;
+  if (b.look === LOOK.piano && !m.predict) m.effect('piano', from, b.pos);
   if (b.child || b.by !== b.owner || m.predict) return;
+  if (s.spicy && p.alive && !fx.ghost) {
+    fx.burn += damage * s.spicy;
+    // Longer by whole parts, so that the next one still comes in time. From the start again, quick hits kept putting it off.
+    const part = POWER.burnTime / POWER.burnTicks;
+    fx.burnT += fx.burnT > 0 ? Math.floor((POWER.burnTime - fx.burnT) / part) * part : POWER.burnTime;
+    fx.burnBy = from.id + 1;
+  }
+  if (s.loyal && from.reloadT <= 0 && from.ammo < s.ammo) {
+    from.ammo = Math.min(s.ammo, from.ammo + s.loyal);
+    m.effect('loyal', from, centre(from));
+  }
   if (s.chill && p.alive) {
     fx.slow = fx.slowT > 0 ? Math.max(fx.slow, s.chill) : s.chill;
     fx.slowT = POWER.chillTime;
@@ -156,6 +182,14 @@ export function onLand(m: Match, p: Player, speed: number): void {
   }
 }
 
+/** A bullet made by a card. It triggers no other card. */
+const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: number, more: Partial<Bullet> = {}): Bullet => ({
+  id, owner: p.id, by: p.id, child: true, look: LOOK.normal, pos: copy(pos), prev: copy(pos), vel, damage, size, bounces: 0, homing: 0, blast: 0, life: GUN.bulletLife,
+  pierce: 0, skip: -1, back: 0, mode: MODE.fly, ...more,
+});
+/** The number of a bullet that comes from another one. The same on host and guest, and practically never one that is in use. */
+const kin = (id: number, k: number): number => Math.imul(id * 64 + k + 1, 0x9e3779b1) >>> 0;
+
 /** The little moon of Unpaid Intern shoots by itself, on the host only. Its bullets trigger no other card. */
 export function moonShot(m: Match, p: Player): void {
   if (!p.stats.moon || p.fx.moon > 0 || m.predict || m.phase !== 'fight' || !p.alive) return;
@@ -169,12 +203,8 @@ export function moonShot(m: Match, p: Player): void {
   }
   if (!to) return;
   p.fx.moon = POWER.moonEvery;
-  m.bullets.push({
-    // Numbers that a guest never gives to its own shots.
-    id: 2 ** 31 + m.clock * m.players.length + p.id, owner: p.id, by: p.id, child: true, look: 0, pos: copy(from), prev: copy(from),
-    vel: scale(norm(sub(to, from)), (POWER.moonSpeed * m.rules.bulletSpeed) / 100), damage: (POWER.moonDamage * m.rules.damage) / 100, size: 0.12, bounces: 0, homing: 0, blast: 0, life: GUN.bulletLife,
-    pierce: 0, skip: -1, back: 0,
-  });
+  // Numbers that a guest never gives to its own shots.
+  m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(sub(to, from)), (POWER.moonSpeed * m.rules.bulletSpeed) / 100), (POWER.moonDamage * m.rules.damage) / 100, 0.12));
   m.effect('moon', p, from, to);
 }
 export const moonOf = (p: Player): { x: number; y: number; z: number } => v3(p.pos.x, p.pos.y + 2.4 * p.stats.size, p.pos.z);
@@ -209,4 +239,145 @@ export function comeBack(m: Match, b: Bullet): boolean {
   }
   b.vel = scale(norm(add(scale(b.vel, 1 / speed), norm(way), 0.35)), speed);
   return false;
+}
+
+/** Do Not Disturb: a block throws all opponents nearby away, except those who block too. */
+export function shove(m: Match, p: Player): void {
+  if (m.predict || m.phase !== 'fight') return;
+  m.effect('shove', p, centre(p));
+  for (const q of m.enemies(p)) {
+    if (!q.alive || q.fx.ghost || q.blockT > 0 || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
+    const way = norm(add(norm(sub(q.pos, p.pos)), v3(0, POWER.shoveUp, 0)));
+    m.push(q, way, p.stats.shove);
+    m.hurt(q, (POWER.shoveDamage * m.rules.damage) / 100, way, p);
+  }
+}
+
+/** Keep the Change: a copy of the blocked bullet stays with the player. */
+export function keep(p: Player, b: Bullet): void {
+  const { fx } = p;
+  if (!p.stats.change || fx.kept >= POWER.keptMost) return;
+  fx.keep = (fx.keep * fx.kept + b.damage) / (fx.kept + 1);
+  fx.kept++;
+}
+/** They fly out side by side with the next shot. */
+export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): void {
+  const { fx, stats: s } = p, n = Math.min(POWER.keptMost, fx.kept), id = p.shots * m.players.length + p.id;
+  for (let i = 0; i < n; i++) {
+    const d = norm(add(dir, right, (i - (n - 1) / 2) * 0.05));
+    m.bullets.push(plain(p, kin(id, 8 + i), from, scale(d, s.bulletSpeed), fx.keep, Math.max(0.2, s.bulletSize), { look: LOOK.kept }));
+  }
+  fx.kept = fx.keep = 0;
+  if (!m.predict) m.effect('change', p, from);
+}
+
+/** Echo Chamber: the same bullet once more. It waits where it was fired, and has all cards. */
+export const echoOf = (b: Bullet, s: Stats): Bullet =>
+  ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: s.life + POWER.echoAfter, mode: MODE.wait });
+
+/** Family Pack: small ones fly away from the wall in all directions, and this one bounces no more. */
+export function split(m: Match, b: Bullet, n: V3): void {
+  const p = m.players[b.by], s = p.stats, speed = clamp(len(b.vel) * 0.7, 18, 60);
+  const way = norm(add(norm(add(b.vel, n, -2 * dot(b.vel, n))), n, 0.4)), u = Math.abs(n.y) > 0.5 ? v3(1) : v3(0, 1), w = v3(n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x);
+  for (let i = 0; i < s.pack; i++) {
+    const a = (i / s.pack) * Math.PI * 2 + (b.id % 7), d = norm(add(add(way, u, cos(a) * POWER.packSpread), w, sin(a) * POWER.packSpread));
+    m.born.push(plain(p, kin(b.id, 1 + i), b.pos, scale(d, speed), b.damage * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
+  }
+  b.bounces = 0;
+}
+
+/** Clingy: stays on the wall. Always true, because the bullet goes on. */
+export function stick(m: Match, b: Bullet, n: V3): boolean {
+  const stuck = m.bullets.filter((x) => x.by === b.by && x.mode === MODE.stuck && x.life > DT);
+  if (stuck.length >= POWER.clingMost) stuck[0].life = DT / 2; // goes off in the next step
+  Object.assign(b, { mode: MODE.stuck, vel: v3(), life: POWER.clingTime, damage: b.damage * POWER.clingDamage, blast: Math.max(b.blast, POWER.clingBlast), homing: 0 });
+  m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `c${b.id}` });
+  return true;
+}
+
+/** Vacuum Cleaner: the bullet opens here. n: of the wall it has hit. Always true, because it goes on. */
+export function openHole(m: Match, b: Bullet, n = v3()): boolean {
+  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: Math.min(POWER.vacuumMax, b.damage * POWER.vacuumDamage), blast: Math.max(b.blast, POWER.vacuumBlast) });
+  if (!m.predict) m.effect('vacuum', m.players[b.by], b.pos);
+  return true;
+}
+
+/** One step of a bullet that does not fly. before and after: the boxes one step apart. False when it is gone. */
+export function stay(m: Match, b: Bullet, before: Box[], after: Box[]): boolean {
+  let gone = b.life <= 0, sure = false;
+  if (b.mode === MODE.stuck) {
+    const pad = 0.4, i = before.findIndex(({ min, max }) => b.pos.x > min.x - pad && b.pos.x < max.x + pad && b.pos.y > min.y - pad && b.pos.y < max.y + pad && b.pos.z > min.z - pad && b.pos.z < max.z + pad);
+    if (i < 0) gone = true; // the glass it was on has broken
+    else if (after[i].src !== undefined) b.pos = add(b.pos, sub(after[i].min, before[i].min));
+    // Whether somebody is near enough is only certain on the host.
+    sure = !gone && !m.predict && m.players.some((p) => p.alive && !p.fx.ghost && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.clingNear);
+  }
+  if (gone || sure) m.explode(b, b.damage, null, sure);
+  return !gone && !sure;
+}
+
+/** How an open Vacuum Cleaner pulls at a player, as a speed that is added to their own. Null when there is none. */
+export function wind(m: Match, p: Player): V3 | null {
+  let sum: V3 | null = null;
+  for (const b of m.bullets) {
+    if (b.mode !== MODE.hole || !m.canHit(b.owner, p) || p.fx.ghost) continue;
+    const way = sub(b.pos, centre(p)), d = len(way);
+    if (d > POWER.vacuumReach) continue;
+    sum = add(sum ?? v3(), way, (POWER.vacuumPull * Math.min(1, d / 1.5)) / (d || 1));
+  }
+  const l = sum ? len(sum) : 0;
+  return sum && l > POWER.vacuumPull ? scale(sum, POWER.vacuumPull / l) : sum;
+}
+
+/** Special Delivery: a piano over the nearest opponent who stands under the open sky, on the host only. */
+export function pianoDrop(m: Match, p: Player): void {
+  if (!p.stats.piano || p.fx.piano > 0 || m.predict || m.phase !== 'fight' || !p.alive) return;
+  const walls = m.boxes.filter((b) => !b.glass), up = v3(0, POWER.pianoHeight, 0);
+  let best = Infinity, to: Player | null = null;
+  for (const q of m.enemies(p)) {
+    const d = dist(q.pos, p.pos), c = centre(q);
+    if (q.alive && !q.fx.ghost && d < best && c.y > FALL.y + 2 && !segBoxes(add(c, up), scale(up, -1), walls)) { best = d; to = q; }
+  }
+  if (!to) return;
+  p.fx.piano = POWER.pianoEvery;
+  const at = add(centre(to), v3(to.vel.x, 0, to.vel.z), 0.5), from = add(at, up);
+  m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, 0), from, v3(0, (-POWER.pianoSpeed * m.rules.bulletSpeed) / 100, 0), (POWER.pianoDamage * m.rules.damage) / 100, POWER.pianoSize, { look: LOOK.piano }));
+  m.effect('piano', p, from, at);
+}
+
+/** Excuse Me: whoever is in the way gets hurt and flies, on the host only. */
+export function ram(m: Match, p: Player): void {
+  const speed = hypot(p.vel.x, p.vel.z), way = norm(v3(p.vel.x, 0, p.vel.z));
+  if (m.predict || m.phase !== 'fight' || !p.alive || p.fx.ram > 0 || speed < POWER.ramFrom) return;
+  for (const q of m.enemies(p)) {
+    const to = v3(q.pos.x - p.pos.x, 0, q.pos.z - p.pos.z);
+    if (!q.alive || q.fx.ghost || len(to) > (p.stats.size + q.stats.size) * 0.5 + 0.35 || Math.abs(q.pos.y - p.pos.y) > 1.3 || dot(norm(to), way) < 0.4) continue;
+    p.fx.ram = POWER.ramEvery;
+    m.effect('ram', p, centre(q));
+    if (q.blockT > 0) { p.vel = scale(p.vel, -0.6); return; }
+    m.push(q, norm(add(way, v3(0, 0.6, 0))), POWER.ramPush);
+    m.hurt(q, (p.stats.ram * m.rules.damage) / 100, way, p);
+    return;
+  }
+}
+
+/** Power Nap: heals who does not move and does not shoot. */
+export function nap(m: Match, p: Player): void {
+  const { fx, stats: s } = p, was = fx.still;
+  fx.still = p.grounded && hypot(p.vel.x, p.vel.z) < 0.5 && p.fireCd <= 0 && m.phase === 'fight' ? fx.still + DT : 0;
+  if (fx.still < POWER.napAfter || fx.nap <= 0 || p.hp >= s.maxHp || m.predict) return;
+  if (was < POWER.napAfter) m.effect('nap', p, centre(p));
+  const part = Math.min(fx.nap, POWER.napHeal * DT, s.maxHp - p.hp);
+  m.heal(p, part);
+  fx.nap -= part; // exactly 0 at the end. Measured by the health, a tiny rest stayed for good
+}
+
+/** Clearance Sale: with a reload, some bullets for each one that was used fly out in a ring. */
+export function clearance(m: Match, p: Player): void {
+  const { stats: s } = p, n = clamp(POWER.saleEach * (s.ammo - p.ammo), POWER.saleLeast, POWER.saleMost), id = p.shots * m.players.length + p.id;
+  for (let i = 0; i < n; i++) {
+    const a = p.yaw + (i / n) * Math.PI * 2;
+    m.bullets.push(plain(p, kin(id, 20 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage, s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
+  }
+  if (!m.predict) m.effect('sale', p, centre(p));
 }
