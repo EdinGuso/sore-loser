@@ -80,7 +80,7 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   change: () => [good([['sendBack'], ['ammo']], 'Blocked bullets fly back, and again with your next shot', 'onBlock'), chip('flat', [['ammo', `max ${POWER.keptMost}`]], `You can hold ${POWER.keptMost}`, 'onBlock')],
   echo: (v) => [good([['echo', pct(v)]], `Every shot comes again after ${POWER.echoAfter} s, from the same place`)],
   ram: (v) => [good([['ram', `${v}`]], 'Run into enemies: it hurts, and they fly')],
-  vacuum: () => [good([['vacuum']], 'Pulls all enemies in, then bursts', 'lastBullet')],
+  vacuum: () => [good([['vacuum'], ['damage', `${POWER.vacuumDamage * POWER.splash}x`]], 'Pulls all enemies in, then bursts', 'lastBullet')],
   piano: () => [good([['piano', `${POWER.pianoEvery} s`], ['damage', `${POWER.pianoDamage}`]], `A piano falls on an enemy every ${POWER.pianoEvery} s`), chip('flat', [['sendBack']], 'They can block it back. Roofs help too', 'onBlock')],
   sale: () => [good([['allWays', `${POWER.saleEach}x`]], 'Bullets in all directions for each one you used', 'reload')],
 };

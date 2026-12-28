@@ -91,6 +91,7 @@ export const POWER = {
   echoAfter: 0.5,
   ramFrom: 7, ramEvery: 0.8, ramPush: 20,
   vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumMax: 130, vacuumOpens: 2.5,
+  splash: 0.6, // part of the damage that a blast does to those it has not hit directly
   pianoEvery: 4, pianoDamage: 55, pianoHeight: 15, pianoSpeed: 13, pianoSize: 0.9,
   saleEach: 3, saleLeast: 9, saleMost: 30, // each: bullets for one that was used. least and most bullets of one sale
 };

@@ -863,7 +863,7 @@ export class Match {
       const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
       this.push(p, dir, (5 + damage * 0.15) * f);
       if (p === direct) continue;
-      this.hurt(p, damage * f * (own ? 0.15 : 0.6), dir, this.players[b.owner], !b.child);
+      this.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, this.players[b.owner], !b.child);
     }
   }
 }
