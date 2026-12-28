@@ -167,6 +167,33 @@ test('four against four: names, watching a teammate after going down, and cards 
   expect(errors).toEqual([]);
 });
 
+// Bug (2026-12-28): the row of teammates who pick at the same time covered what a tall card costs. And after the last
+// button of the page, Tab left the window, which paused the match in the middle of the pick.
+test('the card pick in a team: costs are never covered, and Tab goes around the cards', async ({ page }) => {
+  await openFrozen(page, '/?teams=4&fights=1');
+  await page.click('button[type=submit]');
+  await until(page, 'game.match.phase === "fight"', 5);
+  // The next offer holds the tallest cards, once closed and once with words.
+  await page.evaluate(`{
+    const m = game.match, step = m.step.bind(m);
+    m.step = (cmds) => { step(cmds); if (m.phase === 'pick') m.picks.forEach((p) => { p.offer = ['orbs', 'big', 'rapid']; }); };
+    m.players.forEach((p) => { if (p.team === 0) m.hurt(p, 9999, { x: 0, y: 1, z: 0 }, m.players[1]); });
+  }`);
+  await until(page, 'game.match.phase === "pick"', 10);
+  await expect(page.locator('#pickOthers > div')).toHaveCount(3);
+  await page.addStyleTag({ content: '.ticket { animation: none !important; transition: none !important; }' });
+  const room = (): Promise<number> => page.evaluate(`document.getElementById('pickOthers').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.ticket .chip')].map((e) => e.getBoundingClientRect().bottom))`);
+  expect(await room(), 'closed').toBeGreaterThan(0);
+  const at = (): Promise<number> => page.evaluate(`[...document.querySelectorAll('.ticket')].indexOf(document.activeElement)`), seen: number[] = [];
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key);
+    seen.push(await at());
+    expect(await room(), `ticket ${seen.at(-1)} with words`).toBeGreaterThan(0);
+  }
+  expect(seen).toEqual([0, 1, 2, 0, 2]);
+  expect(await page.evaluate('game.mode')).toBe('play');
+});
+
 test('options, teams and personal settings take effect and are remembered', async ({ page }) => {
   const errors = watch(page), choose = async (key: string, i: number): Promise<void> => { await page.click(`#tile-${key}`); await page.click(`label:has(#opt-${key}-${i})`); };
   await openFrozen(page, '/');
@@ -183,6 +210,9 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await choose('fun', 1);
   await choose('arenas', 2);
   await expect(page.locator('#options .note')).toHaveText('2 of 4 fit 2v2. The rest is left out.');
+  // What lies behind the options cannot be reached with the keyboard.
+  await page.focus('#go');
+  await expect(page.locator('#go')).not.toBeFocused();
   // Escape closes the choices first, then the page.
   await page.keyboard.press('Escape');
   await expect(page.locator('#options')).toBeVisible();

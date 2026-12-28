@@ -88,6 +88,12 @@ export class PickScreen {
     return b;
   }
 
+  /** Goes to the next ticket with the keyboard, and from the last one to the first. */
+  next(by: 1 | -1): void {
+    const all = [...$('offer').children] as HTMLElement[], at = all.indexOf(document.activeElement as HTMLElement);
+    all.at(at < 0 ? Math.min(0, by) : (at + by) % all.length)?.focus();
+  }
+
   /** The ticket comes out further and shows its words. */
   private point(ticket: HTMLElement): void {
     if (this.taken >= 0 || ticket.classList.contains('on')) return;

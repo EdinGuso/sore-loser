@@ -205,6 +205,7 @@ export class OptionsPanel {
     const { pop, show } = entry.count ? this.counter(entry, entry.count) : key === 'arenas' ? this.arenas() : this.buttons(entry);
     pop.classList.add('pop');
     pop.hidden = true;
+    pop.role = 'group';
     pop.setAttribute('aria-label', label);
     if (hint) pop.append(make('p', '', hint));
     box.append(tile, pop);

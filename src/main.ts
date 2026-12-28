@@ -82,6 +82,8 @@ const input = new Input($<HTMLCanvasElement>('view'), {
     if (key === 'KeyF' && !e.repeat) { $('fps').hidden = !$('fps').hidden; return true; }
     if (key === 'Escape' && goBack()) return true;
     if (mode !== 'play') return false;
+    // Not to the next button of the page: that is none, so the focus would leave the window, and the match would pause.
+    if (key === 'Tab' && picking()) { e.preventDefault(); pick.next(e.shiftKey ? -1 : 1); return true; }
     if (play.match.phase === 'pick') {
       const i = ['1', '2', '3'].indexOf(e.key);
       if (i >= 0) choose(i);
@@ -278,6 +280,7 @@ const options = new OptionsPanel($('options'), $('presets'), (o) => {
 function showOptions(on: boolean): void {
   options.closeChoices();
   $('options').hidden = !on;
+  for (const e of $('lobby').children) (e as HTMLElement).inert = on && e.id !== 'options';
   if (on) $('options').querySelector<HTMLElement>('.mouth')!.focus(); else $('openOptions').focus();
 }
 $('openOptions').onclick = () => showOptions(true);
