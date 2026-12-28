@@ -244,17 +244,19 @@ export function shove(m: Match, p: Player): void {
   if (m.predict || m.phase !== 'fight') return;
   m.effect('shove', p, centre(p));
   for (const q of m.enemies(p)) {
-    if (q.alive && !q.fx.ghost && dist(q.pos, p.pos) < POWER.shoveReach) m.push(q, norm(add(norm(sub(q.pos, p.pos)), v3(0, POWER.shoveUp, 0))), p.stats.shove);
+    if (!q.alive || q.fx.ghost || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
+    const way = norm(add(norm(sub(q.pos, p.pos)), v3(0, POWER.shoveUp, 0)));
+    m.push(q, way, p.stats.shove);
+    m.hurt(q, (POWER.shoveDamage * m.rules.damage) / 100, way, p);
   }
 }
 
-/** Keep the Change: the blocked bullet stays with the player. False when there is no room. */
-export function keep(p: Player, b: Bullet): boolean {
+/** Keep the Change: a copy of the blocked bullet stays with the player. */
+export function keep(p: Player, b: Bullet): void {
   const { fx } = p;
-  if (!p.stats.change || fx.kept >= POWER.keptMost) return false;
+  if (!p.stats.change || fx.kept >= POWER.keptMost) return;
   fx.keep = (fx.keep * fx.kept + b.damage) / (fx.kept + 1);
   fx.kept++;
-  return true;
 }
 /** They fly out side by side with the next shot. */
 export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): void {
@@ -368,12 +370,12 @@ export function nap(m: Match, p: Player): void {
   fx.nap = Math.max(0, fx.nap - (p.hp - before));
 }
 
-/** Clearance Sale: with a reload, two bullets for each one that was used fly out in a ring. */
+/** Clearance Sale: with a reload, some bullets for each one that was used fly out in a ring. */
 export function clearance(m: Match, p: Player): void {
-  const { stats: s } = p, n = clamp(2 * (s.ammo - p.ammo), POWER.saleLeast, POWER.saleMost), id = p.shots * m.players.length + p.id;
+  const { stats: s } = p, n = clamp(POWER.saleEach * (s.ammo - p.ammo), POWER.saleLeast, POWER.saleMost), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const a = p.yaw + (i / n) * Math.PI * 2;
-    m.bullets.push(plain(p, kin(id, 20 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage * POWER.saleDamage, s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
+    m.bullets.push(plain(p, kin(id, 20 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage, s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
   }
   if (!m.predict) m.effect('sale', p, centre(p));
 }

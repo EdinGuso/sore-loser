@@ -776,7 +776,8 @@ export class Match {
             if (!this.predict) this.effect('angle', foe, b.pos);
           } else if (!this.predict) onCatch(this, foe, b, from);
           this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos), key: `r${b.id}:${b.bounces}` });
-          return !(foe.blockT > 0 && keep(foe, b));
+          if (foe.blockT > 0) keep(foe, b);
+          return true;
         }
         const dir = norm(b.vel), grown = b.child ? 1 : 1 + Math.min(POWER.bloomMax, maker.bloom * (maker.life - b.life));
         const damage = b.damage * grown;

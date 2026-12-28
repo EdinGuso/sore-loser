@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BODY } from '../sim/config.ts';
+import { BODY, POWER } from '../sim/config.ts';
 import { CARDS } from '../sim/cards.ts';
 import type { CardId, Family, Stats } from '../sim/cards.ts';
 import type { Player } from '../sim/match.ts';
@@ -8,7 +8,7 @@ import { head } from './heads.ts';
 import { powerOf, Wearer, wornBy } from './looks.ts';
 import type { Now, Vec } from './looks.ts';
 
-const METAL = '#4a4364', WHITE = '#f4efff', BLACK = '#15101f', ANGRY = new THREE.Color('#ff2a1c'), ICY = new THREE.Color('#dffaff'), COLD = new THREE.Color('#9fe8ff');
+const METAL = '#4a4364', WHITE = '#f4efff', BLACK = '#15101f', ANGRY = new THREE.Color('#ff2a1c'), ICY = new THREE.Color('#dffaff'), COLD = new THREE.Color('#9fe8ff'), HOT = new THREE.Color('#ff6a1f');
 const FLASH = new THREE.Color('#ffffff'), GHOST = new THREE.Color('#cfd8ff');
 const HALF = Math.PI / 2;
 
@@ -193,7 +193,7 @@ export class Character {
     // Blink, and squint while hurt
     this.blinkT -= dt;
     if (this.blinkT < -0.12) this.blinkT = 1.5 + Math.random() * 3;
-    const shut = this.blinkT < 0 || this.hurtT > 0, cheer = p.fx.pepT > 0;
+    const asleep = p.stats.nap > 0 && p.fx.still > POWER.napAfter && p.fx.nap > 0 && now.hp < 1, shut = asleep || this.blinkT < 0 || this.hurtT > 0, cheer = p.fx.pepT > 0;
     for (const l of this.lids) l.position.y = shut ? 0.17 : 0.14 + 0.19 * w.eyes;
     for (const e of this.pupils) {
       e.visible = !shut;
@@ -219,6 +219,7 @@ export class Character {
     if (w.glass) this.tone.lerp(ICY, 0.35);
     if (angry) this.tone.lerp(ANGRY, 0.6);
     if (p.fx.slowT > 0) this.tone.lerp(COLD, 0.7);
+    if (p.fx.burn > 0) this.tone.lerp(HOT, 0.45 + 0.2 * Math.sin(time * 9));
     if (this.hurtT > 0) this.tone.copy(FLASH);
     this.skin.color.copy(this.tone);
     this.skin.glow = this.hurtT > 0 ? 1.1 : w.glass ? 0.22 : 0.32;

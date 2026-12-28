@@ -59,17 +59,17 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   hang: () => 'Shooting in the air slows your fall',
   early: (v) => `First ${POWER.earlyTime} s of a fight: +${pct(v)} damage, +${pct(v / 2)} speed`,
   loyal: (v) => `A hit puts ${v} bullet back into your gun`,
-  shove: () => `Blocking pushes enemies within ${POWER.shoveReach} m away`,
+  shove: () => `Blocking throws enemies within ${POWER.shoveReach} m away: ${POWER.shoveDamage} damage`,
   spicy: (v) => `Hits burn for ${pct(v)} more damage over ${POWER.burnTime} s`,
   nap: (v) => `Stand still for ${POWER.napAfter} s: heal, up to ${v} health per fight`,
   pack: (v) => `Bullets break into ${v} at the first wall`,
   cling: () => `Bullets stick to walls for ${POWER.clingTime} s and explode near enemies`,
-  change: () => 'Blocked bullets are yours. They fly out with your next shot',
+  change: () => 'Blocked bullets fly back, and once more with your next shot',
   echo: (v) => `Every shot comes again after ${POWER.echoAfter} s with ${pct(v)} damage`,
   ram: (v) => `Run into an enemy: ${v} damage, and they fly`,
   vacuum: () => 'The last bullet of a magazine pulls all enemies in, then bursts',
   piano: () => `A piano falls on an enemy every ${POWER.pianoEvery} s`,
-  sale: () => `Reloading throws every bullet you used in all directions, twice`,
+  sale: () => `Reloading throws ${POWER.saleEach} bullets in all directions for each one you used`,
 };
 /** Values where less is better. */
 const LOW: Value[] = ['reload', 'size', 'blockCooldown', 'field', 'spread'];
@@ -167,7 +167,7 @@ const KINDS = {
   },
   pack: {
     name: 'Family Pack', text: 'Bring the kids.', color: '#ffa8c8', group: 'bullet', main: 'pack', max: 2,
-    bad: [`Each one deals ${pct(POWER.packDamage)} damage`],
+    bad: [`Each one deals only ${pct(POWER.packDamage)} damage`],
     epic: { plus: { pack: 3 }, more: { damage: 0.2 } },
   },
   cling: {
@@ -199,7 +199,7 @@ const KINDS = {
   },
   spicy: {
     name: 'Spicy Rounds', text: 'It hurts again tomorrow.', color: '#ff5a1f', group: 'hit', main: 'spicy', max: 3, bad: ['A block puts the fire out'],
-    rare: { plus: { spicy: 0.35 } },
+    rare: { plus: { spicy: 0.5 } },
   },
   // ---------- Block ----------
   guard: {
@@ -233,7 +233,7 @@ const KINDS = {
     rare: { plus: { shove: 16 }, less: { blockCooldown: 0.8 } },
   },
   change: {
-    name: 'Keep the Change', text: 'Oh, for me? You should not have.', color: '#ffe27a', group: 'block', main: 'change', max: 1,
+    name: 'Keep the Change', text: 'And you get it back with interest.', color: '#ffe27a', group: 'block', main: 'change', max: 1,
     bad: [`You can hold ${POWER.keptMost}`],
     epic: { plus: { change: 1 }, less: { blockCooldown: 0.65 } },
   },
@@ -357,8 +357,8 @@ const KINDS = {
   },
   sale: {
     name: 'Clearance Sale', text: 'Everything must go.', color: '#ff4f7a', group: 'gun', main: 'sale', max: 1,
-    bad: [`They deal ${pct(POWER.saleDamage)} damage`],
-    legendary: { plus: { sale: 1 }, less: { reload: 0.8 } },
+    bad: ['Everybody hears that you are empty'],
+    legendary: { plus: { sale: 1 }, more: { damage: 0.3 }, less: { reload: 0.75 } },
   },
   copy: {
     name: 'Plagiarism', text: 'We had the same idea. Yours.', color: '#ff9af0', group: 'risk', main: 'copy', max: 1, bad: ['Depends on their taste'],

@@ -69,6 +69,20 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   moon: () => [good([['helper']], 'A helper shoots for you')],
   cheque: () => [chip('flat', [['health', `-${POWER.chequeCost}`]], `Empty? Shoot on for ${POWER.chequeCost} health a shot, down to ${POWER.chequeStop}`, 'noBullets')],
   copy: () => [good([['copyCard']], 'Copies the best enemy card each fight')],
+  hang: () => [good([['float']], 'Shooting in the air: fall slowly', 'rate')],
+  early: (v) => [good([['damage', pct(v)], ['speed', pct(v / 2)]], `First ${POWER.earlyTime} s of a fight: harder, faster`, 'clock')],
+  loyal: (v) => [good([['ammo', `+${v}`]], 'Your hits put a bullet back', 'onHit')],
+  shove: () => [good([['push', `${POWER.shoveReach} m`], ['damage', `${POWER.shoveDamage}`]], 'Block: enemies nearby get hurt and fly away', 'onBlock')],
+  spicy: (v) => [good([['fire', pct(v)]], `Your hits burn on for ${POWER.burnTime} s. A block puts it out`, 'onHit')],
+  nap: (v) => [good([['health', `to +${v}`]], `Stand still for ${POWER.napAfter} s: heal, up to ${v} per fight`, 'sleep')],
+  pack: (v) => [good([['kids', `${v}x`]], 'Break into small ones at the first wall'), chip('bad', [['damage', `only ${pct(POWER.packDamage)}`]], 'Less damage for each small one', 'kids')],
+  cling: () => [good([['cling', `${POWER.clingTime} s`]], 'Stick to walls, explode near enemies'), chip('flat', [['cling', `max ${POWER.clingMost}`]], `At most ${POWER.clingMost} at the same time`)],
+  change: () => [good([['sendBack'], ['ammo']], 'Blocked bullets fly back, and again with your next shot', 'onBlock'), chip('flat', [['ammo', `max ${POWER.keptMost}`]], `You can hold ${POWER.keptMost}`, 'onBlock')],
+  echo: (v) => [good([['echo', pct(v)]], `Every shot comes again after ${POWER.echoAfter} s, from the same place`)],
+  ram: (v) => [good([['ram', `${v}`]], 'Run into enemies: it hurts, and they fly')],
+  vacuum: () => [good([['vacuum']], 'Pulls all enemies in, then bursts', 'lastBullet')],
+  piano: () => [good([['piano', `${POWER.pianoEvery} s`]], `A piano falls on an enemy every ${POWER.pianoEvery} s`), chip('flat', [['sendBack']], 'They can block it back. Roofs help too', 'onBlock')],
+  sale: () => [good([['allWays', `${POWER.saleEach}x`]], 'Bullets in all directions for each one you used', 'reload')],
 };
 
 /** Everything a card does. The numbers come from the card itself, so they cannot promise something else. The most important comes first. */

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { CARDS } from '../sim/cards.ts';
 import type { CardId, Family } from '../sim/cards.ts';
-import { LOOK, MAX_BULLETS } from '../sim/match.ts';
+import { POWER } from '../sim/config.ts';
+import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
 import type { Character } from './character.ts';
 import type { Crowd, Shape } from './crowd.ts';
@@ -70,7 +71,46 @@ export class Shots {
   }
 
   private dress(b: Bullet, { form, colors, pairs }: Style, time: number, age: number): void {
-    const r = b.size, spin = time * 14 + b.id;
+    const r = b.size, spin = time * 14 + (b.id % 1000);
+    if (b.mode === MODE.hole) { // everything turns around a dark middle
+      const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5) * (this.crowd.calm ? 1 : 1 + 0.12 * Math.sin(time * 22));
+      this.put('ball', [0.62 * grown, 0.62 * grown, 0.62 * grown], 0, 0, 0, '#160a2e', 0.1);
+      for (let i = 0; i < 4; i++) { const t = (b.life * 1.6 + i / 4) % 1, w = (0.7 + t * 2.4) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.4 + 0.6 * (1 - t)); }
+      return;
+    }
+    if (b.mode === MODE.stuck) { // slime with a light that blinks faster and faster
+      const late = 1 - b.life / POWER.clingTime, blink = Math.sin((time + b.id % 7) * (6 + 22 * late * late)) > 0, k = 0.22 + 0.3 * r;
+      this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#8be04a', 0.6, [0, 0, 0], 1);
+      for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, '#6fc030', 0.5);
+      this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, blink ? '#ff3d3d' : '#5a1a1a', blink ? (this.crowd.calm ? 1 : 2.4) : 0);
+      return;
+    }
+    if (b.look === LOOK.piano) { // the front with the keys looks to where it flies when it comes back, and up when it falls
+      const sway = this.crowd.calm ? 0 : Math.sin(time * 6) * 0.25;
+      base.compose(pos, q2.setFromEuler(e.set(sway, b.id % 6, sway * 0.6)), size.set(1.15, 1.15, 1.15));
+      this.put('box', [1.7, 1, 0.8], 0, 0, 0, '#3a2068', 0.35, [0, 0, 0], 1);
+      this.put('box', [1.8, 0.1, 0.95], 0, 0.55, 0, '#5a3a8a', 0.4, [0, 0, 0], 3);
+      for (const s of [-1, 1]) {
+        this.put('box', [1.6, 0.1, 0.36], 0, -0.02, s * 0.5, '#ffffff', 0.9);
+        for (const i of [-3, -2, 0, 1, 3]) this.put('box', [0.11, 0.13, 0.22], i * 0.2, 0.02, s * 0.42, '#120d18', 0);
+        for (const x of [-0.75, 0.75]) this.put('tube', [0.07, 0.4, 0.07], x, -0.6, s * 0.3, GOLD, 0.4);
+      }
+      for (const x of [-0.3, 0.1, 0.45]) this.put('box', [0.03, 1.3, 0.03], x, 1.2, x, '#d8b08a', 0.3, [x, 0, x * 0.8]);
+      return;
+    }
+    if (b.look === LOOK.kid) { // a small one with eyes, that looks where it goes
+      this.put('ball', [r * 1.5, r * 1.5, r * 1.5], 0, 0, 0, '#ffa8c8', 0.7);
+      for (const s of [-1, 1]) { this.put('ball', [r * 0.55, r * 0.7, r * 0.4], s * r * 0.65, r * 0.4, r * 1.15, '#ffffff', 0.9); this.put('ball', [r * 0.25, r * 0.32, r * 0.25], s * r * 0.6, r * 0.4, r * 1.5, '#120d18', 0); }
+      return;
+    }
+    if (b.look === LOOK.sale) { this.put('box', [r * 3.4, r * 2.4, 0.04], 0, 0, 0, ['#ff3d3d', '#ffe03d', '#ffffff'][b.id % 3], 1, [0, spin * 0.7, 0.3], 1); return; }
+    if (b.look === LOOK.kept) { this.put('tube', [r * 1.8, r * 0.5, r * 1.8], 0, 0, 0, GOLD, 1.2, [spin * 0.7, 0, 0], 2); return; }
+    if (b.mode === MODE.wait) { // it waits for its moment, and gets smaller rings the closer it comes
+      const t = Math.max(0, Math.min(1, -age / POWER.echoAfter));
+      for (const i of [1, 2]) this.put('ring', [r + 0.5 * t * i, r + 0.5 * t * i, 0.4], 0, 0, 0, '#9ad0ff', 1.4, [0, 0, 0], 0, 0.9 - 0.25 * i);
+      return;
+    }
+    if (b.mode === MODE.hoover) for (const i of [0, 1, 2]) this.put('ring', [0.3 + i * 0.16, 0.3 + i * 0.16, 0.5], 0, 0, -i * 0.3, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [0, 0, spin]);
     if (b.child) { this.put('gem', [0.16, 0.16, 0.05], 0, 0, 0, pairs.has('redMoon') ? '#ff3d5a' : '#fff2a0', 1.6, [0, 0, spin]); return; }
     if (b.back === 2) { // a boomerang on its way home
       for (const s of [-1, 1]) this.put('box', [r * 1.2, 0.07, r * 4.5], s * r * 1.5, 0, 0, colors.at(-1)!, 0.9, [0, spin * 1.4 + s * 0.8, 0], 2);
@@ -98,6 +138,17 @@ export class Shots {
     }
   }
 
+  /** Where a piano comes down: a ring that closes, so that everybody can get out of the way. */
+  private warn(m: Match, b: Bullet): void {
+    const y = Math.max(...m.boxes.filter(({ min, max }) => b.pos.x > min.x && b.pos.x < max.x && b.pos.z > min.z && b.pos.z < max.z && max.y < b.pos.y).map((x) => x.max.y));
+    if (!Number.isFinite(y)) return;
+    const far = Math.min(1, (b.pos.y - y) / POWER.pianoHeight);
+    local.compose(at.set(b.pos.x, y + 0.06, b.pos.z), q2.setFromEuler(e.set(-Math.PI / 2, 0, 0)), size.set(1.3 + far * 2, 1.3 + far * 2, 0.6));
+    this.crowd.put('ring', local, tint.set('#ff3d3d'), 1.6);
+    local.compose(at, q2.identity(), size.set(1.25, 0.02, 1.25));
+    this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, 0.75 - 0.4 * far);
+  }
+
   update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number): void {
     const colors = chars.map((c) => new THREE.Color(c.color)), team = m.players[me].team;
     // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
@@ -110,13 +161,15 @@ export class Shots {
       const style = this.styles[b.by], age = m.players[b.by].stats.life - b.life;
       pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
       // Bullets start at the player's eye. For the first metres, draw them coming from the gun instead.
-      if (age < 0.12 && b.by === b.owner && !b.child) pos.lerp(chars[b.owner].muzzle, Math.max(0, 1 - age / 0.12) * 0.8);
+      if (age < 0.12 && b.by === b.owner && !b.child) pos.lerp(chars[b.owner].muzzle, Math.min(1, 1 - age / 0.12) * 0.8);
       vel.set(b.vel.x, b.vel.y, b.vel.z).normalize();
       q.setFromUnitVectors(Z, vel);
       const near = pos.distanceToSquared(camera) < SIGHT * SIGHT, sad = b.look === LOOK.unlucky;
-      const r = b.size * (style.form === 'bubble' && !b.child ? 0.5 : 1), long = b.child ? 1 : style.form === 'needle' ? 7 : b.look === LOOK.last ? 4 : style.form === 'bubble' ? 1 : 2;
+      const small = b.look === LOOK.piano || b.mode === MODE.hole ? 0.2 : b.mode === MODE.stuck ? 0.5 : 1;
+      const r = b.size * small * (style.form === 'bubble' && !b.child ? 0.5 : 1), long = b.child || b.mode ? 1 : style.form === 'needle' ? 7 : b.look === LOOK.last ? 4 : style.form === 'bubble' ? 1 : 2;
       this.cores.setMatrixAt(n, m4.compose(pos, q, size.set(r, r, r * long)));
       this.cores.setColorAt(n++, sad ? tint.copy(bright[b.owner]).multiplyScalar(0.55) : bright[b.owner]);
+      if (b.look === LOOK.piano && b.owner === b.by) this.warn(m, b);
       if (near && extras < EXTRAS && (style.power > 0 || b.child)) {
         extras++;
         base.compose(pos, q, size.set(1, 1, 1));

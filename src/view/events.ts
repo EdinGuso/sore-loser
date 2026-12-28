@@ -85,6 +85,40 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'moon': fx.pop(e.pos, pairs.has('redMoon') ? '#ff3d5a' : '#fff2a0', 0.4); break;
     case 'lap': fx.pop(e.pos, '#ffd83d', 1.5, true); fx.rain(e.pos, 26, '#ffe03d', 8); break;
     case 'back': fx.pop(e.pos, color, 0.45); break;
+    case 'loyal': fx.pop(char.muzzle, color, 0.35); break;
+    case 'spicy': fx.burst(e.pos, 9, 5, 0.16, '#ff7a1f', { dir: { x: 0, y: 1, z: 0 }, glow: 2, life: 0.5, g: -3, drag: 2 }); break;
+    case 'nap': fx.pop(e.pos, color, 0.6); break;
+    case 'shove':
+      fx.sweep(p.pos, 5, color, 0.4);
+      fx.sweep(e.pos, 5, '#ffffff', 0.3);
+      fx.burst(e.pos, 20, 15, 0.08, color, { glow: 1.8, life: 0.35, g: 2, drag: 3, shape: 'streak' });
+      view.world.pulse(e.pos, 0.5);
+      if (mine) fx.shake(0.3);
+      break;
+    case 'change': fx.pop(char.muzzle, '#ffc62e', 1, true); fx.rain(e.pos, 10, '#ffc62e', 6); break;
+    case 'ram':
+      fx.pop(e.pos, '#ffffff', 1.6, true);
+      fx.burst(e.pos, 24, 14, 0.1, color, { dir: { x: p.vel.x * 0.1, y: 0.7, z: p.vel.z * 0.1 }, glow: 1.6, life: 0.7 });
+      hud.word('EXCUSE ME', view.onScreen(e.pos), '#ffe03d');
+      if (mine) view.punch(0.6);
+      if (!quiet) fx.shake(0.6 / (1 + dist(e.pos, match.players[view.watch].pos) * 0.16));
+      break;
+    case 'vacuum': fx.pop(e.pos, color, 2, true); fx.sweep(e.pos, 9, '#c8b0ff', 0.6); break;
+    case 'piano':
+      if (dist(e.pos, e.to) > 0.1) { fx.pop(e.pos, '#d8b08a', 0.8); break; }
+      fx.pop(e.pos, '#ffe0a8', 2.2, true);
+      fx.sweep(e.pos, 4, '#ffffff', 0.45);
+      fx.burst(e.pos, 26, 11, 0.24, '#5a3a8a', { dir: { x: 0, y: 1, z: 0 }, glow: 0.6, life: 1.3, g: 18, shape: 'confetti' });
+      fx.burst(e.pos, 26, 12, 0.2, '#ffffff', { dir: { x: 0, y: 1.2, z: 0 }, glow: 1, life: 1.5, g: 18, shape: 'confetti' });
+      view.world.pulse(e.pos, 0.8);
+      if (!quiet) fx.shake(0.8 / (1 + dist(e.pos, match.players[view.watch].pos) * 0.14));
+      break;
+    case 'sale':
+      fx.sweep(p.pos, 6, color, 0.5);
+      fx.pop(e.pos, '#ffe03d', 1.4, true);
+      fx.rain(e.pos, 30, '#ff3d3d', 8, 0.16);
+      if (mine) hud.word('SALE', view.onScreen({ x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }), '#ffe03d');
+      break;
     default: break;
   }
 }

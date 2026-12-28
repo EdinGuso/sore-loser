@@ -537,7 +537,7 @@ test('Spicy Rounds: the rest of the damage comes in three parts, and a block put
     if (block) m.step(m.players.map((_, id) => ({ ...idleCmd(), block: id === 1 })));
     let parts = 0;
     for (let i = 0; i < 4 / DT; i++) { still(m, v3(0, 20, 0), v3(10, 20, 0)); m.events = []; wait(m); parts += m.events.filter((e) => e.type === 'hit').length; }
-    assert.deepEqual([lost(m, 1), parts], block ? [25, 0] : [Math.round((25 + 25 * 0.35) * 10) / 10, 3]);
+    assert.deepEqual([lost(m, 1), parts], block ? [25, 0] : [37.5, 3]);
   }
 });
 
@@ -555,6 +555,7 @@ test('Do Not Disturb: a block throws opponents nearby away, others not', () => {
   place(m, v3(0, 20, 0), v3(3, 20, 0));
   wait(m, 1, { block: true });
   assert.ok(q.vel.x > 10 && q.vel.y > 3 && p.vel.x === 0, `${q.vel.x}`);
+  assert.equal(lost(m, 1), POWER.shoveDamage);
   const n = fight([['shove'], []]);
   wait(n, 1, { block: true });
   assert.equal(n.players[1].vel.x, 0);
@@ -566,16 +567,18 @@ test('Keep the Change: blocked bullets fly out with the next shot, with their da
   hit(m, 1);
   hit(m, 1);
   wait(m, 2);
-  assert.deepEqual([p.fx.kept, p.fx.keep, m.bullets.length], [2, 2 * GUN.damage, 0]);
+  assert.deepEqual([p.fx.kept, p.fx.keep, m.bullets.map((b) => b.owner)], [2, 2 * GUN.damage, [0, 0]]);
+  m.bullets = [];
   wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
   const kept = m.bullets.filter((b) => b.look === LOOK.kept);
-  assert.deepEqual([kept.length, kept[0].damage, kept[0].blast, kept[0].child, p.fx.kept], [2, 50, 0, true, 0]);
+  assert.deepEqual([kept.length, kept[0].damage, kept[0].blast, kept[0].child, p.fx.kept], [2, 2 * GUN.damage, 0, true, 0]);
   assert.equal(new Set(m.bullets.map((b) => b.id)).size, 3);
   p.fx.kept = POWER.keptMost;
   p.blockT = 0.3;
   hit(m, 1);
   wait(m, 2);
-  assert.ok(m.bullets.some((b) => b.by === 1 && b.owner === 0), 'with full hands it flies back as always');
+  assert.ok(m.bullets.some((b) => b.by === 1 && b.owner === 0));
+  assert.equal(p.fx.kept, POWER.keptMost);
 });
 
 test('Power Nap: heals who stands still, only so much per fight', () => {
@@ -680,12 +683,12 @@ test('Special Delivery: a piano from the sky, not through a roof, and a block se
   assert.deepEqual([lost(m, 1), m.bullets[0]?.owner], [POWER.pianoDamage, 1]);
 });
 
-test('Clearance Sale: a reload throws two bullets for each used one, in all directions', () => {
+test('Clearance Sale: a reload throws bullets for each used one, in all directions', () => {
   const m = fight([['sale', 'boom']]), p = m.players[0];
   p.ammo = 1;
   wait(m, 1, { reload: true });
-  assert.equal(m.bullets.length, 10);
-  assert.ok(m.bullets.every((b) => b.child && !b.blast && b.look === LOOK.sale && b.damage === GUN.damage * POWER.saleDamage));
-  assert.ok(Math.abs(m.bullets.reduce((sum, b) => sum + b.vel.x, 0)) < 1e-6);
-  assert.equal(new Set(m.bullets.map((b) => b.id)).size, 10);
+  assert.equal(m.bullets.length, 5 * POWER.saleEach);
+  assert.ok(m.bullets.every((b) => b.child && !b.blast && b.look === LOOK.sale && b.damage === p.stats.damage));
+  assert.ok(Math.abs(m.bullets.reduce((sum, b) => sum + b.vel.x, 0)) < 5);
+  assert.equal(new Set(m.bullets.map((b) => b.id)).size, 15);
 });

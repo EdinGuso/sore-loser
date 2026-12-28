@@ -402,6 +402,63 @@ export const SOUNDS = {
   /** Boomerang Tax: caught. */
   back: { versions: 1, rate: HALF, make(r) { const out = empty(0.36); for (let i = 0; i < 3; i++) hiss(out, i * 0.08, 0.08, 0.5 + i * 0.25, r, 'bp', () => 700 + i * 350, 2, (t) => hump(t, 0.07) ** 2); ring(out, 0.24, 0.8, [[620, 0.02, 1], [1500, 0.01, 0.5]]); return finish([out]); } },
 
+  /** Loyalty Card: a stamp. */
+  loyal: { versions: 2, rate: HALF, make(r) { const out = empty(0.16); thump(out, 0, 0.12, 0.8, 120, 160, 0.01, 0.02); ring(out, 0.05, 0.4, [[1320 + r() * 60, 0.02, 1], [2640, 0.01, 0.4]]); return finish([out], { drive: 1.4 }); } },
+  /** Spicy Rounds: a drop on a hot plate. */
+  spicy: { versions: 2, rate: HALF, make(r) { const out = empty(0.4); hiss(out, 0, 0.4, 1, r, 'bp', (t) => 4200 - 2600 * t, 1, (t) => rise(t, 0.01) * fall(t, 0.09) * (0.6 + 0.4 * r())); drop(out, 0, 0.07, 0.4, 500, 1100); return finish([out], { drive: 1.4 }); } },
+  /** Power Nap: one snore, and the whistle at its end. */
+  nap: { versions: 1, rate: HALF, make(r) {
+    const out = empty(1.7), z = saw(), f = new Filter(), w = sine(), v = sine();
+    layer(out, 0, 0.75, 1, (t) => f.run(z(62 + 14 * hump(t, 0.75)) * (0.5 + 0.5 * Math.sin(t * 170)) + (r() - 0.5) * 0.5, 320 + 260 * hump(t, 0.75), 3).bp * hump(t, 0.75));
+    layer(out, 0.85, 0.75, 0.3, (t) => w(1250 - 520 * join(t, 0, 0.75) + 25 * v(6)) * hump(t, 0.75));
+    return finish([out], { drive: 1.4, end: 0.1 });
+  } },
+  /** Do Not Disturb: a door slams. */
+  shove: { versions: 2, rate: HALF, make(r) {
+    const out = empty(0.6), box = bits(r);
+    thump(out, 0.02, 0.5, 1, 55, 170, 0.02, 0.09);
+    hiss(out, 0, 0.3, 1, r, 'lp', (t) => 300 + 3600 * fall(t, 0.03), 0.8, (t) => fall(t, 0.05));
+    paste([out], box[3], 0.12, 0.3, 0, 0.7);
+    return finish([out], { drive: 1.9, end: 0.05 });
+  } },
+  /** Keep the Change: a handful of coins. */
+  change: { versions: 2, rate: MOST, make(r) { const out = empty(0.5); for (let i = 0; i < 7; i++) { const k = 2100 + r() * 1900; ring(out, i * 0.03 + r() * 0.03, 0.5 + r() * 0.5, [[k, 0.04, 1], [k * 1.62, 0.03, 0.6], [k * 2.4, 0.015, 0.3]]); } return finish([out], { end: 0.05 }); } },
+  /** Excuse Me: a bicycle bell, too late. */
+  ram: { versions: 1, rate: MOST, make(r) {
+    const out = empty(0.75);
+    for (const at of [0, 0.045, 0.09, 0.22, 0.265, 0.31]) ring(out, at, 0.5, [[2350, 0.09, 1], [3140, 0.07, 0.6], [5600, 0.03, 0.3]], r, 0.004);
+    thump(out, 0, 0.3, 0.9, 62, 220, 0.015, 0.06);
+    return finish([out], { drive: 1.6, end: 0.1 });
+  } },
+  /** Vacuum Cleaner: it starts, runs, and swallows. The burst has its own sound. */
+  vacuum: { versions: 1, rate: HALF, make(r) {
+    const out = empty(1.6), z = saw(), f = new Filter(), o = sine(), up = (t: number): number => 110 + 230 * join(t, 0, 0.5) + 60 * join(t, 0.9, 1.5);
+    layer(out, 0, 1.55, 0.7, (t) => f.run(z(up(t)) + 0.4 * o(up(t) * 2.01), 500 + 1600 * join(t, 0, 0.6), 2).bp * rise(t, 0.1));
+    hiss(out, 0, 1.55, 1, r, 'bp', (t) => 500 + 2600 * join(t, 0, 1.4), 1.1, (t) => rise(t, 0.15) * (0.6 + 0.4 * join(t, 0.8, 1.5)));
+    for (const at of [0.7, 1.0, 1.25]) drop(out, at, 0.09, 0.6, 300, 1100);
+    return finish([out], { drive: 1.4, end: 0.05 });
+  } },
+  /** Special Delivery on its way: a slide whistle from above. */
+  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(1), w = sine(), v = sine(); layer(out, 0, 1, 1, (t) => w((1700 - 1150 * t) * (1 + 0.02 * v(8))) * rise(t, 0.06) * (0.5 + 0.5 * t) * (1 - join(t, 0.92, 1))); return finish([out], { end: 0.06 }); } },
+  /** And its arrival: wood, and every key at once. */
+  piano: { versions: 2, rate: HALF, make(r) {
+    const out = empty(1.8), box = bits(r);
+    thump(out, 0, 0.6, 1, 48, 150, 0.03, 0.12);
+    hiss(out, 0, 0.4, 0.9, r, 'lp', (t) => 300 + 4000 * fall(t, 0.04), 0.8, (t) => fall(t, 0.06));
+    for (const m of [29, 36, 41, 42, 47, 51, 54, 58, 61, 66, 67, 73, 78]) { const f = hz(m) * (1 + (r() - 0.5) * 0.02), l = 0.75 - m * 0.006; ring(out, r() * 0.03, 0.3, [[f, l, 1], [f * 2.003, l * 0.7, 0.5], [f * 3.01, l * 0.4, 0.25]]); }
+    for (let i = 0; i < 5; i++) paste([out], box[i], 0.12 + r() * 0.5, 0.2, 0, 0.6 + r() * 0.5);
+    for (const [at, m] of [[0.75, 78], [1.05, 73]]) ring(out, at, 0.25, [[hz(m), 0.16, 1], [hz(m) * 2, 0.08, 0.4]]); // two late keys
+    return finish([out], { drive: 1.8, end: 0.3 });
+  } },
+  /** Clearance Sale: the bell of a shop, and paper everywhere. */
+  sale: { versions: 1, rate: MOST, make(r, play) {
+    const out = [empty(0.8)];
+    tune(out, play, 'bell', [[86, 0, 0.3], [81, 0.1, 0.6]], 0.5);
+    for (let i = 0; i < 9; i++) hiss(out[0], 0.02 + i * 0.035, 0.06, 0.5, r, 'bp', () => 1800 + r() * 2600, 1.2, (t) => hump(t, 0.05) ** 2);
+    thump(out[0], 0, 0.3, 0.7, 70, 160, 0.02, 0.06);
+    return finish(out, { drive: 1.4, end: 0.1 });
+  } },
+
   // Over the music.
   /** An epic card is on the table. */
   epic: { versions: 1, rate: HALF, make(_, play) {

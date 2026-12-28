@@ -4,9 +4,10 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BODY } from '../sim/config.ts';
+import { BODY, POWER } from '../sim/config.ts';
 import { segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
+import { MODE } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { noFx } from '../sim/powers.ts';
 import { Character, outfit } from './character.ts';
@@ -354,6 +355,7 @@ export class View {
     for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.updateFpGun(m, mine, menu, dt, time, mineNow!);
+    for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);
     this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt);
     this.crowd.end(dt);
     this.world.update(time, this.fx.detail);
@@ -371,6 +373,8 @@ export class View {
       fx.step(spot, colors[Math.floor(Math.random() * colors.length)], power);
     }
     if (p.fx.slowT > 0 && often(14)) fx.emit({ x: spot.x + Math.random() - 0.5, y: spot.y + Math.random(), z: spot.z + Math.random() - 0.5 }, { x: 0, y: -0.6, z: 0 }, 0.7, 0.05, '#d8f8ff', 1.7);
+    if (p.fx.burn > 0 && often(45)) fx.emit({ x: spot.x + (Math.random() - 0.5) * 1.1, y: spot.y + 0.2 + Math.random(), z: spot.z + (Math.random() - 0.5) * 1.1 }, { x: 0, y: 2.8, z: 0 }, 0.45, 0.17 * p.stats.size, Math.random() < 0.5 ? '#ff5a1f' : '#ffc02e', 1.9, -2, 1);
+    if (p.fx.early > 0 && fast && often(12)) fx.rain({ x: spot.x, y: spot.y + 1.4, z: spot.z }, 0.4, '#4dabff', 2, 0.09);
     if ((p.fx.lap || pairs.has('ribbon') && fast) && often(22)) fx.rain({ x: spot.x, y: spot.y + 1, z: spot.z }, 0.4, ['#ffd83d', '#ff5dc8', '#4dabff', '#5dff8f'][Math.floor(Math.random() * 4)], 2, 0.08);
     if (p.stats.mood && p.hp < p.stats.maxHp / 2 && often(16)) fx.emit({ x: spot.x + (Math.random() - 0.5) * 1.1, y: spot.y + 1.2 * p.stats.size, z: spot.z + (Math.random() - 0.5) * 1.1 }, { x: 0, y: 2.6, z: 0 }, 0.6, 0.13, '#b8b0cc', 0.6, 0, 1);
     if (p.fx.fly > 0 && p.stats.flyer && often(40)) fx.emit({ x: spot.x + (Math.random() - 0.5) * 0.9, y: spot.y + Math.random(), z: spot.z + (Math.random() - 0.5) * 0.9 }, { x: 0, y: 3, z: 0 }, 0.45, 0.15, this.world.fieldColor(), 1.8);
