@@ -152,6 +152,7 @@ test('four against four: names, watching a teammate after going down, and cards 
   await until(page, '!game.match.players[0].alive', 60);
   const mate = 'game.match.players[game.view.watch]';
   await until(page, `game.view.watch !== 0 && ${mate}.team === 0 && ${mate}.alive`, 3);
+  await page.clock.runFor(50); // the text follows one picture after the camera
   expect(await text('#watching')).toMatch(/^Watching \w+ \| click for next$/);
   expect(await page.locator('#feed > div').count(), 'who shot whom').toBeGreaterThan(0);
 
