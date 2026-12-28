@@ -54,17 +54,24 @@ export function makeRng(seed: number): () => number {
   return () => rand(o);
 }
 
+const AXES = ['x', 'y', 'z'] as const;
 export interface Hit { t: number; n: V3; box: Box }
 
 /** Where the segment o -> o+d first enters a box (grown by pad). Boxes that contain the start are ignored. */
 export function segBoxes(o: V3, d: V3, boxes: Box[], pad = 0): Hit | null {
   let best: Hit | null = null;
+  const x = o.x + d.x, y = o.y + d.y, z = o.z + d.z;
   for (const box of boxes) {
+    const { min, max } = box;
+    // Most boxes are nowhere near, and every bullet looks at all of them in every step.
+    if ((o.x < min.x - pad && x < min.x - pad) || (o.x > max.x + pad && x > max.x + pad) ||
+      (o.z < min.z - pad && z < min.z - pad) || (o.z > max.z + pad && z > max.z + pad) ||
+      (o.y < min.y - pad && y < min.y - pad) || (o.y > max.y + pad && y > max.y + pad)) continue;
     let t0 = -Infinity, t1 = Infinity;
     let axis: 'x' | 'y' | 'z' = 'x';
     let miss = false;
-    for (const k of ['x', 'y', 'z'] as const) {
-      const lo = box.min[k] - pad, hi = box.max[k] + pad;
+    for (const k of AXES) {
+      const lo = min[k] - pad, hi = max[k] + pad;
       if (Math.abs(d[k]) < 1e-9) {
         if (o[k] < lo || o[k] > hi) { miss = true; break; }
         continue;
