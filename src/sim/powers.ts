@@ -260,7 +260,7 @@ export function keep(p: Player, b: Bullet): void {
 }
 /** They fly out side by side with the next shot. */
 export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): void {
-  const { fx, stats: s } = p, n = fx.kept, id = p.shots * m.players.length + p.id;
+  const { fx, stats: s } = p, n = Math.min(POWER.keptMost, fx.kept), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const d = norm(add(dir, right, (i - (n - 1) / 2) * 0.05));
     m.bullets.push(plain(p, kin(id, 8 + i), from, scale(d, s.bulletSpeed), fx.keep, Math.max(0.2, s.bulletSize), { look: LOOK.kept }));
