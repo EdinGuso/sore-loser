@@ -54,10 +54,13 @@ export class Sound {
   /** Works out the sounds in the background. Until one is there, it is not played. */
   private prepare(): void {
     if (this.ctx) return;
-    this.ctx = new AudioContext(); // takes 0.1 s, so not at the first click
-    this.mixer = new Mixer(this.ctx, this.shelf);
-    this.music = new Music(this.mixer);
-    const worker = new Worker(new URL('../sound/worker.ts', import.meta.url), { type: 'module' });
+    let worker: Worker;
+    try {
+      this.ctx = new AudioContext(); // takes 0.1 s, so not at the first click
+      this.mixer = new Mixer(this.ctx, this.shelf);
+      this.music = new Music(this.mixer);
+      worker = new Worker(new URL('../sound/worker.ts', import.meta.url), { type: 'module' });
+    } catch { return; } // a browser that refuses one of them plays without sound
     worker.onmessage = ({ data: { id, rate, sides } }: MessageEvent<Made>) => {
       const b = new AudioBuffer({ length: sides[0].length, numberOfChannels: sides.length, sampleRate: rate });
       sides.forEach((d, i) => b.copyToChannel(d, i));
