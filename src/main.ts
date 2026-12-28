@@ -87,6 +87,7 @@ const input = new Input($<HTMLCanvasElement>('view'), {
   },
   released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && play.match.phase !== 'matchOver') pause(); },
 });
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), { once: true }); // music on the start screen
 addEventListener('blur', () => { if (lobby?.online) input.clear(); else if (mode === 'play') pause(); });
 
 /** What the player who sits here does in the next step. */
@@ -107,29 +108,29 @@ async function saveRecording(): Promise<void> {
 
 // ---------- Personal settings ----------
 function applySettings(): void {
-  const { calm, muted, volume, mouse, name } = settings;
+  const { calm, muted, volume, effects, music, mouse, name } = settings;
   view.world.calm = view.fx.calm = hud.calm = calm;
   document.body.classList.toggle('calm', calm);
-  sound.set(muted, volume / 100);
+  sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
   $<HTMLInputElement>('name').value = name;
   $<HTMLInputElement>('calm').checked = calm;
   $<HTMLInputElement>('soundOn').checked = !muted;
-  $<HTMLInputElement>('volume').value = String(volume);
+  for (const [id, value] of Object.entries({ volume, effects, music })) $<HTMLInputElement>(id).value = String(value);
   $<HTMLInputElement>('mouse').value = String(mouse);
   $('mouseValue').textContent = `${mouse}%`;
   saveSettings(settings);
 }
-for (const id of ['name', 'calm', 'soundOn', 'volume', 'mouse']) {
+for (const id of ['name', 'calm', 'soundOn', 'volume', 'effects', 'music', 'mouse'] as const) {
   const field = $<HTMLInputElement>(id);
   field.addEventListener(id === 'name' ? 'change' : 'input', () => {
     if (id === 'name') settings.name = cleanName(field.value) || settings.name;
     else if (id === 'calm') settings.calm = field.checked;
     else if (id === 'soundOn') settings.muted = !field.checked;
-    else if (id === 'volume') { settings.volume = Number(field.value); settings.muted = false; }
-    else settings.mouse = Number(field.value);
+    else settings[id] = Number(field.value);
+    if (id === 'volume') settings.muted = false;
     applySettings();
-    if (id === 'volume' || id === 'soundOn') { sound.unlock(); sound.tick(); }
+    if (id === 'volume' || id === 'effects' || id === 'soundOn') { sound.unlock(); sound.tick(); }
   });
 }
 
@@ -474,7 +475,7 @@ function frame(now: number): void {
   view.render(match, acc / DT, dt, real, clock, attract());
   surround(match, { view, sound }, running && !attract());
 }
-if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view } });
+if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, sound } });
 $('flashNote').hidden = settings.warned;
 settings.warned = true;
 applySettings();
