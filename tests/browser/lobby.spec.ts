@@ -6,6 +6,7 @@ async function host(page: Page): Promise<void> {
   await page.goto('/?peer=9199');
   // Software graphics are slow, and the picture does not matter here.
   await page.evaluate('game.view.composer.render = () => {}');
+  await page.click('#friends');
   await page.click('#invite');
   await expect(page.locator('#link')).toHaveValue(/#join=/);
 }
@@ -18,6 +19,8 @@ const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((o
 // Bug (2026-12-28): the list that arrives every 2 seconds replaced a number while it was typed and a slider while it was dragged.
 test('a new list of players does not disturb the options', async ({ page }) => {
   await host(page);
+  await page.click('#openOptions');
+  await page.click('#tile-rounds');
   await page.fill('#opt-rounds', '');
   await page.locator('#opt-rounds').pressSequentially('1');
   await nextList(page);
@@ -51,15 +54,16 @@ test('very wide names stay in their place', async ({ page }) => {
     const { lobby } = game;
     lobby.fill(4);
     for (const p of lobby.places) p.name = '\\u{1242b}'.repeat(12);
-    lobby.start();
+    lobby.changed();
   }`);
   const widest = (what: string): Promise<number> => page.evaluate(`Math.max(...[...document.querySelectorAll('${what}')].map((e) => e.getBoundingClientRect().width))`);
-  await expect(page.locator('#mates span')).toHaveCount(3);
-  expect(await widest('#mates span')).toBeLessThan(230);
+  expect(await widest('.jaw b')).toBeLessThan(110);
+  await page.evaluate('game.lobby.start()');
+  await expect(page.locator('#us .who')).toHaveCount(3);
   await page.waitForFunction('game.match.phase === "fight"');
   await page.keyboard.down('Tab');
-  await expect(page.locator('#players b')).toHaveCount(8);
-  expect(await widest('#players b')).toBeLessThan(300);
+  await expect(page.locator('#players section > b')).toHaveCount(8);
+  expect(await widest('#players section > b')).toBeLessThan(300);
   expect(await widest('.tag.mate')).toBeLessThan(300);
 });
 
@@ -70,17 +74,18 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
   await mia.goto('/?peer=9199');
   await mia.fill('#name', 'Mia');
+  await mia.click('#friends');
   await mia.fill('#code', code);
   await mia.press('#code', 'Enter');
   await expect(mia.locator('#ready')).toBeVisible();
   // Bug (2026-12-28): it said "The host changed: ..." to everybody who had just come in.
   await expect(mia.locator('#toast')).toHaveText('');
   await page.click('button:has-text("Quick")');
-  await expect(mia.locator('#toast')).toContainText('The host changed: Rounds to win');
+  await expect(mia.locator('#toast')).toContainText('The host changed: rounds');
   await mia.reload();
   await expect(mia.locator('#ready')).toBeVisible();
   await expect(page.locator('#team1')).toContainText('Mia');
-  await expect(page.locator('.team li.guest')).toHaveCount(1);
+  await expect(page.locator('.jaw li.guest')).toHaveCount(1);
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
 });

@@ -143,7 +143,7 @@ test('four against four: names, watching a teammate after going down, and cards 
   await page.click('button[type=submit]');
   await until(page, 'game.match.phase === "fight"', 5);
   expect(await page.evaluate('[game.match.players.length, game.view.chars.length]')).toEqual([8, 8]);
-  await expect(page.locator('#mates > div')).toHaveCount(3);
+  await expect(page.locator('#us > .who')).toHaveCount(3);
   await page.clock.runFor(100);
   expect(await page.locator('.tag.mate:visible').count(), 'names over the heads of teammates').toBeGreaterThan(0);
 
@@ -153,7 +153,7 @@ test('four against four: names, watching a teammate after going down, and cards 
   const mate = 'game.match.players[game.view.watch]';
   // The text follows one picture after the view.
   await until(page, `game.view.watch !== 0 && ${mate}.team === 0 && ${mate}.alive && document.querySelector('#watching').textContent !== ''`, 3);
-  expect(await text('#watching')).toMatch(/^Watching \w+ \| click for next$/);
+  expect(await text('#watching')).toMatch(/^\w+$/);
   expect(await page.locator('#feed > div').count(), 'who shot whom').toBeGreaterThan(0);
 
   // The own team loses, so all four pick, each from their own cards.
@@ -168,35 +168,49 @@ test('four against four: names, watching a teammate after going down, and cards 
 });
 
 test('options, teams and personal settings take effect and are remembered', async ({ page }) => {
-  const errors = watch(page), choose = (key: string, i: number): Promise<void> => page.click(`label:has(#opt-${key}-${i})`);
+  const errors = watch(page), choose = async (key: string, i: number): Promise<void> => { await page.click(`#tile-${key}`); await page.click(`label:has(#opt-${key}-${i})`); };
   await openFrozen(page, '/');
   await page.fill('#name', '<b>Kim\u202e</b>');
-  await page.click('label:has(#calm)');
+  await page.click('#calmButton');
   await page.click('#setup');
-  await expect(page.locator('#team0 li').first()).toContainText('<b>Kim</b>');
+  await expect(page.locator('#team0 li').first()).toHaveAttribute('title', '<b>Kim</b>');
   await page.click('#fill-2');
   await page.click('button:has-text("Sniper")');
+  await page.click('#openOptions');
+  await page.click('#tile-rounds');
   await page.click('[aria-label="Fewer"]');
   await choose('fights', 2);
   await choose('fun', 1);
   await choose('arenas', 2);
-  await expect(page.locator('#options .note')).toHaveText('2 of 4 fit teams of 2. They take turns. The rest is left out.');
+  await expect(page.locator('#options .note')).toHaveText('2 of 4 fit 2v2. The rest is left out.');
+  // Escape closes the choices first, then the page.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#options')).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.click('#fill-1');
-  await expect(page.locator('#options .note')).toHaveText('They are not made for one against one, but you can play them.');
+  await expect(page.locator('#options .note')).toHaveText('Not made for 1v1, but you can play there.');
   await page.click('#fill-2');
+  await page.click('#openOptions');
   await choose('arenas', 0);
-  await page.click('summary:has-text("one by one")');
   await page.click('label:has(#arena-1)');
-  await page.click('summary:has-text("More options")');
   await choose('startCards', 1);
   await choose('friendlyFire', 1);
-  await page.focus('#opt-gravity');
+  await page.focus('#tile-gravity');
+  await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowLeft');
-  expect(await page.locator('#changed span').allTextContents()).toEqual(['First to 4', '3 fights per round', 'Moon', 'Only Ring', 'Friendly fire: On', 'Health: 50%', 'Damage: 200%', 'Bullet speed: 200%', 'Gravity: 90%', 'Starting cards: 1']);
+  await page.keyboard.press('Escape');
+  const changed = await page.locator('.tile.new').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('aria-label')));
+  expect(changed).toEqual(['rounds: 4', 'fights a round: 3', 'fun: Moon', 'arenas: Ring', 'health: 50%', 'damage: 200%', 'bullet speed: 200%', 'gravity: 90%', 'starting cards: 1', 'friendly fire: On'].map((t) => `${t}, changed`));
+  await page.click('#options > .mouth');
   await page.click('#go');
   await page.clock.runFor(500);
-  await expect(page.locator('#pickTitle')).toHaveText('Pick starting card 1 of 1');
-  await page.keyboard.press('2');
+  await expect(page.locator('#pickInfo')).toContainText('1 / 1');
+  // The words of a card come when somebody points at it, also with the keyboard.
+  await expect(page.locator('.ticket em:visible')).toHaveCount(0);
+  await page.focus('.ticket:nth-child(2)');
+  expect(await page.locator('.ticket:nth-child(2) em:visible').count()).toBeGreaterThan(0);
+  await page.clock.runFor(500);
+  await page.keyboard.press('Enter');
   await until(page, 'game.match.phase === "fight"', 10);
   const [rules, gravity, arena, damage, cards] = await page.evaluate<[object, number, string, number, number[]]>('[game.match.rules, game.match.gravity, game.match.arena.name, game.match.bullets.length, game.match.players.map((p) => p.cards.length)]');
   expect(rules).toMatchObject({ rounds: 4, fights: 3, teams: [0, 1, 0, 1], friendlyFire: true, health: 50, damage: 200, bulletSpeed: 200, gravity: 90, pickTime: 0 });
@@ -206,7 +220,8 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.reload();
   await expect(page.locator('#name')).toHaveValue('<b>Kim</b>');
   await expect(page.locator('#calm')).toBeChecked();
-  await expect(page.locator('#soloText')).toContainText('2 against 2 | First to 4');
+  await expect(page.locator('#soloText')).toHaveText('2v2');
+  await expect(page.locator('#setup')).toHaveAttribute('title', /^rounds: 4, /);
   expect(errors).toEqual([]);
 });
 
@@ -214,20 +229,25 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   const [host, mia, tom] = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
   const errors = watch(host, mia, tom), mode = (page: Page, m: string): Promise<unknown> => page.waitForFunction(`game.mode === "${m}"`);
   await open(host, '/?auto&peer=9199&rounds=1&fights=2');
+  await host.click('#friends');
   await host.click('#invite');
   await expect(host.locator('#link')).toHaveValue(/#join=/);
   await host.click('button:has-text("Sniper")'); // short fights
+  await host.click('#openOptions');
+  await host.click('#tile-rounds');
   await host.fill('#opt-rounds', '1');
   await host.press('#opt-rounds', 'Tab');
+  await host.click('#options > .mouth');
   await open(mia, '/?auto&peer=9199' + new URL(await host.inputValue('#link')).hash);
   await expect(mia.locator('#ready')).toBeVisible();
   await open(tom, '/?auto&peer=9199');
   await tom.fill('#name', 'Tom');
+  await tom.click('#friends');
   await tom.fill('#code', (await host.locator('#roomCode').textContent())!.toLowerCase());
   await tom.press('#code', 'Enter');
   await expect(tom.locator('#ready')).toBeVisible();
-  for (const page of [host, mia, tom]) await expect(page.locator('.team li:not(.free)')).toHaveCount(4);
-  await expect(tom.locator('#changed')).toContainText('Damage: 200%');
+  for (const page of [host, mia, tom]) await expect(page.locator('.jaw li:not(.free)')).toHaveCount(4);
+  await expect(tom.locator('#changed')).toContainText('200%damage');
   await expect(tom.locator('#opt-rounds')).toBeDisabled();
 
   await tom.click('#team0 .me button');
@@ -256,17 +276,40 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   expect(errors).toEqual([]);
 });
 
+test('health is a row of teeth: two rows above 100, and lost teeth fall out', async ({ page }) => {
+  await openFrozen(page, '/?auto');
+  await page.click('button[type=submit]');
+  await until(page, 'game.match.phase === "countdown"', 5);
+  /** Shows this health and counts the teeth by colour. */
+  const teeth = (hp: number, most: number): Promise<Record<string, number>> => page.evaluate(`{
+    const p = game.match.players[0];
+    p.stats.maxHp = ${most};
+    p.hp = ${hp};
+    new Promise((ok) => { setTimeout(() => { const n = {}; for (const t of document.querySelectorAll('#toothRow path')) n[t.getAttribute('fill')] = (n[t.getAttribute('fill')] ?? 0) + 1; ok(n); }, 50); });
+  }`);
+  const show = async (hp: number, most: number): Promise<Record<string, number>> => { const result = teeth(hp, most); await page.clock.runFor(100); return result; };
+  expect(await show(100, 100)).toEqual({ '#fff': 10 });
+  expect(await show(62, 100)).toEqual({ '#fff': 7 });
+  expect(await page.locator('#lostTeeth path').count()).toBe(3);
+  await expect(page.locator('#vitals')).not.toHaveClass('low');
+  await show(18, 100);
+  await expect(page.locator('#vitals')).toHaveClass('low');
+  expect(await show(160, 160)).toEqual({ '#fff': 10, '#ffdd1f': 6 });
+  expect(await show(250, 400)).toEqual({ '#fff': 10, '#ffdd1f': 5, '#8fd3ff': 5 });
+});
+
 test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
   await page.goto(address);
   await page.click('button[type=submit]');
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
-  await expect(page.locator('#healthText')).toHaveText(/^\d+ \/ 100$/);
+  await expect(page.locator('#healthText')).toHaveText(/^\d+$/);
   expect(await page.evaluate('typeof window.game')).toBe('undefined');
+  expect(await page.evaluate(`['Bagel Fat One', 'Londrina Solid'].map((f) => [...document.fonts].some((x) => x.family.includes(f) && x.status !== 'error'))`)).toEqual([true, true]);
   const script = await page.locator('script[type=module]').getAttribute('src');
   const code = await (await request.get(address + script)).text();
   expect(/get\(.peer.\)/.test(code), 'the "?peer" option is in the build').toBe(false);
   const licenses = await (await request.get(address + 'licenses.md')).text();
-  for (const name of ['three', 'peerjs', 'eventemitter3']) expect(licenses).toContain(`## ${name} `);
+  for (const name of ['three', 'peerjs', 'eventemitter3', 'Bagel Fat One', 'Londrina Solid']) expect(licenses).toContain(`## ${name} `);
   expect(errors).toEqual([]);
 });
