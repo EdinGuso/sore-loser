@@ -72,11 +72,15 @@ Choose "Play with a friend", send the link and keep the page open. The match sta
 | `check:sim` | A match between two bots crashes or never ends |
 | `check:net` | Host and guest disagree with simulated delay and late messages |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round |
-| `check:browser` | A solo match, keyboard and mouse, an online match or the published version does not work in a real browser |
+| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, an online match or the published version does not work in a real browser |
 
 `check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed.
 
-The browser tests use the installed Microsoft Edge. http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. Both work only in the local version.
+The browser tests take about 2 minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
+
+When a browser test fails, it saves a trace: every step with pictures, errors and network traffic. Open it with `npx playwright show-trace <zip>`. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
+
+http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. Both work only in the local version.
 
 ## Report and fix a bug
 

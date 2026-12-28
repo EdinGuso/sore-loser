@@ -5,6 +5,11 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 ## 2026-12-28
 - Every fixed bug gets a permanent test. Most tests run the rules without a browser, because that is fast and exact.
   Only four browser tests, no screenshot comparison and no retries, because those fail without a real reason.
+- The browser tests use the installed Edge and a connection server on the same PC, so they download nothing and do not
+  depend on a public service.
+- The browser test for recordings compares every step with the replay in Node, not only the end: each round starts
+  fresh, so a changed command in round 1 was not noticed at the end.
+- Only `main` can be published, also when the workflow is started by hand, and only after both test jobs.
 - The goal is 8 or more players per match later. They are tried player-hosted first, and a rented server comes
   if and when it is needed.
 - Fairness between host and guest never comes from slowing down anyone's controls. That feels worse, and cannot
