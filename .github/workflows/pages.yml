@@ -1,23 +1,19 @@
-name: Deploy to GitHub Pages
+name: Test and publish
 
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# One deployment at a time. A running one finishes before the next starts.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  build:
+  rules:
+    name: Rules
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,9 +22,39 @@ jobs:
           # .npmrc uses a project-local npm cache, so caching stays off.
           package-manager-cache: false
       - run: npm ci
-      - run: npm run check:sim
-      - run: npm run check:net
-      - run: npm run check:fair
+      - run: npm run check
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run check:browser
+      # Shows step by step what the browser did, see "Checks" in README.md.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: traces
+          path: test-results/traces
+
+  # Only main is published, and only when all tests have passed.
+  build:
+    needs: [rules, browser]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -37,6 +63,13 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # One deployment at a time. A running one finishes before the next starts.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
