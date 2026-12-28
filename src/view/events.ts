@@ -152,7 +152,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       fx.hit(e.pos, e.dir, e.damage, color(e.id));
       if (e.by !== null && e.by !== e.id) {
         const by = match.players[e.by], from = style(e.by);
-        if (by.stats.lifesteal && by.alive) fx.flow(e.pos, centre(by), 5 + e.damage * 0.12, '#ff2a4a');
+        if (by.stats.lifesteal && by.alive) fx.flow(e.pos, centre(by), Math.min(60, 5 + e.damage * 0.12), '#ff2a4a');
         if (by.stats.knock > 1.5) char(e.id).bounce(10);
         if (from.pairs.has('dice')) fx.burst(e.pos, 8, 9, 0.16, '#ffffff', { glow: 1, life: 0.9, g: 16 });
         if (!quiet && char(e.by).power >= 15 && Math.random() < 0.6) hud.word(WORDS[Math.floor(Math.random() * WORDS.length)], view.onScreen(e.pos), from.colors[Math.floor(Math.random() * from.colors.length)]);

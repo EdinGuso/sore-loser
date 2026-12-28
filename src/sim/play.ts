@@ -86,7 +86,7 @@ export class LocalPlay implements Play {
 const bots = (rules: Rules, seed: Seed): Seat[] => rules.teams.slice(1).map((_, i) => botSeat(i + 1, seed()));
 /** The fight behind the menu. Not recorded, because it never ends. */
 export function menuPlay(seed: Seed): Play {
-  const rules = cleanRules({ rounds: 999, fights: 1 });
+  const rules = { ...cleanRules({ fights: 1 }), rounds: 1e9 };
   return new LocalPlay(new Match(rules, seed()), bots(rules, seed));
 }
 

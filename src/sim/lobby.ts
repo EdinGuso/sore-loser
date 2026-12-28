@@ -12,7 +12,7 @@ import type { Row } from './tally.ts';
  * after every change. Guests only ask. A person alone with bots is a host without guests.
  */
 
-export const VERSION = 8; // raise when host and guest pages of different age no longer fit together
+export const VERSION = 9; // raise when host and guest pages of different age no longer fit together
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
 const NAME_LENGTH = 12;
 const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
