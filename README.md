@@ -50,13 +50,18 @@ Choose "Play with a friend", send the link and keep the page open. The match sta
 | --- | --- |
 | `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values |
 | `src/sim/cards.ts` | Cards and their effects |
-| `src/sim/arenas.ts` | Arena layouts |
+| `src/view/cards.ts` | Icon of each card and how it changes the character |
+| `src/sim/arenas.ts` | Arena layouts and colours |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
 | `src/sim/bot.ts` | Bot behaviour |
+| `src/sim/play.ts` | Runs a match: behind the menu, solo, as host or as guest |
+| `src/sim/lobby.ts` | Host and guest from the first hello to the rematch |
 | `src/sim/recording.ts` | Saves a match and replays it exactly |
 | `src/sim/sync.ts` | Keeps host and guest in sync and hides the delay |
 | `src/net.ts` | Connection between the two browsers |
-| `src/view/` | Graphics, sound and screens |
+| `src/view/events.ts` | Pictures and sound for everything that happens in a match |
+| `src/view/` | The rest of graphics, sound and screens |
+| `src/main.ts` | Input, screens and the main loop |
 
 `src/sim` does not use the browser or Three.js. Human, bot and online opponent all send the same small command object.
 
@@ -66,13 +71,14 @@ Choose "Play with a friend", send the link and keep the page open. The match sta
 
 | Command | Fails when |
 | --- | --- |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), or a recording no longer replays exactly |
+| `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, or host and guest do not get from the invitation to a rematch |
 | `check:rules` | Players doing random things with random cards break a rule, for example more health than the maximum |
 | `check:fingerprints` | Six fixed matches play differently than before |
 | `check:sim` | A match between two bots crashes or never ends |
 | `check:net` | Host and guest disagree with simulated delay and late messages |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round |
-| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, an online match or the published version does not work in a real browser |
+| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, an online match or the published version does not work in a real browser |
 
 `check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed.
 
@@ -85,7 +91,7 @@ http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms
 ## Report and fix a bug
 
 1. Press F8, during the match or on the end screen. The game saves a recording in your downloads. It holds the commands of both players, but no names, addresses or invitation links. Online, only the host can do this.
-2. `npm run replay -- <file>` plays it again without graphics and lists what happened. Two numbers after the file limit the list to those seconds.
+2. `npm run replay -- <file>` plays it again without graphics, lists what happened and names the first round that went differently, if any. Two numbers after the file limit the list to those seconds.
 3. Write a small test in `tests/bugs/` for the rule that was broken, not for the whole match. It has to fail.
 4. Fix the bug. The test passes, and stays forever.
 

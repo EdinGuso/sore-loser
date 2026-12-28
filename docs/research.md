@@ -41,6 +41,18 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 - Limits: above 150 ms the advantage returns (58% at 220 ms, 66% at 300 ms). The host can be hit about 0.8 m after reaching cover at 80 ms, at most 1.8 m.
 - The rule uses only the shooter's own delay, so it also fits more players. In a simplified model, pairs with 0 to 200 ms gave 47 to 54%.
 
+## Many bullets
+
+Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, median of 80 pictures:
+
+| Bullets | Before | After |
+| --- | --- | --- |
+| 468 | 0.8 ms | 0.3 ms |
+| 1170, the most in 1v1 | 1.9 ms | 0.5 ms |
+| 4680, the most in 4v4 | 7.8 ms | 1.9 ms |
+
+The whole picture takes 12.5 ms without bullets, 13.5 ms with 1170 and 19.8 ms with 4680.
+
 ## Testing
 
 - Replaying commands alone matched 0 of 40 matches while the bots shared the match's random numbers, and 40 of 40 with their own.
