@@ -1,4 +1,5 @@
 import { dist } from '../sim/math.ts';
+import { gravityAt } from '../sim/mechanics.ts';
 import type { V3 } from '../sim/math.ts';
 import type { GameEvent, Match, Player } from '../sim/match.ts';
 import type { Sound } from './audio.ts';
@@ -7,6 +8,13 @@ import { heatOf } from './heat.ts';
 import type { View } from './view.ts';
 
 const facing = ({ yaw, pitch }: Player): V3 => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
+
+/** The sound of the place itself, for the player on screen. on: false while nothing should be heard. */
+export function surround({ arena, players }: Match, { view, sound }: { view: View; sound: Sound }, on: boolean): void {
+  const at = players[view.watch].pos, place = view.world.arena;
+  sound.surroundings(on ? place.noise(at) : 0, on && gravityAt(arena, at) < 1);
+  if (on) for (const p of place.alarms) sound.alarm(1 / (1 + dist(p, at) * 0.08));
+}
 
 /**
  * Turns an event from the game rules into pictures and sound.

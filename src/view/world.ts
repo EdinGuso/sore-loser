@@ -1,14 +1,11 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ARENAS, padHeight } from '../sim/arenas.ts';
-import type { Belt, Pad, Zone } from '../sim/arenas.ts';
+import { ARENAS } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
-import type { Box, V3 } from '../sim/math.ts';
-import { block, disc, SHARED, shared, surface, WAVES } from './surfaces.ts';
-import type { Panes } from '../sim/mechanics.ts';
-import type { Kind } from './surfaces.ts';
+import type { V3 } from '../sim/math.ts';
+import { ArenaView } from './arena.ts';
+import { additive, SHARED, shared, WAVES } from './surfaces.ts';
 
-const ROCKS = 60, COMETS = 7, MOTES = 220, SPECKS = 260, BEAMS = 10;
+const ROCKS = 60, COMETS = 7, MOTES = 220, BEAMS = 10;
 const WHITE = new THREE.Color('#ffffff');
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color();
 
@@ -85,45 +82,13 @@ const FIELD = `varying vec2 p; varying float lift;
     gl_FragColor = vec4(rise * c * fade, 1.);
   }`;
 
-function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.BufferGeometry {
-  const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) rgb.set([r, g, b], i * 3);
-  return geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-}
-
-/** One part of a box: its shape, already in place, and its surface. */
-type Piece = [Kind, THREE.BufferGeometry];
-/** The parts of a box around its own centre. */
-function pieces(b: Box, color: THREE.Color): Piece[] {
-  const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
-  if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
-  const list: Piece[] = [
-    ['body', block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2).translate(0, -0.12, 0)],
-    ['top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
-    ['glow', block(w - 0.04, 0.15, d - 0.04, 2, 0.05).translate(0, top - 0.42, 0)],
-  ];
-  // A hanging step with a second line of light, only where nobody walks below.
-  if (b.min.y < 1.5) list.push(['body', block(w * 0.62, 0.8, d * 0.62, 3, 0.25).translate(0, -top - 0.35, 0)], ['glow', block(w * 0.63, 0.12, d * 0.63, 2, 0.05).translate(0, -top - 0.4, 0)]);
-  return list;
-}
-
-function strip({ x, y, z, w, d, vx, vz }: Belt): Piece {
-  const along = Math.abs(vx) > 0;
-  return ['belt', block(along ? w : d, 0.2, along ? d : w, 2, 0.04).rotateY(Math.atan2(-vz, vx)).translate(x, y - 0.06, z)];
-}
-
-const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
-
-/** Arena blocks, sky, floating rocks and the energy field that throws players back up. */
+/** Sky, floating rocks and the energy field that throws players back up. */
 export class World {
   /** From 0 (clean) to 1 (chaos), see heatOf. The picture follows slowly. */
   heat = 0;
-  /** From the middle of the arena to its furthest corner. */
-  radius = 20;
   /** For people who are sensitive to flashes and motion. */
   calm = false;
-  private group = new THREE.Group();
-  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow'), pad: surface('pad'), belt: surface('belt'), glass: surface('glass') };
+  readonly arena = new ArenaView();
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private ring = new THREE.Group(); // rocks and crystals, turns around the arena
@@ -134,24 +99,16 @@ export class World {
     const a = Math.random() * 6.283, r = 46 + Math.random() * 50, s = 1 + Math.random() ** 2 * 6;
     return { x: Math.cos(a) * r, y: -14 + Math.random() * 44, z: Math.sin(a) * r, s, tall: 0.6 + Math.random(), turn: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.5 };
   });
-  private springs = this.padRings();
-  private light = this.lightAir();
   private sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
   private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
   private scene: THREE.Scene;
   private current = -1;
   private wave = 0;
-  /** All panes in one, in the order of the boxes. */
-  private glass: THREE.Mesh | null = null;
-  private panes: Panes | null = null;
-  private paneCount = 0;
-  private beltSpeed = 0;
   private last = 0;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
-    this.mats.cover.vertexColors = true;
     scene.fog = new THREE.Fog(0x000000, 40, 140);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
@@ -191,7 +148,7 @@ export class World {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
     this.rim.position.set(-20, 6, -16); // coloured light from the other side
-    scene.add(this.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), this.springs, this.light, sun, this.rim, this.hemi);
+    scene.add(this.arena.group, this.sky, this.field, this.ring, this.comets, this.motes(), this.beams(), sun, this.rim, this.hemi);
   }
 
   /** Specks of light that rise from the energy field. The graphics card moves them. */
@@ -246,119 +203,15 @@ export class World {
     return mesh;
   }
 
-  /** Air in which players are light: a curtain of light around it, and specks that float up inside. */
-  private lightAir(): THREE.Group {
-    const box = { low: { value: new THREE.Vector3() }, size: { value: new THREE.Vector3() } }, group = new THREE.Group();
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5), new THREE.ShaderMaterial({
-      ...additive, side: THREE.DoubleSide, uniforms: { ...shared, ...box },
-      vertexShader: 'uniform vec3 low; uniform vec3 size; varying vec3 at; varying vec3 n; void main(){ at = position; n = normal; gl_Position = projectionMatrix * viewMatrix * vec4(low + position * size, 1.); }',
-      fragmentShader: `${SHARED} uniform vec3 size; varying vec3 at; varying vec3 n;
-        void main(){
-          if (abs(n.y) > .5) discard;
-          float along = abs(n.x) > .5 ? at.z * size.z : at.x * size.x, y = at.y * size.y, edge = min(along, (abs(n.x) > .5 ? size.z : size.x) - along);
-          float wave = .5 + .5 * sin(along * .9 + sin(y * .35 - flow * .5) * 1.6), rise = fract(y / 6. - flow * .06);
-          float k = (.025 + .06 * wave * wave) * smoothstep(1., .25, at.y) + .25 * smoothstep(.12, 0., edge) * (1. - at.y) + .07 * smoothstep(.96, 1., rise) * (1. - at.y);
-          gl_FragColor = vec4(mix(accent, field, at.y * .8) * k * smoothstep(0., .1, at.y) * (1. + heat), 1.);
-        }`,
-    }));
-    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.OctahedronGeometry(1, 0), seed = new Float32Array(SPECKS * 4);
-    geo.setAttribute('position', base.attributes.position);
-    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
-    geo.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4));
-    geo.instanceCount = SPECKS;
-    const specks = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      ...additive, uniforms: { ...shared, ...box },
-      vertexShader: `${SHARED} uniform vec3 low; uniform vec3 size; attribute vec4 seed; varying vec3 c;
-        void main(){
-          vec3 s = vec3(seed.x + .02 * sin(flow * .4 + seed.w * 9.), fract(seed.y + flow * (.012 + .02 * seed.w)), seed.z + .02 * cos(flow * .3 + seed.w * 20.));
-          vec4 v = viewMatrix * vec4(low + s * size + position * (.05 + .09 * seed.w) * sin(s.y * 3.1416), 1.);
-          c = mix(accent, glow, step(.5, seed.w)) * .9 * smoothstep(1., 5., -v.z);
-          gl_Position = projectionMatrix * v;
-        }`,
-      fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.); }',
-    }));
-    for (const mesh of [wall, specks]) { mesh.frustumCulled = false; mesh.renderOrder = 3; group.add(mesh); }
-    group.userData = box;
-    return group;
-  }
-
-  /** shortcut: one per arena, more need one mesh each. */
-  private buildZone(zone: Zone | undefined): void {
-    this.light.visible = !!zone;
-    if (!zone) return;
-    const { low, size } = this.light.userData as Record<string, THREE.IUniform<THREE.Vector3>>, { min, max } = zone;
-    low.value.set(min.x, min.y, min.z);
-    size.value.set(max.x - min.x, max.y - min.y, max.z - min.z);
-  }
-
-  /** Rings that rise from the lift pads as high as they throw. */
-  private padRings(): THREE.Mesh<THREE.InstancedBufferGeometry> {
-    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.TorusGeometry(1, 0.035, 6, 40).rotateX(Math.PI / 2);
-    geo.index = base.index;
-    geo.setAttribute('position', base.attributes.position);
-    const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      ...additive, uniforms: shared,
-      vertexShader: `${SHARED} attribute vec4 pad; attribute vec2 high; varying vec3 c;
-        void main(){
-          float t = fract(flow * .3 + high.y), on = sin(t * 3.1416);
-          vec3 at = position * vec3(1., 1. + heat, 1.) * pad.w * mix(.5, .34, t);
-          at.y += t * high.x * (1. + .6 * smoothstep(.5, .8, heat));
-          c = accent * on * (.75 + .5 * heat);
-          gl_Position = projectionMatrix * viewMatrix * vec4(at + pad.xyz, 1.);
-        }`,
-      fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.); }',
-    }));
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 3;
-    return mesh;
-  }
-
-  private buildPads(pads: Pad[]): Piece[] {
-    const RINGS = 6, geo = this.springs.geometry, list = pads.flatMap((p) => Array.from({ length: RINGS }, (_, i) => [p.x, p.y, p.z, p.w, padHeight(p), i / RINGS]));
-    this.springs.visible = pads.length > 0;
-    geo.setAttribute('pad', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(0, 4))), 4));
-    geo.setAttribute('high', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(4))), 2));
-    geo.instanceCount = list.length;
-    return pads.map((p) => ['pad', disc(p.w, 0.1).translate(p.x, p.y + 0.05, p.z)]);
-  }
-
   build(index: number): void {
     if (index === this.current) return;
     this.current = index;
-    const { palette: pal, boxes, pads = [], belts = [], zones } = ARENAS[index], { mats } = this;
-    this.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-    this.group.clear();
-    const tones = (pal.covers ?? [pal.cover]).map((c) => new THREE.Color(c));
-    let blocks = 0; // blocks come in pairs, one for each side
-    const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
-    this.buildZone(zones?.[0]);
-    this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
-    this.join(this.group, [
-      ...boxes.flatMap((b) => (b.glass ? [] : pieces(b, b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE).map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
-      ...this.buildPads(pads), ...belts.map(strip),
-    ]);
-    const cam = this.sun.shadow.camera;
-    const glass = boxes.filter((b) => b.glass).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
-    this.glass = this.panes = null;
-    this.paneCount = glass.length;
-    if (glass.length) {
-      const all = mergeGeometries(glass);
-      all.setAttribute('health0', new THREE.BufferAttribute(new Float32Array(all.attributes.position.count).fill(1), 1));
-      this.glass = new THREE.Mesh(all, mats.glass);
-      this.glass.receiveShadow = true;
-      this.glass.renderOrder = 3;
-      this.group.add(this.glass);
-    }
-    this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
-    cam.right = cam.top = this.radius + 2;
-    cam.left = cam.bottom = -cam.right;
-    cam.updateProjectionMatrix();
-    mats.body.color.set(pal.body);
-    mats.belt.color.set(pal.body).multiplyScalar(0.6);
-    mats.pad.color.set(pal.body).multiplyScalar(0.4);
-    mats.top.color.set(pal.top);
-    mats.top.emissive.set(pal.top).multiplyScalar(0.08);
-    mats.cover.emissive.set(pal.cover).multiplyScalar(0.1);
+    const { palette: pal } = ARENAS[index];
+    this.arena.build(ARENAS[index]);
+    const { camera } = this.sun.shadow;
+    camera.right = camera.top = this.arena.radius + 2;
+    camera.left = camera.bottom = -camera.right;
+    camera.updateProjectionMatrix();
     shared.glow.value.set(pal.glow);
     shared.accent.value.set(pal.accent);
     shared.field.value.set(pal.field);
@@ -380,41 +233,10 @@ export class World {
     (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.8);
   }
 
-  /** Draws all parts with the same surface at once. */
-  private join(to: THREE.Object3D, list: Piece[]): void {
-    for (const kind of new Set(list.map(([k]) => k))) {
-      const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
-      mesh.castShadow = mesh.receiveShadow = kind !== 'glow';
-      to.add(mesh);
-    }
-  }
-
   /** Height of the energy field, and whether it rises at the end of a long fight. */
   setField(y: number, rising: boolean): void {
     this.field.position.y = y - 0.2;
     this.field.material.uniforms.rise.value = rising ? 2.5 : 1;
-  }
-
-  /** Shows the arena as it is at this time of the fight, in seconds. */
-  follow(clock: number, panes: Panes): void {
-    shared.run.value = clock * this.beltSpeed;
-    if (!this.glass || panes === this.panes) return;
-    this.panes = panes;
-    const left = new Map(panes), all = this.glass.geometry.getAttribute('health0') as THREE.BufferAttribute;
-    let from = 0;
-    ARENAS[this.current].boxes.forEach((b, i) => {
-      if (!b.glass) return;
-      const to = from + all.count / this.paneCount;
-      all.array.fill(Math.max(0, (left.get(i) ?? b.glass) / b.glass), from, to);
-      from = to;
-    });
-    all.needsUpdate = true;
-  }
-
-  /** How loud the machines of the arena are at this place, from 0 to 1. */
-  noise({ x, y, z }: V3): number {
-    const far = (ARENAS[this.current].belts ?? []).map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 
   fieldColor(): string { return ARENAS[this.current].palette.field; }

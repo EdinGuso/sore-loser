@@ -11,6 +11,7 @@ import type { Bullet, Cmd, GameEvent } from '../src/sim/match.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
+import { online } from './online.ts';
 
 /** A match in the first fight, in the arena with this name, with the players at these places. */
 function fightIn(name: string, at: V3[] = [], rules: Partial<Rules> = {}): Match {
@@ -52,7 +53,7 @@ test('all arenas that fit are played in turn, never one twice in a row', () => {
 
 test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [], belts = [] }) => {
   const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
-  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && a.glass === b.glass && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
+  const turned = (a: Box, b: Box): boolean => a.kind === b.kind && a.glass === b.glass && JSON.stringify(a.move && { ...a.move, x: 0 - a.move.x, z: 0 - a.move.z }) === JSON.stringify(b.move) && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
     same(a.min.x, -b.max.x) && same(a.max.x, -b.min.x) && same(a.min.z, -b.max.z) && same(a.max.z, -b.min.z);
   if (name !== 'Ring') for (const b of boxes) assert.ok(boxes.some((o) => turned(b, o)), `${name} ${JSON.stringify(b)}`);
   for (const p of pads) assert.ok(pads.some((o) => same(o.x, -p.x) && same(o.z, -p.z) && o.y === p.y && o.up === p.up), `${name} ${JSON.stringify(p)}`);
@@ -196,4 +197,113 @@ test('someone thrown up by the energy field breaks through the glass above', () 
     assert.ok(top > 1, `size ${size} got only to ${top}`);
     assert.ok(floors(m).length < before);
   }
+});
+
+/** Every arena box that moves, with its place in the list. */
+const movers = (run: (a: Arena, b: Box, i: number) => void): void => each((a) => a.boxes.forEach((b, i) => { if (b.move) run(a, b, i); }));
+
+test('what moves is slow and never crushes anybody', () => {
+  let tested = 0;
+  movers(({ name, boxes }, b, i) => {
+    const { x, y, z, period, rest } = b.move!, at = `${name}, box ${i}`, far = hypot(x, y, z);
+    assert.ok((1.5 * far) / ((0.5 - rest) * period) < 5, `${at} is too fast`);
+    assert.ok(Number(!!x) + Number(!!y) + Number(!!z) === 1 && rest < 0.5, `${at} moves in more than one direction`);
+    // All the space it goes through
+    const lo = v3(b.min.x + Math.min(0, x), b.min.y + Math.min(0, y), b.min.z + Math.min(0, z)), hi = v3(b.max.x + Math.max(0, x), b.max.y + Math.max(0, y), b.max.z + Math.max(0, z));
+    for (const o of boxes) {
+      if (o === b || o.move) continue;
+      // Room only matters at the ends of the way, the widest player has 1.7 m.
+      const beside = (room: number): boolean => o.max.x > lo.x - (x && room) && o.min.x < hi.x + (x && room) && o.max.z > lo.z - (z && room) && o.min.z < hi.z + (z && room);
+      if (x || z) assert.ok(!beside(1.8) || o.max.y <= lo.y || o.min.y >= hi.y + 2.6, `${at} leaves no room beside ${JSON.stringify(o)}`);
+      // Under its lower end nobody can stand, unless it comes out of the floor.
+      else if (beside(0) && o.max.y <= lo.y) assert.fail(`${at} comes down on ${JSON.stringify(o)}`);
+      else if (beside(0) && o.min.y >= lo.y) assert.ok(o.min.y >= hi.y + 2.6, `${at} lifts somebody against ${JSON.stringify(o)}`);
+    }
+    tested++;
+  });
+  assert.ok(tested > 10);
+});
+
+test('who stands on something that moves goes along, small or large', () => {
+  movers(({ name, boxes }, b, i) => {
+    if (boxes.some((o) => o !== b && o.move && o.min.x < b.max.x && o.max.x > b.min.x && o.min.z < b.max.z && o.max.z > b.min.z && o.max.y > b.max.y)) return; // something stands on it
+    for (const size of [0.55, 1.7]) {
+      const m = fightIn(name, [], { timeLimit: 0 }), me = m.players[0], top = (): Box => m.boxes.find((o) => o.src === i)!;
+      me.stats = { ...me.stats, size };
+      // A gate starts inside the floor, so wait until it is up.
+      while (top().max.y < 0) wait(m);
+      const mid = (o: Box): V3 => v3((o.min.x + o.max.x) / 2, o.max.y, (o.min.z + o.max.z) / 2);
+      Object.assign(me, { pos: mid(top()), vel: v3(), grounded: true });
+      for (let s = 0; s < 60 * b.move!.period; s++) {
+        wait(m);
+        if (top().max.y < 0) break; // the gate is back in the floor
+        const c = mid(top());
+        assert.ok(me.grounded && Math.abs(me.pos.x - c.x) < 0.01 && Math.abs(me.pos.z - c.z) < 0.01 && Math.abs(me.pos.y - c.y) < 1e-6, `${name}, box ${i}, size ${size}, step ${s}: ${JSON.stringify([me.pos, c])}`);
+      }
+    }
+  });
+});
+
+test('a gate lifts whoever stands where it comes up', () => {
+  const m = fightIn('Gatehouse', [v3(0.6, 0, -8)]);
+  let top = 0;
+  for (let i = 0; i < 60 * 10; i++) { wait(m); top = Math.max(top, m.players[0].pos.y); }
+  assert.ok(top > 3, `only ${top} m`);
+});
+
+test('a delayed shot meets a gate where it was on the screen of the shooter', () => {
+  // The gate is up now, but was still low enough 12 steps ago.
+  const arrives = (lag: number): boolean => {
+    const m = fightIn('Gatehouse', [v3(4, 0, -8), v3(-4, 0, -8)]), gate = m.arena.boxes.findIndex((b) => b.move && b.min.z < -8);
+    const foe = m.players[0];
+    const top = (): number => m.boxes.find((b) => b.src === gate)!.max.y;
+    while (top() < 1.3) wait(m);
+    m.step(m.players.map((_, id) => ({ ...idleCmd(), aim: v3(4, 1.02, -8), fire: id === 1, lag: id === 1 ? lag : 0 })));
+    wait(m, 20);
+    return foe.hp < foe.stats.maxHp;
+  };
+  assert.deepEqual([arrives(0), arrives(12)], [false, true]);
+});
+
+test('on the screen of a guest, others stand on the lift that carries them', () => {
+  const o = online(5), pistons = ARENAS.findIndex((a) => a.name === 'Pistons');
+  const put = (m: Match): void => { m.load({ ...m.save(), arenaIndex: pistons, phase: 'countdown', phaseT: ROUND.countdown }); };
+  put(o.host);
+  o.host.players[0].pos = v3(-4.4, 2.6, 8);
+  o.host.players[1].pos = v3(-26.5, 1, 1.8);
+  let moved = 0, worst = 0, plain = 0;
+  for (let i = 0; i < 900; i++) {
+    o.step();
+    const p = o.guest.players[0], lift = o.guest.boxes.find((b) => b.src !== undefined && b.kind === 'floor' && b.min.x < -4.4 && b.max.x > -4.4 && b.min.z < 8 && b.max.z > 8);
+    if (i < 120 || !lift) continue;
+    const off = p.pos.y - lift.max.y;
+    plain = Math.max(plain, Math.abs(off));
+    worst = Math.max(worst, Math.abs(off + o.guest.liftOf(p)));
+    moved = Math.max(moved, p.pos.y);
+  }
+  assert.ok(moved > 2 && plain > 0.05, `the test did not reach the situation: ${moved} ${plain}`);
+  assert.ok(worst < 0.02, `${worst} m beside the lift`);
+});
+
+/** Distance between two colours as people see it (CIE Lab). */
+function apart(a: number[], b: number[]): number {
+  const [p, q] = [a, b].map((rgb) => {
+    const [x, y, z] = [[0.4339, 0.3762, 0.1899], [0.2126, 0.7152, 0.0722], [0.0177, 0.1095, 0.8729]].map((k) => Math.cbrt(k.reduce((sum, w, i) => sum + w * rgb[i], 0)));
+    return [116 * y, 500 * (x - y), 200 * (y - z)];
+  });
+  return Math.hypot(...p.map((v, i) => v - q[i]));
+}
+const linear = (hex: string): number[] => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
+
+test('no arena has the colours of the players, not even where its lights mix', () => {
+  const players = ['#ff8a3c', '#3cc4ff'].map(linear), near = (c: number[]): number => Math.min(...players.map((p) => apart(c, p)));
+  each(({ name, palette: { top, cover, covers = [], glow, accent, field } }) => {
+    for (const c of [top, cover, ...covers]) assert.ok(near(linear(c)) > 52, `${name}: ${c} is only ${near(linear(c))} away`);
+    for (const [a, b] of [[glow, accent], [glow, field], [accent, field]]) assert.ok(apart(linear(a), linear(b)) > 35, `${name}: ${a} and ${b} look alike`);
+    assert.ok(near(linear(field)) > 32, `${name}: ${field}`);
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) { // along the edges of platforms
+      const mix = linear(glow).map((x, i) => x + (linear(accent)[i] - x) * f);
+      assert.ok(near(mix) > 28, `${name}: ${glow} with ${f} of ${accent} is only ${near(mix)} away`);
+    }
+  });
 });

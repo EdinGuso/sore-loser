@@ -6,6 +6,7 @@ import { BODY, DT, FALL, ROUND } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Bullet } from '../src/sim/match.ts';
 import { segBoxes, v3 } from '../src/sim/math.ts';
+import { Boxes } from '../src/sim/mechanics.ts';
 import type { V3 } from '../src/sim/math.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
@@ -141,7 +142,8 @@ test('the smaller team gets more health, if wanted', () => {
 });
 
 test('every place to start stands on the ground with room around it', () => {
-  for (const { name, spawns, boxes } of ARENAS) {
+  for (const arena of ARENAS) {
+    const { name, spawns } = arena, boxes = new Boxes().at(arena, [], 0);
     assert.deepEqual(spawns.map((s) => s.length), [4, 4]);
     for (const p of spawns.flat()) {
       const at = `${name} ${JSON.stringify(p)}`, big = 1.7, h = BODY.half * big;

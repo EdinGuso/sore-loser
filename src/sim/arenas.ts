@@ -42,8 +42,13 @@ const cover = (x: number, base: number, z: number, w: number, h: number, d: numb
 /** 50 health are two normal bullets. */
 const glass = (b: Box): Box => ({ ...b, glass: 50 });
 
+const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });
+
 /** The box and the same after half a turn. */
-const pair = (b: Box): Box[] => [b, { ...b, min: v3(-b.max.x, b.min.y, -b.max.z), max: v3(-b.min.x, b.max.y, -b.min.z) }];
+const pair = (b: Box): Box[] => [b, {
+  ...b, min: v3(-b.max.x, b.min.y, -b.max.z), max: v3(-b.min.x, b.max.y, -b.min.z),
+  ...(b.move && { move: { ...b.move, x: 0 - b.move.x, z: 0 - b.move.z } }),
+}];
 
 const pads = (x: number, y: number, z: number, up: number, w = 2): Pad[] => [{ x, y, z, w, d: w, up }, { x: -x, y, z: -z, w, d: w, up }];
 
@@ -113,7 +118,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Springs', fits: [1, 2],
     text: 'Jump pads throw you up to a tower that nobody can keep.',
-    palette: { sky: '#2a0a4a', low: '#c0328a', body: '#3f5a1c', top: '#8fb82e', cover: '#8a3fd8', glow: '#f2ffb0', accent: '#ff4fc0', field: '#ff2f7a' },
+    palette: { sky: '#2a0a4a', low: '#c0328a', body: '#3f5a1c', top: '#8fb82e', cover: '#8a3fd8', glow: '#d8ffb0', accent: '#ff4fc0', field: '#8a2dff' },
     boxes: [
       floor(0, 0, 0, 11, 11, 1.8), floor(0, 6.2, 0, 6, 6, 0.9), cover(0, 6.2, 0, 1.6, 1.3, 1.6), cover(0, 0, 0, 3, 2.2, 3),
       ...pair(floor(-15, 0, 0, 9, 13)), ...pair(floor(0, 2.4, -14, 12, 7)),
@@ -121,6 +126,18 @@ export const ARENAS: Arena[] = [
     ],
     pads: [...pads(4.4, 0, -4.4, 20, 1.8), ...pads(-12, 0, 5, 20)],
     spawns: spawns([-17.5, 0, 0], [-17.5, 0, 4.5], [-17.5, 0, -4.5], [-14, 0, 2.5]),
+  },
+  {
+    name: 'Ferry', fits: [1, 2],
+    text: 'Two islands and two ferries that meet halfway. Lifts at the sides.',
+    palette: { sky: '#0c0a48', low: '#5a2ac0', body: '#1e1a5a', top: '#4038b0', cover: '#e050b8', glow: '#ecd0ff', accent: '#eaff5a', field: '#1fe08a' },
+    boxes: [
+      ...pair(floor(-16, 0, 0, 9, 18)), floor(0, 1.5, 0, 9, 6), cover(0, 1.5, 0, 1.4, 2.2, 3),
+      ...pair(move(floor(-7.2, 0.4, -7, 5, 5), 14.4, 0, 0, 14)),
+      ...pair(move(floor(0, 0, -13.2, 6, 5), 0, 4.2, 0, 9, 0, 0.15)),
+      ...pair(cover(-14.5, 0, -4.5, 1.4, 2.2, 3.6)), ...pair(cover(-14, 0, 4.5, 2.4, 1.3, 2.4)),
+    ],
+    spawns: spawns([-18.5, 0, 0], [-18.5, 0, 4], [-18.5, 0, -4], [-18.5, 0, 7.5]),
   },
   {
     name: 'Glass House', fits: [1, 2],
@@ -138,7 +155,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Night Shift', fits: [2, 3],
     text: 'Two belts run around the block in the middle. Ride them, or shoot from the roof.',
-    palette: { sky: '#0c0820', low: '#a01a5a', body: '#1c1828', top: '#3d3650', cover: '#8a4aa8', glow: '#ff4fd8', accent: '#fff04d', field: '#e0246a' },
+    palette: { sky: '#0c0820', low: '#a01a5a', body: '#1c1828', top: '#3d3650', cover: '#8a4aa8', glow: '#c49aff', accent: '#fff04d', field: '#e0246a' },
     boxes: [
       floor(0, 0, 0, 42, 25, 1.8), floor(0, 2.6, 0, 14, 7, 2.6), cover(0, 2.6, 0, 1.4, 1.5, 3.4),
       ...pair(cover(-12, 0, -4.5, 2.4, 1.4, 2.4)), ...pair(cover(-12.5, 0, 3.5, 1.4, 2.4, 4.5)),
@@ -161,9 +178,36 @@ export const ARENAS: Arena[] = [
     spawns: spawns([-23, 0, 0], [-23, 0, 4], [-23, 0, -4], [-23, 0, 7]),
   },
   {
+    name: 'Gatehouse', fits: [2, 4],
+    text: 'A wall with three gates that open in turn. Wait, or go over it.',
+    palette: { sky: '#2a0420', low: '#a81a50', body: '#32123a', top: '#6e2a62', cover: '#c2306e', glow: '#ffc4e6', accent: '#6dff8a', field: '#a02dff' },
+    boxes: [
+      ...pair(floor(-10.5, 0, 0, 21, 26, 3.4)),
+      ...pair(floor(0, 3.2, -4, 2.4, 4, 3.2)), ...pair(floor(0, 3.2, -11.5, 2.4, 3, 3.2)),
+      move(cover(0, -3.25, 0, 1.6, 3.2, 4), 0, 3.2, 0, 10, 0.5, 0.4),
+      ...pair(move(cover(0, -3.25, -8, 1.6, 3.2, 4), 0, 3.2, 0, 10, 0, 0.4)),
+      ...pair(cover(-6, 0, -7, 1.4, 2.4, 4)), ...pair(cover(-6, 0, 2, 3, 1.3, 1.4)), ...pair(cover(-11.5, 0, 6.5, 1.4, 2.4, 5)), ...pair(cover(-12.5, 0, -2.5, 2.4, 1.4, 2.4)),
+      ...pair(floor(-16.5, 2.4, 10, 7, 5, 2.4)),
+    ],
+    pads: pads(-3.8, 0, 11, 14),
+    spawns: spawns([-18.5, 0, 0], [-18.5, 0, 3.5], [-18.5, 0, -3.5], [-18.5, 0, -7]),
+  },
+  {
+    name: 'Pistons', fits: [2, 4],
+    text: 'Twelve platforms rise and sink like a machine. The high ground never stays high.',
+    palette: { sky: '#04241c', low: '#0f7a5a', body: '#16382e', top: '#2a7a4e', cover: '#8a50e0', glow: '#d0ffb0', accent: '#ff5fe0', field: '#e02a6a' },
+    boxes: [
+      ...pair(floor(-24, 1, 0, 10, 22)), ...pair(cover(-21.5, 1, -5.5, 1.4, 2.4, 5)), ...pair(cover(-21.5, 1, 5.5, 1.4, 2.4, 5)), ...pair(cover(-22.5, 1, 0, 2, 1.3, 2)),
+      ...[-13, -4.4, 4.4, 13].flatMap((x, i) => [-8, 0, 8].map((z, j) => move(floor(x, 0, z, 7.2, 6.4), 0, 2.4, 0, 8, ((Math.min(i, 3 - i) + j) % 2) * 0.5, 0.2))),
+      ...pair(move(cover(-4.4, 0, 0, 1.4, 1.6, 3.4), 0, 2.4, 0, 8, 0, 0.2)),
+      ...pair(move(cover(-13, 0, -8, 2.4, 1.4, 2), 0, 2.4, 0, 8, 0, 0.2)), ...pair(move(cover(-13, 0, 8, 2.4, 1.4, 2), 0, 2.4, 0, 8, 0, 0.2)),
+    ],
+    spawns: spawns([-26.5, 1, 1.8], [-26.5, 1, -1.8], [-26.5, 1, 5.5], [-26.5, 1, -5.5]),
+  },
+  {
     name: 'Two Castles', fits: [3, 4],
     text: 'Two forts, three bridges. Pads lead up to the roofs.',
-    palette: { sky: '#120c5a', low: '#7a3ad0', body: '#2c2080', top: '#5a3ae0', cover: '#bcbf96', glow: '#fff0b8', accent: '#ff5fd0', field: '#b03dff' },
+    palette: { sky: '#120c5a', low: '#7a3ad0', body: '#2c2080', top: '#5a3ae0', cover: '#bcbf96', glow: '#f0d8ff', accent: '#ff5fd0', field: '#b03dff' },
     boxes: [
       ...pair(floor(-22, 0, 0, 14, 25)), floor(0, 1, 0, 16, 8, 1.8), ...pair(floor(0, 0, -11, 20, 6)),
       ...pair(cover(-16.2, 0, -5.6, 1.4, 2.6, 7)), ...pair(cover(-16.2, 0, 5.6, 1.4, 2.6, 7)),

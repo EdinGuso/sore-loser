@@ -170,6 +170,10 @@ export class Bot {
   private move(m: Match, me: Player, foe: Player, sees: boolean, cmd: Cmd): void {
     const boxes = m.boxes, rnd = this.rng;
     this.goalT -= DT;
+    if (this.goal?.floor.src !== undefined) { // it moves, and the goal with it
+      const { x, z, floor } = this.goal, now = boxes.find((b) => b.src === floor.src);
+      this.goal = now ? { ...this.goal, x: x + now.min.x - floor.min.x, z: z + now.min.z - floor.min.z, floor: now } : null;
+    }
     if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
     if (me.grounded && (!this.goal || this.goalT <= 0 || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8)) this.chooseGoal(m, me, foe);
     if (!this.goal) return;

@@ -3,7 +3,6 @@ import { Bot } from './sim/bot.ts';
 import { DT, ROUND } from './sim/config.ts';
 import { Lobby } from './sim/lobby.ts';
 import type { Cmd, GameEvent, Match, Phase } from './sim/match.ts';
-import { gravityAt } from './sim/mechanics.ts';
 import { menuPlay, soloPlay } from './sim/play.ts';
 import type { Play } from './sim/play.ts';
 import type { Recorder } from './sim/recording.ts';
@@ -11,7 +10,7 @@ import { cleanRules, teamsOf } from './sim/rules.ts';
 import type { Rules } from './sim/rules.ts';
 import { idleCmd } from './sim/sync.ts';
 import { Sound } from './view/audio.ts';
-import { showEvent } from './view/events.ts';
+import { showEvent, surround } from './view/events.ts';
 import { $, Hud } from './view/hud.ts';
 import { COLORS, View } from './view/view.ts';
 
@@ -353,8 +352,7 @@ function frame(now: number): void {
     hud.showPlayers(match, me, keys.has('Tab'));
   }
   view.render(match, acc / DT, dt, real, clock, attract());
-  const at = match.players[view.watch].pos, playing = running && !attract();
-  sound.surroundings(playing ? view.world.noise(at) : 0, playing && gravityAt(match.arena, at) < 1);
+  surround(match, { view, sound }, running && !attract());
 }
 if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get net() { return net?.lobby; }, view } });
 setPlay(play);

@@ -103,6 +103,8 @@ export class Sound {
     this.hiss(5200, 2600, 0.45, 0.75 * v, 'highpass');
     for (let i = 0; i < 7; i++) this.tone('triangle', 2000 + Math.random() * 3200, 1700 + Math.random() * 1500, 0.12 + Math.random() * 0.2, 0.13 * v, i * 0.035 + Math.random() * 0.05);
   }
+  /** A gate is about to move. */
+  alarm(v: number): void { this.tone('square', 990, 980, 0.07, 0.12 * v); }
   /** Boing. */
   pad(v: number): void { this.tone('sine', 140, 620, 0.22, 0.5 * v); this.tone('triangle', 210, 930, 0.26, 0.22 * v, 0.03); this.tone('sine', 480, 700, 0.2, 0.14 * v, 0.2); }
   reload(v: number): void { this.hiss(3000, 1500, 0.04, 0.3 * v, 'bandpass'); }

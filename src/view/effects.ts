@@ -247,6 +247,14 @@ export class Effects {
     this.flash(p, 75, '#ff9a4a');
   }
 
+  /** Something heavy starts or stops. */
+  clank(p: V3, color: Color): void {
+    this.burst(p, 5, 7, 0.05, color, { glow: 1.6, life: 0.4, g: 12, shape: 'streak' });
+    if (this.heat < 0.6) return;
+    this.sprite('ring', p, 1, 4 + 3 * this.heat, 0.5, color, 1.2, UP);
+    this.burst(p, 10, 12, 0.07, this.hues[1 % this.hues.length], { dir: UP, glow: 1.8, life: 0.7, g: 14, drag: 1, shape: 'streak' });
+  }
+
   /** A pane gets cracks, or falls into pieces. */
   glass(p: V3, pane: Box, broken: boolean, color: Color): void {
     if (!broken) {

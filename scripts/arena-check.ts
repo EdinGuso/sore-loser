@@ -36,7 +36,7 @@ for (const [index, arena] of ARENAS.entries()) {
           else if (m.clock - at.since > 5 * TICK_RATE) { still++; at.since = m.clock; if (process.env.STILL) console.log('  still at', p.pos); }
           if (!p.grounded) continue;
           const f = m.boxes.find((b) => b.kind === 'floor' && b.max.y === p.pos.y && p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z);
-          if (f) used.add(String([f.min.x, f.max.y, f.min.z]));
+          if (f) used.add(String(f.src ?? [f.min.x, f.max.y, f.min.z]));
         }
       }
       seconds.push(m.clock / TICK_RATE);

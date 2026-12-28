@@ -14,6 +14,8 @@ export const shared = {
   run: { value: 0 }, // metres that the belts have moved
   waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
 };
+/** For everything that only adds light. */
+export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
   uniform int pattern; uniform float run; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){
@@ -55,6 +57,18 @@ const LOOKS = {
   pad: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01;
     float run = fract(r * 1.6 + flow * .9), wave = smoothstep(.55, .9, run) * smoothstep(1., .94, run);
     totalEmissiveRadiance += accent * (up * (wave * .5 * smoothstep(1., .75, r) + smoothstep(.24 + aa, .24, r) * .45) + smoothstep(.88 - aa, .88, r) * .8);`,
+  // The top of what moves: a plain one with stripes along the rim
+  moving: `vec2 e = ext.xz - abs(at.xz); float edge = min(e.x, e.y), aa = fwidth(edge) + .01, up = step(ext.y - .02, at.y), s = (at.x + at.z) * 1.1, w = fwidth(s) + .02;
+    float rim = up * smoothstep(.5 + aa, .5, edge), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);
+    diffuseColor.rgb *= 1. - .75 * rim;
+    totalEmissiveRadiance += accent * rim * dash * (.55 + .3 * heat) + glow * up * (.1 * smoothstep(1.6, 0., edge) + ring(place.xz, 22., 2.2) * .35);`,
+  // A gate: a block with stripes at its upper end
+  gate: `vec3 e = ext - abs(at); float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z)), aa = fwidth(edge) + .01, s = (at.x + at.z + at.y) * 1.1, w = fwidth(s) + .02;
+    float top = smoothstep(ext.y - .62, ext.y - .6, at.y), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);
+    diffuseColor.rgb *= 1. - .8 * top;
+    totalEmissiveRadiance += accent * (top * dash * .6 + smoothstep(.07 + aa, .07, edge) * (.4 + .3 * heat));`,
+  // The way that something takes through the air
+  rail: `totalEmissiveRadiance = accent * (.3 + .25 * heat) * step(.35, fract((at.x + at.z) * .7)); diffuseColor.rgb = vec3(0.);`,
   // Belt: arrows that move exactly as fast as it carries. It runs along x.
   belt: `float side = abs(at.z), f = (at.x + side * .8 - run) / 2.2, aa = fwidth(f) + .01, up = step(ext.y - .02, at.y);
     float arrow = smoothstep(.62 - aa, .62, fract(f)) * smoothstep(1., 1. - aa, fract(f)) * step(side, ext.z - .45);
@@ -70,6 +84,7 @@ const LOOKS = {
     totalEmissiveRadiance += glow * (.05 + .22 * max(line, crack) + .2 * heat * line) + accent * ring(place.xz, 22., 2.2);`,
 };
 export type Kind = keyof typeof LOOKS;
+export const KINDS = Object.keys(LOOKS) as Kind[];
 
 /** One material per kind, used by all boxes in all arenas, so nothing is compiled when the arena changes. */
 export function surface(kind: Kind): THREE.MeshLambertMaterial {

@@ -4,7 +4,7 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BODY, DT, GUN } from '../sim/config.ts';
+import { BODY, GUN } from '../sim/config.ts';
 import { segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import { MAX_BULLETS } from '../sim/match.ts';
@@ -181,7 +181,7 @@ export class View {
   private placeCamera(m: Match, p: Player, dt: number, time: number, menu: boolean): void {
     const cam = this.camera;
     if (menu) {
-      const r = this.world.radius + 6;
+      const r = this.world.arena.radius + 6;
       cam.position.set(Math.cos(time * 0.09) * r, r * 0.48, Math.sin(time * 0.09) * r);
       cam.lookAt(0, 0.5, 0);
       return;
@@ -245,7 +245,8 @@ export class View {
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
     this.tags.update(m, this.me, this.watch, this.spots, this.camera, realDt);
-    this.world.follow(Math.max(0, m.clock - 1 + alpha) * DT, m.panes);
+    this.world.arena.follow(Math.max(0, m.clock - 1 + alpha), m.panes);
+    for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.updateFpGun(mine, menu, dt, time);
     this.updateBullets(m, alpha);

@@ -5,7 +5,7 @@ import type { CardId, Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MAX_LAG, MOVE, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { Boxes, gravityAt, SMASH, standsOn } from './mechanics.ts';
+import { Boxes, carry, gravityAt, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import type { Rules } from './rules.ts';
 
@@ -92,6 +92,9 @@ export class Match {
   /** Glass that was hit in this fight. */
   panes: Panes = [];
   private ground = new Boxes();
+  /** On the guest: this player has gone through so many more steps than the others, who are shown later. */
+  private ahead: number | null = null;
+  private late = 0;
   /** Set on the guest: moves everything, but leaves damage, deaths and match flow to the host. */
   predict = false;
   /** The arenas of the next fights. */
@@ -111,7 +114,19 @@ export class Match {
   get arena(): Arena { return ARENAS[this.arenaIndex]; }
 
   /** The boxes of the arena as they are now. */
-  get boxes(): Box[] { return this.ground.at(this.arena, this.panes); }
+  get boxes(): Box[] { return this.boxesAt(this.clock); }
+  private boxesAt(clock: number): Box[] { return this.ground.at(this.arena, this.panes, clock); }
+
+  /** The steps of the fight that this player has gone through. */
+  private clockOf(p: Player): number { return p.id === this.ahead ? this.clock : this.clock - this.late; }
+
+  /** On the guest: how much higher the lift under another player is now than when that player stood there. */
+  liftOf(p: Player): number {
+    if (!this.late || !p.grounded) return 0;
+    const clock = this.clockOf(p), i = this.boxesAt(clock).findIndex((b) => b.src !== undefined && Math.abs(b.max.y - p.pos.y) < 0.02 &&
+      p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z);
+    return i < 0 ? 0 : this.boxes[i].max.y - this.boxesAt(clock)[i].max.y;
+  }
 
   /** Height of the energy field. It rises when the time limit of a fight is over. */
   get fieldY(): number { return FALL.y + Math.max(0, this.overtime) * FALL.rise; }
@@ -203,12 +218,18 @@ export class Match {
     if (this.phase === 'matchOver') return;
 
     const live = this.phase !== 'countdown';
-    if (live) this.clock++;
+    if (live) {
+      this.clock++;
+      if (only !== null) { this.ahead = only; this.late++; }
+    }
     for (const p of this.players) p.prev = copy(p.pos);
     if (!this.predict) this.past = [...this.past, this.players.map((p) => ({ pos: p.prev, blockT: p.blockT }))].slice(-MAX_LAG);
     for (const p of this.players) {
       this.lag[p.id] = clamp(cmds[p.id].lag ?? 0, 0, MAX_LAG);
-      if (p.alive && (only === null || p.id === only)) this.stepPlayer(p, cmds[p.id], live);
+      if (!p.alive || (only !== null && p.id !== only)) continue;
+      const clock = this.clockOf(p), boxes = this.boxesAt(clock);
+      if (live) carry(p, this.boxesAt(clock - 1), boxes);
+      this.stepPlayer(p, cmds[p.id], live, boxes);
     }
     this.separate(only);
     this.stepBullets(only);
@@ -282,6 +303,8 @@ export class Match {
     this.phase = PHASES.includes(s.phase) ? s.phase : 'countdown';
     this.phaseT = num(s.phaseT);
     this.clock = num(s.clock);
+    this.late = 0;
+    this.ahead = null;
     this.fight = num(s.fight);
     this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
     const panes = s.panes.slice(0, this.arena.boxes.length).filter(([i]) => this.arena.boxes[i]?.glass).map(([i, hp]): [number, number] => [i, num(hp)]);
@@ -308,7 +331,7 @@ export class Match {
     });
   }
 
-  private stepPlayer(p: Player, c: Cmd, live: boolean): void {
+  private stepPlayer(p: Player, c: Cmd, live: boolean, boxes: Box[]): void {
     const s = p.stats;
     const dir = norm(sub(c.aim, eye(p)));
     p.yaw = atan2(-dir.x, -dir.z);
@@ -347,7 +370,7 @@ export class Match {
       }
     }
     p.vel.y = Math.max(-MOVE.maxFall, p.vel.y - MOVE.gravity * gravityAt(this.arena, p.pos) * DT);
-    this.moveBody(p);
+    this.moveBody(p, boxes);
 
     // Block
     p.blockT = Math.max(0, p.blockT - DT);
@@ -358,7 +381,7 @@ export class Match {
       this.events.push({ type: 'block', id: p.id, pos: centre(p) });
     }
 
-    this.fallCheck(p);
+    this.fallCheck(p, boxes);
 
     // Gun
     p.fireCd = Math.max(0, p.fireCd - DT);
@@ -412,13 +435,13 @@ export class Match {
   }
 
   /** Moves the player's box one axis at a time and stops it at arena boxes. */
-  private moveBody(p: Player): void {
+  private moveBody(p: Player, boxes: Box[]): void {
     const h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size;
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
     for (const k of ['x', 'z', 'y'] as const) {
       p.pos[k] += p.vel[k] * DT;
-      for (const b of this.boxes) {
+      for (const b of boxes) {
         if (!this.isIn(p, b)) continue;
         if (b.glass && p.vel.y > SMASH) { this.chip(b, b.glass, p.pos); continue; }
         if (k === 'y') {
@@ -443,7 +466,7 @@ export class Match {
   }
 
   /** The energy field under the arena hurts and throws the player back up. A block prevents the damage. */
-  private fallCheck(p: Player): void {
+  private fallCheck(p: Player, boxes: Box[]): void {
     const y = this.fieldY;
     if (p.pos.y > y || p.vel.y > 0) return;
     const saved = p.blockT > 0 && this.overtime < FALL.noBlock;
@@ -451,7 +474,7 @@ export class Match {
     p.vel.y = FALL.bounce;
     p.jumpsLeft = 1;
     // If a platform is right above, push the player out from under it.
-    const h = BODY.half * p.stats.size + 0.6, { boxes } = this;
+    const h = BODY.half * p.stats.size + 0.6;
     const roof = boxes.find((b) => b.kind === 'floor' && b.max.y > y &&
       !b.glass && p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
     if (roof && roof.min.y < y + BODY.height * p.stats.size + 1) {
@@ -521,7 +544,7 @@ export class Match {
 
   /**
    * A delayed player shoots at others from a moment ago. So the bullet starts at that moment and flies
-   * through the real past of everyone else up to now: what was hit on the shooter's screen is hit.
+   * through the real past of everything else up to now: what was hit on the shooter's screen is hit.
    * The others then see the bullet already on its way, just as the delayed player sees theirs.
    */
   private catchUp(b: Bullet): boolean {
@@ -531,13 +554,13 @@ export class Match {
     let flying = true;
     for (let i = steps; i > 0 && flying && b.owner === by; i--) {
       for (const p of others) Object.assign(p, this.past.at(-i)?.[p.id]);
-      flying = this.stepBullet(b);
+      flying = this.stepBullet(b, this.boxesAt(this.clock - i));
     }
     others.forEach((p, i) => Object.assign(p, now[i]));
     return flying;
   }
 
-  private stepBullet(b: Bullet): boolean {
+  private stepBullet(b: Bullet, boxes = this.boxes): boolean {
     b.prev = copy(b.pos);
     b.life -= DT;
     if (b.life <= 0 || b.pos.y < FALL.y - 1) return false;
@@ -557,7 +580,7 @@ export class Match {
     let left = 1;
     for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
       const d = scale(b.vel, DT * left);
-      const wall = segBoxes(b.pos, d, this.boxes, Math.min(0.35, b.size * 0.6));
+      const wall = segBoxes(b.pos, d, boxes, Math.min(0.35, b.size * 0.6));
       const wallT = wall ? wall.t : 1.0001;
 
       // The first one on the way counts. A shield is larger than its player, so it always comes first.
