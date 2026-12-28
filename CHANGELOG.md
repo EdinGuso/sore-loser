@@ -3,6 +3,8 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- The game has a version with three numbers and shows it on the start screen. It starts at 0.9.0, because the plain number before was 9. Libraries raise the
+  middle number for new features. Here it means that old and new pages cannot play together any more, because that is what players notice. 1.0.0 comes when the owner says so.
 - An invitation link fills in the code and waits for a click on JOIN. It used to connect at once, so whoever had made the link could see the internet
   address of everybody who opened it, before the note about that was on screen. Reloading the page still goes straight back into the game.
 - README has a part about privacy that names every service and everything that is sent. PeerJS alone was not the whole truth.
