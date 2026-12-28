@@ -2,6 +2,15 @@
 
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
+## 2026-12-29
+- The card pick shows all 23 values, always and each in its own place, on two receipts beside the cards: gun and you on the left, bullets and block on the right.
+  Before, a bar at the bottom had 8 of them and put others in between while somebody pointed at a card, so everything moved. Of several versions the owner chose
+  this one, because it is the clearest and says the most. The price: the cards to pick are 5% smaller.
+- Only the numbers change while somebody points at a card. What a card changes has a label with an arrow, like on the cards, so it does not depend on the colour.
+- Pale means as in a normal game without cards. So a value also stands out when an option or the next fun modifier changed it.
+- Where MAX stands, the old number goes away while pointing. There is no room for both.
+- Spread is the width of a shot 10 m away, 0.1 m for the normal gun. As a percentage it was 933% with one card, which nobody can imagine.
+
 ## 2026-12-28
 - A jump never makes anybody slower. It used to set the speed upwards, so pressing it when the energy field or a lift pad threw somebody up took most of the
   throw away: -7.1 m instead of 3.8 m, and whoever pressed it all the time never came back. Now such a jump waits, and stays for later when it comes too early.

@@ -9,7 +9,7 @@ import type { Hud } from './hud.ts';
 import { lookAt } from './look.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
-import { inWords, valuesOf } from './values.ts';
+import { inWords, PARTS, valuesOf } from './values.ts';
 import './pick.css';
 
 /** The paper of each tier: length and depth of the teeth at its sides. */
@@ -32,8 +32,10 @@ function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
     (strip ? `<path class="holes" d="M22 ${strip.offsetTop}h${w - 40}"/>` : '');
 }
 
-/** Kinds of cards that fit into the bar at the bottom, in one row and in two smaller ones. */
-const ONE_ROW = 6, TWO_ROWS = 16;
+/** The unit stands only once: 100 300%. */
+const bare = (now: string, then: string): string => { const [unit] = /( s| m|%)?$/.exec(then)!; return now.endsWith(unit) ? now.slice(0, now.length - unit.length) : now; };
+/** Kinds of own cards that fit below the tickets, large and small. */
+const LARGE = 12, SMALL = 16;
 /** Milliseconds until the mouth has swallowed the offer and shows who has taken what. */
 const GULP = 600;
 /** What those say who still think. */
@@ -47,7 +49,7 @@ export class PickScreen {
   private taken = -1;
   private takenAt = 0;
   private board = new Map<number, string>(); // what each player on it has taken
-  /** The match and the player whose values are at the bottom, while there is something to choose. */
+  /** The match and the player whose values are on the receipts, while there is something to choose. */
   private own: { m: Match; me: number } | null = null;
 
   constructor(hud: Hud) { this.hud = hud; }
@@ -75,6 +77,7 @@ export class PickScreen {
     $('rays').replaceChildren();
     this.own = mine ? { m, me } : null;
     this.showValues();
+    this.showOwned();
     $('offer').replaceChildren(...(shown?.offer ?? []).map((id, i) => this.ticket(id, i, best, mine ? onPick : null)));
     $('pick').hidden = false;
     this.cutAll();
@@ -83,24 +86,26 @@ export class PickScreen {
 
   private shown(m: Match, me: number): CardPick | null { return m.picks.find((p) => p.id === me) ?? (m.picks.length === 1 ? m.picks[0] : null); }
 
-  /** What the player has now at the bottom, and what this card would change. */
+  /** What the player has now, and what this card would change. Every value stays in its place, only its number becomes another. MAX stands where the old number was. */
   private showValues(card?: CardId): void {
-    const box = $('pickValues');
-    box.hidden = !this.own;
+    $('pickValues').hidden = !this.own;
     if (!this.own) return;
-    const { m, me } = this.own, p = m.players[me], values = make('div', 'values'), owned = make('div', 'owned'), all = miniCards(p), room = all.length <= ONE_ROW ? ONE_ROW : TWO_ROWS;
-    values.append(...valuesOf(m, me, card).map((v) => {
-      const e = draw('span', v.then === undefined ? 'value' : `value ${v.better ? 'up' : 'down'}`, `${symbol(v.sign)}${v.then === undefined ? `<b>${v.now}</b>` : `<s>${v.now}</s><b>${v.then}</b><i></i>`}${v.max ? '<em>MAX</em>' : ''}`);
+    const all = valuesOf(this.own.m, this.own.me, card);
+    $('pickValues').querySelectorAll('.receipt').forEach((receipt, i) => receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', part), ...all.filter((v) => v.part === part).map((v) => {
+      const e = draw('span', `value${v.then ? (v.better ? ' up' : ' down') : v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}<i></i></b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}`);
       e.role = 'img';
       e.ariaLabel = e.title = inWords(v);
       return e;
-    }));
-    // The newest ones, and how many more there are.
-    if (all.length > room) { const rest = make('b', 'rest', `+${all.length - room + 1}`); rest.title = all.slice(0, 1 - room).map((e) => e.title).join(', '); owned.append(rest, ...all.slice(1 - room)); } else owned.append(...all);
-    owned.classList.toggle('small', room === TWO_ROWS);
-    box.replaceChildren(values, owned);
-    // Many changes at once: everything gets a little smaller instead of leaving the screen.
-    values.style.zoom = String(Math.min(1, values.clientWidth / values.scrollWidth));
+    })])));
+  }
+
+  /** The own cards. When there are too many, the newest ones, and how many more there are. */
+  private showOwned(): void {
+    if (!this.own) return;
+    const all = miniCards(this.own.m.players[this.own.me]), owned = $('pickValues').querySelector('.owned')!, rest = make('b', 'rest', `+${all.length - SMALL + 1}`);
+    owned.classList.toggle('small', all.length > LARGE);
+    owned.replaceChildren(...(all.length > SMALL ? [rest, ...all.slice(1 - SMALL)] : all));
+    rest.title = all.slice(0, 1 - SMALL).map((e) => e.title).join(', ');
   }
 
   private ticket(id: CardId, i: number, best: number, onPick: ((i: number) => void) | null): HTMLElement {

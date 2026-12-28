@@ -178,7 +178,7 @@ test('four against four: names, watching a teammate after going down, and cards 
   expect(errors).toEqual([]);
 });
 
-// Bug (2026-12-28): the row of teammates who pick at the same time covered what a tall card costs. Now they are at the top, and the own values below. And after the last
+// Bug (2026-12-28): the row of teammates who pick at the same time covered what a tall card costs. Now they are at the top, and the own cards below. And after the last
 // button of the page, Tab left the window, which paused the match in the middle of the pick.
 test('the card pick in a team: costs are never covered, and Tab goes around the cards', async ({ page }) => {
   await openFrozen(page, '/?intro=0&teams=4&fights=1');
@@ -193,7 +193,7 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   await until(page, 'game.match.phase === "pick"', 10);
   await expect(page.locator('#pickOthers > div')).toHaveCount(3);
   await page.addStyleTag({ content: '.ticket { animation: none !important; transition: none !important; }' });
-  const room = (): Promise<number> => page.evaluate(`document.getElementById('pickValues').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.ticket .chip')].map((e) => e.getBoundingClientRect().bottom))`);
+  const room = (): Promise<number> => page.evaluate(`document.querySelector('.owned').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.ticket .chip')].map((e) => e.getBoundingClientRect().bottom))`);
   expect(await room(), 'closed').toBeGreaterThan(0);
   const at = (): Promise<number> => page.evaluate(`[...document.querySelectorAll('.ticket')].indexOf(document.activeElement)`), seen: number[] = [];
   for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab']) {
@@ -214,6 +214,39 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   // The page hears about its new size a little later, in real time, also while its clock stands still.
   await expect.poll(async () => { await page.clock.runFor(20); return Math.abs(await middle('#rays i') - await middle('.ticket.legendary')); }).toBeLessThan(5);
   expect(await page.evaluate('game.mode')).toBe('play');
+});
+
+// The owner wants every value in a fixed place: only numbers change while somebody looks at the cards.
+test('the receipts beside the cards: nothing moves, touches or gets too small while pointing', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  await page.evaluate(`{
+    const m = game.match, s = m.save();
+    s.players[0].cards = ['buck.e', 'sniper', 'bounce.r', 'shoes.r', 'glass', 'tank.r', 'guard.r', 'pierce', 'brolly', 'small', 'vampire', 'rapid', 'mag', 'reload.r'];
+    m.load({ ...s, phase: 'pick', phaseT: 0, picks: [{ id: 0, offer: ['big.e', 'orbs', 'one'], box: [], fallback: 0, chosen: null }] });
+  }`);
+  await page.clock.runFor(200);
+  await page.addStyleTag({ content: '#pick * { animation: none !important; transition: none !important; }' });
+  const places = (): Promise<string> => page.evaluate(`JSON.stringify([...document.querySelectorAll('.receipt, .value, .value .sym, .owned > *')].map((e) => { const { x, y, width, height } = e.getBoundingClientRect(); return [x, y, width, height]; }))`);
+  const wrong = (): Promise<string[]> => page.evaluate(`(() => {
+    const at = (e) => e.getBoundingClientRect(), [left, right] = [...document.querySelectorAll('.receipt')].map(at), own = at(document.querySelector('.owned')), bad = [];
+    for (const e of document.querySelectorAll('.value > *')) if (at(e).right > at(e.closest('.receipt')).right) bad.push(e.parentElement.ariaLabel + ' leaves the paper');
+    for (const e of document.querySelectorAll('.value :is(b, s, em), .receipt strong, .owned b')) if (parseFloat(getComputedStyle(e).fontSize) * ${1024 / 1536} < 13) bad.push(e.textContent + ' is too small');
+    for (const e of document.querySelectorAll('#offer .ticket')) if (at(e).left < left.right || at(e).right > right.left || at(e).bottom > own.top) bad.push(e.ariaLabel + ' is covered');
+    if (left.left <= 0 || right.right >= innerWidth || Math.max(left.bottom, own.bottom) > innerHeight) bad.push('off the screen');
+    return bad;
+  })()`);
+  const before = await places(), changes = page.locator('.value:is(.up, .down)');
+  expect(await wrong()).toEqual([]);
+  await expect(changes).toHaveCount(0);
+  for (const [i, point] of [() => page.mouse.move(300, 300), () => page.mouse.move(512, 300), () => page.mouse.move(800, 300), () => page.keyboard.press('Tab'), () => page.keyboard.press('Tab')].entries()) {
+    await point();
+    await expect(page.locator('#offer .ticket').nth(i % 3), 'the next card is open').toHaveClass(/ on/);
+    expect(await changes.count()).toBeGreaterThan(0);
+    expect(await places()).toBe(before);
+    expect(await wrong()).toEqual([]);
+  }
 });
 
 test('between the fights: own values, the tickets of everybody, and the next arena from above', async ({ page }) => {
@@ -237,7 +270,7 @@ test('between the fights: own values, the tickets of everybody, and the next are
   }`);
   await until(page, 'game.match.phase === "pick"', 10);
   await page.clock.runFor(500);
-  await expect(page.locator('.value')).toHaveCount(8);
+  await expect(page.locator('.value')).toHaveCount(23);
   await page.focus('.ticket');
   await expect(page.locator('.value.up').first()).toHaveAttribute('aria-label', 'Damage of a bullet: 25, then 34, better');
   await expect(page.locator('.value.down')).toHaveAttribute('aria-label', /reload: 1.3 s, then 1.4 s, worse$/);

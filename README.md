@@ -85,7 +85,8 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 | Teeth | 10 health each. White up to 100, gold up to 200, light blue up to 300, purple up to 400. The mouth turns red at 25 health or less |
 | Shield | White: ready. Yellow with rays: active. Grey with a number: seconds to wait |
 | Dots beside the crosshair | Bullets. While reloading, an arc that fills up |
-| Bar below the cards to pick | What you have for the next fight, with options and fun modifier, and your cards. Point at a card: the old value is pale, the new one green with an arrow up when it is better, red with an arrow down when it is worse |
+| Papers beside the cards to pick | All values that you have for the next fight, with options and fun modifier. Pale: normal. Point at a card: the old number is small, the new one on a green label with an arrow up when it is better, on a red one with an arrow down when it is worse. From 1000% on it says 12x. MAX: it cannot get better |
+| Small cards below them | Your own cards |
 | Card, green, points up | Better for you |
 | Card, red, points down, below the holes | Worse for you |
 | Card, white, points to the sides | Different, neither good nor bad |
@@ -150,7 +151,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/pictures.ts` | The picture on each card |
 | `src/view/symbols.ts`, `chips.ts` | The small symbols, and how the numbers of a card become symbols |
 | `src/view/pick.ts` | The card pick, and the board with the taken cards |
-| `src/view/values.ts` | The values in the bar of the card pick |
+| `src/view/values.ts` | The values on the papers beside the card pick, and their order |
 | `src/view/intro.ts`, `lines.ts` | The introduction of an arena, and the line for each special thing |
 | `src/view/flight.ts` | The way of the camera down to the player |
 | `src/view/hud.ts` | Everything on the screen during a fight |
