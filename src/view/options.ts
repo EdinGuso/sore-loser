@@ -35,7 +35,7 @@ const LIST: Entry[] = [
   { key: 'luck', label: 'Card luck', hint: 'Better cards more often', choices: [[0, 'Normal'], [1, 'High'], [2, 'Wild']] },
   { key: 'tiers', label: 'Which cards', choices: [[undefined, 'All'], [['common'], 'Simple'], [['common', 'rare', 'epic'], 'No legendaries'], [['epic', 'legendary'], 'Only the best']] },
   { key: 'pickTime', label: 'Time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
-  { key: 'timeLimit', label: 'Time limit per fight', hint: 'Then the field rises. Auto: 90 s in teams', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s']] },
+  { key: 'timeLimit', label: 'Time limit per fight', hint: 'Then the field rises. Auto: 180 s, in teams 90 s', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [180, '180 s']] },
 ];
 const SHOWN = LIST.filter((e) => !NOT_BUILT.includes(e.key));
 

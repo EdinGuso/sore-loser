@@ -52,6 +52,7 @@ Choose "Open a game" and send the link, or tell your friends the code of 6 lette
 - First to 5 rounds wins.
 - With other people, picking takes at most 20 seconds, then a random card is taken.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
+- After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
 
 In teams:
@@ -60,7 +61,6 @@ In teams:
 - Everyone in the losing team picks a card at the same time, from their own three.
 - Shots and blasts do nothing to teammates, and teammates' shields let them pass.
 - A smaller team gets more health, for example 150% with 2 against 3.
-- After 90 seconds the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - Your own team is orange on your screen, the other team blue. You have a white ring under your feet, and teammates have a name over their heads.
 
 ## Arenas
@@ -145,6 +145,7 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
 | `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, or an arena has a place to get stuck or a side with an advantage in its layout |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
+| `check:balance` | One of the ten strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
 | `check:fingerprints` | Eight fixed matches play differently than before |
 | `check:sim` | A match between bots, alone or in teams, crashes or never ends |
 | `check:arenas` | A fight between bots does not end in one of the arenas. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
@@ -152,7 +153,7 @@ Calm effects, sound, mouse speed and the name belong to each person and stay in 
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
 | `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, a game of a host with two guests or the published version does not work in a real browser |
 
-`node scripts/balance.ts` is not a check. It lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. Bots aim badly and block too well, so a number is a question and not an answer.
+`node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
 
 `check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed.
 

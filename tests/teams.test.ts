@@ -132,7 +132,7 @@ test('after the time limit the field rises until the fight is over', () => {
     wait(m);
   }
   assert.ok(m.fieldY > FALL.y + 5, 'the fight was over before the field got anywhere');
-  assert.equal(new Match(cleanRules({}), 1).overtime, -1, 'one against one has no limit');
+  assert.equal(new Match(cleanRules({ timeLimit: 0 }), 1).overtime, -1, '0 means no limit');
 });
 
 test('the smaller team gets more health, if wanted', () => {
@@ -157,7 +157,7 @@ test('every place to start stands on the ground with room around it', () => {
 
 test('settings from outside are always usable', () => {
   const normal = cleanRules({});
-  assert.deepEqual([normal.rounds, normal.fights, normal.teams, normal.friendlyFire, normal.timeLimit], [5, 2, [0, 1], false, 0]);
+  assert.deepEqual([normal.rounds, normal.fights, normal.teams, normal.friendlyFire, normal.timeLimit], [5, 2, [0, 1], false, 180]);
   assert.equal(cleanRules({ teams: teamsOf(2, 1) }).timeLimit, 90);
   assert.deepEqual(teamsOf(3, 1), [0, 1, 0, 0]);
   const rubbish = [null, 5, 'x', [], { rounds: 'x', fights: -3, teams: 'ab' }, { teams: [0, 0] }, { teams: [0, 1, 2] }, { teams: [0, 1, 'map'] }, { teams: Array(9).fill(0) }, { teams: [1, 0, 0, 0, 0, 0] }, { rounds: Infinity, timeLimit: NaN, pickTime: 1e9 }];

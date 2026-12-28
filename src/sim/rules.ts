@@ -89,7 +89,7 @@ export function cleanRules(x: unknown): Rules {
     friendlyFire: r.friendlyFire === true,
     help: r.help !== false,
     pickTime: num(r.pickTime, 20, 0, 600),
-    timeLimit: num(r.timeLimit, teams.length > 2 ? 90 : 0, 0, 600),
+    timeLimit: num(r.timeLimit, teams.length > 2 ? 90 : 180, 0, 600),
     arenas: some(r.arenas, ARENAS.map((a) => a.name)),
     fun: some(r.fun, FUN_IDS),
     bots: num(r.bots, 1, 0, 2),

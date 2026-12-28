@@ -9,7 +9,7 @@ What is planned and which bugs are known, in order. One line each where possible
 4. Dash on Shift: the option is prepared in `Rules`, but nothing uses it yet. When it is built, take it out of `NOT_BUILT` in src/sim/rules.ts, and it shows up on the options screen.
 
 ## Later
-- Watch in real matches, because bots cannot tell: One and Done with Glass Jaw and Big Shot, Rush Hour, Blank Cheque with Vampire, all block cards together, and how often Sore Loser makes a draw. First knobs are in `POWER` in `src/sim/config.ts`.
+- Watch in real matches, because bots cannot tell: Seeker (in most of the strongest builds), One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), Umbrella Policy, all block cards together, Rush Hour, Blank Cheque with Vampire, how often Sore Loser makes a draw, and in 4 against 4 whether the losing team catches up too easily. First knobs are in `src/sim/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research.md, measured before the ten new arenas.
 - Card ideas that are not built: bullets that break into three at a wall, bullets that stick and explode, a last bullet that pulls everybody in, keeping blocked bullets for the next shot, blocking that pushes everyone away.
 - More polish.
 - Cheap ideas for more arenas: ice (less grip on marked floors) and bouncy walls.

@@ -16,7 +16,7 @@ export const FX = [
   'pep', 'pepT', // Pep Talk: how much more damage
   'fly',
   'wrap', // hits that Bubble Wrap still softens
-  'fed', 'perfect', // 1 when this block has already healed, or halved its cooldown
+  'fed', // 1 when this block has already healed
   'ghost', 'ghosted', 'ghostBy', // ghosted: 1 when used in this fight. ghostBy: number of the player who did it + 1
   'angle', 'moon', // until the next one
   'lap', // 1 when the last fight was won
@@ -58,9 +58,10 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
   if (s.parry && p.blockT > s.blockTime - POWER.parryTime) {
     // A bullet can fly back and forth between two shields many times.
     b.damage = Math.max(b.damage, Math.min(b.damage * POWER.parryDamage, m.players[b.by].stats.damage * POWER.parryMax));
-    if (!fx.perfect) {
-      fx.perfect = 1;
-      p.blockCd *= POWER.parryCooldown;
+    // Once, however many bullets it catches, and never so much that quick bullets keep it shielded most of the time.
+    const rest = Math.max(p.blockT + POWER.parryRest, s.blockCooldown * POWER.parryCooldown);
+    if (rest < p.blockCd) {
+      p.blockCd = rest;
       m.effect('parry', p, b.pos);
     }
   }
@@ -77,7 +78,7 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
     }
     m.effect('pep', p, centre(p));
   }
-  if (s.swap && from !== p && from.alive && !from.fx.ghost) m.swaps.push([p, from, b]);
+  if (s.swap && from !== p && from.alive && !from.fx.ghost && !m.swaps.some(([a]) => a === p)) m.swaps.push([p, from, b]);
 }
 
 /** Two players change places, and the caught bullet flies on from the new one. */
@@ -202,6 +203,7 @@ export function comeBack(m: Match, b: Bullet): boolean {
   const p = m.players[b.by], way = sub(centre(p), b.pos), speed = len(b.vel);
   if (!p.alive) return false;
   if (len(way) < POWER.backCatch) {
+    if (p.stats.one) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
     if (p.reloadT <= 0) p.ammo = Math.min(p.stats.ammo, p.ammo + 1);
     return true;
   }
