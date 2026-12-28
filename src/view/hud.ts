@@ -130,6 +130,8 @@ export class Hud {
   /** One ball for each round. The next one fills up and opens an eye with the fights that are won in the running round. */
   showScore(m: Match, me: number): void {
     const team = m.players[me].team, { rounds, fights } = m.rules;
+    // Smaller where it would reach the faces or the buttons at the sides.
+    $('scores').classList.toggle('many', rounds > 5 || m.players.length > 2);
     // Too many rounds for one ball each, so the number to reach stands in the middle.
     this.set('goal', String(rounds), rounds > MOST_BALLS ? `${symbol('cup')}${rounds}` : '');
     [team, 1 - team].forEach((t, side) => {
