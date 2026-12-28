@@ -2,6 +2,7 @@
 node_modules/
 .npm-cache/
 dist/
+test-results/
 
 # Personal settings and secrets. Only the shared skills are public.
 .claude/*

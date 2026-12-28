@@ -7,9 +7,9 @@ const LICENSES = 'licenses.md';
 const packedLicenses = {
   name: 'packed-licenses',
   apply: 'build' as const,
-  closeBundle() {
+  writeBundle(out: { dir?: string }) {
     const text = readFileSync('node_modules/eventemitter3/LICENSE', 'utf8');
-    appendFileSync(`dist/${LICENSES}`, `\n## eventemitter3 (MIT)\n\n${text}`);
+    appendFileSync(`${out.dir}/${LICENSES}`, `\n## eventemitter3 (MIT)\n\n${text}`);
   },
 };
 
