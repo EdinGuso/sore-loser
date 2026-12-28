@@ -11,7 +11,9 @@ What is planned and which bugs are known, in order. One line each where possible
 ## Later
 - Watch in real matches, because bots cannot tell: Seeker (in most of the strongest builds), One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), Umbrella Policy, all block cards together, Rush Hour, Blank Cheque with Vampire, how often Sore Loser makes a draw, and in 4 against 4 whether the losing team catches up too easily. First knobs are in `src/sim/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research.md, measured before the ten new arenas.
 - Card ideas that are not built: bullets that break into three at a wall, bullets that stick and explode, a last bullet that pulls everybody in, keeping blocked bullets for the next shot, blocking that pushes everyone away.
-- More polish.
+- More variety in the arena colours: many of them lean towards purple and pink.
+- Free-for-all with up to 4 players, and small extras from the design: titles for builds, a drum loop that grows with the match, the camera turning to the winner, dressed characters in the lobby.
+- The damage on the end screen also counts what went beyond the opponent's health.
 - Cheap ideas for more arenas: ice (less grip on marked floors) and bouncy walls.
 - Online, a host cannot remove somebody during a match, only end it for everybody. And nobody can change their name in the lobby, also not who came by link for the first time.
 - A rented server only if and when it is needed.
