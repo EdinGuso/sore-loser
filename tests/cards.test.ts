@@ -559,6 +559,11 @@ test('Do Not Disturb: a block throws opponents nearby away, others not', () => {
   const n = fight([['shove'], []]);
   wait(n, 1, { block: true });
   assert.equal(n.players[1].vel.x, 0);
+  const b = fight([['shove'], []]);
+  place(b, v3(0, 20, 0), v3(3, 20, 0));
+  b.players[1].blockT = 0.3;
+  wait(b, 1, { block: true });
+  assert.deepEqual([b.players[1].vel.x, lost(b, 1)], [0, 0], 'a block helps, as against blasts');
 });
 
 test('Keep the Change: blocked bullets fly out with the next shot, with their damage and without other cards', () => {

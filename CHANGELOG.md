@@ -3,6 +3,7 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- A block also protects from Do Not Disturb, as it does from blasts, Heavy Landing and Excuse Me: one rule for everything that throws.
 - 16 new cards make 75. 14 are new kinds, because a stronger number is less fun than a new idea. Only Boom and Spring Chicken get an epic tier.
 - What the new cards leave in the world are bullets that do not fly. Lists of their own would have needed their own saving, sending, checks and limits.
 - Keep the Change sends a blocked bullet back and keeps a copy. When it only kept them, bots lost 60% of their fights with it, because a returned

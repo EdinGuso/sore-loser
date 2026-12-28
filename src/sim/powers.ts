@@ -241,12 +241,12 @@ export function comeBack(m: Match, b: Bullet): boolean {
   return false;
 }
 
-/** Do Not Disturb: a block throws all opponents nearby away. */
+/** Do Not Disturb: a block throws all opponents nearby away, except those who block too. */
 export function shove(m: Match, p: Player): void {
   if (m.predict || m.phase !== 'fight') return;
   m.effect('shove', p, centre(p));
   for (const q of m.enemies(p)) {
-    if (!q.alive || q.fx.ghost || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
+    if (!q.alive || q.fx.ghost || q.blockT > 0 || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
     const way = norm(add(norm(sub(q.pos, p.pos)), v3(0, POWER.shoveUp, 0)));
     m.push(q, way, p.stats.shove);
     m.hurt(q, (POWER.shoveDamage * m.rules.damage) / 100, way, p);

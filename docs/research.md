@@ -85,7 +85,7 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 | Hang Time | common | Shooting in the air: fall at most 4 m/s. +12% jump height, +10% damage | 52.4% |
 | Early Bird | common | First 6 s of a fight: +40% damage, +20% speed | 54.5% |
 | Loyalty Card | common | A hit puts 1 bullet back. +10% damage | 51.4% |
-| Do Not Disturb | rare | A block throws enemies within 5 m away and costs them 12 health. -20% block cooldown | 51.2% |
+| Do Not Disturb | rare | A block throws enemies within 5 m away and costs them 12 health, unless they block too. -20% block cooldown | 51.2% |
 | Spicy Rounds | rare | A hit burns for 50% more damage over 3 s. A block puts it out | 52.4% |
 | Power Nap | rare | Stand still for 1 s: heal 12 per second, up to 50 per fight | 52.1% |
 | Family Pack | epic | A bullet breaks into 3 at the first wall, each with 50% damage. +20% damage | 53.5% |
@@ -95,7 +95,7 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 | Excuse Me | epic | Running into an enemy: 35 damage, and they fly. +20% speed | 59.7% |
 | Boom | epic | Blast radius 3.6 m (rare 2.4 m), +30% damage, -25% fire rate | 63.5% |
 | Spring Chicken | epic | +3 air jumps, +20% jump height, +15% speed | 64.2% |
-| Vacuum Cleaner | legendary | The last bullet of a magazine pulls enemies within 10 m for 1.5 s, then bursts. -20% reload time | 62.9% |
+| Vacuum Cleaner | legendary | The last bullet of a magazine pulls enemies within 10 m for 1.5 s, then bursts with up to 1.5 times the damage of a bullet. -20% reload time | 62.9% |
 | Special Delivery | legendary | A piano falls every 4 s on the nearest enemy under the open sky: 55 damage. It can be blocked back | 60.3% |
 | Clearance Sale | legendary | A reload throws 3 bullets for each used one in all directions, 9 to 30. +30% damage, -25% reload time | 57.5% |
 
