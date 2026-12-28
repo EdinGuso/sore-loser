@@ -85,7 +85,7 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   await page.clock.runFor(500);
   await page.keyboard.up('KeyW');
   const end = await me<{ x: number; z: number }>('pos');
-  expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(2);
+  expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(1); // in Crossing, a wall stops the player after 1.4 m
 
   // The clock stands still between down and up, so the click is always shorter than one step.
   await page.mouse.move(320, 180);
