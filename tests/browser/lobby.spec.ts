@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 
 /** Opens a game as host. The lobby then gets a fresh list of players every 2 seconds. */
 async function host(page: Page): Promise<void> {
-  await page.goto('/?peer=9199');
+  await page.goto('/?intro=0&peer=9199');
   // Software graphics are slow, and the picture does not matter here.
   await page.evaluate('game.view.composer.render = () => {}');
   await page.click('#play');
@@ -104,7 +104,7 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   await host(page);
   await page.click('button:has-text("Sniper")');
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
-  await mia.goto('/?peer=9199');
+  await mia.goto('/?intro=0&peer=9199');
   await mia.fill('#name', 'Mia');
   await mia.click('#toJoin');
   await mia.fill('#code', code);

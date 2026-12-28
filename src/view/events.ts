@@ -17,10 +17,11 @@ const facing = ({ yaw, pitch }: Player): V3 => ({ x: -Math.sin(yaw) * Math.cos(p
 export function surround(match: Match, { view, sound }: { view: View; sound: Sound }, on: boolean): void {
   const at = match.players[view.watch].pos, place = view.world.arena, heat = heatOf(match), { phase, score, fights, rules } = match;
   // Whether a team can win the match with this fight. It counts until the cards or the end.
-  const point = phase !== 'pick' && phase !== 'reveal' && [0, 1].some((t) => score[t] === rules.rounds || (score[t] === rules.rounds - 1 && fights[t] === rules.fights - 1));
-  sound.update(!on || phase === 'pick' || phase === 'reveal' ? 'calm' : point ? 'point' : 'fight', heat, on ? place.noise(at) : 0, on && gravityAt(match.arena, at) < 1, view.fx.detail < 0.6);
+  const quiet = phase === 'pick' || phase === 'reveal' || phase === 'intro', point = !quiet && [0, 1].some((t) => score[t] === rules.rounds || (score[t] === rules.rounds - 1 && fights[t] === rules.fights - 1));
+  sound.update(!on || quiet ? 'calm' : point ? 'point' : 'fight', heat, on && phase !== 'intro' ? place.noise(at) : 0, on && gravityAt(match.arena, at) < 1, view.fx.detail < 0.6);
   if (!on) return;
   view.fx.heat = view.world.heat = heat; // climbs during a fight
+  if (phase === 'intro') return; // from up there one hears nothing
   for (const p of place.alarms) sound.alarm(p, match, view);
 }
 
@@ -30,8 +31,8 @@ const WORDS = ['POW', 'OUCH', 'RUDE', 'BONK', 'WHAM', 'SPLAT', 'YIKES'];
 /** What has already been announced in a match. */
 const told = new WeakMap<Match, { names: Set<string>; stage: number }>();
 
-/** At the start of a fight: names of special pairs, what Plagiarism copies, and how wild it gets. */
-function announce(match: Match, { view, hud }: Screen, names: string[]): void {
+/** In the countdown: names of special pairs, what Plagiarism copies, and how wild it gets. */
+export function announce(match: Match, { view, hud }: Screen, names: string[]): void {
   const seen = told.get(match) ?? { names: new Set<string>(), stage: 0 };
   told.set(match, seen);
   const stage = Math.floor(heatOf(match, false) * 4 + 0.1);
@@ -141,7 +142,6 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       fx.hues = view.world.hues();
       fx.edge = view.world.arena.radius;
       view.chars.forEach((c) => c.bounce(4));
-      if (!quiet) announce(match, screen, names);
       break;
     case 'shoot': {
       const c = char(e.id), s = match.players[e.id].stats, dir = facing(match.players[e.id]), { form, pairs, colors } = style(e.id);

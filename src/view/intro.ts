@@ -1,0 +1,25 @@
+import type { Match } from '../sim/match.ts';
+import { FUN } from '../sim/rules.ts';
+import { $, draw, make } from './hud.ts';
+import { linesOf } from './lines.ts';
+import type { Line } from './lines.ts';
+import { symbol } from './symbols.ts';
+import './intro.css';
+
+/** The box that introduces the arena before a fight. null: hides it. */
+export function showIntro(m: Match | null): void {
+  $('intro').hidden = !m;
+  if (!m) return;
+  const box = make('div', 'about'), row = ([sign, text]: Line, cls = ''): HTMLElement => { const e = make('p', cls); e.append(draw('span', '', symbol(sign)), text); return e; };
+  box.role = 'status';
+  box.append(make('h2', '', m.arena.name), ...linesOf(m.arena).map((l) => row(l)));
+  if (m.fun) box.append(row(['dice', `${FUN[m.fun].name}: ${FUN[m.fun].text}`], 'fun'));
+  const left = make('b', 'left');
+  left.ariaHidden = 'true';
+  $('intro').replaceChildren(box, left);
+}
+/** The seconds until the countdown. */
+export function countIntro(seconds: number): void {
+  const e = $('intro').querySelector('.left'), text = String(Math.max(1, Math.ceil(seconds)));
+  if (e && e.textContent !== text) e.textContent = text;
+}

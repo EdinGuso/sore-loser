@@ -17,10 +17,11 @@ import type { Row } from './sim/tally.ts';
 import { Sound } from './view/audio.ts';
 import { bigEyes, FOE, ME, shutEyes } from './view/draw.ts';
 import { showResults } from './view/end.ts';
-import { showEvent, surround } from './view/events.ts';
+import { announce, showEvent, surround } from './view/events.ts';
 import { heatOf } from './view/heat.ts';
 import { $, draw, Hud } from './view/hud.ts';
 import type { Banner } from './view/hud.ts';
+import { countIntro, showIntro } from './view/intro.ts';
 import { showTeams } from './view/lobby.ts';
 import { openPanel, startLooking, togglePanel } from './view/look.ts';
 import { changes, describe, OptionsPanel, showChanges } from './view/options.ts';
@@ -39,9 +40,11 @@ const seed = (): number => (Math.random() * 2 ** 32) >>> 0;
 const settings = loadSettings();
 
 // Development only: "?auto" lets a bot play for you in a match too, for hands-free testing. "?teams=4" starts matches
-// with 4 players on each side, "?teams=2-3" with you and a bot against three. "?rounds=2" and "?fights=1" set those.
+// with 4 players on each side, "?teams=2-3" with you and a bot against three. "?rounds=2" and "?fights=1" set those,
+// "?intro=0" how many seconds the arena is shown before a fight.
 const dev = new URLSearchParams(import.meta.env.DEV ? location.search : '');
 const auto = dev.has('auto');
+if (dev.has('intro')) ROUND.intro = Number(dev.get('intro'));
 if (dev.has('teams')) { const [a, b = a] = dev.get('teams')!.split('-').map(Number); settings.sizes = [a, b]; }
 settings.options = cleanOptions({ ...settings.options, rounds: dev.get('rounds') ?? settings.options.rounds, fights: dev.get('fights') ?? settings.options.fights });
 
@@ -68,6 +71,7 @@ const onEvent = (e: GameEvent): void => showEvent(e, play.match, { view, hud, so
 const input = new Input($<HTMLCanvasElement>('view'), {
   playing: () => mode === 'play' && !picking(),
   look: (dx, dy) => {
+    if (play.match.phase === 'intro') return;
     view.yaw -= dx;
     view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch - dy));
   },
@@ -214,7 +218,9 @@ function setPlay(p: Play): void {
   view.setup(p.match, p.me, names);
   bot = new Bot(seed());
   lastPhase = null;
+  drawn = false;
   $('pick').hidden = true;
+  showIntro(null);
 }
 /** Takes over the names of the match, at its start and when a bot plays on for somebody. */
 function rename(): void {
@@ -441,17 +447,21 @@ const invited = (): string | null => (location.hash.startsWith('#join=') ? codeI
 setInterval(() => { if (lobby?.role === 'host' && lobby.online && !document.hidden) lobby.changed(); }, 2000);
 
 // ---------- Banners and the card choice ----------
-let lastPhase: Phase | null = null, lastCount = 0;
+let lastPhase: Phase | null = null, lastFight = 0, lastCount = 0, drawn = false;
 /** Overlays and banners that depend on the phase of the match. */
 function updatePhase(): void {
   if (mode !== 'play' && !(lobby?.online && mode === 'paused')) return;
   const { match, me } = play, { phase: p, score, fights, rules } = match, mine = match.players[me].team, other = 1 - mine;
-  if (p !== lastPhase) {
+  if (p !== lastPhase || match.fight !== lastFight) {
     lastPhase = p;
+    lastFight = match.fight;
     lastCount = 0;
     hud.setHeat(heatOf(match, false)); // without the calmer start, because it only changes here
+    if (p === 'pick' || p === 'intro') hud.banner(null);
+    showIntro(p === 'intro' ? match : null);
+    $('hud').classList.toggle('touring', p === 'intro');
+    if (p === 'countdown') announce(match, { view, hud, sound }, names);
     if (p === 'pick') {
-      hud.banner(null);
       if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
       sound.deal(pick.show(match, me, names, choose));
       if (canPick()) { input.clear(); input.release(); }
@@ -478,6 +488,7 @@ function updatePhase(): void {
     }
   }
   if (picking()) pick.update(match, me);
+  if (p === 'intro') countIntro(ROUND.intro - match.phaseT);
   if (p === 'countdown') {
     const n = Math.ceil((ROUND.countdown - match.phaseT) / (ROUND.countdown / 3));
     // Teams that need just one more fight to win the match.
@@ -518,7 +529,8 @@ function frame(now: number): void {
 
   // Online there is no pause, but the match waits when the other side cannot play.
   const online = lobby?.online && !attract(), waiting = online && mode !== 'end' ? lobby!.waitFor : null;
-  const running = mode !== 'end' && (online ? !waiting : mode !== 'paused');
+  // The first picture of a match takes a moment. Nothing may happen before somebody can see it.
+  const running = drawn && mode !== 'end' && (online ? !waiting : mode !== 'paused');
   const who = lobby?.role === 'guest' ? 'The host' : names[1 - play.me];
   $('notice').hidden = !waiting;
   $('notice').textContent = !waiting ? '' : waiting === 'away' ? `${who} has switched to another window` : `Waiting for the connection: ${who}`;
@@ -548,6 +560,7 @@ function frame(now: number): void {
     hud.showPlayers(match, me, input.holds('Tab'));
   }
   view.render(match, acc / DT, dt, real, clock, attract());
+  if (!drawn) { drawn = true; last = performance.now(); }
   surround(match, { view, sound }, running && !attract());
 }
 if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });

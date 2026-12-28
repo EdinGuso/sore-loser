@@ -4,7 +4,7 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BODY, POWER } from '../sim/config.ts';
+import { BODY, DT, POWER, ROUND } from '../sim/config.ts';
 import { segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import { MODE } from '../sim/match.ts';
@@ -13,6 +13,7 @@ import { noFx } from '../sim/powers.ts';
 import { Character, outfit } from './character.ts';
 import { Crowd } from './crowd.ts';
 import { Effects } from './effects.ts';
+import { bend, pullOf } from './flight.ts';
 import type { Now, Wearer } from './looks.ts';
 import { Shots, styleOf } from './shots.ts';
 import { $ } from './hud.ts';
@@ -24,6 +25,9 @@ export const COLORS = ['#ff8a3c', '#3cc4ff'];
 const plain = (a: THREE.Vector3): V3 => v3(a.x, a.y, a.z);
 const PODIUM_Y = 26; // above everything else
 const PARADE = 1.9; // seconds
+const FLIGHT = 1.3; // seconds from the picture from above down to the player
+const LANDING = 0.45; // seconds of the flight before the camera begins to circle around a character with new cards
+const smooth = (t: number): number => t * t * (3 - 2 * t);
 const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
 
 export class View {
@@ -47,6 +51,10 @@ export class View {
   private paradeT = 0; // while the camera flies around a character with a new card
   private lastSpot = new THREE.Vector3();
   private jumped = new THREE.Vector3(); // what is left of a sudden change of place
+  private tourT = 0; // seconds since the arena is shown, evenly also for a guest
+  private air = 0; // 1 while the camera shows the arena from above, 0 when it is with the player
+  private pull: V3 | null | undefined; // bends the way down. null: there is none, undefined: not worked out yet
+  private eye = new THREE.Vector3(); // where the camera belongs, also while it is still in the air
   private fpGun = new THREE.Group();
   private fpWear: Wearer | null = null;
   private fpKey = '-';
@@ -158,7 +166,7 @@ export class View {
   private dress(m: Match, time: number): void {
     for (const p of m.players) {
       const { styles } = this.shots;
-      if (styles[p.id] && (m.phase === 'pick' || m.phase === 'reveal')) continue; // new cards are shown in the countdown
+      if (styles[p.id] && (m.phase === 'pick' || m.phase === 'reveal' || m.phase === 'intro')) continue; // new cards are shown in the countdown
       const cards = m.cardsOf(p), key = cards.join();
       if (this.worn[p.id] === key) continue;
       this.worn[p.id] = key;
@@ -214,6 +222,8 @@ export class View {
     this.crowd.clear();
     this.jumped.set(0, 0, 0);
     this.lastSpot.set(0, 1e9, 0);
+    this.tourT = 0;
+    this.pull = undefined;
     this.watch = this.me;
     this.yaw = m.players[this.me].yaw;
     this.pitch = -0.08;
@@ -240,7 +250,7 @@ export class View {
   /** World point under the crosshair. Bullets fly from the player to this point. */
   aimPoint(m: Match): V3 {
     const dir = plain(this.aimDir);
-    const o = plain(this.camera.position);
+    const o = plain(this.eye);
     // Start the ray level with the player, so things between camera and player are ignored.
     const p = this.spots[this.me];
     const skip = Math.max(0, (p.x - o.x) * dir.x + (p.y + 1 - o.y) * dir.y + (p.z - o.z) * dir.z) + 0.4;
@@ -257,6 +267,7 @@ export class View {
 
   private placeCamera(m: Match, p: Player, dt: number, time: number, menu: boolean): void {
     const cam = this.camera;
+    this.air = 0;
     if (menu) {
       const r = this.world.arena.radius + 6;
       cam.position.set(Math.cos(time * 0.09) * r, r * 0.48, Math.sin(time * 0.09) * r);
@@ -277,7 +288,8 @@ export class View {
     if (this.lastSpot.y < 1e8 && spot.distanceTo(this.lastSpot) > 2.5) this.jumped.add(this.lastSpot).sub(spot);
     this.lastSpot.copy(spot);
     this.jumped.multiplyScalar(Math.exp(-16 * dt));
-    this.paradeT = m.phase === 'countdown' ? Math.max(0, this.paradeT - dt) : 0;
+    const flight = this.tour(m, dt);
+    if (m.phase !== 'countdown') this.paradeT = 0; else if (flight * FLIGHT >= LANDING) this.paradeT = Math.max(0, this.paradeT - dt);
     const turn = 1 - this.paradeT / PARADE, circle = this.paradeT > 0 ? Math.PI * 2 * (turn * turn * (3 - 2 * turn)) : 0, close = this.paradeT > 0 ? Math.sin(turn * Math.PI) : 0;
     const size = p.stats.size, tp = 1 - this.viewMix * (1 - close);
     cam.rotation.set(this.camPitch, this.camYaw, 0, 'YXZ');
@@ -298,14 +310,44 @@ export class View {
     // Snap in when something is in the way, ease back out.
     this.camDist = want < this.camDist ? want : this.camDist + (want - this.camDist) * (1 - Math.exp(-7 * dt));
     cam.position.copy(pivot).addScaledVector(back, Math.max(0, this.camDist - 0.05));
+    this.eye.copy(cam.position);
+    if (flight < 1) this.fly(m, p, flight);
 
     const s = this.fx.trauma ** 2;
     cam.rotation.x += Math.sin(time * 71) * 0.035 * s;
     cam.rotation.y += Math.sin(time * 83 + 1) * 0.035 * s;
     cam.rotation.z = Math.sin(time * 67 + 2) * 0.05 * s;
     this.zoom *= Math.exp(-9 * dt);
-    const fov = 75 + 8 * this.viewMix - 14 * this.zoom;
+    const fov = 75 + 8 * this.viewMix * (1 - this.air) - 14 * this.zoom;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  }
+
+  /** How far the camera is on its way down to the player: 0 while the arena is shown from above, 1 when it is there. */
+  private tour(m: Match, dt: number): number {
+    const now = m.phase === 'intro' ? m.phaseT : m.phase === 'countdown' && ROUND.intro > 0 ? ROUND.intro + m.phaseT : Infinity;
+    // A guest hears about the time in small jumps.
+    this.tourT = Math.abs(now - this.tourT) < 0.4 ? this.tourT + (now - this.tourT) * (1 - Math.exp(-12 * dt)) : now;
+    const way = THREE.MathUtils.clamp((this.tourT - ROUND.intro) / FLIGHT, 0, 1);
+    if (now > ROUND.intro && (this.fx.calm || this.pull === null)) return 1; // a cut
+    return way;
+  }
+
+  /** Puts the camera above the arena, on the side of the player, or somewhere on the way from there to its place. */
+  private fly(m: Match, p: Player, flight: number): void {
+    const cam = this.camera, r = this.world.arena.radius, t = this.fx.calm ? ROUND.intro : this.tourT, there = cam.position.clone(), turned = cam.quaternion.clone();
+    const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), far = r * 0.85 + 5;
+    cam.position.set(Math.cos(side) * far, r * 0.72 + 7, Math.sin(side) * far);
+    // The arena stands a bit to the right and up, because the box with its name covers the lower left.
+    cam.lookAt(-Math.sin(side) * r * 0.24, -r * 0.27, Math.cos(side) * r * 0.24);
+    const way = smooth(flight);
+    this.air = 1 - way;
+    if (!flight) return;
+    const above = plain(cam.position), back = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
+    if (this.pull === undefined) this.pull = pullOf(above, plain(there), plain(back), m.boxes);
+    if (!this.pull) { cam.position.copy(there); cam.quaternion.copy(turned); this.air = 0; return; }
+    const at = bend(above, this.pull, plain(there), way);
+    cam.position.set(at.x, at.y, at.z);
+    cam.quaternion.slerp(turned, way);
   }
 
   /** alpha: how far the picture is between the last two game steps. dt follows slow motion, realDt does not. */
@@ -333,7 +375,7 @@ export class View {
     let mineNow: Now | null = null;
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
-      const hide = !menu && (p.id === this.watch ? this.viewMix > 0.75 || this.camDist < 1.3
+      const hide = !menu && (p.id === this.watch ? (this.air ? this.camera.position.distanceTo(spot) < 2 : this.viewMix > 0.75 || this.camDist < 1.3)
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && this.camera.position.distanceTo(spot) < 2);
       let foe: THREE.Vector3 | null = null;
@@ -350,7 +392,8 @@ export class View {
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
     this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, realDt);
-    this.world.arena.follow(Math.max(0, m.clock - 1 + alpha), m.panes);
+    // Before the fight everything moves already, and comes to its first place just in time.
+    this.world.arena.follow(m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha), m.panes);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
@@ -384,7 +427,7 @@ export class View {
   private stepT: number[] = [];
 
   private updateFpGun(m: Match, p: Player, menu: boolean, dt: number, time: number, now: Now): void {
-    if (menu || !p.alive || this.viewMix <= 0.75 || this.paradeT > 0) return;
+    if (menu || !p.alive || this.viewMix <= 0.75 || this.paradeT > 0 || this.air) return;
     const cards = m.cardsOf(p), key = cards.join();
     if (key !== this.fpKey) {
       this.fpKey = key;
