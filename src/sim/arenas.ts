@@ -12,6 +12,8 @@ export interface Palette {
 export interface Area { x: number; y: number; z: number; w: number; d: number }
 /** Throws everyone who steps on it straight up with this speed. */
 export interface Pad extends Area { up: number }
+/** Carries everyone who stands on it along with this speed. All belts of an arena are equally fast. */
+export interface Belt extends Area { vx: number; vz: number }
 /** How high a pad throws, about. */
 export const padHeight = (p: Pad): number => (p.up * p.up) / (2 * MOVE.gravity);
 
@@ -23,7 +25,7 @@ export interface Arena {
   /** The smallest and the largest team it is made for. */
   fits: [number, number];
   palette: Palette; boxes: Box[]; spawns: [V3[], V3[]];
-  pads?: Pad[];
+  pads?: Pad[]; belts?: Belt[];
 }
 
 /** Platform given by its centre, the height of its top and its size. */
@@ -39,6 +41,8 @@ const cover = (x: number, base: number, z: number, w: number, h: number, d: numb
 const pair = (b: Box): Box[] => [b, { ...b, min: v3(-b.max.x, b.min.y, -b.max.z), max: v3(-b.min.x, b.max.y, -b.min.z) }];
 
 const pads = (x: number, y: number, z: number, up: number, w = 2): Pad[] => [{ x, y, z, w, d: w, up }, { x: -x, y, z: -z, w, d: w, up }];
+
+const belts = (x: number, y: number, z: number, w: number, d: number, vx: number, vz: number): Belt[] => [{ x, y, z, w, d, vx, vz }, { x: -x, y, z: -z, w, d, vx: -vx, vz: -vz }];
 
 /** Places to start for up to four players of one team, and the same turned by 180 degrees for the other team. */
 const spawns = (...p: [number, number, number][]): [V3[], V3[]] => [p.map(([x, y, z]) => v3(x, y, z)), p.map(([x, y, z]) => v3(0 - x, y, 0 - z))];
@@ -112,6 +116,18 @@ export const ARENAS: Arena[] = [
     ],
     pads: [...pads(4.4, 0, -4.4, 20, 1.8), ...pads(-12, 0, 5, 20)],
     spawns: spawns([-17.5, 0, 0], [-17.5, 0, 4.5], [-17.5, 0, -4.5], [-14, 0, 2.5]),
+  },
+  {
+    name: 'Night Shift', fits: [2, 3],
+    text: 'Two belts run around the block in the middle. Ride them, or shoot from the roof.',
+    palette: { sky: '#0c0820', low: '#a01a5a', body: '#1c1828', top: '#3d3650', cover: '#8a4aa8', glow: '#ff4fd8', accent: '#fff04d', field: '#e0246a' },
+    boxes: [
+      floor(0, 0, 0, 42, 25, 1.8), floor(0, 2.6, 0, 14, 7, 2.6), cover(0, 2.6, 0, 1.4, 1.5, 3.4),
+      ...pair(cover(-12, 0, -4.5, 2.4, 1.4, 2.4)), ...pair(cover(-12.5, 0, 3.5, 1.4, 2.4, 4.5)),
+      ...pair(cover(0, 0, -5.9, 3, 1.4, 1.2)), ...pair(cover(-17, 0, 0, 1.2, 1.5, 4)), ...pair(cover(5, 0, -9.2, 1.4, 1.3, 2)),
+    ],
+    belts: belts(0, 0, -9.2, 32, 4, 5, 0),
+    spawns: spawns([-19, 0, 0], [-19, 0, 4.5], [-19, 0, -4.5], [-19, 0, 9]),
   },
   {
     name: 'Two Castles', fits: [3, 4],

@@ -352,6 +352,7 @@ function frame(now: number): void {
     hud.showPlayers(match, me, keys.has('Tab'));
   }
   view.render(match, acc / DT, dt, real, clock, attract());
+  sound.machines(attract() || !running ? 0 : view.world.noise(match.players[view.watch].pos));
 }
 if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get net() { return net?.lobby; }, view } });
 setPlay(play);

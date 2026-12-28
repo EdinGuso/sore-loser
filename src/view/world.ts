@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ARENAS, padHeight } from '../sim/arenas.ts';
-import type { Pad } from '../sim/arenas.ts';
+import type { Belt, Pad } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { block, disc, SHARED, shared, surface, WAVES } from './surfaces.ts';
@@ -106,6 +106,11 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
   return list;
 }
 
+function strip({ x, y, z, w, d, vx, vz }: Belt): Piece {
+  const along = Math.abs(vx) > 0;
+  return ['belt', block(along ? w : d, 0.2, along ? d : w, 2, 0.04).rotateY(Math.atan2(-vz, vx)).translate(x, y - 0.06, z)];
+}
+
 const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 
 /** Arena blocks, sky, floating rocks and the energy field that throws players back up. */
@@ -117,7 +122,7 @@ export class World {
   /** For people who are sensitive to flashes and motion. */
   calm = false;
   private group = new THREE.Group();
-  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow'), pad: surface('pad') };
+  private mats: Record<Kind, THREE.MeshLambertMaterial> = { body: surface('body'), top: surface('top'), cover: surface('cover'), glow: surface('glow'), pad: surface('pad'), belt: surface('belt') };
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private ring = new THREE.Group(); // rocks and crystals, turns around the arena
@@ -135,6 +140,7 @@ export class World {
   private scene: THREE.Scene;
   private current = -1;
   private wave = 0;
+  private beltSpeed = 0;
   private last = 0;
 
   constructor(scene: THREE.Scene) {
@@ -268,15 +274,16 @@ export class World {
   build(index: number): void {
     if (index === this.current) return;
     this.current = index;
-    const { palette: pal, boxes, pads = [] } = ARENAS[index], { mats } = this;
+    const { palette: pal, boxes, pads = [], belts = [] } = ARENAS[index], { mats } = this;
     this.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     this.group.clear();
     const tones = (pal.covers ?? [pal.cover]).map((c) => new THREE.Color(c));
     let blocks = 0; // blocks come in pairs, one for each side
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
+    this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.group, [
       ...boxes.flatMap((b) => pieces(b, b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE).map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))])),
-      ...this.buildPads(pads),
+      ...this.buildPads(pads), ...belts.map(strip),
     ]);
     const cam = this.sun.shadow.camera;
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
@@ -284,6 +291,7 @@ export class World {
     cam.left = cam.bottom = -cam.right;
     cam.updateProjectionMatrix();
     mats.body.color.set(pal.body);
+    mats.belt.color.set(pal.body).multiplyScalar(0.6);
     mats.pad.color.set(pal.body).multiplyScalar(0.4);
     mats.top.color.set(pal.top);
     mats.top.emissive.set(pal.top).multiplyScalar(0.08);
@@ -322,6 +330,17 @@ export class World {
   setField(y: number, rising: boolean): void {
     this.field.position.y = y - 0.2;
     this.field.material.uniforms.rise.value = rising ? 2.5 : 1;
+  }
+
+  /** Shows the moving parts as they are at this time of the fight, in seconds. */
+  follow(clock: number): void {
+    shared.run.value = clock * this.beltSpeed;
+  }
+
+  /** How loud the machines of the arena are at this place, from 0 to 1. */
+  noise({ x, y, z }: V3): number {
+    const far = (ARENAS[this.current].belts ?? []).map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
+    return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 
   fieldColor(): string { return ARENAS[this.current].palette.field; }

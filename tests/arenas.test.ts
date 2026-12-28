@@ -50,12 +50,13 @@ test('all arenas that fit are played in turn, never one twice in a row', () => {
   }
 });
 
-test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [] }) => {
+test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [], belts = [] }) => {
   const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
   const turned = (a: Box, b: Box): boolean => a.kind === b.kind && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
     same(a.min.x, -b.max.x) && same(a.max.x, -b.min.x) && same(a.min.z, -b.max.z) && same(a.max.z, -b.min.z);
   if (name !== 'Ring') for (const b of boxes) assert.ok(boxes.some((o) => turned(b, o)), `${name} ${JSON.stringify(b)}`);
   for (const p of pads) assert.ok(pads.some((o) => same(o.x, -p.x) && same(o.z, -p.z) && o.y === p.y && o.up === p.up), `${name} ${JSON.stringify(p)}`);
+  for (const b of belts) assert.ok(belts.some((o) => same(o.x, -b.x) && same(o.z, -b.z) && o.y === b.y && same(o.vx, -b.vx) && same(o.vz, -b.vz)), `${name} ${JSON.stringify(b)}`);
   for (const b of boxes) for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) assert.ok(hypot(x, z) < FALL.maxRadius - 2, `${name} ends at ${hypot(x, z)}`);
 }));
 
@@ -103,4 +104,25 @@ test('a pad throws everyone who steps on it to its height, but not in the countd
   m.phase = 'countdown'; m.phaseT = 0;
   Object.assign(m.players[0], { pos: v3(-12, 0, 5), vel: v3(), grounded: true });
   assert.deepEqual(wait(m, 60).filter((e) => e.type === 'pad'), []);
+});
+
+test('a belt carries who stands on it, adds to the own speed and lets go in the air', () => {
+  let tested = 0;
+  each(({ name, belts = [] }) => {
+    for (const { x, y, z, w, d, vx, vz } of belts) {
+      const speed = hypot(vx, vz), dir = { moveX: vx / speed, moveZ: vz / speed }, start = v3(x - (dir.moveX * w) / 3, y, z - (dir.moveZ * d) / 3);
+      const along = (mine: Partial<Cmd>): number => {
+        const m = fightIn(name, [start]), me = m.players[0];
+        wait(m, 30, mine);
+        return me.vel.x * dir.moveX + me.vel.z * dir.moveZ;
+      };
+      assert.ok(Math.abs(along({}) - speed) < 0.1);
+      assert.ok(Math.abs(along(dir) - 9 - speed) < 0.1);
+      assert.ok(Math.abs(along({ moveX: -dir.moveX, moveZ: -dir.moveZ }) + 9 - speed) < 0.1);
+      assert.ok(along({ jump: true }) < speed * 0.7, 'the belt moves someone in the air');
+      tested++;
+    }
+    for (const { vx, vz } of belts) assert.equal(hypot(vx, vz), hypot(belts[0].vx, belts[0].vz), 'all belts of an arena are drawn with the same speed');
+  });
+  assert.ok(tested > 1);
 });

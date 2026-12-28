@@ -11,10 +11,11 @@ export const shared = {
   accent: { value: new THREE.Color() },
   field: { value: new THREE.Color() },
   pattern: { value: 0 },
+  run: { value: 0 }, // metres that the belts have moved
   waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
 };
 export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
-  uniform int pattern; uniform vec4 waves[${WAVES}];
+  uniform int pattern; uniform float run; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){
     float k = 0.;
     for (int i = 0; i < ${WAVES}; i++) {
@@ -54,6 +55,10 @@ const LOOKS = {
   pad: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01;
     float run = fract(r * 1.6 + flow * .9), wave = smoothstep(.55, .9, run) * smoothstep(1., .94, run);
     totalEmissiveRadiance += accent * (up * (wave * .5 * smoothstep(1., .75, r) + smoothstep(.24 + aa, .24, r) * .45) + smoothstep(.88 - aa, .88, r) * .8);`,
+  // Belt: arrows that move exactly as fast as it carries. It runs along x.
+  belt: `float side = abs(at.z), f = (at.x + side * .8 - run) / 2.2, aa = fwidth(f) + .01, up = step(ext.y - .02, at.y);
+    float arrow = smoothstep(.62 - aa, .62, fract(f)) * smoothstep(1., 1. - aa, fract(f)) * step(side, ext.z - .45);
+    totalEmissiveRadiance += accent * up * (arrow * (.5 + .4 * heat) + smoothstep(ext.z - .22, ext.z - .2, side) * .8);`,
 };
 export type Kind = keyof typeof LOOKS;
 

@@ -312,7 +312,8 @@ export class Match {
     const speed = hypot(p.vel.x, p.vel.z);
     let accel = p.grounded ? MOVE.groundAccel : ml > 0.05 ? MOVE.airAccel : 12;
     if (speed > MOVE.speed * 1.15) accel = p.grounded ? 45 : 22; // let knockback carry
-    const tx = mx * MOVE.speed - p.vel.x, tz = mz * MOVE.speed - p.vel.z;
+    const belt = live ? standsOn(this.arena.belts, p) : undefined;
+    const tx = mx * MOVE.speed + (belt?.vx ?? 0) - p.vel.x, tz = mz * MOVE.speed + (belt?.vz ?? 0) - p.vel.z;
     const tl = hypot(tx, tz);
     if (tl > 1e-6) {
       const k = Math.min(1, (accel * DT) / tl);

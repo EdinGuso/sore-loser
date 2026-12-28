@@ -4,6 +4,7 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private out!: GainNode;
   private noise!: AudioBuffer;
+  private engine: GainNode | null = null;
 
   /** Browsers only allow sound after a click or key press. */
   unlock(): void {
@@ -55,6 +56,27 @@ export class Sound {
     s.connect(f).connect(e.g);
     s.start(e.t, Math.random() * 0.4);
     s.stop(e.t + dur);
+  }
+
+  /** The machines of the arena, all the time. v: how loud, from 0 to 1. */
+  machines(v: number): void {
+    if (!this.ctx) return;
+    if (!this.engine) {
+      this.engine = this.ctx.createGain();
+      this.engine.gain.value = 0;
+      const deep = this.ctx.createBiquadFilter(), s = this.ctx.createBufferSource(), o = this.ctx.createOscillator(), tone = this.ctx.createGain();
+      deep.frequency.value = 170;
+      s.buffer = this.noise;
+      s.loop = true;
+      o.frequency.value = 52;
+      tone.gain.value = 0.35;
+      s.connect(deep).connect(this.engine);
+      o.connect(tone).connect(this.engine);
+      this.engine.connect(this.out);
+      s.start();
+      o.start();
+    }
+    this.engine.gain.setTargetAtTime(v * 0.35, this.ctx.currentTime, 0.12);
   }
 
   shoot(v: number, heavy: number): void {
