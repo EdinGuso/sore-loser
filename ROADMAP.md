@@ -4,8 +4,7 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Next
 High priority:
-1. New players understand which cards teammates and opponents take. Today those tickets show only symbols and numbers when several people pick. Without much text, mock-ups first. Also fix the tiny names and numbers with 8 people picking in a small window (1024 x 640, about 10 pixels).
-2. Many more arenas: about 30 for every team size. Today it is 9 for 1 against 1, 17 for 2 against 2, 12 for 3 against 3 and 7 for 4 against 4, but a normal match has 10 to 27 fights. One task in these steps:
+1. Many more arenas: about 30 for every team size. Today it is 9 for 1 against 1, 17 for 2 against 2, 12 for 3 against 3 and 7 for 4 against 4, but a normal match has 10 to 27 fights. One task in these steps:
    - Experiments first, and the owner chooses what stays: ramps, stairs and slides, because jumping is the only way up today, two platforms far apart with narrow ways between them, a closed box, and other crazy ideas. Also arenas that open or close parts to fit the size of the teams, so that fewer than 44 new ones are needed.
    - New arenas by hand, and variants of the old ones with a real twist. No two may feel alike or like the same one in other colours.
    - Bots learn the new ways up, and to use lift pads. They rarely do where a double jump also gets them up.
@@ -14,14 +13,14 @@ High priority:
 
 Middle priority:
 
-3. Tidy up the options. Nothing exists twice: gravity and the modifier Moon, health and Glass bones, more damage and less health. One option for how good the cards are instead of "card luck" and "which cards". Modes and fun modifiers are clearly different: Moon is both, and Chaos is mostly Surprise. The setting `dash` that nothing uses goes away.
-4. Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
-5. Free-for-all with up to 4 players.
-6. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
+2. Tidy up the options. Nothing exists twice: gravity and the modifier Moon, health and Glass bones, more damage and less health. One option for how good the cards are instead of "card luck" and "which cards". Modes and fun modifiers are clearly different: Moon is both, and Chaos is mostly Surprise. The setting `dash` that nothing uses goes away.
+3. Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
+4. Free-for-all with up to 4 players.
+5. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
 
 Low priority:
 
-7. The known bugs below, from the top.
+6. The known bugs below, from the top.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 

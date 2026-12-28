@@ -9,6 +9,13 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Only the numbers change while somebody points at a card. What a card changes has a label with an arrow, like on the cards, so it does not depend on the colour.
 - Pale means as in a normal game without cards. So a value also stands out when an option or the next fun modifier changed it.
 - Where MAX stands, the old number goes away while pointing. There is no room for both.
+- Everybody can read what the others have taken. New players did not know the symbols, and with several people the tickets showed nothing else. The owner's idea:
+  point at anybody's card to see its words, like at the own ones, on the board and at the heads at the top while choosing.
+- Up to four taken tickets have room for words, so they always show them and nobody has to discover anything. A Mystery Box shows the words of both cards.
+- Taken tickets stay longer when there are more to read: 4 seconds for one or two, 6 for three or four, 8 from five on. Between two starting cards it is still 2.
+- What somebody has taken hangs flat below the head while choosing. It covers part of the own first card, but only while pointing, and a tall one would cover more.
+- The mouse stays free on a board with five or more cards, and only there, because only there pointing does something. The page takes it once with the own click
+  or key and lets it go again: browsers give it back for the fight without a click only when the page itself has let it go before. When that fails, the usual hint asks for a click.
 - Spread is the width of a shot 10 m away, 0.1 m for the normal gun. As a percentage it was 933% with one card, which nobody can imagine.
 
 ## 2026-12-28

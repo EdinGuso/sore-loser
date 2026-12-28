@@ -60,7 +60,8 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
 - With other people, picking takes at most 20 seconds, then a random card is taken.
-- When everybody has picked, all taken tickets stay on the screen for 4 seconds, between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
+- When everybody has picked, all taken tickets stay on the screen: one or two for 4 seconds, three or four for 6, more for 8, and between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
+- Up to four of them say in words what they do. With more, point at one, or use Tab. While you still choose, point at a head at the top to see what that person has taken.
 - Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
 - After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
