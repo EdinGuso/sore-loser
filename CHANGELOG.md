@@ -5,7 +5,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 ## 2026-12-28
 - Bullets fall 1.1 m on 20 m instead of 38 cm, chosen by the owner after the first play test with friends: shots felt almost straight. The crosshair stays
   where it is, and 5 m away a shot still hits what it points at. Neither light air nor the gravity option changes the fall, as before.
-- What aims by itself reckons with the fall: the moon of Unpaid Intern and blocked bullets, which should still fly back to whoever fired them. Pianos keep their old fall.
+- What aims by itself reckons with the fall: the moon of Unpaid Intern and blocked bullets, also after Switcheroo, which should still fly back to whoever fired them. Pianos keep their old fall.
 - Bots expect only two thirds of the fall. That makes them exactly as good as before. With all of it, the hard ones would hit twice as often on 30 m.
 - The backgrounds are calm, also chosen by the owner after the play test: they distracted from the fight. Only the background: players, shots, platforms and
   confetti get as wild as before. Rocks are few, dark, far away and above eye level, so that nobody takes them for a player.

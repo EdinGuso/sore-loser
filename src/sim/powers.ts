@@ -105,7 +105,8 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
   const from = centre(a), way = norm(sub(centre(b), from));
   bullet.pos = add(from, way, 1.2);
   bullet.prev = copy(bullet.pos);
-  bullet.vel = scale(way, len(bullet.vel));
+  const speed = len(bullet.vel);
+  bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
 }
 
 /** A bullet has hit a player directly. Only its maker's cards count: a blocked one does nothing extra to them. */
