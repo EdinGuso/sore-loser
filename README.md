@@ -19,21 +19,21 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 | Left mouse | Shoot |
 | Right mouse or E | Block: reflects bullets, prevents fall damage |
 | R | Reload |
-| Tab | Hold to see all players and their cards |
+| Tab | Hold to see all players and their cards. In the menus: go to the next button |
 | Left, right mouse while out | Watch another teammate |
 | V | Switch between third and first person |
-| 1 2 3 | Pick a card |
+| 1 2 3 | Pick a card. Point at a card, or go there with Tab, to read what it does |
 | M | Mute |
 | F | Show or hide the frame rate |
 | F8 | Save a recording of the match, for bug reports |
-| Esc | Pause |
+| Esc | Pause, or close what is open |
 
 ## Play with friends
 
-Choose "Open a game" and send the link, or tell your friends the code of 6 letters and numbers. Keep the page open. Up to 8 people fit in one game.
+PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
 
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody.
-- The host sees who is ready and starts the match. When the host changes an option, everybody has to press Ready again.
+- The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
 - Whoever reloads the page comes back to the same game. During a match they wait for the next one.
@@ -62,7 +62,24 @@ In teams:
 - Everyone in the losing team picks a card at the same time, from their own three.
 - Shots and blasts do nothing to teammates, and teammates' shields let them pass.
 - A smaller team gets more health, for example 150% with 2 against 3.
-- Your own team is orange on your screen, the other team blue. You have a white ring under your feet, and teammates have a name over their heads.
+- Your own team is orange on your screen, the other team blue. You have a white ring under your feet, and teammates have a small arrow over their heads. Look at somebody to see their name.
+
+## What the screen shows
+
+The interface is made of the creature from the game: mouths are buttons, and words, players and health are teeth.
+
+| Sign | Meaning |
+| --- | --- |
+| Balls at the top | Won rounds. The next ball fills up and opens one eye with the won fights of the running round |
+| Faces at the top | Teammates with their health on the left, the other team on the right. Grey with crosses: out until the next fight |
+| Teeth | 10 health each. White up to 100, gold up to 200, light blue up to 300, purple up to 400. The mouth turns red at 25 health or less |
+| Shield | White: ready. Yellow with rays: active. Grey with a number: seconds to wait |
+| Dots beside the crosshair | Bullets. While reloading, an arc that fills up |
+| Card, green, points up | Better for you |
+| Card, red, points down, below the holes | Worse for you |
+| Card, white, points to the sides | Different, neither good nor bad |
+| Card, small arrow | When this happens, you get that |
+| Paper of a card | White: common. Light blue: rare. Purple: epic. Yellow with rays: legendary |
 
 ## Arenas
 
@@ -90,12 +107,11 @@ There are 13. A match plays all that fit the larger team in a random order, and 
 
 ## Options
 
-Under "Teams and options", or in the lobby as the host. The options are the same alone and online, and the browser remembers them.
+In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
 - Six presets: Classic, Quick, Moon, Sniper, Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
-- Always visible: rounds to win (1 to 999), fights per round, strength of the bots, arenas, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
-- Under "More options": friendly fire, help for the smaller team, health, damage, bullet speed, running speed, gravity, fall damage, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, time limit of a fight.
-- A yellow dot marks what is different from the normal game. Guests see all options, but only the host changes them.
+- The six modes are always visible. The button with the sliders opens all options on one page: rounds to win (1 to 999), fights per round, strength of the bots, arenas, health, damage, bullet speed, running speed, gravity, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, fall damage, friendly fire, help for the smaller team, time limit of a fight, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
+- What is different from the normal game is yellow with a dot. Guests see all options, but only the host changes them.
 
 Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to the others. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
@@ -110,10 +126,16 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sim/offer.ts` | Which three cards are offered, and the chances of the tiers |
 | `src/sim/powers.ts` | What the special cards do, called from `match.ts` |
 | `src/view/looks.ts` | How each card changes the character |
-| `src/view/icons.ts` | Icon of each card |
+| `src/view/draw.ts` | The creature that the interface is made of: faces, hats, eyes, mouths, paper |
+| `src/view/pictures.ts` | The picture on each card |
+| `src/view/symbols.ts`, `chips.ts` | The small symbols, and how the numbers of a card become symbols |
+| `src/view/pick.ts` | The card pick |
+| `src/view/hud.ts` | Everything on the screen during a fight |
+| `src/view/look.ts` | Eyes that follow the mouse, and the panels for settings and controls |
 | `src/view/shots.ts`, `pairs.ts` | How the cards change bullets, and pairs of cards with a special look |
 | `src/view/crowd.ts` | Draws all parts of all characters, one call per shape |
-| `src/view/cards.css` | The pick screen, and what cards add to the screen |
+| `src/style.css`, `src/view/hud.css`, `pick.css` | How the menus, the fight and the card pick look |
+| `src/fonts/` | The two fonts and their licenses |
 | `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
@@ -151,7 +173,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | Command | Fails when |
 | --- | --- |
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, its symbols say something else than its words, it cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:balance` | One of the ten strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
 | `check:fingerprints` | Eight fixed matches play differently than before |
@@ -159,7 +181,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `check:arenas` | A fight between bots does not end in one of the arenas. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
 | `check:net` | A host and up to 7 guests disagree with simulated delays and late messages, in any arena |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
-| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, the sounds, a game of a host with two guests or the published version does not work in a real browser |
+| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, health as teeth, the sounds, a game of a host with two guests or the published version does not work in a real browser |
 
 `node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
 
@@ -184,4 +206,4 @@ Bugs in pictures, sound or on the guest's side are not in a recording. They need
 
 Each push to `main` runs all checks and then publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
 
-The build writes the license notices of the used packages to `licenses.md`, which is published with the game.
+The build writes the license notices of the used packages and fonts to `licenses.md`, which is published with the game. The fonts are Bagel Fat One and Londrina Solid, both under the SIL Open Font License.

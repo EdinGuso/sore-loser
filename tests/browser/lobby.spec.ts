@@ -6,6 +6,7 @@ async function host(page: Page): Promise<void> {
   await page.goto('/?peer=9199');
   // Software graphics are slow, and the picture does not matter here.
   await page.evaluate('game.view.composer.render = () => {}');
+  await page.click('#play');
   await page.click('#invite');
   await expect(page.locator('#link')).toHaveValue(/#join=/);
 }
@@ -15,9 +16,32 @@ const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((o
   lobby.changed = () => { changed(); lobby.changed = changed; ok(true); };
 })`);
 
+test('a lobby is only on this PC until somebody is invited, and stays when that does not work', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (new URL(r.url()).port !== '5199') asked.push(r.url()); });
+  await page.routeWebSocket(/./, (socket) => { asked.push(socket.url()); void socket.close(); }); // so that inviting fails at once
+  await page.goto('/?peer=9');
+  await page.click('#play');
+  await page.click('#fill-3');
+  await page.click('button:has-text("Sniper")');
+  await expect(page.locator('#codeBox')).toBeHidden();
+  expect(asked).toEqual([]);
+  await page.click('#invite');
+  await expect(page.locator('#toast')).toContainText('Inviting did not work');
+  expect(asked.length).toBeGreaterThan(0);
+  await expect(page.locator('#invite')).toBeVisible();
+  await expect(page.locator('#codeBox')).toBeHidden();
+  await expect(page.locator('.jaw li:not(.free)')).toHaveCount(6);
+  expect(await page.evaluate('[game.lobby.online, game.lobby.options.damage]')).toEqual([false, 200]);
+  await page.click('#go');
+  expect(await page.evaluate('game.mode')).toBe('play');
+});
+
 // Bug (2026-12-28): the list that arrives every 2 seconds replaced a number while it was typed and a slider while it was dragged.
 test('a new list of players does not disturb the options', async ({ page }) => {
   await host(page);
+  await page.click('#openOptions');
+  await page.click('#tile-rounds');
   await page.fill('#opt-rounds', '');
   await page.locator('#opt-rounds').pressSequentially('1');
   await nextList(page);
@@ -51,16 +75,28 @@ test('very wide names stay in their place', async ({ page }) => {
     const { lobby } = game;
     lobby.fill(4);
     for (const p of lobby.places) p.name = '\\u{1242b}'.repeat(12);
-    lobby.start();
+    lobby.changed();
   }`);
   const widest = (what: string): Promise<number> => page.evaluate(`Math.max(...[...document.querySelectorAll('${what}')].map((e) => e.getBoundingClientRect().width))`);
-  await expect(page.locator('#mates span')).toHaveCount(3);
-  expect(await widest('#mates span')).toBeLessThan(230);
+  expect(await widest('.jaw b')).toBeLessThan(110);
+  await page.evaluate('game.lobby.start()');
+  await expect(page.locator('#us .who')).toHaveCount(3);
   await page.waitForFunction('game.match.phase === "fight"');
   await page.keyboard.down('Tab');
-  await expect(page.locator('#players b')).toHaveCount(8);
-  expect(await widest('#players b')).toBeLessThan(300);
+  await expect(page.locator('#players section > b')).toHaveCount(8);
+  expect(await widest('#players section > b')).toBeLessThan(300);
   expect(await widest('.tag.mate')).toBeLessThan(300);
+  // Bug (2026-12-28): with 30 cards for everybody, the list went beyond the lower edge.
+  await page.keyboard.up('Tab');
+  await expect(page.locator('#players')).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(`{
+    const kinds = ['big', 'rapid', 'reload', 'mag', 'buck', 'sniper', 'last', 'bounce', 'homing', 'boom', 'pierce', 'bloom', 'orbs', 'back', 'vampire', 'chill', 'knock', 'mark', 'guard', 'snack', 'brolly', 'parry', 'swap', 'pep', 'shoes', 'jump', 'stomp', 'recoil', 'flyer', 'tank'];
+    game.match.players.forEach((p) => { p.cards = kinds; });
+  }`);
+  await page.keyboard.down('Tab');
+  await expect(page.locator('#players .mini')).toHaveCount(240);
+  expect(await page.evaluate(`document.getElementById('players').getBoundingClientRect().bottom`)).toBeLessThan(720);
 });
 
 // Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
@@ -70,17 +106,33 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
   await mia.goto('/?peer=9199');
   await mia.fill('#name', 'Mia');
+  await mia.click('#toJoin');
   await mia.fill('#code', code);
   await mia.press('#code', 'Enter');
   await expect(mia.locator('#ready')).toBeVisible();
   // Bug (2026-12-28): it said "The host changed: ..." to everybody who had just come in.
   await expect(mia.locator('#toast')).toHaveText('');
   await page.click('button:has-text("Quick")');
-  await expect(mia.locator('#toast')).toContainText('The host changed: Rounds to win');
+  await expect(mia.locator('#toast')).toContainText('The host changed: rounds');
   await mia.reload();
   await expect(mia.locator('#ready')).toBeVisible();
   await expect(page.locator('#team1')).toContainText('Mia');
-  await expect(page.locator('.team li.guest')).toHaveCount(1);
+  await expect(page.locator('.jaw li.guest')).toHaveCount(1);
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
+});
+
+// Bug (2026-12-28): online the match goes on behind the pause, and the cards were hidden there until the time to pick was over.
+test('the card pick shows up when the pause is open online', async ({ page }) => {
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ fights: 1 })');
+  await page.click('#go');
+  await page.waitForFunction('game.match.phase === "fight"');
+  await page.keyboard.press('Escape');
+  await page.evaluate('document.exitPointerLock()');
+  await page.waitForFunction('game.mode === "paused"');
+  await page.evaluate('game.match.hurt(game.match.players[0], 9999, { x: 0, y: 1, z: 0 }, game.match.players[1])');
+  await page.waitForFunction('game.match.phase === "pick"');
+  await expect(page.locator('.ticket').first()).toBeVisible();
+  await expect(page.locator('#pause')).toBeHidden();
 });

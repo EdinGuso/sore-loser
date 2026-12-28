@@ -47,7 +47,7 @@ export class Input {
     addEventListener('mouseup', (e) => { if (e.button === 0) this.firing = false; });
     addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => {
-      if (e.target instanceof HTMLInputElement && !['checkbox', 'radio', 'range'].includes(e.target.type)) return;
+      if (e.code !== 'Escape' && e.target instanceof HTMLInputElement && !['checkbox', 'radio', 'range'].includes(e.target.type)) return;
       if (use.key(e.code, e) || !use.playing()) return;
       if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
       this.keys.add(e.code);

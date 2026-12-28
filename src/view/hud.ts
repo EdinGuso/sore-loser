@@ -1,10 +1,12 @@
 import { CARDS, TIERS } from '../sim/cards.ts';
 import type { CardId } from '../sim/cards.ts';
 import type { Match, Player } from '../sim/match.ts';
-import { oddsStep } from '../sim/offer.ts';
-import { ICONS } from './icons.ts';
+import { bigEyes, FOE, headshot, INK, ME, OUT, shout, skinOf } from './draw.ts';
+import type { Face } from './draw.ts';
 import { wornBy } from './looks.ts';
-import './cards.css';
+import { picture } from './pictures.ts';
+import { symbol, SYMBOLS } from './symbols.ts';
+import './hud.css';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 /** For names and other text that comes from people. It never becomes part of the page's code. */
@@ -14,40 +16,85 @@ export function make(tag: string, className = '', text = ''): HTMLElement {
   e.textContent = text;
   return e;
 }
-const MOST_DOTS = 7, MOST_BULLETS = 16, MOST_WORDS = 14;
+/** html: only from this program, never from outside. */
+export function draw(tag: string, className: string, html: string): HTMLElement {
+  const e = make(tag, className);
+  e.innerHTML = html;
+  return e;
+}
+const MOST_BALLS = 7, MOST_BULLETS = 16, MOST_WORDS = 14, MOST_CALLOUTS = 2;
+const LOW = 25; // health from which the whole mouth turns red
+const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
 
-export const cardList = (p: Player): string => [...wornBy(p.cards)].map(([c, { n }]) => `${CARDS[c].name}${n > 1 ? ` x${n}` : ''}`).join(', ');
-const picture = (id: CardId): string => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[CARDS[id].family]}</svg>`;
+/** The cards of a player as small scraps of paper with a picture. names: with the name below. */
+export function miniCards(p: Player, names = false): HTMLElement[] {
+  return [...wornBy(p.cards)].map(([family, { n, tier }]) => {
+    const e = draw('span', `mini ${TIERS[tier]}`, picture(family)), { name } = CARDS[family];
+    e.title = name;
+    if (n > 1) e.append(make('b', '', `x${n}`));
+    if (names) e.append(make('small', '', name)); else e.append(make('span', 'hush', name));
+    return e;
+  });
+}
+
+/** Long matches: the more kinds of cards, the smaller they are. room: in pixels, most: the largest size. */
+export const fitting = (cards: number, room: number, most: number): string => `${Math.min(most, Math.sqrt(room / Math.max(1, cards))).toFixed(0)}px`;
+
+/** What the screen says in large letters. */
+export interface Banner {
+  word: string;
+  /** Whose mouth it is. */
+  who: 'me' | 'foe' | 'both';
+  size: 'count' | 'go' | 'fight' | 'round';
+  /** Lines below the mouth: arena, fun modifier. */
+  lines?: string[];
+  /** A golden line right below the mouth. */
+  gold?: string;
+}
+const SIZES = { count: [300, 236, 220], go: [760, 236, 190], fight: [520, 180, 150], round: [700, 230, 195] } as const;
+/** A tooth is worth 10 health. The second row lies on top of itself: gold up to 200, then blue, then purple up to 400. */
+const TOOTH = 41, ROWS = [GOLD, '#8fd3ff', '#a77bff'];
 
 export class Hud {
   /** For people who are sensitive to flashes and motion. The page's code for it is the class calm on the body. */
   calm = false;
-  /** How wild the match is, from 0 to 1. The screens get bolder in steps. */
+  /** How wild the match is, from 0 to 1. */
   private heat = 0;
   private last: Record<string, string> = {};
   private toastTimer = 0;
   private names: string[] = [];
-  private mates: { id: number; row: HTMLElement; fill: HTMLElement; cards: HTMLElement; dressed: string }[] = [];
+  private faces: Face[] = []; // by the number of the player
+  private heads: { id: number; box: HTMLElement; bar: HTMLElement | null; alive: boolean }[] = [];
+  private watched = -1;
+  private hp = 0;
 
-  /** Call when a new match is put on screen. names: by the number of the player. */
-  setup(m: Match, me: number, names: string[]): void {
+  /** Call when a new match is put on screen. names, bots: by the number of the player. */
+  setup(m: Match, me: number, names: string[], bots: boolean[]): void {
+    const duel = m.players.length === 2, { team } = m.players[me];
     this.names = names;
-    const teams = m.players.length > 2, team = m.players[me].team;
-    $('mates').replaceChildren();
+    this.faces = m.players.map((p) => ({ skin: skinOf(p.team === team), hat: duel ? null : p.id, bot: bots[p.id] }));
     $('feed').replaceChildren();
-    this.mates = m.players.filter((p) => teams && p.team === team && p.id !== me).map(({ id }) => {
-      const row = make('div'), bar = make('i'), fill = make('b'), cards = make('small');
-      bar.append(fill);
-      row.append(make('span', '', names[id]), bar, cards);
-      $('mates').append(row);
-      return { id, row, fill, cards, dressed: '' };
+    // Nobody needs a list of two.
+    this.heads = duel ? [] : m.players.filter((p) => p.id !== me).map(({ id, team: t }) => {
+      const box = this.head(id), bar = t === team ? make('i') : null;
+      if (bar) { const edge = make('span', 'bar'); edge.append(bar); box.append(edge); }
+      return { id, box, bar, alive: true };
     });
-    this.last.watching = '';
-    // Whoever is in a team sees the other team's cards only in the list of all players.
-    $('cards1').hidden = teams;
-    $('alive').hidden = !teams;
+    $('us').replaceChildren(...this.heads.filter((h) => h.bar).map((h) => h.box));
+    $('them').replaceChildren(...this.heads.filter((h) => !h.bar).map((h) => h.box));
+    this.last = {};
+    this.watched = -1;
   }
 
+  skin(id: number): Face['skin'] { return this.faces[id].skin; }
+  /** The drawn face of a player. */
+  head(id: number, mood: Face['mood'] = 'ready'): HTMLElement {
+    const f = this.faces[id], e = draw('div', 'who', headshot({ ...f, mood, skin: mood === 'out' ? OUT : f.skin, mouth: false, look: [f.skin === ME ? 0.5 : -0.5, 0] }, true));
+    e.title = this.names[id];
+    return e;
+  }
+
+  /** Draws something again only when its key has changed. */
   private set(id: string, key: string, html: string): boolean {
     if (this.last[id] === key) return false;
     this.last[id] = key;
@@ -60,65 +107,150 @@ export class Hud {
    * watch: the player the camera follows, whose health is shown.
    */
   update(m: Match, me: number, watch: number, spread: number): void {
-    const p = m.players[watch], s = p.stats, team = m.players[me].team, { rounds, fights } = m.rules;
-    [team, 1 - team].forEach((t, side) => {
-      const won = m.score[t];
-      this.set(`score${side}`, `${won}/${rounds}`, rounds > MOST_DOTS ? String(won) : this.dots(won, rounds));
-      this.set(`fights${side}`, `${m.fights[t]}/${fights}`, fights > 1 ? this.dots(m.fights[t], fights) : '');
-    });
-    this.set('target', String(rounds), `first to ${rounds}`);
-    const up = (t: number): number => m.players.filter((q) => q.alive && q.team === t).length;
-    if (m.players.length > 2) this.set('alive', `${up(team)}:${up(1 - team)}`, `${up(team)} alive : ${up(1 - team)} alive`);
-    for (const mate of this.mates) {
-      const q = m.players[mate.id];
-      mate.fill.style.transform = `scaleX(${q.hp / q.stats.maxHp})`;
-      mate.row.classList.toggle('down', !q.alive);
-      if (mate.dressed !== q.cards.join()) mate.cards.textContent = cardList(q);
-      mate.dressed = q.cards.join();
+    const p = m.players[watch], other = watch !== me;
+    this.showScore(m, me);
+    for (const h of this.heads) {
+      const { alive, hp, stats } = m.players[h.id];
+      if (h.bar) h.bar.style.width = `${Math.ceil((100 * hp) / stats.maxHp)}%`;
+      if (alive !== h.alive) { h.alive = alive; h.box.firstElementChild!.replaceWith(this.head(h.id, alive ? 'ready' : 'out').firstElementChild!); h.box.classList.toggle('down', !alive); }
     }
-    const other = watch !== me;
     $('hud').classList.toggle('watching', other || (m.players.length > 2 && !p.alive));
-    if (this.last.watching !== String(other && watch)) $('watching').textContent = other ? `Watching ${this.names[watch]} | click for next` : '';
-    this.last.watching = String(other && watch);
-    const f = p.hp / s.maxHp;
-    $('healthFill').style.transform = $('healthLag').style.transform = `scaleX(${f})`;
-    this.set('healthText', `${Math.ceil(p.hp)}/${s.maxHp}`, `${Math.ceil(p.hp)} / ${s.maxHp}`);
-    const g = $('guard');
-    g.style.setProperty('--p', `${100 * (1 - p.blockCd / s.blockCooldown)}%`);
-    g.classList.toggle('ready', p.blockCd <= 0);
-    $('cross').style.setProperty('--gap', `${5 + spread}px`);
-    const left = p.ammo, coin = s.coin ? (p.fx.coin ? 'lucky' : 'unlucky') : '';
-    if (p.reloadT > 0) {
-      if (this.last.ammo !== 'reload') this.set('ammo', 'reload', '<div class="bar"><div></div></div>');
-      ($('ammo').querySelector('.bar div') as HTMLElement).style.width = `${100 * (1 - p.reloadT / s.reload)}%`;
-    } else if (s.cheque && !left) this.set('ammo', 'hearts', '<b class="hearts">&#9829; &#9829; &#9829;</b>');
-    else {
-      // The next bullet stands on the right. Its colour says what the coin will do, the first one is gold with Last Word.
-      const mark = (i: number): string => (i >= left ? 'off' : i === 0 && s.last ? 'last' : i === left - 1 ? coin : '');
-      this.set('ammo', `${left}/${s.ammo}${coin}${s.last}`, s.ammo > MOST_BULLETS ? `<i class="${mark(left - 1)}"></i><b>${left}</b>`
-        : Array.from({ length: s.ammo }, (_, i) => `<i class="${mark(i)}"></i>`).join(''));
+    if (this.last.watching !== String(other && watch)) {
+      this.last.watching = String(other && watch);
+      $('watching').replaceChildren(...(other ? [draw('span', '', symbol('see')), make('b', '', this.names[watch]), draw('span', '', symbol('mouse'))] : []));
+      $('watching').title = other ? 'Click for the next teammate' : '';
     }
-    this.owned('cards0', m.players[me]);
-    if (m.players.length === 2) this.owned('cards1', m.players[1 - me]);
+    this.showHealth(p);
+    this.showShield(p);
+    $('cross').style.setProperty('--gap', `${7 + spread}px`);
+    this.showAmmo(p);
   }
 
-  private dots(n: number, of: number): string { return Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === n - 1 ? ' new' : ''}"></i>`).join(''); }
+  // ---------- Score ----------
+  /** One ball for each round. The next one fills up and opens an eye with the fights that are won in the running round. */
+  showScore(m: Match, me: number): void {
+    const team = m.players[me].team, { rounds, fights } = m.rules;
+    // Smaller where it would reach the faces or the buttons at the sides.
+    $('scores').classList.toggle('many', rounds > 5 || m.players.length > 2);
+    // Too many rounds for one ball each, so the number to reach stands in the middle.
+    this.set('goal', String(rounds), rounds > MOST_BALLS ? `${symbol('cup')}${rounds}` : '');
+    [team, 1 - team].forEach((t, side) => {
+      const won = m.score[t], part = m.fights[t] / fights, dir = side ? -1 : 1, [skin] = side ? FOE : ME;
+      if (this.last[`score${side}`] === `${won} ${part} ${rounds}`) return;
+      const grown = this.last[`score${side}`] !== undefined && !this.last[`score${side}`].startsWith(`${won} `);
+      const eye = (x: number): string => `<ellipse cx="${x + dir * 2}" cy="-2" rx="6" ry="8" fill="#fff"/><circle cx="${x + dir * 5}" r="3.2" fill="${INK}"/>`;
+      const ball = (what: string, cls = ''): string => `<svg class="${cls}" viewBox="-26 -26 52 52">${what}</svg>`;
+      const full = (cls = ''): string => ball(`<circle r="24" fill="${INK}"/><circle r="19" fill="${skin}"/>${eye(-7)}${eye(7)}`, cls);
+      const next = part ? ball(`<circle r="24" fill="${INK}"/><clipPath id="part${side}"><rect x="-20" y="${19 - 38 * part}" width="40" height="40"/></clipPath><circle r="19" fill="${GREY}"/><circle r="19" fill="${skin}" clip-path="url(#part${side})"/>${eye(-7)}<path d="M2 0q6 5 11 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`, 'next')
+        : ball(`<circle r="10" fill="#fff" stroke="${INK}" stroke-width="6"/>`, 'open');
+      this.set(`score${side}`, `${won} ${part} ${rounds}`, rounds > MOST_BALLS ? `${full(grown ? 'new' : '')}<b>${won}</b>${won < rounds ? next : ''}`
+        : Array.from({ length: rounds }, (_, i) => (i < won ? full(grown && i === won - 1 ? 'new' : '') : i === won ? next : ball(`<circle r="10" fill="#fff" stroke="${INK}" stroke-width="6"/>`, 'open'))).join(''));
+      $('scores').setAttribute('aria-label', `Rounds ${m.score[team]} to ${m.score[1 - team]}, first to ${rounds}`);
+    });
+  }
+  /** Larger for a moment after a fight, and on the end screen. */
+  largeScore(on: boolean): void { $('scores').classList.toggle('large', on); }
 
-  setHeat(heat: number): void {
-    this.heat = heat;
-    document.body.dataset.heat = String(heat < 0.25 ? 0 : heat < 0.6 ? 1 : heat < 1 ? 2 : 3);
+  // ---------- Health, shield, bullets ----------
+  private showHealth({ id, hp, stats: { maxHp }, alive }: Player): void {
+    const now = Math.ceil(hp), key = `${id} ${now} ${maxHp}`;
+    if (this.last.teeth === key) return;
+    const fresh = this.watched !== id || !this.last.teeth?.endsWith(` ${maxHp}`), was = fresh ? now : this.hp;
+    this.last.teeth = key;
+    this.watched = id;
+    this.hp = now;
+    const n = Math.min(10, Math.ceil(maxHp / 10)), two = maxHp > 100, w = n * TOOTH + 28, h = two ? 112 : 88, low = alive && now <= LOW && now < maxHp;
+    const place = (k: number, up: boolean): { d: string; x: number } => {
+      const x = 16 + k * TOOTH, long = up ? 58 : 34, y = up ? 6 : h - 34;
+      return { x: x + (TOOTH - 5) / 2, d: up ? `M${x} ${y}h36v${long - 12}q0 12-12 12h-12q-12 0-12-12z` : `M${x} ${y + 34}h36v-22q0-12-12-12h-12q-12 0-12 12z` };
+    };
+    const full = (health: number, from: number): number => Math.max(0, Math.min(1, (health - from) / 10));
+    let teeth = '';
+    for (let k = 0; k < n; k++) {
+      const part = full(now, k * 10), x = 16 + k * TOOTH, tall = Math.max(13, 58 * part);
+      if (part > 0) teeth += `<path d="M${x} 6h36v${tall - 12}q0 12-12 12h-12q-12 0-12-12z" fill="#fff"/>`;
+      // The top layer of the second row is the last one that this tooth has reached.
+      const layer = two ? [2, 1, 0].find((i) => full(now, 100 + i * 100 + k * 10) > 0) : undefined;
+      if (layer !== undefined) teeth += `<path d="${place(k, false).d}" fill="${ROWS[layer]}"/>`;
+    }
+    $('toothRow').innerHTML = teeth;
+    if (fresh || this.last.jaw !== `${w} ${h}`) {
+      this.last.jaw = `${w} ${h}`;
+      $('teeth').setAttribute('width', String(w + 24));
+      $('teeth').setAttribute('height', String(h + 24));
+      $('teeth').setAttribute('viewBox', `-8 -8 ${w + 24} ${h + 24}`);
+      $('jaw').setAttribute('d', `M0 0h${w}v${h - 48}q0 48-48 48H48q-48 0-48-48z`);
+      $('lostTeeth').replaceChildren();
+    }
+    $('healthText').textContent = String(now);
+    $('vitals').classList.toggle('low', low);
+    // What is lost turns red and falls out.
+    for (let k = 0; k < n; k++) {
+      for (const up of [true, false]) {
+        if ((up ? full(was, k * 10) <= 0 || full(now, k * 10) > 0 : !two || full(was, 100 + k * 10) <= 0 || full(now, 100 + k * 10) > 0) || $('lostTeeth').childElementCount > 20) continue;
+        const e = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        e.setAttribute('d', place(k, up).d);
+        e.style.setProperty('--turn', `${(k % 2 ? 1 : -1) * (10 + ((k * 7) % 20))}deg`);
+        e.style.transformOrigin = `${place(k, up).x}px 40px`;
+        e.addEventListener('animationend', () => e.remove());
+        $('lostTeeth').append(e);
+      }
+    }
   }
 
-  /** Before a fight that can end the match: both teams' cards run along the edge. text: '' to take it away. */
-  matchPoint(text: string, m: Match): void {
-    const box = $('point');
-    if (box.hidden === !text) return;
-    box.hidden = !text;
-    if (!text) return;
-    const cards = make('div', 'run'), all = m.players.flatMap((p) => p.cards);
-    // Twice the same row, so that it can run on without a gap.
-    for (let i = 0; i < 2; i++) for (const id of all.slice(0, 40)) { const c = make('span', '', CARDS[id].name); c.style.setProperty('--c', CARDS[id].color); cards.append(c); }
-    box.replaceChildren(make('strong', '', text), cards);
+  private showShield({ blockT, blockCd, stats }: Player): void {
+    const state = blockT > 0 ? 'active' : blockCd > 0 ? 'charging' : 'ready', d = 'M0-50 42-35v29c0 30-18 45-42 56-24-11-42-26-42-56v-29z';
+    const rays = (width: number, color: string): string => Array.from({ length: 12 }, (_, i) => `<path d="M0-64v-16" transform="rotate(${i * 30})" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`).join('');
+    const drawn = this.set('shield', state, state === 'active' ? `${rays(20, INK)}${rays(10, GOLD)}<path d="${d}" fill="${GOLD}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`
+      : state === 'ready' ? `<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>`
+        : `<clipPath id="shieldForm"><path d="${d}"/></clipPath><path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/><g clip-path="url(#shieldForm)"><rect x="-50" y="52" width="100" height="104" fill="#a99e94"/></g><text y="24" font-size="70" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="13" paint-order="stroke"></text>`);
+    if (drawn && state !== 'charging') $('shield').setAttribute('class', state);
+    if (state !== 'charging') return;
+    if (drawn) $('shield').setAttribute('class', state);
+    // In steps, so that it is not drawn again for every picture.
+    const step = Math.round(40 * (1 - blockCd / stats.blockCooldown)), seconds = String(Math.ceil(blockCd));
+    if (this.last.charge === `${step} ${seconds}` && !drawn) return;
+    this.last.charge = `${step} ${seconds}`;
+    $('shield').querySelector('rect')!.setAttribute('y', String(52 - step * 2.6));
+    $('shield').querySelector('text')!.textContent = seconds;
+  }
+
+  /** An arc of dots to the right of the crosshair. The lowest one is the next bullet, its colour says what the coin will do. */
+  private showAmmo(p: Player): void {
+    const { stats: s, ammo: left } = p, coin = s.coin ? (p.fx.coin ? 'lucky' : 'unlucky') : '';
+    const at = (deg: number): string => `${(74 * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(74 * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
+    if (p.reloadT > 0) {
+      const arc = `M${at(42)}A74 74 0 0 0 ${at(-42)}`;
+      this.set('ammo', 'reload', `<path d="${arc}" stroke="${INK}" stroke-width="20"/><path class="fill" pathLength="100" d="${arc}" stroke="#fff" stroke-width="9"/>`);
+      $('ammo').querySelector<SVGElement>('.fill')!.style.strokeDasharray = `${Math.round(100 * (1 - p.reloadT / s.reload))} 200`;
+      return;
+    }
+    if (s.cheque && !left) { this.set('ammo', 'hearts', `<g transform="translate(56 -20) scale(1.25)" color="${RED}" stroke="${INK}" stroke-width="6" paint-order="stroke">${SYMBOLS.health}</g>`); return; }
+    if (this.last.ammo === `${left}/${s.ammo}${coin}${s.last}`) return;
+    const many = s.ammo > MOST_BULLETS, n = many ? 1 : s.ammo, step = Math.min(14, 150 / Math.max(1, n - 1)), size = Math.min(7.5, step * 0.62);
+    const look = (i: number): [string, number] => (i >= left ? [INK, 1] : i === 0 && s.last ? [GOLD, 1.25] : i === left - 1 && coin === 'lucky' ? [GOLD, 1.45] : i === left - 1 && coin ? [GREY, 1] : ['#fff', 1]);
+    this.set('ammo', `${left}/${s.ammo}${coin}${s.last}`, Array.from({ length: n }, (_, k) => {
+      const i = many ? left - 1 : k, [color, grow] = look(i), deg = (n - 1) * step * 0.5 - k * step, [x, y] = at(deg).split(' ');
+      return `<circle cx="${x}" cy="${y}" r="${(many ? 9 : size) * grow}" fill="${color}" stroke="${INK}" stroke-width="4"/>`;
+    }).join('') + (many ? `<text x="92" y="13" font-size="38" fill="#fff" stroke="${INK}" stroke-width="9" paint-order="stroke">${left}</text>` : ''));
+  }
+
+  // ---------- Words on the screen ----------
+  setHeat(heat: number): void { this.heat = heat; }
+
+  /** null: nothing to say. */
+  banner(b: Banner | null): void {
+    const key = b ? `${b.word} ${b.size} ${b.gold ?? ''}` : '';
+    if ((this.last.banner ?? '') === key) return;
+    this.last.banner = key;
+    $('hud').classList.toggle('counting', b?.size === 'count');
+    if (!b) { $('banner').replaceChildren(); return; }
+    const [w, h, size] = SIZES[b.size], skin = b.who === 'me' ? ME : FOE;
+    const box = draw('div', `say-${b.size}`, (b.size === 'round' ? bigEyes(b.who === 'both' ? '#b9aea4' : skin[1], b.who === 'both' ? 0 : -12, [0, b.who === 'foe' ? 0.5 : 0]) : '') +
+      shout(b.word, w, h, size, b.gold ? GOLD : b.who === 'both' ? '#fff0d9' : skin[0], b.size !== 'count'));
+    if (b.gold) box.append(make('strong', '', b.gold));
+    box.append(...(b.lines ?? []).map((t) => make('p', '', t)));
+    $('banner').replaceChildren(box);
   }
 
   /** Coloured paper, more of it the wilder the match is. */
@@ -134,15 +266,14 @@ export class Hud {
     }
   }
 
-  /** The line "Tom > Bolt". by: null when somebody fell or hit themselves. */
-  knockOut(by: [string, string] | null, who: [string, string]): void {
-    const line = make('div'), part = ([name, color]: [string, string]): HTMLElement => { const e = make('b', '', name); e.style.color = color; return e; };
-    if (by) line.append(part(by), ' > ', part(who)); else line.append(part(who), ' is out');
-    const feed = $('feed');
+  /** Who has knocked out whom. by: null when somebody fell or hit themselves. */
+  knockOut(by: number | null, who: number): void {
+    const line = make('div'), feed = $('feed');
+    const name = (id: number): HTMLElement => make('b', this.skin(id) === ME ? 'me' : 'foe', this.names[id]);
+    line.append(...(by === null ? [] : [name(by)]), draw('span', '', symbol(by === null ? 'fall' : 'damage')), make('span', 'hush', by === null ? 'Out:' : 'knocks out'), name(who));
     feed.append(line);
-    while (feed.children.length > 4) feed.firstElementChild!.remove();
+    while (feed.children.length > 3) feed.firstElementChild!.remove();
     setTimeout(() => line.remove(), 4000);
-    if (this.heat >= 1 && !this.calm) $('scores').animate([{ translate: '-6px 0' }, { translate: '6px 2px' }, { translate: '-3px 0' }, { translate: '0 0' }], { duration: 260 });
   }
 
   /** All players with their cards, while the key is held. */
@@ -151,95 +282,24 @@ export class Hud {
     if (box.hidden === !show) return;
     box.hidden = !show;
     if (!show) return;
-    const sides = [m.players[me].team, 1 - m.players[me].team].map((t, side) => {
-      const list = make('div', side ? 'bot' : 'you');
-      for (const p of m.players) if (p.team === t) list.append(make('b', '', this.names[p.id]), make('span', '', cardList(p) || 'no cards'));
+    const duel = m.players.length === 2;
+    box.className = duel ? 'few' : '';
+    box.replaceChildren(...[m.players[me].team, 1 - m.players[me].team].map((t, side) => {
+      const list = make('div', side ? 'foe' : 'me');
+      for (const p of m.players) {
+        if (p.team !== t) continue;
+        const row = make('section'), cards = make('div', 'cards');
+        cards.append(...miniCards(p, duel));
+        row.append(this.head(p.id, p.alive ? 'ready' : 'out'), make('b', '', this.names[p.id]), cards);
+        list.append(row);
+      }
       return list;
-    });
-    box.replaceChildren(...sides);
-  }
-
-  private owned(id: string, p: Player): void {
-    this.set(id, p.cards.join(), [...wornBy(p.cards)].map(([c, { n, tier }]) => `<span class="${TIERS[tier]}" style="--c:${CARDS[c].color}">${CARDS[c].name}${n > 1 ? ` x${n}` : ''}</span>`).join(''));
-  }
-
-  banner(text: string, small = '', color = ''): void {
-    if (this.last.banner === text + small) return;
-    this.last.banner = text + small;
-    const d = make('div', 'pop'), words = make('span');
-    d.style.color = color;
-    // Letter by letter, so that they can move one after the other.
-    words.append(...[...text].map((c, i) => { const e = make('i', '', c); e.style.setProperty('--i', String(i)); return e; }));
-    d.append(words);
-    if (small) d.append(make('small', '', small));
-    $('banner').replaceChildren(...(text ? [d] : []));
-  }
-
-  /**
-   * Everyone who lost picks at the same time. The others see who is still choosing, or in a duel the cards.
-   * Returns the best tier on the table, 0 common to 3 legendary.
-   */
-  showPick(m: Match, me: number, onPick: (i: number) => void): number {
-    const mine = m.picks.find((p) => p.id === me), only = m.picks.length === 1 ? m.picks[0] : null, shown = mine ?? only;
-    const loser = only && !mine ? this.names[only.id] : 'The other team', team = m.players[(mine ?? m.picks[0]).id].team, behind = m.score[1 - team] - m.score[team];
-    $('pickTitle').textContent = mine ? (m.opening ? `Pick starting card ${m.players[me].cards.length + 1} of ${m.rules.startCards}` : 'Pick a card') : `${loser} ${only ? 'picks a card' : 'picks cards'}`;
-    const why = m.opening ? 'Everybody starts with an upgrade.' : m.rules.cardsForAll ? 'Everybody gets an upgrade.' : 'You lost the round, so you get an upgrade.';
-    $('pickHint').textContent = mine ? `${why} Click one or press 1, 2 or 3.` : `${loser} lost the round and gets an upgrade.`;
-    if (oddsStep(behind)) $('pickHint').append(make('b', '', `${mine ? 'You are' : only ? `${loser} is` : 'They are'} ${behind} rounds behind: better cards`));
-    const box = $('offer'), best = Math.max(0, ...(shown?.offer ?? []).map((id) => TIERS.indexOf(CARDS[id].tier)));
-    box.replaceChildren();
-    $('pick').className = `overlay best-${TIERS[best]}`;
-    shown?.offer.forEach((id, i) => {
-      const c = CARDS[id], b = document.createElement('button');
-      b.className = `card ${c.tier}`;
-      b.type = 'button';
-      b.disabled = !mine;
-      b.style.setProperty('--c', c.color);
-      b.style.setProperty('--i', String(i));
-      b.innerHTML = `<small>${c.tier}</small>${picture(id)}<strong>${c.name}</strong><em>${c.text}</em>` +
-        c.good.map((t) => `<span class="good">${t}</span>`).join('') + c.bad.map((t) => `<span class="bad">${t}</span>`).join('') +
-        (mine ? `<kbd>${i + 1}</kbd>` : '');
-      b.onclick = () => onPick(i);
-      box.append(b);
-    });
-    this.last.others = '';
-    $('pick').hidden = false;
-    return best;
-  }
-
-  /** Keeps the pick screen up to date: the time left, and what everyone took. */
-  updatePick(m: Match, me: number): void {
-    const shown = m.picks.find((p) => p.id === me) ?? (m.picks.length === 1 ? m.picks[0] : null);
-    if (shown && shown.chosen !== null) this.reveal(shown.chosen, shown.offer[shown.chosen] === 'box' ? shown.box : []);
-    const left = Math.max(0, Math.ceil(m.rules.pickTime - m.phaseT));
-    $('pickTime').textContent = m.rules.pickTime && m.phase === 'pick' ? `0:${String(left).padStart(2, '0')}` : '';
-    const others = m.picks.filter((p) => p !== shown), key = others.map((p) => p.chosen).join();
-    if (this.last.others === `${others.length} ${key}`) return;
-    this.last.others = `${others.length} ${key}`;
-    $('pickOthers').replaceChildren(...others.map((p) => {
-      const line = make('div', '', `${this.names[p.id]}: `), card = p.chosen === null ? null : CARDS[p.offer[p.chosen]];
-      const what = make('b', card?.tier ?? '', card ? `took ${card.name}${card.family === 'box' ? ` (${p.box.map((id) => CARDS[id].name).join(', ')})` : ''}` : 'choosing...');
-      if (card) what.style.color = card.color;
-      line.append(what);
-      return line;
     }));
-  }
-
-  /** inside: what jumps out of a Mystery Box. */
-  reveal(i: number, inside: CardId[] = []): void {
-    [...$('offer').children].forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
-    const card = $('offer').children[i];
-    if (!inside.length || !card || card.classList.contains('open')) return;
-    card.classList.add('open');
-    const box = make('div', 'inside');
-    box.innerHTML = inside.map((id) => `<div style="--c:${CARDS[id].color}">${picture(id)}<strong>${CARDS[id].name}</strong></div>`).join('');
-    card.append(box);
-  }
-
-  private box(id: string): HTMLElement {
-    const e = $(id) ?? make('div');
-    if (!e.id) { e.id = id; document.body.append(e); }
-    return e;
+    // Long matches: the more cards, the smaller they are, until all fit on the screen.
+    for (let size = duel ? 104 : 62; size > 20; size *= 0.94) {
+      box.style.setProperty('--size', `${size.toFixed(1)}px`);
+      if (box.getBoundingClientRect().bottom < innerHeight * 0.98) break;
+    }
   }
 
   /** A line in the upper part of the screen that goes away by itself: names of pairs, stages, great moments. */
@@ -249,21 +309,25 @@ export class Hud {
     if (small) line.append(make('small', '', small));
     const box = this.box('callouts');
     box.append(line);
-    while (box.children.length > 4) box.firstElementChild!.remove();
+    while (box.children.length > MOST_CALLOUTS) box.firstElementChild!.remove();
     setTimeout(() => line.remove(), large ? 1400 : 2900);
   }
 
-  /** Someone took a legendary card. Everybody gets to know. */
+  /** Someone else took a legendary card. Everybody gets to know. */
   legend(name: string, id: CardId, color: string): void {
+    if (name === 'You') return; // the ticket itself is right there
     const box = this.box('legend'), who = make('b', '', name);
-    who.style.color = color;
-    box.innerHTML = `${picture(id)}<strong></strong><span></span>`;
-    box.style.setProperty('--c', CARDS[id].color);
-    box.querySelector('strong')!.textContent = CARDS[id].name;
-    box.querySelector('span')!.append(who, name === 'You' ? ' have it now' : ' has it now');
+    who.style.background = color;
+    box.replaceChildren(draw('div', '', picture(CARDS[id].family)), make('strong', '', CARDS[id].name), who);
     box.classList.remove('on');
     void box.offsetWidth; // starts the animation again
     box.classList.add('on');
+  }
+
+  private box(id: string): HTMLElement {
+    const e = $(id) ?? make('div');
+    if (!e.id) { e.id = id; document.body.append(e); }
+    return e;
   }
 
   /** A word in the air, like in a comic. at: from View.onScreen. */
@@ -288,8 +352,8 @@ export class Hud {
   toast(text: string): void {
     const t = $('toast');
     t.textContent = text;
-    t.style.opacity = '1';
+    t.classList.add('on');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => { t.style.opacity = '0'; }, 1600);
+    this.toastTimer = window.setTimeout(() => { t.classList.remove('on'); }, 2000);
   }
 }

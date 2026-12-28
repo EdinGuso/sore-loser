@@ -1,0 +1,146 @@
+import { CARDS, TIERS } from '../sim/cards.ts';
+import type { CardId, Tier } from '../sim/cards.ts';
+import type { CardPick, Match } from '../sim/match.ts';
+import { oddsStep } from '../sim/offer.ts';
+import { chipHtml, chipsOf } from './chips.ts';
+import { bigEyes, FOE, INK, ME, steady } from './draw.ts';
+import { $, draw, make } from './hud.ts';
+import type { Hud } from './hud.ts';
+import { lookAt } from './look.ts';
+import { picture } from './pictures.ts';
+import { symbol } from './symbols.ts';
+import './pick.css';
+
+/** The paper of each tier: length and depth of the teeth at its sides. */
+const EDGE: Record<Tier, [number, number]> = { common: [0, 0], rare: [24, 6], epic: [26, 11], legendary: [54, 24] };
+
+/** The paper behind a ticket, cut to the size of what is on it. */
+function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
+  const w = ticket.offsetWidth, h = ticket.offsetHeight, strip = ticket.querySelector<HTMLElement>('.strip'), r = steady(seed), [long, deep] = EDGE[tier];
+  const side = (x: number, out: number): number[][] => {
+    const n = long ? Math.round(h / long) : 1;
+    return Array.from({ length: n + 1 }, (_, i) => [[x + (long ? 0 : (r() - 0.5) * 8), (h * i) / n], ...(long && i < n ? [[x + out * deep, (h * (i + 0.5)) / n]] : [])]).flat();
+  };
+  const tear: number[][] = [];
+  for (let x = w - 12; x > 12; x -= 9 + r() * 15) tear.push([x, h + (r() - 0.5) * 13]);
+  const d = `M${[...side(w, 1), ...tear, ...side(0, -1).reverse()].map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}z`, back = ticket.querySelector('.back')!;
+  back.setAttribute('width', String(w));
+  back.setAttribute('height', String(h));
+  back.innerHTML = `<path class="shade" d="${d}" transform="translate(9 11)" fill="${INK}"/><path class="paper" d="${d}"/>` +
+    (strip ? `<path class="holes" d="M22 ${strip.offsetTop}h${w - 40}"/>` : '');
+}
+
+/** The mouth that spits out the tickets, and swallows those that nobody took. */
+export class PickScreen {
+  private hud: Hud;
+  private names: string[] = [];
+  private others = '';
+  private taken = -1;
+
+  constructor(hud: Hud) { this.hud = hud; }
+
+  /**
+   * Everyone who lost picks at the same time. The others see who is still choosing, or in a duel the cards.
+   * Returns the best tier on the table, 0 common to 3 legendary.
+   */
+  show(m: Match, me: number, names: string[], onPick: (i: number) => void): number {
+    const mine = m.picks.find((p) => p.id === me), shown = this.shown(m, me), first = mine ?? m.picks[0], { team } = m.players[first.id], own = team === m.players[me].team;
+    const behind = m.score[1 - team] - m.score[team], best = Math.max(0, ...(shown?.offer ?? []).map((id) => TIERS.indexOf(CARDS[id].tier)));
+    this.names = names;
+    this.others = '';
+    this.taken = -1;
+    $('pick').className = `screen ${own ? 'me' : 'foe'}${mine ? '' : ' watching'}`;
+    $('pick').querySelector('.snout')!.innerHTML = bigEyes((own ? ME : FOE)[1], 15, [0, 0.9]);
+    // What is special about this pick, as symbols at the side.
+    const info: [string, string, string][] = [];
+    if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], 'picks a card']);
+    if (mine && m.opening) info.push([symbol('cards'), `${m.players[me].cards.length + 1} / ${m.rules.startCards}`, 'Starting cards']);
+    if (oddsStep(behind)) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
+    $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign); e.append(make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
+    $('rays').replaceChildren();
+    $('offer').replaceChildren(...(shown?.offer ?? []).map((id, i) => this.ticket(id, i, best, mine ? onPick : null)));
+    $('pick').hidden = false;
+    this.cutAll();
+    return best;
+  }
+
+  private shown(m: Match, me: number): CardPick | null { return m.picks.find((p) => p.id === me) ?? (m.picks.length === 1 ? m.picks[0] : null); }
+
+  private ticket(id: CardId, i: number, best: number, onPick: ((i: number) => void) | null): HTMLElement {
+    const card = CARDS[id], chips = chipsOf(card), b = make('button', `ticket ${card.tier}`) as HTMLButtonElement, top = TIERS.indexOf(card.tier);
+    const costs = chips.filter((c) => c.kind === 'bad'), gains = chips.filter((c) => c.kind !== 'bad');
+    const side = (list: typeof chips): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words}</em>`).join('')}</span>`;
+    b.type = 'button';
+    b.disabled = !onPick;
+    b.classList.toggle('many', chips.length > 3);
+    b.setAttribute('aria-label', `${card.name}, ${card.tier}. ${chips.map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`);
+    // The best card comes last, and sticks in the mouth for a moment.
+    b.style.setProperty('--wait', `${top === best && top > 1 ? 0.55 : i * 0.12}s`);
+    b.style.setProperty('--tilt', `${[1.4, -1.6, 1.2][i % 3]}deg`);
+    if (top === best && top > 1) b.classList.add('sticks');
+    b.innerHTML = `<svg class="back" aria-hidden="true"></svg><span class="body">${onPick ? `<kbd>${i + 1}</kbd>` : ''}${picture(card.family)}<strong class="${card.name.length > 16 ? 'longer' : card.name.length > 12 ? 'long' : ''}">${card.name}</strong><q>${card.text}</q>${side(gains)}</span>` +
+      (costs.length ? `<span class="strip">${side(costs)}</span>` : '');
+    if (onPick) {
+      b.onclick = () => onPick(i);
+      // Only a mouse that moves: it often lies where a ticket comes out.
+      b.onmousemove = b.onfocus = () => this.point(b);
+    }
+    return b;
+  }
+
+  /** Goes to the next ticket with the keyboard, and from the last one to the first. */
+  next(by: 1 | -1): void {
+    const all = [...$('offer').children] as HTMLElement[], at = all.indexOf(document.activeElement as HTMLElement);
+    all.at(at < 0 ? Math.min(0, by) : (at + by) % all.length)?.focus();
+  }
+
+  /** The ticket comes out further and shows its words. */
+  private point(ticket: HTMLElement): void {
+    if (this.taken >= 0 || ticket.classList.contains('on')) return;
+    for (const t of $('offer').children) t.classList.toggle('on', t === ticket);
+    this.cutAll();
+    const r = ticket.getBoundingClientRect();
+    lookAt(r.left + r.width / 2, r.bottom, 1);
+  }
+
+  /** Fits the paper and the light to the tickets. Also after the window has changed. */
+  cutAll(): void {
+    const all = [...$('offer').children] as HTMLElement[];
+    all.forEach((t, i) => cut(t, TIERS.find((x) => t.classList.contains(x))!, i * 7 + 12));
+    // The light behind legendary cards is a layer of its own, so that it never falls on another ticket.
+    const lit = all.filter((t) => t.classList.contains('legendary')), rays = $('rays');
+    if (rays.childElementCount !== lit.length) rays.replaceChildren(...lit.map(() => make('i')));
+    lit.forEach((t, i) => { (rays.children[i] as HTMLElement).style.left = `${t.offsetLeft + t.offsetWidth / 2}px`; });
+  }
+
+  /** Keeps the screen up to date: the time left, and what everyone took. */
+  update(m: Match, me: number): void {
+    const shown = this.shown(m, me);
+    if (shown && shown.chosen !== null) this.reveal(shown.chosen, shown.offer[shown.chosen] === 'box' ? shown.box : []);
+    const left = Math.max(0, Math.ceil(m.rules.pickTime - m.phaseT)), timed = m.rules.pickTime > 0 && m.phase === 'pick';
+    $('pickTime').textContent = timed ? String(left) : '';
+    $('pick').classList.toggle('hurry', timed && left <= 5 && shown?.chosen === null);
+    const others = m.picks.filter((p) => p !== shown), key = `${others.length} ${others.map((p) => p.chosen).join()}`;
+    if (this.others === key) return;
+    this.others = key;
+    $('pickOthers').className = shown ? '' : 'alone';
+    $('pickOthers').replaceChildren(...others.map((p) => {
+      const box = make('div'), ids = p.chosen === null ? [] : p.offer[p.chosen] === 'box' ? p.box : [p.offer[p.chosen]];
+      box.append(this.hud.head(p.id), make('b', '', this.names[p.id]));
+      box.append(...(ids.length ? ids.map((id) => { const e = draw('span', `mini ${CARDS[id].tier}`, picture(CARDS[id].family)); e.append(make('small', '', CARDS[id].name)); return e; }) : [make('span', 'mini wait', '...')]));
+      return box;
+    }));
+  }
+
+  /** inside: what jumps out of a Mystery Box. Can be called again and again. */
+  reveal(i: number, inside: CardId[] = []): void {
+    const all = [...$('offer').children], card = all[i];
+    if (this.taken !== i) {
+      this.taken = i;
+      all.forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
+      $('pick').querySelectorAll<SVGElement>('.snout .lid').forEach((lid, k) => { lid.style.rotate = `${k ? 10 : -10}deg`; });
+    }
+    if (!inside.length || !card || card.querySelector('.inside')) return;
+    card.append(draw('span', 'inside', inside.map((id) => `<span class="mini ${CARDS[id].tier}">${picture(CARDS[id].family)}<small>${CARDS[id].name}</small></span>`).join('')));
+  }
+}

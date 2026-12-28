@@ -80,7 +80,7 @@ test('settings from before there were volumes for effects and music still load',
   Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => saved }, configurable: true });
   const { loadSettings } = await import(String(new URL('../src/settings.ts', import.meta.url)));
-  assert.deepEqual(loadSettings(), { name: 'Kim', calm: true, muted: true, volume: 30, effects: 100, music: 100, mouse: 120, options: { rounds: 7 }, sizes: [2, 3], warned: true });
+  assert.deepEqual(loadSettings(), { name: 'Kim', calm: true, muted: true, volume: 30, effects: 100, music: 100, mouse: 120, options: { rounds: 7 }, sizes: [2, 3], warned: true, knowsAddress: false });
   saved = '{"volume":30,"effects":"loud","music":-5}';
   assert.deepEqual([loadSettings().effects, loadSettings().music], [100, 0]);
 });

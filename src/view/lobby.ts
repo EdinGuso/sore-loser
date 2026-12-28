@@ -1,6 +1,9 @@
-import type { LobbyState } from '../sim/lobby.ts';
+import type { LobbyState, Seat } from '../sim/lobby.ts';
 import { TEAM_SIZE } from '../sim/rules.ts';
-import { $, make } from './hud.ts';
+import { headshot, skinOf } from './draw.ts';
+import { $, draw, make } from './hud.ts';
+import { symbol } from './symbols.ts';
+import type { SymbolId } from './symbols.ts';
 
 /** What the person here wants to change. i: the place in the list of seats. */
 export interface LobbyUse {
@@ -11,63 +14,66 @@ export interface LobbyUse {
   shuffle(): void;
 }
 
-const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+const SLOW = 150; // ms, below that nobody has a disadvantage
 
-function button(id: string, text: string, className: string, run: () => void): HTMLButtonElement {
-  const b = make('button', className, text) as HTMLButtonElement;
+/** A round button with a symbol. name: what it says when somebody points at it. */
+function button(id: string, sign: SymbolId, name: string, run: () => void): HTMLElement {
+  const b = draw('button', 'round', symbol(sign)) as HTMLButtonElement;
   b.type = 'button';
   b.id = id;
   b.onclick = run;
-  return b;
-}
-/** icon: from this file, never from outside. */
-function iconButton(id: string, icon: string, name: string, run: () => void): HTMLButtonElement {
-  const b = button(id, '', 'icon', run);
-  b.innerHTML = icon;
-  b.title = name;
   b.setAttribute('aria-label', name);
   return b;
 }
+const delay = ({ kind, ping }: Seat): string => (kind === 'guest' && ping > SLOW ? `${ping} ms` : '');
 
-let drawn = ''; // what the list of players shows now, without the delays
+let drawn = ''; // what the teeth show now, without the delays
+let known: string[] = []; // whose teeth are there already, so that only new ones grow
 
-/** Both teams with their players. Your own team is on the left, as in the match. */
+/** Every team is a mouth and every player a tooth. Your own team is on the left, as in the match. */
 export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
-  // The delays change all the time. A new list each time would swallow a click that is just happening.
+  // The delays change all the time. New teeth each time would swallow a click that is just happening.
   const now = JSON.stringify([s.me, s.playing, host, s.seats.map(({ ping: _, ...rest }) => rest)]);
-  if (now === drawn) {
-    s.seats.forEach(({ kind, ping }, i) => { if (kind === 'guest' && i !== s.me) $(`seat-${i}`).firstChild!.textContent = `${ping} ms`; });
-    return;
-  }
+  if (now === drawn) { s.seats.forEach((seat, i) => { $(`ping-${i}`).textContent = delay(seat); }); return; }
   drawn = now;
-  const own = s.seats[s.me]?.team ?? 0, focused = document.activeElement?.id;
+  const own = s.seats[s.me]?.team ?? 0, focused = document.activeElement?.id, duel = s.seats.length === 2;
+  // The same order as at the start of the match, so that everybody already wears the hat from the fight.
+  const [hosts, rest] = [true, false].map((x) => s.seats.filter((seat) => (seat.team === s.seats[0].team) === x));
+  const numbers = Array.from({ length: TEAM_SIZE }, (_, i) => [hosts[i], rest[i]]).flat().filter((x) => x);
   [own, 1 - own].forEach((team, side) => {
-    const seats = s.seats.map((seat, i) => ({ ...seat, i })).filter((x) => x.team === team);
-    $(`team${side}`).previousElementSibling!.textContent = s.me < 0 ? `Team ${side + 1}` : side ? 'Other team' : 'Your team';
-    $(`team${side}`).replaceChildren(...seats.map(({ i, name, kind, ready, ping }) => {
-      const row = make('li', kind), who = make('b', '', name);
-      const state = make('small', '', i === s.me ? 'you' : kind === 'guest' ? `${ping} ms` : kind);
-      state.id = `seat-${i}`;
-      if (kind === 'guest' && !s.playing) state.append(make('span', ready ? 'mark' : '', ready ? 'ready' : 'not ready'));
-      who.append(state);
-      row.classList.toggle('me', i === s.me);
-      row.append(make('i', 'blob'), who);
-      if (host || i === s.me) row.append(iconButton(`swap-${i}`, SWAP, i === s.me ? 'Switch team' : `Move ${name} to the other team`, () => use.switchTeam(i)));
-      if (host && i !== s.me) row.append(iconButton(`kick-${i}`, CROSS, `Remove ${name}`, () => use.remove(i)));
-      return row;
-    }), ...Array.from({ length: TEAM_SIZE - seats.length }, (_, k) => {
-      const row = make('li', 'free');
-      row.append(host && !k ? button(`bot-${team}`, '+ Add a bot', '', () => use.addBot(team)) : make('span', '', 'free'));
-      return row;
-    }));
+    const seats = s.seats.map((seat, i) => ({ seat, i })).filter((x) => x.seat.team === team);
+    $(`team${side}`).setAttribute('aria-label', s.me < 0 ? `Team ${side + 1}` : side ? 'Other team' : 'Your team');
+    $(`team${side}`).replaceChildren(...seats.map(({ seat, i }) => {
+      const { name, kind, ready } = seat, me = i === s.me, waits = kind === 'guest' && !ready && !s.playing, tooth = make('li', kind), title = me ? 'You' : name;
+      tooth.classList.toggle('me', me);
+      tooth.classList.toggle('waits', waits);
+      tooth.classList.toggle('fresh', !known.includes(name));
+      tooth.title = name;
+      const who = make('b', title.length > 8 ? 'long' : '', title), state = make('span', 'state'), ping = make('small', '', delay(seat));
+      ping.id = `ping-${i}`;
+      if (kind === 'guest' && !s.playing) state.append(...(ready ? [draw('span', '', symbol('tick'))] : [make('span', '', 'zz')]), make('span', 'hush', ready ? 'ready' : 'not ready'));
+      if (kind === 'bot') state.append(make('span', 'hush', 'bot'));
+      tooth.append(draw('span', '', headshot({ skin: skinOf(!side), hat: duel ? null : numbers.indexOf(seat), bot: kind === 'bot', mood: waits ? 'sleep' : 'ready', look: [side ? -0.7 : 0.7, 0] })), who, state, ping);
+      const tools = make('span', 'tools');
+      if (host || me) tools.append(button(`swap-${i}`, 'swap', me ? 'Switch team' : `Move ${name} to the other team`, () => use.switchTeam(i)));
+      if (host && !me) tools.append(button(`kick-${i}`, 'cross', `Remove ${name}`, () => use.remove(i)));
+      tooth.append(tools);
+      return tooth;
+    }), ...(host && seats.length < TEAM_SIZE ? [((): HTMLElement => { const gap = make('li', 'free'); gap.append(button(`bot-${team}`, 'plus', 'Add a bot', () => use.addBot(team))); return gap; })()] : []));
   });
+  known = s.seats.map((x) => x.name);
   if (host && !$('teamTools').childElementCount) {
-    $('teamTools').append(...Array.from({ length: TEAM_SIZE }, (_, i) => button(`fill-${i + 1}`, `${i + 1} v ${i + 1}`, 'small', () => use.fill(i + 1))), button('shuffle', 'Shuffle', 'small', () => use.shuffle()));
+    $('teamTools').append(...Array.from({ length: TEAM_SIZE }, (_, i) => {
+      const b = make('button', '', `${i + 1}v${i + 1}`) as HTMLButtonElement;
+      b.type = 'button';
+      b.id = `fill-${i + 1}`;
+      b.onclick = () => use.fill(i + 1);
+      return b;
+    }), button('shuffle', 'shuffle', 'Mix the teams', () => use.shuffle()));
   }
   $('teamTools').hidden = !host;
   const sizes = [own, 1 - own].map((t) => s.seats.filter((x) => x.team === t).length);
   for (let n = 1; host && n <= TEAM_SIZE; n++) $(`fill-${n}`).setAttribute('aria-pressed', String(sizes.every((x) => x === n)));
-  // The list is new, but whoever uses the keyboard is still at the same button.
+  // The teeth are new, but whoever uses the keyboard is still at the same button.
   if (focused && document.activeElement?.id !== focused) document.getElementById(focused)?.focus();
 }

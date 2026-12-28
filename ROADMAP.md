@@ -3,8 +3,6 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-New interface in the "Big Mouth" style (designed and approved, being built): far less text, the creature's mouth runs through all screens, cards are paper tickets with symbols instead of sentences and details when pointing at them, health is a row of teeth with a large shield next to it.
-
 High priority:
 1. Reach 20 arenas (today 13). Ideas: ice (less grip on marked floors), bouncy walls, and more varied colours, because many arenas lean towards purple and pink.
 2. Reach 75 card versions: 20 common, 30 rare, 15 epic and 10 legendary (today 17, 27, 8 and 7). Mostly new cards, a few can be stronger versions of existing ones, above all for the epics. Ideas: bullets that break into three at a wall, bullets that stick and explode, a last bullet that pulls everybody in, keeping blocked bullets for the next shot, blocking that pushes everyone away.

@@ -67,7 +67,8 @@ interface Place { team: number; name: string; person: Person | null; standIn?: b
 
 export class HostLobby {
   readonly role = 'host';
-  readonly online: boolean;
+  /** Whether friends can join. Everybody starts alone, and may invite them later. */
+  online: boolean;
   options: Options;
   /** The names of the players in the current match, by their number. */
   names: string[] = [];

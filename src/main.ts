@@ -15,18 +15,25 @@ import { cleanOptions, FUN } from './sim/rules.ts';
 import type { Options } from './sim/rules.ts';
 import type { Row } from './sim/tally.ts';
 import { Sound } from './view/audio.ts';
+import { bigEyes, FOE, ME, shutEyes } from './view/draw.ts';
 import { showResults } from './view/end.ts';
 import { showEvent, surround } from './view/events.ts';
 import { heatOf } from './view/heat.ts';
-import { $, Hud, make } from './view/hud.ts';
+import { $, draw, Hud } from './view/hud.ts';
+import type { Banner } from './view/hud.ts';
 import { showTeams } from './view/lobby.ts';
-import { changes, describe, OptionsPanel, summary } from './view/options.ts';
+import { openPanel, startLooking, togglePanel } from './view/look.ts';
+import { changes, describe, OptionsPanel, showChanges } from './view/options.ts';
+import { PickScreen } from './view/pick.ts';
+import { symbol } from './view/symbols.ts';
+import type { SymbolId } from './view/symbols.ts';
 import { COLORS, View } from './view/view.ts';
 
-type Mode = 'menu' | 'message' | 'lobby' | 'play' | 'paused' | 'end';
+type Mode = 'menu' | 'join' | 'message' | 'lobby' | 'play' | 'paused' | 'end';
 
 const view = new View($<HTMLCanvasElement>('view'));
 const hud = new Hud();
+const pick = new PickScreen(hud);
 const sound = new Sound();
 const seed = (): number => (Math.random() * 2 ** 32) >>> 0;
 const settings = loadSettings();
@@ -51,7 +58,7 @@ let bot = new Bot(seed()); // plays for you behind the menu
 
 /** While cards are on screen, the mouse belongs to them. */
 const picking = (): boolean => play.match.phase === 'pick' || play.match.phase === 'reveal';
-const attract = (): boolean => mode === 'menu' || mode === 'lobby' || mode === 'message';
+const attract = (): boolean => mode === 'menu' || mode === 'join' || mode === 'lobby' || mode === 'message';
 const duel = (): boolean => play.match.players.length === 2;
 /** Whether the player who sits here still has a card to choose. */
 const canPick = (): boolean => play.match.phase === 'pick' && play.match.picks.some((p) => p.id === play.me && p.chosen === null);
@@ -73,9 +80,10 @@ const input = new Input($<HTMLCanvasElement>('view'), {
     if (key === 'F8' && !e.repeat) { e.preventDefault(); void saveRecording(); return true; }
     if (key === 'KeyM' && !e.repeat) { settings.muted = !settings.muted; applySettings(); hud.toast(settings.muted ? 'Sound off' : 'Sound on'); return true; }
     if (key === 'KeyF' && !e.repeat) { $('fps').hidden = !$('fps').hidden; return true; }
-    if (key === 'Escape' && mode === 'paused') { resume(); return true; }
-    if (key === 'Escape' && mode === 'message') { toMenu(); return true; }
+    if (key === 'Escape' && goBack()) return true;
     if (mode !== 'play') return false;
+    // Not to the next button of the page: that is none, so the focus would leave the window, and the match would pause.
+    if (key === 'Tab' && picking()) { e.preventDefault(); pick.next(e.shiftKey ? -1 : 1); return true; }
     if (play.match.phase === 'pick') {
       const i = ['1', '2', '3'].indexOf(e.key);
       if (i >= 0) choose(i);
@@ -89,6 +97,17 @@ const input = new Input($<HTMLCanvasElement>('view'), {
 });
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), { once: true }); // music on the start screen
 addEventListener('blur', () => { if (lobby?.online) input.clear(); else if (mode === 'play') pause(); });
+
+/** Escape closes what is open, one thing after the other. False when there is nothing to close. */
+function goBack(): boolean {
+  if (openPanel()) togglePanel(null);
+  else if (mode === 'lobby' && !$('options').hidden) { if (!options.closeChoices()) showOptions(false); }
+  else if (mode === 'end' && !$('tableBox').hidden) showNumbers(false);
+  else if (mode === 'paused') resume();
+  else if (mode === 'message' || mode === 'join') toMenu();
+  else return false;
+  return true;
+}
 
 /** What the player who sits here does in the next step. */
 const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' ? input.command(view.yaw, view.aimPoint(m)) : input.rest());
@@ -107,65 +126,84 @@ async function saveRecording(): Promise<void> {
 }
 
 // ---------- Personal settings ----------
+const SLIDERS = ['volume', 'effects', 'music', 'mouse'] as const;
 function applySettings(): void {
   const { calm, muted, volume, effects, music, mouse, name } = settings;
   view.world.calm = view.fx.calm = hud.calm = calm;
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
-  $<HTMLInputElement>('name').value = name;
+  $<HTMLInputElement>('name').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
-  $<HTMLInputElement>('soundOn').checked = !muted;
-  for (const [id, value] of Object.entries({ volume, effects, music })) $<HTMLInputElement>(id).value = String(value);
-  $<HTMLInputElement>('mouse').value = String(mouse);
-  $('mouseValue').textContent = `${mouse}%`;
+  for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
+  for (const id of SLIDERS) { const e = $<HTMLInputElement>(id); e.value = String(settings[id]); showSlider(e); }
   saveSettings(settings);
 }
-for (const id of ['name', 'calm', 'soundOn', 'volume', 'effects', 'music', 'mouse'] as const) {
-  const field = $<HTMLInputElement>(id);
-  field.addEventListener(id === 'name' ? 'change' : 'input', () => {
-    if (id === 'name') settings.name = cleanName(field.value) || settings.name;
-    else if (id === 'calm') settings.calm = field.checked;
-    else if (id === 'soundOn') settings.muted = !field.checked;
-    else settings[id] = Number(field.value);
-    if (id === 'volume') settings.muted = false;
-    applySettings();
-    if (id === 'volume' || id === 'effects' || id === 'soundOn') { sound.unlock(); sound.tick(); }
-  });
+/** How much of the line of a slider is orange. */
+const showSlider = (e: HTMLInputElement): void => e.style.setProperty('--v', `${(100 * (Number(e.value) - Number(e.min))) / (Number(e.max) - Number(e.min))}%`);
+const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(settings.calm ? 'Calm effects on' : 'Calm effects off'); };
+const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
+$('calm').oninput = toggleCalm;
+$('soundButton').onclick = $('muteButton').onclick = toggleSound;
+for (const id of SLIDERS) $(id).oninput = () => {
+  settings[id] = Number($<HTMLInputElement>(id).value);
+  if (id === 'volume') settings.muted = false;
+  applySettings();
+  if (id === 'volume' || id === 'effects') { sound.unlock(); sound.tick(); }
+};
+$('name').onchange = () => { settings.name = cleanName($<HTMLInputElement>('name').value) || settings.name; applySettings(); };
+$('name').onkeydown = (e) => { if (e.key === 'Enter') $('name').blur(); };
+for (const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick = () => togglePanel(b.dataset.panel!, b);
+const ADDRESS = 'You connect directly. The others can see your internet address, so play with people you know.';
+/** In words until somebody has read it once, then a symbol. */
+function showAddress(box: HTMLElement): void {
+  const key = String(settings.knowsAddress);
+  if (box.dataset.key === key) return; // the lobby is drawn again and again, and somebody may be about to click
+  box.dataset.key = key;
+  if (!settings.knowsAddress) { box.textContent = ADDRESS; return; }
+  const b = draw('button', 'round', symbol('see')) as HTMLButtonElement;
+  b.type = 'button';
+  b.setAttribute('aria-label', 'Others can see your internet address');
+  b.onclick = () => hud.toast(ADDRESS);
+  box.replaceChildren(b);
 }
 
 // ---------- Screens ----------
 function show(m: Mode): void {
   mode = m;
   document.body.dataset.mode = m;
-  for (const id of ['menu', 'message', 'lobby', 'end'] as const) $(id).hidden = m !== id;
+  for (const id of ['menu', 'join', 'message', 'lobby', 'end'] as const) $(id).hidden = m !== id;
   $('pause').hidden = m !== 'paused';
   $('hud').hidden = m !== 'play' && m !== 'paused';
-  $(m === 'paused' ? 'pause' : m === 'lobby' ? 'lobby' : 'menu').querySelector('.slot')!.append($('settings'));
-  if (m === 'menu') $('soloText').textContent = `${settings.sizes.join(' against ')} | ${summary(settings.options)}`;
+  if (openPanel()) togglePanel(null);
+  if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') {
-    $('pauseTitle').textContent = lobby?.online ? 'Menu' : 'Paused';
-    $('pauseText').textContent = lobby?.online ? 'The match goes on while this is open.' : '';
-    $('pauseRules').textContent = describe(lobbyOptions()).join(' | ');
+    const online = !!lobby?.online, stop = online ? 'End the match for everybody' : 'Teams and options';
+    $('pause').classList.toggle('online', online);
+    $('pauseText').textContent = [online ? 'The match goes on.' : '', ...describe(lobbyOptions())].filter(Boolean).join('\n');
     $('toLobby').hidden = lobby?.role !== 'host';
-    $('toLobby').textContent = lobby?.online ? 'End the match for everybody' : 'Teams and options';
-    $('quit').textContent = lobby?.online ? 'Leave the game' : 'Back to start';
+    $('toLobby').setAttribute('aria-label', stop);
+    $('quit').setAttribute('aria-label', online ? 'Leave the game' : 'Back to start');
+    endsAt = 0;
   }
   if (m === 'end') {
-    $('rematch').textContent = lobby?.online ? 'Rematch' : 'Play again';
-    $('endLobby').textContent = 'Teams and options';
     $('endLobby').hidden = !!lobby?.online;
+    $('toMenu').setAttribute('aria-label', lobby?.online ? 'Leave the game' : 'Back to start');
+    showNumbers(false);
   }
   // So that the keyboard works right away.
+  if (m === 'lobby' && lobby?.role === 'host') $('go').focus();
   if (m === 'paused') $('resume').focus();
   if (m === 'end') $('rematch').focus();
 }
+let endsAt = 0; // until then, a second click ends the match for everybody
+/** All numbers of the match, on the end screen. */
+function showNumbers(on: boolean): void { $('tableBox').hidden = !on; $('numbers').setAttribute('aria-expanded', String(on)); }
 const lobbyOptions = (): Options => (lobby?.role === 'guest' ? lobby.state?.options : lobby?.options) ?? {};
-function message(title: string, text: string, back = 'Back to start'): void {
+function message(title: string, text: string): void {
   $('messageTitle').textContent = title;
   $('messageText').textContent = text;
-  $('messageBack').textContent = back;
   show('message');
   $('messageBack').focus();
 }
@@ -181,10 +219,9 @@ function setPlay(p: Play): void {
 /** Takes over the names of the match, at its start and when a bot plays on for somebody. */
 function rename(): void {
   names = play.match.players.map(({ id }) => (id === play.me ? 'You' : lobby?.names[id] ?? ''));
-  hud.setup(play.match, play.me, names);
+  const people = lobby?.state?.seats.filter((s) => s.kind !== 'bot').map((s) => s.name) ?? [];
+  hud.setup(play.match, play.me, names, names.map((n, id) => id !== play.me && !people.includes(n)));
   view.tags.setup(play.match, play.me, names);
-  $('myName').textContent = duel() ? 'YOU' : 'YOUR TEAM';
-  $('foeName').textContent = duel() ? names[1 - play.me] : 'OTHER TEAM';
 }
 /** Puts a new match on screen. */
 function begin(p: Play): void {
@@ -193,6 +230,8 @@ function begin(p: Play): void {
   rows = null;
   input.clear();
   sound.unlock();
+  if (lobby?.online) settings.knowsAddress = true;
+  saveSettings(settings);
   show('play');
   if (!canPick()) input.lock();
 }
@@ -214,7 +253,7 @@ function pause(): void {
 function resume(): void { show('play'); if (!canPick()) input.lock(); }
 function choose(i: number): void {
   if (play.match.phaseT < 0.35 || !play.pick(i)) return;
-  hud.reveal(i); // a guest waits for the host
+  pick.reveal(i); // a guest waits for the host
   input.lock();
 }
 
@@ -228,14 +267,22 @@ const events: LobbyEvents = {
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
     if (inMatch) rename();
   },
-  rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows); },
+  rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows, hud); },
 };
-const options = new OptionsPanel($('options'), (o) => {
+const options = new OptionsPanel($('options'), $('presets'), (o) => {
   if (lobby?.role !== 'host') return;
   lobby.setOptions(o);
   settings.options = lobby.options;
   saveSettings(settings);
 });
+function showOptions(on: boolean): void {
+  options.closeChoices();
+  $('options').hidden = !on;
+  for (const e of $('lobby').children) (e as HTMLElement).inert = on && e.id !== 'options';
+  if (on) $('options').querySelector<HTMLElement>('.mouth')!.focus(); else $('openOptions').focus();
+}
+$('openOptions').onclick = () => showOptions(true);
+$('options').addEventListener('close', () => showOptions(false));
 /** Runs something on the lobby of the host. Guests can only switch their own team. */
 const asHost = (run: (l: HostLobby) => void): void => {
   if (lobby?.role !== 'host') return;
@@ -248,8 +295,9 @@ function showLobby(): void {
   const s = lobby?.state;
   if (!lobby || !s) return;
   const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me];
-  $('lobbyTitle').textContent = !online ? 'Set up your match' : waits ? 'Match running' : host ? 'Your game' : `${s.seats[0].name}'s game`;
+  $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;
+  $('invite').hidden = online;
   $('roomCode').textContent = code ? `${code.slice(0, 3)} ${code.slice(3)}`.toUpperCase() : '... ...';
   $<HTMLButtonElement>('copy').disabled = !code;
   $<HTMLInputElement>('link').value = code ? `${location.origin}${location.pathname}#join=${code}` : '';
@@ -261,42 +309,54 @@ function showLobby(): void {
     shuffle: () => asHost((l) => l.shuffle()),
   });
   options.update(s.options, host, Math.max(1, ...[0, 1].map((t) => s.seats.filter((x) => x.team === t).length)));
-  $('changed').replaceChildren(...describe(s.options).map((t) => make('span', '', t)));
+  if (!host) showChanges($('changed'), s.options);
+  $('openOptions').classList.toggle('new', host && describe(s.options).length > 0);
   const guests = s.seats.filter((x) => x.kind === 'guest'), missing = guests.filter((x) => !x.ready).length, empty = [0, 1].some((t) => !s.seats.some((x) => x.team === t));
-  $('lobbyNote').textContent = s.waiting.length ? `Waiting for the next match: ${s.waiting.join(', ')}`
-    : online ? 'You connect directly to each other. Host and guest can see each other\'s internet address, so play with people you know.' : '';
-  $('leave').textContent = online ? 'Leave' : 'Back to start';
+  if (s.waiting.length) { $('lobbyNote').textContent = `Waiting for the next match: ${s.waiting.join(', ')}`; $('lobbyNote').dataset.key = ''; }
+  else if (online) showAddress($('lobbyNote'));
+  $('lobbyNote').hidden = !online && !s.waiting.length;
+  $('leave').setAttribute('aria-label', online ? 'Leave' : 'Back to start');
   $('ready').hidden = host || waits;
   $('go').hidden = !host;
-  if (me) $('ready').textContent = me.ready ? 'Not ready' : 'Ready';
-  $('ready').classList.toggle('waiting', !!me?.ready);
+  $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('go').textContent = missing ? 'Start anyway' : 'Start match';
-  $('go').classList.toggle('waiting', missing > 0);
-  $('lobbyText').textContent = waits ? `It stands ${s.score.join(' : ')}. You play from the next match on.`
+  $('lobbyText').textContent = waits ? `It stands ${s.score.join(' : ')}. You play in the next match.`
     : empty ? 'Each team needs somebody.'
-    : !host ? (me!.ready ? 'Waiting for the host to start.' : 'Press Ready when you like the teams and options.')
-    : !online ? '' : !guests.length ? 'Friends type the code or open the link. Keep this page open.'
-    : missing ? `${missing} not ready yet` : 'Everybody is ready';
+    : !host ? (me!.ready ? 'Waiting for the host.' : '')
+    : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
+    : missing ? `${missing} not ready` : 'Everybody is ready';
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
   if (!host && changed.length) hud.toast(`The host changed: ${changed.join(', ')}`);
   lastOptions = s.options;
 }
 
-function openLobby(online: boolean): HostLobby {
+/** Everybody starts alone with bots. Only an invitation needs the internet. */
+function openLobby(): void {
   sound.unlock();
   leave();
   lastOptions = settings.options;
-  const l = lobby = new HostLobby(settings.name, settings.options, online && !dev.has('teams') ? [1, 1] : settings.sizes, online, seed, events);
-  if (online) {
-    line = openRoom({
-      code: (c) => { if (lobby !== l) return; code = c; showLobby(); },
-      failed: (reason) => { if (lobby === l) { toMenu(); message('No connection', reason); } },
-      message: (m, from) => { if (lobby === l) l.receive(m, from); },
-      left: (from) => { if (lobby === l) l.left(from); },
-    });
-  }
-  return l;
+  lobby = new HostLobby(settings.name, settings.options, settings.sizes, false, seed, events);
+  show('lobby');
+}
+/** Lets friends into the lobby that is open. Teams and options stay as they are. */
+function invite(): void {
+  const l = lobby;
+  if (l?.role !== 'host' || l.online) return;
+  l.online = true;
+  line = openRoom({
+    code: (c) => { if (lobby !== l) return; code = c; showLobby(); },
+    failed: (reason) => {
+      if (lobby !== l) return;
+      l.online = false;
+      line = null;
+      hud.toast(`Inviting did not work. ${reason}`);
+      if (mode === 'lobby') showLobby();
+    },
+    message: (m, from) => { if (lobby === l) l.receive(m, from); },
+    left: (from) => { if (lobby === l) l.left(from); },
+  });
+  showLobby();
+  $('copy').focus();
 }
 function join(c: string): void {
   leave();
@@ -304,7 +364,7 @@ function join(c: string): void {
   // Whoever reloads the page comes back to the same game.
   history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
   lastOptions = null;
-  message('Joining', 'Connecting to the host...', 'Cancel');
+  message('Joining', 'Looking for the game...');
   const mine: Line = line = joinRoom(c, {
     open: (to) => {
       link = to;
@@ -324,14 +384,25 @@ function token(): string {
   } catch { return ''; }
 }
 
-$('soloForm').addEventListener('submit', (e) => { e.preventDefault(); openLobby(false).start(); });
-$('setup').onclick = () => { openLobby(false); show('lobby'); };
-$('invite').onclick = () => { openLobby(true); show('lobby'); };
+$('play').onclick = openLobby;
+$('invite').onclick = invite;
+$('toJoin').onclick = () => show('join');
+$('joinBack').onclick = toMenu;
+/** The letters of the code are teeth. The field itself is there, but cannot be seen. */
+function showLetters(): void {
+  const field = $<HTMLInputElement>('code'), whole = codeIn(field.value), letters = [...(whole ?? field.value.replace(/[^a-z0-9]/gi, ''))].slice(0, 6);
+  if (whole && field.value.length > 7) field.value = whole; // somebody has pasted the whole link
+  const teeth = $('letters').children, n = letters.length;
+  while (teeth.length < 6) $('letters').append(document.createElement('i'));
+  [...teeth].forEach((t, i) => { t.textContent = letters[i]?.toUpperCase() ?? ''; t.className = i < n ? '' : i === n ? 'gap next' : 'gap'; });
+  $('join').classList.toggle('full', n === 6);
+}
+$('code').oninput = showLetters;
 $('joinForm').addEventListener('submit', (e) => {
   e.preventDefault();
   sound.unlock();
   const c = codeIn($<HTMLInputElement>('code').value);
-  if (c) join(c); else hud.toast('A code has 6 letters and numbers');
+  if (c) { settings.knowsAddress = true; saveSettings(settings); join(c); } /* the note is on this page */ else hud.toast('That is not a code. A code never has A, E, I, O, U, L, 0 or 1');
 });
 $('messageBack').onclick = toMenu;
 $('leave').onclick = toMenu;
@@ -344,10 +415,10 @@ $('copy').onclick = async () => {
 $('resume').onclick = resume;
 $('quit').onclick = toMenu;
 $('toLobby').onclick = () => {
-  const b = $('toLobby'), sure = 'Sure? Click again to end it';
-  if (lobby?.online && b.textContent !== sure) { b.textContent = sure; return; }
+  if (lobby?.online && performance.now() > endsAt) { endsAt = performance.now() + 4000; hud.toast('Click again to end the match for everybody'); return; }
   asHost((l) => l.stop());
 };
+$('numbers').onclick = () => showNumbers(!!$('tableBox').hidden);
 $('toMenu').onclick = toMenu;
 const backToLobby = (): void => { setPlay(menuPlay(seed)); show('lobby'); };
 $('endLobby').onclick = backToLobby;
@@ -378,54 +449,55 @@ function updatePhase(): void {
     lastCount = 0;
     hud.setHeat(heatOf(match, false)); // without the calmer start, because it only changes here
     if (p === 'pick') {
-      hud.banner('');
-      sound.deal(hud.showPick(match, me, choose));
+      hud.banner(null);
+      if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
+      sound.deal(pick.show(match, me, names, choose));
       if (canPick()) { input.clear(); input.release(); }
     }
     if (!picking()) $('pick').hidden = true;
-    if (p !== 'countdown') hud.matchPoint('', match);
+    hud.largeScore(p === 'fightOver');
     if (p === 'fightOver') {
-      const w = match.winner, what = match.roundWon ? 'ROUND' : 'FIGHT';
-      if (w === null) hud.banner('DRAW', 'No point, play again');
-      else hud.banner(`${what} ${w === mine ? 'WON' : 'LOST'}`, match.roundWon ? `${score[mine]} : ${score[other]}` : `${fights[mine]} : ${fights[other]} in this round`, COLORS[w === mine ? 0 : 1]);
+      const w = match.winner, who = w === null ? 'both' : w === mine ? 'me' : 'foe';
+      hud.banner({ word: w === null ? 'DRAW' : w === mine ? 'WON' : 'LOST', who, size: match.roundWon || w === null ? 'round' : 'fight' });
       if (match.roundWon) hud.confetti([COLORS[w === mine ? 0 : 1], ...match.players.filter((q) => q.team === w).flatMap((q) => q.cards.map((c) => CARDS[c].color)), '#ffffff']);
     }
     if (p === 'matchOver') {
       const won = score[mine] > score[other];
+      $('end').classList.toggle('lost', !won);
       $('endTitle').textContent = won ? (duel() ? 'You win' : 'Your team wins') : `${duel() ? names[1 - me] : 'The other team'} wins`;
-      $('endTitle').style.color = COLORS[won ? 0 : 1];
       $('endScore').textContent = `Final score ${score[mine]} : ${score[other]}`;
-      showResults(match, me, names, rows);
+      showResults(match, me, names, rows, hud);
+      hud.showScore(match, me);
       view.showPodium(match, won ? mine : other);
-      hud.banner('');
+      hud.banner(null);
       show('end');
       input.release();
       sound.result(won);
     }
   }
-  if (picking()) hud.updatePick(match, me);
+  if (picking()) pick.update(match, me);
   if (p === 'countdown') {
     const n = Math.ceil((ROUND.countdown - match.phaseT) / (ROUND.countdown / 3));
-    // Whether a team needs just one more fight.
-    const close = [0, 1].filter((t) => fights[t] === rules.fights - 1), last = close.filter((t) => score[t] === rules.rounds - 1);
-    const small = [`Round ${score[0] + score[1] + 1}`, match.arena.name, match.fun ? `${FUN[match.fun].name}: ${FUN[match.fun].text}` : '', !last.length && close.length && rules.fights > 1 ? 'Round point' : ''];
+    // Teams that need just one more fight to win the match.
+    const last = [0, 1].filter((t) => fights[t] === rules.fights - 1 && score[t] === rules.rounds - 1);
     if (n !== lastCount && n > 0) {
       lastCount = n;
       sound.tick(heatOf(match));
       if (last.length) sound.heartbeat();
-      hud.banner(String(n), small.filter(Boolean).join(' | '));
+      const say: Banner = { word: String(n), who: 'me', size: 'count', lines: [match.arena.name, ...(match.fun ? [FUN[match.fun].name] : [])] };
+      if (last.length && rules.rounds * rules.fights > 1) say.gold = last.length > 1 ? 'LAST FIGHT' : 'MATCH POINT';
+      hud.banner(say);
     }
-    hud.matchPoint(last.length > 1 ? 'Last round' : last.length ? 'Match point' : '', match);
   }
   if (p === 'fight') {
     const rising = match.overtime >= 0 && match.overtime < 2.5;
     if (rising && !lastCount) { lastCount = 1; sound.siren(); }
-    hud.banner(rising ? 'THE FIELD IS RISING' : match.phaseT < 0.6 ? 'FIGHT' : '');
+    hud.banner(rising ? { word: 'UP UP', who: 'me', size: 'fight', lines: ['The field is rising'] } : match.phaseT < 0.6 ? { word: 'FIGHT', who: 'me', size: 'go' } : null);
   }
 }
 
-// The screens are drawn for 1280 x 720 and grow and shrink with the window.
-function fit(): void { document.body.style.setProperty('--ui', String(Math.min(2, Math.max(0.5, Math.min(innerWidth / 1280, innerHeight / 720))))); }
+// The screens are drawn for 1536 x 864 and grow and shrink with the window.
+function fit(): void { document.body.style.setProperty('--ui', String(Math.min(innerWidth / 1536, innerHeight / 864))); pick.cutAll(); }
 addEventListener('resize', fit);
 fit();
 
@@ -476,7 +548,11 @@ function frame(now: number): void {
   view.render(match, acc / DT, dt, real, clock, attract());
   surround(match, { view, sound }, running && !attract());
 }
-if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, sound } });
+if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });
+const EYES = { me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), shut: shutEyes(ME[1]) };
+for (const e of document.querySelectorAll<HTMLElement>('[data-symbol]')) e.innerHTML = symbol(e.dataset.symbol as SymbolId);
+for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHTML = EYES[e.dataset.eyes as keyof typeof EYES];
+startLooking(() => mode !== 'play' || picking());
 $('flashNote').hidden = settings.warned;
 settings.warned = true;
 applySettings();

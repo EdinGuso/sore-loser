@@ -1,22 +1,26 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
-// The license notices of all used packages have to be published with the game.
+// The license notices of all used packages and fonts have to be published with the game.
 const LICENSES = 'licenses.md';
-// PeerJS contains eventemitter3 in packed form, so Vite does not list it by itself.
-const packedLicenses = {
-  name: 'packed-licenses',
+// What Vite does not list by itself: PeerJS contains eventemitter3 in packed form, and the fonts are not packages.
+const OTHERS = [
+  ['eventemitter3 (MIT)', 'node_modules/eventemitter3/LICENSE'],
+  ['Bagel Fat One (SIL Open Font License 1.1)', 'src/fonts/bagel-fat-one-OFL.txt'],
+  ['Londrina Solid (SIL Open Font License 1.1)', 'src/fonts/londrina-solid-OFL.txt'],
+];
+const otherLicenses = {
+  name: 'other-licenses',
   apply: 'build' as const,
   writeBundle(out: { dir?: string }) {
-    const text = readFileSync('node_modules/eventemitter3/LICENSE', 'utf8');
-    appendFileSync(`${out.dir}/${LICENSES}`, `\n## eventemitter3 (MIT)\n\n${text}`);
+    for (const [name, file] of OTHERS) appendFileSync(`${out.dir}/${LICENSES}`, `\n## ${name}\n\n${readFileSync(file, 'utf8')}`);
   },
 };
 
 // 127.0.0.1 keeps the server reachable from this PC only.
 export default defineConfig({
   base: './',
-  plugins: [packedLicenses],
+  plugins: [otherLicenses],
   server: { host: '127.0.0.1', port: 5173 },
   build: { chunkSizeWarningLimit: 1000, license: { fileName: LICENSES } },
 });

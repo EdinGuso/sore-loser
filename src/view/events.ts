@@ -188,7 +188,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.knockOut(match, e.id);
       view.world.pulse(e.pos, 0.6 + fx.heat);
       if (!quiet) fx.shake(0.9);
-      if (!quiet && match.players.length > 2) hud.knockOut(e.by === null || e.by === e.id ? null : [names[e.by], color(e.by)], [names[e.id], color(e.id)]);
+      if (!quiet && match.players.length > 2) hud.knockOut(e.by === e.id ? null : e.by, e.id);
       break;
     case 'picked':
       if (!quiet && CARDS[e.card].tier === 'legendary') hud.legend(names[e.id], e.card, color(e.id));

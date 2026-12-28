@@ -62,8 +62,8 @@ Other rules win over it.
   come from the numbers through `SAY`. Write into `good` and `bad` only what the numbers do not say.
 - Cards stack: check many copies, and add a limit to `MOST` or in `statsFor`, or `max` copies. Host options and fun
   modifiers come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
-- A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and an icon in src/view/icons.ts. The
-  type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
+- A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and a drawing in src/view/pictures.ts. A
+  new kind of value also needs its symbol in src/view/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
   src/sim/config.ts.
 - What cards and players do must use `m.boxes` (moves and breaks), `m.speed`, `m.gravityAt` and `m.rules.damage`, not the
   plain values of the arena and config.ts. tests/together.test.ts has examples.
