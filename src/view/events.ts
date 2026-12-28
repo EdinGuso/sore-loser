@@ -1,23 +1,21 @@
-import { CARDS } from '../sim/cards.ts';
 import { dist } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import type { GameEvent, Match } from '../sim/match.ts';
 import type { Sound } from './audio.ts';
 import type { Hud } from './hud.ts';
-import { COLORS } from './view.ts';
 import type { View } from './view.ts';
 
 /**
  * Turns an event from the game rules into pictures and sound.
- * quiet: for the match behind the menu. friend: what to call the opponent, or null against the bot.
+ * quiet: for the match behind the menu.
  */
-export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { view: View; hud: Hud; sound: Sound }, quiet: boolean, friend: string | null): void {
-  const { fx, me } = view, my = match.players[me];
+export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { view: View; hud: Hud; sound: Sound }, quiet: boolean, names: string[]): void {
+  const { fx, me } = view, my = match.players[view.watch]; // sounds are as loud as for the player on screen
   const vol = (p: V3): number => (quiet ? 0 : 1 / (1 + dist(p, my.pos) * 0.055));
-  const char = (id: 0 | 1) => view.chars[view.slot(id)], color = (id: 0 | 1): string => COLORS[view.slot(id)];
+  const char = (id: number) => view.chars[id], color = (id: number): string => view.color(id);
   switch (e.type) {
-    case 'roundStart':
-      view.startRound(match);
+    case 'fightStart':
+      view.startFight(match);
       view.chars.forEach((c) => c.bounce(4));
       break;
     case 'go': if (!quiet) sound.go(); break;
@@ -53,7 +51,7 @@ export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { vi
       if (quiet) break;
       sound.hit(vol(e.pos));
       if (e.id === me) { fx.shake(0.3 + e.damage * 0.006); hud.hurt(e.damage); }
-      else if (e.dir.y !== 1) { hud.hitMark(match.players[1 - me].hp <= 0); sound.confirm(); }
+      else if (e.by === me) { hud.hitMark(match.players[e.id].hp <= 0); view.tags.hit(e.id); sound.confirm(); }
       break;
     case 'impact':
       fx.burst(e.pos, 7, 5, 0.07 + e.size * 0.2, color(e.owner), { dir: e.n, glow: 1.6, life: 0.3 });
@@ -85,14 +83,11 @@ export function showEvent(e: GameEvent, match: Match, { view, hud, sound }: { vi
       fx.wave(e.pos, 5.5, 0.55, color(e.id));
       fx.flash(e.pos, 160, color(e.id));
       if (!quiet) { fx.shake(0.9); sound.death(Math.max(0.6, vol(e.pos))); }
+      if (!quiet && match.players.length > 2) hud.knockOut(e.by === null || e.by === e.id ? null : [names[e.by], color(e.by)], [names[e.id], color(e.id)]);
       break;
     case 'reload': if (e.id === me) sound.reload(vol(e.pos)); break;
     case 'reloaded': if (e.id === me) sound.reloaded(vol(e.pos)); break;
-    case 'picked':
-      if (quiet) break;
-      sound.picked();
-      if (friend && e.id !== me) hud.toast(`${friend} took ${CARDS[e.card].name}`);
-      break;
+    case 'picked': if (!quiet) sound.picked(); break;
     default: break;
   }
 }

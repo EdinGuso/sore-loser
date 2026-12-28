@@ -50,14 +50,15 @@ export const FALL = {
   damage: 30,
   bounce: 27,
   maxRadius: 34, // invisible outer boundary
+  rise: 1, // speed of the field after the time limit of a fight
+  noBlock: 30, // seconds after the time limit from which a block no longer saves
 };
 
 export const ROUND = {
-  defaultTarget: 5,
   countdown: 2.4,
   overTime: 2.2,
-  botPickReveal: 1.3,
-  botPickTime: 3,
+  reveal: 0.8, // time to see which cards were taken
+  botPick: [1, 3], // a bot takes a card after a time between these
 };
 
 export const BOT = {
@@ -68,4 +69,6 @@ export const BOT = {
   fallBlockChance: 0.5,
   dodgeChance: 0.3,
   preferredDistance: 12,
+  keepTarget: 1, // seconds before it looks for another opponent
+  elbowRoom: 3, // distance it likes to keep from teammates
 };

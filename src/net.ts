@@ -1,5 +1,6 @@
 import type { DataConnection, Peer as PeerType } from 'peerjs';
 import type { Connection, Message } from './sim/sync.ts';
+import { decode, encode } from './sim/wire.ts';
 
 /** Browser to browser connection for one host and one guest. PeerJS is only loaded when it is needed. */
 
@@ -56,7 +57,7 @@ export class Link implements Connection {
 
   send(m: object): void {
     if (this.done || !this.conn?.open) return;
-    const data = JSON.stringify(m), conn = this.conn;
+    const data = encode(m), conn = this.conn;
     if (!LAG && !LATE) { void conn.send(data); return; }
     const wait = LAG / 2 + Math.random() * 10 + (Math.random() < LATE ? LAG + 50 : 0);
     setTimeout(() => { if (conn.open) void conn.send(data); }, wait);
@@ -117,11 +118,10 @@ export class Link implements Connection {
       this.on.open();
     });
     c.on('data', (raw) => {
-      if (this.done || typeof raw !== 'string') return;
+      if (this.done) return;
       this.heard = performance.now();
-      let m: Message;
-      try { m = JSON.parse(raw); } catch { return; }
-      if (!m || typeof m.t !== 'string') return;
+      const m = decode(raw);
+      if (!m) return;
       if (m.t === 'ping') this.send({ t: 'pong', at: m.at });
       else if (m.t === 'pong') { if (typeof m.at === 'number') this.ping = Math.round(this.ping ? this.ping * 0.7 + (performance.now() - m.at) * 0.3 : performance.now() - m.at); }
       else if (m.t === 'bye') this.fail('Your friend left the game.');

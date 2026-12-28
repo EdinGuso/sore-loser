@@ -2,8 +2,7 @@ import { isCardId } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
-import { Match } from './match.ts';
-import type { Cmd, GameEvent, MatchState } from './match.ts';
+import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
 
 /*
  * How online play stays in sync:
@@ -11,10 +10,11 @@ import type { Cmd, GameEvent, MatchState } from './match.ts';
  * - The host sends the full state back, with the number of the last command it has used.
  * - The guest loads that state and replays its own newer commands on top. So its own actions show
  *   at once, and bullets appear where they will be when the guest's reaction reaches the host.
- * - The opponent, and the guest's bullets flying at them, are shown a bit after the newest state (see
+ * - All other players, and the bullets that cannot hit the guest, are shown a bit after the newest state (see
  *   GuestSync.follow). Each command says at which step, and the host lets the guest's shots start back
  *   there (see Match.catchUp). So both sides hit what they see, and both see enemy bullets already on
  *   their way.
+ * - Every guest has its own HostSync with its own commands and delay. Guests know nothing of each other.
  * This file knows nothing about the actual connection, so it can be tested without one.
  */
 
@@ -49,22 +49,25 @@ export const idleCmd = (): Cmd => ({ moveX: 0, moveZ: 0, aim: v3(0, 1, 0), fire:
 
 const finite = (...x: unknown[]): boolean => x.every((n) => typeof n === 'number' && Number.isFinite(n));
 const isVec = (v: unknown): boolean => { const a = v as V3 | null; return !!a && finite(a.x, a.y, a.z); };
-const isId = (x: unknown): boolean => x === 0 || x === 1;
 /** Events come from the network, so their content is checked before anything is drawn from them. */
-function validEvent(x: unknown): x is GameEvent {
+function validEvent(x: unknown, players: number): x is GameEvent {
+  const isId = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < players;
+  const by = (n: unknown): boolean => n === null || isId(n);
   const e = x as GameEvent | null;
   switch (e?.type) {
     case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
-    case 'reflect': case 'fallBounce': case 'death': return isId(e.id) && isVec(e.pos);
-    case 'hit': return isId(e.id) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
+    case 'reflect': case 'fallBounce': return isId(e.id) && isVec(e.pos);
+    case 'death': return isId(e.id) && by(e.by) && isVec(e.pos);
+    case 'hit': return isId(e.id) && by(e.by) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
     case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
     case 'explode': return isId(e.owner) && isVec(e.pos) && finite(e.radius);
     case 'picked': return isId(e.id) && isCardId(e.card);
-    case 'roundStart': case 'go': case 'roundOver': case 'matchOver': return true;
+    case 'fightStart': case 'go': case 'fightOver': case 'matchOver': return true;
     default: return false;
   }
 }
 
+/** The host's side of one guest. */
 export class HostSync {
   private queue = new Map<number, { cmd: Cmd; seen: number }>();
   private last = 0;
@@ -124,34 +127,39 @@ export class HostSync {
   }
 
   /** Call after every step. Returns a message to send, or null when it is not time yet. */
-  after(match: Match, events: GameEvent[], busy = false): StateMsg | null {
+  after(state: () => MatchState, events: GameEvent[], busy = false): StateMsg | null {
     this.events.push(...events);
     if (busy) return null; // events are kept for the next message
     if (!this.events.length && this.ticks % SNAPSHOT_EVERY) return null;
     const e = this.events;
     this.events = [];
-    return { t: 'st', g: this.game, n: this.ticks, ack: this.last, s: match.save(), e };
+    return { t: 'st', g: this.game, n: this.ticks, ack: this.last, s: state(), e };
   }
 }
 
 export class GuestSync {
-  readonly me = 1;
+  readonly me: number;
   /** Leftover corrections per player, faded out over a few frames so they are not visible as jumps. */
-  offset: [V3, V3] = [v3(), v3()];
+  offset: V3[];
   started = false;
   private pending: { n: number; w: Wire }[] = [];
   private n = 0;
   private newest = 0;
-  private seen = 0; // step of the host at which the opponent is shown
+  private seen = 0; // step of the host at which the others are shown
   private spare = 99; // smallest lead of seen over the states that arrived lately
   private loads = 0;
   private state: StateMsg | null = null;
   private remote: GameEvent[] = [];
-  private foe: Cmd = idleCmd();
+  private guess: Cmd[]; // what the other players probably do
   private shown = new Set<string>();
   private game: number;
 
-  constructor(game: number) { this.game = game; }
+  constructor(game: number, me: number, players: number) {
+    this.game = game;
+    this.me = me;
+    this.offset = Array.from({ length: players }, () => v3());
+    this.guess = this.offset.map(idleCmd);
+  }
 
   /** True while the host is too far behind. Input should wait then. */
   get blocked(): boolean { return !this.started || this.pending.length >= MAX_AHEAD; }
@@ -161,19 +169,19 @@ export class GuestSync {
 
   receive(m: StateMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Number.isInteger(m.ack) || m.n > this.newest + 3600) return;
-    if (Array.isArray(m.e)) this.remote.push(...m.e.slice(0, 500).filter(validEvent));
+    if (Array.isArray(m.e)) this.remote.push(...m.e.slice(0, 4000).filter((e) => validEvent(e, this.offset.length)));
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
     this.state = m;
   }
 
-  /** Events that only the host decides, or that belong to the opponent. */
+  /** Events that only the host decides, or that belong to somebody else. */
   private fromHost(e: GameEvent): boolean {
     switch (e.type) {
       case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
       case 'reflect': case 'fallBounce': return e.id !== this.me;
       case 'impact': case 'bounce': return e.owner !== this.me;
-      // Whether an opponent was really hit is only certain on the host.
+      // Whether somebody was really hit is only certain on the host.
       case 'explode': return e.owner !== this.me || e.direct;
       default: return true;
     }
@@ -194,7 +202,7 @@ export class GuestSync {
   }
 
   /**
-   * Chooses the step at which the opponent is shown: REWIND of the way back from the guest's own step to
+   * Chooses the step at which the others are shown: REWIND of the way back from the guest's own step to
    * the newest state n. The rest is a guess. Runs evenly although messages do not.
    */
   private follow(n: number): void {
@@ -210,47 +218,48 @@ export class GuestSync {
   /** Takes over the newest state, if any, and replays own commands the host has not used yet. */
   apply(match: Match, dt: number): GameEvent[] {
     const fade = Math.exp(-14 * dt);
-    this.offset = [scale(this.offset[0], fade), scale(this.offset[1], fade)];
+    this.offset = this.offset.map((o) => scale(o, fade));
     const m = this.state;
     const e = this.remote.filter((x) => this.fromHost(x));
     this.remote = [];
     this.state = null;
     if (m) {
-      const before = match.players.map((p) => copy(p.pos)), round0 = match.round;
+      const before = match.players.map((p) => copy(p.pos)), fight0 = match.fight;
       try { match.load(m.s); } catch { return e; } // broken state: wait for the next one
       this.started = true;
-      const foe = m.s.players[1 - this.me];
-      // Best guess for the opponent: keeps going the way it is going.
-      const speed = hypot(foe.vel.x, foe.vel.z);
-      const f = match.players[1 - this.me];
-      const aim = v3(-sin(f.yaw) * cos(f.pitch), sin(f.pitch), -cos(f.yaw) * cos(f.pitch));
-      this.foe = {
-        ...idleCmd(), aim: add(add(f.pos, v3(0, 1.02 * f.stats.size, 0)), aim, 30),
-        moveX: speed > 1 ? f.vel.x / Math.max(speed, 9) : 0, moveZ: speed > 1 ? f.vel.z / Math.max(speed, 9) : 0,
-      };
+      // Best guess for the others: they keep going the way they are going.
+      this.guess = match.players.map((p) => {
+        const speed = hypot(p.vel.x, p.vel.z), aim = v3(-sin(p.yaw) * cos(p.pitch), sin(p.pitch), -cos(p.yaw) * cos(p.pitch));
+        return {
+          ...idleCmd(), aim: add(add(p.pos, v3(0, 1.02 * p.stats.size, 0)), aim, 30),
+          moveX: speed > 1 ? p.vel.x / Math.max(speed, 9) : 0, moveZ: speed > 1 ? p.vel.z / Math.max(speed, 9) : 0,
+        };
+      });
       this.pending = this.pending.filter((p) => p.n > m.ack);
-      let t = m.n; // step at which the opponent is during the replay
+      let t = m.n; // step at which the others are during the replay
       for (const p of this.pending) {
         const seen = p.w[6], lag = Math.max(0, t - seen);
-        match.step([this.foe, { ...unpack(p.w), lag }], lag ? 0 : null);
+        match.step(this.cmds({ ...unpack(p.w), lag }), lag ? this.me : null);
         if (!lag) t++;
       }
       this.follow(m.n);
       e.push(...this.own(match, true));
       match.players.forEach((p, i) => {
         const d = add(this.offset[i], sub(before[i], p.pos));
-        this.offset[i] = round0 !== match.round || len(d) > 4 ? v3() : d;
+        this.offset[i] = fight0 !== match.fight || len(d) > 4 ? v3() : d;
       });
     }
     return e;
   }
+
+  private cmds(mine: Cmd): Cmd[] { return this.guess.map((c, id) => (id === this.me ? mine : c)); }
 
   /** Runs one step with the player's command right away and returns the message for the host. */
   step(match: Match, cmd: Cmd): { msg: InputMsg | null; events: GameEvent[] } {
     if (this.blocked) return { msg: null, events: [] };
     const w = pack(cmd, this.seen++);
     this.pending.push({ n: ++this.n, w });
-    match.step([this.foe, unpack(w)]);
+    match.step(this.cmds(unpack(w)));
     const events = this.own(match, false);
     const tail = this.pending.slice(-REPEAT);
     return { msg: { t: 'in', g: this.game, n: tail[0].n, c: tail.map((p) => p.w) }, events };

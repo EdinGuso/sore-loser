@@ -112,6 +112,12 @@ export class World {
     (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.7);
   }
 
+  /** Height of the energy field, and whether it rises at the end of a long fight. */
+  setField(y: number, rising: boolean): void {
+    this.field.position.y = y - 0.2;
+    this.field.material.uniforms.tint.value.set(this.fieldColor()).multiplyScalar(rising ? 2.5 : 1);
+  }
+
   fieldColor(): string { return ARENAS[this.current].palette.field; }
 
   hitField(p: V3): void {

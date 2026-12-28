@@ -6,15 +6,16 @@ import { Lobby } from '../src/sim/lobby.ts';
 import { botSeat } from '../src/sim/play.ts';
 import type { Play } from '../src/sim/play.ts';
 import { replay } from '../src/sim/recording.ts';
-import type { Message } from '../src/sim/sync.ts';
+import { cleanRules } from '../src/sim/rules.ts';
+import { decode, encode } from '../src/sim/wire.ts';
 
 /** Two lobbies. Messages wait until deliver is called. */
 function pair() {
   const wire: (() => void)[] = [], log: string[] = [];
-  const side = (role: 'host' | 'guest', target: number, other: () => { lobby: Lobby }) => {
+  const side = (role: 'host' | 'guest', rounds: number, other: () => { lobby: Lobby }) => {
     const me = {
       play: null as Play | null,
-      lobby: new Lobby(role, target, { busy: false, silence: 0, send: (m) => { const text = JSON.stringify(m); wire.push(() => other().lobby.receive(JSON.parse(text) as Message)); } }, () => 5, {
+      lobby: new Lobby(role, cleanRules({ rounds }), { busy: false, silence: 0, send: (m) => { const data = encode(m); wire.push(() => other().lobby.receive(decode(typeof data === 'string' ? data : data.buffer)!)); } }, () => 5, {
         met: () => log.push(`${role} met`), otherVersion: () => log.push(`${role} other version`), readyChanged: () => {},
         start: (p) => { me.play = p; },
       }),
@@ -38,7 +39,7 @@ test('host and guest meet, play a match to the end and start a rematch', () => {
   for (const s of sides) s.lobby.hello();
   deliver();
   assert.deepEqual(log, ['guest met', 'host met']);
-  assert.equal(guest.lobby.target, 2, 'the host decides how long the match is');
+  assert.equal(guest.lobby.rules.rounds, 2, 'the host decides how long the match is');
 
   host.lobby.ready();
   deliver();
@@ -67,13 +68,13 @@ test('host and guest meet, play a match to the end and start a rematch', () => {
   for (let i = 0; i < 10; i++) step();
   for (const [s, before] of [[host, h], [guest, g]] as const) {
     assert.notEqual(s.play, before, 'no rematch');
-    assert.deepEqual([s.play!.match.round, ...s.play!.match.score], [1, 0, 0]);
+    assert.deepEqual([s.play!.match.fight, ...s.play!.match.score], [1, 0, 0]);
   }
 });
 
 test('pages of different age do not start a match', () => {
   const { host, log } = pair();
-  host.lobby.receive({ t: 'hello', v: 1, target: 5 });
+  host.lobby.receive({ t: 'hello', v: 1, rules: {} });
   assert.deepEqual(log, ['host other version']);
   assert.ok(!host.lobby.met);
 });

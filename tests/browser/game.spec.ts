@@ -47,13 +47,13 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   await openFrozen(page, '/?auto');
   await page.fill('#target-input', '2');
   await page.click('button[type=submit]');
-  // Every step is compared, because each round starts fresh and would hide a difference in the one before.
+  // Every step is compared, because each fight starts fresh and would hide a difference in the one before.
   await page.evaluate(`{
     const m = game.match, step = m.step.bind(m);
     window.steps = [];
     m.step = (cmds) => { step(cmds); steps.push(JSON.stringify(m.save())); };
   }`);
-  await until(page, 'game.mode === "end"', 300);
+  await until(page, 'game.mode === "end"', 600);
   expect(Math.max(...await page.evaluate<number[]>('game.match.score'))).toBe(2);
   await expect(page.locator('#endScore')).toHaveText(/^Final score (2 : [01]|[01] : 2)$/);
 
@@ -69,7 +69,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
 
   await page.click('#rematch');
   await until(page, 'game.match.phase === "fight"', 5);
-  expect(await page.evaluate('[game.mode, game.match.round, ...game.match.score]')).toEqual(['play', 1, 0, 0]);
+  expect(await page.evaluate('[game.mode, game.match.fight, ...game.match.score]')).toEqual(['play', 1, 0, 0]);
   expect(errors).toEqual([]);
 });
 
@@ -138,11 +138,39 @@ test('every bullet is drawn', async ({ page }) => {
   expect(drawn).toBe(1200);
 });
 
+test('four against four: names, watching a teammate after going down, and cards for the whole team', async ({ page }) => {
+  const errors = watch(page), text = (id: string): Promise<string | null> => page.locator(id).textContent();
+  await openFrozen(page, '/?auto&teams=4&fights=1');
+  await page.click('button[type=submit]');
+  await until(page, 'game.match.phase === "fight"', 5);
+  expect(await page.evaluate('[game.match.players.length, game.view.chars.length]')).toEqual([8, 8]);
+  await expect(page.locator('#mates > div')).toHaveCount(3);
+  await page.clock.runFor(100);
+  expect(await page.locator('.tag.mate:visible').count(), 'names over the heads of teammates').toBeGreaterThan(0);
+
+  await page.evaluate('game.match.players[0].hp = 0.1');
+  await until(page, '!game.match.players[0].alive', 60);
+  const mate = 'game.match.players[game.view.watch]';
+  await until(page, `game.view.watch !== 0 && ${mate}.team === 0 && ${mate}.alive`, 3);
+  expect(await text('#watching')).toMatch(/^Watching \w+ \| click for next$/);
+  expect(await page.locator('#feed > div').count(), 'who shot whom').toBeGreaterThan(0);
+
+  // The own team loses, so all four pick, each from their own cards.
+  await page.evaluate('game.match.players.forEach((p) => { if (p.team === 0 && p.alive) p.hp = 0.1; })');
+  await until(page, 'game.match.phase === "pick" || game.match.score[0] > 0', 120);
+  expect(await page.evaluate('game.match.picks.map((p) => p.id)')).toEqual([0, 2, 4, 6]);
+  await expect(page.locator('#pickOthers > div')).toHaveCount(3);
+  await until(page, 'game.match.fight === 2', 10);
+  expect(await page.evaluate('game.match.players.map((p) => p.cards.length)')).toEqual([1, 0, 1, 0, 1, 0, 1, 0]);
+  expect(await page.evaluate('game.view.watch')).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('two browsers play an online match by invitation link', async ({ browser }) => {
   test.setTimeout(300_000); // runs in real time: usually about a minute, but bots can take far longer
   const host = await (await browser.newContext()).newPage(), guest = await (await browser.newContext()).newPage();
   const errors = watch(host, guest);
-  await open(host, '/?auto&peer=9199');
+  await open(host, '/?auto&peer=9199&fights=1');
   await host.fill('#target-input', '2');
   await host.click('#invite');
   await expect(host.locator('#link')).toHaveValue(/#join=/);

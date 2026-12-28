@@ -81,6 +81,8 @@ export class Sound {
   death(v: number): void { this.explode(v); this.tone('sawtooth', 520, 40, 0.7, 0.25 * v); }
   tick(): void { this.tone('sine', 520, 520, 0.12, 0.25); }
   go(): void { this.tone('triangle', 780, 1040, 0.3, 0.35); }
+  /** The energy field starts to rise. */
+  siren(): void { for (let i = 0; i < 3; i++) this.tone('sawtooth', 330, 660, 0.45, 0.2, i * 0.5); }
   card(): void { this.hiss(1200, 4200, 0.12, 0.2, 'bandpass'); }
   picked(): void { [523, 659, 784].forEach((f, i) => this.tone('triangle', f, f, 0.2, 0.25, i * 0.07)); }
   result(won: boolean): void { (won ? [523, 659, 784, 1046] : [440, 392, 330, 262]).forEach((f, i) => this.tone('triangle', f, f, 0.32, 0.3, i * 0.13)); }

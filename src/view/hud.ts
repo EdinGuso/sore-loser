@@ -3,10 +3,40 @@ import type { Match, Player } from '../sim/match.ts';
 import { CARD_VIEW, countCards } from './cards.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+/** For names and other text that comes from people. It never becomes part of the page's code. */
+export function make(tag: string, className = '', text = ''): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = className;
+  e.textContent = text;
+  return e;
+}
+const MOST_DOTS = 7;
+
+const cardList = (p: Player): string => [...countCards(p.cards)].map(([c, n]) => `${CARDS[c].name}${n > 1 ? ` x${n}` : ''}`).join(', ');
 
 export class Hud {
   private last: Record<string, string> = {};
   private toastTimer = 0;
+  private names: string[] = [];
+  private mates: { id: number; row: HTMLElement; fill: HTMLElement; cards: HTMLElement; dressed: string }[] = [];
+
+  /** Call when a new match is put on screen. names: by the number of the player. */
+  setup(m: Match, me: number, names: string[]): void {
+    this.names = names;
+    const teams = m.players.length > 2, team = m.players[me].team;
+    $('mates').replaceChildren();
+    $('feed').replaceChildren();
+    this.mates = m.players.filter((p) => teams && p.team === team && p.id !== me).map(({ id }) => {
+      const row = make('div'), bar = make('i'), fill = make('b'), cards = make('small');
+      bar.append(fill);
+      row.append(make('span', '', names[id]), bar, cards);
+      $('mates').append(row);
+      return { id, row, fill, cards, dressed: '' };
+    });
+    // Whoever is in a team sees the other team's cards only in the list of all players.
+    $('cards1').hidden = teams;
+    $('alive').hidden = !teams;
+  }
 
   private set(id: string, key: string, html: string): boolean {
     if (this.last[id] === key) return false;
@@ -15,12 +45,31 @@ export class Hud {
     return true;
   }
 
-  /** me: which player is sitting at this screen. Their values are always shown on the left. */
-  update(m: Match, me: 0 | 1, spread: number): void {
-    const p = m.players[me], s = p.stats;
-    this.set('score0', String(m.score[me]), String(m.score[me]));
-    this.set('score1', String(m.score[1 - me]), String(m.score[1 - me]));
-    this.set('target', String(m.target), `first to ${m.target}`);
+  /**
+   * me: which player is sitting at this screen. Their side is always on the left.
+   * watch: the player the camera follows, whose health is shown.
+   */
+  update(m: Match, me: number, watch: number, spread: number): void {
+    const p = m.players[watch], s = p.stats, team = m.players[me].team, { rounds, fights } = m.rules;
+    [team, 1 - team].forEach((t, side) => {
+      const won = m.score[t];
+      this.set(`score${side}`, `${won}/${rounds}`, rounds > MOST_DOTS ? String(won) : this.dots(won, rounds));
+      this.set(`fights${side}`, `${m.fights[t]}/${fights}`, fights > 1 ? this.dots(m.fights[t], fights) : '');
+    });
+    this.set('target', String(rounds), `first to ${rounds}`);
+    const up = (t: number): number => m.players.filter((q) => q.alive && q.team === t).length;
+    if (m.players.length > 2) this.set('alive', `${up(team)}:${up(1 - team)}`, `${up(team)} alive : ${up(1 - team)} alive`);
+    for (const mate of this.mates) {
+      const q = m.players[mate.id];
+      mate.fill.style.transform = `scaleX(${q.hp / q.stats.maxHp})`;
+      mate.row.classList.toggle('down', !q.alive);
+      if (mate.dressed !== q.cards.join()) mate.cards.textContent = cardList(q);
+      mate.dressed = q.cards.join();
+    }
+    const other = watch !== me;
+    $('hud').classList.toggle('watching', other || (m.players.length > 2 && !p.alive));
+    if (this.last.watching !== String(other && watch)) $('watching').textContent = other ? `Watching ${this.names[watch]} | click for next` : '';
+    this.last.watching = String(other && watch);
     const f = p.hp / s.maxHp;
     $('healthFill').style.transform = $('healthLag').style.transform = `scaleX(${f})`;
     this.set('healthText', `${Math.ceil(p.hp)}/${s.maxHp}`, `${Math.ceil(p.hp)} / ${s.maxHp}`);
@@ -34,8 +83,34 @@ export class Hud {
     } else {
       this.set('ammo', `${p.ammo}/${s.ammo}`, Array.from({ length: s.ammo }, (_, i) => `<i class="${i < p.ammo ? '' : 'off'}"></i>`).join(''));
     }
-    this.owned('cards0', p);
-    this.owned('cards1', m.players[1 - me]);
+    this.owned('cards0', m.players[me]);
+    if (m.players.length === 2) this.owned('cards1', m.players[1 - me]);
+  }
+
+  private dots(n: number, of: number): string { return Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); }
+
+  /** The line "Tom > Bolt". by: null when somebody fell or hit themselves. */
+  knockOut(by: [string, string] | null, who: [string, string]): void {
+    const line = make('div'), part = ([name, color]: [string, string]): HTMLElement => { const e = make('b', '', name); e.style.color = color; return e; };
+    if (by) line.append(part(by), ' > ', part(who)); else line.append(part(who), ' is out');
+    const feed = $('feed');
+    feed.append(line);
+    while (feed.children.length > 4) feed.firstElementChild!.remove();
+    setTimeout(() => line.remove(), 4000);
+  }
+
+  /** All players with their cards, while the key is held. */
+  showPlayers(m: Match, me: number, show: boolean): void {
+    const box = $('players');
+    if (box.hidden === !show) return;
+    box.hidden = !show;
+    if (!show) return;
+    const sides = [m.players[me].team, 1 - m.players[me].team].map((t, side) => {
+      const list = make('div', side ? 'bot' : 'you');
+      for (const p of m.players) if (p.team === t) list.append(make('b', '', this.names[p.id]), make('span', '', cardList(p) || 'no cards'));
+      return list;
+    });
+    box.replaceChildren(...sides);
   }
 
   private owned(id: string, p: Player): void {
@@ -48,13 +123,15 @@ export class Hud {
     if (d) { d.className = 'pop'; d.style.color = color; }
   }
 
-  showPick(m: Match, me: 0 | 1, foe: string, onPick: (i: number) => void): void {
-    const mine = m.picker === me;
-    $('pickTitle').textContent = mine ? 'Pick a card' : `${foe} picks a card`;
-    $('pickHint').textContent = mine ? 'You lost the round, so you get an upgrade. Click one or press 1, 2 or 3.' : `${foe} lost the round and gets an upgrade.`;
+  /** Everyone who lost picks at the same time. The others see who is still choosing, or in a duel the cards. */
+  showPick(m: Match, me: number, onPick: (i: number) => void): void {
+    const mine = m.picks.find((p) => p.id === me), only = m.picks.length === 1 ? m.picks[0] : null, shown = mine ?? only;
+    const loser = only && !mine ? this.names[only.id] : 'The other team';
+    $('pickTitle').textContent = mine ? 'Pick a card' : `${loser} ${only ? 'picks a card' : 'picks cards'}`;
+    $('pickHint').textContent = mine ? 'You lost the round, so you get an upgrade. Click one or press 1, 2 or 3.' : `${loser} lost the round and gets an upgrade.`;
     const box = $('offer');
-    box.innerHTML = '';
-    m.offer.forEach((id, i) => {
+    box.replaceChildren();
+    shown?.offer.forEach((id, i) => {
       const c = CARDS[id], b = document.createElement('button');
       b.className = 'card';
       b.type = 'button';
@@ -67,11 +144,30 @@ export class Hud {
       b.onclick = () => onPick(i);
       box.append(b);
     });
+    this.last.others = '';
     $('pick').hidden = false;
   }
 
+  /** Keeps the pick screen up to date: the time left, and what everyone took. */
+  updatePick(m: Match, me: number): void {
+    const shown = m.picks.find((p) => p.id === me) ?? (m.picks.length === 1 ? m.picks[0] : null);
+    if (shown && shown.chosen !== null) this.reveal(shown.chosen);
+    const left = Math.max(0, Math.ceil(m.rules.pickTime - m.phaseT));
+    $('pickTime').textContent = m.rules.pickTime && m.phase === 'pick' ? `0:${String(left).padStart(2, '0')}` : '';
+    const others = m.picks.filter((p) => p !== shown), key = others.map((p) => p.chosen).join();
+    if (this.last.others === `${others.length} ${key}`) return;
+    this.last.others = `${others.length} ${key}`;
+    $('pickOthers').replaceChildren(...others.map((p) => {
+      const line = make('div', '', `${this.names[p.id]}: `), card = p.chosen === null ? null : CARDS[p.offer[p.chosen]];
+      const what = make('b', '', card ? `took ${card.name}` : 'choosing...');
+      if (card) what.style.color = card.color;
+      line.append(what);
+      return line;
+    }));
+  }
+
   reveal(i: number): void {
-    [...$('offer').children].forEach((c, k) => c.classList.add(k === i ? 'chosen' : 'lost'));
+    [...$('offer').children].forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
   }
 
   hitMark(kill: boolean): void {
