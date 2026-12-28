@@ -67,10 +67,11 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - Matches are player-hosted. Keep the way to a server open: nothing in src/sim may need a page.
 
 ## Content
-- Cards are data in src/sim/cards.ts. `plus` and `more` add up, `less` multiplies, so the order never matters. The words
-  come from the numbers through `SAY`. Write into `good` and `bad` only what the numbers do not say.
-- Cards stack: check many copies, and add a limit to `MOST` or in `statsFor`, or `max` copies. Host options and fun
-  modifiers come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
+- Cards are data in src/sim/cards.ts. `plus` adds up, `more` and `less` multiply, so the order never matters. A value gets
+  either whole amounts or percentages, never both, or a card cannot give exactly what it says. The words come from the numbers through `SAY`. Write into `good` and `bad` only what the numbers do not say.
+- Cards stack: check many copies. Values have no limit, except in `LIMITS` (src/sim/cards.ts) where the computer needs one. `max: 1` is for cards that
+  are only switched on. A card that gives a percentage for a while counts its copies, see `times` in src/sim/powers.ts. Host options and fun modifiers
+  come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
 - A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and a drawing in src/view/pictures.ts. A
   new kind of value also needs its symbol in src/view/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
   src/sim/config.ts.
