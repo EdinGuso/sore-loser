@@ -798,6 +798,7 @@ export class Match {
           if (foe.blockT > 0) keep(foe, b);
           return true;
         }
+        if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
         const dir = norm(b.vel), grown = b.child ? 1 : 1 + Math.min(POWER.bloomMax, maker.bloom * (maker.life - b.life));
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
