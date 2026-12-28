@@ -1,5 +1,5 @@
 import type { Stats } from './cards.ts';
-import { BODY, DT, FALL, GUN, MOVE, POWER } from './config.ts';
+import { BLOCK, BODY, DT, FALL, GUN, MOVE, POWER } from './config.ts';
 import { add, clamp, copy, cos, dist, dot, hypot, len, lob, norm, scale, segBoxes, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { centre, LOOK, MAX_BULLETS, MAX_CARDS, MODE } from './match.ts';
@@ -85,7 +85,7 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
   if (s.parry && p.blockT > s.blockTime - POWER.parryTime) {
     b.damage *= POWER.parryDamage;
     // Once, however many bullets it catches.
-    const rest = s.blockCooldown * POWER.parryCooldown;
+    const rest = Math.max(p.blockT + BLOCK.rest, s.blockCooldown * POWER.parryCooldown);
     if (rest < p.blockCd) {
       p.blockCd = rest;
       m.effect('parry', p, b.pos);

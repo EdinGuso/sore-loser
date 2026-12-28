@@ -51,6 +51,7 @@ export const BLOCK = {
   cooldown: 3.5,
   reach: 1.0, // how far beyond the body the shield catches bullets
   reflectSpeed: 1.15,
+  rest: 0.7, // seconds without a shield after every block, whatever the cards say. Without it, five cards give a shield that never ends
 };
 
 /** Values of the special cards. What a card adds to a player is in cards.ts. */

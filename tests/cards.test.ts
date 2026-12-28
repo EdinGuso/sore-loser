@@ -75,7 +75,7 @@ test('the order of the cards never matters, and any pile of cards gives values t
     const cards = Array.from({ length: 1 + any(25) }, () => CARD_IDS[any(CARD_IDS.length)]), s = statsFor(cards);
     assert.deepEqual(statsFor([...cards].reverse()), s, cards.join());
     assert.ok(Object.values(s).every((x) => Number.isFinite(x) && x >= 0), cards.join());
-    assert.ok(s.fireInterval >= DT && s.ammo >= 1 && Number.isInteger(s.ammo) && s.pellets >= 1 && s.maxHp >= 1 && s.size >= 0.1 && s.bulletSpeed >= 1 && s.reload > 0 && s.blockCooldown > 0, cards.join());
+    assert.ok(s.fireInterval >= DT && s.ammo >= 1 && Number.isInteger(s.ammo) && s.pellets >= 1 && s.maxHp >= 1 && s.size >= 0.1 && s.bulletSpeed >= 1 && s.reload > 0 && s.blockCooldown >= s.blockTime + 0.7, cards.join());
   }
 });
 

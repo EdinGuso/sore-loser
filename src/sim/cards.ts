@@ -430,9 +430,11 @@ const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
 const LARGEST = 1e9;
 export function limit(s: Stats): void {
   for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
+  s.blockCooldown = Math.max(s.blockCooldown, s.blockTime + BLOCK.rest);
 }
-/** Whether a value cannot get any better, whatever card comes next. */
-export function atBest(s: Stats, k: keyof Stats): boolean {
+/** Whether a value stands at its limit, so that more cards for it change nothing. */
+export function atLimit(s: Stats, k: keyof Stats): boolean {
+  if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
   if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
 }
