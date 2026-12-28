@@ -9,6 +9,7 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Later
 - Arenas for 3 against 3 and 4 against 4. The three of today are made for fewer players, but can be played.
+- A menu switch for calm effects: set `calm` on `view.world` and `view.fx`.
 - More polish, cards and arenas.
 - A rented server only if and when it is needed. Before more screens: move input and screens out of `src/main.ts`.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.

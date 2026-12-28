@@ -74,6 +74,9 @@ In teams:
 | `src/sim/wire.ts` | How messages are packed |
 | `src/net.ts` | Connection between the two browsers |
 | `src/view/heads.ts`, `src/view/tags.ts` | What tells the players of a team match apart |
+| `src/view/heat.ts` | How wild the match looks, from 0 to 1, worked out from score and cards |
+| `src/view/world.ts`, `surfaces.ts` | Sky, energy field, rocks and platforms |
+| `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |
 | `src/view/` | The rest of graphics, sound and screens |
 | `src/main.ts` | Input, screens and the main loop |

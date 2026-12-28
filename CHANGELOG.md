@@ -17,6 +17,13 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Opponents show no health in team matches, and their name only where they can be seen. One against one keeps the health bar.
 - Bots no longer turn back in the middle of a jump to a higher platform, and save the second jump for the gap. Fights in Lanes
   took up to 72 seconds because of that, now about 30.
+- The picture gets wilder as a match goes on. One number, `heat`, drives sky, energy field, platforms and effects.
+  Every screen works it out from score and cards, so nothing is sent and no rule depends on it.
+- Each arena has three clearly different light colours: `glow`, `accent` and `field`. None may be close to the orange
+  or blue of the players, also not when mixed: yellow light on pink looked like the orange player.
+- Effects get fewer by themselves while pictures are slow, before the resolution goes down.
+- `calm` in world and effects limits flashes, shaking and motion. Strong light flashes come at most three times per
+  second for everyone.
 - `src/sim` is type-checked without browser types, so that Node and a later server can run it. Scripts and tests are
   type-checked with the Node types that come with the `peer` package. No new package.
 - A card lives in two places, rules and look, because the rules must not know the graphics. The type-check names the

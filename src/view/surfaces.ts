@@ -1,0 +1,75 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+export const WAVES = 4;
+/** Values that sky, energy field and platforms share. Changing one here changes it everywhere. */
+export const shared = {
+  time: { value: 0 },
+  flow: { value: 0 }, // like time, but runs faster when the match is hot
+  heat: { value: 0 },
+  glow: { value: new THREE.Color() },
+  accent: { value: new THREE.Color() },
+  field: { value: new THREE.Color() },
+  pattern: { value: 0 },
+  waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
+};
+export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
+  uniform int pattern; uniform vec4 waves[${WAVES}];
+  float ring(vec2 p, float speed, float wide){
+    float k = 0.;
+    for (int i = 0; i < ${WAVES}; i++) {
+      float age = time - waves[i].z;
+      if (age < 1.8) k += waves[i].w * (1. - age / 1.8) * smoothstep(wide, 0., abs(length(p - waves[i].xy) - age * speed));
+    }
+    return k;
+  }`;
+
+// What each kind of surface adds to its plain colour. at: place inside the box, ext: half the size of the box.
+const LOOKS = {
+  // Dark sides, lit from below by the energy field.
+  body: `float low = smoothstep(ext.y, -ext.y, at.y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, field, low * .25);
+    vec2 e = ext.xz - abs(at.xz); float edge = min(e.x, e.y), aa = fwidth(edge) + .01, under = step(at.y, .02 - ext.y);
+    totalEmissiveRadiance += field * (low * low * (.1 + .2 * heat) * (1. - .7 * under) + under * smoothstep(.06 + aa, .06, abs(edge - .7)) * (.6 + .6 * heat));`,
+  // A line along the edge and a soft pattern. The colour stays within 10%, so that players stand out.
+  top: `vec2 e = ext.xz - abs(at.xz); float edge = min(e.x, e.y), aa = fwidth(edge) + .01, up = step(ext.y - .02, at.y);
+    float s = pattern == 0 ? at.x + at.z : pattern == 1 ? length(at.xz) * 1.3 : abs(at.z) + at.x;
+    float w = fwidth(s) + .02, band = smoothstep(.5 - w, .5 + w, abs(fract(s / 2.4) - .5) * 2.);
+    diffuseColor.rgb *= 1. + up * (band * .16 - .08) * smoothstep(.55, .6, edge);
+    float line = up * smoothstep(.05 + aa, .05, abs(edge - .5));
+    totalEmissiveRadiance += glow * line * (.3 + .1 * sin(flow * 1.6 + place.x * .3) + .3 * heat) + glow * up * .1 * smoothstep(1.6, 0., edge);
+    totalEmissiveRadiance += glow * up * ring(place.xz, 22., 2.2) * .35;`,
+  // Bright bevels, a little lighter at the top.
+  cover: `vec3 e = ext - abs(at); float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z)), aa = fwidth(edge) + .01;
+    diffuseColor.rgb *= .82 + .3 * smoothstep(-ext.y, ext.y, at.y);
+    totalEmissiveRadiance += mix(glow, accent, .25) * smoothstep(.07 + aa, .07, edge) * (.45 + .35 * heat + .1 * sin(flow * 1.6 + place.z * .4));
+    totalEmissiveRadiance += glow * ring(place.xz, 22., 2.2) * .35;`,
+  // The glowing edge breathes. When hot, light runs along it and the colours change.
+  glow: `float run = sin(length(place.xz) * .45 - flow * 1.7), turn = sin(place.x * .16 + place.z * .11 + flow * .6);
+    vec3 c = mix(glow, accent, smoothstep(.0, .9, turn) * (.35 + .65 * heat));
+    c = mix(c, field * 1.4, smoothstep(.1, .9, -turn) * heat);
+    totalEmissiveRadiance = c * (1. + .12 * sin(flow * 1.6) + .9 * heat * pow(max(run, 0.), 6.)) + mix(accent, vec3(1.), .4) * ring(place.xz, 22., 3.) * 1.6;
+    diffuseColor.rgb = vec3(0.);`,
+};
+export type Kind = keyof typeof LOOKS;
+
+/** One material per kind, used by all boxes in all arenas, so nothing is compiled when the arena changes. */
+export function surface(kind: Kind): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial();
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, shared);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 ext0; varying vec3 at; varying vec3 ext; varying vec3 place;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nat = position; ext = ext0; place = (modelMatrix * vec4(position, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 at; varying vec3 ext; varying vec3 place;\n${SHARED}`)
+      .replace('#include <emissivemap_fragment>', LOOKS[kind]);
+  };
+  m.customProgramCacheKey = () => kind;
+  return m;
+}
+
+/** Rounded box that knows its size, which the surfaces need to find its edges. */
+export function block(w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry {
+  const geo = new RoundedBoxGeometry(w, h, d, segments, radius), n = geo.attributes.position.count, ext = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) ext.set([w / 2, h / 2, d / 2], i * 3);
+  return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3));
+}

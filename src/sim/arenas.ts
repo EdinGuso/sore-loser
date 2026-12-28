@@ -1,7 +1,8 @@
 import { cos, sin, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 
-export interface Palette { sky: string; low: string; body: string; top: string; cover: string; glow: string; field: string }
+/** glow, accent and field should be three clearly different colours. None may be close to the players' orange or blue. */
+export interface Palette { sky: string; low: string; body: string; top: string; cover: string; glow: string; accent: string; field: string }
 export interface Arena { name: string; palette: Palette; boxes: Box[]; spawns: [V3[], V3[]] }
 
 /** Platform given by its centre, the height of its top and its size. */
@@ -24,7 +25,7 @@ const ring = Array.from({ length: 6 }, (_, i) => {
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing',
-    palette: { sky: '#1b1140', low: '#5a1f5e', body: '#2c2150', top: '#5540a8', cover: '#7a55d0', glow: '#b48cff', field: '#ff3d81' },
+    palette: { sky: '#140c52', low: '#8a2280', body: '#2c1f6b', top: '#5a3fd0', cover: '#a24be0', glow: '#d59bff', accent: '#4dffb8', field: '#ff2f8f' },
     boxes: [
       floor(0, 0, 0, 18, 18, 1.8),
       cover(-4.5, 0, -3, 2, 2.4, 5), cover(4.5, 0, 3, 2, 2.4, 5),
@@ -38,7 +39,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Ring',
-    palette: { sky: '#08251f', low: '#14573f', body: '#173528', top: '#2c6e4a', cover: '#4f9a52', glow: '#a6ff6d', field: '#ff7a2e' },
+    palette: { sky: '#04283a', low: '#1a7a6a', body: '#123f45', top: '#1f8a5e', cover: '#7cbf3a', glow: '#d0ff4d', accent: '#ff6ad5', field: '#a03dff' },
     boxes: [
       floor(0, 1, 0, 9, 9, 1.8),
       cover(0, 1, 0, 2.6, 3, 2.6),
@@ -49,7 +50,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Lanes',
-    palette: { sky: '#260f2c', low: '#702048', body: '#3f1a35', top: '#8f3460', cover: '#c04a78', glow: '#ff9fd0', field: '#8f5bff' },
+    palette: { sky: '#2a0a48', low: '#a02a78', body: '#4a1752', top: '#b03a78', cover: '#e0609c', glow: '#ffc0ec', accent: '#ffe95a', field: '#6f4dff' },
     boxes: [
       floor(0, 0, -7.5, 30, 6.5), floor(0, 0, 7.5, 30, 6.5),
       floor(0, 2.2, 0, 7, 7),
