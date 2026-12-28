@@ -52,7 +52,7 @@
 
 /* The others who pick at the same time, left of the eyes. */
 #pickOthers { position: absolute; left: 34px; top: 20px; width: 562px; display: flex; gap: 10px; } #pickOthers > div { flex: 0 1 180px; min-width: 0; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 2px 8px; } #pickOthers b { order: 1; grid-column: span 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 22px; line-height: 1.2; } #pickOthers .head { width: 76px; height: 90px; } #pickOthers .mini { --size: 74px; } #pickOthers .mini small { display: none; } .mini.wait { background: none; font-size: 36px; }
-#pickOthers.crowd > div { grid-template-columns: 74px; justify-items: center; } #pickOthers.crowd .head { width: 50px; height: 60px; } #pickOthers.crowd .mini { --size: 50px; } #pickOthers.crowd b { grid-column: 1; max-width: 74px; font-size: 15px; } #pick:has(#pickOthers > div):not(.done) #pickInfo { left: 960px; }
+#pickOthers.crowd > div { grid-template-columns: 74px; justify-items: center; } #pickOthers.crowd .head { width: 50px; height: 60px; } #pickOthers.crowd .mini { --size: 50px; } #pickOthers.crowd b { grid-column: 1; max-width: 74px; font: 400 22px/1.1 var(--small); } #pick:has(#pickOthers > div):not(.done) #pickInfo { left: 960px; }
 
 /* Everybody who picks, with the whole ticket once it is taken. Two rows and flat tickets from five on. */
 #board { position: absolute; left: 50%; top: 262px; translate: -50% 0; transform-origin: 50% 0; display: grid; grid-template-columns: repeat(var(--columns), auto); gap: 14px 56px; justify-items: center; } .cell { display: flex; flex-direction: column; align-items: center; } #pick:not(.done) #board { display: none; }
