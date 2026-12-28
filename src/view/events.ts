@@ -229,7 +229,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       if (!quiet && match.players.length > 2) hud.knockOut(e.by === e.id ? null : e.by, e.id);
       break;
     case 'picked':
-      if (!quiet && CARDS[e.card].tier === 'legendary') hud.legend(names[e.id], e.card, color(e.id));
+      if (!quiet && e.id !== me && CARDS[e.card].tier === 'legendary') hud.legend(names[e.id], e.card, color(e.id));
       break;
     case 'effect': showEffect(e, match, screen, quiet); break;
     default: break;

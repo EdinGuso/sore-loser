@@ -44,12 +44,12 @@ export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
     const seats = s.seats.map((seat, i) => ({ seat, i })).filter((x) => x.seat.team === team);
     $(`team${side}`).setAttribute('aria-label', s.me < 0 ? `Team ${side + 1}` : side ? 'Other team' : 'Your team');
     $(`team${side}`).replaceChildren(...seats.map(({ seat, i }) => {
-      const { name, kind, ready } = seat, me = i === s.me, waits = kind === 'guest' && !ready && !s.playing, tooth = make('li', kind), title = me ? 'You' : name;
+      const { name, kind, ready } = seat, me = i === s.me, waits = kind === 'guest' && !ready && !s.playing, tooth = make('li', kind), title = name;
       tooth.classList.toggle('me', me);
       tooth.classList.toggle('waits', waits);
       tooth.classList.toggle('fresh', !known.includes(name));
       tooth.title = name;
-      const who = make('b', title.length > 8 ? 'long' : '', title), state = make('span', 'state'), ping = make('small', '', delay(seat));
+      const who = make('b', title.split(' ').some((word) => word.length > 12) ? 'long longer' : title.length > 8 ? 'long' : '', title), state = make('span', 'state'), ping = make('small', '', delay(seat));
       ping.id = `ping-${i}`;
       if (kind === 'guest' && !s.playing) state.append(...(ready ? [draw('span', '', symbol('tick'))] : [make('span', '', 'zz')]), make('span', 'hush', ready ? 'ready' : 'not ready'));
       if (kind === 'bot') state.append(make('span', 'hush', 'bot'));
