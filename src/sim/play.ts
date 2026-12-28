@@ -90,6 +90,8 @@ export function menuPlay(seed: Seed): Play {
   return new LocalPlay(new Match(rules, seed()), bots(rules, seed));
 }
 
+const PATIENCE = 20; // seconds until a bot also picks the card of a guest who is away
+
 /** The connection to a guest, and whether they look at another window. */
 export interface Guest { link: Connection; away: boolean }
 
@@ -111,7 +113,12 @@ export class HostPlay extends LocalPlay {
       const bot = this.seats[i], sync = new HostSync(game);
       this.guests.push({ id: i + 1, guest, sync });
       // A bot helps out while the guest cannot play. The commands are used up all the same.
-      this.seats[i] = { next: (m) => { const cmd = sync.next(m); return guest.away || guest.link.silence > 3 ? bot.next(m) : cmd; } };
+      const gone = (): boolean => guest.away || guest.link.silence > 3;
+      this.seats[i] = {
+        next: (m) => { const cmd = sync.next(m); return gone() ? bot.next(m) : cmd; },
+        // With a time limit, nobody waits for long anyway.
+        pick: (m) => (gone() && !m.rules.pickTime && m.phaseT > PATIENCE ? bot.pick!(m) : null),
+      };
     });
   }
 

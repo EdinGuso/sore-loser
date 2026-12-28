@@ -46,7 +46,8 @@ export interface LinkEvents { open: () => void; message: (m: Message) => void; c
 export class Link implements LobbyLink {
   ping = 0;
   private conn: DataConnection;
-  private done = false;
+  /** Whether this side has ended it, or has noticed the end. */
+  done = false;
   private heard = 0;
   private timer = 0;
 
@@ -56,6 +57,7 @@ export class Link implements LobbyLink {
     const end = (reason: string): void => { if (!this.done) { this.close(); on.closed(reason); } };
     const most = guest ? FROM_GUEST : FROM_HOST, all = new Limit(most.rate, most.burst), wants = new Limit(WANTS_RATE, WANTS_BURST);
     conn.on('open', () => {
+      if (this.done) return; // given up while it was still opening
       this.heard = performance.now();
       this.timer = window.setInterval(() => {
         this.send({ t: 'ping', at: performance.now() });
@@ -113,8 +115,10 @@ async function register(name?: string): Promise<Peer> {
     : { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
   const peer = name ? new lib.Peer(name, options) : new lib.Peer(options);
   return new Promise((ok, fail) => {
-    peer.on('open', () => ok(peer));
-    peer.on('error', fail); // later errors change nothing any more: open connections do not need the service
+    let open = false;
+    peer.on('open', () => { open = true; ok(peer); });
+    // Later errors change nothing any more: open connections do not need the service.
+    peer.on('error', (e) => { if (!open) { peer.destroy(); fail(e); } });
     // The service is needed again for the next guest.
     peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 3000));
   });
@@ -130,8 +134,10 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
   const links = new Set<Link>();
   let peer: Peer | null = null, closed = false;
   const accept = (c: DataConnection): void => {
-    // A few more than there are places, so that the lobby can say that it is full.
-    if (closed || links.size >= MOST_PEOPLE + 4) { c.close(); return; }
+    for (const l of links) if (l.done) links.delete(l); // the lobby ends connections too
+    // A few more than there are places, so that the lobby can say that it is full. Other kinds of connections than
+    // ours put messages together before their size can be checked.
+    if (closed || links.size >= MOST_PEOPLE + 4 || c.serialization !== 'raw') { c.close(); return; }
     let greeted = false;
     const link = new Link(c, true, {
       open: () => {}, closed: () => { links.delete(link); on.left(link); },

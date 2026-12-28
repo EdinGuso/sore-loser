@@ -306,7 +306,7 @@ function join(c: string): void {
     open: (to) => {
       link = to;
       const l = lobby = new GuestLobby(to, events);
-      l.hello(settings.name, token());
+      l.hello(settings.name, token(), document.hidden);
     },
     message: (m) => { if (line === mine && lobby?.role === 'guest') lobby.receive(m); },
     closed: (reason) => { if (line === mine) { toMenu(); message('Not connected', reason); } },
@@ -355,8 +355,7 @@ $('rematch').onclick = () => {
   backToLobby();
 };
 document.addEventListener('visibilitychange', () => {
-  if (lobby?.role === 'guest') lobby.away(document.hidden);
-  else if (lobby) for (const p of lobby.people) p.link.send({ t: 'away', v: document.hidden });
+  lobby?.away(document.hidden);
 });
 addEventListener('pagehide', () => line?.close());
 addEventListener('hashchange', () => { if (invited()) location.reload(); });
