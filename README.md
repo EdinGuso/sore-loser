@@ -56,6 +56,29 @@ In teams:
 - After 90 seconds the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - Your own team is orange on your screen, the other team blue. You have a white ring under your feet, and teammates have a name over their heads.
 
+## Arenas
+
+There are 13. A match plays all that fit the larger team in a random order, and starts over when all were played.
+
+| Arena | Made for | What happens there |
+| --- | --- | --- |
+| Crossing, Ring | 1v1, 2v2 | Platforms and gaps |
+| Shoebox | 1v1, 2v2 | Tiny, you meet at once |
+| Springs | 1v1, 2v2 | Lift pads throw you up to a tower |
+| Ferry | 1v1, 2v2 | Ferries and lifts carry you |
+| Glass House | 1v1, 2v2 | Walls and floor of glass |
+| Lanes | 1v1 to 3v3 | Two lanes and a bridge |
+| Night Shift | 2v2, 3v3 | Two belts carry you along |
+| Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
+| Gatehouse | 2v2 to 4v4 | Three gates open in turn |
+| Pistons | 2v2 to 4v4 | Twelve platforms rise and sink |
+| Two Castles | 3v3, 4v4 | Two forts, pads lead up to the roofs |
+| Market Day | 3v3, 4v4 | A wide square with stalls |
+
+- A lift pad throws you straight up, as high as its rings of light rise. You steer in the air and have one more jump.
+- Glass breaks after two normal bullets or a blast, and is back in the next fight. If the energy field throws you up, you break through glass above you.
+- A gate blinks and ticks for a second before it moves. It lifts you when you stand on it.
+
 ## Where to change things
 
 | File | Content |
@@ -63,7 +86,8 @@ In teams:
 | `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values |
 | `src/sim/cards.ts` | Cards and their effects |
 | `src/view/cards.ts` | Icon of each card and how it changes the character |
-| `src/sim/arenas.ts` | Arena layouts and colours |
+| `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
+| `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
 | `src/sim/rules.ts` | Settings of a match: rounds, fights, teams, friendly fire, time limits |
 | `src/sim/bot.ts` | Bot behaviour |
@@ -75,7 +99,8 @@ In teams:
 | `src/net.ts` | Connection between the two browsers |
 | `src/view/heads.ts`, `src/view/tags.ts` | What tells the players of a team match apart |
 | `src/view/heat.ts` | How wild the match looks, from 0 to 1, worked out from score and cards |
-| `src/view/world.ts`, `surfaces.ts` | Sky, energy field, rocks and platforms |
+| `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, gates and how their surfaces look |
+| `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |
 | `src/view/` | The rest of graphics, sound and screens |
@@ -90,11 +115,12 @@ In teams:
 | Command | Fails when |
 | --- | --- |
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, host and guest do not get from the invitation to a rematch, or a rule of team matches is broken |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, host and guest do not get from the invitation to a rematch, a rule of team matches is broken, or an arena has a place to get stuck or a side with an advantage in its layout |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:fingerprints` | Eight fixed matches play differently than before |
 | `check:sim` | A match between bots, alone or in teams, crashes or never ends |
-| `check:net` | A host and up to 7 guests disagree with simulated delays and late messages |
+| `check:arenas` | A fight between bots does not end in one of the arenas. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
+| `check:net` | A host and up to 7 guests disagree with simulated delays and late messages, in any arena |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
 | `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, an online match or the published version does not work in a real browser |
 
@@ -109,7 +135,7 @@ http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms
 ## Report and fix a bug
 
 1. Press F8, during the match or on the end screen. The game saves a recording in your downloads. It holds the commands of all players, but no names, addresses or invitation links. Online, only the host can do this.
-2. `npm run replay -- <file>` plays it again without graphics, lists what happened and names the first fight that went differently, if any. Files from before there were teams still work. Two numbers after the file limit the list to those seconds.
+2. `npm run replay -- <file>` plays it again without graphics, lists what happened and names the first fight that went differently, if any. A file from before a change to the rules, cards or arenas goes differently: check out the version of its date then. Two numbers after the file limit the list to those seconds.
 3. Write a small test in `tests/bugs/` for the rule that was broken, not for the whole match. It has to fail.
 4. Fix the bug. The test passes, and stays forever.
 

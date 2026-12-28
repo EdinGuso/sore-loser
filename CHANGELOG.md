@@ -3,6 +3,25 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Ten new arenas in several sizes, and five mechanics: lift pads, belts, light air, glass, and things that move. All of
+  them follow from the arena, the clock of the fight and the state that is sent anyway, so replays stay exact and guests
+  predict them. Only broken glass adds something to the messages. The research and the first layouts were tried with bots.
+- Every arena says which team sizes it is made for. All that fit take turns in a random order, so none comes twice in a
+  row. Before, it was always the same order. Recordings from before this change therefore no longer replay.
+- Lift pads throw straight up. A sideways throw would be eaten by the control in the air.
+- Light air changes only players, not bullets, so aiming stays the same.
+- Only the host decides which glass breaks. A guest sees it a moment later, instead of glass that comes back.
+- Whoever the energy field throws up breaks through glass above. Otherwise they would hit the floor of Glass House from
+  below and fall again and again.
+- What moves never crushes anybody. The layouts leave room, and a test checks them.
+- Others are shown to a guest a moment late, but on a lift they are drawn standing on it. On ferries they may stand up to
+  0.8 m beside their place at a very long delay, because the shot has to hit where they are drawn.
+- The bots needed few changes: use pads, know how high they jump in light air, look through glass, and take their goal
+  along when it moves.
+- The lights of an arena may not come near the players' colours, also not where they mix. A test measures it: yellow and
+  pink gave orange edges in three of the new arenas.
+- All platforms of an arena with the same surface are one mesh. That leaves room for the larger arenas.
+- Teleporters were rejected: they would break the hiding of network corrections, bullet rewind and homing at once.
 - Teams of 1 to 4 players a side, uneven allowed. One against one is a team match with one player per team, not a second
   mode: 177 fights recorded before the change replay exactly with the same settings.
 - Two won fights are a round by default, as in ROUNDS, so cards come less often. The owner's choice. The other settings of

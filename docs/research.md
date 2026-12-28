@@ -61,6 +61,15 @@ Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, medi
 
 The whole picture takes 12.5 ms without bullets, 13.5 ms with 1170 and 19.8 ms with 4680.
 
+## Arenas
+
+Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points for the share of one side:
+
+- A fight takes 10 to 22 s (median), the longest 59 s. One side won 47 to 55% everywhere. The 55% are Market Day with 3 against 3, which is the same after half a turn, so this is probably chance.
+- Falls per fight: 0 in Night Shift and Market Day, up to 8 in Two Castles with 4 against 4.
+- One step of the rules with 8 bots takes 0.03 to 0.05 ms, most in Pistons.
+- A picture with 8 players at 1600 x 900 on Intel UHD graphics takes 12.5 to 13.1 ms at the start of a match and 13.2 to 14.3 ms when it is at its wildest (median of 300, Crossing, Pistons and Two Castles). Shadows take about 2 ms of that, the glow 2 ms, the characters 2 ms and the arena 1 ms.
+
 ## Testing
 
 - Replaying commands alone matched 0 of 40 matches while the bots shared the match's random numbers, and 40 of 40 with their own.
