@@ -440,6 +440,7 @@ function updatePhase(): void {
     hud.setHeat(heatOf(match));
     if (p === 'pick') {
       hud.banner(null);
+      if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
       sound.deal(pick.show(match, me, names, choose));
       if (canPick()) { input.clear(); input.release(); }
     }

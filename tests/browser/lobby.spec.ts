@@ -100,3 +100,18 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
 });
+
+// Bug (2026-12-28): online the match goes on behind the pause, and the cards were hidden there until the time to pick was over.
+test('the card pick shows up when the pause is open online', async ({ page }) => {
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ fights: 1 })');
+  await page.click('#go');
+  await page.waitForFunction('game.match.phase === "fight"');
+  await page.keyboard.press('Escape');
+  await page.evaluate('document.exitPointerLock()');
+  await page.waitForFunction('game.mode === "paused"');
+  await page.evaluate('game.match.hurt(game.match.players[0], 9999, { x: 0, y: 1, z: 0 }, game.match.players[1])');
+  await page.waitForFunction('game.match.phase === "pick"');
+  await expect(page.locator('.ticket').first()).toBeVisible();
+  await expect(page.locator('#pause')).toBeHidden();
+});
