@@ -46,7 +46,8 @@ export interface LinkEvents { open: () => void; message: (m: Message) => void; c
 export class Link implements LobbyLink {
   ping = 0;
   private conn: DataConnection;
-  private done = false;
+  /** Whether this side has ended it, or has noticed the end. */
+  done = false;
   private heard = 0;
   private timer = 0;
 
@@ -130,6 +131,7 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
   const links = new Set<Link>();
   let peer: Peer | null = null, closed = false;
   const accept = (c: DataConnection): void => {
+    for (const l of links) if (l.done) links.delete(l); // the lobby ends connections too
     // A few more than there are places, so that the lobby can say that it is full.
     if (closed || links.size >= MOST_PEOPLE + 4) { c.close(); return; }
     let greeted = false;
