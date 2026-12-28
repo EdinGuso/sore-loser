@@ -13,6 +13,11 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Through and Through also goes through glass, and Unpaid Intern shoots at whoever it sees through it.
 - Card luck moves the chances by two or four steps of the same table that helps teams that are behind. The host can also
   choose the tiers. When none of the chosen tiers has a useful card left, others are offered.
+- Perfect Timing halves the cooldown once per block, and doubles a bullet to at most 8 times the damage of its maker. Between
+  two shields close to each other a bullet flies back and forth in every step, and its damage grew to billions.
+- The glow is worked out with half the pixels. It looks the same and saves 1.6 ms per picture. 8 players with 8 cards
+  each now take 13 to 14 ms in Pistons and Market Day on an Intel UHD at 1600 x 900, before it was 16.
+- On the end screen the camera goes back until everybody fits between the title and the awards, also with a tower of hats.
 - The legendary card Night Shift is now called Unpaid Intern, because an arena has the same name.
 - Calm effects also cover the cards: fewer sparks on characters and parts that fly off, no images left behind, no words in
   the air, and cards that fade in instead of turning over.

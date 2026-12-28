@@ -456,7 +456,7 @@ export class Match {
     p.blockCd = Math.max(0, p.blockCd - DT);
     if (live && c.block && p.blockCd <= 0) {
       p.blockT = s.blockTime;
-      p.fx.fed = 0;
+      p.fx.fed = p.fx.perfect = 0;
       p.blockCd = s.blockCooldown;
       this.events.push({ type: 'block', id: p.id, pos: centre(p) });
     }

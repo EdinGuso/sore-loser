@@ -16,7 +16,7 @@ export const FX = [
   'pep', 'pepT', // Pep Talk: how much more damage
   'fly',
   'wrap', // hits that Bubble Wrap still softens
-  'fed', // 1 when this block has already healed
+  'fed', 'perfect', // 1 when this block has already healed, or halved its cooldown
   'ghost', 'ghosted', 'ghostBy', // ghosted: 1 when used in this fight. ghostBy: number of the player who did it + 1
   'angle', 'moon', // until the next one
   'lap', // 1 when the last fight was won
@@ -56,9 +56,13 @@ export function runTimers(m: Match, p: Player): boolean {
 export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
   const { stats: s, fx } = p;
   if (s.parry && p.blockT > s.blockTime - POWER.parryTime) {
-    b.damage *= POWER.parryDamage;
-    p.blockCd *= POWER.parryCooldown;
-    m.effect('parry', p, b.pos);
+    // A bullet can fly back and forth between two shields many times.
+    b.damage = Math.max(b.damage, Math.min(b.damage * POWER.parryDamage, m.players[b.by].stats.damage * POWER.parryMax));
+    if (!fx.perfect) {
+      fx.perfect = 1;
+      p.blockCd *= POWER.parryCooldown;
+      m.effect('parry', p, b.pos);
+    }
   }
   if (s.snack && !fx.fed) {
     fx.fed = 1;
