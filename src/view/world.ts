@@ -114,8 +114,9 @@ export class World {
 
   fieldColor(): string { return ARENAS[this.current].palette.field; }
 
-  hitField(p: V3, time: number): void {
-    this.field.material.uniforms.ripples.value[this.ripple++ % 4].set(p.x, p.z, time);
+  hitField(p: V3): void {
+    const { ripples, time } = this.field.material.uniforms;
+    ripples.value[this.ripple++ % 4].set(p.x, p.z, time.value);
   }
 
   update(time: number): void {
