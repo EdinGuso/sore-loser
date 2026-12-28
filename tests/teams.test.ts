@@ -12,6 +12,7 @@ import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import { decode } from '../src/sim/wire.ts';
+import './no-intro.ts';
 
 const wait = (m: Match, steps = 1): void => { for (let i = 0; i < steps; i++) m.step(m.players.map(idleCmd)); };
 /** The phase now. Reading it through a function keeps the type-check from assuming that it cannot have changed. */

@@ -2,6 +2,7 @@
 // settings, and checks that no rule is ever broken.
 import { ARENAS } from '../src/sim/arenas.ts';
 import { CARD_IDS, TIERS } from '../src/sim/cards.ts';
+import { ROUND } from '../src/sim/config.ts';
 import { cos, makeRng, sin, v3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Cmd, MatchState } from '../src/sim/match.ts';
@@ -22,6 +23,7 @@ const diff = (a: unknown, b: unknown, at = 'state'): string | null => {
 /** Running times below 0 mean the same as 0 and are not sent. */
 const timers = (s: MatchState): MatchState => ({ ...s, players: s.players.map((p) => ({ ...p, coyote: Math.max(0, p.coyote), jumpBuf: Math.max(0, p.jumpBuf) })) });
 
+Object.assign(ROUND, { intro: 0.5, reveal: 0.8 }); // nothing happens in them, so that there is more time for the fights
 const matches = Number(process.argv[2] ?? 60);
 let steps = 0, failed = false;
 for (let seed = 1; seed <= matches && !failed; seed++) {

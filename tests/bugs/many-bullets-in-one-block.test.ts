@@ -8,6 +8,7 @@ import { centre, Match } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
 
 /** Player 0 at x = 0 starts a block, and bullets of player 1 at x = 10 arrive in the same step. */
 function caught(card: CardId, bullets: number): Match {

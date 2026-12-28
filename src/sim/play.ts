@@ -83,11 +83,20 @@ export class LocalPlay implements Play {
   protected pickFor(id: number, i: number): boolean { return (this.recorder ?? this.match).pick(id, i); }
 }
 
+/** Nobody watches the arena or the cards behind the menu, so it goes straight on to the next fight. */
+class MenuPlay extends LocalPlay {
+  override step(mine: (m: Match) => Cmd): GameEvent[] {
+    const events = super.step(mine);
+    while (this.match.phase === 'intro' || this.match.phase === 'reveal') events.push(...super.step(mine));
+    return events;
+  }
+}
+
 const bots = (rules: Rules, seed: Seed): Seat[] => rules.teams.slice(1).map((_, i) => botSeat(i + 1, seed()));
 /** The fight behind the menu. Not recorded, because it never ends. */
 export function menuPlay(seed: Seed): Play {
   const rules = { ...cleanRules({ fights: 1 }), rounds: 1e9 };
-  return new LocalPlay(new Match(rules, seed()), bots(rules, seed));
+  return new MenuPlay(new Match(rules, seed()), bots(rules, seed));
 }
 
 const PATIENCE = 20; // seconds until a bot also picks the card of a guest who is away
