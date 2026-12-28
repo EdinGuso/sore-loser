@@ -19,11 +19,11 @@
 @keyframes rays { to { transform: rotate(360deg); } }
 .body { position: relative; display: block; min-height: 400px; padding: 52px 20px 18px; } .strip { position: relative; display: block; padding: 20px 20px 22px; }
 .ticket kbd { position: absolute; left: 22px; top: 48px; font: inherit; font-size: 46px; line-height: 1; } .ticket .picture { display: block; width: 204px; height: 204px; margin: 0 auto; overflow: visible; } .ticket strong { display: block; margin: 14px -8px 12px; font-size: 46px; line-height: 1; white-space: nowrap; } .ticket .long { font-size: 38px; } .ticket .longer { font-size: 38px; white-space: normal; }
-.ticket .rows, .ticket q { display: none; } .ticket q { quotes: none; margin-top: 12px; padding: 0 30px; font: 400 26px/1.05 var(--small); text-wrap: balance; }
+.ticket .rows, .ticket q { display: none; } .ticket q { quotes: none; margin: -4px 0 14px; padding: 0 30px; font: italic 400 26px/1.05 var(--small); text-wrap: balance; opacity: .75; }
 /* Pointed at: further out, with words. */
 .ticket.on { width: 510px; rotate: 0deg; } .on .chips { display: none; } .on .rows { display: grid; } .on q { display: block; } .on .body { min-height: 0; } .ticket.on strong { font-size: 56px; margin: 8px 0 10px; white-space: nowrap; } .ticket.on .longer { font-size: 45px; } .on .picture { width: 180px; height: 180px; } .ticket:focus-visible { outline: 0; box-shadow: none; } .ticket:focus-visible .paper { stroke: #fff; stroke-width: 12; }
 .rows { grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; align-items: center; text-align: left; } .rows .chip { justify-self: end; } .rows em { font: 400 27px/1 var(--small); text-wrap: balance; }
-.on.many .body { padding: 28px 20px 10px; } .on.many .picture { width: 138px; height: 138px; } .on.many .chip { zoom: .86; } .on.many .rows { gap: 2px 14px; } .on.many .strip { padding: 16px 20px 12px; } .on.many q { margin-top: 6px; }
+.on.many .body { padding: 28px 20px 10px; } .on.many .picture { width: 138px; height: 138px; } .on.many .chip { zoom: .86; } .on.many .rows { gap: 2px 14px; } .on.many .strip { padding: 16px 20px 12px; } .on.many q { margin-bottom: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; align-items: center; }
 /* Good points up, bad points down, neutral points to the sides, so that it does not depend on the colour. */
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 60px; padding: 8px 14px 0; font-size: 28px; line-height: 1; white-space: nowrap; color: var(--ink); background: var(--good); --k: var(--good); clip-path: polygon(0 20%, 50% 0, 100% 20%, 100% 100%, 0 100%); } .chip .sym { width: 39px; height: 39px; } .then { width: 9px; height: 15px; flex: none; }

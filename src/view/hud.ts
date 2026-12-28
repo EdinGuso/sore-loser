@@ -269,8 +269,8 @@ export class Hud {
   /** Who has knocked out whom. by: null when somebody fell or hit themselves. */
   knockOut(by: number | null, who: number): void {
     const line = make('div'), feed = $('feed');
-    line.append(...(by === null ? [draw('span', '', symbol('fall'))] : [this.head(by), draw('span', '', symbol('damage'))]), this.head(who, 'out'));
-    line.append(make('span', 'hush', by === null ? `${this.names[who]} is out` : `${this.names[by]} knocks out ${this.names[who]}`));
+    const name = (id: number): HTMLElement => make('b', this.skin(id) === ME ? 'me' : 'foe', this.names[id]);
+    line.append(...(by === null ? [] : [name(by)]), draw('span', '', symbol(by === null ? 'fall' : 'damage')), make('span', 'hush', by === null ? 'Out:' : 'knocks out'), name(who));
     feed.append(line);
     while (feed.children.length > 3) feed.firstElementChild!.remove();
     setTimeout(() => line.remove(), 4000);

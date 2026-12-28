@@ -78,7 +78,7 @@ export class PickScreen {
     b.style.setProperty('--wait', `${top === best && top > 1 ? 0.55 : i * 0.12}s`);
     b.style.setProperty('--tilt', `${[1.4, -1.6, 1.2][i % 3]}deg`);
     if (top === best && top > 1) b.classList.add('sticks');
-    b.innerHTML = `<svg class="back" aria-hidden="true"></svg><span class="body">${onPick ? `<kbd>${i + 1}</kbd>` : ''}${picture(card.family)}<strong class="${card.name.length > 16 ? 'longer' : card.name.length > 12 ? 'long' : ''}">${card.name}</strong>${side(gains)}<q>${card.text}</q></span>` +
+    b.innerHTML = `<svg class="back" aria-hidden="true"></svg><span class="body">${onPick ? `<kbd>${i + 1}</kbd>` : ''}${picture(card.family)}<strong class="${card.name.length > 16 ? 'longer' : card.name.length > 12 ? 'long' : ''}">${card.name}</strong><q>${card.text}</q>${side(gains)}</span>` +
       (costs.length ? `<span class="strip">${side(costs)}</span>` : '');
     if (onPick) {
       b.onclick = () => onPick(i);
