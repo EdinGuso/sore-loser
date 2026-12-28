@@ -83,7 +83,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 13. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves or breaks) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 20. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 | Arena | Made for | What happens there |
 | --- | --- | --- |
@@ -92,16 +92,25 @@ There are 13. A match plays all that fit the larger team in a random order, and 
 | Springs | 1v1, 2v2 | Lift pads throw you up to a tower |
 | Ferry | 1v1, 2v2 | Ferries and lifts carry you |
 | Glass House | 1v1, 2v2 | Walls and floor of glass |
+| Lemon Jelly | 1v1, 2v2 | A small room with bouncy walls, and you are light |
+| Thin Ice | 1v1, 2v2 | A frozen pond with a middle of glass |
 | Lanes | 1v1 to 3v3 | Two lanes and a bridge |
 | Night Shift | 2v2, 3v3 | Two belts carry you along |
 | Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
+| Pinball | 2v2, 3v3 | Bumpers throw you across the table, three of them come and go |
+| Ski Lift | 2v2, 3v3 | Two icy mountains, a valley and two gondolas |
 | Gatehouse | 2v2 to 4v4 | Three gates open in turn |
 | Pistons | 2v2 to 4v4 | Twelve platforms rise and sink |
+| Treehouse | 2v2 to 4v4 | Branches wind up around a huge tree |
+| Pyramid | 2v2 to 4v4 | Everybody wants the top |
 | Two Castles | 3v3, 4v4 | Two forts, pads lead up to the roofs |
 | Market Day | 3v3, 4v4 | A wide square with stalls |
+| Slap Shot | 3v3, 4v4 | An ice rink with bouncy boards and goals of glass |
 
 - A lift pad throws you straight up, as high as its rings of light rise. You steer in the air and have one more jump.
 - Glass breaks after two normal bullets or a blast, and is back in the next fight. If the energy field throws you up, you break through glass above you.
+- Ice is dark blue with white scratches. Getting going and stopping take long, unless you have a foot beside it.
+- Bouncy walls have diamonds of light on their sides. They throw you back, and every bullet flies off them without using up a bounce, also one that explodes or goes through walls. Their top is an ordinary block.
 - A gate blinks and ticks for a second before it moves. It lifts you when you stand on it.
 - With less gravity, lift pads and the energy field throw you as high as always, only slower. Your own jumps get higher.
 
@@ -157,7 +166,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sound/band.ts` | The music: tunes, who plays at which heat, pauses |
 | `src/sound/bank.ts`, `worker.ts` | Works out all sounds in the background, the most important ones first |
 | `src/sound/mixer.ts`, `music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
-| `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, gates and how their surfaces look |
+| `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, ice, bouncy walls, gates and how their surfaces look |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |

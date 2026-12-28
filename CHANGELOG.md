@@ -3,6 +3,14 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-28
+- Seven new arenas, 20 in all. Each has one idea that nobody has to explain and its own strong colour, because the older ones lean towards purple and pink.
+- Ice gives exactly as little grip as the fun modifier, so there is one number to learn. One foot on something else is enough for grip.
+- Ice is dark in every arena. White ice was so bright that light players and the blue team disappeared on it, above all late in a match.
+- Bouncy walls throw everybody back at least as fast as 15 m/s, also those who only lean against them, so that the same thing always happens. Only the sides
+  do it. Every bullet flies off them for free, whatever cards it has: a rule without exceptions can be seen at the first shot.
+- A bouncy wall throws up with 7.1 m/s and not 7. With 7 one landed exactly at the starting height, and rounding decided on each side whether that was one step sooner or later.
+- Bots brake on ice before an edge, and rather choose ways without a bouncy wall in between.
+- Pinball is not made for one against one: bots needed 32 seconds for a fight there, twice as long as elsewhere.
 - The start screen has two choices: PLAY always opens a lobby, and JOIN takes a code. There is one kind of lobby. It stays on the own PC, with a real
   pause and without internet, until somebody presses INVITE. Before, the big button started a match against a bot at once, and the way to friends was hidden behind another page.
 - The joke of a card stands under its name like a subtitle. Between the good and the bad side it read like one of them.
