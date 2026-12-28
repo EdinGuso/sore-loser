@@ -63,6 +63,7 @@ export class Hud {
   private last: Record<string, string> = {};
   private toastTimer = 0;
   private names: string[] = [];
+  private me = 0;
   private faces: Face[] = []; // by the number of the player
   private heads: { id: number; box: HTMLElement; bar: HTMLElement | null; alive: boolean }[] = [];
   private watched = -1;
@@ -70,6 +71,7 @@ export class Hud {
 
   /** Call when a new match is put on screen. names, bots: by the number of the player. */
   setup(m: Match, me: number, names: string[], bots: boolean[]): void {
+    this.me = me;
     const duel = m.players.length === 2, { team } = m.players[me];
     this.names = names;
     this.faces = m.players.map((p) => ({ skin: skinOf(p.team === team), hat: duel ? null : p.id, bot: bots[p.id] }));
@@ -269,7 +271,7 @@ export class Hud {
   /** Who has knocked out whom. by: null when somebody fell or hit themselves. */
   knockOut(by: number | null, who: number): void {
     const line = make('div'), feed = $('feed');
-    const name = (id: number): HTMLElement => make('b', this.skin(id) === ME ? 'me' : 'foe', this.names[id]);
+    const name = (id: number): HTMLElement => make('b', `${this.skin(id) === ME ? 'me' : 'foe'}${id === this.me ? ' own' : ''}`, this.names[id]);
     line.append(...(by === null ? [] : [name(by)]), draw('span', '', symbol(by === null ? 'fall' : 'damage')), make('span', 'hush', by === null ? 'Out:' : 'knocks out'), name(who));
     feed.append(line);
     while (feed.children.length > 3) feed.firstElementChild!.remove();
@@ -290,7 +292,7 @@ export class Hud {
         if (p.team !== t) continue;
         const row = make('section'), cards = make('div', 'cards');
         cards.append(...miniCards(p, duel));
-        row.append(this.head(p.id, p.alive ? 'ready' : 'out'), make('b', '', this.names[p.id]), cards);
+        row.append(this.head(p.id, p.alive ? 'ready' : 'out'), make('b', p.id === me ? 'own' : '', this.names[p.id]), cards);
         list.append(row);
       }
       return list;
@@ -315,13 +317,13 @@ export class Hud {
 
   /** Someone else took a legendary card. Everybody gets to know. */
   legend(name: string, id: CardId, color: string): void {
-    if (name === 'You') return; // the ticket itself is right there
     const box = this.box('legend'), who = make('b', '', name);
     who.style.background = color;
     box.replaceChildren(draw('div', '', picture(CARDS[id].family)), make('strong', '', CARDS[id].name), who);
     box.classList.remove('on');
     void box.offsetWidth; // starts the animation again
     box.classList.add('on');
+    box.onanimationend = () => box.classList.remove('on'); // or it plays again as soon as the card pick changes its place
   }
 
   private box(id: string): HTMLElement {

@@ -1,6 +1,6 @@
 import type { Stats } from './cards.ts';
 import { DT, FALL, GUN, POWER } from './config.ts';
-import { add, clamp, copy, cos, dist, dot, hypot, len, norm, scale, segBoxes, sin, sub, v3 } from './math.ts';
+import { add, clamp, copy, cos, dist, dot, hypot, len, lob, norm, scale, segBoxes, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { centre, LOOK, MODE } from './match.ts';
 import type { Bullet, Match, Player } from './match.ts';
@@ -105,7 +105,8 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
   const from = centre(a), way = norm(sub(centre(b), from));
   bullet.pos = add(from, way, 1.2);
   bullet.prev = copy(bullet.pos);
-  bullet.vel = scale(way, len(bullet.vel));
+  const speed = len(bullet.vel);
+  bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
 }
 
 /** A bullet has hit a player directly. Only its maker's cards count: a blocked one does nothing extra to them. */
@@ -203,11 +204,18 @@ export function moonShot(m: Match, p: Player): void {
   }
   if (!to) return;
   p.fx.moon = POWER.moonEvery;
+  const speed = (POWER.moonSpeed * m.rules.bulletSpeed) / 100;
   // Numbers that a guest never gives to its own shots.
-  m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(sub(to, from)), (POWER.moonSpeed * m.rules.bulletSpeed) / 100), (POWER.moonDamage * m.rules.damage) / 100, 0.12));
+  m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(lob(sub(to, from), speed, GUN.bulletGravity)), speed), (POWER.moonDamage * m.rules.damage) / 100, 0.12));
   m.effect('moon', p, from, to);
 }
 export const moonOf = (p: Player): { x: number; y: number; z: number } => v3(p.pos.x, p.pos.y + 2.4 * p.stats.size, p.pos.z);
+
+/** How fast a bullet falls. Neither the option for gravity nor light air changes it, and what is steered does not fall. */
+export function fallOf(m: Match, b: Bullet): number {
+  if (b.homing > 0 || b.back === 2) return 0;
+  return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child ? 1 : m.players[b.by].stats.gravity);
+}
 
 /** How much of a step a bullet flies: less near an opponent with Rush Hour. */
 export function flow(m: Match, b: Bullet): number {

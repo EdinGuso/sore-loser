@@ -313,7 +313,7 @@ test('a delayed shot meets a gate where it was on the screen of the shooter', ()
     const foe = m.players[0];
     const top = (): number => m.boxes.find((b) => b.src === gate)!.max.y;
     while (top() < 1.3) wait(m);
-    m.step(m.players.map((_, id) => ({ ...idleCmd(), aim: v3(4, 1.02, -8), fire: id === 1, lag: id === 1 ? lag : 0 })));
+    m.step(m.players.map((_, id) => ({ ...idleCmd(), aim: v3(4, 1.1, -8), fire: id === 1, lag: id === 1 ? lag : 0 })));
     wait(m, 20);
     return foe.hp < foe.stats.maxHp;
   };

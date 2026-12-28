@@ -205,6 +205,9 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   // Bug (2026-12-28): the news that somebody took a legendary card covered the cards one was still choosing from.
   await page.evaluate("game.hud.legend('Bartholomew', 'one', '#ff8a2b')");
   expect(await page.evaluate(`document.getElementById('legend').getBoundingClientRect().bottom - Math.min(...[...document.querySelectorAll('.ticket .picture')].map((e) => e.getBoundingClientRect().top))`)).toBeLessThan(0);
+  // Bug (2026-12-28, first match with friends): it played again at every later pick, because opening the cards changes its animation.
+  await page.evaluate("document.getElementById('legend').getAnimations().forEach((a) => a.finish())");
+  await expect(page.locator('#legend')).not.toHaveClass('on');
   // Bug (2026-12-28): the light behind a legendary card stayed where it was when the window changed.
   await page.setViewportSize({ width: 1000, height: 360 });
   const middle = (what: string): Promise<number> => page.evaluate(`(({ left, right }) => (left + right) / 2)(document.querySelector('${what}').getBoundingClientRect())`);

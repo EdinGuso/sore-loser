@@ -33,7 +33,7 @@ export const BODY = { half: 0.5, height: 1.5 };
 export const GUN = {
   damage: 25,
   bulletSpeed: 46,
-  bulletGravity: 4,
+  bulletGravity: 12, // 1.1 m on 20 m
   bulletSize: 0.16,
   bulletLife: 3,
   fireInterval: 0.28,
@@ -92,7 +92,7 @@ export const POWER = {
   ramFrom: 7, ramEvery: 0.8, ramPush: 20,
   vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumMax: 130, vacuumOpens: 2.5,
   splash: 0.6, // part of the damage that a blast does to those it has not hit directly
-  pianoEvery: 4, pianoDamage: 55, pianoHeight: 15, pianoSpeed: 13, pianoSize: 0.9,
+  pianoEvery: 4, pianoDamage: 55, pianoHeight: 15, pianoSpeed: 13, pianoFall: 4, pianoSize: 0.9,
   saleEach: 3, saleLeast: 9, saleMost: 30, // each: bullets for one that was used. least and most bullets of one sale
 };
 
@@ -118,6 +118,7 @@ export const BOT = {
   reactionTicks: 11,
   aimError: 0.065, // radians-like: error in metres per metre of distance
   aimFollow: 9,
+  dropGuess: 2 / 3, // how much of the fall of a bullet it expects. With all of it, twice as many shots would hit on 30 m
   blockChance: 0.4,
   fallBlockChance: 0.5,
   dodgeChance: 0.3,

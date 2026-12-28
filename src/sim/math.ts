@@ -52,6 +52,14 @@ export const dot = (a: V3, b: V3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 export const len = (a: V3): number => hypot(a.x, a.y, a.z);
 export const dist = (a: V3, b: V3): number => hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 export const norm = (a: V3): V3 => { const l = len(a) || 1; return v3(a.x / l, a.y / l, a.z / l); };
+/**
+ * Where to aim so that something that falls gets there: way, raised by what it falls until then. The time in the air
+ * solves |way + fall * t * t / 2| = speed * t. For what is out of reach it aims about as high as it can.
+ */
+export function lob(way: V3, speed: number, fall: number): V3 {
+  const far = dot(way, way), b = speed * speed - way.y * fall, root = Math.sqrt(Math.max(0, b * b - fall * fall * far));
+  return v3(way.x, way.y + (fall * far) / Math.max(b + root, (speed * speed) / 2), way.z);
+}
 export const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 

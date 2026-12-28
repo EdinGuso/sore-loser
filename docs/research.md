@@ -110,6 +110,42 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 - Each new card with 17 old ones and all new ones, in Glass House, Pistons, Moon Garden and Springs, some with a fun modifier, and 40 matches with up to
   30 cards for each of up to 8 players (2,152 fights): no broken rule, the same result when played twice, no fight over 90 s, at most 323 bullets.
 
+## Bullet drop
+
+How far a bullet falls, at the normal speed of 46 m/s: 0.07 m on 5 m, 0.3 m on 10 m, 1.1 m on 20 m, 2.6 m on 30 m. Before it was a third of that. A player is 1.5 m tall.
+At half the bullet speed (an option) it is four times as much, 4.5 m on 20 m.
+
+Shots of bots that hit a player who runs left and right, 4,000 shots each, +-1.5 points at most:
+
+| Bots | 5 m | 10 m | 20 m | 30 m |
+| --- | --- | --- | --- | --- |
+| Easy, before and after | 30, 30% | 20, 20% | 8, 8% | 4, 4% |
+| Normal, before and after | 43, 43% | 35, 35% | 14, 14% | 6, 5% |
+| Hard, before and after | 72, 72% | 53, 53% | 25, 24% | 8, 7% |
+
+They expect two thirds of the fall (`dropGuess`). With all of it, the hard ones hit 31% on 20 m and 17% on 30 m.
+
+Cards whose bullets do not fall, one copy against no cards, 1,800 fights, +-2.4 points. The last column is with bots that do not aim higher at all (2,400 fights, +-2):
+
+| Card | Before | After | Bots that aim straight |
+| --- | --- | --- | --- |
+| Straight Answer | 59.9% | 60.4% | 61.0% |
+| Slow News | 62.8% | 63.1% | 63.1% |
+| Seeker | 65.4% | 65.9% | 66.9% |
+
+- Of all 73 cards measured, none moved by more than chance can explain. The largest was rare Scatterbrain, from 61.0 to 64.7%.
+- Bots like to fight at 12 m, where the fall hardly matters. People who shoot from far away will feel more of a difference.
+
+## Pictures
+
+Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel UHD graphics, one picture in the first and in the last round, better of two runs:
+
+| Arena | Before | After |
+| --- | --- | --- |
+| Crossing | 9.3, 10.0 ms | 8.5, 8.4 ms |
+| Pistons | 9.8, 9.9 ms | 9.3, 9.2 ms |
+| Market Day | 9.8, 9.9 ms | 9.5, 9.5 ms |
+
 ## Host advantage
 
 Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 points:
