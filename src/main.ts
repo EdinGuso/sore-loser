@@ -182,7 +182,7 @@ function show(m: Mode): void {
   if (m === 'paused') {
     const online = !!lobby?.online, stop = online ? 'End the match for everybody' : 'Teams and options';
     $('pause').classList.toggle('online', online);
-    $('pauseText').textContent = [online ? 'The match goes on.' : '', ...describe(lobbyOptions())].filter(Boolean).join(' | ');
+    $('pauseText').textContent = [online ? 'The match goes on.' : '', ...describe(lobbyOptions())].filter(Boolean).join('\n');
     $('toLobby').hidden = lobby?.role !== 'host';
     $('toLobby').setAttribute('aria-label', stop);
     $('quit').setAttribute('aria-label', online ? 'Leave the game' : 'Back to start');

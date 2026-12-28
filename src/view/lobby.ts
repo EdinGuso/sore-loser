@@ -28,6 +28,7 @@ function button(id: string, sign: SymbolId, name: string, run: () => void): HTML
 const delay = ({ kind, ping }: Seat): string => (kind === 'guest' && ping > SLOW ? `${ping} ms` : '');
 
 let drawn = ''; // what the teeth show now, without the delays
+let known: string[] = []; // whose teeth are there already, so that only new ones grow
 
 /** Every team is a mouth and every player a tooth. Your own team is on the left, as in the match. */
 export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
@@ -46,6 +47,7 @@ export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
       const { name, kind, ready } = seat, me = i === s.me, waits = kind === 'guest' && !ready && !s.playing, tooth = make('li', kind), title = me ? 'You' : name;
       tooth.classList.toggle('me', me);
       tooth.classList.toggle('waits', waits);
+      tooth.classList.toggle('fresh', !known.includes(name));
       tooth.title = name;
       const who = make('b', title.length > 8 ? 'long' : '', title), state = make('span', 'state'), ping = make('small', '', delay(seat));
       ping.id = `ping-${i}`;
@@ -59,6 +61,7 @@ export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
       return tooth;
     }), ...(host && seats.length < TEAM_SIZE ? [((): HTMLElement => { const gap = make('li', 'free'); gap.append(button(`bot-${team}`, 'plus', 'Add a bot', () => use.addBot(team))); return gap; })()] : []));
   });
+  known = s.seats.map((x) => x.name);
   if (host && !$('teamTools').childElementCount) {
     $('teamTools').append(...Array.from({ length: TEAM_SIZE }, (_, i) => {
       const b = make('button', '', `${i + 1}v${i + 1}`) as HTMLButtonElement;
