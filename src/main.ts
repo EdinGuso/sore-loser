@@ -358,10 +358,12 @@ function invite(): void {
   showLobby();
   $('copy').focus();
 }
+const JOINED = 'sore-loser-game'; // the last game this tab was in
 function join(c: string): void {
   leave();
   code = c;
   // Whoever reloads the page comes back to the same game.
+  try { sessionStorage.setItem(JOINED, c); } catch { /* then the page asks again */ }
   history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
   lastOptions = null;
   message('Joining', 'Looking for the game...');
@@ -559,5 +561,9 @@ applySettings();
 setPlay(play);
 show('menu');
 requestAnimationFrame(frame);
+// A link must not connect by itself: the host would see the internet address before anybody has read about it.
 const first = invited();
-if (first) join(first);
+let joined: string | null = null;
+try { joined = sessionStorage.getItem(JOINED); } catch { /* not available */ }
+if (first && first === joined) join(first);
+else if (first) { $<HTMLInputElement>('code').value = first; show('join'); }
