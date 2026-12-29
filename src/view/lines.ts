@@ -17,7 +17,7 @@ const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line | null)> = {
   glass: (boxes) => (boxes.every((b) => NOT_PANES.includes(b.skin!)) ? null : ['pane', 'Glass: two hits, and it is gone']),
   skin: (boxes) => (boxes.some((b) => b.skin === 'doll') ? ['see', 'Dolls: some of them shoot back'] : boxes.some((b) => b.skin === 'door') ? ['door', 'Doors: look for feet, two hits break them'] : boxes.some((b) => b.skin === 'first') ? ['arena', 'Your score is green, theirs is pink'] : null),
   zones: ['float', 'Light air: jump high, come down later'],
-  move: (boxes) => ['lift', boxes.some((b) => b.kind === 'floor') ? 'Platforms move. Mind the gap' : 'Blocks move, and do not say sorry'],
+  move: (boxes) => ['lift', boxes.some((b) => b.skin === 'paw') ? 'Paws: they push you under the table' : boxes.some((b) => b.kind === 'floor') ? 'Platforms move. Mind the gap' : 'Blocks move, and do not say sorry'],
 };
 
 /** What is special about an arena, worked out from its data. Without anything it is its own short text. */

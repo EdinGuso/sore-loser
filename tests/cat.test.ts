@@ -1,0 +1,95 @@
+// The Cat: her paws come down by the clock and crush nobody, and what is only drawn of her hides nobody.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
+import type { Arena } from '../src/sim/arenas.ts';
+import { BODY, ROUND, TICK_RATE } from '../src/sim/config.ts';
+import { v3 } from '../src/sim/math.ts';
+import type { Box } from '../src/sim/math.ts';
+import { Boxes } from '../src/sim/mechanics.ts';
+import { Match } from '../src/sim/match.ts';
+import { cleanRules } from '../src/sim/rules.ts';
+import { idleCmd } from '../src/sim/sync.ts';
+import { Cat } from '../src/view/cat.ts';
+
+const CATS = layouts(ARENAS.find((a) => a.name === 'The Cat')!), PERIOD = 10 * TICK_RATE;
+const pawOf = (a: Arena): Box => a.boxes.find((b) => b.skin === 'paw')!, plateOf = (a: Arena): Box => a.boxes.find((b) => b.skin === 'dish')!;
+
+test('whoever stands below a paw goes down with the plate and comes back up, unhurt and never inside a block', () => {
+  for (const arena of CATS) {
+    const { min, max } = plateOf(arena), paw = pawOf(arena);
+    assert.ok(paw.min.y + paw.move!.y - (max.y + plateOf(arena).move!.y) > 3.09, 'less room than it says');
+    for (const size of [0.35, 1, 1.7, 2]) for (const [dx, dz] of [[0, 0], [0.3, 0.3], [0.49, 0], [0, -0.49], [0.55, 0.2], [0.53, 0.53]]) {
+      const m = new Match(cleanRules({ timeLimit: 0 }), 1);
+      m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === 'The Cat'), phase: 'countdown', phaseT: ROUND.countdown });
+      Object.defineProperty(m, 'arena', { value: arena });
+      const [me, foe] = m.players, h = BODY.half * size, at = `size ${size} at ${dx}, ${dz} for ${arena.fits}`;
+      me.stats = { ...me.stats, size };
+      me.pos = v3((min.x + max.x) / 2 + dx * (max.x - min.x), 0.1, (min.z + max.z) / 2 + dz * (max.z - min.z));
+      let lowest = 0;
+      for (let i = 0; i < PERIOD + 30; i++) {
+        foe.pos = v3(0, 60, 0);
+        m.step(m.players.map(idleCmd));
+        const { pos } = me, inside = m.boxes.find((b) => Math.min(pos.x + h - b.min.x, b.max.x - pos.x + h, pos.z + h - b.min.z, b.max.z - pos.z + h, pos.y + BODY.height * size - b.min.y, b.max.y - pos.y) > 0.01);
+        assert.ok(!inside, `${at} is inside ${inside?.skin} after ${i} steps`);
+        lowest = Math.min(lowest, pos.y);
+      }
+      assert.ok(me.pos.y > -0.5 && me.hp === me.stats.maxHp, `${at}: ${me.pos.y} m, ${me.hp} health`);
+      if (Math.max(Math.abs(dx), Math.abs(dz)) < 0.4) assert.ok(lowest < -2.8, `${at} was not pushed down`);
+    }
+  }
+});
+
+/** The cat on the screen of somebody at x, z after this many steps, drawn for a second before. */
+function catAt(arena: Arena, clock: number, x = 0, z = 0): Cat {
+  const cat = new Cat(new THREE.Scene());
+  cat.build(arena);
+  for (let i = 60; i >= 0; i--) cat.update(clock - i, v3(x, 0, z), () => false, v3(x, 3, z + 5), 5 - i / 60, 1 / 60, false);
+  cat.group.updateMatrixWorld(true);
+  return cat;
+}
+
+test('she sits beside the table, and her arms pass high above it, so she hides nobody', () => {
+  for (const arena of CATS) {
+    const edge = Math.min(...arena.boxes.map((b) => b.min.z)), paws = arena.boxes.filter((b) => b.skin === 'paw');
+    for (const clock of [90, 200, 235, 260, 280, 400, 570]) {
+      const p = new THREE.Vector3();
+      let over = 0;
+      catAt(arena, clock).group.traverse((o) => {
+        if (!(o instanceof THREE.Mesh) || (o.material as THREE.Material).transparent) return; // the shadow of a paw
+        const all = o.geometry.getAttribute('position');
+        for (let i = 0; i < all.count; i++) {
+          p.fromBufferAttribute(all, i).applyMatrix4(o.matrixWorld);
+          if (p.z < edge - 1) continue;
+          over++;
+          const block = paws.some(({ min, max }) => p.x > min.x - 0.6 && p.x < max.x + 0.6 && p.z > min.z - 0.6 && p.z < max.z + 0.9);
+          assert.ok(block || p.y > 6, `${Object.values(p)} hides the table at step ${clock}`);
+        }
+      });
+      assert.ok(over > 500, 'no arm is above the table');
+    }
+  }
+});
+
+test('the drawn paws fill their blocks, up, on the way and down', () => {
+  for (const arena of CATS) for (const clock of [100, 270, 420, 570]) {
+    const cat = catAt(arena, clock), drawn = new THREE.Box3(), blocks = new Boxes().at(arena, [], clock).filter((b) => b.skin === 'paw' && b.min.x < 0);
+    cat.group.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && !(o.material as THREE.Material).transparent && o.castShadow) { const box = new THREE.Box3().setFromObject(o, true); if (box.max.z > drawn.max.z && box.getCenter(new THREE.Vector3()).x < 0) drawn.copy(box); } });
+    const low = Math.min(...blocks.map((b) => b.min.y)), wide = blocks.find((b) => b.min.y === low)!;
+    assert.ok(Math.abs(drawn.min.y - low) < 0.3 && Math.abs(drawn.min.x - wide.min.x) < 0.3 && Math.abs(drawn.max.x - wide.max.x) < 0.3 && Math.abs(drawn.max.z - wide.max.z) < 0.7, `step ${clock}: ${JSON.stringify(drawn)} for ${JSON.stringify(wide)}`);
+  }
+});
+
+test('a shadow on the plate warns before each paw, and her eyes follow whoever is in front of this screen', () => {
+  const [arena] = CATS, shadow = (clock: number): number => {
+    let dark = 0;
+    catAt(arena, clock).group.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && (o.material as THREE.MeshBasicMaterial).transparent) dark = Math.max(dark, (o.material as THREE.MeshBasicMaterial).opacity); });
+    return dark;
+  };
+  assert.equal(shadow(100), 0);
+  assert.ok(shadow(160) > 0.05 && shadow(230) > shadow(160) + 0.3);
+  assert.equal(shadow(500), 0);
+  const eyes = (x: number): number => (catAt(arena, 100, x) as unknown as { eyes: THREE.Group[] }).eyes[0].rotation.y;
+  assert.ok(eyes(-14) < -0.15 && eyes(14) > 0.15);
+});

@@ -77,6 +77,22 @@ const belts = (x: number, y: number, z: number, w: number, d: number, vx: number
 const spawns = (...p: [number, number, number][]): [V3[], V3[]] => [p.map(([x, y, z]) => v3(x, y, z)), p.map(([x, y, z]) => v3(0 - x, y, 0 - z))];
 
 /**
+ * The Cat: a hole in the table w wide and d deep, a plate that fills it, and a paw above. When the paw comes down, the plate goes down with it, so that there
+ * are never less than 3.1 m between them: whoever stands there is pushed below the table and not crushed. The paw is 1.5 m smaller than the hole on every side,
+ * so it touches nobody on the table. The plate lies deeper than the table, or it could not go up again past somebody who stands on both.
+ */
+const paw = (x: number, z: number, w: number, d: number): Box[] => {
+  const down = (b: Box, y: number): Box[] => pair(move(b, 0, y, 0, 10, 0, 0.4));
+  return [...down(skin('paw', cover(x, 5.5, z, w - 3, 2.8, d - 3)), -5.3), ...down(skin('paw', cover(x, 8.3, z, 2.4, 4.4, 2.4)), -5.3), ...down(skin('dish', floor(x, -0.4, z, w - 0.1, d - 0.1, 0.6)), -2.5)];
+};
+/** The table is thick, because its sides are the walls of the holes. */
+const table = (x: number, z: number, w: number, d: number): Box => skin('cloth', floor(x, 0, z, w, d, 3.8));
+const mug = (x: number, z: number): Box[] => pair(skin('mug', cover(x, 0, z, 2.4, 2.3, 2.4)));
+const shaker = (x: number, z: number): Box[] => pair(skin('shaker', cover(x, 0, z, 1.5, 1.9, 1.5)));
+const carton = (x: number, z: number, w = 1.6, d = 4): Box[] => pair(skin('carton', cover(x, 0, z, w, 2.6, d)));
+const napkin = (x: number, top: number, z: number, w: number, d: number): Box[] => pair(skin('napkin', floor(x, top, z, w, d, top)));
+
+/**
  * Big Numbers: three columns and five rows for each digit. Every digit has the right column in the rows 0, 2 and 4: there are the cover and the places to start.
  * X, Z: edges of the columns and rows. AT: the middle of a digit.
  */
@@ -578,6 +594,28 @@ export const ARENAS: Arena[] = [
     text: 'You fight on the score. Every round builds other giant numbers.',
     palette: { sky: '#10142e', low: '#2a3a6a', body: '#2a1a4a', top: '#4a4470', cover: '#9a5af0', glow: '#fff2c8', accent: '#5dffa0', field: '#ff2a5a' },
     ...numbers(0, 0), score: numbers,
+  },
+  {
+    name: 'The Cat', fits: [2, 4],
+    text: 'The table is laid, and she wants to play. Watch out for her paws.',
+    palette: { sky: '#1e1a5a', low: '#d0788a', body: '#9a4a64', top: '#d8ccd4', cover: '#6d44b8', covers: ['#6d44b8', '#2a8a6a'], glow: '#fff2c4', accent: '#c8ee3a', field: '#14b09a' },
+    boxes: [
+      table(0, 0, 9, 24), ...pair(table(-14.75, 0, 6.5, 24)), ...pair(table(-8, -7.9, 7, 8.2)), ...pair(table(-8, 7.9, 7, 8.2)), ...paw(-8, 0, 7, 7.6),
+      skin('cake', floor(0, 1.5, 0, 5.4, 5.4, 1.5)), skin('cherry', cover(0, 1.5, 0, 1.9, 1.9, 1.9)),
+      ...carton(-14, 0), ...mug(-13.4, 7.6), ...mug(-6.5, -8), ...shaker(-13.4, -6.6), ...shaker(-3.4, 7), ...carton(-6.6, 9.6, 4, 1.4), ...napkin(2, 1, -9.4, 5, 4),
+    ],
+    spawns: spawns([-16.6, 0, 1.2], [-16.6, 0, -1.2], [-16.6, 0, 4.4], [-16.6, 0, -4.4]),
+    large: {
+      boxes: [
+        table(0, 0, 12, 32), ...pair(table(-20, 0, 12, 32)), ...pair(table(-10, -12.65, 8, 6.7)), ...pair(table(-10, 7.65, 8, 16.7)), ...paw(-10, -5, 8, 8.6),
+        // The cake in the middle has two storeys, and a knife lies on it
+        skin('cake', floor(0, 1.5, 0, 9, 9, 1.5)), skin('cake', floor(0, 3.2, 0, 5.4, 5.4, 1.7)), skin('cherry', cover(0, 3.2, 0, 1.9, 1.9, 1.9)),
+        ...pair(skin('knife', floor(-8.2, 3.4, 3.4, 11, 1.8, 0.5))), ...napkin(-16, 1.6, 4, 6, 5),
+        ...carton(-20, 0, 1.6, 6), ...mug(-20.4, -7.6), ...mug(-16, -10.4), ...shaker(-16.4, -3), ...carton(-10, 12.5, 5, 1.4), ...mug(-3.4, -11), ...shaker(-20.6, 9), ...shaker(-6, 9), ...carton(-20.8, 13, 1.4, 3),
+      ],
+      pads: pads(-3, 0, 8.4, 15),
+      spawns: spawns([-23.4, 0, 1.4], [-23.4, 0, -1.4], [-23.4, 0, 9], [-23.4, 0, -7.6]),
+    },
   },
 ];
 

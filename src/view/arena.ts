@@ -50,7 +50,7 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
 }
 
 /** A gate comes up out of the floor. */
-const isGate = (b: Box): boolean => !!b.move && b.max.y < 0;
+const isGate = (b: Box): boolean => !!b.move && b.kind === 'cover' && b.max.y < 0;
 
 /** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else. */
 function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
@@ -294,7 +294,7 @@ export class ArenaView {
   /** How loud the machines of the arena are at this place, from 0 to 1. */
   noise({ x, y, z }: V3): number {
     const far = this.belts.map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    for (const { at, rests } of this.movers) if (!rests) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
+    for (const { at, rests, box } of this.movers) if (!rests && box.skin !== 'paw') far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
     return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 }
