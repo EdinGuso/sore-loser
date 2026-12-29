@@ -1,6 +1,6 @@
 import { atLimit, statsFor } from '../sim/cards.ts';
 import type { CardId, Stats } from '../sim/cards.ts';
-import { BLOCK, GUN, MOVE } from '../sim/config.ts';
+import { GUN, MOVE } from '../sim/config.ts';
 import type { Match } from '../sim/match.ts';
 import { topSpeed } from '../sim/powers.ts';
 import type { SymbolId } from './symbols.ts';
@@ -33,14 +33,13 @@ const ROWS: Record<keyof Stats, Row | null> = {
   bulletSize: { part: 'Bullets', sign: 'bulletSize', words: 'Size of a bullet', say: (v) => pct(v / GUN.bulletSize) },
   bulletSpeed: { part: 'Bullets', sign: 'bulletSpeed', words: 'Speed of a bullet', say: (v) => pct(v / GUN.bulletSpeed) },
   knock: { part: 'Bullets', sign: 'push', words: 'Push of a hit', say: pct },
-  life: { part: 'Bullets', sign: 'flight', words: 'Seconds that a bullet flies', say: (v) => `${digits(v)} s` },
   bounces: { part: 'Bullets', sign: 'bounces', words: 'Bounces of a bullet', say: whole },
   pierce: { part: 'Bullets', sign: 'pierce', words: 'Things that a bullet goes through', say: whole },
   blast: { part: 'Bullets', sign: 'blast', words: 'Reach of an explosion', say: (v) => `${digits(v)} m` },
   lifesteal: { part: 'Bullets', sign: 'onHit', words: 'Healing from your hits', say: pct },
   blockCooldown: { part: 'Block', sign: 'cooldown', words: 'Seconds until you can block again', say: (v) => `${digits(v)} s`, low: true },
   blockTime: { part: 'Block', sign: 'blockTime', words: 'Seconds that a block lasts', say: (v) => `${digits(v)} s` },
-  reach: { part: 'Block', sign: 'reach', words: 'Size of the shield', say: (v) => pct(v / BLOCK.reach) },
+  reach: { part: 'Block', sign: 'reach', words: 'Reach of the shield', say: (v) => `${digits(v)} m` },
   rate: null, gravity: null, homing: null, last: null, bloom: null, back: null, chill: null, mark: null, snack: null, parry: null, swap: null, pep: null,
   stomp: null, recoil: null, flyer: null, wrap: null, mood: null, coin: null, lap: null, retreat: null, sore: null, one: null, angle: null, rush: null,
   moon: null, cheque: null, copy: null, hang: null, early: null, loyal: null, shove: null, spicy: null, nap: null, pack: null, cling: null, change: null,

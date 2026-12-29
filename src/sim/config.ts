@@ -37,7 +37,8 @@ export const GUN = {
   bulletSpeed: 46,
   bulletGravity: 12, // 1.1 m on 20 m
   bulletSize: 0.16,
-  bulletLife: 3,
+  bulletLife: 3, // at the normal speed. Every other one flies just as far, see flightOf
+  longestLife: 20, // very slow ones do not get that far. More than a few would fill the arena for minutes
   fireInterval: 0.28,
   ammo: 6,
   reload: 1.3,

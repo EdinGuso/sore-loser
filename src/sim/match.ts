@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, fallOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -238,6 +238,28 @@ export class Match {
     this.placePlayers();
   }
 
+  /**
+   * Puts a player there, or where that place is not free for somebody so large, at the nearest one that is on the same platform.
+   * side: 1 or -1, so that both teams search the same way.
+   */
+  private settle(p: Player, spot: V3, side: number, mates: Player[]): void {
+    const { boxes } = this, r = BODY.half * p.stats.size;
+    const free = (x: number, z: number): boolean => {
+      p.pos = v3(x, spot.y, z);
+      return !boxes.some((b) => this.isIn(p, b)) && !mates.some((q) => hypot(q.pos.x - x, q.pos.z - z) < r + BODY.half * q.stats.size);
+    };
+    const floor = boxes.find((b) => b.max.y === spot.y && spot.x > b.min.x && spot.x < b.max.x && spot.z > b.min.z && spot.z < b.max.z);
+    if (free(spot.x, spot.z) || !floor) return;
+    let best = Infinity, at = spot;
+    for (let i = -40; i <= 40; i++) for (let k = -40; k <= 40; k++) { // up to 10 m away
+      const x = spot.x + (i * side) / 4, z = spot.z + (k * side) / 4, d = i * i + k * k;
+      if (d >= best || x < floor.min.x || x > floor.max.x || z < floor.min.z || z > floor.max.z || !free(x, z)) continue;
+      best = d;
+      at = v3(x, spot.y, z);
+    }
+    p.pos = copy(at);
+  }
+
   /** Puts everybody at their place. */
   private placePlayers(): void {
     this.setPhase(ROUND.intro > 0 ? 'intro' : 'countdown');
@@ -250,11 +272,12 @@ export class Match {
     this.born = [];
     this.dealt = '';
     const placed = [0, 0];
+    for (const p of this.players) p.stats = this.statsOf(p);
     for (const p of this.players) {
-      p.stats = this.statsOf(p);
       // Sides change with every fight, and so do the places within a team.
       const size = this.rules.teams.filter((t) => t === p.team).length;
-      p.pos = copy(this.arena.spawns[(p.team + this.fight) % 2][(placed[p.team]++ + this.fight) % size]);
+      const side = (p.team + this.fight) % 2, mates = this.players.slice(0, p.id).filter((q) => q.team === p.team);
+      this.settle(p, this.arena.spawns[side][(placed[p.team]++ + this.fight) % size], side ? -1 : 1, mates);
       p.prev = copy(p.pos);
       p.vel = v3();
       p.yaw = atan2(p.pos.x, p.pos.z);
@@ -546,20 +569,20 @@ export class Match {
     }
     p.fireCd += s.fireInterval;
     const right = norm(v3(-dir.z, 0, dir.x));
+    if (p.fx.kept) throwKept(this, p, from, dir, right); // before the others: whatever comes first makes room first
     const up = v3(right.y * dir.z - right.z * dir.y, right.z * dir.x - right.x * dir.z, right.x * dir.y - right.y * dir.x);
     for (let i = 0; i < s.pellets; i++) {
       const a = rand(p) * Math.PI * 2, r = Math.sqrt(rand(p)) * s.spread;
       const d = norm(add(add(dir, right, cos(a) * r), up, sin(a) * r));
       const b: Bullet = {
         id: ++p.shots * this.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
-        damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: s.life,
+        damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
         by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly,
       };
       const all = s.echo ? [b, echoOf(b, s)] : [b];
       if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });
       for (const x of all) if (this.catchUp(x)) this.bullets.push(x);
     }
-    if (p.fx.kept) throwKept(this, p, from, dir, right);
     if (s.recoil && p.pos.y < MOVE.ceiling) { // the same push per second for every gun
       const up = p.vel.y;
       p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
@@ -730,9 +753,9 @@ export class Match {
       // A bullet with a new owner was just reflected.
       if (waits || (this.stepBullet(b) && (b.owner === by || this.catchUp(b)))) keep.push(b);
     }
-    this.bullets = [...keep, ...this.born];
+    this.bullets = [...this.born, ...keep];
     this.born = [];
-    // The oldest ones make room.
+    // The first ones make room: the small ones of Family Pack, then the oldest.
     if (this.bullets.length <= POWER.bulletsEach) return;
     const spare = this.players.map((p) => this.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
     this.bullets = this.bullets.filter((b) => spare[b.by]-- <= 0);
@@ -757,18 +780,18 @@ export class Match {
   }
 
   private stepBullet(b: Bullet, clock = this.clock): boolean {
-    const maker = this.players[b.by].stats, boxes = this.boxesAt(clock), part = flow(this, b);
+    const maker = this.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = this.boxesAt(clock), part = flow(this, b);
     b.prev = copy(b.pos);
     b.life -= DT * part;
     if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(this, b, this.boxesAt(clock - 1), boxes);
     if (b.mode === MODE.wait) {
-      if (b.life > maker.life) return true;
+      if (b.life > flight) return true;
       b.mode = MODE.fly;
     }
     if (b.mode === MODE.hoover && this.players.some((p) => p.alive && !p.fx.ghost && p.blockT <= 0 && this.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(this, b);
     if (b.life <= 0 || b.pos.y < FALL.y - 1 || len(b.pos) > FAR) return false;
 
-    if (b.back === 1 && maker.life - b.life > POWER.backAfter) turnBack(this, b);
+    if (b.back === 1 && flight - b.life > POWER.backAfter) turnBack(this, b);
     if (b.back === 2) {
       if (comeBack(this, b)) return false;
     } else if (b.homing > 0) {
@@ -802,7 +825,7 @@ export class Match {
         if (shield) {
           const from = this.players[b.owner], speed = Math.min(80, len(b.vel) * BLOCK.reflectSpeed);
           b.owner = foe.id;
-          b.life = b.child ? GUN.bulletLife : maker.life;
+          b.life = b.child ? GUN.bulletLife : Math.max(flight, flightOf(speed)); // very fast ones come back slower
           b.back = 0;
           b.vel = scale(norm(lob(sub(centre(from), b.pos), speed, fallOf(this, b))), speed);
           b.skip = -1;
@@ -815,7 +838,7 @@ export class Match {
           return true;
         }
         if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
-        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * (maker.life - b.life), maker.bloom);
+        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, flight - b.life), maker.bloom);
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], !b.child);

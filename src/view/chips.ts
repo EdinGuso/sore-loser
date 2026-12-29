@@ -1,5 +1,6 @@
+import { LAST_WORD } from '../sim/cards.ts';
 import type { Card, Stats } from '../sim/cards.ts';
-import { POWER } from '../sim/config.ts';
+import { GUN, POWER } from '../sim/config.ts';
 import { symbol } from './symbols.ts';
 import type { SymbolId } from './symbols.ts';
 
@@ -26,25 +27,24 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   rate: { sign: 'rate', up: 'Shoot faster', down: 'Shoot slower' },
   ammo: { sign: 'ammo', up: 'More bullets', down: 'Fewer bullets' },
   reload: { sign: 'reload', up: 'Faster reload', down: 'Slower reload', low: true, unit: ' s' },
-  pellets: { sign: 'pellets', up: 'More bullets per shot' },
   bounces: { sign: 'bounces', up: 'Bullets bounce' },
   maxHp: { sign: 'health', up: 'More health', down: 'Less health' },
   size: { sign: 'size', up: 'Smaller, harder to hit', down: 'Larger, easier to hit', low: true },
   blockCooldown: { sign: 'cooldown', up: 'Block again sooner', low: true },
   blockTime: { sign: 'blockTime', up: 'Block lasts longer', unit: ' s' },
-  life: { sign: 'flight', up: 'Bullets fly longer', unit: ' s' },
   speed: { sign: 'speed', up: 'Run faster' },
   jump: { sign: 'jump', up: 'Jump higher' },
   airJumps: { sign: 'airJump', up: 'Jump again in the air' },
   knock: { sign: 'push', up: 'Hits push further' },
   field: { sign: 'fall', up: 'Falling hurts less', low: true },
+  pellets: (v) => [good([['pellets', `${1 + v}x`]], 'More bullets per shot')],
   spread: () => [chip('bad', [['spread']], 'Less exact')],
-  reach: () => [good([['reach']], 'Bigger shield')],
+  reach: (v) => [good([['reach', `+${v} m`]], 'Bigger shield')],
   gravity: () => [chip('flat', [['straight']], 'Bullets do not drop')],
   lifesteal: (v) => [good([['health', pct(v)]], 'Your hits heal you', 'onHit')],
   homing: () => [good([['homing']], 'Bullets follow the enemy')],
-  blast: () => [good([['blast']], 'Bullets explode'), chip('flat', [['blastJump']], 'Your blast throws you too, and hurts a little')],
-  last: () => [good([['damage', `${pct(POWER.lastMore)} x`], ['ammo']], 'Last bullet: harder for each other one in the magazine', 'lastBullet')],
+  blast: (v) => [good([['blast', `${v} m`]], 'Bullets explode'), chip('flat', [['blastJump']], 'Your blast throws you too, and hurts a little')],
+  last: () => [good([['damage', `${LAST_WORD}x`]], `The last bullet of ${GUN.ammo} hits ${LAST_WORD}x as hard`, 'lastBullet'), good([['damage']], 'More bullets: even harder', 'ammo')],
   pierce: (v) => [good([['pierce', `+${v}`]], 'Through cover and players'), chip('bad', [['damage', pct(1 - POWER.pierceDamage)]], 'Less damage behind each one', 'pierce')],
   bloom: () => [good([['damage', `${pct(POWER.bloomMore)}/s`]], 'Hits harder for each second in flight', 'grow')],
   back: () => [good([['comeBack']], 'Missed bullets fly back', 'onMiss'), good([['ammo', '+1']], 'Catch them for ammo', 'comeBack')],
@@ -95,7 +95,7 @@ export function chipsOf(card: Card): Chip[] {
       if (typeof say === 'function') { list.push(...say(v)); continue; }
       const change = kind === 'less' ? v - 1 : v, better = change > 0 === !say.low;
       const amount = kind !== 'plus' ? pct(change) : say.unit === undefined ? `${v > 0 ? '+' : ''}${v}` : `${say.low ? '' : '+'}${v}${say.unit}`;
-      const words = key === 'damage' && card.plus?.pellets ? 'Less damage per bullet' : better ? say.up : say.down!;
+      const words = key === 'damage' && card.more?.pellets ? 'Less damage per bullet' : better ? say.up : say.down!;
       list.push(chip(better ? 'good' : 'bad', [[key === 'size' && better ? 'small' : say.sign, amount]], words));
     }
   }

@@ -1,7 +1,7 @@
 // The cards: their numbers and words, what is offered, and one small test for each special effect.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CARD_IDS, CARDS, FAMILIES, isCardId, statsFor } from '../src/sim/cards.ts';
+import { CARD_IDS, CARDS, FAMILIES, isCardId, LAST_WORD, statsFor } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, GUN, MOVE, POWER, ROUND } from '../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
@@ -9,7 +9,7 @@ import type { Bullet, Cmd } from '../src/sim/match.ts';
 import { dist, len, makeRng, v3 } from '../src/sim/math.ts';
 import type { V3 } from '../src/sim/math.ts';
 import { copied, makeOffer, ODDS, useful } from '../src/sim/offer.ts';
-import { bonus, pace, topSpeed } from '../src/sim/powers.ts';
+import { bonus, flightOf, pace, topSpeed } from '../src/sim/powers.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
@@ -37,7 +37,7 @@ function hit(m: Match, from = 0, more: Partial<Bullet> = {}): Bullet {
   const s = m.players[from].stats, to = centre(m.players[1 - from]), way = from ? 1 : -1;
   const b: Bullet = {
     id: 900 + m.bullets.length, owner: from, by: from, pos: v3(to.x + way * 2.6, to.y, to.z), prev: v3(), vel: v3(-way * 40, 0, 0), damage: s.damage, size: s.bulletSize,
-    bounces: s.bounces, homing: s.homing, blast: s.blast, life: s.life, child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, ...more,
+    bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, ...more,
   };
   m.bullets.push(b);
   return b;
@@ -67,6 +67,7 @@ test('every card has words for its numbers, and a family has rising tiers', () =
   }
   assert.deepEqual([CARDS['big.r'].good, CARDS['big.r'].bad], [['+60% damage', '+60% bullet size'], ['+15% reload time']]);
   assert.deepEqual(CARDS.flyer.good, ['-70% fall damage', '+30% damage for 3 s after a fall']);
+  assert.deepEqual([CARDS.buck.good, CARDS['buck.e'].good, CARDS.last.good], [['3x bullets per shot'], ['5x bullets per shot'], ['Last bullet of 6: 3x damage. More bullets, more damage']]);
 });
 
 test('the order of the cards never matters, and any pile of cards gives values that make sense', () => {
@@ -113,6 +114,24 @@ test('cards still come after hundreds of rounds', () => {
   assert.ok(own.length > 250);
 });
 
+test('a card whose downside would cost nothing any more is not offered', () => {
+  const giant = Array<CardId>(7).fill('tank.e');
+  assert.equal(statsFor(giant).size, 3);
+  for (const id of ['tank', 'tank.r', 'tank.e'] as const) assert.deepEqual([useful(giant.slice(1), id), useful(giant, id)], [true, false], id);
+  assert.equal(useful([...giant, 'small'], 'tank.e'), true, 'it makes somebody larger again');
+  // One bullet cannot get fewer, and the slowest bullets not slower.
+  assert.deepEqual([useful(['sniper', 'sniper'], 'sniper'), useful(['sniper', 'sniper', 'sniper'], 'sniper')], [true, false]);
+  assert.equal(useful(Array(5).fill('orbs'), 'homing'), false);
+  // Only something good is at its limit: Do Not Disturb still comes when the shield cannot come sooner.
+  const guard = Array<CardId>(5).fill('guard.r');
+  assert.equal(statsFor([...guard, 'shove']).blockCooldown, statsFor(guard).blockCooldown);
+  assert.ok(useful(guard, 'shove'));
+  // The limits of One and Done are written on it.
+  assert.ok(useful(['one'], 'sniper') && useful(['one'], 'big'));
+  const r = makeRng(2);
+  for (let i = 0; i < 200; i++) assert.ok(makeOffer(r, giant, [], 1, 0).offer.every((id) => useful(giant, id)));
+});
+
 test('Mystery Box gives two common cards, known before the click', () => {
   const m = fight([[]]);
   m.phase = 'pick';
@@ -137,7 +156,7 @@ test('Last Word: only the last bullet is stronger, and not with one bullet', () 
   const m = fight([['last']]), shot = (): number => { m.bullets = []; m.players[0].fireCd = 0; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); return m.bullets[0].damage; };
   assert.equal(shot(), GUN.damage);
   m.players[0].ammo = 1;
-  assert.equal(shot(), GUN.damage * (1 + 5 * POWER.lastMore));
+  assert.equal(shot(), GUN.damage * LAST_WORD, 'the ticket says so');
   assert.equal(m.bullets[0].look, LOOK.last);
 });
 
@@ -204,7 +223,67 @@ test('Unpaid Intern: the moon shoots at opponents it sees, without any other car
   }
 });
 
+test('Scatterbrain: every copy makes a shot stronger, and no shot pushes its own bullets out of the air', () => {
+  const total = (n: number, more: CardId[] = []): number => {
+    const m = fight([[...Array<CardId>(n).fill('buck.e'), ...more]]), p = m.players[0], { pellets } = p.stats, first = p.shots;
+    for (let i = 0; i < POWER.bulletsEach; i++) hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }); // as many as there may be are already in the air
+    p.fx.kept = POWER.bulletsEach;
+    p.fx.keep = 1;
+    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+    const all = m.bullets.filter((b) => b.look === LOOK.normal && b.pos.y < 30), ids = new Set(m.bullets.map((b) => b.id));
+    for (let k = 1; k <= pellets; k++) assert.ok(ids.has((first + k) * m.players.length), `bullet ${k} of ${pellets} is missing`);
+    assert.equal(all.length, more.includes('echo') ? 2 * pellets : pellets);
+    assert.equal(m.bullets.length, POWER.bulletsEach);
+    return all.reduce((sum, b) => sum + b.damage, 0);
+  };
+  assert.deepEqual([1, 2].map((n) => statsFor(Array(n).fill('buck.e')).pellets), [5, 25]);
+  for (let n = 1; n <= 6; n++) {
+    assert.ok(Math.abs(total(n) - GUN.damage * 2.1 ** n) < 1e-6 * total(n), `${n} copies: ${total(n)}`);
+    assert.ok(Math.abs(total(n, ['echo']) - 1.5 * total(n)) < 1e-6 * total(n), `${n} copies with an echo: ${total(n, ['echo'])}`);
+  }
+});
+
+test('the small bullets of Family Pack never push out the ones that still fly', () => {
+  const m = fight([['pack']]), fly = Array.from({ length: 70 }, () => hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }));
+  const floor = m.arena.boxes[0].max.y;
+  for (let i = 0; i < 70; i++) hit(m, 0, { pos: v3(0, floor + 0.3, 0), vel: v3(0, -40) });
+  wait(m, 2);
+  assert.ok(m.bullets.filter((b) => b.look === LOOK.kid).length > 50, 'nothing broke');
+  assert.equal(m.bullets.length, POWER.bulletsEach);
+  assert.ok(fly.every((b) => m.bullets.includes(b)));
+});
+
 // ---------- Bullets ----------
+test('every bullet flies as far as a normal one, but the slowest not for minutes and the fastest across every arena', () => {
+  const far = (cards: CardId[], rules: Partial<Rules> = {}): [number, number] => {
+    const m = fight([cards], rules);
+    place(m, v3(0, 20, 0), v3(0, 20, 30));
+    wait(m, 1, { fire: true, aim: v3(0, 900, 0) });
+    let [b] = m.bullets, steps = 1;
+    const from = 21.02; // the eyes
+    for (; m.bullets.length; steps++) { [b] = m.bullets; m.players[0].pos.y = m.players[1].pos.y = 20; m.players[0].vel.y = m.players[1].vel.y = 0; m.phase = 'fight'; m.clock = 0; wait(m); }
+    return [b.pos.y - from, steps * DT];
+  };
+  for (const [cards, rules] of [[['sniper'], {}], [['orbs'], {}], [['orbs', 'orbs'], {}], [['orbs', 'sniper'], {}], [['orbs'], { bulletSpeed: 50 }], [['sniper'], { bulletSpeed: 200 }]] as [CardId[], Partial<Rules>][]) {
+    const [m] = far(cards, rules);
+    assert.ok(m > 130 && m < 138.1, `${cards}: ${m} m`);
+  }
+  for (let n = 3; n < 9; n++) {
+    assert.ok(far(Array(n).fill('orbs'))[1] <= GUN.longestLife);
+    const [m] = far(Array(n).fill('sniper'));
+    assert.ok(m > 80, `${n} Straight Answers: ${m} m`); // from corner to corner it is less in every arena
+  }
+});
+
+test('a blocked bullet gets back to whoever fired it, however fast it was', () => {
+  const m = fight([[], Array(3).fill('sniper')]);
+  place(m, v3(-30, 20, 0), v3(30, 20, 0));
+  hit(m, 1, { pos: v3(-26, 20.8, 0), vel: v3(-m.players[1].stats.bulletSpeed) });
+  m.players[0].blockT = 0.3;
+  for (let i = 0; i < 90 && !lost(m, 1); i++) { m.players[1].pos.y = 20; m.players[1].vel.y = 0; wait(m); }
+  assert.ok(lost(m, 1) > 0);
+});
+
 test('Straight Answer and Slow News fly straight, everything else falls', () => {
   for (const [cards, falls] of [[[], true], [['sniper'], false], [['orbs'], false]] as [CardId[], boolean][]) {
     const m = fight([cards]);
@@ -217,7 +296,7 @@ test('Straight Answer and Slow News fly straight, everything else falls', () => 
 });
 
 test('Late Bloomer: the longer the flight, the more damage', () => {
-  const done = (age: number): number => { const m = fight([['bloom']], { health: 300 }); hit(m, 0, { life: m.players[0].stats.life - age }); wait(m, 3); return lost(m, 1); };
+  const done = (age: number): number => { const m = fight([['bloom']], { health: 300 }); hit(m, 0, { life: flightOf(m.players[0].stats.bulletSpeed) - age }); wait(m, 3); return lost(m, 1); };
   assert.ok(done(0) < 25 && done(0.3) > 32 && done(2) > 100);
   assert.ok(Math.abs(done(2) - done(1) - GUN.damage * 0.85 * POWER.bloomMore) < 0.2, 'every second gives the same');
 });
@@ -348,7 +427,7 @@ test('Umbrella Policy blocks longer and further', () => {
   const m = fight([['brolly']]);
   wait(m, 1, { block: true });
   assert.equal(m.players[0].blockT, 0.5);
-  assert.ok(m.players[0].stats.reach > 1.1);
+  assert.equal(m.players[0].stats.reach, 1.2);
 });
 
 test('Switcheroo: both change places, and the bullet flies at the one who fired it', () => {
@@ -625,7 +704,7 @@ function atFloor(cards: CardId[], steps = 6): Match {
 test('Family Pack: breaks into three at the first wall, which go on without other cards but keep bouncing', () => {
   const m = atFloor(['pack', 'bounce', 'boom']);
   assert.equal(m.bullets.length, 3);
-  assert.ok(m.bullets.every((b) => b.look === LOOK.kid && b.child && !b.blast && b.bounces === 2 && b.vel.y > 0 && b.damage < GUN.damage));
+  assert.ok(m.bullets.every((b) => b.look === LOOK.kid && b.child && !b.blast && b.bounces === 1 && b.vel.y > 0 && b.damage < GUN.damage));
   assert.ok(m.events.some((e) => e.type === 'explode'));
   assert.equal(new Set(m.bullets.map((b) => b.id)).size, 3);
   assert.equal(atFloor(['pack', 'pack']).bullets.length, 6);

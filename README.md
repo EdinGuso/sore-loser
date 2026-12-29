@@ -56,13 +56,15 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack without an end: every percentage counts from what you already have, so +100% always doubles it, and hardly any value has a limit.
 - Before every fight, the camera shows the arena from above for 5 seconds, with its name and what is special there. Nobody can move yet. Then it flies down to you during the 3, 2, 1. With calm effects it stands still.
 - There are 59 kinds of cards in four tiers. Some come in several tiers with other numbers, which makes 75 cards: 20 common, 30 rare, 15 epic and 10 legendary. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
-- A card is only offered when it does something for you. One of the three leans towards what you already have.
+- A card is only offered when it does something for you, and when its downside still costs you something. One of the three leans towards what you already have.
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
 - With other people, picking takes at most 20 seconds, then a random card is taken.
 - When everybody has picked, all taken tickets stay on the screen: one or two for 4 seconds, three or four for 6, more for 8, and between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
 - Up to four of them say in words what they do. With more, point at one, or use Tab. While you still choose, point at a head at the top to see what that person has taken.
 - Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
+- Every bullet flies up to 138 m, however slow or fast it is. Only very slow ones, slower than 7 m a second, end earlier, after 20 seconds.
+- Nobody gets larger than 300%. Who has no room at a starting place begins at the nearest free one.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
 - From 25 m up, nobody can jump again in the air. The highest platform is at 15 m.
 - After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.

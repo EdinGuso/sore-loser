@@ -15,7 +15,7 @@ const BASE = {
   damage: GUN.damage, bulletSpeed: GUN.bulletSpeed, bulletSize: GUN.bulletSize, rate: 1, ammo: GUN.ammo, reload: GUN.reload,
   pellets: 1, spread: GUN.spread, bounces: 0, homing: 0, blast: 0, lifesteal: 0, maxHp: HEALTH, size: 1,
   blockCooldown: BLOCK.cooldown, blockTime: BLOCK.active, reach: BLOCK.reach,
-  gravity: 1, life: GUN.bulletLife, speed: 1, jump: 1, airJumps: 1, knock: 1, field: 1,
+  gravity: 1, speed: 1, jump: 1, airJumps: 1, knock: 1, field: 1,
   last: 0, pierce: 0, bloom: 0, back: 0, chill: 0, mark: 0, snack: 0, parry: 0, swap: 0, pep: 0, stomp: 0, recoil: 0, flyer: 0, wrap: 0,
   mood: 0, coin: 0, lap: 0, retreat: 0, sore: 0, one: 0, angle: 0, rush: 0, moon: 0, cheque: 0, copy: 0,
   hang: 0, early: 0, loyal: 0, shove: 0, spicy: 0, nap: 0, pack: 0, cling: 0, change: 0, echo: 0, ram: 0, vacuum: 0, piano: 0, sale: 0,
@@ -24,17 +24,19 @@ type Value = keyof typeof BASE;
 export type Stats = typeof BASE & { fireInterval: number };
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
+/** What Last Word makes of the last bullet of a normal magazine. */
+export const LAST_WORD = Number((1 + POWER.lastMore * (GUN.ammo - 1)).toFixed(1));
 /**
  * The words on a card come from its numbers, so they cannot promise something else. A name is a plain number
  * ("+35% damage"), a function is a whole sentence.
  */
 const SAY: Record<Value, string | ((v: number) => string)> = {
   damage: 'damage', bulletSpeed: 'bullet speed', bulletSize: 'bullet size', rate: 'fire rate', ammo: 'ammo', reload: 'reload time',
-  pellets: 'bullets per shot', spread: () => 'More spread', bounces: 'bullet bounces', homing: () => 'Bullets home in', blast: () => 'Bullets explode',
+  pellets: (v) => `${1 + v}x bullets per shot`, spread: () => 'More spread', bounces: 'bullet bounces', homing: () => 'Bullets home in', blast: (v) => `Bullets explode, ${v} m in every direction`,
   lifesteal: (v) => `Heal ${pct(v)} of the damage your shots do`, maxHp: 'health', size: 'size', blockCooldown: 'block cooldown',
-  blockTime: (v) => `Block lasts ${v} s longer`, reach: () => 'Bigger shield', gravity: () => 'Bullets fly straight', life: (v) => `Bullets fly ${v} s longer`,
+  blockTime: (v) => `Block lasts ${v} s longer`, reach: (v) => `Shield reaches ${v} m further`, gravity: () => 'Bullets fly straight',
   speed: 'speed', jump: 'jump height', airJumps: 'air jump', knock: 'knockback', field: 'fall damage',
-  last: () => `Last bullet of a magazine: +${pct(POWER.lastMore)} damage for each other one`,
+  last: () => `Last bullet of ${GUN.ammo}: ${LAST_WORD}x damage. More bullets, more damage`,
   pierce: () => 'Bullets go through cover and players',
   bloom: () => `Bullets grow in flight: +${pct(POWER.bloomMore)} damage per second`,
   back: () => 'Missed bullets fly back. Catch them for ammo',
@@ -122,8 +124,8 @@ const KINDS = {
   },
   buck: {
     name: 'Scatterbrain', text: 'Aiming is optional up close.', color: '#ff6b4a', group: 'gun', main: 'pellets',
-    rare: { plus: { pellets: 2, spread: 0.035 }, less: { damage: 0.55 } },
-    epic: { plus: { pellets: 4, spread: 0.05 }, less: { damage: 0.42 } },
+    rare: { more: { pellets: 2 }, plus: { spread: 0.035 }, less: { damage: 0.55 } },
+    epic: { more: { pellets: 4 }, plus: { spread: 0.05 }, less: { damage: 0.42 } },
   },
   sniper: {
     name: 'Straight Answer', text: 'No drop. No doubt. No small talk.', color: '#e8f0ff', group: 'gun', main: 'bulletSpeed',
@@ -142,8 +144,8 @@ const KINDS = {
   // ---------- Bullets ----------
   bounce: {
     name: 'Rubber Rounds', text: 'Shoot around corners.', color: '#5dff8f', group: 'bullet', main: 'bounces',
-    common: { plus: { bounces: 2 }, more: { damage: 0.1 } },
-    rare: { plus: { bounces: 5 }, more: { damage: 0.2 } },
+    common: { plus: { bounces: 1 }, more: { damage: 0.15 } },
+    rare: { plus: { bounces: 3 }, more: { damage: 0.35 } },
   },
   homing: {
     name: 'Seeker', text: 'Bullets that hold a grudge.', color: '#c77dff', group: 'bullet', main: 'homing',
@@ -164,8 +166,8 @@ const KINDS = {
     rare: { plus: { bloom: 1 }, less: { damage: 0.85 } },
   },
   orbs: {
-    name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'life',
-    epic: { more: { damage: 1, bulletSize: 1 }, plus: { life: 2 }, less: { bulletSpeed: 0.4, gravity: 0 } },
+    name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'damage',
+    epic: { more: { damage: 1, bulletSize: 1 }, less: { bulletSpeed: 0.4, gravity: 0 } },
   },
   back: {
     name: 'Boomerang Tax', text: 'What goes around, comes around.', color: '#ffb347', group: 'bullet', main: 'back', max: 1,
@@ -278,7 +280,7 @@ const KINDS = {
     name: 'Big Boy', text: 'More of you to love.', color: '#4dabff', group: 'body', main: 'maxHp',
     common: { more: { maxHp: 0.2, size: 0.06 } },
     rare: { more: { maxHp: 0.4, size: 0.12 } },
-    epic: { more: { maxHp: 0.65, size: 0.2 } },
+    epic: { more: { maxHp: 0.5, size: 0.2 } },
   },
   small: {
     name: 'Fun Size', text: 'Hard to hit, easy to lose.', color: '#7dff5d', group: 'body', main: 'size',
@@ -378,16 +380,28 @@ export interface Card extends Effect, Pick<Kind, 'name' | 'text' | 'color' | 'gr
   family: Family; tier: Tier; max: number; not: string[]; good: string[]; bad: string[];
 }
 
+/** Whether a number of a card is a disadvantage. */
+const hurts = (kind: keyof Effect, key: Value, v: number): boolean => key !== 'gravity' && (kind === 'less' ? v > 1 : v > 0) === LOW.includes(key);
+
+/** Whether a disadvantage of this card would cost nothing, because the value is already at its limit. next: with the card. */
+export function painless(card: Card, now: Stats, next: Stats): boolean {
+  return (['plus', 'more', 'less'] as const).some((kind) => (Object.entries(card[kind] ?? {}) as [Value, number][]).some(([key, v]) => {
+    if (next.one && (key === 'ammo' || key === 'reload')) return false; // One and Done has limits of its own, and says so
+    const k = key === 'rate' ? 'fireInterval' : key;
+    return hurts(kind, key, v) && now[k] === next[k];
+  }));
+}
+
 /** One line for each number of a card, the one it is for first. */
 function words(e: Effect, main: keyof Stats): { good: string[]; bad: string[] } {
   const good: string[] = [], bad: string[] = [];
   for (const kind of ['plus', 'more', 'less'] as const) {
     for (const [key, v] of Object.entries(e[kind] ?? {}) as [Value, number][]) {
       const up = kind === 'less' ? v > 1 : v > 0, say = SAY[key], sign = up ? '+' : '-';
-      const name = key === 'damage' && e.plus?.pellets ? 'damage per bullet' : say;
+      const name = key === 'damage' && e.more?.pellets ? 'damage per bullet' : say;
       const line = typeof name === 'function' ? name(v)
         : kind === 'plus' ? `${sign}${Math.abs(v)}${key === 'reload' ? ' s' : ''} ${name}` : `${sign}${pct(kind === 'less' ? 1 - v : v)} ${name}`;
-      const list = up === LOW.includes(key) && key !== 'gravity' ? bad : good;
+      const list = hurts(kind, key, v) ? bad : good;
       if (key === main || (key === 'rate' && main === 'fireInterval')) list.unshift(line); else list.push(line);
     }
   }
@@ -420,11 +434,10 @@ export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Ob
 const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   fireInterval: [DT], // one shot per step
   bulletSpeed: [1, 4000], // from there on, a bullet crosses every arena in one step
-  pellets: [1, POWER.bulletsEach], // nobody can have more in the air
+  pellets: [1, POWER.bulletsEach], // see mostPellets
   pack: [0, POWER.bulletsEach],
   ammo: [1], maxHp: [1],
-  life: [0, 800], // a message holds no more
-  size: [0.1, 2], // smaller than 15 cm, the eyes are inside the floor. From 2.1 on, some places at the start of a fight are partly inside a wall
+  size: [0.1, 3], // smaller than 15 cm, the eyes are inside the floor. At 4.5 m, four teammates still find free places to start in every arena
 };
 /** With hundreds of the same card, numbers would get too large for a message. Also for `times`. */
 export const LARGEST = 1e9;
@@ -432,11 +445,14 @@ export function limit(s: Stats): void {
   for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
   s.blockCooldown = Math.max(s.blockCooldown, s.blockTime + BLOCK.rest);
 }
+/** A shot with more bullets, or with their echoes, would push its own ones out of the air. */
+const mostPellets = (s: Stats): number => POWER.bulletsEach / (s.echo ? 2 : 1);
 /** Whether a value stands at its limit, so that more cards for it change nothing. */
 export function atLimit(s: Stats, k: keyof Stats): boolean {
   if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
   if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
   if (k === 'size' && s.size >= LIMITS.size![1]!) return true;
+  if (k === 'pellets') return s.pellets >= mostPellets(s);
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
 }
 
@@ -450,6 +466,11 @@ export function statsFor(cards: CardId[]): Stats {
     for (const [k, v] of Object.entries(c.less ?? {}) as [Value, number][]) by[k] = (by[k] ?? 1) * v;
   }
   for (const k of Object.keys(by) as Value[]) s[k] *= by[k]!;
+  const over = Math.min(s.pellets, LARGEST) / mostPellets(s);
+  if (over > 1) { // the others deal the damage of those that have no room
+    s.pellets = mostPellets(s);
+    s.damage *= over;
+  }
   s.fireInterval = GUN.fireInterval / s.rate;
   s.ammo = Math.round(s.ammo);
   s.maxHp = Math.round(s.maxHp);

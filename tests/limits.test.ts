@@ -2,14 +2,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
-import { statsFor } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
-import { MOVE, POWER } from '../src/sim/config.ts';
+import { GUN, MOVE, POWER } from '../src/sim/config.ts';
 import { v3 } from '../src/sim/math.ts';
 import type { Box } from '../src/sim/math.ts';
 import { Match, MAX_CARDS } from '../src/sim/match.ts';
 import { topSpeed } from '../src/sim/powers.ts';
-import { cleanRules } from '../src/sim/rules.ts';
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import { online, sent } from './online.ts';
 
@@ -17,7 +16,7 @@ const many = (...cards: [CardId, number][]): CardId[] => cards.flatMap(([id, n])
 
 test('nobody gets through the thinnest wall, however fast and small they are', () => {
   for (const a of ARENAS) for (const { min, max } of a.boxes) assert.ok(Math.min(max.x - min.x, max.y - min.y, max.z - min.z) >= MOVE.thinnest - 1e-9, a.name);
-  for (const cards of [[], many(['small', 3]), many(['small', 12]), many(['tank.e', 3])]) {
+  for (const cards of [[], many(['small', 3]), many(['small', 12]), many(['tank.e', 3]), many(['tank.e', 9])]) {
     const m = new Match(cleanRules({}), 1), start = m.save(), t = MOVE.thinnest;
     start.players[0].cards = cards;
     m.load({ ...start, phase: 'fight' });
@@ -44,11 +43,11 @@ test('the values of any pile of cards reach the guest as they are', () => {
   o.host.load(state);
   const { stats: s } = o.host.players[0];
   Object.assign(o.host.players[0], { jumpsLeft: 1 + s.airJumps, hp: s.maxHp, ammo: s.ammo });
-  o.host.bullets.push({ id: 1, owner: 0, by: 0, pos: v3(3999), prev: v3(), vel: v3(0, 4000, -4000), damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: 0, blast: 1, life: s.life, child: false, look: 0, pierce: 1000, skip: -1, back: 0, mode: 0 });
+  o.host.bullets.push({ id: 1, owner: 0, by: 0, pos: v3(3999), prev: v3(), vel: v3(0, 4000, -4000), damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: 0, blast: 1, life: GUN.longestLife + POWER.echoAfter, child: false, look: 0, pierce: 1000, skip: -1, back: 0, mode: 0 });
   const got = sent({ t: 'st', g: 1, n: 1, ack: 0, s: o.host.save(), e: [] }).s, [b] = got.bullets;
   assert.equal(got.players[0].jumpsLeft, 1 + s.airJumps);
-  assert.deepEqual([b.bounces, b.pierce, b.pos.x, b.vel.y, b.vel.z], [1500, 1000, 3999, 4000, -4000]);
-  assert.ok(Math.abs(b.life - s.life) < 1e-3 && s.life > 200);
+  assert.deepEqual([b.bounces, b.pierce, b.pos.x, b.vel.y, b.vel.z], [900, 1000, 3999, 4000, -4000]);
+  assert.ok(Math.abs(b.life - 20.5) < 1e-3);
 });
 
 test('a message with absurd numbers does not keep a guest busy', () => {
@@ -68,9 +67,28 @@ test('a message with absurd numbers does not keep a guest busy', () => {
   assert.ok(o.guest.bullets.length <= 2 * POWER.bulletsEach + 1, `${o.guest.bullets.length}`);
 });
 
-test('nobody is so large that a starting place is partly inside a wall', () => {
-  const { size } = statsFor(many(['tank.e', 20])), h = 0.5 * size, tall = 1.5 * size;
-  for (const a of ARENAS) for (const { x, y, z } of a.spawns.flat()) {
-    assert.ok(!a.boxes.some((b) => Math.min(x + h - b.min.x, b.max.x - x + h, z + h - b.min.z, b.max.z - z + h, y + tall - b.min.y, b.max.y - y) > 0.01), `${a.name}, ${x} ${y} ${z}`);
+test('the largest players start beside walls and teammates, on the ground, and both sides alike', () => {
+  let moved = 0;
+  for (const cards of [[], many(['tank.e', 5]), many(['tank.e', 9])]) for (const a of ARENAS) for (const size of [1, 2, 3, 4]) for (const fight of [0, 1]) {
+    const m = new Match(cleanRules({ arenas: [a.name], teams: teamsOf(size, size) }), 1), start = m.save();
+    for (const p of start.players) p.cards = cards;
+    m.load({ ...start, phase: 'reveal', phaseT: 99, fight, score: [1, 0], winner: 0 });
+    m.step(m.players.map(idleCmd));
+    const at = m.players.map((p) => p.pos), own = a.spawns.flat(), h = 0.5 * m.players[0].stats.size;
+    assert.ok(!cards.length || h > 1.24);
+    at.forEach((pos, id) => {
+      const who = `${a.name}, ${size} in a team, player ${id} at ${JSON.stringify(pos)}`, there = own.some((s) => s.x === pos.x && s.y === pos.y && s.z === pos.z);
+      if (!there) moved++;
+      assert.ok(cards.length || there, `${who} was moved without a reason`);
+      assert.ok(own.some((s) => s.y === pos.y && Math.hypot(s.x - pos.x, s.z - pos.z) < 4), `${who} is far from any starting place`);
+      assert.ok(!m.boxes.some((b) => pos.x + h > b.min.x && pos.x - h < b.max.x && pos.z + h > b.min.z && pos.z - h < b.max.z && pos.y + 3 * h > b.min.y && pos.y < b.max.y), `${who} is inside a wall`);
+      assert.ok(at.every((q, k) => k === id || Math.hypot(q.x - pos.x, q.z - pos.z) >= 2 * h - 1e-9), `${who} is inside somebody`);
+      assert.ok(!a.pads?.some((q) => q.y === pos.y && Math.abs(q.x - pos.x) < q.w / 2 && Math.abs(q.z - pos.z) < q.d / 2), `${who} is on a pad`);
+      const other = at[id ^ 1];
+      assert.ok(Math.hypot(other.x + pos.x, other.z + pos.z) < 1e-9, `${who}, but the other side at ${JSON.stringify(other)}`);
+    });
+    for (let i = 0; i < 60; i++) m.step(m.players.map(idleCmd));
+    m.players.forEach((p, id) => assert.ok(p.grounded && Math.hypot(p.pos.x - at[id].x, p.pos.y - at[id].y, p.pos.z - at[id].z) < 0.01, `${a.name}: player ${id} does not stand still`));
   }
+  assert.ok(moved > 100, `only ${moved} were moved`);
 });

@@ -23,10 +23,11 @@ const pass = (m: Match): void => { const { phase } = m; while (m.phase === phase
 test('the receipts show all that you have, and what a card changes', () => {
   assert.deepEqual(look(match()), {
     damage: '25', fireInterval: '3.6', ammo: '6', reload: '1.3 s', pellets: '1', spread: '0.1 m', maxHp: '100', speed: '100%', size: '100%', airJumps: '2x', jump: '100%', field: '100%',
-    bulletSize: '100%', bulletSpeed: '100%', knock: '100%', life: '3 s', bounces: '0', pierce: '0', blast: '0 m', lifesteal: '0%', blockCooldown: '3.5 s', blockTime: '0.35 s', reach: '100%',
+    bulletSize: '100%', bulletSpeed: '100%', knock: '100%', bounces: '0', pierce: '0', blast: '0 m', lifesteal: '0%', blockCooldown: '3.5 s', blockTime: '0.35 s', reach: '1 m',
   });
   const big = look(match(), 'big');
   assert.deepEqual([big.damage, big.reload, big.bulletSize, big.maxHp], ['25 > 34 better', '1.3 s > 1.4 s worse', '100% > 120% better', '100']);
+  assert.equal(look(match(), 'brolly').reach, '1 m > 1.2 m better', 'in metres, like the ticket');
   assert.deepEqual(look(match(), 'box'), look(match()), 'nobody knows what is in the box');
 });
 
@@ -88,7 +89,8 @@ test('MAX stands beside a value at its limit, and nowhere else', () => {
   assert.equal(max(['rapid.e', 'rapid.e', 'rapid.e'], 'rapid.e'), 'fireInterval');
   assert.equal(max(Array(5).fill('sniper')), 'bulletSpeed');
   assert.equal(max(Array(12).fill('shoes.r')), 'speed');
-  assert.equal(max(Array(4).fill('tank.e')), 'size');
+  assert.deepEqual([max(Array(6).fill('tank.e')), max(Array(7).fill('tank.e'))], ['', 'size']);
+  assert.deepEqual([max(['buck.e', 'buck.e', 'buck']), max(['buck.e', 'buck.e', 'buck', 'echo'])], ['', 'pellets'], 'with an echo there is room for half as many');
   const [text] = valuesOf(match({}, ['rapid.e', 'rapid.e', 'rapid.e']), 0, 'rapid.e').filter((v) => v.max).map(inWords);
   assert.equal(text, 'Shots per second: 33.1, then 60, better, its limit');
 });

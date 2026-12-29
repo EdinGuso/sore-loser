@@ -98,13 +98,13 @@ What the four changes against broken builds do:
 | --- | --- | --- |
 | Slow News makes bullets twice as large, not three times | 2, 3 and 5 copies win 60, 74 and 95% against the same tiers | 45, 56, 65% (600 fights, +-4) |
 | At least 0.7 s without a shield after a block | Button always held: shielded 79% of the time with four rare Quick Guards, always with five or with an Umbrella Policy | 35%, 43% with an Umbrella Policy, 53% with three Quick Guards and three of those |
-| Nobody larger than 200% | 24 of 236 starting places partly inside a wall from five epic Big Boys on | 0 |
+| Whoever has no room at the start is moved, largest size 300% | In all arenas with teams of 1 to 4, 208 of 800 starts partly inside a wall or a teammate at 300%, 76 at 249% | 0, moved by 3.2 m at most |
 | No jump in the air above 25 m | Five epic Spring Chickens reach 87 m. Tactical Retreat with two rare Fast Hands never comes down, 105 m in 20 s | 30 m and 27 m |
 
 - One copy of each card against no cards (400 fights, +-5): 48 to 68%. The strongest known builds win 66 to 74% against the same tiers.
-- 3 and 5 copies of one card against the same tiers: epic Big Boy 72, 86%, epic Big Shot 68, 79%, Umbrella Policy 68, 77%. Eight epic Big Boys 97%.
-  More of the same is often weaker than a mix: five of Glass Jaw 34%, rare New Shoes 26%, epic Scatterbrain 14%.
-- Strongest builds from a search over about 500 of each size (400 fights, +-5): with 4 cards three epic Big Boys and an Umbrella Policy (85%), or two of those with Perfect Timing and Bubble Wrap (80%).
+- 3 and 5 copies of one card against the same tiers: epic Big Shot 68, 79%, Umbrella Policy 68, 77%. The changed cards are in the next part.
+  More of the same is often weaker than a mix: five of Glass Jaw 34%, rare New Shoes 26%.
+- Strongest builds from a search over about 500 of each size, before the second round (400 fights, +-5): with 4 cards three epic Big Boys and an Umbrella Policy (85%), or two of those with Perfect Timing and Bubble Wrap (80%).
   With 8 cards, and at most two of the same epic and three of any other card, two Umbrella Policies, Perfect Timing, three rare Big Boys, New Shoes and Tactical Retreat (86%).
   With any number of copies, seven epic Big Shots (95%).
 - The width of the bullet matters more than its damage: five epic Big Shots win as often with half of the extra damage, but 65% with 70% instead of 110% more size.
@@ -112,6 +112,33 @@ What the four changes against broken builds do:
 - **Two who heal:** with 4 rare Vampires and 4 epic Big Boys on both sides, 96% of the fights take over 90 s (3% before 0.15.0), with Free Lunch, Quick Guard and Big Boy 98% (2%).
 - **Tiny:** a normal bot hits somebody who runs on 12 m with 13% of its shots, with one Fun Size 9%, with two 6%, three 5%, six 2%.
 - Eight players who all have 9 to 11 cards for more bullets reach the limit of 1,120 bullets as before: 34 KB for a state instead of 32, because it holds larger numbers.
+
+### Second round of card values (0.15.0)
+
+`node scripts/balance.ts`, 900 fights one against one, +-3.3 points, on 2026-12-29. "Same tiers" means random cards of the same tiers.
+
+| Card | 1 against no cards | 2, 3 and 5 against the same tiers |
+| --- | --- | --- |
+| Big Boy, epic | 66.8% | 52.9, 61.3, 63.0% (eight: 78.8%) |
+| Scatterbrain, rare | 62.6% | 62.1, 69.4, 76.1% |
+| Scatterbrain, epic | 67.0% | 69.7, 77.4, 82.1% (eight: 77.9%) |
+| Rubber Rounds, common | 51.3% | 43.2, 44.8% |
+| Rubber Rounds, rare | 59.2% | 51.2, 50.4, 56.7% |
+| Last Word | 54.2% | 45.8, 40.1% |
+| Slow News | 61.2% | 45.2, 59.8, 69.6% |
+| Boom, rare and epic (only the words) | 53.3, 63.3% | |
+| Umbrella Policy (only the words) | 65.5% | |
+
+- Strongest builds now (600 fights, +-4): three epic Scatterbrains with two Umbrella Policies 85.2%, also with a Big Boy and Perfect Timing 88.5%. Three epic Big Boys and an Umbrella Policy 74.2% (85% before),
+  the best build with 8 cards from the search above 80.2%. No build of up to 8 cards that was tried wins over 90%. In 4 against 4, three epic Scatterbrains for everybody in the team win 84.1% (300 fights).
+- Full matches between bots: 90 one against one to 10, 30 with 4 against 4 to 10 (5,294 fights). Median 6.8 and 13.9 s, the longest 59 s, no broken rule. The largest player had 207%.
+- Two giants with seven epic Big Boys each fight for 57 s on average. Two who heal still do not finish within 90 s, see above.
+- **Giants:** bots at 300% moved for 60 s in every arena, 6 times. None got stuck in a wall. They stand still 0 to 6% of the time and are as fast as normal ones. They fall off more often, for example 4.8 instead of 0.8
+  times a minute in Crossing. In Treehouse only 58% reach the other half (100% normally), elsewhere 83 to 100%.
+- **Eight players** with three epic Scatterbrains and 8 other cards each: a step takes 0.5 ms on average, 1.1 ms in the worst 5%, 4.2 ms at most. A state has 17 KB in the middle, 34 KB at most, with 1,120 bullets.
+- **Flight:** all bullets up to 138 m. With whole steps the fastest ones get at least 92 m, and two players are never more than about 76 m apart. Slow News flies 7.5 s, two copies 18.8 s, from three on 20 s (59, 24 and 20 m).
+- **Cards that are not offered because their downside is gone:** Big Boy from seven epic ones on, a fourth Straight Answer (only one bullet is left), Slow News and Seeker with bullets at 1 m/s, Seeker also at the top speed, and Boom, epic Big Shot and Straight Answer
+  at one shot per step. Of 1,200 random decks with 10 cards one hid something, with 40 cards five. At least 54 cards are always left.
 
 ### The 16 cards from 60 to 75
 

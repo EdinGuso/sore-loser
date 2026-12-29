@@ -15,5 +15,6 @@ test('nobody throws more kept bullets than one can hold, whatever the host says'
   o.guest.events = [];
   o.guest.step([idleCmd(), { ...idleCmd(), fire: true }]);
   assert.ok(o.guest.events.some((e) => e.type === 'shoot'), 'nobody shot');
-  assert.equal(o.guest.bullets.filter((b) => b.look === LOOK.kept).length, POWER.bulletsEach);
+  assert.equal(o.guest.bullets.filter((b) => b.look === LOOK.kept).length, POWER.bulletsEach - 1);
+  assert.equal(o.guest.bullets.filter((b) => b.look === LOOK.normal).length, 1, 'they pushed out the shot itself');
 });
