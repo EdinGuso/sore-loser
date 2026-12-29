@@ -819,7 +819,7 @@ export class Match {
       if (foe) {
         b.pos = add(b.pos, d, first);
         if (shield) {
-          const from = this.players[b.owner], speed = Math.min(80, len(b.vel) * BLOCK.reflectSpeed);
+          const from = this.players[b.owner], speed = Math.min(BLOCK.fastest, len(b.vel) * BLOCK.reflectSpeed);
           b.owner = foe.id;
           b.life = b.child ? GUN.bulletLife : Math.max(flight, flightOf(speed)); // very fast ones come back slower
           b.back = 0;
@@ -834,7 +834,8 @@ export class Match {
           return true;
         }
         if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
-        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, flight - b.life), maker.bloom);
+        const whole = b.owner === b.by ? flight : flightOf(Math.min(BLOCK.fastest, maker.bulletSpeed)); // a blocked one may come back slower
+        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, whole - b.life), maker.bloom);
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], !b.child);
