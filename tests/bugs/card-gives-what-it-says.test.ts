@@ -2,7 +2,7 @@
 // so for a player with Big Shot, Glass Jaw was only +50%. Limits for almost every value cut off the rest.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { atLimit, CARD_IDS, CARDS, LAST_WORD, statsFor } from '../../src/sim/cards.ts';
+import { CARD_IDS, CARDS, LAST_WORD, statsFor } from '../../src/sim/cards.ts';
 import type { CardId, Stats } from '../../src/sim/cards.ts';
 import { BLOCK, DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match.ts';
@@ -26,9 +26,7 @@ test('every number on a card is what it gives, whatever somebody already has', (
       if (!useful(own, id)) continue;
       const { plus, more, less } = CARDS[id], next = statsFor([...own, id]);
       if (next.one) continue; // One and Done says that only 1 bullet is left, and how long the reload takes at least
-      const full = atLimit(next, 'pellets'); // one shot has at most so many bullets. Then each deals more
       const say = (k: keyof Stats, want: number): void => {
-        if (full && (k === 'pellets' || k === 'damage')) return;
         // There are only whole points of health and whole bullets, at least one bullet, and at least 0.7 s between two blocks.
         if (k === 'maxHp') assert.ok(Math.abs(next.maxHp - want) <= 1.5, `${id} for ${own}: ${next.maxHp} health instead of ${want}`);
         else near(next[k], k === 'ammo' ? Math.max(1, want) : k === 'blockCooldown' ? Math.max(next.blockTime + BLOCK.rest, want) : want, `${id} for ${own}, ${k}`);

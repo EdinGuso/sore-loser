@@ -53,11 +53,13 @@ export const BLOCK = {
   cooldown: 3.5,
   reach: 1.0, // how far beyond the body the shield catches bullets
   reflectSpeed: 1.15,
+  fastest: 80, // the most speed of a blocked bullet
   rest: 0.7, // seconds without a shield after every block, whatever the cards say. Without it, five cards give a shield that never ends
 };
 
 /** Values of the special cards. What a card adds to a player is in cards.ts. */
 export const POWER = {
+  pelletsMost: 45, pelletsEcho: 27, // bullets of one shot, and with Echo Chamber. With more, a shot would push the last one out of the air before it arrives. See useful in offer.ts
   bulletsEach: 140, // bullets of one player in the air. The oldest makes room, to protect slow computers
   lastMore: 0.4, // for each other bullet of the magazine
   coin: [0.5, 2], // damage of an unlucky and a lucky shot
