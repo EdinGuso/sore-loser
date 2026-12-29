@@ -166,8 +166,8 @@ function waffle(half: string[]): Box[] {
 const berry = (x: number, y: number, z: number, name = 'blueberry'): Box[] => pair(skin(name, cover(x, y, z, 1.7, 1.3, 1.7)));
 const cream = (x: number, z: number): Box[] => pair(skin('cream', cover(x, HOLE.deep, z, 2.2, 1.7, 2.2)));
 
-/** Under the Bed: how high the space below the mattress is, so that nobody can jump twice there, and the top of the mattress. */
-const BED = { under: 3, top: 3.7 };
+/** Under the Bed: how high the space below the mattress is, so that nobody can jump twice there, and the top of the mattress. Not exactly 3 m, the height of somebody of 200%. */
+const BED = { under: 3.05, top: 3.75 };
 /** A piece of the mattress. */
 const mattress = (x: number, z: number, w: number, d: number): Box => skin('mattress', floor(x, BED.top, z, w, d, BED.top - BED.under));
 /** The board at one end of a bed, on two legs. Everybody but giants walks through below it. */
