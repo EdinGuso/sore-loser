@@ -1,5 +1,5 @@
 import type { Area, Arena } from './arenas.ts';
-import { BODY, DT } from './config.ts';
+import { BODY, DOLLS, DT } from './config.ts';
 import { add, scale, sub } from './math.ts';
 import type { Box, Move, V3 } from './math.ts';
 import type { Player } from './match.ts';
@@ -30,6 +30,10 @@ export function onIce(boxes: Box[], { pos, grounded, stats }: Pick<Player, 'pos'
 /** Share of the normal gravity for a player whose feet are here. */
 export const gravityAt = ({ zones }: Arena, { x, y, z }: V3): number =>
   zones?.find(({ min, max }) => x > min.x && x < max.x && y > min.y && y < max.y && z > min.z && z < max.z)?.gravity ?? 1;
+
+/** Whether somebody passes for a doll right now, because there are dolls and they stand still. Whatever happens to them shows them again at once. */
+export const poses = ({ boxes }: Arena, { alive, blockT, fx }: Pick<Player, 'alive' | 'blockT' | 'fx'>): boolean =>
+  alive && fx.still > DOLLS.hides && blockT <= 0 && fx.burnT <= 0 && boxes.some((b) => b.skin === 'doll');
 
 /** The damaged panes of an arena: their place in its boxes and the health that is left. */
 export type Panes = [number, number][];

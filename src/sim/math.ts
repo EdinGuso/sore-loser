@@ -8,7 +8,7 @@ export interface Box {
   ice?: true;
   /** Its sides throw players back, and every bullet flies off them. */
   bouncy?: true;
-  /** Drawn in a special way, only for the picture: a name from SKINS in src/view/props.ts. */
+  /** Drawn in a special way, only for the picture: a name from SKINS in src/view/props.ts. Dolls also fool bots, see poses in mechanics.ts. */
   skin?: string;
   /** Set on boxes that move: their place in the list of the arena, because the box itself is new in every step. */
   src?: number;

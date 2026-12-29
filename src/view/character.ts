@@ -3,7 +3,7 @@ import { BODY, POWER } from '../sim/config.ts';
 import { CARDS } from '../sim/cards.ts';
 import type { CardId, Family, Stats } from '../sim/cards.ts';
 import type { Player } from '../sim/match.ts';
-import type { Crowd, Piece } from './crowd.ts';
+import type { Copy, Crowd, Piece } from './crowd.ts';
 import { head } from './heads.ts';
 import { powerOf, Wearer, wornBy } from './looks.ts';
 import type { Now, Vec } from './looks.ts';
@@ -113,7 +113,7 @@ export class Character {
   bounce(v: number): void { this.squashV += v; }
 
   /** Every part flies off. floor: height of the ground below. */
-  burst(crowd: Crowd, floor: number, wild: number): void { crowd.scatter(this.rig, this.rig.position, floor, wild); }
+  burst(crowd: Crowd, floor: number, wild: number, at?: THREE.Matrix4): void { crowd.scatter(this.rig, at ? new THREE.Vector3().setFromMatrixPosition(at) : this.rig.position, floor, wild, at); }
 
   /** cards: with what Plagiarism copies as an extra last one. Returns the new ones, when some are new. */
   dress(p: Player, cards: CardId[], time: number): CardId[] {
@@ -251,16 +251,26 @@ export class Character {
     return now;
   }
 
-  /** Hands all pieces to the crowd. In first person only what is on the ground is left. */
-  draw(crowd: Crowd, p: Player, visible: boolean): void {
-    if (!p.alive) { this.trail = []; return; }
+  /** Hands the crowd copies of this character, which itself has to be in the middle of the world. */
+  copies(crowd: Crowd, copies: Copy[]): void {
+    for (const g of this.rig.children) crowd.draw(g, this.time, 1, null, copies, g === this.wear.body);
+    this.arms(crowd, false, copies);
+  }
+
+  /** Hands all pieces to the crowd. In first person only what is on the ground is left. posing: a copy stands there instead, see dolls.ts. */
+  draw(crowd: Crowd, p: Player, visible: boolean, posing = false): void {
+    if (!p.alive || posing) { this.trail = []; return; }
     if (!visible) { crowd.draw(this.wear.ground, this.time); return; }
-    const ghost = p.fx.ghost > 0, w = this.wear;
+    const ghost = p.fx.ghost > 0;
     crowd.draw(this.rig, this.time, ghost ? 0.5 : 1, ghost ? GHOST : null);
-    const by = w.body.position.y, sag = THREE.MathUtils.clamp((this.lag.y - this.rig.position.y) * 0.35, -0.3, 0.3), h = w.hand.position;
-    this.arm(crowd, [0.5, by - 0.05, -0.1], [1.05, by - 0.42 + sag, 0.05], [0.74, 0.74, -0.3], ghost);
-    this.arm(crowd, [-0.5, by - 0.05, -0.1], [Math.min(-0.55, h.x - 0.25), by - 0.62 + sag, h.z * 0.6], [h.x, h.y, h.z], ghost);
+    this.arms(crowd, ghost);
     if (this.power >= 15 && !crowd.calm) this.ghosts(crowd, p);
+  }
+
+  private arms(crowd: Crowd, ghost: boolean, copies: Copy[] | null = null): void {
+    const w = this.wear, by = w.body.position.y, sag = THREE.MathUtils.clamp((this.lag.y - this.rig.position.y) * 0.35, -0.3, 0.3), h = w.hand.position;
+    this.arm(crowd, [0.5, by - 0.05, -0.1], [1.05, by - 0.42 + sag, 0.05], [0.74, 0.74, -0.3], ghost, copies);
+    this.arm(crowd, [-0.5, by - 0.05, -0.1], [Math.min(-0.55, h.x - 0.25), by - 0.62 + sag, h.z * 0.6], [h.x, h.y, h.z], ghost, copies);
   }
 
   /** Images that stay behind in the air, for whoever has collected an unreasonable amount. */
@@ -275,11 +285,13 @@ export class Character {
     });
   }
 
-  private arm(crowd: Crowd, a: Vec, b: Vec, c: Vec, ghost: boolean): void {
+  private arm(crowd: Crowd, a: Vec, b: Vec, c: Vec, ghost: boolean, copies: Copy[] | null): void {
     for (let i = 0; i < 11; i++) {
       const t = i / 10, u = 1 - t, at = (k: number): number => u * u * a[k] + 2 * u * t * b[k] + t * t * c[k];
       const r = i === 10 ? 0.12 : 0.066;
-      crowd.put('ball', tmp.makeScale(r, r, r).setPosition(at(0), at(1), at(2)).premultiply(this.rig.matrixWorld), ghost ? GHOST : this.skin.color, this.skin.glow, 0, ghost ? 0.5 : 1);
+      tmp.makeScale(r, r, r).setPosition(at(0), at(1), at(2)).premultiply(this.rig.matrixWorld);
+      if (copies) crowd.putAll('ball', tmp, this.skin.color, this.skin.glow, 0, 1, copies, false);
+      else crowd.put('ball', tmp, ghost ? GHOST : this.skin.color, this.skin.glow, 0, ghost ? 0.5 : 1);
     }
   }
 }

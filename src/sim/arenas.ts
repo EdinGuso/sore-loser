@@ -99,6 +99,10 @@ const basin = (x: number, z: number, w: number): Box[] => [...pair(skin('basin',
 const sign = (x: number, z: number): Box[] => pair(skin('sign', glass(cover(x, 0, z, 0.8, 1.3, 0.5))));
 const [NEAR, FAR, MIDDLE] = [stalls(-13, -8.5, 4, [0, 2]), stalls(-18, -12.5, 5, [1, 3]), stalls(-4.8, 0.2, 3, [1])];
 
+/** Doll Shop: for the rules a doll is glass of the size of a player. The two sides get dolls of different teams, see dolls.ts. */
+const dolls = (...at: [number, number, number][]): Box[] => at.flatMap(([x, y, z]) => pair(skin('doll', glass(cover(x, y, z, 1, 1.5, 1)))));
+const gift = (x: number, y: number, z: number, s: number, h: number): Box => skin('gift', cover(x, y, z, s, h, s));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -383,6 +387,33 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...FAR.pads, ...MIDDLE.pads], belts: belts(-16.4, 0, 2.4, 2.4, 9, 0, 5),
       spawns: spawns([-16.4, 0, -9.5], [-10, 0, -9.5], [-3.6, 0, -9.5], [-13.2, 0, -9.5]),
+    },
+  },
+  {
+    name: 'Doll Shop', fits: [1, 4],
+    text: 'The dolls look just like you. Stand still, but not for long: they notice.',
+    palette: { sky: '#12403a', low: '#8a2a5a', body: '#8a5a34', top: '#d8c8a0', cover: '#e8559a', covers: ['#3fae7a', '#7a4ac0', '#f4ea70', '#e8559a'], glow: '#fff3d8', accent: '#e8307a', field: '#7a2ae0' },
+    boxes: [
+      floor(0, 0, 0, 32, 25, 1.6), skin('stage', floor(0, 1, 0, 5.6, 5.6, 1)),
+      ...pair(floor(-4.4, 1.2, -9.2, 9, 2.2, 1.2)), ...pair(floor(-4.4, 2.6, -11.4, 9, 2.2, 2.6)),
+      ...pair(gift(-12, 0, 0.6, 2.2, 2.4)), ...pair(gift(-7, 0, -1.4, 2, 1.4)), ...pair(gift(5.6, 0, -10.4, 2.4, 2.4)), ...pair(gift(-9.4, 0, 7.4, 1.8, 1.4)),
+      ...dolls([-7, 1.2, -9.2], [-4.4, 1.2, -9.2], [-1.8, 1.2, -9.2], [-5.6, 2.6, -11.4], [-1.6, 2.6, -11.4], [-10.6, 0, -3.4], [-7.4, 0, 4.4], [-3.6, 0, -3.6], [-1.6, 1, 0.8], [5.4, 0, -6.6], [-11.6, 0, 6.8]),
+    ],
+    pads: pads(9, 0, -10.8, 15),
+    spawns: spawns([-14.4, 0, 0.6], [-14.4, 0, 3.6], [-14.4, 0, -3], [-14.4, 0, 8]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 48, 34, 1.8), skin('stage', floor(0, 1, 0, 7, 7, 1)), ...pair(floor(-8.5, 1.2, -13.6, 13, 2.4, 1.2)), ...pair(floor(-8.5, 2.6, -15.9, 13, 2.2, 2.6)),
+        ...pair(gift(-19.4, 0, -1.2, 2.4, 2.4)), ...pair(gift(-16.4, 0, 8.6, 2.2, 2.4)), ...pair(gift(-8, 0, -8, 2, 1.4)), ...pair(gift(4.4, 0, -12, 2.6, 2.6)),
+        ...pair(gift(-6.4, 0, 6.6, 2, 1.4)), ...pair(gift(-2.4, 0, 8, 2, 2.4)), ...pair(cover(-12.4, 0, -0.4, 1.4, 2.4, 4.4)), ...pair(cover(-10.6, 0, 11.6, 5, 1.3, 1.4)),
+        ...dolls(
+          [-13, 1.2, -13.6], [-10, 1.2, -13.6], [-7, 1.2, -13.6], [-4, 1.2, -13.6], [-11.4, 2.6, -15.9], [-5.6, 2.6, -15.9], [-17, 0, -6.6], [-14.6, 0, 3], [-10.4, 0, -4],
+          [-9, 0, 8.4], [-5, 0, -8.6], [-6.4, 0, 3.4], [-18, 0, 12], [-1, 0, 12.8], [-1.8, 1, -1.8], [1.8, 1, -1.8], [-19.4, 0, 6.4],
+        ),
+        gift(0, 1, 0, 1.6, 2.4),
+      ],
+      pads: pads(8, 0, -14.4, 15),
+      spawns: spawns([-22.4, 0, 0], [-22.4, 0, -3], [-22.4, 0, 4.4], [-22.4, 0, -6]),
     },
   },
 ];

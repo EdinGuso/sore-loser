@@ -3,6 +3,7 @@ import { BODY } from '../sim/config.ts';
 import { centre } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
 import { segBoxes, sub, v3 } from '../sim/math.ts';
+import { hidden } from './dolls.ts';
 import { $, make } from './hud.ts';
 
 const NEAR_AIM = Math.cos((6 * Math.PI) / 180), SHOW_HIT = 2, FADE = 40;
@@ -41,7 +42,7 @@ export class Tags {
       at.copy(spots[id]).sub(camera.position);
       const far = at.length(), dir = at.dot(ahead) / far, near = dir > NEAR_AIM || this.hitT[id] > 0;
       const show = p.alive && id !== watch && id !== me && dir > 0.2 &&
-        (mate || (near && !segBoxes(from, sub(centre(p), from), m.boxes.filter((b) => !b.glass || b.skin === 'door'))));
+        (mate || (near && !hidden(m, p, me) && !segBoxes(from, sub(centre(p), from), m.boxes.filter((b) => !b.glass || b.skin === 'door'))));
       box.hidden = !show;
       if (!show) return;
       box.classList.toggle('near', near);

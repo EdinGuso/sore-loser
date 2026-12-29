@@ -104,6 +104,8 @@ There are 20. A match plays all that fit the larger team in a random order, and 
 | Arena | Made for | What happens there |
 | --- | --- | --- |
 | Crossing, Ring | 1v1, 2v2 | Platforms and gaps |
+| Doll Shop | 1v1 to 4v4, two sizes | The dolls look like the players of the match. Stand still and you pass for one |
+| Occupied | 1v1 to 3v3, two sizes | A washroom. Doors hide you but not your feet, toilets throw you over the walls |
 | Shoebox | 1v1, 2v2 | Tiny, you meet at once |
 | Springs | 1v1, 2v2 | Lift pads throw you up to a tower |
 | Ferry | 1v1, 2v2 | Ferries and lifts carry you |
@@ -128,6 +130,9 @@ There are 20. A match plays all that fit the larger team in a random order, and 
 - Ice is dark blue with white scratches. Getting going and stopping take long, unless you have a foot beside it.
 - Bouncy walls have diamonds of light on their sides. They throw you back, and every bullet flies off them without using up a bounce, also one that explodes or goes through walls. Their top is an ordinary block.
 - A gate blinks and ticks for a second before it moves. It lifts you when you stand on it.
+- In Doll Shop an opponent who has not moved for half a second has no name and no health bar, and looks exactly like the dolls with their face. Moving, shooting, blocking or being hit shows them again at once.
+  After 4 seconds without moving, all dolls within 8 m slowly turn their heads and look at that person. A doll breaks after two normal bullets. The mark of Highlighter always shows.
+- The doors in Occupied are not see-through, end 0.7 m above the floor and break after two normal bullets.
 - With less gravity, lift pads and the energy field throw you as high as always, only slower. Your own jumps get higher.
 
 ## Options
@@ -164,6 +169,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/crowd.ts` | Draws all parts of all characters, one call per shape |
 | `src/style.css`, `src/view/hud.css`, `pick.css`, `intro.css` | How the menus, the fight, the card pick and the introduction look |
 | `src/fonts/` | The two fonts and their licenses |
+| `src/view/dolls.ts` | Doll Shop: the dolls, and opponents who pass for one |
 | `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |

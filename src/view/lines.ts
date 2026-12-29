@@ -6,14 +6,16 @@ type Extra<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T
 /** Everything that an arena or one of its boxes can have and need not. The type-check names a new one that has no line here. */
 type Mechanic = Exclude<Extra<Arena>, 'large'> | Exclude<Extra<Box>, 'src'>;
 export type Line = [SymbolId, string];
+/** Glass that does not look like it. */
+const NOT_PANES = ['doll', 'door', 'sign'];
 /** Every line is shorter than 45 letters. */
 const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line | null)> = {
   pads: ['pad', 'Lift pads: step on one and fly'],
   belts: ['belt', 'Belts: stand still and travel anyway'],
   ice: ['ice', 'Ice: hard to start, harder to stop'],
   bouncy: ['bounces', 'Diamond walls throw you and all bullets back'],
-  glass: ['pane', 'Glass: two hits, and it is gone'],
-  skin: (boxes) => (boxes.some((b) => b.skin === 'doll') ? ['see', 'Dolls: some of them shoot back'] : boxes.some((b) => b.skin === 'door') ? ['door', 'Doors: look for feet below them'] : null),
+  glass: (boxes) => (boxes.every((b) => NOT_PANES.includes(b.skin!)) ? null : ['pane', 'Glass: two hits, and it is gone']),
+  skin: (boxes) => (boxes.some((b) => b.skin === 'doll') ? ['see', 'Dolls: some of them shoot back'] : boxes.some((b) => b.skin === 'door') ? ['door', 'Doors: look for feet, two hits break them'] : null),
   zones: ['float', 'Light air: jump high, come down later'],
   move: (boxes) => ['lift', boxes.some((b) => b.kind === 'floor') ? 'Platforms move. Mind the gap' : 'Blocks move, and do not say sorry'],
 };

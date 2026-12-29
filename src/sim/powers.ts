@@ -393,7 +393,7 @@ export function ram(m: Match, p: Player): void {
   }
 }
 
-/** Power Nap: heals who does not move and does not shoot. */
+/** Counts how long somebody has not moved or shot, which the dolls of Doll Shop notice, too. Power Nap heals them. */
 export function nap(m: Match, p: Player): void {
   const { fx, stats: s } = p, was = fx.still;
   fx.still = p.grounded && hypot(p.vel.x, p.vel.z) < 0.5 && p.fireCd <= 0 && m.phase === 'fight' ? fx.still + DT : 0;

@@ -28,6 +28,10 @@ interface Skin {
 }
 const WHITE = '#efe9d6', RED = '#c8243a', DARK = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c';
 export const SKINS: Record<string, Skin> = {
+  // Doll Shop
+  doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
+  gift: { parts: ({ w, h, d }) => [prop('box', WHITE, 0, 0.02, 0, w + 0.05, h + 0.02, 0.4), prop('box', WHITE, 0, 0.02, 0, 0.4, h + 0.02, d + 0.05), ...[-1, 1].map((s) => prop('ball', WHITE, s * 0.24, h + 0.01, 0, 0.5, 0.12, 0.34))] },
+  stage: { parts: ({ w, h, d }) => [prop('box', '#e8559a', 0, h - 0.03, 0, w - 1.6, 0.06, d - 1.6)] },
   // Occupied
   wall: { parts: () => [] }, // see pieces in arena.ts
   cistern: { instead: true, parts: ({ w, h, d }) => [prop('box', WHITE, 0, 0, 0, w, h - 0.14, d), prop('box', '#d8d2c0', 0, h - 0.18, 0, w + 0.08, 0.18, d + 0.06), prop('tube', GREY, 0, h - 0.02, 0, 0.3, 0.06, 0.3)] },
