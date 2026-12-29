@@ -190,10 +190,15 @@ export class ArenaView {
       ...boxes.flatMap((b, i) => (b.glass || b.move ? [] : parts[i].map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
       ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map(decor),
     ]);
+    // What moves in the same way is drawn together, in the group of the first of them.
+    const way = boxes.map((b) => JSON.stringify(b.move));
     this.movers = boxes.flatMap((box, i) => {
       if (!box.move) return [];
       const at = new THREE.Group(), lamp = new THREE.MeshBasicMaterial();
-      this.join(at, parts[i]);
+      if (way.indexOf(way[i]) === i) {
+        const [x, y, z] = mid(box);
+        this.join(at, boxes.flatMap((b, k) => (way[k] === way[i] ? parts[k].map(([kind, geo]): Piece => { const m = mid(b); return [kind, geo.translate(m[0] - x, m[1] - y, m[2] - z)]; }) : [])));
+      }
       this.built.add(at);
       if (isGate(box)) {
         // Lamps in the floor along both sides of a gate
