@@ -6,7 +6,9 @@ import { DT, FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
-import { additive, block, disc, KINDS, SHARED, shared, surface } from './surfaces.ts';
+import { partsOf, propsOf, shapeOf, SKINS } from './props.ts';
+import type { Prop } from './props.ts';
+import { additive, block, disc, KINDS, SHARED, shared, sized, surface } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
@@ -19,10 +21,16 @@ function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.Buff
 
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
+const replaced = (b: Box): boolean => !!b.skin && !!SKINS[b.skin].instead;
+const decor = (p: Prop): Piece => ['prop', tinted(shapeOf(p), new THREE.Color(p.color))];
 /** The parts of a box around its own centre. */
 function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
   if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
+  if (b.skin === 'wall') { // from its foot up, only seen from the room
+    const high = Math.min(5.2, h), { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
+    return [['wall', sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2)]];
+  }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
   const list: Piece[] = [
@@ -44,9 +52,10 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
 /** A gate comes up out of the floor. */
 const isGate = (b: Box): boolean => !!b.move && b.max.y < 0;
 
-/** Two lines below something that moves sideways, from one end of its way to the other. */
-function rails({ min, max, move }: Box): Piece[] {
+/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else. */
+function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
   if (!move || (!move.x && !move.z)) return [];
+  if (all.some((b) => b.move?.x === move.x && b.move.z === move.z && b.min.y < min.y && b.min.x < max.x && b.max.x > min.x && b.min.z - 0.1 < max.z && b.max.z + 0.1 > min.z)) return [];
   const long = Math.abs(move.x || move.z) + (move.x ? max.x - min.x : max.z - min.z), wide = move.x ? max.z - min.z : max.x - min.x;
   return [0.25, -0.25].map((k) => ['rail', block(move.x ? long : 0.1, 0.1, move.x ? 0.1 : long, 2, 0.02)
     .translate((min.x + max.x + move.x) / 2 + (move.x ? 0 : wide * k), min.y - 1.1, (min.z + max.z + move.z) / 2 + (move.x ? wide * k : 0))]);
@@ -75,15 +84,18 @@ export class ArenaView {
   private beltSpeed = 0;
   private springs = this.padRings();
   private light = this.lightAir();
-  /** All panes in one, in the order of the boxes. */
+  /** All panes in one, but those that are drawn as something else. */
   private glass: THREE.Mesh | null = null;
   private panes: Panes | null = null;
-  private paneCount = 0;
+  /** Which boxes these are. */
+  private clear: number[] = [];
+  /** What belongs to panes: its shape as it is while all are whole, and which corners belong to which box. */
+  private onGlass: { mesh: THREE.Mesh; whole: Float32Array; parts: { box: number; from: number; to: number }[] } | null = null;
   private movers: { box: Box; at: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
 
   constructor() {
     this.mats = Object.fromEntries(KINDS.map((k) => [k, surface(k)])) as Record<Kind, THREE.MeshLambertMaterial>;
-    this.mats.cover.vertexColors = true;
+    this.mats.cover.vertexColors = this.mats.prop.vertexColors = true;
     this.group.add(this.built, this.springs, this.light);
   }
 
@@ -163,26 +175,34 @@ export class ArenaView {
     return pads.map((p) => ['pad', disc(p.w, 0.1).translate(p.x, p.y + 0.05, p.z)]);
   }
 
-  build({ palette: pal, boxes, pads = [], belts = [], zones }: Arena): void {
-    const { mats } = this;
+  build(arena: Arena): void {
+    const { mats } = this, { palette: pal, boxes, pads = [], belts = [], zones } = arena;
     this.boxes = boxes;
     this.belts = belts;
     this.built.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     this.built.clear();
     const tones = (pal.covers ?? [pal.cover]).map((c) => new THREE.Color(c));
     let blocks = 0; // blocks come in pairs, one for each side
-    const parts = boxes.map((b) => pieces(b, b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE));
+    const parts = boxes.map((b): Piece[] => {
+      const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map(decor)];
+    });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.built, [
       ...boxes.flatMap((b, i) => (b.glass || b.move ? [] : parts[i].map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
-      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails),
+      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map(decor),
     ]);
+    // What moves in the same way is drawn together, in the group of the first of them.
+    const way = boxes.map((b) => JSON.stringify(b.move));
     this.movers = boxes.flatMap((box, i) => {
       if (!box.move) return [];
       const at = new THREE.Group(), lamp = new THREE.MeshBasicMaterial();
-      this.join(at, parts[i]);
+      if (way.indexOf(way[i]) === i) {
+        const [x, y, z] = mid(box);
+        this.join(at, boxes.flatMap((b, k) => (way[k] === way[i] ? parts[k].map(([kind, geo]): Piece => { const m = mid(b); return [kind, geo.translate(m[0] - x, m[1] - y, m[2] - z)]; }) : [])));
+      }
       this.built.add(at);
       if (isGate(box)) {
         // Lamps in the floor along both sides of a gate
@@ -193,9 +213,9 @@ export class ArenaView {
       }
       return [{ box, at, lamp, mid: new THREE.Vector3(...mid(box)), rests: 9 }];
     });
-    const glass = boxes.filter((b) => b.glass).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
+    this.clear = boxes.flatMap((b, i) => (b.glass && !replaced(b) ? [i] : []));
+    const glass = this.clear.map((i) => boxes[i]).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
     this.glass = this.panes = null;
-    this.paneCount = glass.length;
     if (glass.length) {
       const all = mergeGeometries(glass);
       all.setAttribute('health0', new THREE.BufferAttribute(new Float32Array(all.attributes.position.count).fill(1), 1));
@@ -203,6 +223,14 @@ export class ArenaView {
       this.glass.receiveShadow = true;
       this.glass.renderOrder = 3;
       this.built.add(this.glass);
+    }
+    this.onGlass = null;
+    if (boxes.some((b, i) => b.glass && parts[i].length)) {
+      let to = 0;
+      const all = boxes.flatMap((b, i) => (b.glass ? parts[i].map(([, geo]) => ({ box: i, geo: geo.translate(...mid(b)), from: to, to: to += geo.attributes.position.count * 3 })) : []));
+      this.join(this.built, all.map(({ geo }) => ['prop', geo]));
+      const mesh = this.built.children.at(-1) as THREE.Mesh;
+      this.onGlass = { mesh, whole: mesh.geometry.attributes.position.array.slice() as Float32Array, parts: all };
     }
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
     mats.body.color.set(pal.body);
@@ -213,6 +241,7 @@ export class ArenaView {
     mats.jelly.color.set(pal.cover);
     mats.jelly.emissive.set(pal.cover).multiplyScalar(0.1);
     mats.gate.color.set(pal.cover);
+    mats.wall.color.set(pal.low).lerp(WHITE, 0.25);
     mats.cover.emissive.set(pal.cover).multiplyScalar(0.1);
   }
 
@@ -220,7 +249,7 @@ export class ArenaView {
   private join(to: THREE.Object3D, list: Piece[]): void {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
-      mesh.castShadow = mesh.receiveShadow = kind !== 'glow';
+      mesh.castShadow = mesh.receiveShadow = kind !== 'glow' && kind !== 'wall';
       to.add(mesh);
     }
   }
@@ -245,17 +274,20 @@ export class ArenaView {
       }
       m.rests = rests;
     }
-    if (!this.glass || panes === this.panes) return;
+    if (panes === this.panes) return;
     this.panes = panes;
-    const left = new Map(panes), all = this.glass.geometry.getAttribute('health0') as THREE.BufferAttribute;
-    let from = 0;
-    this.boxes.forEach((b, i) => {
-      if (!b.glass) return;
-      const to = from + all.count / this.paneCount;
-      all.array.fill(Math.max(0, (left.get(i) ?? b.glass) / b.glass), from, to);
-      from = to;
-    });
-    all.needsUpdate = true;
+    const left = new Map(panes);
+    if (this.glass) {
+      const all = this.glass.geometry.getAttribute('health0') as THREE.BufferAttribute, each = all.count / this.clear.length;
+      this.clear.forEach((i, k) => { const { glass } = this.boxes[i]; all.array.fill(Math.max(0, (left.get(i) ?? glass!) / glass!), k * each, (k + 1) * each); });
+      all.needsUpdate = true;
+    }
+    if (this.onGlass) { // what lies on a broken pane shrinks to nothing, also its shadow
+      const { mesh, whole, parts } = this.onGlass, all = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      all.array.set(whole);
+      for (const { box, from, to } of parts) if (left.get(box)! <= 0) all.array.fill(0, from, to);
+      all.needsUpdate = true;
+    }
   }
 
   /** How loud the machines of the arena are at this place, from 0 to 1. */

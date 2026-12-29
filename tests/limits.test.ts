@@ -1,7 +1,7 @@
 // Cards have hardly any limits. What the computer still needs has to hold with any pile of them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, layoutOf, layouts } from '../src/sim/arenas.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { GUN, MOVE, POWER } from '../src/sim/config.ts';
 import { v3 } from '../src/sim/math.ts';
@@ -15,7 +15,7 @@ import { online, sent } from './online.ts';
 const many = (...cards: [CardId, number][]): CardId[] => cards.flatMap(([id, n]) => Array<CardId>(n).fill(id));
 
 test('nobody gets through the thinnest wall, however fast and small they are', () => {
-  for (const a of ARENAS) for (const { min, max } of a.boxes) assert.ok(Math.min(max.x - min.x, max.y - min.y, max.z - min.z) >= MOVE.thinnest - 1e-9, a.name);
+  for (const a of ARENAS.flatMap(layouts)) for (const { min, max } of a.boxes) assert.ok(Math.min(max.x - min.x, max.y - min.y, max.z - min.z) >= MOVE.thinnest - 1e-9, a.name);
   for (const cards of [[], many(['small', 3]), many(['small', 12]), many(['tank.e', 3]), many(['tank.e', 9])]) {
     const m = new Match(cleanRules({}), 1), start = m.save(), t = MOVE.thinnest;
     start.players[0].cards = cards;
@@ -58,7 +58,7 @@ test('a message with absurd numbers does not keep a guest busy', () => {
     Object.assign(p, { ammo: 1e9, hp: 1 });
     Object.assign(p.fx, { pep: 1e15, pepT: 9, slow: 1e15, slowT: 9, kept: 1e15, keep: 1 });
   }
-  const floor = ARENAS[state.arenaIndex].boxes[0].max.y;
+  const floor = o.host.arena.boxes[0].max.y;
   state.bullets = Array.from({ length: 5000 }, (_, i) => ({ id: i, owner: 0, by: 0, pos: v3(i % 3, floor + 0.3, 0), vel: v3(0, -60, 0), damage: 1, size: 0.1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0 }));
   o.guest.load(state);
   const t = performance.now();
@@ -69,8 +69,8 @@ test('a message with absurd numbers does not keep a guest busy', () => {
 
 test('the largest players start beside walls and teammates, on the ground, and both sides alike', () => {
   let moved = 0;
-  for (const cards of [[], many(['tank.e', 5]), many(['tank.e', 9])]) for (const a of ARENAS) for (const size of [1, 2, 3, 4]) for (const fight of [0, 1]) {
-    const m = new Match(cleanRules({ arenas: [a.name], teams: teamsOf(size, size) }), 1), start = m.save();
+  for (const cards of [[], many(['tank.e', 5]), many(['tank.e', 9])]) for (const both of ARENAS) for (const size of [1, 2, 3, 4]) for (const fight of [0, 1]) {
+    const a = layoutOf(both, size), m = new Match(cleanRules({ arenas: [a.name], teams: teamsOf(size, size) }), 1), start = m.save();
     for (const p of start.players) p.cards = cards;
     m.load({ ...start, phase: 'reveal', phaseT: 99, fight, score: [1, 0], winner: 0 });
     m.step(m.players.map(idleCmd));

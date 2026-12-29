@@ -1,0 +1,80 @@
+// What is only drawn in an arena belongs to the right boxes and does not lie: nothing looks like a place to stand or hide where nothing is.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
+import type { Arena } from '../src/sim/arenas.ts';
+import { v3 } from '../src/sim/math.ts';
+import type { Box } from '../src/sim/math.ts';
+import { Boxes } from '../src/sim/mechanics.ts';
+import { ArenaView } from '../src/view/arena.ts';
+import { partsOf, PROPS, propsOf, SKINS } from '../src/view/props.ts';
+import type { Prop } from '../src/view/props.ts';
+
+const ALL = ARENAS.flatMap(layouts), named = (a: Arena): string => `${a.name} for ${a.fits}`;
+const space = ({ x, y, z, w, h, d }: Prop): Pick<Box, 'min' | 'max'> => ({ min: v3(x - w / 2, y, z - d / 2), max: v3(x + w / 2, y + h, z + d / 2) });
+
+test('every name of a skin and of an arena in props.ts exists, and every skin is worn', () => {
+  const worn = new Set(ALL.flatMap((a) => a.boxes.flatMap((b) => b.skin ?? [])));
+  assert.deepEqual([...worn].filter((s) => !Object.hasOwn(SKINS, s)), []);
+  assert.deepEqual(Object.keys(SKINS).filter((s) => !worn.has(s)), []);
+  assert.deepEqual(Object.keys(PROPS).filter((name) => !ARENAS.some((a) => a.name === name)), []);
+});
+
+test('the parts of a box stay close to it, and when they stand for it, they fill it', () => {
+  for (const a of ALL) for (const b of a.boxes) {
+    if (!b.skin || (b.skin === 'doll' && !partsOf(b).length)) continue; // dolls are drawn with the players, see dolls.ts
+    const all = partsOf(b).map(space), half = v3((b.max.x - b.min.x) / 2, (b.max.y - b.min.y) / 2, (b.max.z - b.min.z) / 2);
+    for (const k of ['x', 'y', 'z'] as const) {
+      const lo = Math.min(...all.map((s) => s.min[k])) + half[k], hi = Math.max(...all.map((s) => s.max[k])) - half[k];
+      assert.ok(lo > -0.4 && hi < 0.4, `${named(a)}, ${b.skin}: ${k} from ${lo} to ${hi} beside the box`);
+      if (SKINS[b.skin].instead) assert.ok(lo < 0.3 && hi > -0.3, `${named(a)}, ${b.skin} is smaller than its box: ${k} from ${lo} to ${hi}`);
+    }
+  }
+});
+
+test('nothing beside the boxes looks like a place to stand or to hide', () => {
+  for (const a of ALL) for (const p of propsOf(a)) {
+    const { min, max } = space(p), out = (b: Box, room: number): boolean => max.x <= b.min.x - room || min.x >= b.max.x + room || max.z <= b.min.z - room || min.z >= b.max.z + room;
+    const inside = a.boxes.some((b) => !b.move && min.x > b.min.x - 0.6 && max.x < b.max.x + 0.6 && min.z > b.min.z - 0.6 && max.z < b.max.z + 0.6 && min.y > b.min.y - 0.6 && max.y < b.max.y + 0.12); // at most a rim of it, or paint on it
+    const thin = Math.min(p.w, p.d) <= 0.3 && (Math.max(p.w, p.d) <= 0.3 || a.boxes.every((b) => out(b, 0) || min.y > b.max.y + 2.6));
+    const far = a.boxes.every((b) => out(b, 4) || max.y < b.min.y - 2);
+    const pad = (a.pads ?? []).some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.1 && p.w < q.w + 0.7 && max.y < q.y + 0.5); // nobody stands there for long
+    assert.ok(inside || thin || far || pad, `${named(a)}: ${JSON.stringify(p)}`);
+    for (const { min: lo, max: hi, move } of a.boxes) {
+      if (!move) continue;
+      const hit = (['x', 'y', 'z'] as const).every((k) => max[k] > lo[k] + Math.min(0, move[k]) + 0.06 && min[k] < hi[k] + Math.max(0, move[k]) - 0.06);
+      assert.ok(!hit, `${named(a)}: something moves through ${JSON.stringify(p)}`);
+    }
+  }
+});
+
+test('parts go along with a box that moves, and are gone with a pane that breaks', () => {
+  const base = { ...ARENAS[0], name: 'Test' }, at = (x: number, more: Partial<Box>): Box => ({ min: v3(x, 0, 0), max: v3(x + 2, 2, 2), kind: 'cover', skin: 'test', ...more });
+  SKINS.test = { instead: true, parts: ({ w, h, d }) => [{ shape: 'ball', color: '#ffffff', x: 0, y: 0, z: 0, w, h, d }] };
+  try {
+    const arena = { ...base, boxes: [at(0, { move: { x: 8, y: 0, z: 0, period: 4, phase: 0, rest: 0 } }), at(20, { glass: 50 }), at(30, { glass: 50 }), at(-20, {})] }, view = new ArenaView(), boxes = new Boxes();
+    view.build(arena);
+    const spans = (): string[] => {
+      view.group.updateMatrixWorld(true);
+      const all = new Set<string>(), p = new THREE.Vector3();
+      view.group.traverse((o) => {
+        if (!(o instanceof THREE.Mesh) || !o.geometry.getAttribute('at0')) return;
+        const pos = o.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i++) if (p.fromBufferAttribute(pos, i).lengthSq()) all.add(String(Math.floor((p.applyMatrix4(o.matrixWorld).x + 0.001) / 10) * 10));
+      });
+      return [...all].sort();
+    };
+    for (const [clock, panes, want] of [[0, [], ['-20', '0', '20', '30']], [120, [[1, 0], [2, 25]], ['-20', '0', '30']], [120, [], ['-20', '0', '20', '30']]] as const) {
+      const state = panes.map(([i, hp]): [number, number] => [i, hp]);
+      view.follow(clock, state);
+      assert.deepEqual(spans().filter((s) => s !== '10'), want, `after ${clock} steps`);
+      assert.equal(boxes.at(arena, state, clock).length, want.length, 'the rules do not agree');
+    }
+    view.follow(120, []);
+    const ball = new THREE.Box3();
+    view.group.updateMatrixWorld(true);
+    view.group.traverse((o) => { if (o instanceof THREE.Mesh && o.parent instanceof THREE.Group && o.parent.position.x === 9) ball.expandByObject(o, true); });
+    assert.ok(Math.abs(ball.min.x - 8) < 0.1 && Math.abs(ball.max.x - 10) < 0.1, `the part is at ${ball.min.x} to ${ball.max.x}`);
+  } finally { delete SKINS.test; }
+});

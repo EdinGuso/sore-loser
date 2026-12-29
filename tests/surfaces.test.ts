@@ -1,7 +1,8 @@
 // Ice and bouncy walls: what they do, also together with cards, options and the prediction of a guest.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
+import type { Arena } from '../src/sim/arenas.ts';
 import { Bot } from '../src/sim/bot.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { BODY, BOUNCY, MOVE, ROUND } from '../src/sim/config.ts';
@@ -20,9 +21,10 @@ const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): GameEvent[] => {
   return m.events.slice(from);
 };
 const put = (m: Match, id: number, pos: V3): void => { Object.assign(m.players[id], { pos: { ...pos }, prev: { ...pos }, vel: v3(), grounded: true }); };
-/** The start of a fight in this arena, with player 0 at this place and the other one high above. */
-function fightIn(name: string, at: V3, cards: CardId[] = [], rules: Partial<Rules> = {}): Match {
-  const m = new Match(cleanRules(rules), 1), s = m.save(), arenaIndex = ARENAS.findIndex((a) => a.name === name);
+/** The start of a fight in this arena or version of one, with player 0 at this place and the other one high above. */
+function fightIn(where: string | Arena, at: V3, cards: CardId[] = [], rules: Partial<Rules> = {}): Match {
+  const m = new Match(cleanRules(rules), 1), s = m.save(), name = typeof where === 'string' ? where : where.name, arenaIndex = ARENAS.findIndex((a) => a.name === name);
+  if (typeof where !== 'string') Object.defineProperty(m, 'arena', { value: where });
   s.players[0].cards = cards;
   m.load({ ...s, arenaIndex, phase: 'countdown', phaseT: ROUND.countdown });
   wait(m);
@@ -87,15 +89,16 @@ test('speed cards work on ice, and recoil pushes further there', () => {
 });
 
 /** Every bouncy wall that stands still, with each side that has room in front of it. */
-function sides(run: (arena: string, wall: Box, side: V3, at: (gap: number) => V3) => void): void {
-  for (const { name, boxes } of ARENAS) for (const wall of boxes) {
+function sides(run: (arena: Arena, wall: Box, side: V3, at: (gap: number) => V3) => void): void {
+  for (const arena of ARENAS.flatMap(layouts)) for (const wall of arena.boxes) {
+    const { boxes } = arena;
     if (!wall.bouncy || wall.move) continue;
     for (const side of [v3(1), v3(-1), v3(0, 0, 1), v3(0, 0, -1)]) {
       const mid = v3((wall.min.x + wall.max.x) / 2, wall.min.y, (wall.min.z + wall.max.z) / 2);
       const at = (gap: number): V3 => side.x ? { ...mid, x: (side.x > 0 ? wall.max.x : wall.min.x) + side.x * gap } : { ...mid, z: (side.z > 0 ? wall.max.z : wall.min.z) + side.z * gap };
       const stands = [0.6, 6].every((gap) => { const p = at(gap); return boxes.some((b) => b.kind === 'floor' && b.max.y === p.y && p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z); });
       const free = !boxes.some((b) => b !== wall && b.max.y + (b.move?.y ?? 0) > 0 && b.min.y < 4 && b.min.x < Math.max(at(0).x, at(7).x) + 1 && b.max.x > Math.min(at(0).x, at(7).x) - 1 && b.min.z < Math.max(at(0).z, at(7).z) + 1 && b.max.z > Math.min(at(0).z, at(7).z) - 1);
-      if (stands && free) run(name, wall, side, at);
+      if (stands && free) run(arena, wall, side, at);
     }
   }
 }
@@ -104,7 +107,7 @@ test('a bouncy wall throws back whoever runs against it, small or large, with an
   let tested = 0;
   sides((arena, _wall, side, at) => {
     for (const [cards, rules] of [[[], {}], [['small', 'small', 'small'], {}], [['tank', 'tank', 'tank'], {}], [['shoes.r', 'shoes.r'], { speed: 150 }], [[], { speed: 70, gravity: 40 }], [[], { fun: ['moon'] }], [['stomp'], {}]] as [CardId[], Partial<Rules>][]) {
-      const what = `${arena}, side ${JSON.stringify(side)}, ${cards.join()} ${JSON.stringify(rules)}`, m = fightIn(arena, at(3), cards, rules), me = m.players[0];
+      const what = `${arena.name}, side ${JSON.stringify(side)}, ${cards.join()} ${JSON.stringify(rules)}`, m = fightIn(arena, at(3), cards, rules), me = m.players[0];
       const away = (): number => (me.pos.x - at(0).x) * side.x + (me.pos.z - at(0).z) * side.z, out = (): number => me.vel.x * side.x + me.vel.z * side.z;
       let i = 0;
       while (!m.events.some((e) => e.type === 'bump')) { assert.ok(++i < 200, `${what}: never reached the wall`); wait(m, 1, { moveX: -side.x, moveZ: -side.z }); }
@@ -198,11 +201,12 @@ test('a guest predicts ice and bouncy walls exactly, and sees each throw and eac
 });
 
 test('bots stay on the ice and are not caught at bouncy walls', () => {
-  for (const { name, boxes } of ARENAS) {
+  for (const arena of ARENAS.flatMap(layouts)) {
+    const { name, boxes } = arena;
     if (!boxes.some((b) => b.ice || b.bouncy)) continue;
     let falls = 0, bumps = 0, seconds = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const m = fightIn(name, v3()), bots = m.players.map((p) => new Bot(seed * 2 + p.id));
+      const m = fightIn(arena, v3()), bots = m.players.map((p) => new Bot(seed * 2 + p.id));
       m.players.forEach((p) => put(m, p.id, m.arena.spawns[p.team][seed % 2]));
       for (let i = 0; i < 60 * 15; i++) {
         for (const p of m.players) p.hp = 100;

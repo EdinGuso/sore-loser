@@ -1,11 +1,11 @@
-import { ARENAS, arenasFor } from './arenas.ts';
+import { ARENAS, arenasFor, layoutOf } from './arenas.ts';
 import type { Arena } from './arenas.ts';
 import { isCardId, statsFor } from './cards.ts';
 import type { CardId, Family, Stats } from './cards.ts';
 import { BLOCK, BODY, BOUNCY, DT, FALL, GUN, HEALTH, MAX_LAG, MOVE, POWER, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, lob, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
+import { Boxes, carry, gravityAt, onIce, poses, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
 import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
@@ -97,6 +97,7 @@ const hitRadius = (p: Player): number => BODY.height * p.stats.size * 0.5;
 
 export class Match {
   readonly rules: Rules;
+  private largest: number; // players in the larger team
   rng: () => number;
   players: Player[];
   bullets: Bullet[] = [];
@@ -137,6 +138,7 @@ export class Match {
 
   constructor(rules: Rules, seed: number) {
     this.rules = rules;
+    this.largest = Math.max(...[0, 1].map((t) => rules.teams.filter((x) => x === t).length));
     this.rng = makeRng(seed);
     this.players = rules.teams.map((team, id) => this.makePlayer(id, team));
     this.lag = this.players.map(() => 0);
@@ -144,7 +146,8 @@ export class Match {
     if (rules.startCards) this.offerCards(this.players);
   }
 
-  get arena(): Arena { return ARENAS[this.arenaIndex]; }
+  /** The arena of this fight, in the version for the larger team. */
+  get arena(): Arena { return layoutOf(ARENAS[this.arenaIndex], this.largest); }
 
   /** The boxes of the arena as they are now. */
   get boxes(): Box[] { return this.boxesAt(this.clock); }
@@ -225,7 +228,7 @@ export class Match {
   /** The arenas for this match take turns in a random order. None comes twice in a row, unless there is only one. */
   private nextArena(): number {
     if (!this.arenas.length) {
-      const { teams, arenas } = this.rules, left = arenasFor(Math.max(...[0, 1].map((t) => teams.filter((x) => x === t).length)), arenas);
+      const { arenas } = this.rules, left = arenasFor(this.largest, arenas);
       while (left.length) this.arenas.push(left.splice(Math.floor(this.rng() * left.length), 1)[0]);
       if (this.arenas[0] === this.arenaIndex) this.arenas.push(this.arenas.shift()!);
     }
@@ -542,7 +545,7 @@ export class Match {
     moonShot(this, p);
     pianoDrop(this, p);
     if (s.ram) ram(this, p);
-    if (s.nap) nap(this, p);
+    nap(this, p);
 
     const pad = live && standsOn(this.arena.pads, p);
     if (pad) {
@@ -700,6 +703,7 @@ export class Match {
     if (!p.alive || p.fx.ghost || this.phase !== 'fight' || this.predict) return;
     damage = soften(this, p, damage, from);
     p.hp -= damage;
+    if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
     if (heals && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
     this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage });
     if (p.hp > 0) return;
@@ -730,7 +734,13 @@ export class Match {
   moveTo(p: Player, pos: V3): void {
     const { boxes } = this;
     p.pos = copy(pos);
-    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) p.pos.y = b.max.y;
+    const h = BODY.half * p.stats.size + 1e-4;
+    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) {
+      if (b.max.y <= MOVE.ceiling) { p.pos.y = b.max.y; continue; }
+      // The wall of a closed room: nobody belongs on top of it, so back to the side they came from.
+      const k = b.max.x - b.min.x < b.max.z - b.min.z ? 'x' : 'z';
+      p.pos[k] = pos[k] < (b.min[k] + b.max[k]) / 2 ? b.min[k] - h : b.max[k] + h;
+    }
     p.prev = copy(p.pos);
     p.vel = v3();
     // Shots of delayed players must not count at the old place.

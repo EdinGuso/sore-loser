@@ -331,6 +331,41 @@ Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points
 - Pinball one against one: 32 s (median of 200 fights), so it is only for larger teams.
 - On ice, somebody who stops at full speed slides on for almost 3 m, on other floors less than 0.6 m.
 - A picture with 8 players at 1600 x 900 on Intel UHD graphics takes 12.5 to 13.1 ms at the start of a match and 13.2 to 14.3 ms when it is at its wildest (median of 300, Crossing, Pistons and Two Castles). Shadows take about 2 ms of that, the glow 2 ms, the characters 2 ms and the arena 1 ms.
+- Last Bus, Chessboard, Dirty Dishes and Baguette, 200 fights for each size from 1 to 4, before bots could find their way around walls: 14 to 34 s (median), the longest 100 s, one side won 46 to 54%.
+  Dirty Dishes gave 61% one against one, another 1,500 fights there 50.0%, so it was chance. With the bots that find their way, Chessboard takes 19 to 30 s instead of 21 to 34 s.
+- Falls a minute of somebody who runs in random directions without looking at the ground and jumps as soon as it is gone: Chessboard 12, Pistons 12, Lanes 15, Crossing 17, Ring 18.
+- A picture of the new arenas with 8 players at 1600 x 900, measured in turn on a busy PC: Dirty Dishes, Chessboard and Baguette 17.2 to 18.1 ms, Last Bus 19.0, Treehouse 16.9, Two Castles 15.4.
+
+### Bots that find their way (0.19.0)
+
+Measured on 2026-12-29. A fight between bots in sketches of planned arenas with many walls, 24 fights each, at most 90 s. Median and longest in seconds, and how many were not over:
+
+| Sketch | Teams | Before | After |
+| --- | --- | --- | --- |
+| Cinnamon Roll, small | 1v1 | 60, 90, 8 not over | 16, 62 |
+| | 2v2 | 90, 90, 17 not over | 17, 37 |
+| Cinnamon Roll, large | 3v3 | 90, 90, 24 not over | 24, 49 |
+| | 4v4 | 90, 90, 24 not over | 24, 41 |
+| Cheese, small | 1v1 | 13, 63 | 13, 47 |
+| | 2v2 | 26, 79 | 16, 32 |
+| Cheese, large | 3v3 | 41, 90, 4 not over | 16, 27 |
+| | 4v4 | 46, 90, 2 not over | 17, 33 |
+| Snack Machine, small | 1v1 | 16, 90, 1 not over | 8, 21 |
+| | 2v2 | 18, 90, 1 not over | 8, 19 |
+| Snack Machine, large | 3v3 | 48, 90, 2 not over | 15, 29 |
+| | 4v4 | 49, 90, 2 not over | 16, 32 |
+| Bad Neighbours, small | 1v1 | 16, 83 | 13, 25 |
+| | 2v2 | 18, 61 | 15, 32 |
+| Bad Neighbours, large | 3v3 | 21, 35 | 20, 37 |
+| | 4v4 | 22, 36 | 22, 29 |
+
+- The 20 arenas of the game, 24 fights for the smallest and the largest teams, mean of all: median 15.9 s before and 15.3 s after, longest 34 s and 33 s, falls per fight 1.1 and 0.6, throws by a lift pad 0.7 and 1.6.
+- A new bot against an old one, 100 fights in each of 40 arenas and team sizes, both sides: the new one won 53.3%, +- 0.8. Most in Two Castles (66%), where old ones fell 9 times per fight with 4 against 4, now once. The three levels
+  are as far apart as before: normal wins 80% against easy (before 76%), hard 74% against normal (76%), 400 fights each.
+- Of equally long ways a bot takes the one on its left. With a fixed order, one side of Occupied won 53.7% of 2400 fights, now 49.6%, and 49.9% of 2000 in Glass House, +- 1.
+- When glass breaks, the grid is kept. The longest step in 20 fights of Dirty Dishes with 8 players was 5.4 ms, and 1 of 35,245 took more than 4 ms.
+- A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 15 ms in most arenas and 20 to 30 ms in the large Dirty Dishes. It is made once, in the introduction before the fight.
+  One search takes 0.05 to 0.3 ms, about one for each bot every two seconds at most.
 
 ## Testing
 

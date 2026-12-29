@@ -47,6 +47,9 @@ const LOOKS = {
     diffuseColor.rgb *= .82 + .3 * smoothstep(-ext.y, ext.y, at.y);
     totalEmissiveRadiance += mix(glow, accent, .25) * smoothstep(.07 + aa, .07, edge) * (.45 + .35 * heat + .1 * sin(flow * 1.6 + place.z * .4));
     totalEmissiveRadiance += glow * ring(place.xz, 22., 2.2) * .35;`,
+  // Decoration: dull and without light, so that nobody takes it for a block or a platform.
+  prop: `diffuseColor.rgb *= .85 + .25 * smoothstep(-ext.y, ext.y, at.y);
+    totalEmissiveRadiance += diffuseColor.rgb * .08 + glow * ring(place.xz, 22., 2.2) * .2;`,
   // The glowing edge breathes. When hot, light runs along it and the colours change.
   glow: `float run = sin(length(place.xz) * .45 - flow * 1.7), turn = sin(place.x * .16 + place.z * .11 + flow * .6);
     vec3 c = mix(glow, accent, smoothstep(.0, .9, turn) * (.35 + .65 * heat));
@@ -83,6 +86,11 @@ const LOOKS = {
     float top = smoothstep(ext.y - .62, ext.y - .6, at.y), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);
     diffuseColor.rgb *= 1. - .8 * top;
     totalEmissiveRadiance += accent * (top * dash * .6 + smoothstep(.07 + aa, .07, edge) * (.4 + .3 * heat));`,
+  // The inside of a closed room: tiles, a bright row of them, and a rim
+  wall: `float u = ext.x > ext.z ? at.x : at.z, y = at.y + ext.y; vec2 t = vec2(u, y) / .65, g = abs(fract(t) - .5);
+    float line = smoothstep(.46, .48, max(g.x, g.y)), row = step(3., t.y) * step(t.y, 4.), rim = smoothstep(ext.y * 2. - .16, ext.y * 2. - .14, y);
+    diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * line) * (.92 + .12 * step(.5, fract((floor(t.x) + floor(t.y)) * .5))), accent, row * (1. - line) * .55);
+    totalEmissiveRadiance += diffuseColor.rgb * .16 + glow * rim * (.5 + .4 * heat);`,
   // The way that something takes through the air
   rail: `totalEmissiveRadiance = accent * (.3 + .25 * heat) * step(.35, fract((at.x + at.z) * .7)); diffuseColor.rgb = vec3(0.);`,
   // Belt: arrows that move exactly as fast as it carries. It runs along x.
@@ -127,7 +135,7 @@ export function surface(kind: Kind): THREE.MeshLambertMaterial {
 }
 
 /** Remembers the size of a shape and each place in it, also after it was moved. The surfaces need both to find edges. */
-function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
+export function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
   const n = geo.attributes.position.count, ext = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) ext.set([w / 2, h / 2, d / 2], i * 3);
   return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3)).setAttribute('at0', geo.attributes.position.clone());

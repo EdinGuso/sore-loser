@@ -1,7 +1,7 @@
 // The introduction of an arena says what is special there, and the camera finds its way down to every player.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
 import type { Arena } from '../src/sim/arenas.ts';
 import { BODY } from '../src/sim/config.ts';
 import { add, len, scale, segBoxes, v3 } from '../src/sim/math.ts';
@@ -14,7 +14,7 @@ const linesIn = (name: string): string => linesOf(ARENAS.find((a) => a.name === 
 test('every arena is introduced by what is special there', () => {
   assert.deepEqual(['Crossing', 'Springs', 'Glass House', 'Moon Garden', 'Night Shift', 'Slap Shot', 'Pinball'].map(linesIn),
     ['arena', 'pad', 'pane', 'float', 'belt', 'ice,bounces,pane,lift', 'pad,bounces,lift']);
-  for (const a of ARENAS) {
+  for (const a of ARENAS.flatMap(layouts)) {
     const lines = linesOf(a), plain = !a.pads?.length && !a.belts?.length && !a.zones?.length && a.boxes.every((b) => !b.glass && !b.ice && !b.bouncy && !b.move);
     assert.equal(lines[0][0] === 'arena', plain, a.name);
     for (const [, text] of lines) assert.ok(text.length < 45, `${a.name}: "${text}" is too long`);
@@ -31,7 +31,7 @@ function places(a: Arena, at: { x: number; y: number; z: number }) {
 
 test('the camera reaches every player without going through a wall', () => {
   let bent = 0;
-  for (const a of ARENAS) for (const side of a.spawns) for (const at of side) {
+  for (const a of ARENAS.flatMap(layouts)) for (const side of a.spawns) for (const at of side) {
     const { above, there, back } = places(a, at), pull = pullOf(above, there, back, a.boxes), where = `${a.name} at ${Object.values(at).join()}`;
     assert.ok(pull && free(above, pull, there, a.boxes), where);
     if (!free(above, scale(add(above, there), 0.5), there, a.boxes)) bent++;

@@ -3,6 +3,31 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Six new arenas in two sizes, the first of four waves. The owner approved a sketch of each: Doll Shop, Occupied, Last Bus, Chessboard, Dirty Dishes and Baguette. In the last four nobody sees an opponent at the start, and no place needs a jump card.
+- An arena can now have a small version for up to two players in a team and a large one from three on, as planned with the owner. The larger team decides before the match. Name, text and colours are the same,
+  and nothing new is sent, because it follows from the teams.
+- Decoration comes from data in src/view/props.ts and not from the rules. A box only names how it looks, so nothing more is sent, and bullets, bots and recordings know nothing about it.
+- Doll Shop: for the rules a doll is glass of the size of a player, so nothing new is sent. Everything else is a picture: a still opponent is drawn as a copy of the same model as the dolls, so that no detail can tell them apart.
+  Names, health bars and the clouds around players with many cards are hidden, but not the mark of Highlighter: somebody paid a card for it.
+- Dolls stare at whoever waits longer than 4 seconds, asked for by the owner, because otherwise waiting would be the best plan. Dolls that stand for very small or very large players are between 60% and 140% of the
+  normal size, because their glass always has the same size.
+- Far dolls have fewer corners and simple shadows, and those outside the picture are left out. With 34 of them and 8 players the picture takes as long as in Treehouse.
+- Occupied is a closed room. Its walls are higher than anybody can get, and are only drawn from the inside, so that the picture from above shows the room.
+- The squares of Chessboard are wider than in the sketch, so that they meet along an edge of one metre. Somebody who runs without looking and jumps when the ground is gone now falls 12 times a minute, with the sketch 15 times, on Ring 18 times.
+- Dirty Dishes has pots that do not break, so that the end of a long fight is not a flat table. Its plates are clear in the middle, because bots look through glass and people should see as much as they do.
+- In the large Baguette, slices of bread lie between the two loaves. So the ends of the second one are a way around the middle and not a dead end.
+- What slides sideways above somebody pushes them down and no longer sideways, if there is room below: a rook threw people who were falling through a hole up to 17 m away.
+- Glass House is a grey greenhouse now, Market Day has a golden sky above grey cobbles, and Springs is a green meadow under a blue sky. Together with Lanes, which keeps its pink, they were hard to tell apart.
+- Bots find their way around walls. They used to run straight at a random place beside them and got stuck at long walls: in a sketch of an arena like a snail, 73 of 96 fights had not ended after 90 seconds, now all do.
+  A bot searches a way only when a wall is between it and its goal, or when it sees nobody. In the open it moves as before, because that is what makes it fallible. Glass does not count as a wall there: with detours around the dolls of Doll Shop, the new bots won only 44% against the old ones, now 51%.
+- The ways go over a grid of places one metre apart, made once in the introduction before the first fight in an arena. When a floor of glass breaks, its places are only left out: to make all ways again
+  took 10 to 40 ms in the middle of a fight. Platforms that move are not in the grid: to and from them bots jump as before. Blocks that move count as open, but as a long way, so bots prefer to go around them.
+- Of equally long ways a bot takes the one on its left. With any fixed order, one side of an arena won more often.
+- Bots use lift pads more. A jump that needs both jumps counts as 12 m more, so a pad nearby is the better way, and a goal further away gets the time that it takes to reach the pad.
+  They also bounced on the same pad again and again, because somebody who is thrown up never stands, and only who stood thought about where to go.
+  With many jumps in the air they also jumped again while they walked down an edge, and never got down.
+- The strength of the bots stays about as it is. A new one wins 53% against an old one, most of it in arenas where the old ones fell off. If they turn out too strong, `reactionTicks` in src/sim/config.ts is the first number to change.
+- In Doll Shop, bots do not know which one is real until the dolls stare. They see nobody through a closed door in Occupied, but feet below it. Otherwise both jokes would not work when playing alone.
 - A shooting range, Anger Management, on the start screen: alone, with any cards at any time and three dummies. It replaces the planned page that shows all cards, decided by the owner, because there one can read
   every card and also try what it does. Of two drawers the owner chose the one with all pictures at once.
 - The range is a normal match with other cards, places and commands, so every card does there what it does in a match. It is not recorded and never sent, because in a match nobody can change cards during a fight.

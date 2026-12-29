@@ -121,6 +121,9 @@ export const ROUND = {
   botPick: [1, 3], // a bot takes a card after a time between these
 };
 
+/** Doll Shop: after so many seconds without moving somebody passes for a doll, and after so many the dolls this near turn their heads and give them away. */
+export const DOLLS = { hides: 0.5, stares: 4, near: 8 };
+
 export const BOT = {
   reactionTicks: 11,
   aimError: 0.065, // radians-like: error in metres per metre of distance
@@ -129,6 +132,7 @@ export const BOT = {
   blockChance: 0.4,
   fallBlockChance: 0.5,
   dodgeChance: 0.3,
+  dollChance: 0.4, // in Doll Shop, to shoot at what may be a doll
   preferredDistance: 12,
   keepTarget: 1, // seconds before it looks for another opponent
   elbowRoom: 3, // distance it likes to keep from teammates

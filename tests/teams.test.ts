@@ -1,7 +1,7 @@
 // The rules of team matches and of rounds that take several fights.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
 import { BODY, DT, FALL, ROUND } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Bullet } from '../src/sim/match.ts';
@@ -144,7 +144,7 @@ test('the smaller team gets more health, if wanted', () => {
 });
 
 test('every place to start stands on the ground with room around it', () => {
-  for (const arena of ARENAS) {
+  for (const arena of ARENAS.flatMap(layouts)) {
     const { name, spawns } = arena, boxes = new Boxes().at(arena, [], 0);
     assert.deepEqual(spawns.map((s) => s.length), [4, 4]);
     for (const p of spawns.flat()) {

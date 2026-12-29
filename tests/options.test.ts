@@ -1,7 +1,7 @@
 // Every setting of a match does what the options screen says.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
 import { Bot } from '../src/sim/bot.ts';
 import { DT, FALL, GUN, MOVE } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
@@ -148,7 +148,7 @@ test('hard bots beat easy ones', () => {
 // Bug (2026-12-28): slow and heavy bots thought that no gap is small enough, stayed at home behind their walls, and
 // a fight without a time limit never ended.
 test('slow and heavy bots still find each other', () => {
-  for (const { name, fits: [size] } of ARENAS) {
+  for (const { name, fits: [size] } of ARENAS.flatMap(layouts)) {
     const m = make({ arenas: [name], teams: teamsOf(size, size), speed: 70, gravity: 120, timeLimit: 0 }), bots = m.players.map((p) => new Bot(p.id));
     while (phase(m) !== 'fightOver') { assert.ok(m.clock < 120 / DT, `no end in ${name}`); m.step(bots.map((b, id) => b.think(m, id))); }
   }
@@ -182,7 +182,7 @@ test('a match with every setting changed replays exactly', () => {
 });
 
 test('every arena replays exactly with every fun modifier and changed gravity and speed', () => {
-  ARENAS.forEach(({ name, fits: [size] }, i) => FUN_IDS.forEach((fun, k) => {
+  ARENAS.flatMap(layouts).forEach(({ name, fits: [size] }, i) => FUN_IDS.forEach((fun, k) => {
     const rules = cleanRules({
       rounds: 1, fights: 1, teams: teamsOf(size, size), arenas: [name], fun: [fun], startCards: k % 3, timeLimit: 20, fallDamage: [0, 30, 100][k % 3],
       gravity: [40, 60, 100, 120][(i + k) % 4], speed: [70, 100, 150][(i + k) % 3], damage: [50, 100, 200][k % 3],

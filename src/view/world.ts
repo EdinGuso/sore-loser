@@ -148,7 +148,7 @@ export class World {
   build(arena: Arena): void {
     if (arena === this.current) return;
     this.current = arena;
-    const { palette: pal } = arena, index = Math.max(0, ARENAS.indexOf(arena)); // the shooting range is not in the list
+    const { palette: pal } = arena, index = Math.max(0, ARENAS.findIndex((a) => a.name === arena.name)); // by name, for a large version. The shooting range is not in the list
     this.arena.build(arena);
     const { camera } = this.sun.shadow;
     camera.right = camera.top = this.arena.radius + 2;

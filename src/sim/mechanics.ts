@@ -1,6 +1,6 @@
 import type { Area, Arena } from './arenas.ts';
-import { BODY, DT } from './config.ts';
-import { add, scale, sub } from './math.ts';
+import { BODY, DOLLS, DT } from './config.ts';
+import { add, dist, scale, sub, v3 } from './math.ts';
 import type { Box, Move, V3 } from './math.ts';
 import type { Player } from './match.ts';
 
@@ -30,6 +30,15 @@ export function onIce(boxes: Box[], { pos, grounded, stats }: Pick<Player, 'pos'
 /** Share of the normal gravity for a player whose feet are here. */
 export const gravityAt = ({ zones }: Arena, { x, y, z }: V3): number =>
   zones?.find(({ min, max }) => x > min.x && x < max.x && y > min.y && y < max.y && z > min.z && z < max.z)?.gravity ?? 1;
+
+/** Whether somebody passes for a doll right now, because there are dolls and they stand still. Whatever happens to them shows them again at once. */
+export const poses = ({ boxes }: Arena, { alive, blockT, fx }: Pick<Player, 'alive' | 'blockT' | 'fx'>): boolean =>
+  alive && fx.still > DOLLS.hides && blockT <= 0 && fx.burnT <= 0 && boxes.some((b) => b.skin === 'doll');
+
+/** Whether bots take this player for a doll: until the dolls nearby notice. boxes: as they are now, without the dolls that are broken. */
+export const fools = (a: Arena, boxes: Box[], p: Player): boolean =>
+  poses(a, p) && p.fx.still < DOLLS.stares && boxes.some((b) => b.skin === 'doll' && dist(p.pos, feetOf(b)) < DOLLS.near);
+export const feetOf = ({ min, max }: Box): V3 => v3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2);
 
 /** The damaged panes of an arena: their place in its boxes and the health that is left. */
 export type Panes = [number, number][];
@@ -94,7 +103,8 @@ export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, bef
     if (b.src === undefined || !above(b) || pos.y >= b.max.y || pos.y + tall <= b.min.y) return;
     const by = sub(b.min, before[i].min);
     if (b.max.y - pos.y < 0.3) pos.y = b.max.y; // it came up from below
-    else if (by.y < 0) { pos.y = b.min.y - tall - 1e-4; vel.y = Math.min(vel.y, 0); }
+    // Whose head it only touches goes below it, if there is room: beside them can be a wall.
+    else if (by.y < 0 || (pos.y < b.min.y && !after.some((o) => above(o) && o.max.y > b.min.y - tall - 1e-4 && o.min.y < b.min.y - 1e-4))) { pos.y = b.min.y - tall - 1e-4; vel.y = Math.min(vel.y, 0); }
     else if (by.x) pos.x = by.x > 0 ? b.max.x + h + 1e-4 : b.min.x - h - 1e-4;
     else if (by.z) pos.z = by.z > 0 ? b.max.z + h + 1e-4 : b.min.z - h - 1e-4;
   });
