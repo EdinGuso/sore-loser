@@ -5,7 +5,7 @@ import type { V3 } from '../sim/math.ts';
 import { RANGE_CARDS } from '../sim/range.ts';
 import type { RangePlay } from '../sim/range.ts';
 import { $, draw, fitting, make } from './hud.ts';
-import { cut, fillReceipts, onTicket, reachReceipts, read, unfold } from './pick.ts';
+import { cut, fillReceipts, onTicket, reachReceipts, read, receiptAt, unfold } from './pick.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
 import { whole } from './values.ts';
@@ -36,9 +36,9 @@ export class RangeScreen {
       return block;
     }));
     reachReceipts($('range'));
-    $('range').addEventListener('mousemove', ({ target }) => {
-      const at = target as Element;
-      unfold($('range'), at.closest('.receipt'));
+    $('range').addEventListener('mousemove', (e) => {
+      const at = e.target as Element;
+      unfold($('range'), receiptAt(e));
       // The gaps between the cards change nothing, so that nothing flickers.
       const card = at.closest<HTMLElement>('[data-card]');
       if (card || !at.closest('#shelf, #rangeOwn')) this.point(card);

@@ -57,6 +57,13 @@ export function fillReceipts(box: HTMLElement, m: Match, me: number, card?: Card
 }
 /** Opens this receipt with the words of its values, and closes the other one. */
 export function unfold(box: HTMLElement, receipt: Element | null): void { for (const e of box.querySelectorAll('.receipt')) e.classList.toggle('open', e === receipt); }
+/** Width of a closed receipt, as in pick.css. */
+const NUMBERS = 192;
+/** The receipt whose numbers the mouse is at. Only they hold it open: the words lie over other cards, and a click there would be lost. */
+export function receiptAt({ target, clientX }: MouseEvent): Element | null {
+  const paper = (target as Element).closest<HTMLElement>('.receipt'), r = paper?.getBoundingClientRect();
+  return paper && r && (paper.matches('.receipt + .receipt') ? r.right - clientX : clientX - r.left) <= (NUMBERS * r.width) / paper.offsetWidth ? paper : null;
+}
 /** The keyboard opens the receipts too. */
 export function reachReceipts(box: HTMLElement): void {
   box.querySelectorAll<HTMLElement>('.receipt').forEach((e, i) => {
@@ -99,10 +106,10 @@ export class PickScreen {
     this.hud = hud;
     reachReceipts($('pickValues'));
     // The large card does not take the mouse, and gaps on the board change nothing. So it cannot flicker.
-    $('pick').addEventListener('mousemove', ({ target }) => {
-      const at = target as Element, who = at.closest<HTMLElement>('.cell, #pickOthers > div');
+    $('pick').addEventListener('mousemove', (e) => {
+      const at = e.target as Element, who = at.closest<HTMLElement>('.cell, #pickOthers > div');
       // Not with :hover: the mouse often lies where a receipt comes out, and then nobody has asked for it.
-      unfold($('pickValues'), this.chosen ? null : at.closest('.receipt'));
+      unfold($('pickValues'), this.chosen ? null : receiptAt(e));
       if (who || !at.closest('#board')) this.lookAt(who ? Number(who.dataset.id) : -1);
     });
     $('pick').addEventListener('mouseleave', () => { unfold($('pickValues'), null); this.lookAt(-1); });

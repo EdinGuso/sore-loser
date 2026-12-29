@@ -124,6 +124,9 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await expect(page.locator('#range .value.up').first()).toBeVisible();
   await page.hover('#range .receipt');
   await expect(page.locator('#range .receipt.open')).toContainText('Damage of a bullet');
+  // Its words lie over cards. Whoever goes there wants the card, and an open receipt closes.
+  await page.locator('#range .receipt.open small').first().hover();
+  await expect(page.locator('#range .receipt.open')).toHaveCount(0);
   await page.click('#shelf [data-card="big"]');
   await page.click('#shelf [data-card="moon"]');
   await page.click('#shelf [data-card="moon"]', { force: true }); // fits only once, so it is marked as disabled
@@ -344,6 +347,13 @@ test('a receipt opens with words when somebody points at it, and never stands in
   await expect(words).toHaveCount(14);
   await page.mouse.move(at.x + 32, at.y + 100);
   await expect(words).toHaveCount(0);
+  await receipt(1).hover();
+  await expect(words).toHaveCount(14);
+  // Bug (2026-12-29): the words lie over most of the last ticket. They stayed open under a mouse on its way there, and the click was lost.
+  const place = { x: (await receipt(1).boundingBox())!.x + 40, y: at.y + 100 };
+  await page.mouse.move(place.x, place.y);
+  await expect(words).toHaveCount(0);
+  expect(await page.evaluate(`!!document.elementFromPoint(${place.x}, ${place.y}).closest('#offer .ticket')`), 'a click there reaches the ticket').toBe(true);
   await receipt(1).hover();
   await expect(words).toHaveCount(14);
   await page.keyboard.press('2');
