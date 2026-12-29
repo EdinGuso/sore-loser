@@ -49,7 +49,7 @@ const checked: Skin['parts'] = ({ w, h, d }, { min, max }) => {
   const xs = stripes((s * (min.x + max.x)) / 2, w), zs = stripes((s * (min.z + max.z)) / 2, d);
   return [
     prop('box', '#c8b8c4', 0, 0.3, 0, w - 0.1, h - 0.95, d - 0.1), prop('box', '#b83a5c', 0, 0.1, 0, w - 0.08, 0.5, d - 0.08),
-    prop('box', '#d8ccd4', 0, h - 0.03, 0, w, 0.04, d),
+    prop('box', '#e2d6c4', 0, h - 0.03, 0, w, 0.04, d),
     ...xs.map(([x, wide]) => prop('box', '#d6a6b8', x, h - 0.03, 0, wide, 0.05, d)), ...zs.map(([z, deep]) => prop('box', '#d6a6b8', 0, h - 0.03, z, w, 0.05, deep)),
     ...xs.flatMap(([x, wide]) => zs.map(([z, deep]) => prop('box', '#c47c96', x, h - 0.03, z, wide, 0.06, deep))),
   ];

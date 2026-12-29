@@ -82,7 +82,7 @@ const spawns = (...p: [number, number, number][]): [V3[], V3[]] => [p.map(([x, y
  * so it touches nobody on the table. The plate lies deeper than the table, or it could not go up again past somebody who stands on both.
  */
 const paw = (x: number, z: number, w: number, d: number): Box[] => {
-  const down = (b: Box, y: number): Box[] => pair(move(b, 0, y, 0, 10, 0, 0.4));
+  const down = (b: Box, y: number): Box[] => pair(move(b, 0, y, 0, 10, 0, 0.34));
   return [...down(skin('paw', cover(x, 5.5, z, w - 3, 2.8, d - 3)), -5.3), ...down(skin('paw', cover(x, 8.3, z, 2.4, 4.4, 2.4)), -5.3), ...down(skin('dish', floor(x, -0.4, z, w - 0.1, d - 0.1, 0.6)), -2.5)];
 };
 /** The table is thick, because its sides are the walls of the holes. */
@@ -598,7 +598,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'The Cat', fits: [2, 4],
     text: 'The table is laid, and she wants to play. Watch out for her paws.',
-    palette: { sky: '#1e1a5a', low: '#d0788a', body: '#9a4a64', top: '#d8ccd4', cover: '#6d44b8', covers: ['#6d44b8', '#2a8a6a'], glow: '#fff2c4', accent: '#c8ee3a', field: '#14b09a' },
+    palette: { sky: '#1e1a5a', low: '#d0788a', body: '#9a4a64', top: '#e2a8ba', cover: '#6d44b8', covers: ['#6d44b8', '#2a8a6a'], glow: '#fff2c4', accent: '#c8ee3a', field: '#14b09a' },
     boxes: [
       table(0, 0, 9, 24), ...pair(table(-14.75, 0, 6.5, 24)), ...pair(table(-8, -7.9, 7, 8.2)), ...pair(table(-8, 7.9, 7, 8.2)), ...paw(-8, 0, 7, 7.6),
       skin('cake', floor(0, 1.5, 0, 5.4, 5.4, 1.5)), skin('cherry', cover(0, 1.5, 0, 1.9, 1.9, 1.9)),

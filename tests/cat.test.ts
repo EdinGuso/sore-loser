@@ -53,7 +53,7 @@ function catAt(arena: Arena, clock: number, x = 0, z = 0): Cat {
 test('she sits beside the table, and her arms pass high above it, so she hides nobody', () => {
   for (const arena of CATS) {
     const edge = Math.min(...arena.boxes.map((b) => b.min.z)), paws = arena.boxes.filter((b) => b.skin === 'paw');
-    for (const clock of [90, 200, 235, 260, 280, 400, 570]) {
+    for (const clock of [90, 190, 220, 250, 290, 400, 550]) {
       const p = new THREE.Vector3();
       let over = 0;
       catAt(arena, clock).group.traverse((o) => {
@@ -73,7 +73,7 @@ test('she sits beside the table, and her arms pass high above it, so she hides n
 });
 
 test('the drawn paws fill their blocks, up, on the way and down', () => {
-  for (const arena of CATS) for (const clock of [100, 270, 420, 570]) {
+  for (const arena of CATS) for (const clock of [90, 250, 420, 550]) {
     const cat = catAt(arena, clock), drawn = new THREE.Box3(), blocks = new Boxes().at(arena, [], clock).filter((b) => b.skin === 'paw' && b.min.x < 0);
     cat.group.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && !(o.material as THREE.Material).transparent && o.castShadow) { const box = new THREE.Box3().setFromObject(o, true); if (box.max.z > drawn.max.z && box.getCenter(new THREE.Vector3()).x < 0) drawn.copy(box); } });
     const low = Math.min(...blocks.map((b) => b.min.y)), wide = blocks.find((b) => b.min.y === low)!;
@@ -87,9 +87,9 @@ test('a shadow on the plate warns before each paw, and her eyes follow whoever i
     catAt(arena, clock).group.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && (o.material as THREE.MeshBasicMaterial).transparent) dark = Math.max(dark, (o.material as THREE.MeshBasicMaterial).opacity); });
     return dark;
   };
-  assert.equal(shadow(100), 0);
-  assert.ok(shadow(160) > 0.05 && shadow(230) > shadow(160) + 0.3);
-  assert.equal(shadow(500), 0);
+  assert.equal(shadow(90), 0);
+  assert.ok(shadow(140) > 0.05 && shadow(200) > shadow(140) + 0.3);
+  assert.equal(shadow(450), 0);
   const eyes = (x: number): number => (catAt(arena, 100, x) as unknown as { eyes: THREE.Group[] }).eyes[0].rotation.y;
   assert.ok(eyes(-14) < -0.15 && eyes(14) > 0.15);
 });

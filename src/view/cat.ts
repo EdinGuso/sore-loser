@@ -161,12 +161,12 @@ export class Cat {
       this.ears.push(ear);
       const eye = new THREE.Group(), socket = new THREE.Group();
       socket.position.set(s * 3.9, 1.3, 4.7);
-      this.mesh(painted([[ball(0, 0, 0, EYE_SIZE, EYE_SIZE, EYE_SIZE, 28), EYE], [ball(-0.6, 0.95, EYE_SIZE * 0.93, 0.48, 0.48, 0.28, 12), '#ffffff'], [ball(0.55, -0.8, EYE_SIZE * 0.97, 0.22, 0.22, 0.14, 10), '#ffffff']]), eye, bright);
+      this.mesh(painted([[ball(0, 0, 0, EYE_SIZE, EYE_SIZE, EYE_SIZE, 28), EYE], [ball(-0.6, 0.95, EYE_SIZE * 0.93, 0.48, 0.48, 0.18, 12), '#ffffff'], [ball(0.55, -0.8, EYE_SIZE * 0.97, 0.22, 0.22, 0.14, 10), '#ffffff']]), eye, bright);
       this.pupils.push(this.mesh(ball(0, 0, 0, 1, 1, 1, 20), eye, black));
       this.pupils.at(-1)!.position.z = EYE_SIZE * 0.86;
       this.eyes.push(eye);
-      const half = new THREE.SphereGeometry(EYE_SIZE * 1.07, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-      this.lids.push(this.mesh(painted([[half, FUR], [new THREE.TorusGeometry(EYE_SIZE * 1.07, 0.11, 6, 28).rotateX(Math.PI / 2), DARK]]), socket));
+      const half = new THREE.SphereGeometry(EYE_SIZE * 1.14, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+      this.lids.push(this.mesh(painted([[half, FUR], [new THREE.TorusGeometry(EYE_SIZE * 1.14, 0.11, 6, 28).rotateX(Math.PI / 2), DARK]]), socket));
       socket.add(eye);
       head.add(socket);
     }
@@ -245,7 +245,7 @@ export class Cat {
     this.eyes.forEach((e, i) => {
       e.rotation.set(clamp(dip * 0.75, -0.3, 0.65), clamp(turn * 0.75, -0.6, 0.6), 0);
       const p = this.pupils[i].scale;
-      p.set(p.x + (wide - p.x) * soon(7), 1.95, 0.62);
+      p.set(p.x + (wide - p.x) * soon(7), 1.95, 0.5);
       const { rotation } = this.lids[i];
       rotation.x += ((blinks && !tense ? 1.5 : open) - rotation.x) * soon(blinks ? 28 : 12);
     });
