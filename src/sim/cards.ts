@@ -378,6 +378,18 @@ export interface Card extends Effect, Pick<Kind, 'name' | 'text' | 'color' | 'gr
   family: Family; tier: Tier; max: number; not: string[]; good: string[]; bad: string[];
 }
 
+/** Whether a number of a card is a disadvantage. */
+const hurts = (kind: keyof Effect, key: Value, v: number): boolean => key !== 'gravity' && (kind === 'less' ? v > 1 : v > 0) === LOW.includes(key);
+
+/** Whether a disadvantage of this card would cost nothing, because the value is already at its limit. next: with the card. */
+export function painless(card: Card, now: Stats, next: Stats): boolean {
+  return (['plus', 'more', 'less'] as const).some((kind) => (Object.entries(card[kind] ?? {}) as [Value, number][]).some(([key, v]) => {
+    if (next.one && (key === 'ammo' || key === 'reload')) return false; // One and Done has limits of its own, and says so
+    const k = key === 'rate' ? 'fireInterval' : key;
+    return hurts(kind, key, v) && now[k] === next[k];
+  }));
+}
+
 /** One line for each number of a card, the one it is for first. */
 function words(e: Effect, main: keyof Stats): { good: string[]; bad: string[] } {
   const good: string[] = [], bad: string[] = [];
@@ -387,7 +399,7 @@ function words(e: Effect, main: keyof Stats): { good: string[]; bad: string[] } 
       const name = key === 'damage' && e.plus?.pellets ? 'damage per bullet' : say;
       const line = typeof name === 'function' ? name(v)
         : kind === 'plus' ? `${sign}${Math.abs(v)}${key === 'reload' ? ' s' : ''} ${name}` : `${sign}${pct(kind === 'less' ? 1 - v : v)} ${name}`;
-      const list = up === LOW.includes(key) && key !== 'gravity' ? bad : good;
+      const list = hurts(kind, key, v) ? bad : good;
       if (key === main || (key === 'rate' && main === 'fireInterval')) list.unshift(line); else list.push(line);
     }
   }

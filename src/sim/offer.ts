@@ -1,4 +1,4 @@
-import { CARD_IDS, CARDS, statsFor, TIERS } from './cards.ts';
+import { CARD_IDS, CARDS, painless, statsFor, TIERS } from './cards.ts';
 import type { CardId, Family, Tier } from './cards.ts';
 import { clamp } from './math.ts';
 
@@ -15,14 +15,14 @@ const DRY = 2;
 const rank = (id: CardId): number => TIERS.indexOf(CARDS[id].tier);
 const familyOf = (id: CardId): Family => CARDS[id].family;
 
-/** Whether one more of this card does something for a player with these cards. No list per card, it compares the values. */
+/** Whether one more of this card does something for a player with these cards, and still costs what it says. No list per card, it compares the values. */
 export function useful(own: CardId[], id: CardId): boolean {
   const c = CARDS[id], families = own.map(familyOf);
   if (families.filter((f) => f === c.family).length >= c.max) return false;
   if (families.some((f) => c.not.includes(f) || CARDS[f].not.includes(c.family))) return false;
   if (c.family === 'box') return true;
-  const now = statsFor(own)[c.main], next = statsFor([...own, id])[c.main];
-  return Math.abs(next - now) >= 0.05 * Math.abs(now) && next !== now;
+  const old = statsFor(own), after = statsFor([...own, id]), now = old[c.main], next = after[c.main];
+  return Math.abs(next - now) >= 0.05 * Math.abs(now) && next !== now && !painless(c, old, after);
 }
 
 /** The best card of the opponents that is any use, for Plagiarism: highest tier, then the newest. Null without the card. */

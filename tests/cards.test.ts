@@ -113,6 +113,24 @@ test('cards still come after hundreds of rounds', () => {
   assert.ok(own.length > 250);
 });
 
+test('a card whose downside would cost nothing any more is not offered', () => {
+  const giant = Array<CardId>(7).fill('tank.e');
+  assert.equal(statsFor(giant).size, 3);
+  for (const id of ['tank', 'tank.r', 'tank.e'] as const) assert.deepEqual([useful(giant.slice(1), id), useful(giant, id)], [true, false], id);
+  assert.equal(useful([...giant, 'small'], 'tank.e'), true, 'it makes somebody larger again');
+  // One bullet cannot get fewer, and the slowest bullets not slower.
+  assert.deepEqual([useful(['sniper', 'sniper'], 'sniper'), useful(['sniper', 'sniper', 'sniper'], 'sniper')], [true, false]);
+  assert.equal(useful(Array(5).fill('orbs'), 'homing'), false);
+  // Only something good is at its limit: Do Not Disturb still comes when the shield cannot come sooner.
+  const guard = Array<CardId>(5).fill('guard.r');
+  assert.equal(statsFor([...guard, 'shove']).blockCooldown, statsFor(guard).blockCooldown);
+  assert.ok(useful(guard, 'shove'));
+  // The limits of One and Done are written on it.
+  assert.ok(useful(['one'], 'sniper') && useful(['one'], 'big'));
+  const r = makeRng(2);
+  for (let i = 0; i < 200; i++) assert.ok(makeOffer(r, giant, [], 1, 0).offer.every((id) => useful(giant, id)));
+});
+
 test('Mystery Box gives two common cards, known before the click', () => {
   const m = fight([[]]);
   m.phase = 'pick';
