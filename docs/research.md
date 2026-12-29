@@ -338,26 +338,27 @@ Measured on 2026-12-29. A fight between bots in sketches of planned arenas with 
 
 | Sketch | Teams | Before | After |
 | --- | --- | --- | --- |
-| Cinnamon Roll, small | 1v1 | 60, 90, 8 not over | 17, 26 |
-| | 2v2 | 90, 90, 17 not over | 22, 36 |
-| Cinnamon Roll, large | 3v3 | 90, 90, 24 not over | 23, 43 |
-| | 4v4 | 90, 90, 24 not over | 24, 39 |
-| Cheese, small | 1v1 | 13, 63 | 12, 42 |
-| | 2v2 | 26, 79 | 16, 28 |
-| Cheese, large | 3v3 | 41, 90, 4 not over | 18, 31 |
-| | 4v4 | 46, 90, 2 not over | 18, 30 |
+| Cinnamon Roll, small | 1v1 | 60, 90, 8 not over | 16, 62 |
+| | 2v2 | 90, 90, 17 not over | 17, 37 |
+| Cinnamon Roll, large | 3v3 | 90, 90, 24 not over | 24, 49 |
+| | 4v4 | 90, 90, 24 not over | 24, 41 |
+| Cheese, small | 1v1 | 13, 63 | 13, 47 |
+| | 2v2 | 26, 79 | 16, 32 |
+| Cheese, large | 3v3 | 41, 90, 4 not over | 16, 27 |
+| | 4v4 | 46, 90, 2 not over | 17, 33 |
 | Snack Machine, small | 1v1 | 16, 90, 1 not over | 8, 21 |
 | | 2v2 | 18, 90, 1 not over | 8, 19 |
-| Snack Machine, large | 3v3 | 48, 90, 2 not over | 18, 31 |
-| | 4v4 | 49, 90, 2 not over | 22, 38 |
-| Bad Neighbours, small | 1v1 | 16, 83 | 12, 32 |
-| | 2v2 | 18, 61 | 14, 30 |
-| Bad Neighbours, large | 3v3 | 21, 35 | 19, 37 |
-| | 4v4 | 22, 36 | 19, 54 |
+| Snack Machine, large | 3v3 | 48, 90, 2 not over | 15, 29 |
+| | 4v4 | 49, 90, 2 not over | 16, 32 |
+| Bad Neighbours, small | 1v1 | 16, 83 | 13, 25 |
+| | 2v2 | 18, 61 | 15, 32 |
+| Bad Neighbours, large | 3v3 | 21, 35 | 20, 37 |
+| | 4v4 | 22, 36 | 22, 29 |
 
 - The 20 arenas of the game, 24 fights for the smallest and the largest teams, mean of all: median 15.9 s before and 15.3 s after, longest 34 s and 33 s, falls per fight 1.1 and 0.6, throws by a lift pad 0.7 and 1.6.
 - A new bot against an old one, 100 fights in each of 40 arenas and team sizes, both sides: the new one won 53.3%, +- 0.8. Most in Two Castles (66%), where old ones fell 9 times per fight with 4 against 4, now once. The three levels
   are as far apart as before: normal wins 80% against easy (before 76%), hard 74% against normal (76%), 400 fights each.
+- Of equally long ways a bot takes the one on its left. With a fixed order, one side of Occupied won 53.7% of 2400 fights, now 49.6%, and 49.9% of 2000 in Glass House, +- 1.
 - A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 8 ms in the arenas of the game and up to 20 ms in the largest sketch. It is made in the introduction before the fight.
   One search takes 0.05 to 0.3 ms, about one for each bot every two seconds at most.
 

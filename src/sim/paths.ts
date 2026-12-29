@@ -6,6 +6,9 @@ import type { Box, V3 } from './math.ts';
 import { gravityAt } from './mechanics.ts';
 import type { Match } from './match.ts';
 
+/** Math.round goes up from 1.5 and from -1.5. Both sides of an arena need the same. */
+const nearest = (x: number): number => Math.sign(x) * Math.round(Math.abs(x));
+
 /** The next stretch of a way: straight to x, z. drop: just walk over the edge. pad: the lift pad to step on first. */
 export interface Step { x: number; z: number; floor: Box; how: 'walk' | 'jump' | 'drop' | 'pad'; pad?: Pad }
 
@@ -48,7 +51,7 @@ export class Paths {
     for (let i = 0; i < across * (2 * this.d + 1); i++) { this.near.push([]); this.at.push([]); }
     for (const b of still) {
       const room = b.bouncy ? half + 0.4 : half; // who touches it is thrown away
-      for (let z = Math.ceil(b.min.z - room); z < b.max.z + room; z++) for (let x = Math.ceil(b.min.x - room); x < b.max.x + room; x++) this.near[this.square(x, z)]?.push(b);
+      for (let z = Math.floor(b.min.z - room) + 1; z < b.max.z + room; z++) for (let x = Math.floor(b.min.x - room) + 1; x < b.max.x + room; x++) this.near[this.square(x, z)]?.push(b);
     }
     for (let z = -this.d; z <= this.d; z++) for (let x = -this.w; x <= this.w; x++) {
       const near = this.near[this.square(x, z)], floors = near.filter((b) => b.kind === 'floor' && x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z);
@@ -137,12 +140,19 @@ export class Paths {
   private place({ x, y, z }: V3): number {
     let best = -1, least = Infinity;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      for (const i of this.at[this.square(Math.round(x) + dx, Math.round(z) + dz)] ?? []) {
-        const off = hypot(this.x[i] - x, this.z[i] - z) + (y - this.y[i]) * 2;
+      for (const i of this.at[this.square(nearest(x) + dx, nearest(z) + dz)] ?? []) {
+        const nx = this.x[i], nz = this.z[i], same = x * nz - z * nx + (x * nx + z * nz) * 0.013; // decides between equally near ones, alike on both sides of the arena
+        const off = hypot(nx - x, nz - z) + (y - this.y[i]) * 2 + same * 1e-6;
         if (this.y[i] < y + 0.5 && off < least) { least = off; best = i; }
       }
     }
     return best;
+  }
+
+  /** How far a link goes to the left of the straight line to a place, and a little how far towards it. */
+  private left(link: number, target: number): number {
+    const a = this.from[link], b = this.to[link], x = this.x[b] - this.x[a], z = this.z[b] - this.z[a], farX = this.x[target] - this.x[a], farZ = this.z[target] - this.z[a];
+    return x * farZ - z * farX + (x * farX + z * farZ) * 0.013;
   }
 
   /** For each place the link that leads to this one. */
@@ -158,9 +168,11 @@ export class Paths {
         if (cost[t] !== now) continue;
         for (let k = this.first[t]; k < this.first[t + 1]; k++) {
           const l = this.into[k], f = this.from[l], c = now + this.cost[l];
-          if (c >= cost[f]) continue;
-          cost[f] = c;
+          // Of two equally long ways it takes the left one. Any fixed order would be better for one side of the arena.
+          if (c > cost[f] || (c === cost[f] && this.left(l, target) <= this.left(next[f], target))) continue;
           next[f] = l;
+          if (c === cost[f]) continue;
+          cost[f] = c;
           while (at.length <= c) at.push([]);
           at[c].push(f);
         }
@@ -175,7 +187,7 @@ export class Paths {
   private straight(a: number, b: number): boolean {
     const dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], n = Math.ceil(hypot(dx, dz) * 2);
     for (let k = 1; k < n; k++) {
-      const i = this.spot(Math.round(this.x[a] + (dx * k) / n), this.y[a], Math.round(this.z[a] + (dz * k) / n));
+      const i = this.spot(nearest(this.x[a] + (dx * k) / n), this.y[a], nearest(this.z[a] + (dz * k) / n));
       if (i < 0 || this.gate[i] || (this.pad[i] && this.pad[i] !== this.pad[b])) return false;
     }
     return true;
