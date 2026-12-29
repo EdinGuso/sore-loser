@@ -109,9 +109,14 @@ export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, bef
   let under = -1;
   if (p.grounded) before.forEach((b, i) => { if (b.src !== undefined && Math.abs(pos.y - b.max.y) < 0.01 && above(b) && (under < 0 || after[i].max.y > after[under].max.y)) under = i; });
   if (under >= 0) {
-    pos.x += after[under].min.x - before[under].min.x;
-    pos.z += after[under].min.z - before[under].min.z;
+    const by = sub(after[under].min, before[under].min);
     pos.y = after[under].max.y;
+    for (const k of ['x', 'z'] as const) {
+      if (!by[k]) continue;
+      pos[k] += by[k];
+      // Whoever is carried against something stays in front of it, and the floor slides on below them.
+      for (const b of after) if (above(b) && pos.y < b.max.y && pos.y + tall > b.min.y) pos[k] = by[k] > 0 ? b.min[k] - h - 1e-4 : b.max[k] + h + 1e-4;
+    }
   }
   after.forEach((b, i) => {
     if (b.src === undefined || !above(b) || pos.y >= b.max.y || pos.y + tall <= b.min.y) return;
