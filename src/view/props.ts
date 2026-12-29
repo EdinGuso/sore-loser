@@ -188,17 +188,17 @@ export const SKINS: Record<string, Skin> = {
   dough: {
     instead: true,
     parts: ({ w, h, d }) => {
-      const thin = w < d, long = Math.max(w, d), n = Math.max(2, Math.round(long / 1.3));
+      const thin = w < d, long = Math.max(w, d), n = Math.max(2, Math.round(long / 1.7));
       const put = (shape: Prop['shape'], color: string, at: number, y: number, wide: number, high: number, deep: number): Prop => prop(shape, color, thin ? 0 : at, y, thin ? at : 0, thin ? deep : wide, high, thin ? wide : deep);
       return [
         put('plain', DOUGH, 0, 0, long, h - 0.1, 0.8), ...[1.3, 2.4].map((y) => put('plain', CINNAMON, 0, y, long, 0.16, 0.84)),
         ...[-1, 1].flatMap((s) => [put('tube', DOUGH, s * (long / 2 - 0.4), 0, 1.4, h - 0.1, 1.4), put('tube', ICING, s * (long / 2 - 0.4), h - 0.5, 1.54, 0.52, 1.54)]), // round corners
         put('plain', ICING, 0, h - 0.5, long - 0.6, 0.52, 1.1), put('plain', CINNAMON, 0, h, long - 0.4, 0.05, 0.3),
-        ...times(n, (i) => { const drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.3 : 0.75; return [put('ball', ICING, ((i + 0.5) / n - 0.5) * (long - 1), h - low - 0.4, drop ? 0.55 : 2, low + 0.3, 1.08)]; }),
+        ...times(n, (i) => { const drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.3 : 0.75; return [put('ball', ICING, ((i + 0.5) / n - 0.5) * (long - 1), h - low - 0.4, drop ? 0.55 : 2.5, low + 0.3, 1.08)]; }),
       ];
     },
   },
-  raisin: { instead: true, parts: ({ w, h }) => [prop('ball', '#4a2060', 0, -0.1, 0, w * 1.12, h + 0.12, w * 1.12), ...times(4, (i) => [prop('ball', '#6a3a80', Math.cos(i * 1.5708 + 0.4) * w * 0.3, h * 0.55, Math.sin(i * 1.5708 + 0.4) * w * 0.3, w * 0.45, h * 0.42, w * 0.45)])] },
+  raisin: { instead: true, parts: ({ w, h }) => [prop('ball', '#4a2060', 0, -0.1, 0, w * 1.12, h + 0.12, w * 1.12), ...times(2, (i) => [prop('ball', '#6a3a80', (i - 0.5) * w * 0.5, h * 0.55, (0.5 - i) * w * 0.3, w * 0.5, h * 0.42, w * 0.5)])] },
   candle: {
     instead: true,
     parts: ({ w, h }) => [
@@ -213,7 +213,7 @@ export const SKINS: Record<string, Skin> = {
     instead: true,
     parts: ({ w, h, d }) => [
       prop('box', '#7b45c4', 0, 0, 0, w * 0.3, h, d), prop('box', GOLD, 0, h - 0.4, 0, w * 0.5, 0.4, d), ...[0, 0.68, 1.36].flatMap((y, k) => [
-        prop('box', '#e8dcc0', 0, y, 0, w, 0.12, d), ...times(5, (i) => [-1, 1].map((s) => prop(i % 2 ? 'box' : 'ball', ['#e8407a', '#5fc04a', '#f0d030', '#b48aff', '#40c0a0'][(i * 2 + k) % 5], s * 0.28, y + 0.1, (i - 2) * 0.4, 0.3, 0.4, 0.3))),
+        prop('box', '#e8dcc0', 0, y, 0, w, 0.12, d), ...times(5, (i) => [-1, 1].map((s) => prop('plain', ['#e8407a', '#5fc04a', '#f0d030', '#b48aff', '#40c0a0'][(i * 2 + k) % 5], s * 0.28, y + 0.1, (i - 2) * 0.4, 0.3, 0.4, 0.3))),
       ]),
     ],
   },
@@ -223,7 +223,7 @@ export const SKINS: Record<string, Skin> = {
   pineapple: {
     instead: true,
     parts: ({ w, h }) => [
-      prop('ball', '#d8a820', 0, -0.05, 0, w * 1.1, h - 0.7, w * 1.1), ...times(4, (k) => times(8, (i) => { const y = 0.35 + k * 0.42, r = Math.sqrt(1 - ((y - 1.1) / 1.25) ** 2) * w * 0.53, a = (i + (k % 2) / 2) * 0.7854; return [prop('ball', '#a86a18', Math.cos(a) * r, y, Math.sin(a) * r, 0.24, 0.24, 0.24)]; })),
+      prop('ball', '#d8a820', 0, -0.05, 0, w * 1.1, h - 0.7, w * 1.1), ...times(4, (k) => times(8, (i) => { const y = 0.35 + k * 0.42, r = Math.sqrt(1 - ((y - 1.1) / 1.25) ** 2) * w * 0.53, a = (i + (k % 2) / 2) * 0.7854; return [prop('plain', '#a86a18', Math.cos(a) * r, y, Math.sin(a) * r, 0.2, 0.2, 0.2)]; })),
       ...times(7, (i) => [prop('cone', i % 2 ? '#3a8a2a' : '#5fb03a', i ? Math.cos(i * 1.0472) * 0.36 : 0, h - 0.95, i ? Math.sin(i * 1.0472) * 0.36 : 0, 0.5, i ? 0.75 : 0.95, 0.5)]),
     ],
   },
@@ -297,7 +297,7 @@ export const SKINS: Record<string, Skin> = {
   fridge: { instead: true, parts: ({ w, h, d }) => [prop('box', '#dcd8c8', 0, 0, 0, w, h, d), prop('box', INK, 0, h * 0.62, 0, w + 0.02, 0.05, d + 0.02), ...[0.5, 0.72].map((f) => prop('box', GREY, -w / 2 - 0.04, h * f - 0.2, -d * 0.32, 0.1, 0.44, 0.1)), ...[[0.3, 2, '#e8407a'], [0, 2.15, '#5fc04a'], [0.35, 1.3, GOLD]].map(([z, y, c]) => prop('box', c as string, -w / 2, y as number, z as number, 0.06, 0.18, 0.18))] },
   bath: {
     instead: true,
-    parts: ({ w, h, d }) => [prop('box', '#e4dccc', 0, 0.15, 0, w - 0.1, h - 0.35, d - 0.1), prop('box', '#f0e8d8', 0, h - 0.24, 0, w, 0.24, d), prop('box', '#8fdcc0', 0, h - 0.03, 0, w - 0.4, 0.05, d - 0.4), ...[-1, 1].flatMap((s) => [-1, 1].map((t) => prop('ball', GOLD, s * (w / 2 - 0.3), 0, t * (d / 2 - 0.4), 0.35, 0.35, 0.35))), ...[[0.2, 0.5, 0.7], [-0.25, 0.9, 0.55], [0.1, 1.1, 0.5]].map(([x, z, r]) => prop('ball', '#ffffff', x, h - 0.12, z, r, r * 0.6, r)), prop('tube', GOLD, 0, h, -d / 2 + 0.15, 0.12, 0.35, 0.12)],
+    parts: ({ w, h, d }) => [prop('box', '#e4dccc', 0, 0.15, 0, w - 0.1, h - 0.35, d - 0.1), prop('box', '#f0e8d8', 0, h - 0.24, 0, w, 0.24, d), prop('box', '#8fdcc0', 0, h - 0.03, 0, w - 0.4, 0.05, d - 0.4), ...[-1, 1].flatMap((s) => [-1, 1].map((t) => prop('plain', GOLD, s * (w / 2 - 0.3), 0, t * (d / 2 - 0.4), 0.35, 0.35, 0.35))), ...[[0.2, 0.5, 0.7], [-0.25, 0.9, 0.55], [0.1, 1.1, 0.5]].map(([x, z, r]) => prop('ball', '#ffffff', x, h - 0.12, z, r, r * 0.6, r)), prop('tube', GOLD, 0, h, -d / 2 + 0.15, 0.12, 0.35, 0.12)],
   },
   // Turned up, and aimed at the other house
   speaker: { instead: true, parts: ({ w, h, d }) => [prop('box', '#3a3248', 0, 0, 0, w, h, d), ...[[0.12, 1.5], [1.62, 0.8]].flatMap(([y, r]) => [prop('tube', GOLD, w / 2, y, 0, 0.1, r, r, 'x'), prop('tube', '#1c1828', w / 2 + 0.03, y + r * 0.08, 0, 0.1, r * 0.84, r * 0.84, 'x'), prop('ball', '#ff4f9a', w / 2 + 0.05, y + r * 0.32, 0, 0.3, r * 0.36, r * 0.36)])] },
