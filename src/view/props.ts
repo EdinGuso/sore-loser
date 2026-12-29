@@ -381,7 +381,8 @@ export const SKINS: Record<string, Skin> = {
   lamp: { instead: true, parts: ({ w, h }) => [prop('tube', GOLD, 0, 0, 0, w * 0.8, 0.2, w * 0.8), prop('tube', GOLD, 0, 0.1, 0, w * 0.4, h - 1, w * 0.4), prop('taper', '#ffe8b0', 0, h - 1.3, 0, w * 1.1, 1.3, w * 1.1)] },
   // Squeeze Box: red ridges with golden corners, and between them the steps of the folds, light and dark in turn
   ridge: { parts: ({ w, h, d }) => [prop('box', '#c01a3a', 0, h - 0.03, 0, w - 0.06, 0.05, d - 0.06), ...[-1, 1].map((s) => prop('box', GOLD, 0, h - 0.45, s * (d / 2 - 0.25), w + 0.06, 0.5, 0.56))] },
-  fold: { instead: true, parts: ({ w, h, d }, { max }) => [prop('box', Math.round((1.55 - max.y) / 0.28) % 2 ? '#d8ccb0' : '#8e1830', 0, 0, 0, w, h, d)] },
+  // The deeper, the shorter, or the ends of all steps would flicker in the same place.
+  fold: { instead: true, parts: ({ w, h, d }, { max }) => { const k = Math.round((1.55 - max.y) / 0.28); return [prop('box', k % 2 ? '#d8ccb0' : '#8e1830', 0, 0, 0, w, h, d - k * 0.03)]; } },
   // White keys, and the red frame around them
   keys: {
     parts: ({ w, h, d }) => { const n = Math.round(d / 1.7); return [prop('box', INK, 0, h - 0.03, 0, w - 0.1, 0.04, d - 0.1), ...times(n, (i) => [prop('box', '#d8d0bc', 0.45, h - 0.02, (i - (n - 1) / 2) * (d / n), w - 1.1, 0.06, d / n - 0.12)]), prop('box', '#c01a3a', 0.35 - w / 2, h - 0.02, 0, 0.6, 0.06, d - 0.1), ...[-1, 1].map((s) => prop('box', GOLD, 0, h - 0.5, s * (d / 2 - 0.2), w + 0.06, 0.4, 0.46))]; },
