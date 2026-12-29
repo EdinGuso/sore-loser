@@ -58,8 +58,8 @@ export const BLOCK = {
 };
 
 /**
- * Values of the special cards. What a card adds to a player is in cards.ts. Damage of moon, shove, stomp, ram and piano is a part
- * of the damage of a whole shot, see shotDamage in powers.ts.
+ * Values of the special cards. What a card adds to a player is in cards.ts. Damage of moon, shove, stomp, ram, piano and
+ * vacuum is a part of the damage of a whole shot, see shotDamage in powers.ts.
  */
 export const POWER = {
   pelletsMost: 45, pelletsEcho: 27, // bullets of one shot, and with Echo Chamber. With more, a shot would push the last one out of the air before it arrives. See useful in offer.ts

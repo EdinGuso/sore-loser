@@ -327,9 +327,9 @@ export function stick(m: Match, b: Bullet, n: V3): boolean {
   return true;
 }
 
-/** Vacuum Cleaner: the bullet opens here. n: of the wall it has hit. Always true, because it goes on. */
+/** Vacuum Cleaner: the bullet opens here and stands for its whole shot, see shotDamage. n: of the wall it has hit. Always true, because it goes on. */
 export function openHole(m: Match, b: Bullet, n = v3()): boolean {
-  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: b.damage * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
+  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: b.damage * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
   if (!m.predict) m.effect('vacuum', m.players[b.by], b.pos);
   return true;
 }
