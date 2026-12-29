@@ -36,6 +36,7 @@ test('nobody at the edge of something that goes up is thrown away by what is bes
       if (a.boxes.some((o) => !o.move && touches(o) && o.min.y > y)) below++;
       for (let s = 0; s < 60 * b.move.period; s++) {
         const was = { ...me.pos };
+        me.hp = 1e9; // whoever slides off falls again and again
         other.pos = v3(0, 60, 0);
         m.step(m.players.map(idleCmd));
         assert.ok(hypot(me.pos.x - was.x, me.pos.z - was.z) < size + 0.1, `${a.name} for ${a.fits}, box ${i}, size ${size}: from ${JSON.stringify(was)} to ${JSON.stringify(me.pos)}`);

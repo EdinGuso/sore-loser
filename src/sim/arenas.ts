@@ -472,7 +472,7 @@ export const ARENAS: Arena[] = [
       ...pair(bouncy(cover(0, 0, -13, 44, 1.3, 1))), ...pair(bouncy(cover(-24.5, 0, 0, 1, 1.3, 20))),
       ...pair(floor(0, 1.6, -16.5, 26, 5, 3)),
       ...pair(glass(cover(-20.5, 0, 0, 0.5, 2.4, 6))), ...pair(glass(cover(-19.2, 0, 3, 2.2, 2.4, 0.5))), ...pair(glass(cover(-19.2, 0, -3, 2.2, 2.4, 0.5))),
-      ...pair(move(cover(-4.5, 0, -7.5, 2.6, 2.2, 4.6), 0, 0, 15, 12)),
+      ...pair(move(cover(-4.5, 0, -7.15, 2.6, 2.2, 4.6), 0, 0, 14.3, 12)), // 3.05 m beside the boards, for the largest players
       ...pair(cover(-11, 0, -6, 2.2, 1.4, 2.2)), ...pair(cover(-11, 0, 6, 2.2, 2.4, 2.2)), ...pair(cover(-6, 1.6, -17, 3, 1.3, 1.2)),
     ],
     spawns: spawns([-22.4, 0, 0], [-22.4, 0, 4.5], [-22.4, 0, -4.5], [-22.4, 0, 8]),
