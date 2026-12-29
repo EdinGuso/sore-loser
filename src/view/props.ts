@@ -345,7 +345,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   ],
   'The Archive': [
     [...carpet(0, 0, 37, 3.4), ...[-10.2, -3.4, 3.4, 10.2].flatMap((x) => track(x, -6.9, 8.2, 'x'))],
-    [...carpet(0, 0, 51, 3.4), ...[-17.8, -11].flatMap((x) => [...track(x, -8.5, 11, 'x'), ...track(x, 8.5, 11, 'x')]), ...[-12.8, -6].flatMap((z) => track(0, z, 12, 'z'))],
+    [...carpet(0, 0, 51, 3.4), ...[-17.8, -11].flatMap((x) => [...track(x, -8.5, 11, 'x'), ...track(x, 8.5, 11, 'x')]), ...[-12.8, -6].flatMap((z) => [-3.9, 3.9].flatMap((x) => track(x, z, 4.4, 'z')))],
   ],
   'Cinnamon Roll': [
     [...trail([-13.8, -9], [-13.8, 7.4], [9.2, 7.4], [9.2, -2.8], [3.4, -2.8])],
