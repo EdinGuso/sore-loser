@@ -10,6 +10,7 @@ import type { LobbyEvents, LobbyLink } from './sim/lobby.ts';
 import type { Cmd, GameEvent, Match } from './sim/match.ts';
 import { menuPlay } from './sim/play.ts';
 import type { Play } from './sim/play.ts';
+import { RangePlay } from './sim/range.ts';
 import type { Recorder } from './sim/recording.ts';
 import { cleanOptions, FUN } from './sim/rules.ts';
 import type { Options } from './sim/rules.ts';
@@ -26,6 +27,7 @@ import { showTeams } from './view/lobby.ts';
 import { openPanel, startLooking, togglePanel } from './view/look.ts';
 import { changes, describe, OptionsPanel, showChanges } from './view/options.ts';
 import { PickScreen } from './view/pick.ts';
+import { RangeScreen } from './view/range.ts';
 import { symbol } from './view/symbols.ts';
 import type { SymbolId } from './view/symbols.ts';
 import { COLORS, View } from './view/view.ts';
@@ -35,6 +37,7 @@ type Mode = 'menu' | 'join' | 'message' | 'lobby' | 'play' | 'paused' | 'end';
 const view = new View($<HTMLCanvasElement>('view'));
 const hud = new Hud();
 const pick = new PickScreen(hud);
+const range = new RangeScreen(); // the shooting range
 const sound = new Sound();
 const seed = (): number => (Math.random() * 2 ** 32) >>> 0;
 const settings = loadSettings();
@@ -67,11 +70,11 @@ const duel = (): boolean => play.match.players.length === 2;
 const canPick = (): boolean => play.match.phase === 'pick' && play.match.picks.some((p) => p.id === play.me && p.chosen === null);
 /** Whether pointing at something helps: at the own cards, and at a board with so many that they have no words. A guest waits for the host after choosing. */
 const pointing = (): boolean => picking() && (play.match.picks.length > 4 || (canPick() && !pick.chosen));
-const onEvent = (e: GameEvent): void => showEvent(e, play.match, { view, hud, sound }, attract(), names);
+const onEvent = (e: GameEvent): void => { showEvent(e, play.match, { view, hud, sound }, attract(), names); if (range.play) range.show(e, (p) => view.onScreen(p)); };
 
 // ---------- Input ----------
 const input = new Input($<HTMLCanvasElement>('view'), {
-  playing: () => mode === 'play' && !picking(),
+  playing: () => mode === 'play' && !picking() && !range.open,
   look: (dx, dy) => {
     if (play.match.phase === 'intro') return;
     view.yaw -= dx;
@@ -88,6 +91,8 @@ const input = new Input($<HTMLCanvasElement>('view'), {
     if (key === 'KeyF' && !e.repeat) { $('fps').hidden = !$('fps').hidden; return true; }
     if (key === 'Escape' && goBack()) return true;
     if (mode !== 'play') return false;
+    if (key === 'Tab' && range.play) { e.preventDefault(); if (!e.repeat) openShelf(!range.open); return true; }
+    if (range.open && range.go(key)) { e.preventDefault(); return true; }
     // Not to the next button of the page: that is none, so the focus would leave the window, and the match would pause.
     if (key === 'Tab' && picking()) { e.preventDefault(); pick.next(e.shiftKey ? -1 : 1); return true; }
     if (play.match.phase === 'pick') {
@@ -99,8 +104,8 @@ const input = new Input($<HTMLCanvasElement>('view'), {
     if (key === 'KeyV' && !e.repeat) { view.firstPerson = !view.firstPerson; hud.toast(view.firstPerson ? 'First person' : 'Third person'); return true; }
     return false;
   },
-  released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && play.match.phase !== 'matchOver') pause(); },
-  free: () => mode !== 'play' || pointing(),
+  released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && !range.open && play.match.phase !== 'matchOver') pause(); },
+  free: () => mode !== 'play' || pointing() || range.open,
 });
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), { once: true }); // music on the start screen
 addEventListener('blur', () => { if (lobby?.online) input.clear(); else if (mode === 'play') pause(); });
@@ -111,16 +116,26 @@ function goBack(): boolean {
   else if (mode === 'lobby' && !$('options').hidden) { if (!options.closeChoices()) showOptions(false); }
   else if (mode === 'end' && !$('tableBox').hidden) showNumbers(false);
   else if (mode === 'paused') resume();
+  else if (range.open) openShelf(false);
   else if (mode === 'message' || mode === 'join') toMenu();
   else return false;
   return true;
 }
 
+/** The drawer with all cards of the shooting range. While it is open, the mouse belongs to the cards. */
+function openShelf(on: boolean): void {
+  range.toggle(on);
+  input.clear();
+  if (on) input.release(); else input.lock();
+}
+$('view').addEventListener('click', () => { if (range.open) openShelf(false); });
+
 /** What the player who sits here does in the next step. */
-const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' ? input.command(view.yaw, view.aimPoint(m)) : input.rest());
+const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' && !range.open ? input.command(view.yaw, view.aimPoint(m)) : input.rest());
 
 /** Saves the match as a file that replays it exactly, for bug reports. It holds no names or addresses. */
 async function saveRecording(): Promise<void> {
+  if (range.play) { hud.toast('Anger Management is not recorded'); return; }
   if (!rec) { hud.toast(lobby?.role === 'guest' ? 'Only the host can save a recording' : 'Nothing to save yet, start a match first'); return; }
   const r = rec.save();
   const zip = new Blob([JSON.stringify(r)]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -218,7 +233,8 @@ function message(title: string, text: string): void {
 function setPlay(p: Play): void {
   play = p;
   rename();
-  view.setup(p.match, p.me, names);
+  range.setup(p instanceof RangePlay ? p : null);
+  view.setup(p.match, p.me, names, range.play ? true : undefined);
   bot = new Bot(seed());
   lastScene = '';
   drawn = false;
@@ -257,6 +273,7 @@ function leave(): void {
 function toMenu(): void { leave(); show('menu'); }
 function pause(): void {
   input.clear();
+  if (range.open) range.toggle(false);
   show('paused');
   input.release();
 }
@@ -397,6 +414,14 @@ function token(): string {
 }
 
 $('play').onclick = openLobby;
+$('toRange').onclick = () => {
+  leave();
+  // Nothing of the match before stays, wherever it was left.
+  $('hud').classList.remove('touring');
+  hud.banner(null);
+  hud.setHeat(0);
+  begin(new RangePlay(seed()));
+};
 $('invite').onclick = invite;
 $('toJoin').onclick = () => show('join');
 $('joinBack').onclick = toMenu;
@@ -454,6 +479,7 @@ setInterval(() => { if (lobby?.role === 'host' && lobby.online && !document.hidd
 let lastScene = '', lastCount = 0, drawn = false;
 /** Overlays and banners that depend on the phase of the match. */
 function updatePhase(): void {
+  if (range.play) return;
   if (mode !== 'play' && !(lobby?.online && mode === 'paused')) return;
   const { match, me } = play, { phase: p, score, fights, rules } = match, mine = match.players[me].team, other = 1 - mine;
   if (lobby?.role === 'guest' && !lobby.play?.started) return; // until then the match here is made up
@@ -540,7 +566,7 @@ function frame(now: number): void {
   const who = lobby?.role === 'guest' ? 'The host' : names[1 - play.me];
   $('notice').hidden = !waiting;
   $('notice').textContent = !waiting ? '' : waiting === 'away' ? `${who} has switched to another window` : `Waiting for the connection: ${who}`;
-  $('grab').hidden = mode !== 'play' || input.locked || auto || picking();
+  $('grab').hidden = mode !== 'play' || input.locked || auto || picking() || range.open;
   const { phase, phaseT, rules, score } = play.match;
   // Short slow motion on a kill, longer when it decides the match.
   const slow = !settings.calm && phase === 'fightOver' && phaseT < (Math.max(...score) >= rules.rounds ? 0.9 : 0.5) ? 0.3 : 1;
@@ -564,13 +590,14 @@ function frame(now: number): void {
   if (mode === 'play' || (online && mode === 'paused')) {
     hud.update(match, me, view.watch, match.players[me].stats.spread * 160 + view.chars[me].kick * 7);
     hud.showPlayers(match, me, input.holds('Tab'));
+    range.update();
   }
   view.render(match, acc / DT, dt, real, clock, attract());
   if (!drawn) { drawn = true; last = performance.now(); }
   surround(match, { view, sound }, running && !attract());
 }
 if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });
-const EYES = { me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), shut: shutEyes(ME[1]) };
+const EYES = { me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), third: bigEyes('#d9a400', -8), shut: shutEyes(ME[1]) };
 for (const e of document.querySelectorAll<HTMLElement>('[data-symbol]')) e.innerHTML = symbol(e.dataset.symbol as SymbolId);
 for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHTML = EYES[e.dataset.eyes as keyof typeof EYES];
 startLooking(() => mode !== 'play' || picking());

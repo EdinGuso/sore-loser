@@ -17,7 +17,7 @@ import './pick.css';
 const EDGE: Record<Tier, [number, number]> = { common: [0, 0], rare: [24, 6], epic: [26, 11], legendary: [54, 20] };
 
 /** The paper behind a ticket, cut to the size of what is on it. */
-function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
+export function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
   const w = ticket.offsetWidth, h = ticket.offsetHeight, strip = ticket.querySelector<HTMLElement>('.strip'), r = steady(seed), [long, deep] = EDGE[tier];
   if (!h) return; // not on the screen now
   const side = (x: number, out: number): number[][] => {
@@ -38,7 +38,23 @@ const bare = (now: string, then: string): string => { const [unit] = /( s| m|%)?
 /** Effects as symbols, and the same with words. The style decides which of them is seen. */
 const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words}</em>`).join('')}</span>`;
 /** For screen readers. */
-const read = (id: CardId): string => `${CARDS[id].name}, ${CARDS[id].tier}. ${chipsOf(CARDS[id]).map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`;
+export const read = (id: CardId): string => `${CARDS[id].name}, ${CARDS[id].tier}. ${chipsOf(CARDS[id]).map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`;
+/** What is on the ticket of a card. key: the one that takes it, if any. */
+export function onTicket(id: CardId, key = ''): string {
+  const card = CARDS[id], chips = chipsOf(card), costs = chips.filter((c) => c.kind === 'bad'), gains = chips.filter((c) => c.kind !== 'bad');
+  return `<svg class="back" aria-hidden="true"></svg><span class="body">${key && `<kbd>${key}</kbd>`}${picture(card.family)}<strong class="${card.name.length > 16 ? 'longer' : card.name.length > 12 ? 'long' : ''}">${card.name}</strong><q>${card.text}</q>${effects(gains)}</span>` +
+    (costs.length ? `<span class="strip">${effects(costs)}</span>` : '');
+}
+/** Writes on both receipts what a player has now, and what this card would change. Every value stays in its place, only its number becomes another. MAX stands where the old number was. */
+export function fillReceipts(box: HTMLElement, m: Match, me: number, card?: CardId): void {
+  const all = valuesOf(m, me, card);
+  box.querySelectorAll('.receipt').forEach((receipt, i) => receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', part), ...all.filter((v) => v.part === part).map((v) => {
+    const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}`);
+    e.role = 'img';
+    e.ariaLabel = e.title = inWords(v);
+    return e;
+  })])));
+}
 /** What somebody has taken. What was in the box counts, not the box. */
 const cardsOf = (p: CardPick): CardId[] => (p.chosen === null ? [] : p.offer[p.chosen] === 'box' ? p.box : [p.offer[p.chosen]]);
 /** Kinds of own cards that fit below the tickets, large and small. */
@@ -116,17 +132,9 @@ export class PickScreen {
 
   private shown(m: Match, me: number): CardPick | null { return m.picks.find((p) => p.id === me) ?? (m.picks.length === 1 ? m.picks[0] : null); }
 
-  /** What the player has now, and what this card would change. Every value stays in its place, only its number becomes another. MAX stands where the old number was. */
   private showValues(card?: CardId): void {
     $('pickValues').hidden = !this.own;
-    if (!this.own) return;
-    const all = valuesOf(this.own.m, this.own.me, card);
-    $('pickValues').querySelectorAll('.receipt').forEach((receipt, i) => receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', part), ...all.filter((v) => v.part === part).map((v) => {
-      const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}`);
-      e.role = 'img';
-      e.ariaLabel = e.title = inWords(v);
-      return e;
-    })])));
+    if (this.own) fillReceipts($('pickValues'), this.own.m, this.own.me, card);
   }
 
   /** The own cards. When there are too many, the newest ones, and how many more there are. */
@@ -140,7 +148,6 @@ export class PickScreen {
 
   private ticket(id: CardId, i: number, best: number, onPick: ((i: number) => void) | null): HTMLElement {
     const card = CARDS[id], chips = chipsOf(card), b = make('button', `ticket ${card.tier}`) as HTMLButtonElement, top = TIERS.indexOf(card.tier);
-    const costs = chips.filter((c) => c.kind === 'bad'), gains = chips.filter((c) => c.kind !== 'bad');
     b.type = 'button';
     b.disabled = !onPick;
     b.classList.toggle('many', chips.length > 3);
@@ -149,8 +156,7 @@ export class PickScreen {
     b.style.setProperty('--wait', `${top === best && top > 1 ? 0.55 : i * 0.12}s`);
     b.style.setProperty('--tilt', `${[1.4, -1.6, 1.2][i % 3]}deg`);
     if (top === best && top > 1) b.classList.add('sticks');
-    b.innerHTML = `<svg class="back" aria-hidden="true"></svg><span class="body">${onPick ? `<kbd>${i + 1}</kbd>` : ''}${picture(card.family)}<strong class="${card.name.length > 16 ? 'longer' : card.name.length > 12 ? 'long' : ''}">${card.name}</strong><q>${card.text}</q>${effects(gains)}</span>` +
-      (costs.length ? `<span class="strip">${effects(costs)}</span>` : '');
+    b.innerHTML = onTicket(id, onPick ? String(i + 1) : '');
     if (onPick) {
       b.onclick = () => onPick(i);
       // Only a mouse that moves: it often lies where a ticket comes out.
