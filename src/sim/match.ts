@@ -386,8 +386,8 @@ export class Match {
     // Everything random is drawn now, so the order of the clicks does not change what comes next.
     const most = Math.max(...this.score);
     this.picks = to.map(({ id }) => {
-      const p = this.players[id], { luck, tiers } = this.rules;
-      const { offer, box, dry } = makeOffer(this.rng, p.cards, this.enemies(p).map((q) => q.cards), most - this.score[p.team], p.dry, luck, tiers);
+      const p = this.players[id];
+      const { offer, box, dry } = makeOffer(this.rng, p.cards, this.enemies(p).map((q) => q.cards), most - this.score[p.team], p.dry, this.rules.quality);
       p.dry = dry;
       return { id, offer, box, fallback: Math.floor(this.rng() * 3), chosen: null };
     });

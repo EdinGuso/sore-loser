@@ -34,7 +34,7 @@ test('a lobby is only on this PC until somebody is invited, and stays when that 
   await expect(page.locator('#invite')).toBeVisible();
   await expect(page.locator('#codeBox')).toBeHidden();
   await expect(page.locator('.jaw li:not(.free)')).toHaveCount(6);
-  expect(await page.evaluate('[game.lobby.online, game.lobby.options.damage]')).toEqual([false, 200]);
+  expect(await page.evaluate('[game.lobby.online, game.lobby.options]')).toEqual([false, { fun: ['glass'], bulletSpeed: 200, fallDamage: 15, help: false }]);
   await page.click('#go');
   expect(await page.evaluate('game.mode')).toBe('play');
 });
@@ -57,6 +57,23 @@ test('a new list of players does not disturb the options', async ({ page }) => {
   await page.fill('#opt-rounds', '0');
   await page.press('#opt-rounds', 'Tab');
   await expect(page.locator('#opt-rounds')).toHaveValue('1');
+});
+
+// Bug (2026-12-29): with 46 arenas the open list lay over the OK button.
+test('the list of arenas leaves room for the OK button, also with 46 of them', async ({ page }) => {
+  await page.goto('/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  await page.click('#tile-arenas');
+  for (const [width, height] of [[1366, 768], [1024, 640]]) {
+    await page.setViewportSize({ width, height });
+    const [end, ok] = await page.evaluate<number[]>(`{
+      const list = document.querySelector('.arenaList');
+      while (list.children.length < 46) list.append(list.children[0].cloneNode(true));
+      [document.querySelector('.arenas').getBoundingClientRect().bottom, document.querySelector('#options > .mouth').getBoundingClientRect().top];
+    }`);
+    expect(end).toBeLessThan(ok);
+  }
 });
 
 // Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.

@@ -64,17 +64,18 @@ test('a guest has the right values after the fun modifier changes, although nobo
   assert.deepEqual([guest.players[0].stats.size, guest.players[0].stats.blast], [1, 2.4]);
 });
 
-test('card luck gives better cards, and only the chosen tiers are offered', () => {
-  const offers = (luck: number, tiers: Rules['tiers'] = []): CardId[] => { const r = makeRng(5); return Array.from({ length: 1000 }, () => makeOffer(r, [], [], 1, 0, luck, tiers).offer).flat(); };
-  const good = (luck: number): number => offers(luck).filter((id) => ['epic', 'legendary'].includes(CARDS[id].tier)).length;
-  assert.ok(good(0) * 1.4 < good(1) && good(1) * 1.4 < good(2), `${good(0)} ${good(1)} ${good(2)}`);
-  for (const tiers of [['common'], ['common', 'rare', 'epic'], ['epic', 'legendary']] as Rules['tiers'][]) {
-    const got = new Set(offers(2, tiers).map((id) => CARDS[id].tier));
-    assert.deepEqual([...got].sort(), [...tiers].sort());
-  }
+test('each step of how good the cards are offers its tiers, and better ones come more often', () => {
+  const offers = (quality?: number): string[] => { const r = makeRng(5); return Array.from({ length: 1000 }, () => makeOffer(r, [], [], 1, 0, quality).offer).flat().map((id) => CARDS[id].tier); };
+  const all = ['common', 'epic', 'legendary', 'rare'];
+  [['common'], ['common', 'epic', 'rare'], all, all, ['epic', 'legendary']].forEach((tiers, i) => assert.deepEqual([...new Set(offers(i))].sort(), tiers, `step ${i}`));
+  const good = (quality?: number): number => offers(quality).filter((t) => t === 'epic' || t === 'legendary').length;
+  assert.ok(good(2) * 2 < good(3), `${good(2)} ${good(3)}`);
+  assert.equal(good(), good(2));
+  const yellow = (quality: number): number => offers(quality).filter((t) => t === 'legendary').length;
+  assert.ok(yellow(4) > yellow(3) * 0.8, `the best has fewer legendary cards than better: ${yellow(4)} ${yellow(3)}`);
   // The best ones run out, because most make sense only once. Then others come.
   const r = makeRng(1), own: CardId[] = [];
-  for (let i = 0; i < 40; i++) own.push(...makeOffer(r, own, [], 1, 0, 0, ['legendary']).offer.filter((id) => useful(own, id) && id !== 'box').slice(-1));
+  for (let i = 0; i < 40; i++) own.push(...makeOffer(r, own, [], 1, 0, 4).offer.filter((id) => useful(own, id) && id !== 'box').slice(-1));
   assert.ok(own.length > 30, `${own.length} cards`);
 });
 
@@ -127,11 +128,11 @@ test('Boomerang Tax comes back from a pane it has broken', () => {
   assert.ok(m.events.some((e) => e.type === 'glass' && e.broken));
 });
 
-test('Unpaid Intern sees through glass, and its shots follow the damage option', () => {
+test('Unpaid Intern sees through glass, and its shots take a part of your damage', () => {
   const i = ARENAS.find((a) => a.name === 'Glass House')!.boxes.findIndex((b) => b.glass && b.kind === 'cover'), pane = ARENAS.find((a) => a.name === 'Glass House')!.boxes[i], z = (pane.min.z + pane.max.z) / 2;
-  const m = fightIn('Glass House', [['moon']], [v3(pane.min.x - 2, 0, z), v3(pane.max.x + 2, 0, z)], { damage: 200 });
+  const m = fightIn('Glass House', [['moon']], [v3(pane.min.x - 2, 0, z), v3(pane.max.x + 2, 0, z)]);
   for (let n = 0; n < 5 / DT && !m.bullets.length; n++) wait(m);
-  assert.equal(m.bullets[0]?.damage, POWER.moonDamage * GUN.damage * 2);
+  assert.equal(m.bullets[0]?.damage, POWER.moonDamage * GUN.damage);
   for (let n = 0; n < 5 / DT && !m.panes.length; n++) wait(m);
   assert.ok(m.panes.length, 'the glass is as good as new');
 });
@@ -145,9 +146,9 @@ const SIDE: Record<string, (m: Match) => number> = {
   stomp: (m) => { const was = m.players[1].hp; Object.assign(m.players[0], { pos: v3(0, 3, 7), vel: v3(0, -15, 0) }); wait(m, 30); return was - m.players[1].hp; },
   sale: (m) => { m.players[0].ammo = 1; wait(m, 1, { reload: true }); return m.bullets.find((b) => b.look === LOOK.sale)!.damage; },
 };
-test('what the special cards do grows with a whole shot: damage, bullets, bonuses, the option and copies', () => {
-  const dealt = (card: CardId, more: CardId[] = [], damage = 100, pep = false): number => {
-    const m = fightIn('Crossing', [[card, ...more]], [v3(0, 0, 7), v3(1.6, 0, 7)], { damage }), [p, q] = m.players;
+test('what the special cards do grows with a whole shot: damage, bullets, bonuses and copies', () => {
+  const dealt = (card: CardId, more: CardId[] = [], pep = false): number => {
+    const m = fightIn('Crossing', [[card, ...more]], [v3(0, 0, 7), v3(1.6, 0, 7)]), [p, q] = m.players;
     q.hp = 1e6;
     if (pep) Object.assign(p.fx, { pep: 1, pepT: 9 });
     const got = SIDE[card](m);
@@ -159,8 +160,7 @@ test('what the special cards do grows with a whole shot: damage, bullets, bonuse
     const one = dealt(card);
     same(dealt(card, ['glass']), one * 2, `${card} with Glass Jaw`);
     same(dealt(card, ['buck.e']), one * 0.42 * (card === 'sale' ? 1 : 5), `${card} with Scatterbrain`);
-    same(dealt(card, [], 100, true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
-    same(dealt(card, [], 200), one * 2, `${card} with the damage option`);
+    same(dealt(card, [], true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
   }
   for (const card of ['shove', 'ram'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
 });
@@ -202,17 +202,6 @@ test('the count of Vacuum Cleaner starts new in every fight', () => {
   assert.equal(m.players[0].fx.vacs, 0);
 });
 
-test('Heavy Landing follows the damage option', () => {
-  const dealt = (damage: number): number => {
-    const m = fightIn('Crossing', [['stomp']], [v3(0, 6.5, 8), v3(1.5, 0, 8)], { damage });
-    Object.assign(m.players[0], { vel: v3(0, -15, 0) });
-    wait(m, 60);
-    return m.players[1].stats.maxHp - m.players[1].hp;
-  };
-  assert.ok(dealt(100) > 0);
-  assert.equal(dealt(200), dealt(100) * 2);
-});
-
 test('Frequent Flyer lowers the price of a fall, also when falling is deadly, but not when the field rises', () => {
   const fall = (rules: Partial<Rules>, late = false): number => {
     const m = fightIn('Crossing', [['flyer']], [v3(30, -8, 0)], rules), [p] = m.players;
@@ -246,8 +235,8 @@ test('Switcheroo puts nobody into a platform or a gate that has moved', () => {
 });
 
 test('Recoil Therapy cannot carry anybody out of sight, with any gravity', () => {
-  for (const gravity of [40, 120]) {
-    const m = fightIn('Moon Garden', [['recoil', 'recoil', 'cheque', 'rapid.e']], [v3(0, 11, 0)], { gravity }), [p] = m.players;
+  for (const rules of [{ fun: ['moon'] }, { gravity: 60 }, { gravity: 120 }] as Partial<Rules>[]) {
+    const m = fightIn('Moon Garden', [['recoil', 'recoil', 'cheque', 'rapid.e']], [v3(0, 11, 0)], rules), [p] = m.players;
     let top = 0;
     for (let i = 0; i < 600; i++) { p.ammo = 6; p.hp = p.stats.maxHp; wait(m, 1, { fire: true, aim: v3(p.pos.x, -50, p.pos.z) }); top = Math.max(top, p.pos.y); }
     assert.ok(top > 14 && top < 40, `${top} m`);

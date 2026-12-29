@@ -7,7 +7,7 @@ import { DT, FALL, GUN, MOVE } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
 import { v3 } from '../src/sim/math.ts';
 import { Recorder, replay } from '../src/sim/recording.ts';
-import { cleanOptions, cleanRules, FUN_IDS, NOT_BUILT, teamsOf } from '../src/sim/rules.ts';
+import { cleanOptions, cleanRules, FUN_IDS, teamsOf } from '../src/sim/rules.ts';
 import type { Options, Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 
@@ -38,9 +38,9 @@ function run(o: Partial<Rules>): { speed: number; height: number; fall: number; 
   return out;
 }
 
-test('health, damage and bullet speed change the values of every player, also with cards', () => {
-  const m = make({ health: 200, damage: 50, bulletSpeed: 150 }), [p] = m.players;
-  assert.deepEqual([p.hp, p.stats.damage, p.stats.bulletSpeed], [200, GUN.damage / 2, GUN.bulletSpeed * 1.5]);
+test('health and bullet speed change the values of every player, also with cards', () => {
+  const m = make({ health: 200, bulletSpeed: 150 }), [p] = m.players;
+  assert.deepEqual([p.hp, p.stats.bulletSpeed], [200, GUN.bulletSpeed * 1.5]);
   const s = m.save();
   s.players[0].cards = ['tank'];
   m.load(s);
@@ -48,9 +48,9 @@ test('health, damage and bullet speed change the values of every player, also wi
 });
 
 test('speed, gravity and fall damage', () => {
-  const normal = run({}), other = run({ speed: 150, gravity: 40, fallDamage: 50 });
+  const normal = run({}), other = run({ speed: 150, gravity: 60, fallDamage: 50 });
   assert.ok(Math.abs(normal.speed - MOVE.speed) < 0.1 && Math.abs(other.speed - MOVE.speed * 1.5) < 0.1, `${normal.speed} ${other.speed}`);
-  assert.ok(other.height > normal.height * 2, `${normal.height} ${other.height}`);
+  assert.ok(other.height > normal.height * 1.5, `${normal.height} ${other.height}`);
   assert.deepEqual([normal.fall, other.fall, run({ fallDamage: 0 }).fall], [FALL.damage, 50, 0]);
   assert.equal(run({ fallDamage: 100, health: 300 }).fall, 300, 'deadly');
 });
@@ -156,8 +156,8 @@ test('slow and heavy bots still find each other', () => {
 });
 
 test('nobody is thrown out of sight, with any gravity', () => {
-  for (const gravity of [40, 100]) {
-    const m = make({ gravity, arenas: ['Crossing'], timeLimit: 0 }), [p] = m.players;
+  for (const rules of [{ fun: ['moon'] }, { gravity: 60 }, {}] as Partial<Rules>[]) {
+    const m = make({ ...rules, arenas: ['Crossing'], timeLimit: 0 }), [p] = m.players;
     until(m, 'fight');
     Object.assign(p, { pos: v3(0, 8, 0), vel: v3(0, 200, 0) });
     let top = 0;
@@ -169,7 +169,7 @@ test('nobody is thrown out of sight, with any gravity', () => {
 test('a match with every setting changed replays exactly', () => {
   const rules = cleanRules({
     rounds: 2, fights: 1, teams: teamsOf(2, 1), friendlyFire: true, help: false, pickTime: 3, timeLimit: 60, arenas: ['Ring'], fun: FUN_IDS, bots: 2,
-    health: 150, damage: 150, speed: 120, gravity: 60, bulletSpeed: 150, fallDamage: 15, startCards: 2, cardsForAll: true, luck: 2, tiers: ['common', 'epic'], dash: true,
+    health: 150, speed: 120, gravity: 60, bulletSpeed: 150, fallDamage: 15, startCards: 2, cardsForAll: true, quality: 3,
   });
   const normal = cleanRules({});
   for (const k of Object.keys(rules) as (keyof Rules)[]) assert.notDeepEqual(rules[k], normal[k], `${k} is not changed here`);
@@ -186,7 +186,7 @@ test('every arena replays exactly with every fun modifier and changed gravity an
   ARENAS.flatMap(layouts).forEach(({ name, fits: [size] }, i) => FUN_IDS.forEach((fun, k) => {
     const rules = cleanRules({
       rounds: 1, fights: 1, teams: teamsOf(size, size), arenas: [name], fun: [fun], startCards: k % 3, timeLimit: 20, fallDamage: [0, 30, 100][k % 3],
-      gravity: [40, 60, 100, 120][(i + k) % 4], speed: [70, 100, 150][(i + k) % 3], damage: [50, 100, 200][k % 3],
+      gravity: [60, 80, 100, 120][(i + k) % 4], speed: [70, 100, 150][(i + k) % 3],
     });
     const rec = new Recorder(rules, i * 10 + k), m = rec.match, bots = m.players.map((p) => new Bot(p.id));
     while (phase(m) !== 'matchOver') {
@@ -200,7 +200,33 @@ test('every arena replays exactly with every fun modifier and changed gravity an
 });
 
 test('only what differs from normal is kept as a choice', () => {
-  assert.deepEqual(cleanOptions({ rounds: 5, fights: 1, health: 9999, teams: [0, 1, 0], fun: ['moon', 'x', 'moon'], arenas: ['nowhere'], pickTime: 20, dash: true, x: 1 }),
-    { fights: 1, health: 300, fun: ['moon'], pickTime: 20, ...(NOT_BUILT.includes('dash') ? {} : { dash: true }) } satisfies Options);
+  assert.deepEqual(cleanOptions({ rounds: 5, fights: 1, health: 9999, teams: [0, 1, 0], fun: ['moon', 'x', 'moon'], arenas: ['nowhere'], pickTime: 20, quality: 2, x: 1 }),
+    { fights: 1, health: 300, fun: ['moon'], pickTime: 20 } satisfies Options);
   for (const x of [null, 'x', 7, [], { arenas: 'Ring', fun: { length: 1e9 } }]) assert.deepEqual(cleanOptions(x), {});
+});
+
+test('what an older version has saved still works: options that are gone are ignored, and the rest is corrected', () => {
+  const old = { damage: 200, luck: 2, tiers: ['epic'], dash: true, gravity: 40, health: 50 };
+  assert.deepEqual(cleanOptions(old), { gravity: 60, health: 50 } satisfies Options);
+  const rec = new Recorder(cleanRules({ gravity: 60, health: 50, timeLimit: 1 }), 1), m = rec.match;
+  while (m.fight < 2) { rec.step(m.players.map(idleCmd)); m.events = []; }
+  const file = JSON.parse(JSON.stringify(rec.save()));
+  Object.assign(file.rules, old);
+  assert.ok(replay(file).exact);
+});
+
+// The same options as in src/view/options.ts, which only a browser can read. A test in tests/browser/lobby.spec.ts compares them.
+test('in the mode Sniper one normal hit knocks out, also somebody alone against two, and a fall does not', () => {
+  for (const teams of [teamsOf(1, 1), teamsOf(1, 2)]) {
+    const m = make({ teams, fun: ['glass'], bulletSpeed: 200, fallDamage: 15, help: false }), [p, q] = m.players;
+    until(m, 'fight');
+    m.players.forEach((x, i) => Object.assign(x, { pos: v3(i * 8, 20, 0), vel: v3() }));
+    let hit = 0;
+    for (let i = 0; i < 40 && !hit; i++) {
+      m.step(m.players.map((x) => ({ ...idleCmd(), aim: v3(p.pos.x, p.pos.y + 1, p.pos.z), fire: x === q })));
+      hit = m.events.filter((e) => e.type === 'hit' && e.id === 0).length;
+    }
+    assert.deepEqual([hit, p.alive, GUN.damage], [1, false, 25], `${teams}`);
+    assert.ok(m.rules.fallDamage < q.stats.maxHp);
+  }
 });

@@ -3,6 +3,13 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Tidier options, approved by the owner. The rule: numbers are for fine tuning, fun modifiers are for extremes, and nothing exists twice. The page has two groups with a line between them, and everything stays visible.
+- Gravity goes from 60 to 120% instead of from 40%, because 40% was the same as Moon. Moon stays as strong as it was. The option for damage is gone: 200% damage did nearly the same as 50% health. So is the setting for a dash, which nothing used.
+- One option for how good the cards are instead of "card luck" and "which cards", which could contradict each other. Better and The best have the chances of the old luck Wild. With the normal ones, The best showed legendary cards less often than Better (12% and 39% of the offers), so the owner chose the same chances. The old luck High is gone.
+- The mode Moon is gone, because it was the fun modifier with one more card. Sniper is Glass bones with fast bullets now, 25 health against 25 damage, so one normal hit still knocks out. Falling costs 15 there and not 30, or every fall would be the end. The smaller team gets no extra health there, or somebody alone against two would survive a hit.
+- Options that an older version has saved are ignored when they are gone, and too little gravity becomes 60%. A saved mode Moon or Sniper turns into own rules.
+- The list of arenas is sorted by name, has seven columns and ends above the OK button with 46 arenas. With 33 its end was already below the edge. For how many players an arena is made stands in the line below, together with its words. The arrow keys move through the list.
+- Guests can open all options to read about them, also the arenas. Before, the buttons were switched off for them.
 - The third dummy of Anger Management shoots only while somebody is on a round mat in front of it, decided by the owner after a play test: it shot from the moment one came in, also at people who only wanted to try a card.
   The first shot comes one second after stepping on, so that one is ready. The mat is 7.4 m away from the dummy, off the straight way from the start to it, and whoever is knocked out comes back beside it and not on it.
 - The mat shows a shield and lights up green while somebody is on it. Nothing on it moves, because light that runs inwards or upwards means a lift pad. A jump on it does not stop the shots, or every jump would start the wait again.
@@ -23,7 +30,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Squeeze Box: the folds of the accordion are stairs with steps of 28 cm, and steps that low lift people. So a fold that closes lifts out whoever hides in it. The sketch had gaps to fall through instead, but a gap that closes squeezes people.
 - The sliding blocks of Slap Shot leave 3.05 m beside the boards. It was 2.7 m, and the largest players are 3 m wide.
 - Whoever falls off beside a thick block is thrown up by the energy field as everywhere else. They used to stand on top of the block at once. That was meant only for the rising field at the end of a long fight.
-- The shots of a delayed player reach back by the whole delay while the nearest opponent is within 9 m, and by three quarters as before from 16 m on. The old setting was measured in open arenas. In the new closed ones people fight much closer,
+- The shots of a delayed player reach back by the whole delay, at most 200 ms as before, while the nearest opponent is within 9 m, and by three quarters as before from 16 m on. The old setting was measured in open arenas. In the new closed ones people fight much closer,
   and the host won 55.7% of the fights at 150 ms instead of 49.5% now. Numbers in docs/research.md. Approved by the owner.
 - `check:fair` plays three times as many fights, because it noticed this only after two waves of arenas.
 - Seven new arenas, the third of four waves, all from sketches that the owner approved: Big Numbers, The Cat, Plughole, Kitchen Scales, Hourglass, Going Up and Cheese. All but Big Numbers come in two sizes.

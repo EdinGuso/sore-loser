@@ -668,6 +668,8 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await expect(page.locator('#options .note')).toHaveText('Not made for 2v2, but you can play there.');
   await page.click('label:has(#arena-1)');
   await page.click(castles);
+  await page.keyboard.press('Escape'); // the list of arenas covers the other options
+  await choose('quality', 1);
   await choose('startCards', 1);
   await choose('friendlyFire', 1);
   await page.focus('#tile-gravity');
@@ -675,7 +677,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Escape');
   const changed = await page.locator('.tile.new').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('aria-label')));
-  expect(changed).toEqual(['rounds: 4', 'fights a round: 3', 'fun: Moon', 'arenas: Ring', 'health: 50%', 'damage: 200%', 'bullet speed: 200%', 'gravity: 90%', 'starting cards: 1', 'friendly fire: On'].map((t) => `${t}, changed`));
+  expect(changed).toEqual(['rounds: 4', 'fights a round: 3', 'arenas: Ring', 'fun: Moon', 'cards: No yellow', 'starting cards: 1', 'bullet speed: 200%', 'gravity: 90%', 'falling costs: 15', 'friendly fire: On', 'help small team: Off'].map((t) => `${t}, changed`));
   await page.click('#options > .mouth');
   await page.click('#go');
   await page.clock.runFor(500);
@@ -688,7 +690,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.keyboard.press('Enter');
   await until(page, 'game.match.phase === "fight"', 15);
   const [rules, gravity, arena, damage, cards] = await page.evaluate<[object, number, string, number, number[]]>('[game.match.rules, game.match.gravity, game.match.arena.name, game.match.bullets.length, game.match.players.map((p) => p.cards.length)]');
-  expect(rules).toMatchObject({ rounds: 4, fights: 3, teams: [0, 1, 0, 1], friendlyFire: true, health: 50, damage: 200, bulletSpeed: 200, gravity: 90, pickTime: 0 });
+  expect(rules).toMatchObject({ rounds: 4, fights: 3, teams: [0, 1, 0, 1], friendlyFire: true, quality: 1, bulletSpeed: 200, gravity: 90, fallDamage: 15, pickTime: 0 });
   expect([gravity, arena, damage, cards]).toEqual([0.4, 'Ring', 0, [1, 1, 1, 1]]);
   expect(await page.evaluate('[game.view.fx.shake(1), game.view.fx.trauma, document.body.className]')).toEqual([undefined, 0, 'calm']);
 
@@ -729,8 +731,19 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await tom.press('#code', 'Enter');
   await expect(tom.locator('#ready')).toBeVisible();
   for (const page of [host, mia, tom]) await expect(page.locator('.jaw li:not(.free)')).toHaveCount(4);
-  await expect(tom.locator('#changed')).toContainText('200%damage');
+  await expect(tom.locator('#changed')).toContainText('200%bullet speed');
   await expect(tom.locator('#opt-rounds')).toBeDisabled();
+  // A guest can read about the arenas, also with the keyboard, but changes nothing.
+  await tom.click('#openOptions');
+  await tom.click('#tile-arenas');
+  const words: (string | null)[] = [];
+  for (const key of ['Tab', 'ArrowRight', 'ArrowDown', 'ArrowUp']) { await tom.keyboard.press(key); words.push(await tom.locator('.arenas .words').textContent()); }
+  expect([new Set(words).size, words[3]]).toEqual([3, words[1]]);
+  await tom.keyboard.press('Space');
+  await expect(tom.locator('.arenaList :checked')).toHaveCount(0);
+  await tom.keyboard.press('Escape');
+  await tom.keyboard.press('Escape');
+  await expect(tom.locator('#options')).toBeHidden();
 
   await tom.click('#team0 .me button');
   await expect(host.locator('#team0')).toContainText('Tom');
