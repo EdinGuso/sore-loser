@@ -101,6 +101,15 @@ const queen = ([x, z]: [number, number], y = 0): Box[] => pair(skin('queen', cov
 const rook = ([x, z]: [number, number], wayX: number, wayZ: number, period: number): Box[] => pair(move(skin('rook', cover(x, 0.05, z, 2.6, 2.7, 2.6)), wayX, 0, wayZ, period, 0, 0.15));
 const at8 = square(8, 6), at10 = square(10, 8);
 
+/** A layer of plates that break: x for a plate, . for none. The rows have to read the same after half a turn. x: its middle. */
+const plates = (top: number, size: number, rows: string[], x = 0): Box[] => rows.flatMap((row, k) => [...row].flatMap((c, i) => (c === 'x'
+  ? [skin('plate', glass(floor(x + (i - (row.length - 1) / 2) * size, top, (k - (rows.length - 1) / 2) * size, size - 0.2, size - 0.2, 0.4)))] : [])));
+/** What does not break and reaches through all layers: a pile of cups and a bottle. */
+const cups = (x: number, z: number): Box[] => { const b = skin('cups', cover(x, 0, z, 2.8, 14.6, 2.8)); return x || z ? pair(b) : [b]; };
+const bottle = (x: number, z: number): Box[] => pair(skin('bottle', cover(x, 0, z, 2, 14.6, 2)));
+/** High ground that is left when the plates are gone. */
+const pot = (x: number, z: number): Box[] => pair(skin('pot', floor(x, 5, z, 4.6, 4.6, 5)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -380,17 +389,41 @@ export const ARENAS: Arena[] = [
     name: 'Chessboard', fits: [1, 4],
     text: 'Only the dark squares are there. Rooks slide by and hide you for a while.',
     palette: { sky: '#4a1a2a', low: '#2a6a7a', body: '#1a5a3a', top: '#5ac878', cover: '#fff6dc', glow: '#fffbe0', accent: '#ffe23d', field: '#8a2af0' },
-    boxes: [...board(8, 6), ...rook(at8(1, 2), 8.8, 0, 9), ...queen(at8(2, 3)), ...pawn(at8(2, 1)), ...pawn([-11, 9.5]), ...pawn(at8(3, 0)), ...pawn(at8(2, 5))],
+    boxes: [...board(8, 6), ...rook(at8(1, 2), 8.8, 0, 9), ...queen(at8(2, 3)), ...pawn(at8(2, 1)), ...queen([-11, 9.6]), ...pawn(at8(3, 0)), ...pawn(at8(2, 5))],
     pads: pads(-12.4, 0, -14.9, 16),
-    spawns: spawns([-15.4, 0, 4.4], [-15.4, 0, 12.5], [-15.4, 0, -7], [-15.4, 0, 1]),
+    spawns: spawns([-15.4, 0, 4.4], [-15.4, 0, 11.6], [-15.4, 0, -7], [-15.4, 0, 1]),
     large: {
       boxes: [
         ...board(10, 8, (i, k) => (k < 2 || i < 3 || i > 6 ? 0 : k === 3 && (i === 4 || i === 5) ? 2.4 : 1.2)),
         ...rook(at10(2, 1), 17.6, 0, 17), ...rook(at10(1, 2), 0, 21.6, 20), ...queen(at10(2, 3)), ...queen(at10(2, 5)),
-        ...pawn(at10(3, 0)), ...pawn(at10(5, 0)), ...pawn(at10(3, 4), 1.2), ...pawn(at10(4, 3), 2.4),
+        ...pawn(at10(3, 0)), ...pawn([2.2, -17.6]), ...pawn(at10(3, 2), 1.2), ...queen(at10(3, 4), 1.2), ...pawn(at10(4, 3), 2.4),
       ],
       pads: pads(-12.4, 0, 20.3, 16),
-      spawns: spawns([-19.8, 0, -13.5], [-19.8, 0, -2.7], [-19.8, 0, 8.1], [-19.8, 0, 18.9]),
+      spawns: spawns([-19.8, 0, -13.5], [-19.8, 0, -4.4], [-19.8, 0, 8.1], [-19.8, 0, 18.9]),
+    },
+  },
+  {
+    name: 'Dirty Dishes', fits: [1, 4],
+    text: 'High stacks of plates. Shoot the one your opponent stands on. Pads lead back up.',
+    palette: { sky: '#2a1a5a', low: '#3a8a8a', body: '#2a3a4a', top: '#3a5a5a', cover: '#d02a6a', covers: ['#d6d43a', '#d02a6a'], glow: '#f4ffe0', accent: '#ff6ad5', field: '#12b890' },
+    boxes: [
+      floor(0, 0, 0, 36, 26, 1.8),
+      ...plates(3.7, 5, ['xx.xxx', 'xxxx.x', 'x.xxxx', 'xxx.xx']), ...plates(7.4, 5, ['.xxxx', 'xx.xx', 'xxxx.']), ...plates(11.1, 5, ['xx.xx', 'xx.xx']),
+      ...pot(-2.5, -7.5), ...cups(0, 0), ...bottle(-6.6, 3.3), ...bottle(-6.6, -3.3),
+      ...pair(skin('sponge', cover(-10, 0, 5, 4.5, 1.4, 3))), ...pair(skin('sponge', cover(-10, 0, -6, 1.6, 2.4, 3))),
+    ],
+    pads: [...pads(-16.4, 0, 0, 24.5), ...pads(-7.5, 0, 11.6, 24.5), ...pads(-16.4, 0, 10, 16)],
+    spawns: spawns([-11.7, 11.1, -2.8], [-11.7, 11.1, 2.8], [-9.3, 11.1, -2.8], [-9.3, 11.1, 2.8]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 52, 30, 1.8),
+        ...plates(3.7, 5.6, ['xx.xxx.x', 'x.xxxxx.', '.xxxxx.x', 'x.xxx.xx']), ...plates(7.4, 5.6, ['x', '.', 'x']),
+        ...[-14, 14].flatMap((x) => [...plates(7.4, 5.6, ['xxx', 'x.x', 'xxx'], x), ...plates(11.1, 5.6, ['xx', 'xx'], x)]),
+        ...pot(-8.4, -8.4), ...pot(-19.6, 2.8), ...cups(0, 0), ...cups(-14, 0), ...bottle(-7.4, 3.3), ...bottle(-7.4, -3.3),
+        ...pair(skin('sponge', cover(-6, 0, 7, 5, 1.4, 3))), ...pair(skin('sponge', cover(-16, 0, -7, 1.6, 2.4, 4))),
+      ],
+      pads: [...pads(-24.3, 0, 7, 24.5), ...pads(-14, 0, -13.1, 24.5), ...pads(0, 0, 13.1, 20)],
+      spawns: spawns([-17.4, 11.1, -2.8], [-17.4, 11.1, 2.8], [-10.8, 11.1, -2.8], [-10.8, 11.1, 2.8]),
     },
   },
 ];
