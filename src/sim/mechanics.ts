@@ -103,10 +103,11 @@ export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, bef
   }
   after.forEach((b, i) => {
     if (b.src === undefined || !above(b) || pos.y >= b.max.y || pos.y + tall <= b.min.y) return;
-    const by = sub(b.min, before[i].min);
-    if (b.max.y - pos.y < 0.3) pos.y = b.max.y; // it came up from below
+    const by = sub(b.min, before[i].min), low = b.min.y - tall - 1e-4;
+    // It came up from below, or it comes down where the floor leaves no room.
+    if (b.max.y - pos.y < 0.3 || (by.y < 0 && after.some((o) => o !== b && above(o) && o.max.y > low && o.max.y < pos.y + 0.3))) pos.y = b.max.y;
     // Whose head it only touches goes below it, if there is room: beside them can be a wall.
-    else if (by.y < 0 || (pos.y < b.min.y && !after.some((o) => above(o) && o.max.y > b.min.y - tall - 1e-4 && o.min.y < b.min.y - 1e-4))) { pos.y = b.min.y - tall - 1e-4; vel.y = Math.min(vel.y, 0); }
+    else if (by.y < 0 || (pos.y < b.min.y && !after.some((o) => above(o) && o.max.y > low && o.min.y < b.min.y - 1e-4))) { pos.y = low; vel.y = Math.min(vel.y, 0); }
     else if (by.x) pos.x = by.x > 0 ? b.max.x + h + 1e-4 : b.min.x - h - 1e-4;
     else if (by.z) pos.z = by.z > 0 ? b.max.z + h + 1e-4 : b.min.z - h - 1e-4;
   });

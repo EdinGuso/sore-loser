@@ -835,7 +835,7 @@ export const ARENAS: Arena[] = [
       skin('book', floor(0, 0, 0, 44, 27, 7.8)),
       ...[
         ...tower(-9, -8, 4.8, 4.4), ...rampart(-9, -2.5, 2, 2.8, 6.6), ...tower(-9, 7.2, 3.6, 4), ...rampart(-3.2, 10, 7, 1.4, 1.8), ...rampart(-3, -5, 1.4, 2.4, 4.4), ...rampart(-14.6, 2.2, 1.6, 2.4, 4),
-        ...fold(6, false, skin('hull', cover(-3, 0, 0, 6, 1.6, 4)), skin('bow', cover(-7, 0.6, 0, 2, 1.4, 2.6)), skin('sail', cover(-1.6, 2.8, 0, 3.2, 3.2, 0.5))),
+        ...fold(6, false, skin('hull', cover(-3, 0, 0, 6, 1.6, 4)), skin('bow', cover(-7, 0, 0, 2, 2, 2.6)), skin('sail', cover(-1.6, 2.8, 0, 3.2, 3.2, 0.5))),
         ...wave(-13, -6.5, 7.5), ...wave(-4.9, 6.3, 5), ...wave(-5, -9.7, 4.6), ...fold(2.8, false, skin('whale', cover(-14.4, 0, 6.9, 3.6, 1.8, 2.6)), skin('tail', cover(-16.8, 0, 6.9, 1.2, 2.8, 1.4))),
       ].flatMap(pair),
       ...fold(6, false, skin('mast', cover(0, 1.6, 0, 0.6, 1.2, 0.6))),
