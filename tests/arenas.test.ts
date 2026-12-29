@@ -338,8 +338,7 @@ test('nobody is squeezed between two things that move, from the smallest to the 
   let tested = 0;
   each((a) => {
     if (new Set(a.boxes.flatMap((b) => (b.move ? [JSON.stringify(b.move)] : []))).size < 2) return;
-    // Known bug: in Slap Shot, a sliding block leaves 2.7 m beside the board, too little for the largest players. Take this out when it is fixed.
-    assert.deepEqual(caught(a).filter((c) => a.name !== 'Slap Shot' || !c.startsWith('size 3 ')).slice(0, 3), [], a.name);
+    assert.deepEqual(caught(a).slice(0, 3), [], a.name);
     tested++;
   });
   assert.ok(tested > 5);
