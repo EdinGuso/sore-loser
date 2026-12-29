@@ -32,6 +32,9 @@ const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ lengt
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
 
+/** A platform with a top of another colour. */
+const painted = (color: string): Skin['parts'] => ({ w, h, d }) => [prop('box', color, 0, h - 0.3, 0, w + 0.02, 0.32, d + 0.02)];
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -124,7 +127,21 @@ export const SKINS: Record<string, Skin> = {
       ...times(5, (i) => [prop('ball', '#e8d070', Math.cos(i * 1.2566) * w * 0.3, h, Math.sin(i * 1.2566) * w * 0.3, 0.34, 0.09, 0.34)]),
     ],
   },
+  // Big Numbers: the rounds of the own team are green on every screen, see partsOf
+  first: { parts: painted('#7cc42e') },
+  second: { parts: painted('#dc3f92') },
+  dot: { parts: painted('#eae0c0') },
+  trophy: {
+    instead: true,
+    parts: ({ w, h }) => [
+      prop('box', DARK, 0, 0, 0, w, 0.35, w), prop('tube', GOLD, 0, 0.35, 0, w * 0.55, 0.14, w * 0.55), prop('tube', GOLD, 0, 0.4, 0, 0.28, 0.5, 0.28),
+      prop('ball', GOLD, 0, 0.7, 0, w * 0.96, 1.5, w * 0.96), prop('tube', GOLD, 0, 1.4, 0, w * 0.96, h - 1.4, w * 0.96), prop('tube', '#a8801a', 0, h - 0.02, 0, w * 0.8, 0.03, w * 0.8),
+      ...[-1, 1].map((s) => prop('ring', GOLD, s * 0.6, 1.2, 0, 0.7, 0.12, 0.7)),
+    ],
+  },
 };
+/** For the second team, the numbers change their colours. */
+const OTHER: Record<string, string> = { first: 'second', second: 'first' };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
 /** White lines on the road from z to -z. */
@@ -175,11 +192,11 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
 
-/** The parts of a box around its own centre. */
-export function partsOf(b: Box): Prop[] {
+/** The parts of a box around its own centre. team: whose screen it is. */
+export function partsOf(b: Box, team = 0): Prop[] {
   const { min, max, move } = b, w = max.x - min.x, h = max.y - min.y, d = max.z - min.z;
   const back = (move && (move.x || move.z) ? -(move.x || move.z) : min.x + max.x || min.z + max.z) > 0;
-  return b.skin ? SKINS[b.skin].parts({ w, h, d }, b).map((p) => ({ ...(back ? turned(p) : p), y: p.y - h / 2 })) : [];
+  return b.skin ? SKINS[(team && OTHER[b.skin]) || b.skin].parts({ w, h, d }, b).map((p) => ({ ...(back ? turned(p) : p), y: p.y - h / 2 })) : [];
 }
 
 const lying = (geo: THREE.BufferGeometry, along?: 'x' | 'z'): THREE.BufferGeometry => (along === 'x' ? geo.rotateZ(Math.PI / 2) : along ? geo.rotateX(Math.PI / 2) : geo);

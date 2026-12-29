@@ -175,7 +175,8 @@ export class ArenaView {
     return pads.map((p) => ['pad', disc(p.w, 0.1).translate(p.x, p.y + 0.05, p.z)]);
   }
 
-  build(arena: Arena): void {
+  /** team: whose screen it is. */
+  build(arena: Arena, team = 0): void {
     const { mats } = this, { palette: pal, boxes, pads = [], belts = [], zones } = arena;
     this.boxes = boxes;
     this.belts = belts;
@@ -185,7 +186,7 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map(decor)];
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b, team).map(decor)];
     });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);

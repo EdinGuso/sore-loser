@@ -76,6 +76,44 @@ const belts = (x: number, y: number, z: number, w: number, d: number, vx: number
 /** Places to start for up to four players of one team, and the same turned by 180 degrees for the other team. */
 const spawns = (...p: [number, number, number][]): [V3[], V3[]] => [p.map(([x, y, z]) => v3(x, y, z)), p.map(([x, y, z]) => v3(0 - x, y, 0 - z))];
 
+/**
+ * Big Numbers: three columns and five rows for each digit. Every digit has the right column in the rows 0, 2 and 4: there are the cover and the places to start.
+ * X, Z: edges of the columns and rows. AT: the middle of a digit.
+ */
+const DIGITS = ['111101101101111', '001001001001001', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
+const X = [-6, -2.2, 2.2, 6], Z = [1.6, 5.4, 9.7, 13.5, 17.8, 21.6], AT = 12.6;
+function digit(n: number, at: number, name: string): Box[] {
+  const row = (r: number): string => DIGITS[n].slice(r * 3, r * 3 + 3), out: Box[] = [];
+  for (let r = 0; r < 5;) {
+    let end = r + 1;
+    while (end < 5 && row(end) === row(r)) end++; // the same bars again: one long one
+    for (const run of row(r).matchAll(/1+/g)) {
+      const [x0, x1] = [X[run.index], X[run.index + run[0].length]];
+      out.push(skin(name, floor(at + (x0 + x1) / 2, 0, (Z[r] + Z[end]) / 2, x1 - x0, Z[end] - Z[r], 1.8)));
+    }
+    r = end;
+  }
+  // Like the dark parts of a scoreboard: what is missing in the rows 0, 2 and 4 is there, but lower. So there is always a way.
+  for (const r of [0, 2, 4]) for (const run of row(r).matchAll(/0+/g)) {
+    const [x0, x1] = [X[run.index], X[run.index + run[0].length]];
+    out.push(floor(at + (x0 + x1) / 2, -0.8, (Z[r] + Z[r + 1]) / 2, x1 - x0 - 0.6, 3.2, 1));
+  }
+  return out;
+}
+/** The score, once for each side. */
+const numbers = (first: number, second: number): Layout => ({
+  boxes: [
+    ...[
+      ...digit(first, -AT, 'first'), ...digit(second, AT, 'second'),
+      ...[-AT, AT].flatMap((at) => [cover(at + 4.1, 0, 18.4, 2.9, 1.5, 0.9), cover(at + 3.2, 0, 10.9, 1.4, 1.5, 1.6), cover(at + 5, 0, 2.7, 1.4, 2.2, 1.6)]),
+      skin('dot', floor(0, 1, 7.6, 4, 4, 1.8)), skin('dot', floor(0, 1, 15.6, 4, 4, 1.8)), cover(0, 1, 15.6, 1.6, 1.5, 1.6),
+    ].flatMap(pair),
+    floor(0, 2.4, 0, 6, 4.4, 2.6), skin('trophy', cover(0, 2.4, 0, 1.5, 2.2, 1.5)),
+  ],
+  pads: pads(0, 1, 7.6, 15),
+  spawns: spawns(...[-AT, AT].flatMap((at): [number, number, number][] => [[at + 4.1, 0, 20.4], [at + 3.2, 0, 12.7]])),
+});
+
 const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
   return { x: cos(a) * 13, z: sin(a) * 13, top: i % 2 ? 2 : 0 };
@@ -534,6 +572,12 @@ export const ARENAS: Arena[] = [
       pads: [...pads(-8.8, -1.8, 1.7, 18, 1.8), ...pads(1.7, 0.2, -7.8, 16, 1.8)],
       spawns: spawns([-23.6, 0, 1], [-21.4, 0, 2.2], [-23.6, 0, -2], [-21.4, 0, -0.6]),
     },
+  },
+  {
+    name: 'Big Numbers', fits: [2, 4],
+    text: 'You fight on the score. Every round builds other giant numbers.',
+    palette: { sky: '#10142e', low: '#2a3a6a', body: '#2a1a4a', top: '#4a4470', cover: '#9a5af0', glow: '#fff2c8', accent: '#5dffa0', field: '#ff2a5a' },
+    ...numbers(0, 0), score: numbers,
   },
 ];
 
