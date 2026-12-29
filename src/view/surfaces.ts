@@ -91,6 +91,14 @@ const LOOKS = {
     float line = smoothstep(.46, .48, max(g.x, g.y)), row = step(3., t.y) * step(t.y, 4.), rim = smoothstep(ext.y * 2. - .16, ext.y * 2. - .14, y);
     diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * line) * (.92 + .12 * step(.5, fract((floor(t.x) + floor(t.y)) * .5))), accent, row * (1. - line) * .55);
     totalEmissiveRadiance += diffuseColor.rgb * .16 + glow * rim * (.5 + .4 * heat);`,
+  // The inside of a mouth: wet, with veins, and folds across the roof. Nearly white is the daylight behind the lips.
+  flesh: `bool roof = ext.y < .1; vec2 p = roof ? place.xz : vec2(place.x + place.z, place.y * 1.3);
+    vec2 k = p + .9 * sin(p.yx * .7 + 1.) + .4 * sin(p.yx * 1.9);
+    float vein = smoothstep(.1, .0, abs(sin(k.x * .42 + k.y * .3))) * smoothstep(-.3, .6, sin(k.y * .5 - k.x * .2)), day = smoothstep(2.3, 2.6, dot(diffuseColor.rgb, vec3(1.)));
+    float fold = roof ? smoothstep(-.2, .9, sin(place.x * 1.5 + 1.2 * cos(place.z * .28))) * smoothstep(1.5, 5., abs(place.x)) : smoothstep(9., -1., place.y) * .6;
+    diffuseColor.rgb *= 1. - (1. - day) * (.35 * fold + .28 * vein);
+    totalEmissiveRadiance += diffuseColor.rgb * mix(.32, .7, day) + glow * ring(place.xz, 22., 2.2) * .15;
+    diffuseColor.rgb *= 1. - .85 * day;`,
   // The way that something takes through the air
   rail: `totalEmissiveRadiance = accent * (.3 + .25 * heat) * step(.35, fract((at.x + at.z) * .7)); diffuseColor.rgb = vec3(0.);`,
   // Belt: arrows that move exactly as fast as it carries. It runs along x.

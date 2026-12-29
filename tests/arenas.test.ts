@@ -106,6 +106,43 @@ test('nobody can get stuck anywhere, small or large', () => each((arena) => {
   }
 }));
 
+/** Closed rooms with a roof, and that roof. */
+const roofed = (run: (a: Arena, roof: Box) => void): void => { let n = 0; each((a) => { const roof = a.boxes.find((b) => b.min.y > 5 && b.max.y > MOVE.ceiling); if (roof) { n++; run(a, roof); } }); assert.ok(n > 1, 'no closed room'); };
+const outside = ({ pos }: { pos: V3 }, { min, max }: Box): boolean => pos.x < min.x || pos.x > max.x || pos.z < min.z || pos.z > max.z || pos.y > min.y || pos.y < -1;
+
+test('below the roof of a closed room even the largest can stand on everything, and who changes places stays inside', () => roofed((arena, roof) => {
+  for (const b of arena.boxes) if (b.max.y < MOVE.ceiling && b.max.y < roof.min.y) assert.ok(b.max.y + 3 * BODY.height < roof.min.y, `${arena.name}: no room on ${JSON.stringify(b)}`);
+  const m = fightIn(arena), me = m.players[0], r = makeRng(4);
+  let moved = 0;
+  for (let i = 0; i < 400; i++) {
+    const size = [0.35, 1, 1.7, 3][i % 4], tall = BODY.height * size, at = v3((r() * 2 - 1) * (roof.max.x - 1.5), r() * (roof.min.y - 1.5), (r() * 2 - 1) * (roof.max.z - 1.5));
+    if (m.boxes.some((b) => at.x + 0.18 > b.min.x && at.x - 0.18 < b.max.x && at.z + 0.18 > b.min.z && at.z - 0.18 < b.max.z && at.y + 0.53 > b.min.y && at.y < b.max.y)) continue; // nobody can be there, not even the smallest
+    me.stats = { ...me.stats, size };
+    m.moveTo(me, at);
+    if (me.pos.y < at.y) moved++;
+    assert.ok(!outside(me, roof) && me.pos.y + tall <= roof.min.y, `size ${size} from ${JSON.stringify(at)} to ${JSON.stringify(me.pos)}`);
+  }
+  assert.ok(moved > 20, 'the test never touched the roof');
+}));
+
+test('the rising field ends every fight in a closed room, also up at the roof, and throws nobody out', () => roofed((arena, roof) => {
+  for (const size of [0.35, 1, 3]) {
+    const m = fightIn(arena, [], { timeLimit: 60 }), [me, foe] = m.players;
+    me.stats = { ...me.stats, size, maxHp: 2000, blockTime: 9 };
+    Object.assign(me, { hp: 2000 });
+    m.clock = 60 * 60;
+    let top = 0;
+    for (let i = 0; i < 60 * 45 && m.phase === 'fight'; i++) {
+      Object.assign(foe, { hp: 1e9, pos: v3(0, 60, 0), vel: v3() });
+      wait(m, 1, { moveX: cos(i / 40), moveZ: sin(i / 40), block: i < 60 * 25 });
+      assert.ok(!me.alive || !outside(me, roof), `${arena.name}, size ${size}, step ${i}: out at ${JSON.stringify(me.pos)}`);
+      top = Math.max(top, m.fieldY);
+    }
+    assert.ok(top > roof.min.y, 'the field never reached the roof');
+    assert.ok(!me.alive, `${arena.name}, size ${size}: no end`);
+  }
+}));
+
 test('a pad throws everyone who steps on it to its height, but not in the countdown', () => {
   let tested = 0;
   each((arena) => {

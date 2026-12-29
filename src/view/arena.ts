@@ -6,7 +6,7 @@ import { DT, FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
-import { partsOf, propsOf, shapeOf, SKINS } from './props.ts';
+import { partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
 import { additive, block, disc, KINDS, SHARED, shared, sized, surface } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
@@ -22,14 +22,17 @@ function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.Buff
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
 const replaced = (b: Box): boolean => !!b.skin && !!SKINS[b.skin].instead;
-const decor = (p: Prop): Piece => ['prop', tinted(shapeOf(p), new THREE.Color(p.color))];
+const decor = (p: Prop, kind: Kind = 'prop'): Piece => [kind, tinted(shapeOf(p), new THREE.Color(p.color))];
 /** The parts of a box around its own centre. */
 function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
   if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
-  if (b.skin === 'wall') { // from its foot up, only seen from the room
-    const high = Math.min(5.2, h), { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
-    return [['wall', sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2)]];
+  if (b.skin === 'palate') return [['flesh', tinted(sized(new THREE.PlaneGeometry(w - 2, d - 2).toNonIndexed().rotateX(Math.PI / 2), w, 0, d).translate(0, -top, 0), new THREE.Color('#e87a96'))]];
+  if (b.skin === 'cheek') return [['flesh', tinted(block(w, 12.4, d, 3, 0.7).translate(0, 6.2 - top, 0), new THREE.Color('#c23a5c'))]];
+  if (b.skin === 'wall' || b.skin === 'flesh') { // from its foot up, only seen from the room
+    const high = b.skin === 'wall' ? 5.2 : 12.4, { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
+    const face = sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2);
+    return b.skin === 'wall' ? [['wall', face]] : [['flesh', tinted(face, new THREE.Color('#c23a5c'))], ...(x < 0 ? [decor(prop('ball', '#fff8e4', -w / 2, 0.6 - h / 2 - b.min.y, 0, 0.3, 8.8, d * 0.76), 'flesh')] : [])]; // daylight between the lips
   }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
@@ -95,7 +98,7 @@ export class ArenaView {
 
   constructor() {
     this.mats = Object.fromEntries(KINDS.map((k) => [k, surface(k)])) as Record<Kind, THREE.MeshLambertMaterial>;
-    this.mats.cover.vertexColors = this.mats.prop.vertexColors = true;
+    this.mats.cover.vertexColors = this.mats.prop.vertexColors = this.mats.flesh.vertexColors = true;
     this.group.add(this.built, this.springs, this.light);
   }
 
@@ -185,14 +188,14 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map(decor)];
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map((p) => decor(p))];
     });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.built, [
       ...boxes.flatMap((b, i) => (b.glass || b.move ? [] : parts[i].map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
-      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map(decor),
+      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map((p) => decor(p)),
     ]);
     // What moves in the same way is drawn together, in the group of the first of them.
     const way = boxes.map((b) => JSON.stringify(b.move));
@@ -249,7 +252,7 @@ export class ArenaView {
   private join(to: THREE.Object3D, list: Piece[]): void {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
-      mesh.castShadow = mesh.receiveShadow = kind !== 'glow' && kind !== 'wall';
+      mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh'].includes(kind);
       to.add(mesh);
     }
   }
