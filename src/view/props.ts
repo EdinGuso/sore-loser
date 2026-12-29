@@ -27,7 +27,7 @@ interface Skin {
   parts: (size: { w: number; h: number; d: number }, b: Box) => Prop[];
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
-const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30', DENT = '#c4b84a';
+const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30';
 const CREAM = '#efe0b8', WOOD = '#8a5236', ICING = '#dcd0b4', DOUGH = '#cbb692', CINNAMON = '#7c3f34', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'];
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
@@ -352,7 +352,7 @@ export const SKINS: Record<string, Skin> = {
   beak: {
     instead: true,
     parts: ({ w, h, d }) => [
-      prop('ball', DUCK, 0, 0, 0, w + 0.2, h, d + 0.2), prop('ball', RED, w / 2 + 0.05, h * 0.36, 0, 0.7, 0.34, 0.9), ...[-1, 1].map((s) => prop('ball', INK, w * 0.36, h * 0.62, s * 0.5, 0.3, 0.34, 0.3)),
+      prop('ball', DUCK, 0, 0, 0, w + 0.2, h, d + 0.2), prop('ball', RED, w / 2 + 0.05, h * 0.36, 0, 0.6, 0.34, 0.9), ...[-1, 1].map((s) => prop('ball', INK, w * 0.36, h * 0.62, s * 0.5, 0.3, 0.34, 0.3)),
     ],
   },
   soap: { instead: true, parts: ({ w, h, d }) => [prop('box', '#f27ac0', 0, 0, 0, w, h, d), prop('box', '#ffa8da', 0, h - 0.02, 0, w - 0.8, 0.05, d - 0.8), prop('ball', '#ffffff', w / 2 - 0.4, h - 0.1, d / 2 - 0.5, 0.6, 0.3, 0.6), prop('ball', '#ffffff', w / 2 - 0.9, h - 0.1, d / 2 - 0.3, 0.4, 0.24, 0.4)] },
@@ -399,7 +399,7 @@ export const SKINS: Record<string, Skin> = {
   bulb: { parts: () => [] }, // see clear in arena.ts
   waist: { // from outside one sees that the glass is narrow in the middle
     instead: true,
-    parts: ({ w, h, d }) => [prop('box', '#8a5ab8', 0, 0, 0, w, 0.8, d), w < d ? prop('box', '#c49ae8', w / 2 - 0.3, 0, 0, 0.6, h, d) : prop('box', '#c49ae8', 0, 0, d / 2 - 0.3, w, h, 0.6)],
+    parts: ({ w, h, d }) => [prop('box', '#c8b888', 0, 0, 0, w, 0.8, d), w < d ? prop('box', '#e8dca8', w / 2 - 0.3, 0, 0, 0.6, h, d) : prop('box', '#e8dca8', 0, 0, d / 2 - 0.3, w, h, 0.6)],
   },
   // Going Up
   carpet: { parts: ({ w, h, d }, b) => [prop('box', tapestry(b.max.y), 0, h - 0.03, 0, w - 1.6, 0.05, d - 1.6)] },
@@ -418,12 +418,30 @@ export const SKINS: Record<string, Skin> = {
   // Cheese: round dents all over
   gouda: {
     parts: ({ w, h, d }) => {
-      const at = (long: number, one: (a: number, y: number, s: number) => Prop): Prop[] => times(Math.round(long / 2.6), (i) => { const s = [1.5, 0.8, 1.15, 0.6][i % 4]; return [one(((i + 0.5) / Math.round(long / 2.6) - 0.5) * (long - 0.6), 0.5 + ((i * 1.9 + long) % (h - s - 0.8)), s)]; });
-      return [...at(d, (a, y, s) => prop('tube', DENT, 0, y, a, w + 0.05, s, s, 'x')), ...at(w, (a, y, s) => prop('tube', DENT, a, y, 0, s, s, d + 0.05, 'z'))];
+      // A light rim makes them look shallow, so nobody takes them for a way through.
+      const at = (long: number, one: (color: string, a: number, y: number, s: number, out: number) => Prop): Prop[] => times(Math.round(long / 2.6), (i) => {
+        const s = [1.5, 0.8, 1.15, 0.6][i % 4], a = ((i + 0.5) / Math.round(long / 2.6) - 0.5) * (long - 0.6), y = 0.5 + ((i * 1.9 + long) % (h - s - 0.8));
+        return [one('#f4eeb0', a, y, s, 0.04), one('#d6cc62', a, y + 0.14, s - 0.14, 0.07)];
+      });
+      return [...at(d, (c, a, y, s, out) => prop('tube', c, 0, y, a, w + out, s, s, 'x')), ...at(w, (c, a, y, s, out) => prop('tube', c, a, y, 0, s, s, d + out, 'z'))];
     },
   },
-  // Its underside is cheese too, it is the ceiling of a tunnel.
-  slice: { parts: ({ w, h, d }) => [prop('box', '#fffab0', 0, -0.03, 0, w - 0.1, 0.4, d - 0.1), ...times(Math.round((w * d) / 14), (i) => { const s = [1.7, 0.8, 1.2][i % 3]; return [prop('tube', i % 2 ? '#b8b254' : '#aca648', (((i * 0.618 + 0.3) % 1) - 0.5) * (w - s - 0.8), h - 0.02, (((i * 0.383 + 0.2) % 1) - 0.5) * (d - s - 0.8), s, 0.03, s)]; })] },
+  // Its underside is the ceiling of a tunnel. The ground of the upper tunnels is paler than the walls.
+  slice: { parts: ({ w, h, d }, b) => {
+    const above = b.max.y > 6;
+    return [
+      prop('box', '#fff2c4', 0, -0.03, 0, w - 0.1, 0.4, d - 0.1), ...(above ? [] : [prop('box', '#ece2bc', 0, h - 0.03, 0, w - 0.3, 0.04, d - 0.3)]),
+      ...times(Math.round((w * d) / 14), (i) => { const s = [1.7, 0.8, 1.2][i % 3]; return [prop('tube', above ? ['#b8b254', '#aca648'][i % 2] : '#dcd0a0', (((i * 0.618 + 0.3) % 1) - 0.5) * (w - s - 0.8), h - 0.02, (((i * 0.383 + 0.2) % 1) - 0.5) * (d - s - 0.8), s, 0.04, s)]; }),
+    ];
+  } },
+  grapes: {
+    instead: true,
+    parts: ({ w, h, d }) => {
+      const nx = Math.max(1, Math.round(w / 0.85)), nz = Math.max(1, Math.round(d / 0.85)), s = 0.98;
+      return times(3, (k) => times(nx * nz, (i) => { const x = ((i % nx) + 0.5) / nx - 0.5, z = (Math.floor(i / nx) + 0.5) / nz - 0.5; return [prop('ball', ['#6a2a9a', '#7c38b0', '#5a2088'][(i + k) % 3], x * w * (1 - k * 0.04), (k * (h - s)) / 2, z * d * (1 - k * 0.04), w / nx + 0.14, s, d / nz + 0.14)]; }))
+        .concat(prop('tube', '#6a8a2a', 0, h - 0.2, 0, 0.16, 0.5, 0.16), prop('ball', '#5aa03a', 0.2, h - 0.08, 0, 0.8, 0.12, 0.5));
+    },
+  },
   board: { parts: ({ w, h, d }) => [prop('box', '#b89c8c', 0, 0.05, 0, w + 0.08, h - 0.03, d + 0.08), ...times(9, (i) => [prop('box', '#a08474', 0, h, ((i + 0.5) / 9 - 0.5) * d, w - 1, 0.03, 0.12)])] },
   mouse: {
     instead: true,
@@ -568,7 +586,7 @@ function jaws(long: number, wide: number): Prop[] {
   ];
 }
 /** The border of the drain, given by half its size, and the water that runs out of a tap. */
-const drain = (x: number, z: number): Prop[] => twice(prop('box', STEEL, -x - 0.3, 0, 0, 0.5, 0.06, 2 * z + 1.1), prop('box', STEEL, 0, 0, -z - 0.3, 2 * x + 0.2, 0.06, 0.5));
+const drain = (x: number, z: number): Prop[] => twice(prop('box', STEEL, -x - 0.3, 0, 0, 0.5, 0.06, 2 * z), prop('box', STEEL, 0, 0, -z - 0.3, 2 * x + 1.1, 0.06, 0.5));
 const stream = (x: number, z: number): Prop[] => twice(prop('tube', '#bff0e2', x, 0, z, 0.3, 3.5, 0.3), prop('ring', '#bff0e2', x, 0, z, 1.6, 0.06, 1.6));
 /** What the pans hang on, given like in scales: a rod at every corner, and a bar from two of them to the beam. */
 const chains = (at: number, x: number, w: number, d: number): Prop[] => twice(...[-at, at].flatMap((z) => [-1, 1].flatMap((s) => [
@@ -578,10 +596,13 @@ const MAHOGANY = '#6e3440';
 /** The wooden frame of the hourglass, far away from the glass. w, d: half of its rooms. */
 const frame = (w: number, d: number): Prop[] => [
   prop('box', MAHOGANY, 0, -5.6, 0, 2 * w + 14, 1.6, 2 * d + 14),
-  ...twice(...[-1, 1].flatMap((s) => [prop('tube', MAHOGANY, -w - 5.2, -4, s * (d + 5.2), 1.1, 21.4, 1.1), prop('ball', MAHOGANY, -w - 5.2, 4, s * (d + 5.2), 1.15, 3, 1.15)]), prop('box', MAHOGANY, 0, 17.2, -d - 5.2, 2 * w + 12, 0.5, 0.5), prop('box', MAHOGANY, -w - 5.2, 17.2, 0, 0.5, 0.5, 2 * d + 9.4)),
+  ...twice(...[-1, 1].flatMap((s) => [prop('tube', MAHOGANY, -w - 5.2, -4, s * (d + 5.2), 0.7, 21.4, 0.7), prop('ball', MAHOGANY, -w - 5.2, 4, s * (d + 5.2), 1.15, 3, 1.15)]), prop('box', MAHOGANY, 0, 17.2, -d - 5.2, 2 * w + 12, 0.5, 0.5), prop('box', MAHOGANY, -w - 5.2, 17.2, 0, 0.5, 0.5, 2 * d + 9.4)),
 ];
-/** Sand that falls through the hole. */
-const grains = (x: number): Prop[] => [prop('tube', '#dcb0ff', x, 3, 0, 0.12, 11.2, 0.12), ...times(50, (i) => [prop('ball', i % 3 ? '#dcb0ff' : '#fff0ff', x + Math.sin(i * 2.4) * (0.1 + (i % 5) * 0.06), 3 + i * 0.22, Math.cos(i * 4.1) * (0.1 + (i % 4) * 0.07), 0.12 + (i % 3) * 0.06, 0.2, 0.12 + (i % 3) * 0.06)])];
+/** Sand that falls through the hole, about as wide as a player. */
+const grains = (x: number): Prop[] => times(260, (i) => {
+  const far = 0.42 * Math.sqrt((i * 0.618) % 1), s = 0.16 + (i % 4) * 0.04;
+  return [prop('plain', ['#fff6d0', '#f2e2a0', '#e8d080'][i % 3], x + Math.sin(i * 2.4) * far, 3 + (i / 260) * 11, Math.cos(i * 2.4) * far, s, s * 1.7, s)];
+});
 /** Four cables at the corners of the lift, which has half this size. */
 const cables = (x: number, z: number): Prop[] => twice(...[-1, 1].map((s) => prop('tube', INK, -x - 0.13, 0, s * (z - 0.6), 0.1, 16.6, 0.1)));
 
@@ -628,8 +649,8 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...washing(7.4, 3, 7.9), ...washing(11, -5, 7.9), ...washing(3.4, 12, 7.9), ...rug('#8a5ad0', -8.6, 0, -8, 2.6, 4), ...rug('#2f9a7a', -8.6, 4, 1.6, 2.6, 4)],
   ],
   Plughole: [
-    [...drain(2.8, 3.5), ...stream(0, -9.5)],
-    [...drain(3.6, 4.5), ...stream(-8, -12.5)],
+    [...drain(2.8, 3.2), ...stream(0, -10.5)],
+    [...drain(3.6, 4.5), ...stream(-8, -13)],
   ],
   'Kitchen Scales': [chains(6.1, 8.5, 10.4, 9.8), chains(8.8, 11.6, 13.8, 15.2)],
   Hourglass: [[...frame(15, 12), ...grains(0)], [...frame(22, 15), ...twice(...grains(-4.2))]],

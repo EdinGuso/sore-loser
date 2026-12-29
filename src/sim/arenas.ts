@@ -311,13 +311,17 @@ const fold = (h: number, castle: boolean, ...parts: Box[]): Box[] => parts.map((
 const tower = (x: number, z: number, h: number, s: number): Box[] => fold(h + 0.8, true, skin('tower', cover(x, 0, z, s, h, s)), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => skin('stone', cover(x + (a * (s - 1.1)) / 2, h, z + (b * (s - 1.1)) / 2, 1.1, 0.8, 1.1)))));
 const rampart = (x: number, z: number, w: number, h: number, d: number): Box[] => fold(h, true, skin('rampart', cover(x, 0, z, w, h, d)));
 const wave = (x: number, z: number, d: number): Box[] => fold(1.7, false, skin('wave', cover(x, 0, z, 1.2, 1.7, d)));
-/** Plughole: the water in a bathtub of 2 X by 2 Z runs around the middle part of 2 x by 2 z, and there from both ends into the hole, which starts at x = hole. */
+/**
+ * Plughole: the water in a bathtub of 2 X by 2 Z. It runs along both long sides, turns the corner at x, and goes from both ends into the
+ * hole, which is 2 hole by 2 z wide. It reaches over the edge of the hole, or people would stop there, and turns only 1 m from the middle, or
+ * they would pass beside it.
+ */
 const water = (X: number, Z: number, x: number, z: number, hole: number): Belt[] => [
-  ...belts((x - X) / 2, 0, -(Z + z) / 2, X + x - 0.1, Z - z - 0.1, 5, 0), ...belts((X + x) / 2, 0, (z - Z) / 2, X - x - 0.1, Z + z - 0.1, 0, 5), ...belts(-(x + hole) / 2, 0, 0, x - hole - 0.1, 2 * z - 0.1, 5, 0),
+  ...belts((x - X) / 2, 0, -(Z + z) / 2, X + x, Z - z, 5, 0), ...belts((X + x) / 2, 0, -(Z + 1) / 2, X - x, Z - 1, 0, 5), ...belts(-(X + hole - 1.4) / 2, 0, 0, X - hole + 1.4, 2 * z, 5, 0),
 ];
-/** Its ground with the hole, which is as deep as z, and the rim around it. */
+/** Its ground with the hole, and the rim around it. */
 const tub = (X: number, Z: number, z: number, hole: number): Box[] => [
-  ...pair(floor(-(X + hole) / 2, 0, 0, X - hole, 2 * Z, 1.8)), ...pair(floor(0, 0, -(Z + z) / 2, 2 * hole, Z - z, 1.8)),
+  ...pair(floor(0, 0, -(Z + z) / 2, 2 * X, Z - z, 1.8)), ...pair(floor(-(X + hole) / 2, 0, 0, X - hole, 2 * z, 1.8)),
   ...pair(skin('enamel', floor(-X - 1.5, 1.5, 0, 3, 2 * Z, 3.3))), ...pair(skin('enamel', floor(0, 1.5, -Z - 1.5, 2 * X + 6, 3, 3.3))),
 ];
 /** A rubber duck to stand on. Its head hides one. */
@@ -365,7 +369,7 @@ function doors(x: number, storey: number, z: number, at: number[]): Box[] {
 }
 /** The lift of w by d in the middle with two boxes to hide behind, and the beam above it. x: where its posts stand on the roofs. */
 const lift = (w: number, d: number, x: number, period: number): Box[] => [
-  ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('crate', cover(-2, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
+  ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('crate', cover(-1.6, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
   skin('winch', floor(0, 16.95, 0, 2 * x + 0.8, 1.2, 0.5)), ...pair(skin('winch', cover(-x, 2 * STOREY, 0, 0.8, 16.45 - 2 * STOREY, 0.8))),
 ];
 /** A floor of both houses, from x to x2. */
@@ -378,6 +382,8 @@ const TUNNEL = 4.6, RIND = 0.8, UPPER = TUNNEL + RIND;
 /** From corner to corner: a piece between tunnels of the lower or the upper floor, and the ceiling of one of them, which is the ground of the next. */
 const gouda = (x: number, z: number, x2: number, z2: number, base = 0): Box => skin('gouda', cover((x + x2) / 2, base, (z + z2) / 2, x2 - x, TUNNEL, z2 - z));
 const slice = (x: number, z: number, x2: number, z2: number, top = UPPER): Box => skin('slice', floor((x + x2) / 2, top, (z + z2) / 2, x2 - x, z2 - z, RIND));
+/** What one hides behind has another colour than the cheese. */
+const grapes = (x: number, y: number, z: number, w: number, d: number): Box[] => pair(skin('grapes', cover(x, y, z, w, 2.3, d)));
 const mouse = (x: number, z: number): Box[] => pair(skin('mouse', cover(x, 0, z, 1.2, 1.1, 1.8)));
 
 export const ARENAS: Arena[] = [
@@ -914,20 +920,21 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Plughole', fits: [1, 4],
-    text: 'The water carries you round and round, and then down the drain.',
+    text: 'Stand still, and the water takes you down the drain.',
     palette: { sky: '#0c3a4a', low: '#d07ab0', body: '#1f9a8a', top: '#d2d6ba', cover: '#9a4ae0', glow: '#ffd0f0', accent: '#5dffc0', field: '#8a30e8' },
     boxes: [
-      ...tub(17, 10.5, 3.5, 2.8), ...tap(0, 10.5), ...shampoo(-17.6, 1.5, 0, 1, 11),
-      ...soap(-13, -3.9, 3.2, 4.4), ...duck(7, -4.9), ...shampoo(-7, 0, 2.2, 4, 1),
+      // Whatever stands in the water is where a stream begins, or behind something else, so that it stops only few people.
+      ...tub(17, 11.5, 3.2, 2.8), ...tap(0, 11.5), ...shampoo(-17.6, 1.5, 0, 1, 11),
+      ...duck(-14.5, -9.9), ...soap(15.3, 1.8, 3.2, 2.6), ...shampoo(-6.6, 0, -3.2, 4, 1),
     ],
-    belts: water(17, 10.5, 12, 3.5, 2.8),
+    belts: water(17, 11.5, 12, 3.2, 2.8),
     spawns: spawns([-19.1, 1.5, -1.4], [-19.1, 1.5, 1.4], [-19.1, 1.5, -4.2], [-19.1, 1.5, 4.2]),
     large: {
       boxes: [
-        ...tub(23, 13.5, 4.5, 3.6), ...tap(-8, 13.5), ...shampoo(-23.6, 1.5, 0, 1, 14),
-        ...soap(-17.6, -5.6, 3.4, 5), ...soap(-9.4, 5.2, 5, 3.4), ...duck(3.4, -6.4), ...duck(-15.6, 11), ...shampoo(-7.4, 0, -4, 5, 1), ...shampoo(-12, 0, -11.8, 1, 3), ...shampoo(3, 0, -11, 4, 1),
+        ...tub(23, 14, 4.5, 3.6), ...tap(-8, 14), ...shampoo(-23.6, 1.5, 0, 1, 14),
+        ...duck(-20.5, -12.3), ...soap(21.2, 2.6, 3.4, 3.6), ...soap(-11, -6.5, 5, 3.2), ...duck(1.4, -6.5), ...shampoo(-6.4, 0, -4.4, 4, 1), ...shampoo(-4, 0, -11.4, 3, 1),
       ],
-      belts: water(23, 13.5, 17.6, 4.5, 3.6),
+      belts: water(23, 14, 17.6, 4.5, 3.6),
       spawns: spawns([-25.1, 1.5, -1.4], [-25.1, 1.5, 1.4], [-25.1, 1.5, -4.2], [-25.1, 1.5, 4.2]),
     },
   },
@@ -953,7 +960,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Hourglass', fits: [1, 4],
     text: 'Two rooms and one hole between them. Glass in the floor can become a new one.',
-    palette: { sky: '#0c1c3a', low: '#2a6a6a', body: '#8a5ab8', top: '#b478e0', cover: '#f0eca0', glow: '#fff2c8', accent: '#ff4f9a', field: '#20c060' },
+    palette: { sky: '#0c1c3a', low: '#2a6a8a', body: '#b0986a', top: '#dcd49a', cover: '#8a4ad0', glow: '#fff2d8', accent: '#4dffb0', field: '#d83a8a' },
     boxes: [
       ...bulbs(15, 12, 8, 6.5), floor(0, 1, 0, 11, 9.2, 1), floor(0, 2, 0, 8.4, 7, 1), floor(0, 3, 0, 5.8, 4.8, 1),
       ...pair(bowl(-8, -3.1, -3, 3.1)), ...pair(bowl(-4.6, -6.5, 4.6, -3.1)), ...pair(bowl(-8, -6.5, -4.6, -3.1, true)), ...pair(bowl(4.6, -6.5, 8, -3.1, true)),
@@ -1002,16 +1009,16 @@ export const ARENAS: Arena[] = [
   {
     name: 'Cheese', fits: [1, 4],
     text: 'Inside a block of cheese. Tunnels go along below and across above.',
-    palette: { sky: '#2a1050', low: '#9a5ab0', body: '#a89a30', top: '#ccc870', cover: '#e6e060', glow: '#fff6c0', accent: '#e02a5a', field: '#90c020' },
+    palette: { sky: '#2a1050', low: '#9a5ab0', body: '#c8a83a', top: '#ccc870', cover: '#e6e060', glow: '#fff6c0', accent: '#a040f0', field: '#a8a020' },
     boxes: [
       skin('board', floor(0, 0, 0, 41, 33, 1.2)),
       // Below: three tunnels along x, with ways across between them.
       ...[gouda(-17, -13, -9, -10.4), gouda(-4.6, -13, 17, -10.4), gouda(-17, -10.4, -14.4, -2.2), gouda(-17, 2.2, -14.4, 10.4), gouda(-10, -6, -2.2, -2.2), gouda(2.2, -6, 10, -2.2)].flatMap(pair),
-      ...pair(cover(-5.4, 0, -0.9, 1.4, 2.4, 2.6)), ...mouse(-18.8, 8),
+      ...grapes(-5.4, 0, -0.9, 1.6, 2.6), ...mouse(-18.8, 8),
       ...[slice(-17, -13, 17, -10), slice(-17, -10, -13, -6.4), slice(-8.6, -10, 17, -6.4), slice(-17, -6.4, 17, -1.8), slice(-17, -1.8, -1.8, 1.8)].flatMap(pair),
       // Above: three tunnels along z.
       ...[gouda(-17, -13, -13, 13, UPPER), gouda(-8.6, -13, 13, -10.4, UPPER), gouda(-8.6, -10.4, -2.2, -3.6, UPPER), gouda(-8.6, 3.6, -2.2, 10.4, UPPER)].flatMap(pair),
-      ...pair(cover(-5, UPPER, 1.2, 1.4, 1.4, 2.4)),
+      ...grapes(-5, UPPER, 1.2, 1.5, 2.4),
       ...[slice(-17, -13, 17, -7, UPPER * 2), slice(-17, -7, 8.6, -2.4, UPPER * 2), slice(13, -7, 17, -2.4, UPPER * 2), slice(-17, -2.4, -2.4, 2.4, UPPER * 2)].flatMap(pair),
     ],
     pads: pads(-10.8, 0, -8.2, 19.8),
@@ -1023,12 +1030,12 @@ export const ARENAS: Arena[] = [
           gouda(-25, -16, -14, -13.4), gouda(-9.6, -16, 25, -13.4), gouda(-25, -13.4, -22.4, -2.4), gouda(-25, 2.4, -22.4, 13.4),
           gouda(-18, -9, -12.4, -2.4), gouda(-8, -9, 8, -5), gouda(12.4, -9, 18, -2.4),
         ].flatMap(pair),
-        ...pair(cover(-6, 0, -1.4, 1.4, 2.4, 5)), ...pair(cover(-15.2, 0, 1.4, 3, 2.4, 1.4)), ...mouse(-25.7, 8.6),
+        ...grapes(-6, 0, -1.4, 1.6, 5), ...grapes(-15.2, 0, 1.4, 3, 1.6), ...mouse(-25.7, 8.6),
         ...[
           slice(-25, -16, 25, -13), slice(-25, -13, -12, -9.4), slice(-7.6, -13, 16.6, -9.4), slice(21, -13, 25, -9.4), slice(-25, -9.4, 25, -2.5), slice(-25, -2.5, -3, 2.5),
           gouda(-25, -16, -21, 16, UPPER), gouda(-16.6, -16, 21, -13.4, UPPER), gouda(-16.6, -13.4, -12, -2.4, UPPER), gouda(-16.6, 2.4, -12, 9, UPPER), gouda(-7.6, -13.4, 7.6, -4.8, UPPER),
         ].flatMap(pair),
-        ...pair(cover(-5.6, UPPER, 2.4, 1.4, 2.3, 3)),
+        ...grapes(-5.6, UPPER, 2.4, 1.5, 3),
         ...[
           slice(-25, -16, 25, -7, UPPER * 2), slice(-25, -7, -21, -2.6, UPPER * 2), slice(-16.6, -7, 7.6, -2.6, UPPER * 2), slice(12, -7, 25, -2.6, UPPER * 2), slice(-25, -2.6, -4, 2.6, UPPER * 2),
         ].flatMap(pair),

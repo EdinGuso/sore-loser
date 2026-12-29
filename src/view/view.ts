@@ -16,7 +16,7 @@ import { Character, outfit } from './character.ts';
 import { Crowd } from './crowd.ts';
 import { Dolls, hidden } from './dolls.ts';
 import { Effects } from './effects.ts';
-import { bend, covers, pullOf } from './flight.ts';
+import { bend, covers, lookout, pullOf } from './flight.ts';
 import type { Now, Wearer } from './looks.ts';
 import { Shots, styleOf } from './shots.ts';
 import { $ } from './hud.ts';
@@ -351,10 +351,10 @@ export class View {
   /** Puts the camera above the arena, on the side of the player, or somewhere on the way from there to its place. */
   private fly(m: Match, p: Player, flight: number): void {
     const cam = this.camera, r = this.world.arena.radius, t = this.fx.calm ? ROUND.intro : this.tourT, there = cam.position.clone(), turned = cam.quaternion.clone();
-    const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), far = r * 0.85 + 5;
-    cam.position.set(Math.cos(side) * far, r * 0.72 + 7, Math.sin(side) * far);
+    const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), { far, high, low } = lookout(m.arena.name, r);
+    cam.position.set(Math.cos(side) * far, high, Math.sin(side) * far);
     // The arena stands a bit to the right and up, because the box with its name covers the lower left.
-    cam.lookAt(-Math.sin(side) * r * 0.24, -r * 0.27, Math.cos(side) * r * 0.24);
+    cam.lookAt(-Math.sin(side) * r * 0.24, low, Math.cos(side) * r * 0.24);
     const way = smooth(flight);
     this.air = 1 - way;
     if (!flight) return;
