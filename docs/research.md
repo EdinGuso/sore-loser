@@ -248,7 +248,21 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 | 150 ms | 69% | 50% |
 
 - Causes: the guest aimed at a guessed position, and saw enemy bullets late. Each was worth about 10 points at 80 ms.
-- `REWIND` is 0.75 because, without cards, 1 gave the guest the advantage (host 43%) and 0.5 the host (56 to 63%).
+- `REWIND` far away is 0.75 because, without cards, 1 gave the guest the advantage (host 43%) and 0.5 the host (56 to 63%).
+- That was measured in open arenas. In closed ones half of all hits happen within 5.5 m, and there the host won 61% at 150 ms, in The Archive 69%. One share for all distances is never right: with 1 it was 53% in closed arenas, but 45% in open ones.
+  So the share is 1 while the nearest opponent is within 9 m, and 0.75 from 16 m on. All 30 arenas for one against one, cards without effect, 13,500 fights each (200 and 250 ms: 3,000), +- 0.5 points (1), on 2026-12-29:
+
+| Delay (ping) | 0.75 everywhere | 1 up to 9 m, 0.75 from 16 m |
+| --- | --- | --- |
+| 0 ms | 53.1% | 52.5% |
+| 80 ms | 55.1% | 49.4% |
+| 150 ms | 55.7% | 49.5% |
+| 200 ms | 57.7% | 53.6% |
+| 250 ms | 64.1% | 65.3% |
+| 150 ms, bots that never block or dodge a bullet, 6,700 fights | 56.0% | 53.1% |
+
+- Single arenas still lean to one side at 150 ms: The Archive 57%, Glass House 40%. Without a network they are even, so it comes from the delay.
+- Not the cause: the new bots (with the bots of 0.17 still 58% in the six worst arenas), things that move, and who sees the other first.
 - Limits: above 150 ms the advantage returns (58% at 220 ms, 66% at 300 ms). The host can be hit about 0.8 m after reaching cover at 80 ms, at most 1.8 m.
 - The rule uses only the shooter's own delay, so it also fits more players: a pair without delay won 49% of 253 fights against a pair with 80 and 150 ms.
 

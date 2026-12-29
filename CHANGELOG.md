@@ -3,6 +3,9 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- The shots of a delayed player reach back by the whole delay while the nearest opponent is within 9 m, and by three quarters as before from 16 m on. The old setting was measured in open arenas. In the new closed ones people fight much closer,
+  and the host won 55.7% of the fights at 150 ms instead of 49.5% now. Numbers in docs/research.md. Approved by the owner.
+- `check:fair` plays three times as many fights, because it noticed this only after two waves of arenas.
 - Seven new arenas, the third of four waves, all from sketches that the owner approved: Big Numbers, The Cat, Plughole, Kitchen Scales, Hourglass, Going Up and Cheese. All but Big Numbers come in two sizes.
 - In Big Numbers you fight on the score, written once for each side as giant digits. Every round builds the next one, so everybody knows why the place changes. From 10 on only the last digit counts, decided by the owner, because two digits
   would not fit. Where a digit has gaps there are low dark stones, like the dark parts of a scoreboard. With stones in all gaps and not only at 1 and 7, a third fewer people fell.
