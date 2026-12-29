@@ -333,6 +333,25 @@ test('while choosing, the cards of the others hang down from their heads, and a 
   await expect(page.locator('#offer .ticket').first()).toHaveClass(/ on/);
 });
 
+// Bug (2026-12-29): with calm effects the card somebody points at faded in like a new ticket, so for half a second there was only the name above an empty place.
+test('with calm effects the card of somebody else is there at once too', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await page.evaluate("document.getElementById('calm').click()");
+  await play(page);
+  const fades = (): Promise<string[]> => page.evaluate(`document.getAnimations().filter((a) => a.effect.target.closest('#look')).map((a) => a.animationName)`);
+  await deal(page, EIGHT, [0]);
+  await page.clock.runFor(100);
+  await expect(page.locator('body')).toHaveClass(/calm/);
+  await page.locator('#pickOthers [data-id="2"]').hover();
+  await expect(page.locator('#look')).toContainText('Slow News');
+  expect(await fades(), 'while choosing').toEqual([]);
+  await page.keyboard.press('1');
+  await page.clock.runFor(1500);
+  await page.locator('#board [data-id="2"]').hover();
+  await expect(page.locator('#look')).toContainText('Slow News');
+  expect(await fades(), 'on the board').toEqual([]);
+});
+
 // Browsers give the mouse back without a click only to a page that had it and let it go itself. Without that, everybody would stand still in the next fight.
 test('the mouse is free to point at many cards, and captured again for the fight without a click', async ({ page }) => {
   await openFrozen(page, '/?intro=0&teams=4');
