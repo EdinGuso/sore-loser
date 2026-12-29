@@ -346,22 +346,24 @@ export const SKINS: Record<string, Skin> = {
   blueberry: { instead: true, parts: ({ w, h }) => [prop('ball', '#5a3a9a', 0, -0.05, 0, w * 1.1, h + 0.05, w * 1.1), prop('ring', '#3a2470', 0, h - 0.14, 0, w * 0.45, 0.16, w * 0.45)] },
   raspberry: {
     instead: true,
-    parts: ({ w, h }) => [prop('tube', '#c81a4a', 0, 0, 0, w * 0.8, h - 0.1, w * 0.8), ...[[0, 0.94], [0.36, 0.94], [0.72, 0.72]].flatMap(([y, wide], k) => times(6, (i) => [prop('ball', '#d8245a', Math.cos((i + k / 2) * 1.0472) * w * wide * 0.4, y * h, Math.sin((i + k / 2) * 1.0472) * w * wide * 0.4, 0.8, 0.52, 0.8)]))],
+    parts: ({ w, h }) => [prop('tube', '#c81a4a', 0, 0, 0, w * 0.8, h - 0.1, w * 0.8), ...[[0, 0.94, 5], [0.36, 0.94, 5], [0.72, 0.6, 3]].flatMap(([y, wide, n], k) => times(n, (i) => { const a = ((i + k / 2) * 2 * Math.PI) / n; return [prop('ball', '#d8245a', Math.cos(a) * w * wide * 0.4, y * h, Math.sin(a) * w * wide * 0.4, 0.94, 0.52, 0.94)]; }))],
   },
   cream: {
     instead: true,
     parts: ({ w, h }) => [prop('ball', '#d8cebc', 0, -0.15, 0, w * 1.12, 0.95, w * 1.12), prop('ball', '#d8cebc', 0, 0.4, 0, w * 0.86, 0.8, w * 0.86), prop('ball', '#d8cebc', 0, 0.8, 0, w * 0.58, 0.7, w * 0.58), prop('ball', '#d8245a', 0, h - 0.45, 0, 0.6, 0.55, 0.6)],
   },
   // Under the Bed
-  carpet: { parts: ({ w, h, d }) => [[1, '#c890b0'], [1.8, '#a86a90'], [3, '#c890b0'], [3.4, '#a86a90']].map(([in_, color], k) => prop('box', color as string, 0, h - 0.04, 0, w - 2 * (in_ as number), 0.05 + k * 0.01, d - 2 * (in_ as number))) },
+  carpet: { // two light stripes all around, and nothing over the rest, because it fills most of the picture
+    parts: ({ w, h, d }) => [[1.4, 0.8], [3, 0.4]].flatMap(([far, wide]) => [-1, 1].flatMap((s) => [prop('box', '#c890b0', 0, h - 0.03, s * (d / 2 - far), w - 2 * far + wide, 0.05, wide), prop('box', '#c890b0', s * (w / 2 - far), h - 0.03, 0, wide, 0.05, d - 2 * far - wide)])),
+  },
   // A white sheet, and one blanket over all pieces around the middle
   mattress: {
     parts: ({ w, h, d }, { min, max }) => {
-      const mid = -Math.abs(min.x + max.x) / 2, on = (from: number, to: number, color: string, y: number): Prop[] => {
+      const mid = -Math.abs(min.x + max.x) / 2, [sheet, blanket, stripe] = ['#c8bca8', '#2a9a8a', '#e8d44a'];
+      return ([[-99, -6.8, sheet], [-6.8, -5.8, blanket], [-5.8, -5, stripe], [-5, 5, blanket], [5, 5.8, stripe], [5.8, 6.8, blanket], [6.8, 99, sheet]] as [number, number, string][]).flatMap(([from, to, color]) => {
         const a = Math.max(-w / 2, from - mid), b = Math.min(w / 2, to - mid);
-        return b - a > 0.05 ? [prop('box', color, (a + b) / 2, h - 0.03, 0, b - a - 0.01, y, d - 0.01)] : [];
-      };
-      return [prop('box', '#c8bca8', 0, h - 0.03, 0, w - 0.1, 0.05, d - 0.02), ...on(-6.8, 6.8, '#2a9a8a', 0.07), ...[-1, 1].flatMap((s) => on(s * 5.4 - 0.4, s * 5.4 + 0.4, '#e8d44a', 0.08))];
+        return b - a > 0.05 ? [prop('box', color, (a + b) / 2, h - 0.03, 0, b - a, 0.05, d - 0.01)] : [];
+      });
     },
   },
   board: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7a3a2a', 0, 0, 0, w * 0.7, h - 0.2, d), prop('box', '#94503a', 0, h - 0.4, 0, w, 0.4, d + 0.1), prop('box', '#94503a', 0, 0, 0, w, 0.4, d), ...times(Math.floor(d / 2.6), (i) => [prop('box', '#94503a', 0, 0.3, (i - (Math.floor(d / 2.6) - 1) / 2) * 2.6, w * 0.9, h - 0.6, 0.5)])] },
@@ -372,8 +374,8 @@ export const SKINS: Record<string, Skin> = {
   bunny: {
     instead: true,
     parts: ({ w, h }) => [
-      prop('ball', '#8a8298', 0, -0.15, 0, w * 1.12, h + 0.1, w * 1.12), ...times(5, (i) => [prop('ball', '#9a92a8', Math.cos(i * 1.2566 + 0.6) * 0.6, 0.1 + (i % 2) * 0.4, Math.sin(i * 1.2566 + 0.6) * 0.6, 1, 0.8, 1)]),
-      ...[-1, 1].flatMap((s) => [prop('ball', '#9a92a8', 0, h - 0.45, s * 0.36, 0.3, 0.8, 0.4), prop('ball', '#ffffff', w * 0.46, h * 0.5, s * 0.3, 0.3, 0.42, 0.4), prop('ball', INK, w * 0.53, h * 0.55, s * 0.3, 0.16, 0.2, 0.2)]),
+      prop('ball', '#8a8298', 0, -0.15, 0, w * 1.12, h + 0.1, w * 1.12), ...times(3, (i) => [prop('ball', '#9a92a8', Math.cos(i * 2.0944 + 1) * 0.6, 0.1 + (i % 2) * 0.4, Math.sin(i * 2.0944 + 1) * 0.6, 1, 0.8, 1)]),
+      ...[-1, 1].flatMap((s) => [prop('ball', '#9a92a8', 0, h - 0.45, s * 0.36, 0.3, 0.8, 0.4), prop('ball', '#ffffff', w * 0.46, h * 0.5, s * 0.3, 0.3, 0.42, 0.4), prop('plain', INK, w * 0.54, h * 0.56, s * 0.3, 0.12, 0.18, 0.18)]),
     ],
   },
   toys: { parts: ({ w, h, d }) => [prop('box', '#e8d44a', 0, h - 0.5, 0, w + 0.12, 0.3, d + 0.12), ...[-1, 1].map((s) => prop('box', '#e8d44a', 0, 0.02, s * d * 0.3, w + 0.08, h - 0.3, 0.3))] },
@@ -603,7 +605,7 @@ const crossings = (version: number): Prop[] => {
 };
 
 /** Each lift pad is a spring of the mattress. */
-const springs = (version: number): Prop[] => layouts(ARENAS.find((a) => a.name === 'Under the Bed')!)[version].pads!.flatMap(({ x, y, z, w }) => [0, 0.18, 0.36].map((up) => prop('ring', STEEL, x, y + up, z, w + 0.1, 0.1, w + 0.1)));
+const springs = (version: number): Prop[] => layouts(ARENAS.find((a) => a.name === 'Under the Bed')!)[version].pads!.flatMap(({ x, y, z, w }) => [0.06, 0.32].map((up) => prop('ring', STEEL, x, y + up, z, w + 0.1, 0.12, w + 0.1)));
 
 /** Music in the air. s: how large. */
 const note = (color: string, x: number, y: number, z: number, s: number): Prop[] => twice(prop('ball', color, x, y, z, 1.6 * s, 1.1 * s, 1.1 * s), prop('box', color, x + 0.7 * s, y + 0.5 * s, z, 0.25 * s, 3.4 * s, 0.25 * s), prop('box', color, x + 1.2 * s, y + 3.3 * s, z, 1.2 * s, 0.6 * s, 0.25 * s));
