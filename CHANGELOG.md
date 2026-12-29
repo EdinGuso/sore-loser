@@ -32,7 +32,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   list of cards. When only something good is at its limit, the card still comes. The limits of One and Done do not count, because they are written on the card.
 - Epic Big Boy gives +50% health instead of +65%, decided by the owner. Three won 72% and five 86%, now 61 and 63%.
 - Scatterbrain multiplies the bullets of a shot, 3 times and 5 times, decided by the owner. They only added up while the damage loss multiplied, so two copies were weaker than one.
-- A shot has at most 45 bullets, and Scatterbrain is only offered while all of its bullets fit, decided by the owner. With 125 bullets, each shot pushed the last one out of the air, because at most 140 bullets
+- A shot has at most 45 bullets, and Scatterbrain is only offered while all of its bullets fit, decided by the owner. One that Plagiarism copies counts too. With 125 bullets, each shot pushed the last one out of the air, because at most 140 bullets
   of one player fly: on 20 m a third epic one did 6 damage a second instead of 57. Not chosen: fewer bullets that take over the damage of the others, because the card would say one thing and do another.
   Kept bullets of Keep the Change and the small ones of Family Pack make room first.
 - Rubber Rounds: +1 bounce and +15% damage, rare +3 and +35%, decided by the owner. Bots hardly ever hit after a second bounce, and with +30% a knock-out still takes four hits.

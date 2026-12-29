@@ -63,7 +63,8 @@ export interface Offer { offer: CardId[]; box: CardId[]; dry: number }
 export function makeOffer(rng: Rng, own: CardId[], foes: CardId[][], behind: number, dry: number, luck = 0, tiers: Tier[] = []): Offer {
   const odds = ODDS[oddsStep(behind, luck)], offer: CardId[] = [], copyable = foes.flat().some((id) => rank(id) > 0 && id !== 'copy');
   const allowed = (t: Tier): boolean => !tiers.length || tiers.includes(t);
-  const some = CARD_IDS.filter((id) => useful(own, id) && (id !== 'copy' || copyable) && (id !== 'box' || allowed('common')));
+  const extra = copied(own, foes), fits = (id: CardId): boolean => !extra || !CARDS[id].more?.pellets || useful([...own, extra], id); // the copy of Plagiarism also takes room in a shot
+  const some = CARD_IDS.filter((id) => useful(own, id) && fits(id) && (id !== 'copy' || copyable) && (id !== 'box' || allowed('common')));
   const good = some.filter((id) => allowed(CARDS[id].tier)), groups = own.map((id) => CARDS[id].group);
   const unlike = (list: CardId[]): CardId[] => list.filter((id) => !offer.some((o) => familyOf(o) === familyOf(id)));
   const roll = (from: number): number => {
