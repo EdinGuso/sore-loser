@@ -15,17 +15,17 @@ import { cleanRules } from './rules.ts';
  */
 
 const box = (kind: Box['kind'], x: number, y: number, z: number, w: number, h: number, d: number): Box => ({ min: v3(x - w / 2, y, z - d / 2), max: v3(x + w / 2, y + h, z + d / 2), kind });
-/** x and z: the middle, y: the lower side. The player starts at the front and looks at the dummies and the high wall behind them. */
+/** x and z: the middle, y: the lower side. The player starts at the front. The first dummy stands where the crosshair is then: right of the player, because the camera is there too. */
 export const RANGE: Arena = {
   name: 'Anger Management', fits: [1, 1], text: '',
   palette: { sky: '#1c0a5c', low: '#a02ab0', body: '#3a1a78', top: '#7a34c8', cover: '#d94fe0', glow: '#ffd0f4', accent: '#eaff5a', field: '#2ee68a' },
   boxes: [
     box('floor', 0, -1.8, 0, 34, 1.8, 28),
     box('cover', 0, 0, -13.4, 34, 4.6, 1.2), box('cover', -16.3, 0, -5, 1.4, 1.5, 14), box('cover', 16.3, 0, -5, 1.4, 1.5, 14),
-    box('cover', 0, 0, 0, 3, 0.5, 3), box('cover', 7.5, 0, -2.5, 3, 0.5, 3), // below two of the dummies
+    box('cover', 8, 0, -2.5, 3, 0.5, 3), // below the dummy that shoots
     box('cover', -13.5, 0, 8, 4, 1.6, 5), box('cover', -13.5, 0, 12, 4, 3.4, 3), box('cover', 13, 0, 9, 5, 1.6, 5), // to jump on
   ],
-  spawns: [[v3(7.5, 0.5, -2.5), v3(0, 0.5, 0), v3(-8, 0, -1.5)], [v3(0, 0, 10)]],
+  spawns: [[v3(8, 0.5, -2.5), v3(0.95, 0, 0), v3(-7.5, 0, -1.5)], [v3(0, 0, 10)]],
 };
 
 /** Without the box, which only holds other cards, and Plagiarism: the dummies have nothing to copy. */

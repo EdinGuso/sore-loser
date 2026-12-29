@@ -8,7 +8,7 @@ import { makeRng, v3 } from '../src/sim/math.ts';
 import type { Cmd, GameEvent } from '../src/sim/match.ts';
 import { RANGE, RANGE_CARDS, RangePlay } from '../src/sim/range.ts';
 
-const still: Cmd = { moveX: 0, moveZ: 0, aim: v3(0, 1.5, 0), fire: false, jump: false, block: false, reload: false };
+const still: Cmd = { moveX: 0, moveZ: 0, aim: v3(0.95, 0.85, 0), fire: false, jump: false, block: false, reload: false };
 /** Runs so many seconds, and gives all that happened. */
 const run = (play: RangePlay, seconds: number, cmd: Partial<Cmd> = {}): GameEvent[] => Array.from({ length: Math.round(seconds / DT) }, () => play.step(() => ({ ...still, ...cmd }))).flat();
 const open = (cards: CardId[] = []): RangePlay => { const play = new RangePlay(1); play.quiet = true; for (const id of cards) assert.ok(play.take(id), id); return play; };
