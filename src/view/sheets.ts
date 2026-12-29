@@ -65,7 +65,7 @@ export class Sheets {
         .replace('#include <beginnormal_vertex>', 'vec3 here = cloth(position.xy); vec3 objectNormal = normalize(cross(cloth(position.xy + vec2(0., .08)) - here, cloth(position.xy + vec2(.08, 0.)) - here));')
         .replace(PLACE, 'vec3 transformed = here; vTint = tint; vInk = ink; vAt = position.xy; vPrint = print; vFade = fade[int(id)];');
       s.fragmentShader = s.fragmentShader.replace(COMMON, `${COMMON}\nvarying vec3 vTint; varying vec3 vInk; varying vec2 vAt; varying float vPrint; varying float vFade;
-        float disc(vec2 p, vec2 r){ float d = length(p / r), w = fwidth(d) + .001; return smoothstep(1. + w, 1. - w, d); }`)
+        float disc(vec2 p, vec2 r){ float d = length(p / r), w = (fwidth(vAt.x) + fwidth(vAt.y)) * .5 / min(r.x, r.y) + .001; return smoothstep(1. + w, 1. - w, d); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           if (vFade < .99 && vFade < fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25)) + .125)) discard;
           float k = 0.; vec3 extra = vInk; vec2 p = vAt;
@@ -111,7 +111,7 @@ export class Sheets {
     geo.setIndex(faces);
     const mesh = new THREE.Mesh(geo, this.cloth);
     mesh.customDepthMaterial = this.shade;
-    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.castShadow = true; // but none falls on it, or its own would draw lines on every fold
     mesh.frustumCulled = false;
     this.group.add(mesh);
   }

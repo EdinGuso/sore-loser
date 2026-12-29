@@ -399,6 +399,21 @@ test('nobody is squeezed between two things that move, from the smallest to the 
   assert.ok(caught({ ...plain, boxes: [{ kind: 'floor', min: v3(-12, -3, -8), max: v3(12, -1, 8) }, block(-5, 2.9), block(5, -2.9)] }).length, 'the test does not notice two blocks that squeeze somebody');
 });
 
+// The drawers of a chest push from its holes, where nobody can give way. So there has to be room for the largest player, 3 m wide, beside their whole way.
+test('no drawer pushes anybody against something, however large they are', () => {
+  let tested = 0;
+  movers(({ name, boxes }, b) => {
+    if (b.skin !== 'drawer') return;
+    const x = [b.min.x + Math.min(0, b.move!.x), b.max.x + Math.max(0, b.move!.x)];
+    for (const o of boxes) {
+      if (o.kind === 'floor' || o.move || ['post', 'shut'].includes(o.skin!) || o.min.y > b.max.y) continue;
+      tested++;
+      assert.ok(o.min.x > x[1] + 3 || o.max.x < x[0] - 3 || o.min.z > b.max.z + 3 || o.max.z < b.min.z - 3, `${name}: ${JSON.stringify(o)}`);
+    }
+  });
+  assert.ok(tested > 20);
+});
+
 test('who stands on something that moves goes along, small or large', () => {
   movers((arena, b, i) => {
     const { name, boxes } = arena;
