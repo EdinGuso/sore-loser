@@ -115,10 +115,10 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
   m.effect('swap', a, centre(a), centre(b));
   m.moveTo(a, b.pos);
   m.moveTo(b, was);
-  const from = centre(a), way = norm(sub(centre(b), from));
+  const speed = len(bullet.vel), from = centre(a), way = norm(sub(centre(b), from));
+  if (!speed) return; // on its way back to a delayed player it already sticks to a wall
   bullet.pos = add(from, way, 1.2);
   bullet.prev = copy(bullet.pos);
-  const speed = len(bullet.vel);
   bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
 }
 
