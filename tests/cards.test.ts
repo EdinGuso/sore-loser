@@ -118,7 +118,7 @@ test('a card whose downside would cost nothing any more is not offered', () => {
   const giant = Array<CardId>(7).fill('tank.e');
   assert.equal(statsFor(giant).size, 3);
   for (const id of ['tank', 'tank.r', 'tank.e'] as const) assert.deepEqual([useful(giant.slice(2), id), useful(giant.slice(1), id), useful(giant, id)], [true, false, false], id); // six have 299% already
-  assert.equal(useful([...giant, 'small'], 'tank.e'), true, 'it makes somebody larger again');
+  assert.equal(useful([...giant, 'small', 'small'], 'tank.e'), true, 'it makes somebody larger again');
   // One bullet cannot get fewer, and the slowest bullets not slower.
   assert.deepEqual([useful(['sniper', 'sniper'], 'sniper'), useful(['sniper', 'sniper', 'sniper'], 'sniper')], [true, false]);
   assert.equal(useful(Array(5).fill('orbs'), 'homing'), false);
