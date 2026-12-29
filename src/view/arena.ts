@@ -52,9 +52,9 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
 /** A gate comes up out of the floor. */
 const isGate = (b: Box): boolean => !!b.move && b.max.y < 0;
 
-/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else. */
-function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
-  if (!move || (!move.x && !move.z)) return [];
+/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else, or in a chest. */
+function rails({ min, max, move, skin }: Box, _: number, all: Box[]): Piece[] {
+  if (!move || (!move.x && !move.z) || skin === 'drawer') return [];
   if (all.some((b) => b.move?.x === move.x && b.move.z === move.z && b.min.y < min.y && b.min.x < max.x && b.max.x > min.x && b.min.z - 0.1 < max.z && b.max.z + 0.1 > min.z)) return [];
   const long = Math.abs(move.x || move.z) + (move.x ? max.x - min.x : max.z - min.z), wide = move.x ? max.z - min.z : max.x - min.x;
   return [0.25, -0.25].map((k) => ['rail', block(move.x ? long : 0.1, 0.1, move.x ? 0.1 : long, 2, 0.02)
