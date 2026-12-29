@@ -59,6 +59,9 @@ const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
 /** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and moveTo in match.ts. */
 const wall = (x: number, z: number, w: number, d: number): Box => ({ ...cover(x, -1.4, z, w, 120, d), skin: 'wall' });
 
+/** The roof of a closed room, above its walls. So thick that nobody gets on top of it. */
+const roof = (y: number, w: number, d: number): Box => cover(0, y, 0, w, 118.6 - y, d);
+
 const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });
 
 /** The box and the same after half a turn. */
@@ -142,6 +145,116 @@ const cheese = (...b: Parameters<typeof cover>): Box => skin('cheese', cover(...
 const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
 const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
 
+/** A tall shelf that slides sideways and back, along x or along z. x, z: the middle of its way. Even its narrowest aisle has room for the largest player. */
+const shelf = (x: number, z: number, long: number, along: 'x' | 'z', phase: number): Box[] => {
+  const thick = 1.4, high = 3.5, far = 2.3;
+  return pair(along === 'x' ? move(skin('shelf', cover(x - far / 2, 0, z, thick, high, long)), far, 0, 0, 8, phase, 0.16) : move(skin('shelf', cover(x, 0, z - far / 2, long, high, thick)), 0, 0, far, 8, phase, 0.16));
+};
+const globe = (x: number, z: number): Box[] => pair(skin('globe', cover(x, 0, z, 1.8, 2.3, 1.8)));
+const desk = (x: number, z: number, w = 3.4): Box[] => { const b = skin('desk', cover(x, 0, z, w, 1.4, 1.8)); return x || z ? pair(b) : [b]; };
+/** A pile of old books. */
+const pile = (x: number, z: number, h: number): Box[] => pair(skin('pile', cover(x, 0, z, 2, h, 1.6)));
+
+/**
+ * The walls of a cinnamon roll around x = mid: an arm and the same after half a turn, wound into each other. Between them are two lanes that only meet in the middle.
+ * first: from the middle to the first wall. lane: from wall to wall. wide: how much longer it is in x. They are too high for two jumps.
+ * gap: in the wall with this number of each arm, from and to. Without it people who do not know the way run for half a minute until they meet somebody.
+ */
+function roll(mid: number, first: number, lane: number, wide: number, gap: [number, number, number]): Box[] {
+  const thick = 0.8, at = (k: number): number => (k & 2 ? -1 : 1) * (first + (k * lane) / 2 + (k % 2 ? 0 : wide));
+  return [0, 1, 2, 3].flatMap((k) => {
+    const from = k ? at(k - 1) : (at(3) * (first - lane / 2)) / (first + 1.5 * lane), to = at(k + 1), half = (Math.sign(to - from) * thick) / 2, low = Math.min(from, to) + half, high = Math.max(from, to) + half;
+    return (k === gap[0] ? [[low, gap[1]], [gap[2], high]] : [[low, high]]).flatMap(([a, b]) => [1, -1].map((s) => {
+      const along = (s * (a + b)) / 2;
+      return skin('dough', k % 2 ? cover(mid + along, 0, s * at(k), b - a, 4.8, thick) : cover(mid + s * at(k), 0, along, thick, 4.8, b - a));
+    }));
+  });
+}
+const raisin = (x: number, z: number, h = 1.4, w = 1.6): Box[] => pair(skin('raisin', cover(x, 0, z, w, h, w)));
+
+/** One of the goods at the checkout, always on something that stands still: on a belt it would look wrong. */
+const goods = (name: 'milk' | 'flakes' | 'tin' | 'pineapple', x: number, z: number): Box[] => {
+  const [w, h, d] = { milk: [1.7, 2.7, 1.7], flakes: [2.6, 2.6, 0.9], tin: [1.8, 1.4, 1.8], pineapple: [1.9, 3, 1.9] }[name], b = skin(name, cover(x, 0, z, w, h, d));
+  return x || z ? pair(b) : [b];
+};
+const till = (x: number, z: number): Box[] => [...pair(skin('counter', cover(x, 0, z, 3, 1.2, 1.4))), ...pair(skin('screen', cover(x + 0.6, 1.2, z, 1.2, 1.2, 0.5)))];
+/** Sweets for those who wait. */
+const sweets = (x: number, z: number): Box[] => pair(skin('sweets', cover(x, 0, z, 0.9, 2.5, 2.2)));
+/**
+ * A lane of belts along x, with plates that stand still from a to b. The other side gets one that runs the other way.
+ * Its end goes on for 1.6 m beyond the floor, or it would let go of people as soon as their middle is over the edge, and they would stand there.
+ */
+const lane = (from: number, to: number, plates: [number, number][], z: number, wide: number, speed: number): Belt[] => [from, ...plates.map((p) => p[1])].flatMap((start, i) => {
+  const end = plates[i]?.[0] ?? to, l = speed < 0 && start === from ? start - 1.6 : start, r = speed > 0 && end === to ? end + 1.6 : end;
+  return belts((l + r) / 2, 0, z, r - l, wide, speed, 0);
+});
+
+/** The glass walls of a parcel on height y. n and m: how many panes along x and z. open, openZ: which ones are missing on the far and the left side, the others after half a turn. */
+function parcel(x: number, y: number, z: number, w: number, d: number, n: number, m: number, open: number[] = [], openZ: number[] = []): Box[] {
+  const one = (px: number, pz: number, a: number, b: number): Box => skin('parcel', glass(cover(px, y, pz, a, 2.8, b))), wide = w / n, deep = d / m, out: Box[] = [];
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < n; i++) if (!open.includes(i)) out.push(one(x + s * ((i + 0.5) * wide - w / 2), z + (s * d) / 2, wide - 0.1, 0.4));
+    for (let i = 0; i < m; i++) if (!openZ.includes(i)) out.push(one(x + (s * w) / 2, z + s * ((i + 0.5) * deep - d / 2), 0.4, deep - 0.5));
+  }
+  return out;
+}
+/** Its floor, with silk paper in it. */
+const paper = (...b: Parameters<typeof floor>): Box => skin('paper', floor(...b));
+/** What keeps things in a parcel from breaking, and what is left as cover when all glass is gone. */
+const peanut = (x: number, y: number, z: number, along: 'x' | 'z' = 'x'): Box[] => pair(skin('peanut', along === 'x' ? cover(x, y, z, 2.8, 1.4, 1.4) : cover(x, y, z, 1.4, 1.4, 2.8)));
+/** An angle of foam around a corner, open towards sx, sz. */
+const angle = (x: number, y: number, z: number, sx: number, sz: number): Box[] => [...pair(skin('foam', cover(x, y, z, 0.8, 2.5, 0.8))), ...pair(skin('foam', cover(x + sx * 1.4, y, z, 2, 2.5, 0.8))), ...pair(skin('foam', cover(x, y, z + sz * 1.4, 0.8, 2.5, 2)))];
+
+/** Bad Neighbours: furniture, and what else is needed for a quarrel. The street is at x = 0, on the right of the first house. Rooms are 3.4 m high. */
+const sofa = (x: number, y: number, z: number): Box[] => pair(skin('sofa', cover(x, y, z, 1.7, 1.4, 3.4)));
+const wardrobe = (x: number, y: number, z: number): Box[] => pair(skin('wardrobe', cover(x, y, z, 1, 2.6, 2.4)));
+const fridge = (x: number, y: number, z: number): Box[] => pair(skin('fridge', cover(x, y, z, 1.5, 2.6, 1.5)));
+const bath = (x: number, y: number, z: number): Box[] => pair(skin('bath', cover(x, y, z, 1.7, 1.3, 3.2)));
+const speaker = (x: number, y: number, z: number): Box[] => pair(skin('speaker', cover(x, y, z, 1.5, 2.5, 1.9)));
+const chimney = (x: number, y: number, z: number): Box[] => pair(skin('chimney', cover(x, y, z, 1.8, 2.4, 1.8)));
+const pane = (x: number, y: number, z: number, wide: number): Box[] => pair(skin('window', glass(cover(x, y, z, 0.4, 3, wide))));
+/** A wall of a house. It hides the back of the rooms from the other side of the street, so sooner or later somebody has to go over. */
+const inner = (x: number, y: number, z: number, long: number): Box[] => pair(skin('house', cover(x, y, z, 0.4, 3.4, long)));
+const plank = (y: number, z: number, long: number): Box[] => pair(skin('plank', floor(0, y, z, long, 1.6, 0.4)));
+const gnome = (x: number, z: number): Box[] => pair(skin('gnome', cover(x, 0, z, 1.2, 1.9, 1.2)));
+/** Both houses: near is half the street, rooms how deep they are, garden how deep the yard behind them is. That one is open to the sky: everybody starts there, and its lift pads are the stairs. */
+const house = (near: number, rooms: number, garden: number, long: number): Box[] => {
+  const mid = -near - rooms / 2, back = -near - rooms - garden / 2;
+  return [
+    ...pair(skin('lawn', floor(-near - (rooms + garden) / 2, 0, 0, rooms + garden, long, 1.2))), ...pair(floor(mid, 4, 0, rooms, long, 0.6)), ...pair(skin('tiles', floor(mid, 8, 0, rooms, long, 0.6))),
+    ...pair(skin('fence', cover(back - garden / 2 - 0.25, -1.2, 0, 0.5, 4.2, long + 1))),
+    ...[-1, 1].flatMap((s) => [...pair(skin('house', cover(mid, -1.2, s * (long / 2 + 0.25), rooms, 9.2, 0.5))), ...pair(skin('fence', cover(back, -1.2, s * (long / 2 + 0.25), garden, 4.2, 0.5)))]),
+  ];
+};
+
+/**
+ * Say Aaah: a closed room of this size with filled corners of size c. The first team starts at the throat, the second one at the lips, see jaws in props.ts.
+ * The upper gums run along both long sides, one can stand on them.
+ */
+const mouth = (w: number, d: number, c: number, gum: number, deep: number): Box[] => [
+  floor(0, 0, 0, w, d, 1.8), skin('palate', roof(11, w + 2, d + 2)), ...pair(skin('flesh', wall(0, -(d + 1) / 2, w + 2, 1))), ...pair(skin('flesh', wall(-(w + 1) / 2, 0, 1, d))),
+  ...[-1, 1].flatMap((s) => pair(skin('cheek', wall(((c - w) / 2) * s, (c - d) / 2, c, c)))), ...pair(floor(0, 4.6, (deep - d) / 2, gum, deep, 1)),
+];
+/** Teeth in the upper jaw, side by side at the edge of its gum, which ends at z. They hang down and stand up a bit. */
+const upper = (z: number, ...xs: number[]): Box[] => xs.flatMap((x) => pair(skin('tooth', cover(x, 3, z + 0.5, 2.3, 2.9, 1.1))));
+/** Teeth in the lower jaw. kind: one of them is of gold, one has a hole. */
+const lower = (z: number, xs: number[], h = 2.2, kind = 'tooth'): Box[] => xs.flatMap((x) => pair(skin(kind, cover(x, 0, z, 2.2, h, 1.7))));
+/** In front of the starting places: tonsils on one side, front teeth on the other. */
+const tonsils = (x: number, ...zs: number[]): Box[] => zs.flatMap((z) => pair(skin('tonsil', cover(x, 0, z, 2.3, 2.5, 2.9))));
+const tongue = (w: number, h: number, d: number): Box => skin('tongue', bouncy(floor(0, h, 0, w, d, h)));
+
+/**
+ * Pop-up Book: one clock for everything, 8 s castle, 2 s turning, 8 s sea, 2 s turning. What folds down ends just below the page, h metres deeper than it stands.
+ * No piece of the castle stands where one of the sea comes up, or somebody could be lifted from one onto the other.
+ */
+const fold = (h: number, castle: boolean, ...parts: Box[]): Box[] => parts.map((b) => {
+  const deep = h + 0.1, at = castle ? b : { ...b, min: { ...b.min, y: b.min.y - deep }, max: { ...b.max, y: b.max.y - deep } };
+  return move(at, 0, castle ? -deep : deep, 0, 20, 0, 0.4);
+});
+/** A tower with a stone on each corner. */
+const tower = (x: number, z: number, h: number, s: number): Box[] => fold(h + 0.8, true, skin('tower', cover(x, 0, z, s, h, s)), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => skin('stone', cover(x + (a * (s - 1.1)) / 2, h, z + (b * (s - 1.1)) / 2, 1.1, 0.8, 1.1)))));
+const rampart = (x: number, z: number, w: number, h: number, d: number): Box[] => fold(h, true, skin('rampart', cover(x, 0, z, w, h, d)));
+const wave = (x: number, z: number, d: number): Box[] => fold(1.7, false, skin('wave', cover(x, 0, z, 1.2, 1.7, d)));
 /** Plughole: the water in a bathtub of 2 X by 2 Z runs around the middle part of 2 x by 2 z, and there from both ends into the hole, which starts at x = hole. */
 const water = (X: number, Z: number, x: number, z: number, hole: number): Belt[] => [
   ...belts((x - X) / 2, 0, -(Z + z) / 2, X + x - 0.1, Z - z - 0.1, 5, 0), ...belts((X + x) / 2, 0, (z - Z) / 2, X - x - 0.1, Z + z - 0.1, 0, 5), ...belts(-(x + hole) / 2, 0, 0, x - hole - 0.1, 2 * z - 0.1, 5, 0),
@@ -152,7 +265,7 @@ const tub = (X: number, Z: number, z: number, hole: number): Box[] => [
   ...pair(skin('enamel', floor(-X - 1.5, 1.5, 0, 3, 2 * Z, 3.3))), ...pair(skin('enamel', floor(0, 1.5, -Z - 1.5, 2 * X + 6, 3, 3.3))),
 ];
 /** A rubber duck to stand on. Its head hides one. */
-const duck = (x: number, z: number): Box[] => [...pair(skin('duck', floor(x, 1.1, z, 4.6, 3, 1.1))), ...pair(skin('beak', cover(x - 1.3 * Math.sign(x), 1.1, z, 1.8, 1.9, 1.8)))];
+const duck = (x: number, z: number): Box[] => [...pair(skin('floater', floor(x, 1.1, z, 4.6, 3, 1.1))), ...pair(skin('beak', cover(x - 1.3 * Math.sign(x), 1.1, z, 1.8, 1.9, 1.8)))];
 const soap = (x: number, z: number, w: number, d: number): Box[] => pair(skin('soap', floor(x, 1.1, z, w, d, 1.1)));
 const shampoo = (x: number, y: number, z: number, w: number, d: number): Box[] => pair(skin('shampoo', cover(x, y, z, w, 2.2, d)));
 /** A tap on the rim, and its spout to stand on. */
@@ -170,18 +283,18 @@ const scales = (at: number, x: number, w: number, d: number, on: [(y: number) =>
   }),
 ];
 /** The way between the two scales that always stays, from one team to the other. */
-const plank = (from: number, to: number): Box[] => pair(floor(-(from + to) / 2, PAN.middle, 0, to - from, 2, 0.8));
+const bridge = (from: number, to: number): Box[] => pair(floor(-(from + to) / 2, PAN.middle, 0, to - from, 2, 0.8));
 const weight = (x: number, z: number, s: number, h: number) => (y: number): Box => skin('weight', cover(x, y, z, s, h, s));
 const apple = (x: number, z: number) => (y: number): Box => skin('apple', cover(x, y, z, 1.8, 1.6, 1.8));
 
 /** Hourglass: the heights of its floors. roof: how high the lower room is at the sides, enough for the largest players. */
 const SAND = { neck: 9.2, up: 11.6, roof: 4.7 };
-/** Both rooms, w by d from the middle to the wall, and the bowl of nw by nd between them. The glass around them goes on far above them, but it is drawn only as high as each room, so there is one for each: see clear in arena.ts. */
+/** Both rooms, w by d from the middle to the wall, and the bowl of nw by nd between them. The glass around them goes on far above, but it is drawn only around the two rooms, see glazing in arena.ts. */
 const bulbs = (w: number, d: number, nw: number, nd: number): Box[] => [
   floor(0, 0, 0, 2 * w, 2 * d, 1.4),
   ...[floor(-(w + nw) / 2, SAND.up, 0, w - nw, 2 * d, 1.2), floor(0, SAND.up, -(d + nd) / 2, 2 * nw, d - nd, 1.2)]
     .flatMap((b) => pair(b).concat(pair({ ...b, min: v3(b.min.x, SAND.roof, b.min.z), max: v3(b.max.x, b.min.y, b.max.z), kind: 'cover', skin: 'waist' }))),
-  ...[-1.4, SAND.up - 1.2].flatMap((y) => [...pair(skin('bulb', cover(0, y, -d - 0.3, 2 * w + 1.2, 120, 0.6))), ...pair(skin('bulb', cover(-w - 0.3, y, 0, 0.6, 120, 2 * d)))]),
+  ...pair(skin('bulb', cover(0, -1.4, -d - 0.3, 2 * w + 1.2, 120, 0.6))), ...pair(skin('bulb', cover(-w - 0.3, -1.4, 0, 0.6, 120, 2 * d))),
 ];
 /** A piece of the floor of the bowl from corner to corner. Thin spots are glass. */
 const bowl = (x: number, z: number, x2: number, z2: number, thin = false): Box => { const b = floor((x + x2) / 2, SAND.neck, (z + z2) / 2, x2 - x, z2 - z, thin ? 0.4 : 1.4); return thin ? glass(b) : b; };
@@ -191,18 +304,16 @@ const STOREY = 5.25, SLAB = 0.7;
 /** The wall of one storey between a house and the shaft of the lift, z deep to both sides, with doors 3.4 m wide at these places. The roof has only a low one. */
 function doors(x: number, storey: number, z: number, at: number[]): Box[] {
   const ends = [-z, ...at.flatMap((d) => [d - 1.7, d + 1.7]), z], y = storey * STOREY, h = storey > 1 ? 1.3 : STOREY - SLAB, all: Box[] = [];
-  for (let i = 0; i < ends.length; i += 2) if (ends[i + 1] - ends[i] > 0.4) all.push(skin('paper', cover(-x, y, (ends[i] + ends[i + 1]) / 2, 0.5, h, ends[i + 1] - ends[i])));
+  for (let i = 0; i < ends.length; i += 2) if (ends[i + 1] - ends[i] > 0.4) all.push(skin('storey', cover(-x, y, (ends[i] + ends[i + 1]) / 2, 0.5, h, ends[i + 1] - ends[i])));
   return all.flatMap(pair);
 }
 /** The lift of w by d in the middle with two boxes to hide behind, and the beam above it. x: where its posts stand on the roofs. */
 const lift = (w: number, d: number, x: number, period: number): Box[] => [
-  ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('parcel', cover(-2, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
+  ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('crate', cover(-2, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
   skin('winch', floor(0, 16.95, 0, 2 * x + 0.8, 1.2, 0.5)), ...pair(skin('winch', cover(-x, 2 * STOREY, 0, 0.8, 16.45 - 2 * STOREY, 0.8))),
 ];
 /** A floor of both houses, from x to x2. */
 const storey = (n: number, x: number, x2: number, z: number): Box[] => pair(skin('carpet', floor(-(x + x2) / 2, n * STOREY, 0, x2 - x, 2 * z, n ? SLAB : 1.6)));
-const sofa = (...b: Parameters<typeof cover>): Box[] => pair(skin('sofa', cover(...b)));
-const fridge = (x: number, y: number, z: number): Box[] => pair(skin('fridge', cover(x, y, z, 1.4, 2.4, 1.4)));
 const bed = (x: number, y: number, z: number): Box[] => pair(skin('bed', cover(x, y, z, 2.6, 1.2, 4)));
 const plant = (x: number, y: number, z: number): Box[] => pair(skin('plant', cover(x, y, z, 1.6, 2.3, 1.6)));
 
@@ -605,6 +716,147 @@ export const ARENAS: Arena[] = [
     },
   },
   {
+    name: 'The Archive', fits: [1, 4],
+    text: 'Quiet, please. The shelves slide, and the aisle you hide in opens.',
+    palette: { sky: '#2c2440', low: '#b0a0b8', body: '#3a2a2a', top: '#4f7a5a', cover: '#7a4a34', glow: '#fff0c0', accent: '#ff4f9a', field: '#a89010' },
+    boxes: [
+      floor(0, 0, 0, 38, 28, 1.8), ...[-10.2, -3.4, 3.4, 10.2].flatMap((x, i) => shelf(x, -6.9, 8.2, 'x', (i % 2) * 0.5)),
+      ...desk(0, 0), ...globe(-8.4, 0.6), ...pile(-3.4, -13, 1.4), ...pile(8, -13, 2.4),
+    ],
+    spawns: spawns([-16.6, 0, -8.4], [-16.6, 0, 8.4], [-16.6, 0, -5], [-16.6, 0, 5]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 52, 34, 1.8), ...[-17.8, -11].flatMap((x, i) => [...shelf(x, -8.5, 11, 'x', i * 0.5), ...shelf(x, 8.5, 11, 'x', 0.5 - i * 0.5)]), ...[-3.9, 3.9].flatMap((x) => [...shelf(x, -12.8, 4.4, 'z', 0), ...shelf(x, -6, 4.4, 'z', 0.5)]),
+        ...desk(0, 0, 4.4), ...desk(-15, 0), ...globe(-7.4, 0), ...pile(-21.8, 0, 2.4), ...pile(-11, -16, 1.4), ...pile(8, -16, 2.4),
+      ],
+      spawns: spawns([-23.4, 0, -11.5], [-23.4, 0, -7.5], [-23.4, 0, 7.5], [-23.4, 0, 11.5]),
+    },
+  },
+  {
+    name: 'Cinnamon Roll', fits: [1, 4],
+    text: 'High walls wind around each other. The candle stands where they meet.',
+    palette: { sky: '#2a6a5a', low: '#b8e0b0', body: '#5a3428', top: '#7a4a3a', cover: '#dccba4', glow: '#fff8e0', accent: '#ff3f9a', field: '#6a2a9a' },
+    boxes: [
+      floor(0, 0, 0, 33, 21, 1.8), ...roll(0, 3, 4.4, 4, [1, -7.4, -3]), floor(0, 1, 0, 5, 3.4, 1), skin('candle', cover(0, 1, 0, 1.5, 7.5, 1.5)),
+      ...raisin(-6, 6.4), ...raisin(5, 8.2), ...raisin(9.9, 0, 2.4), ...raisin(-13.8, -4),
+    ],
+    pads: [...pads(-0.5, 0, 7.4, 19), ...pads(9.2, 0, 4.6, 19)],
+    spawns: spawns([-13.4, 0, -8.5], [-13.4, 0, -6.4], [-13.4, 0, -1.2], [-13.4, 0, 1.2]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 56, 26, 1.8), ...roll(-14, 3.2, 4.6, 1.4, [2, -7.4, -1.6]), ...roll(14, 3.2, 4.6, 1.4, [2, -7.4, -1.6]), floor(0, 1.6, 0, 5, 7, 1.6), skin('candle', cover(0, 1.6, 0, 1.6, 7.5, 1.6)),
+        ...raisin(-2.4, -8.5, 2.4, 1.8), ...raisin(3, -10.5), ...raisin(-14, 8.4), ...raisin(-14, -8.4), ...raisin(-6.4, -4), ...raisin(-24.6, 4), ...raisin(-23, -11.6),
+      ],
+      pads: [...pads(-17, 0, 7.8, 19), ...pads(-11, 0, -7.8, 19), ...pads(-25.2, 0, 0, 19), ...pads(0.5, 0, 11.6, 19)],
+      spawns: spawns([-16.4, 0, -1.6], [-16.4, 0, 1.6], [-11.6, 0, -1.6], [-11.6, 0, 1.6]),
+    },
+  },
+  {
+    name: 'Checkout', fits: [1, 4],
+    text: 'The belts run off the edge, with everybody who stands on them.',
+    palette: { sky: '#2a0a4a', low: '#a8e030', body: '#4a4a58', top: '#c4c8a8', cover: '#6a5a78', glow: '#fffce0', accent: '#ff2f6a', field: '#6a3ae0' },
+    boxes: [
+      floor(0, 0, 0, 34, 24.6, 1.8), ...till(-8.5, 0), ...till(-7, -6.9), ...till(-7, 6.9), ...sweets(-11.6, -6.9), ...sweets(-11.6, 6.9),
+      ...goods('pineapple', 0, 0), ...goods('milk', -1.6, -3.5), ...goods('flakes', 5.6, -10.3), ...goods('tin', 1.6, -6.9),
+    ],
+    belts: [...lane(-17, 17, [[-4.2, 1]], -3.5, 4, -4), ...lane(-17, 17, [[3, 8.2]], -10.3, 4, 4)],
+    spawns: spawns([-14.6, 0, 0], [-14.6, 0, -6.9], [-14.6, 0, 6.9], [-12.2, 0, 0]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 46, 33.4, 1.8), floor(0, 3.8, 0, 5, 27, 0.8), ...pair(skin('offer', cover(-2.1, 3.8, -7, 0.8, 1.3, 6))), skin('offer', cover(0, 3.8, 0, 0.8, 1.5, 3)),
+        ...pair(cover(0, 0, -12, 1.6, 3, 1.6)), ...[-6, 0, 6].flatMap((z) => till(-15, z)), ...till(-13, 12), ...sweets(-19, -6), ...sweets(-19, 6),
+        ...goods('pineapple', 0, 0), ...goods('flakes', 0, -6), ...goods('milk', -8.4, -3), ...goods('tin', 9.6, -3), ...goods('flakes', -11.4, -9), ...goods('milk', 9.6, -9), ...goods('tin', -4.6, -15), ...goods('pineapple', -8, 0),
+      ],
+      pads: pads(-4.6, 0, 6, 17),
+      belts: [...lane(-23, 23, [[-11, -6], [7, 12]], -3, 3.4, -4), ...lane(-23, 23, [[-14, -9], [7, 12]], -9, 3.4, 4), ...lane(-23, 23, [[-7, -2]], -15, 3.4, -4)],
+      spawns: spawns([-21, 0, 0], [-21, 0, -6], [-21, 0, 6], [-20, 0, 12]),
+    },
+  },
+  {
+    name: 'Overpacked', fits: [1, 4],
+    text: 'A parcel in a parcel in a parcel. Every shot unpacks it a bit more.',
+    palette: { sky: '#4a1a3a', low: '#d890a8', body: '#7a5a3a', top: '#867052', cover: '#6f3cc0', glow: '#fff4d0', accent: '#ff3f9a', field: '#1fa84a' },
+    boxes: [
+      floor(0, 0, 0, 26, 21, 1.8), paper(0, 1.2, 0, 14, 12, 1.2), paper(0, 2.4, 0, 6.6, 6, 1.2), ...pair(skin('flap', floor(-16, 0, 0, 6, 17, 0.8))), ...pair(skin('flap', floor(0, 0, -13, 21, 5, 0.8))),
+      ...parcel(0, 0, 0, 25.4, 20.4, 4, 3, [1], [1]), ...parcel(0, 1.2, 0, 13.4, 11.4, 3, 2, [2], [0]), ...parcel(0, 2.4, 0, 6, 5.4, 1, 1),
+      ...pair(skin('box', cover(-15.4, 0, 0, 1.2, 2.4, 4.4))), skin('duck', cover(0, 2.4, 0, 2, 1.7, 1.5)),
+      ...angle(-6, 1.2, 5, 1, -1), ...peanut(-9.6, 0, -4, 'z'), ...peanut(3, 0, -8), ...peanut(-9, 0, 7.4), ...peanut(-4.8, 1.2, -1.2, 'z'),
+    ],
+    spawns: spawns([-17.4, 0, 0], [-17.4, 0, 3], [-17.4, 0, -3], [-17.4, 0, 6]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 44, 28, 1.8), ...pair(skin('flap', floor(-25, 0, 0, 6, 22, 0.8))), ...pair(skin('flap', floor(0, 0, -16.4, 34, 4.8, 0.8))), ...parcel(0, 0, 0, 43.4, 27.4, 5, 3, [1, 3], [1]),
+        ...pair(paper(-13, 1.2, -6, 11, 10, 1.2)), ...parcel(-13, 1.2, -6, 10.5, 9.5, 2, 2, [1], [0]), ...parcel(13, 1.2, 6, 10.5, 9.5, 2, 2, [1], [0]),
+        paper(0, 1.2, 0, 12, 14, 1.2), ...parcel(0, 1.2, 0, 11.5, 13.5, 2, 2, [0], [1]), paper(0, 2.4, 0, 5, 5.4, 1.2), ...parcel(0, 2.4, 0, 4.5, 4.8, 1, 1), skin('duck', cover(0, 2.4, 0, 2, 1.7, 1.5)),
+        ...pair(paper(-13, 0.8, 7.5, 9, 8, 0.8)), ...angle(-16.4, 0.8, 10.4, 1, -1), ...angle(-16.8, 1.2, -9.4, 1, 1), ...angle(4.8, 1.2, 5.6, -1, -1),
+        ...peanut(-12, 1.2, -3.4), ...peanut(-7, 0, 1.4, 'z'), ...peanut(-3, 0, -10), ...peanut(-10.6, 0.8, 6), ...peanut(-20, 0, 3, 'z'), ...peanut(-4.4, 1.2, 3.6, 'z'),
+        ...pair(skin('box', cover(-24, 0, 0, 1.2, 2.4, 5))), ...pair(skin('box', cover(-24, 0, 7.4, 1.2, 2.4, 4))), ...pair(skin('box', cover(-24, 0, -7.4, 1.2, 2.4, 4))),
+      ],
+      spawns: spawns([-26, 0, 1.6], [-26, 0, -1.6], [-26, 0, 7.4], [-26, 0, -7.4]),
+    },
+  },
+  {
+    name: 'Bad Neighbours', fits: [1, 4],
+    text: 'Two houses, one narrow street, and everybody can look inside.',
+    palette: { sky: '#12204a', low: '#e0d0a0', body: '#c0a89c', top: '#a89c8c', cover: '#8a2f6a', glow: '#fff0b8', accent: '#ff4f9a', field: '#1fa08a' },
+    boxes: [
+      ...house(3.2, 6.4, 4, 15), floor(0, 0, 0, 3, 6, 1.2), ...inner(-9.4, 0, 0, 7.4), ...inner(-9.4, 4, 1.6, 7),
+      ...pane(-3.4, 0, -4.8, 4.6), ...pane(-3.4, 0, 5.4, 3.6), ...pane(-3.4, 4, 0, 5.4),
+      ...sofa(-5.4, 0, 0.8), ...fridge(-6.6, 0, -5.4), ...bath(-5.6, 4, -1.4), ...wardrobe(-6.8, 4, 2.8), ...chimney(-8, 8, -4.6), ...speaker(-4.6, 8, 3.4), ...sofa(-5, 8, -2.4), ...gnome(-12.8, 6.6),
+      ...plank(4, -5.6, 6.4),
+    ],
+    pads: [...pads(-11.6, 0, -6, 18), ...pads(-11.2, 0, 5.8, 22.5)],
+    spawns: spawns([-11.8, 0, -1.4], [-11.8, 0, 1.4], [-11.8, 0, -3.3], [-11.8, 0, 3.3]),
+    large: {
+      boxes: [
+        ...house(4, 7, 4.6, 34), floor(0, 0, 0, 4, 9, 1.2), ...[-8, 8].flatMap((z) => inner(-10.8, 0, z, 10)), ...inner(-10.8, 4, -6.4, 9), ...inner(-10.8, 4, 6.4, 9),
+        ...pane(-4.2, 0, -14, 5), ...pane(-4.2, 0, 7, 5), ...pane(-4.2, 4, -4.6, 5), ...pane(-4.2, 4, 14, 5),
+        ...sofa(-6.4, 0, -8), ...fridge(-7.4, 0, -1.8), ...wardrobe(-7.6, 0, 5.6), ...sofa(-6.4, 0, 12.6), ...bath(-6.4, 4, -13.4), ...wardrobe(-7.4, 4, -4.6), ...sofa(-6.4, 4, 1.6), ...fridge(-7.4, 4, 13.4),
+        ...chimney(-9.4, 8, -9), ...speaker(-5.6, 8, -7), ...speaker(-5.6, 8, 5), ...sofa(-6.6, 8, 11), ...bath(-7.4, 8, -1), ...gnome(-14.6, -5), ...gnome(-14.6, 8.4),
+        ...pair(skin('hedge', cover(-0.9, 0, -2.7, 1, 1.4, 3))), ...plank(4, -9, 8), ...plank(8, -14, 8),
+      ],
+      pads: [...pads(-13.4, 0, -15, 18), ...pads(-13, 0, 0, 22.5), ...pads(-13.4, 0, 15, 18)],
+      spawns: spawns([-13.2, 0, -11], [-13.2, 0, -7], [-13.2, 0, 5.4], [-13.2, 0, 11]),
+    },
+  },
+  {
+    name: 'Say Aaah', fits: [2, 4],
+    text: 'You fight inside a mouth. Hide behind the teeth, and do not run into the tongue.',
+    palette: { sky: '#241044', low: '#8a2a50', body: '#a8385a', top: '#f0a8c0', cover: '#e0507a', glow: '#fff4d8', accent: '#3dffa8', field: '#e02a7a' },
+    boxes: [
+      ...mouth(34, 24, 3.4, 17, 3.4), ...upper(-8.6, -7.2, -3.6, 0, 3.6, 7.2),
+      ...lower(-6.9, [-6.4]), ...lower(-6.9, [-2.8], 2.2, 'rotten'), ...lower(-6.9, [4.4], 2.2, 'gold'), ...lower(-6.9, [8.2], 1.4),
+      ...tonsils(-11.8, -3.2, 0, 3.2), tongue(11, 1.2, 9), tongue(7.6, 2.3, 6),
+    ],
+    pads: [...pads(-10.8, 0, -9, 18.5, 2.2), ...pads(-10.8, 0, 9, 18.5, 2.2)],
+    spawns: spawns([-14.4, 0, -1.2], [-14.4, 0, 1.2], [-14.4, 0, 3.4], [-14.4, 0, -3.4]),
+    large: {
+      boxes: [
+        ...mouth(48, 32, 5, 27, 4.4), ...upper(-11.6, -12, -8.4, -4.8, 4.8, 8.4, 12),
+        ...lower(-9.8, [-12.6, -1.8, 5.4, 9]), ...lower(-9.8, [-9], 2.2, 'rotten'), ...lower(-9.8, [1.8], 2.2, 'gold'), ...lower(-9.8, [12.6], 1.4),
+        ...tonsils(-18.6, -3.4, 0, 3.4), ...lower(-3.6, [-12.6], 2.4), ...lower(2.4, [-12.6], 2.4),
+        tongue(16, 1.2, 12), tongue(12, 2.3, 8), ...pair(skin('pill', cover(-4, 2.3, 1.6, 2.2, 1.4, 2.2))), skin('stick', floor(0, 6, 0, 3, 24, 0.5)),
+      ],
+      pads: [...pads(-15.8, 0, -11.6, 18.5, 2.4), ...pads(-15.8, 0, 11.6, 18.5, 2.4)],
+      spawns: spawns([-21.4, 0, -1.2], [-21.4, 0, 1.2], [-21.4, 0, 3.7], [-21.4, 0, -3.7]),
+    },
+  },
+  {
+    name: 'Pop-up Book', fits: [2, 3],
+    text: 'An open book. Every ten seconds the page turns, and the castle is a sea.',
+    palette: { sky: '#3a2412', low: '#7a4c26', body: '#d8c8a0', top: '#8cb84e', cover: '#8060b8', covers: ['#8060b8', '#1f6a5a', '#a82850'], glow: '#fff6d0', accent: '#2fe0a0', field: '#a03dff' },
+    boxes: [
+      skin('book', floor(0, 0, 0, 44, 27, 7.8)),
+      ...[
+        ...tower(-9, -8, 4.8, 4.4), ...rampart(-9, -2.5, 2, 2.8, 6.6), ...tower(-9, 7.2, 3.6, 4), ...rampart(-3.2, 10, 7, 1.4, 1.8), ...rampart(-3, -5, 1.4, 2.4, 4.4), ...rampart(-14.6, 2.2, 1.6, 2.4, 4),
+        ...fold(6, false, skin('hull', cover(-3, 0, 0, 6, 1.6, 4)), skin('bow', cover(-7, 0, 0, 2, 2, 2.6)), skin('sail', cover(-1.6, 2.8, 0, 3.2, 3.2, 0.5))),
+        ...wave(-13, -6.5, 7.5), ...wave(-4.9, 6.3, 5), ...wave(-5, -9.7, 4.6), ...fold(2.8, false, skin('whale', cover(-14.4, 0, 6.9, 3.6, 1.8, 2.6)), skin('tail', cover(-16.8, 0, 6.9, 1.2, 2.8, 1.4))),
+      ].flatMap(pair),
+      ...fold(6, false, skin('mast', cover(0, 1.6, 0, 0.6, 1.2, 0.6))),
+    ],
+    spawns: spawns([-19.4, 0, -1.2], [-19.4, 0, 1.2], [-19.4, 0, 3.6], [-19.4, 0, -3.6]),
+  },
+  {
     name: 'Plughole', fits: [1, 4],
     text: 'The water carries you round and round, and then down the drain.',
     palette: { sky: '#0c3a4a', low: '#d07ab0', body: '#1f9a8a', top: '#d2d6ba', cover: '#9a4ae0', glow: '#ffd0f0', accent: '#5dffc0', field: '#8a30e8' },
@@ -630,14 +882,14 @@ export const ARENAS: Arena[] = [
     boxes: [
       ...pair(floor(-16.9, PAN.middle, 0, 6, 23, 1.6)), ...pair(cover(-15.2, PAN.middle, 0, 1.2, 2.4, 8)),
       floor(0, PAN.middle, 0, 6, 24, 1.6), cover(0, PAN.middle, 0, 2.4, 1.4, 1.4),
-      ...plank(3, 13.9), ...scales(6.1, 8.5, 10.4, 9.8, [(y) => [weight(1, -1.6, 2, 2.3)(y)], (y) => [apple(-1.4, 1.2)(y)]]),
+      ...bridge(3, 13.9), ...scales(6.1, 8.5, 10.4, 9.8, [(y) => [weight(1, -1.6, 2, 2.3)(y)], (y) => [apple(-1.4, 1.2)(y)]]),
     ],
     spawns: spawns([-18, PAN.middle, -1.2], [-18, PAN.middle, 1.2], [-18, PAN.middle, 3.4], [-18, PAN.middle, -3.4]),
     large: {
       boxes: [
         ...pair(floor(-21.6, PAN.middle, 0, 5.4, 26, 1.6)), ...pair(cover(-20.2, PAN.middle, -3.6, 1.2, 2.4, 5.6)), ...pair(cover(-20.2, PAN.middle, 3.6, 1.2, 2.4, 5.6)),
         floor(0, PAN.middle, 0, 9, 34, 1.6), ...pair(cover(-2.6, PAN.middle, -2, 1.4, 2.3, 3)), ...pair(cover(2.4, PAN.middle, -13, 2, 1.4, 2)),
-        ...plank(4.5, 18.9), ...scales(8.8, 11.6, 13.8, 15.2, [(y) => [weight(-2, -3, 2.4, 2.3)(y), apple(3.4, 4)(y)], (y) => [weight(2.4, 2.6, 2, 1.4)(y), weight(0.2, 2.6, 2.2, 2.3)(y), apple(-3.6, -4)(y)]]),
+        ...bridge(4.5, 18.9), ...scales(8.8, 11.6, 13.8, 15.2, [(y) => [weight(-2, -3, 2.4, 2.3)(y), apple(3.4, 4)(y)], (y) => [weight(2.4, 2.6, 2, 1.4)(y), weight(0.2, 2.6, 2.2, 2.3)(y), apple(-3.6, -4)(y)]]),
       ],
       spawns: spawns([-22.4, PAN.middle, -1.4], [-22.4, PAN.middle, 1.4], [-22.4, PAN.middle, 4.4], [-22.4, PAN.middle, -4.4]),
     },
@@ -675,7 +927,7 @@ export const ARENAS: Arena[] = [
     boxes: [
       ...storey(0, 4.2, 18, 10.5), ...pair(floor(0, 0, -7.5, 8.4, 6, 1.6)), ...storey(1, 4.2, 14, 9), ...storey(2, 4.2, 11, 9),
       ...doors(4.5, 0, 10.5, [-7.4, 2.4, 7.4]), ...doors(4.5, 1, 9, [-2.4]), ...doors(4.5, 2, 9, [3]), ...lift(8, 8.6, 5.2, 13),
-      ...pair(cover(0, 0, -4.8, 5, 1.1, 0.4)), ...sofa(-9, 0, -1.6, 1.3, 1.4, 4), ...fridge(-12.6, 0, 6), ...bed(-9, STOREY, 3), ...plant(-7.4, STOREY, -7), ...plant(-8.4, 2 * STOREY, -3),
+      ...pair(cover(0, 0, -4.8, 5, 1.1, 0.4)), ...sofa(-9, 0, -1.6), ...fridge(-12.6, 0, 6), ...bed(-9, STOREY, 3), ...plant(-7.4, STOREY, -7), ...plant(-8.4, 2 * STOREY, -3),
     ],
     pads: [...pads(-16, 0, 4, 20), ...pads(-12.6, STOREY, -4, 20)],
     spawns: spawns([-13, 0, -4], [-13, 0, 0], [-16, 0, -7], [-9, 0, -7]),
@@ -684,8 +936,8 @@ export const ARENAS: Arena[] = [
         ...storey(0, 5.2, 26, 14), ...pair(floor(0, 0, -9.85, 10.4, 8.3, 1.6)), ...storey(1, 5.2, 22, 12.5), ...storey(2, 5.2, 16, 12.5), ...pair(floor(0, STOREY, -9, 10.4, 3.4, SLAB)),
         ...doors(5.5, 0, 14, [-9, 2.6, 9]), ...doors(5.5, 1, 12.5, [-9, -2.6, 9]), ...doors(5.5, 2, 12.5, [-6, 6]), ...lift(10, 11, 6.2, 13),
         ...pair(cover(0, 0, -6, 6, 1.1, 0.4)), ...pair(cover(0, 0, -11.6, 3, 1.4, 1.4)),
-        ...sofa(-10.6, 0, 2.4, 1.3, 1.4, 5), ...sofa(-12, 0, -8.6, 5, 1.4, 1.3), ...fridge(-17.4, 0, 4.4), ...fridge(-10, 0, 10.6), ...plant(-17.4, 0, -5),
-        ...bed(-11, STOREY, -4.4), ...bed(-14.4, STOREY, 6.4), ...fridge(-9.2, STOREY, 5), ...plant(-9, 2 * STOREY, 0), ...plant(-12.4, 2 * STOREY, 6.6), ...sofa(-12, 2 * STOREY, -6, 1.3, 1.4, 4),
+        ...sofa(-10.6, 0, 2.4), ...sofa(-12, 0, -9), ...fridge(-17.4, 0, 4.4), ...fridge(-10, 0, 10.6), ...plant(-17.4, 0, -5),
+        ...bed(-11, STOREY, -4.4), ...bed(-14.4, STOREY, 6.4), ...fridge(-9.2, STOREY, 5), ...plant(-9, 2 * STOREY, 0), ...plant(-12.4, 2 * STOREY, 6.6), ...sofa(-12, 2 * STOREY, -6),
       ],
       pads: [...pads(-24, 0, 6, 20), ...pads(-24, 0, -8, 20), ...pads(-18.6, STOREY, -2, 20)],
       spawns: spawns([-20, 0, 1.4], [-20, 0, -2.2], [-20, 0, 5], [-20, 0, -5.8]),
