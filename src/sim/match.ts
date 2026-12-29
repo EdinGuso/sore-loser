@@ -565,6 +565,7 @@ export class Match {
     }
     p.fireCd += s.fireInterval;
     const right = norm(v3(-dir.z, 0, dir.x));
+    if (p.fx.kept) throwKept(this, p, from, dir, right); // before the others: whatever comes first makes room first
     const up = v3(right.y * dir.z - right.z * dir.y, right.z * dir.x - right.x * dir.z, right.x * dir.y - right.y * dir.x);
     for (let i = 0; i < s.pellets; i++) {
       const a = rand(p) * Math.PI * 2, r = Math.sqrt(rand(p)) * s.spread;
@@ -578,7 +579,6 @@ export class Match {
       if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });
       for (const x of all) if (this.catchUp(x)) this.bullets.push(x);
     }
-    if (p.fx.kept) throwKept(this, p, from, dir, right);
     if (s.recoil && p.pos.y < MOVE.ceiling) { // the same push per second for every gun
       const up = p.vel.y;
       p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
@@ -749,9 +749,9 @@ export class Match {
       // A bullet with a new owner was just reflected.
       if (waits || (this.stepBullet(b) && (b.owner === by || this.catchUp(b)))) keep.push(b);
     }
-    this.bullets = [...keep, ...this.born];
+    this.bullets = [...this.born, ...keep];
     this.born = [];
-    // The oldest ones make room.
+    // The first ones make room: the small ones of Family Pack, then the oldest.
     if (this.bullets.length <= POWER.bulletsEach) return;
     const spare = this.players.map((p) => this.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
     this.bullets = this.bullets.filter((b) => spare[b.by]-- <= 0);

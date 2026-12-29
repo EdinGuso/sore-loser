@@ -27,7 +27,6 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   rate: { sign: 'rate', up: 'Shoot faster', down: 'Shoot slower' },
   ammo: { sign: 'ammo', up: 'More bullets', down: 'Fewer bullets' },
   reload: { sign: 'reload', up: 'Faster reload', down: 'Slower reload', low: true, unit: ' s' },
-  pellets: { sign: 'pellets', up: 'More bullets per shot' },
   bounces: { sign: 'bounces', up: 'Bullets bounce' },
   maxHp: { sign: 'health', up: 'More health', down: 'Less health' },
   size: { sign: 'size', up: 'Smaller, harder to hit', down: 'Larger, easier to hit', low: true },
@@ -38,6 +37,7 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   airJumps: { sign: 'airJump', up: 'Jump again in the air' },
   knock: { sign: 'push', up: 'Hits push further' },
   field: { sign: 'fall', up: 'Falling hurts less', low: true },
+  pellets: (v) => [good([['pellets', `${1 + v}x`]], 'More bullets per shot')],
   spread: () => [chip('bad', [['spread']], 'Less exact')],
   reach: (v) => [good([['reach', `+${v} m`]], 'Bigger shield')],
   gravity: () => [chip('flat', [['straight']], 'Bullets do not drop')],
@@ -95,7 +95,7 @@ export function chipsOf(card: Card): Chip[] {
       if (typeof say === 'function') { list.push(...say(v)); continue; }
       const change = kind === 'less' ? v - 1 : v, better = change > 0 === !say.low;
       const amount = kind !== 'plus' ? pct(change) : say.unit === undefined ? `${v > 0 ? '+' : ''}${v}` : `${say.low ? '' : '+'}${v}${say.unit}`;
-      const words = key === 'damage' && card.plus?.pellets ? 'Less damage per bullet' : better ? say.up : say.down!;
+      const words = key === 'damage' && card.more?.pellets ? 'Less damage per bullet' : better ? say.up : say.down!;
       list.push(chip(better ? 'good' : 'bad', [[key === 'size' && better ? 'small' : say.sign, amount]], words));
     }
   }

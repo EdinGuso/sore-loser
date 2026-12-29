@@ -67,6 +67,7 @@ test('every card has words for its numbers, and a family has rising tiers', () =
   }
   assert.deepEqual([CARDS['big.r'].good, CARDS['big.r'].bad], [['+60% damage', '+60% bullet size'], ['+15% reload time']]);
   assert.deepEqual(CARDS.flyer.good, ['-70% fall damage', '+30% damage for 3 s after a fall']);
+  assert.deepEqual([CARDS.buck.good, CARDS['buck.e'].good, CARDS.last.good], [['3x bullets per shot'], ['5x bullets per shot'], ['Last bullet of 6: 3x damage. More bullets, more damage']]);
 });
 
 test('the order of the cards never matters, and any pile of cards gives values that make sense', () => {
@@ -220,6 +221,36 @@ test('Unpaid Intern: the moon shoots at opponents it sees, without any other car
     assert.equal(!!b, !predict);
     if (b) assert.deepEqual([b.child, b.damage, b.homing, b.blast, b.by], [true, POWER.moonDamage, 0, 0, 0]);
   }
+});
+
+test('Scatterbrain: every copy makes a shot stronger, and no shot pushes its own bullets out of the air', () => {
+  const total = (n: number, more: CardId[] = []): number => {
+    const m = fight([[...Array<CardId>(n).fill('buck.e'), ...more]]), p = m.players[0], { pellets } = p.stats, first = p.shots;
+    for (let i = 0; i < POWER.bulletsEach; i++) hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }); // as many as there may be are already in the air
+    p.fx.kept = POWER.bulletsEach;
+    p.fx.keep = 1;
+    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+    const all = m.bullets.filter((b) => b.look === LOOK.normal && b.pos.y < 30), ids = new Set(m.bullets.map((b) => b.id));
+    for (let k = 1; k <= pellets; k++) assert.ok(ids.has((first + k) * m.players.length), `bullet ${k} of ${pellets} is missing`);
+    assert.equal(all.length, more.includes('echo') ? 2 * pellets : pellets);
+    assert.equal(m.bullets.length, POWER.bulletsEach);
+    return all.reduce((sum, b) => sum + b.damage, 0);
+  };
+  assert.deepEqual([1, 2].map((n) => statsFor(Array(n).fill('buck.e')).pellets), [5, 25]);
+  for (let n = 1; n <= 6; n++) {
+    assert.ok(Math.abs(total(n) - GUN.damage * 2.1 ** n) < 1e-6 * total(n), `${n} copies: ${total(n)}`);
+    assert.ok(Math.abs(total(n, ['echo']) - 1.5 * total(n)) < 1e-6 * total(n), `${n} copies with an echo: ${total(n, ['echo'])}`);
+  }
+});
+
+test('the small bullets of Family Pack never push out the ones that still fly', () => {
+  const m = fight([['pack']]), fly = Array.from({ length: 70 }, () => hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }));
+  const floor = m.arena.boxes[0].max.y;
+  for (let i = 0; i < 70; i++) hit(m, 0, { pos: v3(0, floor + 0.3, 0), vel: v3(0, -40) });
+  wait(m, 2);
+  assert.ok(m.bullets.filter((b) => b.look === LOOK.kid).length > 50, 'nothing broke');
+  assert.equal(m.bullets.length, POWER.bulletsEach);
+  assert.ok(fly.every((b) => m.bullets.includes(b)));
 });
 
 // ---------- Bullets ----------

@@ -73,7 +73,8 @@ test('MAX stands beside a value at its limit, and nowhere else', () => {
   assert.equal(max(['rapid.e', 'rapid.e', 'rapid.e'], 'rapid.e'), 'fireInterval');
   assert.equal(max(Array(5).fill('sniper')), 'bulletSpeed');
   assert.equal(max(Array(12).fill('shoes.r')), 'speed');
-  assert.equal(max(Array(4).fill('tank.e')), 'size');
+  assert.deepEqual([max(Array(6).fill('tank.e')), max(Array(7).fill('tank.e'))], ['', 'size']);
+  assert.deepEqual([max(['buck.e', 'buck.e', 'buck']), max(['buck.e', 'buck.e', 'buck', 'echo'])], ['', 'pellets'], 'with an echo there is room for half as many');
   const [text] = valuesOf(match({}, ['rapid.e', 'rapid.e', 'rapid.e']), 0, 'rapid.e').filter((v) => v.max).map(inWords);
   assert.equal(text, 'Shots per second: 33.1, then 60, better, its limit');
 });

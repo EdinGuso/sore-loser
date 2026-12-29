@@ -32,7 +32,7 @@ export const LAST_WORD = Number((1 + POWER.lastMore * (GUN.ammo - 1)).toFixed(1)
  */
 const SAY: Record<Value, string | ((v: number) => string)> = {
   damage: 'damage', bulletSpeed: 'bullet speed', bulletSize: 'bullet size', rate: 'fire rate', ammo: 'ammo', reload: 'reload time',
-  pellets: 'bullets per shot', spread: () => 'More spread', bounces: 'bullet bounces', homing: () => 'Bullets home in', blast: () => 'Bullets explode',
+  pellets: (v) => `${1 + v}x bullets per shot`, spread: () => 'More spread', bounces: 'bullet bounces', homing: () => 'Bullets home in', blast: (v) => `Bullets explode, ${v} m in every direction`,
   lifesteal: (v) => `Heal ${pct(v)} of the damage your shots do`, maxHp: 'health', size: 'size', blockCooldown: 'block cooldown',
   blockTime: (v) => `Block lasts ${v} s longer`, reach: (v) => `Shield reaches ${v} m further`, gravity: () => 'Bullets fly straight',
   speed: 'speed', jump: 'jump height', airJumps: 'air jump', knock: 'knockback', field: 'fall damage',
@@ -124,8 +124,8 @@ const KINDS = {
   },
   buck: {
     name: 'Scatterbrain', text: 'Aiming is optional up close.', color: '#ff6b4a', group: 'gun', main: 'pellets',
-    rare: { plus: { pellets: 2, spread: 0.035 }, less: { damage: 0.55 } },
-    epic: { plus: { pellets: 4, spread: 0.05 }, less: { damage: 0.42 } },
+    rare: { more: { pellets: 2 }, plus: { spread: 0.035 }, less: { damage: 0.55 } },
+    epic: { more: { pellets: 4 }, plus: { spread: 0.05 }, less: { damage: 0.42 } },
   },
   sniper: {
     name: 'Straight Answer', text: 'No drop. No doubt. No small talk.', color: '#e8f0ff', group: 'gun', main: 'bulletSpeed',
@@ -398,7 +398,7 @@ function words(e: Effect, main: keyof Stats): { good: string[]; bad: string[] } 
   for (const kind of ['plus', 'more', 'less'] as const) {
     for (const [key, v] of Object.entries(e[kind] ?? {}) as [Value, number][]) {
       const up = kind === 'less' ? v > 1 : v > 0, say = SAY[key], sign = up ? '+' : '-';
-      const name = key === 'damage' && e.plus?.pellets ? 'damage per bullet' : say;
+      const name = key === 'damage' && e.more?.pellets ? 'damage per bullet' : say;
       const line = typeof name === 'function' ? name(v)
         : kind === 'plus' ? `${sign}${Math.abs(v)}${key === 'reload' ? ' s' : ''} ${name}` : `${sign}${pct(kind === 'less' ? 1 - v : v)} ${name}`;
       const list = hurts(kind, key, v) ? bad : good;
@@ -434,7 +434,7 @@ export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Ob
 const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   fireInterval: [DT], // one shot per step
   bulletSpeed: [1, 4000], // from there on, a bullet crosses every arena in one step
-  pellets: [1, POWER.bulletsEach], // nobody can have more in the air
+  pellets: [1, POWER.bulletsEach], // see mostPellets
   pack: [0, POWER.bulletsEach],
   ammo: [1], maxHp: [1],
   size: [0.1, 3], // smaller than 15 cm, the eyes are inside the floor. At 4.5 m, four teammates still find free places to start in every arena
@@ -445,11 +445,14 @@ export function limit(s: Stats): void {
   for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
   s.blockCooldown = Math.max(s.blockCooldown, s.blockTime + BLOCK.rest);
 }
+/** A shot with more bullets, or with their echoes, would push its own ones out of the air. */
+const mostPellets = (s: Stats): number => POWER.bulletsEach / (s.echo ? 2 : 1);
 /** Whether a value stands at its limit, so that more cards for it change nothing. */
 export function atLimit(s: Stats, k: keyof Stats): boolean {
   if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
   if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
   if (k === 'size' && s.size >= LIMITS.size![1]!) return true;
+  if (k === 'pellets') return s.pellets >= mostPellets(s);
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
 }
 
@@ -463,6 +466,11 @@ export function statsFor(cards: CardId[]): Stats {
     for (const [k, v] of Object.entries(c.less ?? {}) as [Value, number][]) by[k] = (by[k] ?? 1) * v;
   }
   for (const k of Object.keys(by) as Value[]) s[k] *= by[k]!;
+  const over = Math.min(s.pellets, LARGEST) / mostPellets(s);
+  if (over > 1) { // the others deal the damage of those that have no room
+    s.pellets = mostPellets(s);
+    s.damage *= over;
+  }
   s.fireInterval = GUN.fireInterval / s.rate;
   s.ammo = Math.round(s.ammo);
   s.maxHp = Math.round(s.maxHp);
