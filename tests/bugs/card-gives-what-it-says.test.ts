@@ -2,13 +2,13 @@
 // so for a player with Big Shot, Glass Jaw was only +50%. Limits for almost every value cut off the rest.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CARD_IDS, CARDS, statsFor } from '../../src/sim/cards.ts';
+import { atLimit, CARD_IDS, CARDS, LAST_WORD, statsFor } from '../../src/sim/cards.ts';
 import type { CardId, Stats } from '../../src/sim/cards.ts';
-import { BLOCK, DT, MOVE, POWER } from '../../src/sim/config.ts';
+import { BLOCK, DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match.ts';
 import type { Player } from '../../src/sim/match.ts';
 import { useful } from '../../src/sim/offer.ts';
-import { bonus, pace } from '../../src/sim/powers.ts';
+import { bonus, pace, times } from '../../src/sim/powers.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 
 const DECKS: CardId[][] = [
@@ -66,6 +66,7 @@ test('bonuses that come and go also give exactly what the card says', () => {
       near(after[1], before[1] * (1 + speed), `${id} for ${own}, speed`);
     }
   }
+  near(LAST_WORD, times(POWER.lastMore * (GUN.ammo - 1), 1), 'Last Word with a normal magazine');
   all([]);
   p.reloadT = 0;
   Object.assign(p.fx, { slow: 3, slowT: 1 });

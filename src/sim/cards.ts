@@ -24,6 +24,8 @@ type Value = keyof typeof BASE;
 export type Stats = typeof BASE & { fireInterval: number };
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
+/** What Last Word makes of the last bullet of a normal magazine. */
+export const LAST_WORD = Number((1 + POWER.lastMore * (GUN.ammo - 1)).toFixed(1));
 /**
  * The words on a card come from its numbers, so they cannot promise something else. A name is a plain number
  * ("+35% damage"), a function is a whole sentence.
@@ -34,7 +36,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   lifesteal: (v) => `Heal ${pct(v)} of the damage your shots do`, maxHp: 'health', size: 'size', blockCooldown: 'block cooldown',
   blockTime: (v) => `Block lasts ${v} s longer`, reach: (v) => `Shield reaches ${v} m further`, gravity: () => 'Bullets fly straight',
   speed: 'speed', jump: 'jump height', airJumps: 'air jump', knock: 'knockback', field: 'fall damage',
-  last: () => `Last bullet of a magazine: +${pct(POWER.lastMore)} damage for each other one`,
+  last: () => `Last bullet of ${GUN.ammo}: ${LAST_WORD}x damage. More bullets, more damage`,
   pierce: () => 'Bullets go through cover and players',
   bloom: () => `Bullets grow in flight: +${pct(POWER.bloomMore)} damage per second`,
   back: () => 'Missed bullets fly back. Catch them for ammo',

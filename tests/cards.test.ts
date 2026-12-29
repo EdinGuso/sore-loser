@@ -1,7 +1,7 @@
 // The cards: their numbers and words, what is offered, and one small test for each special effect.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CARD_IDS, CARDS, FAMILIES, isCardId, statsFor } from '../src/sim/cards.ts';
+import { CARD_IDS, CARDS, FAMILIES, isCardId, LAST_WORD, statsFor } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, GUN, MOVE, POWER, ROUND } from '../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
@@ -155,7 +155,7 @@ test('Last Word: only the last bullet is stronger, and not with one bullet', () 
   const m = fight([['last']]), shot = (): number => { m.bullets = []; m.players[0].fireCd = 0; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); return m.bullets[0].damage; };
   assert.equal(shot(), GUN.damage);
   m.players[0].ammo = 1;
-  assert.equal(shot(), GUN.damage * (1 + 5 * POWER.lastMore));
+  assert.equal(shot(), GUN.damage * LAST_WORD, 'the ticket says so');
   assert.equal(m.bullets[0].look, LOOK.last);
 });
 
@@ -396,7 +396,7 @@ test('Umbrella Policy blocks longer and further', () => {
   const m = fight([['brolly']]);
   wait(m, 1, { block: true });
   assert.equal(m.players[0].blockT, 0.5);
-  assert.ok(m.players[0].stats.reach > 1.1);
+  assert.equal(m.players[0].stats.reach, 1.2);
 });
 
 test('Switcheroo: both change places, and the bullet flies at the one who fired it', () => {
