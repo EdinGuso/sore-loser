@@ -304,7 +304,7 @@ export const SKINS: Record<string, Skin> = {
     parts: ({ w, h, d }) => { const n = Math.round(d / 1.25); return [prop('box', SEA, 0, 0, 0, w, h - 0.35, d), ...times(n, (i) => { const z = ((i + 0.5) / n - 0.5) * d; return [prop('tube', SEA, 0, h - 1.1, z, w - 0.04, 1.08, d / n, 'x'), prop('tube', FOAM, 0, h - 0.62, z, w + 0.08, 0.62, 0.62, 'x'), prop('tube', '#2f9a80', 0, h - 1.25, z + (i % 2 ? 0.2 : -0.2), w + 0.05, 0.4, 0.4, 'x')]; })]; },
   },
   hull: { instead: true, parts: (s) => [...cut(BOAT, s), prop('box', PAPER, 0, 0.5, 0, s.w, 0.16, s.d + 0.06), prop('box', '#c8a868', 0, s.h, 0, s.w - 0.6, 0.02, s.d - 0.6), ...times(3, (i) => [prop('tube', PAPER, (i - 1) * 1.7, 0.75, 0, 0.6, 0.6, s.d + 0.08, 'z'), prop('tube', '#3a1430', (i - 1) * 1.7, 0.85, 0, 0.4, 0.4, s.d + 0.12, 'z')])] },
-  bow: { instead: true, parts: (s) => cut(BOAT, s) },
+  bow: { instead: true, parts: (s) => [...cut(BOAT, s), prop('box', PAPER, 0, 0.5, 0, s.w + 0.06, 0.16, s.d + 0.06)] },
   sail: { instead: true, parts: (s) => [...cut(PAPER, s), ...[0.45, 1.45, 2.45].map((y) => prop('box', '#c8304a', 0, y, 0, s.w - 0.02, 0.45, s.d + 0.04))] },
   mast: { instead: true, parts: ({ w, h, d }) => [prop('box', '#5a3020', 0, 0, 0, w, h, d)] },
   whale: { instead: true, parts: (s) => [prop('soft', WHALE, 0, 0, 0, s.w, s.h, s.d), prop('soft', '#c8b8e8', 0.1, 0, 0, s.w - 0.1, 0.5, s.d + 0.06), ...[-1, 1].flatMap((k) => [prop('ball', PAPER, s.w / 2 - 0.7, 1, (k * s.d) / 2, 0.5, 0.5, 0.16), prop('ball', '#20103a', s.w / 2 - 0.6, 1.05, (k * s.d) / 2, 0.24, 0.3, 0.24), prop('box', PAPER, s.w / 2 - 0.9, 0.7, (k * s.d) / 2, 1.5, 0.12, 0.08)]), prop('ball', FOAM, 0.2, s.h - 0.1, 0, 0.8, 0.45, 0.8)] },
