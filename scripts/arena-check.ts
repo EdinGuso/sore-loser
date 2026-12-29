@@ -1,6 +1,6 @@
 // Lets bots fight in every arena, in the smallest and the largest teams it is made for. Fails when a fight does not
 // end, warns when one side wins too often. More fights, or only some arenas: npm run check:arenas -- 200 Ring Lanes
-import { ARENAS, layouts } from '../src/sim/arenas.ts';
+import { ARENAS, layouts, SCORES } from '../src/sim/arenas.ts';
 import { Bot } from '../src/sim/bot.ts';
 import { ROUND, TICK_RATE } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
@@ -9,7 +9,7 @@ import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 ROUND.intro = 0; // only the fights count
 const [n = '12', ...names] = process.argv.slice(2), fights = Number(n), LONGEST = 180;
 
-for (const [index, arena] of ARENAS.flatMap((a, i) => layouts(a).map((l) => [i, l] as const))) {
+for (const [index, arena, title] of ARENAS.flatMap((a, i) => layouts(a).map((l, k) => [i, l, a.score ? `${a.name} ${SCORES[k].join(':')}` : a.name] as const))) {
   if (names.length && !names.includes(arena.name)) continue;
   for (const size of new Set(arena.fits)) {
     const rules = cleanRules({ teams: teamsOf(size, size) }), seconds: number[] = [], used = new Set<string>(), count: Record<string, number> = {};
@@ -17,6 +17,7 @@ for (const [index, arena] of ARENAS.flatMap((a, i) => layouts(a).map((l) => [i, 
     for (let i = 0; i < fights; i++) {
       const m = new Match(rules, i + 1), bots = m.players.map((p) => new Bot(i * 16 + p.id));
       m.load({ ...m.save(), arenaIndex: index, fight: 1 + (i % 2) });
+      Object.defineProperty(m, 'arena', { value: arena }); // also for a score that this match has not reached
       // Without the countdown, from the places in this arena. The sides change like in a match.
       m.players.forEach((p, k) => { p.pos = { ...arena.spawns[(p.team + i) % 2][((k >> 1) + i) % size] }; });
       const calm = m.players.map((p) => ({ ...p.pos, since: 0 }));
@@ -46,7 +47,7 @@ for (const [index, arena] of ARENAS.flatMap((a, i) => layouts(a).map((l) => [i, 
     seconds.sort((a, b) => a - b);
     const q = (f: number): string => seconds[Math.floor((fights - 1) * f)].toFixed(0), won = fights - draws, floors = arena.boxes.filter((b) => b.kind === 'floor').length;
     const per = (x = 0): string => (x / fights).toFixed(1);
-    console.log(`${arena.name.padEnd(12)} ${size} against ${size}: seconds ${q(0.1)} | ${q(0.5)} | ${q(0.9)}, longest ${q(1)}, first side won ${Math.round((first / won) * 100)}% +- ${Math.round(50 / Math.sqrt(won))}, ` +
+    console.log(`${title.padEnd(12)} ${size} against ${size}: seconds ${q(0.1)} | ${q(0.5)} | ${q(0.9)}, longest ${q(1)}, first side won ${Math.round((first / won) * 100)}% +- ${Math.round(50 / Math.sqrt(won))}, ` +
       `per fight ${per(count.fallBounce)} falls, ${per(falls)} deadly, ${per(count.pad)} pads, ${per(count.bump)} thrown back, ${per(count.glass)} glass, ${per(still)} times still, floors used ${used.size}/${floors}, ${(worked / steps).toFixed(3)} ms per step`);
     if (Math.abs(first / won - 0.5) > 1.5 / Math.sqrt(won)) console.warn(`  Warning: in ${arena.name}, one side wins more often.`);
   }

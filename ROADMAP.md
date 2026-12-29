@@ -4,11 +4,10 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Next
 High priority:
-1. Many more arenas: about 30 for every team size. Today it is 20 for 1 against 1, 30 for 2 against 2, 25 for 3 against 3 and 18 for 4 against 4, but a normal match has 10 to 27 fights. Two of four waves are done. 13 new ones are left in two waves, one pull request each. The owner has seen sketches of all of them and chosen:
+1. Many more arenas: about 30 for every team size. Today it is 25 for 1 against 1, 37 for 2 against 2, 32 for 3 against 3 and 25 for 4 against 4, but a normal match has 10 to 27 fights. Three of four waves are done. 6 new ones are left in the last one. The owner has seen sketches of all of them and chosen:
 
    | Wave | With a special idea | Simple ones | For 1 against 1 afterwards | For 4 against 4 |
    | --- | --- | --- | --- | --- |
-   | 3 | The Cat (sits at the table, the paw comes down at fixed times), Big Numbers (the arena is the score) | Cheese, Going Up, Hourglass, Kitchen Scales, Plughole | 25 | 25 |
    | 4 | Laundry Day (sheets stop eyes, not bullets) | Sock Drawer, Snack Machine, Squeeze Box, Under the Bed, Waffle | 30 | 31 |
 
    - Only with what the game has: lift pads, belts, light air, glass, ice, jelly and platforms that move by the clock. If one needs more, the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody moves everywhere.

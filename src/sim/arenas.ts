@@ -42,6 +42,8 @@ export interface Arena extends Layout {
   palette: Palette;
   /** What stands there instead for teams with more than SMALL players. fits is for both versions together. */
   large?: Layout;
+  /** What stands there instead when the teams have won so many rounds before the fight. Only the last digits count. */
+  score?: (first: number, second: number) => Layout;
 }
 
 /** Platform given by its centre, the height of its top and its size. */
@@ -79,6 +81,60 @@ const belts = (x: number, y: number, z: number, w: number, d: number, vx: number
 
 /** Places to start for up to four players of one team, and the same turned by 180 degrees for the other team. */
 const spawns = (...p: [number, number, number][]): [V3[], V3[]] => [p.map(([x, y, z]) => v3(x, y, z)), p.map(([x, y, z]) => v3(0 - x, y, 0 - z))];
+
+/**
+ * The Cat: a hole in the table w wide and d deep, a plate that fills it, and a paw above. When the paw comes down, the plate goes down with it, so that there
+ * are never less than 4.6 m between them, enough for the largest: whoever stands there is pushed below the table and not crushed. Two jumps lead out. The paw is 1.6 m smaller than the hole on every side,
+ * so it touches nobody of normal size on the table, and beside the cake there is room for the largest. The plate lies deeper than the table, or it could not go up again past somebody who stands on both.
+ */
+const paw = (x: number, z: number, w: number, d: number): Box[] => {
+  const down = (b: Box, y: number): Box[] => pair(move(b, 0, y, 0, 10, 0, 0.34));
+  return [...down(skin('paw', cover(x, 5.5, z, w - 3.2, 2.8, d - 3.2)), -4.7), ...down(skin('paw', cover(x, 8.3, z, 2.4, 4.4, 2.4)), -4.7), ...down(skin('dish', floor(x, -0.4, z, w - 0.1, d - 0.1, 0.6)), -3.4)];
+};
+/** The table is thick, because its sides are the walls of the holes. */
+const table = (x: number, z: number, w: number, d: number): Box => skin('cloth', floor(x, 0, z, w, d, 4.2));
+const mug = (x: number, z: number): Box[] => pair(skin('mug', cover(x, 0, z, 2.4, 2.3, 2.4)));
+const shaker = (x: number, z: number): Box[] => pair(skin('shaker', cover(x, 0, z, 1.5, 1.9, 1.5)));
+const carton = (x: number, z: number, w = 1.6, d = 4): Box[] => pair(skin('carton', cover(x, 0, z, w, 2.6, d)));
+const napkin = (x: number, top: number, z: number, w: number, d: number): Box[] => pair(skin('napkin', floor(x, top, z, w, d, top)));
+
+/**
+ * Big Numbers: three columns and five rows for each digit. Every digit has the right column in the rows 0, 2 and 4: there are the cover and the places to start.
+ * X, Z: edges of the columns and rows. AT: the middle of a digit.
+ */
+const DIGITS = ['111101101101111', '001001001001001', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
+const X = [-6, -2.2, 2.2, 6], Z = [1.6, 5.4, 9.7, 13.5, 17.8, 21.6], AT = 12.6;
+function digit(n: number, at: number, name: string): Box[] {
+  const row = (r: number): string => DIGITS[n].slice(r * 3, r * 3 + 3), out: Box[] = [];
+  for (let r = 0; r < 5;) {
+    let end = r + 1;
+    while (end < 5 && row(end) === row(r)) end++; // the same bars again: one long one
+    for (const run of row(r).matchAll(/1+/g)) {
+      const [x0, x1] = [X[run.index], X[run.index + run[0].length]];
+      out.push(skin(name, floor(at + (x0 + x1) / 2, 0, (Z[r] + Z[end]) / 2, x1 - x0, Z[end] - Z[r], 1.8)));
+    }
+    r = end;
+  }
+  // Like the dark parts of a scoreboard: what is missing in the rows 0, 2 and 4 is there, but lower. So there is always a way.
+  for (const r of [0, 2, 4]) for (const run of row(r).matchAll(/0+/g)) {
+    const [x0, x1] = [X[run.index], X[run.index + run[0].length]];
+    out.push(floor(at + (x0 + x1) / 2, -0.8, (Z[r] + Z[r + 1]) / 2, x1 - x0 - 0.6, 3.2, 1));
+  }
+  return out;
+}
+/** The score, once for each side. */
+const numbers = (first: number, second: number): Layout => ({
+  boxes: [
+    ...[
+      ...digit(first, -AT, 'first'), ...digit(second, AT, 'second'),
+      ...[-AT, AT].flatMap((at) => [cover(at + 4.1, 0, 18.4, 2.9, 1.5, 0.9), cover(at + 3.2, 0, 10.9, 1.4, 1.5, 1.6), cover(at + 5, 0, 2.7, 1.4, 2.2, 1.6)]),
+      skin('dot', floor(0, 1, 7.6, 4, 4, 1.8)), skin('dot', floor(0, 1, 15.6, 4, 4, 1.8)), cover(0, 1, 15.6, 1.6, 1.5, 1.6),
+    ].flatMap(pair),
+    floor(0, 2.4, 0, 6, 4.4, 2.6), skin('trophy', cover(0, 2.4, 0, 1.5, 2.2, 1.5)),
+  ],
+  pads: pads(0, 1, 7.6, 15),
+  spawns: spawns(...[-AT, AT].flatMap((at): [number, number, number][] => [[at + 4.1, 0, 20.4], [at + 3.2, 0, 12.7]])),
+});
 
 const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
@@ -258,6 +314,80 @@ const fold = (h: number, castle: boolean, ...parts: Box[]): Box[] => parts.map((
 const tower = (x: number, z: number, h: number, s: number): Box[] => fold(h + 0.8, true, skin('tower', cover(x, 0, z, s, h, s)), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => skin('stone', cover(x + (a * (s - 1.1)) / 2, h, z + (b * (s - 1.1)) / 2, 1.1, 0.8, 1.1)))));
 const rampart = (x: number, z: number, w: number, h: number, d: number): Box[] => fold(h, true, skin('rampart', cover(x, 0, z, w, h, d)));
 const wave = (x: number, z: number, d: number): Box[] => fold(1.7, false, skin('wave', cover(x, 0, z, 1.2, 1.7, d)));
+/**
+ * Plughole: the water in a bathtub of 2 X by 2 Z. It runs along both long sides, turns the corner at x, and goes from both ends into the
+ * hole, which is 2 hole by 2 z wide. It reaches over the edge of the hole, or people would stop there, and turns only 1 m from the middle, or
+ * they would pass beside it.
+ */
+const water = (X: number, Z: number, x: number, z: number, hole: number): Belt[] => [
+  ...belts((x - X) / 2, 0, -(Z + z) / 2, X + x, Z - z, 5, 0), ...belts((X + x) / 2, 0, -(Z + 1) / 2, X - x, Z - 1, 0, 5), ...belts(-(X + hole - 1.4) / 2, 0, 0, X - hole + 1.4, 2 * z, 5, 0),
+];
+/** Its ground with the hole, and the rim around it. */
+const tub = (X: number, Z: number, z: number, hole: number): Box[] => [
+  ...pair(floor(0, 0, -(Z + z) / 2, 2 * X, Z - z, 1.8)), ...pair(floor(-(X + hole) / 2, 0, 0, X - hole, 2 * z, 1.8)),
+  ...pair(skin('enamel', floor(-X - 1.5, 1.5, 0, 3, 2 * Z, 3.3))), ...pair(skin('enamel', floor(0, 1.5, -Z - 1.5, 2 * X + 6, 3, 3.3))),
+];
+/** A rubber duck to stand on. Its head hides one. */
+const duck = (x: number, z: number): Box[] => [...pair(skin('floater', floor(x, 1.1, z, 4.6, 3, 1.1))), ...pair(skin('beak', cover(x - 1.3 * Math.sign(x), 1.1, z, 1.8, 1.9, 1.8)))];
+const soap = (x: number, z: number, w: number, d: number): Box[] => pair(skin('soap', floor(x, 1.1, z, w, d, 1.1)));
+const shampoo = (x: number, y: number, z: number, w: number, d: number): Box[] => pair(skin('shampoo', cover(x, y, z, w, 2.2, d)));
+/** A tap on the rim, and its spout to stand on. */
+const tap = (x: number, Z: number): Box[] => [...pair(skin('valves', cover(x, 1.5, -Z - 2, 3, 2, 1))), ...pair(skin('spout', floor(x, 4.1, -Z - 0.6, 1.8, 3.8, 0.6)))];
+
+/** Kitchen Scales: two pans that hang on one beam, so when one goes up the other goes down. They are as deep as the way up from the middle, so nobody walks in below them. The beam leaves room for the largest player on top of what lies in a pan that is up. */
+const PAN = { high: 5, middle: 2.5, beam: 12 };
+/** The scales at z = -at, and the same for the other side. x: the middle of its pans, w, d: their size. on: what lies in the pan on the side of the first team, which starts high, and in the other one, given from its middle. */
+const scales = (at: number, x: number, w: number, d: number, on: [(y: number) => Box[], (y: number) => Box[]]): Box[] => [
+  ...pair(skin('dial', cover(0, PAN.middle, -at, 2, 3.4, 3))), ...pair(skin('beam', cover(0, PAN.middle + 3.4, -at, 0.8, PAN.beam - PAN.middle - 3.4, 0.8))), ...pair(skin('beam', floor(0, PAN.beam + 0.8, -at, 2 * x + w, 0.8, 0.8))),
+  ...[-at, at].flatMap((z, i) => {
+    const y = i ? 0 : PAN.high;
+    return [skin('pan', floor(-x, y, z, w, d, 2.6)), ...on[i](y).map((b) => ({ ...b, min: v3(b.min.x - x, b.min.y, b.min.z + z), max: v3(b.max.x - x, b.max.y, b.max.z + z) }))]
+      .flatMap((b) => pair(move(b, 0, i ? PAN.high : -PAN.high, 0, 13, 0, 0.24)));
+  }),
+];
+/** The way between the two scales that always stays, from one team to the other. */
+const bridge = (from: number, to: number): Box[] => pair(floor(-(from + to) / 2, PAN.middle, 0, to - from, 2, 0.8));
+const weight = (x: number, z: number, s: number, h: number) => (y: number): Box => skin('weight', cover(x, y, z, s, h, s));
+const apple = (x: number, z: number) => (y: number): Box => skin('apple', cover(x, y, z, 1.8, 1.6, 1.8));
+
+/** Hourglass: the heights of its floors. roof: how high the lower room is at the sides, enough for the largest players. */
+const SAND = { neck: 9.2, up: 11.6, roof: 4.7 };
+/** Both rooms, w by d from the middle to the wall, and the bowl of nw by nd between them. The glass around them goes on far above, but it is drawn only around the two rooms, see glazing in arena.ts. */
+const bulbs = (w: number, d: number, nw: number, nd: number): Box[] => [
+  floor(0, 0, 0, 2 * w, 2 * d, 1.4),
+  ...[floor(-(w + nw) / 2, SAND.up, 0, w - nw, 2 * d, 1.2), floor(0, SAND.up, -(d + nd) / 2, 2 * nw, d - nd, 1.2)]
+    .flatMap((b) => pair(b).concat(pair({ ...b, min: v3(b.min.x, SAND.roof, b.min.z), max: v3(b.max.x, b.min.y, b.max.z), kind: 'cover', skin: 'waist' }))),
+  ...pair(skin('bulb', cover(0, -1.4, -d - 0.3, 2 * w + 1.2, 120, 0.6))), ...pair(skin('bulb', cover(-w - 0.3, -1.4, 0, 0.6, 120, 2 * d))),
+];
+/** A piece of the floor of the bowl from corner to corner. Thin spots are glass. */
+const bowl = (x: number, z: number, x2: number, z2: number, thin = false): Box => { const b = floor((x + x2) / 2, SAND.neck, (z + z2) / 2, x2 - x, z2 - z, thin ? 0.4 : 1.4); return thin ? glass(b) : b; };
+
+/** Going Up: the height of a storey, with room for the largest players, and how thick its floor is. The beam of the lift leaves them room on top of its boxes, too. */
+const STOREY = 5.25, SLAB = 0.7;
+/** The wall of one storey between a house and the shaft of the lift, z deep to both sides, with doors 3.4 m wide at these places. The roof has only a low one. */
+function doors(x: number, storey: number, z: number, at: number[]): Box[] {
+  const ends = [-z, ...at.flatMap((d) => [d - 1.7, d + 1.7]), z], y = storey * STOREY, h = storey > 1 ? 1.3 : STOREY - SLAB, all: Box[] = [];
+  for (let i = 0; i < ends.length; i += 2) if (ends[i + 1] - ends[i] > 0.4) all.push(skin('storey', cover(-x, y, (ends[i] + ends[i + 1]) / 2, 0.5, h, ends[i + 1] - ends[i])));
+  return all.flatMap(pair);
+}
+/** The lift of w by d in the middle with two boxes to hide behind, and the beam above it. x: where its posts stand on the roofs. */
+const lift = (w: number, d: number, x: number, period: number): Box[] => [
+  ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('crate', cover(-1.6, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
+  skin('winch', floor(0, 16.95, 0, 2 * x + 0.8, 1.2, 0.5)), ...pair(skin('winch', cover(-x, 2 * STOREY, 0, 0.8, 16.45 - 2 * STOREY, 0.8))),
+];
+/** A floor of both houses, from x to x2. */
+const storey = (n: number, x: number, x2: number, z: number): Box[] => pair(skin('carpet', floor(-(x + x2) / 2, n * STOREY, 0, x2 - x, 2 * z, n ? SLAB : 1.6)));
+const bed = (x: number, y: number, z: number): Box[] => pair(skin('bed', cover(x, y, z, 2.6, 1.2, 4)));
+const plant = (x: number, y: number, z: number): Box[] => pair(skin('plant', cover(x, y, z, 1.6, 2.3, 1.6)));
+
+/** Cheese: how high its tunnels are, with room for the largest players, and how thick the cheese between two of them. */
+const TUNNEL = 4.6, RIND = 0.8, UPPER = TUNNEL + RIND;
+/** From corner to corner: a piece between tunnels of the lower or the upper floor, and the ceiling of one of them, which is the ground of the next. */
+const gouda = (x: number, z: number, x2: number, z2: number, base = 0): Box => skin('gouda', cover((x + x2) / 2, base, (z + z2) / 2, x2 - x, TUNNEL, z2 - z));
+const slice = (x: number, z: number, x2: number, z2: number, top = UPPER): Box => skin('slice', floor((x + x2) / 2, top, (z + z2) / 2, x2 - x, z2 - z, RIND));
+/** What one hides behind has another colour than the cheese. */
+const grapes = (x: number, y: number, z: number, w: number, d: number): Box[] => pair(skin('grapes', cover(x, y, z, w, 2.3, d)));
+const mouse = (x: number, z: number): Box[] => pair(skin('mouse', cover(x, 0, z, 1.2, 1.1, 1.8)));
 
 /** Waffle: the distance from one hole to the next, how wide the edges between them are, and how high they stand above the ground of the holes. */
 const HOLE = { size: 6, edge: 1.6, deep: 2.4 };
@@ -288,7 +418,7 @@ const BED = { under: 3.05, top: 3.75 };
 /** A piece of the mattress. */
 const mattress = (x: number, z: number, w: number, d: number): Box => skin('mattress', floor(x, BED.top, z, w, d, BED.top - BED.under));
 /** The board at one end of a bed, on two legs. Everybody but giants walks through below it. */
-const bedEnd = (x: number, z: number, d: number, high: number): Box[] => [skin('board', cover(x, BED.under, z, 0.8, high, d)), ...[-1, 1].map((s) => skin('leg', cover(x, 0, z + s * (d / 2 - 0.6), 1.2, BED.under, 1.2)))].flatMap(pair);
+const bedEnd = (x: number, z: number, d: number, high: number): Box[] => [skin('bedboard', cover(x, BED.under, z, 0.8, high, d)), ...[-1, 1].map((s) => skin('leg', cover(x, 0, z + s * (d / 2 - 0.6), 1.2, BED.under, 1.2)))].flatMap(pair);
 const pillow = (x: number, z: number, d: number): Box[] => pair(bouncy(cover(x, BED.top, z, 2.4, 1.4, d)));
 /** A slipper, its toes to the right. */
 const slipper = (x: number, z: number): Box[] => [...pair(skin('sole', cover(x, 0, z, 5, 0.5, 2.1))), ...pair(skin('toes', cover(x + 1.3, 0.5, z, 2.4, 1, 2.1)))];
@@ -341,7 +471,7 @@ const crisps = (x: number, y: number, z: number, w = 2.4, d = 1): Box => skin('c
 const bar = (x: number, y: number, z: number, d = 2.6): Box => skin('bar', cover(x, y, z, 1.1, 2.3, d));
 /** The housing and the lowest shelf: two sides and the two beams that hold them together above the glass. half: how far the sides are from the middle. */
 const machine = (half: number, panes: number): Box[] => [
-  ...pair(skin('side', cover(-half - 0.5, -3.4, 0, 1, 17, DEEP + 0.4))), ...pair(skin('beam', cover(0, 11.9, DEEP / 2 + 0.1, 2 * half + 2, 1.7, 0.6))),
+  ...pair(skin('side', cover(-half - 0.5, -3.4, 0, 1, 17, DEEP + 0.4))), ...pair(skin('lintel', cover(0, 11.9, DEEP / 2 + 0.1, 2 * half + 2, 1.7, 0.6))),
   skin('foot', floor(0, 0, 0, 2 * half, DEEP, 3.4)), ...rack(-half, half, 0, panes).slice(1),
 ];
 
@@ -887,6 +1017,160 @@ export const ARENAS: Arena[] = [
     spawns: spawns([-19.4, 0, -1.2], [-19.4, 0, 1.2], [-19.4, 0, 3.6], [-19.4, 0, -3.6]),
   },
   {
+    name: 'Plughole', fits: [1, 4],
+    text: 'Stand still, and the water takes you down the drain.',
+    palette: { sky: '#0c3a4a', low: '#d07ab0', body: '#1f9a8a', top: '#d2d6ba', cover: '#9a4ae0', glow: '#ffd0f0', accent: '#5dffc0', field: '#8a30e8' },
+    boxes: [
+      // Whatever stands in the water is where a stream begins, or behind something else, so that it stops only few people.
+      ...tub(17, 11.5, 3.2, 2.8), ...tap(0, 11.5), ...shampoo(-17.6, 1.5, 0, 1, 11),
+      ...duck(-14.5, -9.9), ...soap(15.3, 1.8, 3.2, 2.6), ...shampoo(-6.6, 0, -3.2, 4, 1),
+    ],
+    belts: water(17, 11.5, 12, 3.2, 2.8),
+    spawns: spawns([-19.1, 1.5, -1.4], [-19.1, 1.5, 1.4], [-19.1, 1.5, -4.2], [-19.1, 1.5, 4.2]),
+    large: {
+      boxes: [
+        ...tub(23, 14, 4.5, 3.6), ...tap(-8, 14), ...shampoo(-23.6, 1.5, 0, 1, 14),
+        ...duck(-20.5, -12.3), ...soap(21.2, 2.6, 3.4, 3.6), ...soap(-11, -6.5, 5, 3.2), ...duck(1.4, -6.5), ...shampoo(-6.4, 0, -4.4, 4, 1), ...shampoo(-4, 0, -11.4, 3, 1),
+      ],
+      belts: water(23, 14, 17.6, 4.5, 3.6),
+      spawns: spawns([-25.1, 1.5, -1.4], [-25.1, 1.5, 1.4], [-25.1, 1.5, -4.2], [-25.1, 1.5, 4.2]),
+    },
+  },
+  {
+    name: 'Kitchen Scales', fits: [1, 4],
+    text: 'When one pan goes up, the other one on its beam comes down.',
+    palette: { sky: '#0a3038', low: '#1f7a6a', body: '#5a4a6a', top: '#d09aa8', cover: '#7a4ad0', glow: '#fff4c8', accent: '#ff4fc0', field: '#e8203a' },
+    boxes: [
+      ...pair(floor(-16.9, PAN.middle, 0, 6, 23, 1.6)), ...pair(cover(-15.2, PAN.middle, 0, 1.2, 2.4, 8)),
+      floor(0, PAN.middle, 0, 6, 24, 1.6), cover(0, PAN.middle, 0, 2.4, 1.4, 1.4),
+      ...bridge(3, 13.9), ...scales(6.1, 8.5, 10.4, 9.8, [(y) => [weight(1, -1.6, 2, 2.3)(y)], (y) => [apple(-1.4, 1.2)(y)]]),
+    ],
+    spawns: spawns([-18, PAN.middle, -1.2], [-18, PAN.middle, 1.2], [-18, PAN.middle, 3.4], [-18, PAN.middle, -3.4]),
+    large: {
+      boxes: [
+        ...pair(floor(-21.6, PAN.middle, 0, 5.4, 26, 1.6)), ...pair(cover(-20.2, PAN.middle, -3.6, 1.2, 2.4, 5.6)), ...pair(cover(-20.2, PAN.middle, 3.6, 1.2, 2.4, 5.6)),
+        floor(0, PAN.middle, 0, 9, 34, 1.6), ...pair(cover(-2.6, PAN.middle, -2, 1.4, 2.3, 3)), ...pair(cover(2.4, PAN.middle, -13, 2, 1.4, 2)),
+        ...bridge(4.5, 18.9), ...scales(8.8, 11.6, 13.8, 15.2, [(y) => [weight(-2, -3, 2.4, 2.3)(y), apple(3.4, 4)(y)], (y) => [weight(2.4, 2.6, 2, 1.4)(y), weight(0.2, 2.6, 2.2, 2.3)(y), apple(-3.6, -4)(y)]]),
+      ],
+      spawns: spawns([-22.4, PAN.middle, -1.4], [-22.4, PAN.middle, 1.4], [-22.4, PAN.middle, 4.4], [-22.4, PAN.middle, -4.4]),
+    },
+  },
+  {
+    name: 'Hourglass', fits: [1, 4],
+    text: 'Two rooms and one hole between them. Glass in the floor can become a new one.',
+    palette: { sky: '#0c1c3a', low: '#2a6a8a', body: '#b0986a', top: '#dcd49a', cover: '#8a4ad0', glow: '#fff2d8', accent: '#4dffb0', field: '#d83a8a' },
+    boxes: [
+      ...bulbs(15, 12, 8, 6.5), floor(0, 1, 0, 11, 9.2, 1), floor(0, 2, 0, 8.4, 7, 1), floor(0, 3, 0, 5.8, 4.8, 1),
+      ...pair(bowl(-8, -3.1, -3, 3.1)), ...pair(bowl(-4.6, -6.5, 4.6, -3.1)), ...pair(bowl(-8, -6.5, -4.6, -3.1, true)), ...pair(bowl(4.6, -6.5, 8, -3.1, true)),
+      ...pair(cover(-9.6, 0, 1.6, 1.4, 2.4, 5)), ...pair(cover(-6.4, 0, 9, 3, 1.4, 1.4)), ...pair(cover(8, 0, 8.4, 2.4, 2.4, 2.4)),
+      ...pair(cover(-11, SAND.up, -1, 1.2, 2.3, 7)), ...pair(cover(-3, SAND.up, -9.6, 3, 1.4, 1.4)), ...pair(cover(-5.4, SAND.neck, 1.2, 1.4, 1.4, 1.4)),
+    ],
+    pads: pads(-6.7, 0, -5.4, 26, 1.8),
+    zones: [{ min: v3(-3, 1.5, -3.1), max: v3(3, 14.5, 3.1), gravity: 0.5 }],
+    spawns: spawns([-12.6, 0, 3], [-13.2, SAND.up, 0.8], [-12.6, 0, -0.6], [-13.2, SAND.up, -2.8]),
+    large: {
+      boxes: [
+        ...bulbs(22, 15, 14, 9), floor(0, 1, 0, 20, 10, 1), floor(0, 2, 0, 17, 7.6, 1), floor(0, 3, 0, 14, 5.2, 1),
+        bowl(-1.5, -3, 1.5, 3), ...pair(bowl(-14, -3, -7, 3)), ...pair(bowl(-14, -5.4, 14, -3)), ...pair(bowl(-10.4, -9, -1.8, -5.4)), ...pair(bowl(1.8, -9, 10.4, -5.4)),
+        ...[-14, -1.8, 10.4].flatMap((x) => pair(bowl(x, -9, x + 3.6, -5.4, true))),
+        ...pair(cover(-14.4, 0, 2, 1.4, 2.4, 6)), ...pair(cover(-13, 0, -7, 2.8, 2.4, 2.8)), ...pair(cover(-5, 0, 11, 4, 2.4, 1.4)), ...pair(cover(6, 0, 11.4, 2.4, 1.4, 2.4)), cover(0, 3, 0, 1.4, 2.4, 3),
+        ...pair(cover(-17, SAND.up, 7, 1.2, 2.3, 6.4)), ...pair(cover(-17, SAND.up, -4, 1.2, 2.3, 6.4)), ...pair(cover(-8, SAND.up, 12, 4, 1.4, 1.4)), ...pair(cover(5, SAND.up, 12, 2.4, 2.3, 2.4)), ...pair(cover(-9.4, SAND.neck, 0.6, 1.4, 1.4, 3)),
+      ],
+      pads: pads(-12.2, 0, 7.2, 26, 1.8),
+      zones: [{ min: v3(-7, 1.5, -3), max: v3(7, 14.5, 3), gravity: 0.5 }],
+      spawns: spawns([-19.6, 0, 3.6], [-19.8, SAND.up, 7.6], [-19.6, 0, 0], [-19.8, SAND.up, -4.4]),
+    },
+  },
+  {
+    name: 'Going Up', fits: [1, 4],
+    text: 'A big lift between two houses. Who gets off next, and on which floor?',
+    palette: { sky: '#183a6a', low: '#8a7ac8', body: '#3a3050', top: '#a89a78', cover: '#c83a68', covers: ['#c83a68', '#58a838', '#8a5ae0'], glow: '#fff0b0', accent: '#ff5fc0', field: '#28b040' },
+    boxes: [
+      ...storey(0, 4.2, 18, 10.5), ...pair(floor(0, 0, -7.5, 8.4, 6, 1.6)), ...storey(1, 4.2, 14, 9), ...storey(2, 4.2, 11, 9),
+      ...doors(4.5, 0, 10.5, [-7.4, 2.4, 7.4]), ...doors(4.5, 1, 9, [-2.4]), ...doors(4.5, 2, 9, [3]), ...lift(8, 8.6, 5.2, 13),
+      ...pair(cover(0, 0, -4.8, 5, 1.1, 0.4)), ...sofa(-9, 0, -1.6), ...fridge(-12.6, 0, 6), ...bed(-9, STOREY, 3), ...plant(-7.4, STOREY, -7), ...plant(-8.4, 2 * STOREY, -3),
+    ],
+    pads: [...pads(-16, 0, 4, 20), ...pads(-12.6, STOREY, -4, 20)],
+    spawns: spawns([-13, 0, -4], [-13, 0, 0], [-16, 0, -7], [-9, 0, -7]),
+    large: {
+      boxes: [
+        ...storey(0, 5.2, 26, 14), ...pair(floor(0, 0, -9.85, 10.4, 8.3, 1.6)), ...storey(1, 5.2, 22, 12.5), ...storey(2, 5.2, 16, 12.5), ...pair(floor(0, STOREY, -9, 10.4, 3.4, SLAB)),
+        ...doors(5.5, 0, 14, [-9, 2.6, 9]), ...doors(5.5, 1, 12.5, [-9, -2.6, 9]), ...doors(5.5, 2, 12.5, [-6, 6]), ...lift(10, 11, 6.2, 13),
+        ...pair(cover(0, 0, -6, 6, 1.1, 0.4)), ...pair(cover(0, 0, -11.6, 3, 1.4, 1.4)),
+        ...sofa(-10.6, 0, 2.4), ...sofa(-12, 0, -9), ...fridge(-17.4, 0, 4.4), ...fridge(-10, 0, 10.6), ...plant(-17.4, 0, -5),
+        ...bed(-11, STOREY, -4.4), ...bed(-14.4, STOREY, 6.4), ...fridge(-9.2, STOREY, 5), ...plant(-9, 2 * STOREY, 0), ...plant(-12.4, 2 * STOREY, 6.6), ...sofa(-12, 2 * STOREY, -6),
+      ],
+      pads: [...pads(-24, 0, 6, 20), ...pads(-24, 0, -8, 20), ...pads(-18.6, STOREY, -2, 20)],
+      spawns: spawns([-20, 0, 1.4], [-20, 0, -2.2], [-20, 0, 5], [-20, 0, -5.8]),
+    },
+  },
+  {
+    name: 'Cheese', fits: [1, 4],
+    text: 'Inside a block of cheese. Tunnels go along below and across above.',
+    palette: { sky: '#2a1050', low: '#9a5ab0', body: '#c8a83a', top: '#ccc870', cover: '#e6e060', glow: '#fff6c0', accent: '#a040f0', field: '#a8a020' },
+    boxes: [
+      skin('board', floor(0, 0, 0, 41, 33, 1.2)),
+      // Below: three tunnels along x, with ways across between them.
+      ...[gouda(-17, -13, -9, -10.4), gouda(-4.6, -13, 17, -10.4), gouda(-17, -10.4, -14.4, -2.2), gouda(-17, 2.2, -14.4, 10.4), gouda(-10, -6, -2.2, -2.2), gouda(2.2, -6, 10, -2.2)].flatMap(pair),
+      ...grapes(-5.4, 0, -0.9, 1.6, 2.6), ...mouse(-18.8, 8),
+      ...[slice(-17, -13, 17, -10), slice(-17, -10, -13, -6.4), slice(-8.6, -10, 17, -6.4), slice(-17, -6.4, 17, -1.8), slice(-17, -1.8, -1.8, 1.8)].flatMap(pair),
+      // Above: three tunnels along z.
+      ...[gouda(-17, -13, -13, 13, UPPER), gouda(-8.6, -13, 13, -10.4, UPPER), gouda(-8.6, -10.4, -2.2, -3.6, UPPER), gouda(-8.6, 3.6, -2.2, 10.4, UPPER)].flatMap(pair),
+      ...grapes(-5, UPPER, 1.2, 1.5, 2.4),
+      ...[slice(-17, -13, 17, -7, UPPER * 2), slice(-17, -7, 8.6, -2.4, UPPER * 2), slice(13, -7, 17, -2.4, UPPER * 2), slice(-17, -2.4, -2.4, 2.4, UPPER * 2)].flatMap(pair),
+    ],
+    pads: pads(-10.8, 0, -8.2, 19.8),
+    spawns: spawns([-18.8, 0, 3.4], [-18.8, 0, -0.2], [-18.8, 0, -3.8], [-18.8, 0, -7.4]),
+    large: {
+      boxes: [
+        skin('board', floor(0, 0, 0, 53, 34.8, 1.2)), ...pair(skin('board', floor(-28.25, 0, 0, 3.5, 16, 1.2))),
+        ...[
+          gouda(-25, -16, -14, -13.4), gouda(-9.6, -16, 25, -13.4), gouda(-25, -13.4, -22.4, -2.4), gouda(-25, 2.4, -22.4, 13.4),
+          gouda(-18, -9, -12.4, -2.4), gouda(-8, -9, 8, -5), gouda(12.4, -9, 18, -2.4),
+        ].flatMap(pair),
+        ...grapes(-6, 0, -1.4, 1.6, 5), ...grapes(-15.2, 0, 1.4, 3, 1.6), ...mouse(-25.7, 8.6),
+        ...[
+          slice(-25, -16, 25, -13), slice(-25, -13, -12, -9.4), slice(-7.6, -13, 16.6, -9.4), slice(21, -13, 25, -9.4), slice(-25, -9.4, 25, -2.5), slice(-25, -2.5, -3, 2.5),
+          gouda(-25, -16, -21, 16, UPPER), gouda(-16.6, -16, 21, -13.4, UPPER), gouda(-16.6, -13.4, -12, -2.4, UPPER), gouda(-16.6, 2.4, -12, 9, UPPER), gouda(-7.6, -13.4, 7.6, -4.8, UPPER),
+        ].flatMap(pair),
+        ...grapes(-5.6, UPPER, 2.4, 1.5, 3),
+        ...[
+          slice(-25, -16, 25, -7, UPPER * 2), slice(-25, -7, -21, -2.6, UPPER * 2), slice(-16.6, -7, 7.6, -2.6, UPPER * 2), slice(12, -7, 25, -2.6, UPPER * 2), slice(-25, -2.6, -4, 2.6, UPPER * 2),
+        ].flatMap(pair),
+      ],
+      pads: [...pads(-9.8, 0, -11.2, 19.8), ...pads(-18.8, 0, 11.2, 19.8)],
+      spawns: spawns([-28, 0, 1.8], [-28, 0, -1.8], [-28, 0, 5.4], [-28, 0, -5.4]),
+    },
+  },
+  {
+    name: 'Big Numbers', fits: [2, 4],
+    text: 'You fight on the score. Every round builds other giant numbers.',
+    palette: { sky: '#10142e', low: '#2a3a6a', body: '#2a1a4a', top: '#4a4470', cover: '#9a5af0', glow: '#fff2c8', accent: '#5dffa0', field: '#ff2a5a' },
+    ...numbers(0, 0), score: numbers,
+  },
+  {
+    name: 'The Cat', fits: [2, 4],
+    text: 'The table is laid, and she wants to play. Watch out for her paws.',
+    palette: { sky: '#1e1a5a', low: '#d0788a', body: '#9a4a64', top: '#e2a8ba', cover: '#6d44b8', covers: ['#6d44b8', '#2a8a6a'], glow: '#fff2c4', accent: '#c8ee3a', field: '#14b09a' },
+    boxes: [
+      table(0, 0, 9, 24), ...pair(table(-14.75, 0, 6.5, 24)), ...pair(table(-8, -7.9, 7, 8.2)), ...pair(table(-8, 7.9, 7, 8.2)), ...paw(-8, 0, 7, 7.6),
+      skin('cake', floor(0, 1.5, 0, 5.4, 5.4, 1.5)), skin('cherry', cover(0, 1.5, 0, 1.9, 1.9, 1.9)),
+      ...carton(-14, 0), ...mug(-13.4, 7.6), ...mug(-6.5, -8), ...shaker(-13.4, -6.6), ...shaker(-3.4, 7), ...carton(-6.6, 9.6, 4, 1.4), ...napkin(2, 1, -9.4, 5, 4),
+    ],
+    spawns: spawns([-16.6, 0, 1.2], [-16.6, 0, -1.2], [-16.6, 0, 4.4], [-16.6, 0, -4.4]),
+    large: {
+      boxes: [
+        table(0, 0, 12, 32), ...pair(table(-20, 0, 12, 32)), ...pair(table(-10, -12.65, 8, 6.7)), ...pair(table(-10, 7.65, 8, 16.7)), ...paw(-10, -5, 8, 8.6),
+        // The cake in the middle has two storeys, and a knife lies on it
+        skin('cake', floor(0, 1.5, 0, 9, 9, 1.5)), skin('cake', floor(0, 3.2, 0, 5.4, 5.4, 1.7)), skin('cherry', cover(0, 3.2, 0, 1.9, 1.9, 1.9)),
+        ...pair(skin('knife', floor(-8.2, 3.4, 3.4, 11, 1.8, 0.5))), ...napkin(-16, 1.6, 4, 6, 5),
+        ...carton(-20, 0, 1.6, 6), ...mug(-20.4, -7.6), ...mug(-16, -10.4), ...shaker(-16.4, -3), ...carton(-10, 12.5, 5, 1.4), ...mug(-3.4, -11), ...shaker(-20.6, 9), ...shaker(-6, 9), ...carton(-20.8, 13, 1.4, 3),
+      ],
+      pads: pads(-3, 0, 8.4, 15),
+      spawns: spawns([-23.4, 0, 1.4], [-23.4, 0, -1.4], [-23.4, 0, 9], [-23.4, 0, -7.6]),
+    },
+  },
+  {
     name: 'Waffle', fits: [1, 4],
     text: 'Hide in the holes or run along the edges. Some holes have no bottom.',
     palette: { sky: '#3a1a5a', low: '#e07ab0', body: '#8a5a2a', top: '#74502c', cover: '#e8dcc0', glow: '#ffe9b0', accent: '#ff4f9a', field: '#6a3aff' },
@@ -924,7 +1208,7 @@ export const ARENAS: Arena[] = [
     text: 'Too low to jump below, too open on top. The springs still work.',
     palette: { sky: '#141a4a', low: '#5a6ac0', body: '#5a3a5a', top: '#b87a9a', cover: '#a070e0', glow: '#fff0d0', accent: '#ffe23d', field: '#1fb89a' },
     boxes: [
-      skin('carpet', floor(0, 0, 0, 37, 29, 1.8)), ...pair(mattress(0, -5.4, 23, 7.6)), mattress(0, 0, 7, 3.2),
+      skin('rug', floor(0, 0, 0, 37, 29, 1.8)), ...pair(mattress(0, -5.4, 23, 7.6)), mattress(0, 0, 7, 3.2),
       ...bedEnd(-11.9, 0, 18.4, 2.6), ...pillow(-10, -5.4, 5.4), ...pillow(-10, 5.4, 5.4),
       ...toys(-13.8, 0, 1.6, 8), ...slipper(-6.2, 4.6), ...slipper(-8.2, 8.6), ...bunny(-4.4, -3.4), ...bunny(-8.6, -7), ...toys(3.4, -8.4, 3, 1.6),
     ],
@@ -932,7 +1216,7 @@ export const ARENAS: Arena[] = [
     spawns: spawns([-16.2, 0, -1.2], [-16.2, 0, 1.2], [-16.2, 0, 3.4], [-16.2, 0, -3.4]),
     large: {
       boxes: [
-        skin('carpet', floor(0, 0, 0, 47, 42.6, 1.8)),
+        skin('rug', floor(0, 0, 0, 47, 42.6, 1.8)),
         ...[mattress(0, -14.4, 34, 4.2), mattress(0, -6.1, 34, 5.2), mattress(-13.8, -10.5, 6.4, 3.6), mattress(0, -10.5, 14, 3.6), mattress(13.8, -10.5, 6.4, 3.6)].flatMap(pair),
         ...bedEnd(-17.4, -10, 13.4, 3), ...bedEnd(17.4, -10, 13.4, 1.4), ...pillow(-15.4, -13.4, 5), ...pillow(-15.4, -6.6, 5),
         skin('nightstand', floor(0, BED.top, 0, 4.4, 4, BED.top)), skin('lamp', cover(0, BED.top, 0, 1.6, 2.4, 1.6)),
@@ -1028,21 +1312,34 @@ export const ARENAS: Arena[] = [
   },
 ];
 
+/** Scores that stand for all others in the checks: the start, the least ground, usual ones, and what comes after 9. */
+export const SCORES: [number, number][] = [[0, 0], [1, 1], [2, 1], [4, 7], [8, 8], [9, 9], [10, 12]];
 /** The largest team that plays in the small version of an arena with two. */
 export const SMALL = 2;
 const versions = new WeakMap<Arena, Arena[]>();
-/** The one or two versions of an arena, each with the teams it is made for. Always the same objects. */
+const scored = new WeakMap<Arena, Map<number, Arena>>();
+/** The version of an arena for this score. The same object for the same digits, because ways and pictures are kept by it. */
+export function scoreOf(a: Arena, first: number, second: number): Arena {
+  if (!a.score) return a;
+  let all = scored.get(a);
+  if (!all) scored.set(a, all = new Map());
+  const x = Math.max(0, first) % 10, y = Math.max(0, second) % 10;
+  let one = all.get(x * 10 + y);
+  if (!one) { const { score, ...rest } = a; all.set(x * 10 + y, one = { ...rest, ...score(x, y) }); }
+  return one;
+}
+/** The one or two versions of an arena, each with the teams it is made for, or those for SCORES. Always the same objects. */
 export function layouts(a: Arena): Arena[] {
   let all = versions.get(a);
   if (!all) {
     const { large, ...small } = a, { name, text, fits: [least, most], palette } = a;
-    all = large ? [{ ...small, fits: [least, SMALL] }, { name, text, palette, fits: [SMALL + 1, most], ...large }] : [a];
+    all = large ? [{ ...small, fits: [least, SMALL] }, { name, text, palette, fits: [SMALL + 1, most], ...large }] : a.score ? SCORES.map(([x, y]) => scoreOf(a, x, y)) : [a];
     versions.set(a, all);
   }
   return all;
 }
-/** The version of an arena that teams of this size play in. The same object every time. */
-export const layoutOf = (a: Arena, size: number): Arena => (size > SMALL && layouts(a)[1]) || layouts(a)[0];
+/** The version of an arena that teams of this size play in, at this score. The same object every time. */
+export const layoutOf = (a: Arena, size: number, score = [0, 0]): Arena => (a.score ? scoreOf(a, score[0], score[1]) : (size > SMALL && layouts(a)[1]) || layouts(a)[0]);
 
 export const fits = (a: Arena, size: number): boolean => size >= a.fits[0] && size <= a.fits[1];
 /**

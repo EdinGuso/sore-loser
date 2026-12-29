@@ -91,6 +91,10 @@ export const PHASES: Phase[] = ['intro', 'countdown', 'fight', 'fightOver', 'pic
 /** Whether the next fight has begun or is about to, so that everything about the last one is over. */
 export const underWay = (p: Phase): boolean => p === 'intro' || p === 'countdown' || p === 'fight';
 
+/** Rounds won by each team before this fight. The score already counts the round of a fight that is over. */
+export const scoreBefore = ({ score, winner, roundWon, phase }: Pick<Match, 'score' | 'winner' | 'roundWon' | 'phase'>): number[] =>
+  (roundWon && !underWay(phase) ? score.map((s, team) => s - Number(team === winner)) : score);
+
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
 export const eye = (p: Player): V3 => v3(p.pos.x, p.pos.y + BODY.height * p.stats.size * 0.68, p.pos.z);
 const hitRadius = (p: Player): number => BODY.height * p.stats.size * 0.5;
@@ -146,8 +150,8 @@ export class Match {
     if (rules.startCards) this.offerCards(this.players);
   }
 
-  /** The arena of this fight, in the version for the larger team. */
-  get arena(): Arena { return layoutOf(ARENAS[this.arenaIndex], this.largest); }
+  /** The arena of this fight, in the version for the larger team or for the score. A round that was just won changes only the next one. */
+  get arena(): Arena { return layoutOf(ARENAS[this.arenaIndex], this.largest, scoreBefore(this)); }
 
   /** The boxes of the arena as they are now. */
   get boxes(): Box[] { return this.boxesAt(this.clock); }
@@ -436,9 +440,9 @@ export class Match {
     this.ahead = null;
     this.fight = num(s.fight);
     this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
+    this.winner = s.winner === null ? null : team(s.winner); // before the panes, because it can decide the arena
     const panes = s.panes.slice(0, this.arena.boxes.length).filter(([i]) => this.arena.boxes[i]?.glass).map(([i, hp]): [number, number] => [i, num(hp)]);
     if (panes.join() !== this.panes.join()) this.panes = panes;
-    this.winner = s.winner === null ? null : team(s.winner);
     this.picks = s.picks.slice(0, this.players.length).map((p) => {
       const offer = cards(p.offer).slice(0, 3);
       return { id: id(p.id), offer, box: cards(p.box).slice(0, 2), fallback: num(p.fallback), chosen: p.chosen === null || !offer[p.chosen] ? null : p.chosen };

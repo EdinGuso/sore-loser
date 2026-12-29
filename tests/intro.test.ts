@@ -6,7 +6,7 @@ import type { Arena } from '../src/sim/arenas.ts';
 import { BODY } from '../src/sim/config.ts';
 import { add, len, scale, segBoxes, v3 } from '../src/sim/math.ts';
 import { FUN } from '../src/sim/rules.ts';
-import { free, pullOf } from '../src/view/flight.ts';
+import { free, lookout, pullOf } from '../src/view/flight.ts';
 import { linesOf } from '../src/view/lines.ts';
 
 const linesIn = (name: string): string => linesOf(ARENAS.find((a) => a.name === name)!).map(([sign]) => sign).join();
@@ -26,7 +26,7 @@ test('every arena is introduced by what is special there', () => {
 function places(a: Arena, at: { x: number; y: number; z: number }) {
   const out = Math.hypot(at.x, at.z), back = v3(at.x / out, 0, at.z / out), pivot = add(at, v3(0, BODY.height * 0.68 + 0.55, 0)), away = add(scale(back, 5), v3(0, 0.4, 0));
   const hit = segBoxes(pivot, away, a.boxes, 0.25), r = Math.max(...a.boxes.flatMap((b) => [Math.hypot(b.min.x, b.min.z), Math.hypot(b.max.x, b.max.z)]));
-  return { back, there: add(pivot, away, hit ? hit.t - 0.01 : 1), above: add(scale(back, r * 0.85 + 5), v3(0, r * 0.72 + 7, 0)) };
+  return { back, there: add(pivot, away, hit ? hit.t - 0.01 : 1), above: add(scale(back, lookout(a.name, r).far), v3(0, lookout(a.name, r).high, 0)) };
 }
 
 test('the camera reaches every player without going through a wall', () => {

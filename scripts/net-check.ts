@@ -1,5 +1,5 @@
 // Plays a host against guests over simulated connections with delay, jitter and late messages.
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, fits } from '../src/sim/arenas.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { run } from './net-match.ts';
@@ -7,8 +7,7 @@ import type { Seen } from './net-match.ts';
 
 const q = (a: number[], f: number): number => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)];
 const duel = { rounds: 2 }, teams = (n: number): Partial<Rules> => ({ rounds: 1, teams: teamsOf(n, n) });
-interface Case { rules: Partial<Rules>; pings: number[]; late: number; matches: number; stall?: boolean; cards?: number }
-const cases: Case[] = [
+const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: number; stall?: boolean; cards?: number }[] = [
   { rules: duel, pings: [0], late: 0, matches: 8 },
   { rules: duel, pings: [40], late: 0.01, matches: 8 },
   { rules: duel, pings: [80], late: 0.05, matches: 8 },
@@ -21,9 +20,14 @@ const cases: Case[] = [
   { rules: teams(4), pings: [80, 150], late: 0.02, matches: 3, cards: 8 },
 ];
 const unseen = new Set(ARENAS.map((a) => a.name));
-function check({ rules, pings, late, matches, stall, cards }: Case): void {
-  const all = Array.from({ length: matches }, (_, s) => run(cleanRules(rules), pings.map((p) => p / 1000), late, s + 1, stall, cards));
-  for (const { arenas } of all) for (const name of arenas) unseen.delete(name);
+for (const { rules, pings, late, matches, stall, cards } of cases) {
+  const all = Array.from({ length: matches }, (_, s) => {
+    // First in the arenas that were not played yet, so that a few matches are enough for all. Without any, in all that fit.
+    const played = cleanRules(rules), next = ARENAS.filter((a) => unseen.has(a.name) && fits(a, played.teams.length / 2)).map((a) => a.name);
+    const result = run({ ...played, arenas: next }, pings.map((p) => p / 1000), late, s + 1, stall, cards);
+    for (const name of result.arenas) unseen.delete(name);
+    return result;
+  });
   const sum = (f: (r: (typeof all)[0]) => number): number => all.reduce((a, r) => a + f(r), 0);
   console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}${cards ? `, ${cards} cards each` : ''}: ${JSON.stringify({
     hostUploadKBs: +(sum((r) => r.bytes) / sum((r) => r.seconds) / 1000).toFixed(1), biggestMessageKB: +(Math.max(...all.map((r) => r.biggest)) / 1000).toFixed(1),
@@ -46,7 +50,4 @@ function check({ rules, pings, late, matches, stall, cards }: Case): void {
     limit(total('usedByHost') >= total('shots') * 0.99 - 2, 'The host does not use all shots of the guest.');
   });
 }
-cases.forEach(check);
-// Arenas that chance left out get a match of their own.
-for (const { name, fits } of ARENAS) if (unseen.has(name)) { console.log(name); check({ rules: { ...teams(fits[0]), arenas: [name] }, pings: [80], late: 0.05, matches: 1 }); }
-if (unseen.size) { console.error(`Not played in: ${[...unseen].join(', ')}.`); process.exitCode = 1; }
+if (unseen.size) { console.error(`Not played in: ${[...unseen].join(', ')}. Add matches.`); process.exitCode = 1; }
