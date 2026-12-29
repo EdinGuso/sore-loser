@@ -426,8 +426,8 @@ const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   life: [0, 800], // a message holds no more
   size: [0.1, 2], // smaller than 15 cm, the eyes are inside the floor. From 2.1 on, some places at the start of a fight are partly inside a wall
 };
-/** With hundreds of the same card, numbers would get too large for a message. */
-const LARGEST = 1e9;
+/** With hundreds of the same card, numbers would get too large for a message. Also for `times`. */
+export const LARGEST = 1e9;
 export function limit(s: Stats): void {
   for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
   s.blockCooldown = Math.max(s.blockCooldown, s.blockTime + BLOCK.rest);

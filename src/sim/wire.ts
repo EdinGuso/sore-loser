@@ -1,6 +1,6 @@
 import { CARD_IDS } from './cards.ts';
 import type { Family } from './cards.ts';
-import { v3 } from './math.ts';
+import { clamp, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import { MAX_BULLETS, MAX_CARDS, PHASES } from './match.ts';
 import type { Bullet, CardPick, GameEvent, MatchState } from './match.ts';
@@ -45,7 +45,7 @@ class Writer implements Io {
   u8(x: number): number { const at = this.room(1); this.view.setUint8(at, x); return x; }
   u16(x: number): number { const at = this.room(2); this.view.setUint16(at, x); return x; }
   u32(x: number): number { const at = this.room(4); this.view.setUint32(at, x); return x; }
-  f32(x: number): number { const at = this.room(4); this.view.setFloat32(at, x); return x; }
+  f32(x: number): number { const at = this.room(4); this.view.setFloat32(at, clamp(x, -3e38, 3e38)); return x; } // more would arrive as infinite
   f64(x: number): number { const at = this.room(8); this.view.setFloat64(at, x); return x; }
   mm(x: number): number {
     const at = this.room(3), n = Math.round(x * 1000);
