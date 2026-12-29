@@ -28,14 +28,17 @@ export const RANGE: Arena = {
   spawns: [[v3(8, 0.5, -2.5), v3(0.95, 0, 0), v3(-7.5, 0, -1.5)], [v3(0, 0, 10)]],
 };
 
+/** The round mat to practise blocks on, in front of the dummy that shoots. x and z: its middle, w: how wide. Clear of the way from the start to that dummy, so that nobody is shot at by accident. */
+export const MAT = { x: 5.5, z: 4.5, w: 2.8 };
+
 /** Without the box, which only holds other cards, and Plagiarism: the dummies have nothing to copy. */
 export const RANGE_CARDS = CARD_IDS.filter((id) => id !== 'box' && id !== 'copy');
 /** Seconds over which the damage is measured. */
 const MEASURE = 3;
 /** One stands, one moves, one shoots. */
 const [MOVES, SHOOTS] = [2, 3];
-/** Metres to each side, steps for the whole way there and back, and steps between two shots. */
-const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90;
+/** Metres to each side, steps for the whole way there and back, steps between two shots, and steps on the mat before the first one. */
+const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 /** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */
 const SHOT_DAMAGE = 10;
 
@@ -53,6 +56,9 @@ export class RangeMatch extends Match {
 
   override get arena(): Arena { return RANGE; }
 
+  /** Whether the player is on the mat. A jump there counts too, or it would start the wait for the next shot again. */
+  get onMat(): boolean { const [{ pos }] = this.players; return hypot(pos.x - MAT.x, pos.z - MAT.z) < MAT.w / 2; }
+
   /** Where a player belongs now. */
   spot(id: number): V3 {
     const at = copy(this.homes[id]);
@@ -69,6 +75,7 @@ export class RangeMatch extends Match {
 
   override step(cmds: Cmd[]): void {
     super.step(cmds);
+    this.players[SHOOTS].ammo = GUN.ammo; // it never reloads, so the first shot always comes in time
     for (const p of this.players) if (p.id && p.pos.y < FALL.y / 2) this.die(p, null); // a dummy would never find the way up again
   }
 
@@ -103,6 +110,8 @@ export class RangePlay extends LocalPlay {
   declare readonly match: RangeMatch;
   /** While the player chooses cards, nobody shoots at them. */
   quiet = false;
+  /** For how many steps the player has been on the mat. */
+  private waited = 0;
   private hits: [step: number, damage: number][] = [];
 
   constructor(seed: number) {
@@ -114,6 +123,7 @@ export class RangePlay extends LocalPlay {
   get perSecond(): number { return this.hits.reduce((sum, [, damage]) => sum + damage, 0) / MEASURE; }
 
   override step(mine: (m: Match) => Cmd): GameEvent[] {
+    this.waited = this.match.onMat && !this.quiet ? this.waited + 1 : 0;
     const events = super.step(mine), { clock } = this.match;
     for (const e of events) if (e.type === 'hit' && e.by === this.me && e.id !== this.me) this.hits.push([clock, e.damage]);
     this.hits = this.hits.filter(([at]) => (clock - at) * DT < MEASURE);
@@ -146,7 +156,7 @@ export class RangePlay extends LocalPlay {
     return {
       moveX: x * pace, moveZ: z * pace, jump: p.grounded && (stuck || (spot.y > p.pos.y + 0.1 && far < 2.5)), block: false, reload: false,
       aim: add(from, scale(norm(lob(sub(centre(me), from), GUN.bulletSpeed, GUN.bulletGravity)), 20)),
-      fire: id === SHOOTS && !this.quiet && match.clock % SHOT_STEPS === 0,
+      fire: id === SHOOTS && this.waited % SHOT_STEPS === FIRST_SHOT,
     };
   }
 }

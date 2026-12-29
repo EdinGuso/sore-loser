@@ -6,7 +6,7 @@ import type { CardId } from '../src/sim/cards.ts';
 import { DT } from '../src/sim/config.ts';
 import { makeRng, v3 } from '../src/sim/math.ts';
 import type { Cmd, GameEvent } from '../src/sim/match.ts';
-import { RANGE, RANGE_CARDS, RangePlay } from '../src/sim/range.ts';
+import { MAT, RANGE, RANGE_CARDS, RangePlay } from '../src/sim/range.ts';
 
 const still: Cmd = { moveX: 0, moveZ: 0, aim: v3(0.95, 0.85, 0), fire: false, jump: false, block: false, reload: false };
 /** Runs so many seconds, and gives all that happened. */
@@ -131,14 +131,57 @@ test('dummies come back from anywhere', () => {
   }
 });
 
-test('one dummy shoots so that a block can be tried, but not while cards are chosen', () => {
-  const play = open();
-  assert.ok(!run(play, 5).some((e) => e.type === 'shoot'));
+/** Puts the player there, standing. */
+const go = (play: RangePlay, x: number, z: number): void => { Object.assign(play.match.players[0], { pos: v3(x, 0, z), prev: v3(x, 0, z), vel: v3(), grounded: true }); };
+const shots = (events: GameEvent[]): number => events.filter((e) => e.type === 'shoot' && e.id === 3).length;
+
+test('one dummy shoots, but only at somebody on the mat, and not while cards are chosen', () => {
+  const play = new RangePlay(1), { match } = play;
+  assert.equal(shots(run(play, 6)), 0, 'it shoots at the start');
+  go(play, MAT.x + MAT.w / 2 + 0.1, MAT.z);
+  assert.equal(shots(run(play, 6)), 0, 'it shoots beside the mat');
+  go(play, MAT.x, MAT.z);
+  assert.equal(shots(run(play, 0.9)), 0, 'nobody is ready so soon');
+  assert.equal(shots(run(play, 0.2)), 1);
+  const hits = run(play, 20).filter((e) => e.type === 'hit' && e.id === 0 && e.by === 3);
+  assert.ok(hits.length === 10 && hits.every((e) => e.type === 'hit' && e.damage === 10), `${hits.length} hits`);
+  assert.ok(!match.onMat, 'a knock-out brings the player back to the start, away from the shots');
+  go(play, MAT.x, MAT.z);
+  play.quiet = true;
+  assert.equal(shots(run(play, 5)), 0, 'it shoots while cards are chosen');
   play.quiet = false;
-  const hits = run(play, 6).filter((e) => e.type === 'hit' && e.id === 0 && e.by === 3);
-  assert.ok(hits.length >= 3 && hits.every((e) => e.type === 'hit' && e.damage === 10));
-  const blocked = Array.from({ length: 1200 }, () => play.step(() => ({ ...still, block: play.match.bullets.some((b) => b.owner === 3 && b.pos.z > 5) }))).flat();
-  assert.ok(blocked.some((e) => e.type === 'reflect' && e.id === 0));
+  assert.equal(shots(run(play, 0.9)), 0);
+  assert.equal(shots(run(play, 0.2)), 1);
+  go(play, 0, 10);
+  assert.equal(shots(run(play, 5)), 0, 'it goes on without anybody on the mat');
+  assert.ok(!match.onMat);
+});
+
+test('the first shot on the mat always comes after a second, whenever one left it before', () => {
+  for (let before = 0.2; before < 12; before += 0.7) {
+    const play = new RangePlay(1);
+    go(play, MAT.x, MAT.z);
+    run(play, before);
+    go(play, 0, 10);
+    run(play, 0.02);
+    go(play, MAT.x, MAT.z);
+    assert.deepEqual([shots(run(play, 0.9)), shots(run(play, 0.2))], [0, 1], `after ${before} s`);
+  }
+});
+
+test('on the mat a block catches the shots, and they come from the front', () => {
+  const play = new RangePlay(1), { match } = play;
+  go(play, MAT.x, MAT.z);
+  const events = Array.from({ length: 1200 }, () => play.step(() => ({ ...still, block: match.bullets.some((b) => b.owner === 3 && b.pos.z > 0) }))).flat();
+  assert.ok(events.some((e) => e.type === 'reflect' && e.id === 0));
+});
+
+test('the mat lies free, away from the start and from the way to the dummy that shoots', () => {
+  const { match } = open(), from = match.spot(3), start = match.spot(0), far = Math.hypot(from.x - MAT.x, from.z - MAT.z), r = MAT.w / 2;
+  assert.ok(far > 7 && far < 9, `${far} m`);
+  assert.ok(Math.hypot(start.x - MAT.x, start.z - MAT.z) > r + 3);
+  assert.ok(Math.abs((from.x - start.x) * (MAT.z - start.z) - (from.z - start.z) * (MAT.x - start.x)) / Math.hypot(from.x - start.x, from.z - start.z) > r);
+  assert.ok(!RANGE.boxes.some((b) => b.max.y > 0 && b.min.x < MAT.x + r && b.max.x > MAT.x - r && b.min.z < MAT.z + r && b.max.z > MAT.z - r));
 });
 
 test('any 30 cards, also those that never meet in a match, break nothing', () => {

@@ -72,7 +72,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   change: () => 'Blocked bullets fly back, and once more with your next shot',
   echo: (v) => `Every shot comes again after ${POWER.echoAfter} s with ${pct(v)} damage`,
   ram: () => `Run into an enemy: ${POWER.ramDamage}x the damage of your shot, and they fly`,
-  vacuum: () => `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts with up to ${POWER.vacuumDamage * POWER.splash}x damage`,
+  vacuum: () => `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts: up to ${POWER.vacuumDamage * POWER.splash}x the damage of your shot`,
   piano: () => `A piano falls on an enemy every ${POWER.pianoEvery} s: ${POWER.pianoDamage}x the damage of your shot`,
   sale: () => `Reloading throws ${POWER.saleEach} bullets in all directions for each one you used`,
 };

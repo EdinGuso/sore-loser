@@ -11,6 +11,7 @@ export const shared = {
   accent: { value: new THREE.Color() },
   field: { value: new THREE.Color() },
   pattern: { value: 0 },
+  mat: { value: 0 }, // shooting range: 1 while somebody is on the mat
   run: { value: 0 }, // metres that the belts have moved
   page: { value: 0 }, // Pop-up Book: from this x on the sea is printed, before it the land
   waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
@@ -18,7 +19,7 @@ export const shared = {
 /** For everything that only adds light. */
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
-  uniform int pattern; uniform float run; uniform float page; uniform vec4 waves[${WAVES}];
+  uniform int pattern; uniform float run; uniform float page; uniform float mat; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){
     float k = 0.;
     for (int i = 0; i < ${WAVES}; i++) {
@@ -61,6 +62,13 @@ const LOOKS = {
   pad: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01;
     float run = fract(r * 1.6 + flow * .9), wave = smoothstep(.55, .9, run) * smoothstep(1., .94, run);
     totalEmissiveRadiance += accent * (up * (wave * .5 * smoothstep(1., .75, r) + smoothstep(.24 + aa, .24, r) * .45) + smoothstep(.88 - aa, .88, r) * .8);`,
+  // The mat of the shooting range: a shield that stands still, because all that moves upwards or inwards is a lift pad. It fills with light while somebody is on it.
+  mat: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01; vec2 q = at.xz / ext.x;
+    vec2 y = (q.y + .02) / vec2(.74, .54), wide = .85 * mix(clamp((y + 1.) / .3, 0., 1.), 1. - pow(clamp(y, 0., 1.), vec2(2.6)), step(0., y)) * step(-1., y);
+    vec2 form = smoothstep(0., 2. * aa, wide * vec2(.74, .54) - abs(q.x));
+    float shield = up * (form.x - form.y * (1. - .4 * mat)), rim = up * smoothstep(.9 - aa, .9, r);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02), up * step(r, .9) * .5);
+    totalEmissiveRadiance += mix(glow * .6, field, mat) * (shield + rim) * (1. + .4 * mat);`,
   // The top of what moves: a plain one with stripes along the rim
   moving: `vec2 e = ext.xz - abs(at.xz); float edge = min(e.x, e.y), aa = fwidth(edge) + .01, up = step(ext.y - .02, at.y), s = (at.x + at.z) * 1.1, w = fwidth(s) + .02;
     float rim = up * smoothstep(.5 + aa, .5, edge), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);

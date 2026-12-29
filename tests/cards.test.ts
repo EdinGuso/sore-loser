@@ -9,7 +9,7 @@ import type { Bullet, Cmd } from '../src/sim/match.ts';
 import { dist, len, makeRng, v3 } from '../src/sim/math.ts';
 import type { V3 } from '../src/sim/math.ts';
 import { copied, makeOffer, ODDS, useful } from '../src/sim/offer.ts';
-import { bonus, flightOf, pace, topSpeed } from '../src/sim/powers.ts';
+import { bonus, flightOf, pace, shotDamage, topSpeed } from '../src/sim/powers.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
@@ -774,6 +774,27 @@ test('Vacuum Cleaner: pulls opponents and bursts', () => {
   assert.ok(r.pos.x < 2.5 && r.hp === 100, `${r.pos.x}`);
   wait(n, POWER.vacuumTime / DT);
   assert.ok(n.bullets.length === 0 && r.hp < 80, `${r.hp}`);
+});
+
+// It counted one bullet, so with Scatterbrain the burst did less than the shot it came from.
+test('Vacuum Cleaner: the burst counts the whole shot with its bonuses, and those of the bullet only once', () => {
+  for (const more of [[], ['buck'], ['buck.e', 'buck.e'], ['buck', 'early'], ['buck', 'coin'], ['buck', 'last']] as CardId[][]) {
+    const m = fight([['vacuum', ...more]]), [p, q] = m.players, late = more.includes('last');
+    Object.assign(p.fx, { vacs: POWER.vacuumEvery - 1, coin: 1, early: more.includes('early') ? 9 : 0 });
+    if (late) p.ammo = 1;
+    const once = (more.includes('coin') ? POWER.coin[1] : 1) * (late ? 1 + POWER.lastMore * (p.stats.ammo - 1) : 1), shot = shotDamage(p) * once;
+    m.step([{ ...idleCmd(), fire: true, aim: v3(0, 60, -10) }, idleCmd()]);
+    const b = m.bullets.find((x) => x.mode === MODE.hoover)!;
+    assert.ok(Math.abs(b.damage * p.stats.pellets - shot) < 1e-6, `${more}: a bullet does ${b.damage}`);
+    m.bullets = [b];
+    q.stats.maxHp = q.hp = 1e6;
+    still(m, v3(0, 20, 0), v3(10, 20, 0));
+    b.pos = { ...centre(q) };
+    m.events = [];
+    for (let i = 0; i < POWER.vacuumTime / DT + 2; i++) { still(m, v3(0, 20, 0), v3(10, 20, 0)); if (m.bullets[0]?.mode === MODE.hole) m.bullets[0].pos = { ...centre(q) }; wait(m); }
+    const [burst, ...others] = m.events.flatMap((e) => (e.type === 'hit' && e.id === 1 ? [e.damage] : []));
+    assert.ok(!others.length && Math.abs(burst / shot - POWER.vacuumDamage * POWER.splash) < 1e-6, `${more}: ${burst} of ${shot}`);
+  }
 });
 
 test('Special Delivery: a piano from the sky, not through a roof, and a block sends it back', () => {

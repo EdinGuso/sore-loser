@@ -165,6 +165,14 @@ Strong shots: two rare Big Shots and Glass Jaw. Scatterbrain: epic and rare. One
 
 - Before, Unpaid Intern won 61% without other cards, Special Delivery 50% with strong shots, and Vacuum Cleaner 63% without other cards and 52% with a big magazine.
 - These numbers replace the ones for the same cards in the next table, which is older.
+- **Vacuum Cleaner counts the whole shot (0.23.0):** the same command and number of fights in all arenas of 0.20.0, before and after. The burst counted one bullet before.
+
+  | Added to | Before | After |
+  | --- | --- | --- |
+  | No other cards | 62.4% | 62.4% |
+  | One rare Scatterbrain | 55.8% | 60.4% |
+  | Two epic Scatterbrains | 53.3% | 55.2% |
+  | Epic and rare Scatterbrain | not measured | 56.3% |
 
 ### The 16 cards from 60 to 75
 

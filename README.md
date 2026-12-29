@@ -30,7 +30,7 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 
 ## Try the cards
 
-ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, no rounds and no time limit. Three dummies take everything as a player does. One stands, one moves, and one shoots at you, so that you can try blocks.
+ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, no rounds and no time limit. Three dummies take everything as a player does. One stands, one moves, and one shoots at you while you are on the round mat with the shield, so that you can try blocks. The first shot comes after a second, and stepping off stops it.
 
 - Tab opens the drawer with all cards and frees the mouse. Click a card to get one more of it, as often as you like. Cards that are only switched on fit once. Click one of your own cards above the drawer to take one off, or the red cross to take all off. Arrow keys and Enter do the same.
 - Point at a card to read it. The papers at the sides show what it would change, as in the card pick.
