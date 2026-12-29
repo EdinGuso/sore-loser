@@ -68,6 +68,7 @@ export class World {
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
   private scene: THREE.Scene;
   private current: Arena | null = null;
+  private team = 0;
   private wave = 0;
   private last = 0;
 
@@ -145,11 +146,13 @@ export class World {
     return mesh;
   }
 
-  build(arena: Arena): void {
-    if (arena === this.current) return;
+  /** team: whose screen it is. */
+  build(arena: Arena, team: number): void {
+    if (arena === this.current && team === this.team) return;
     this.current = arena;
+    this.team = team;
     const { palette: pal } = arena, index = Math.max(0, ARENAS.findIndex((a) => a.name === arena.name)); // by name, for a large version. The shooting range is not in the list
-    this.arena.build(arena);
+    this.arena.build(arena, team);
     const { camera } = this.sun.shadow;
     camera.right = camera.top = this.arena.radius + 2;
     camera.left = camera.bottom = -camera.right;

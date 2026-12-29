@@ -23,6 +23,7 @@ export function surround(match: Match, { view, sound }: { view: View; sound: Sou
   view.fx.heat = view.world.heat = heat; // climbs during a fight
   if (phase === 'intro') return; // from up there one hears nothing
   for (const p of place.alarms) sound.alarm(p, match, view);
+  for (const { what, at } of view.cat.voices) sound.cat(what, at, match, view);
 }
 
 type Screen = { view: View; hud: Hud; sound: Sound };

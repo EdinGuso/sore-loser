@@ -39,6 +39,8 @@ export interface Arena extends Layout {
   palette: Palette;
   /** What stands there instead for teams with more than SMALL players. fits is for both versions together. */
   large?: Layout;
+  /** What stands there instead when the teams have won so many rounds before the fight. Only the last digits count. */
+  score?: (first: number, second: number) => Layout;
 }
 
 /** Platform given by its centre, the height of its top and its size. */
@@ -76,6 +78,60 @@ const belts = (x: number, y: number, z: number, w: number, d: number, vx: number
 
 /** Places to start for up to four players of one team, and the same turned by 180 degrees for the other team. */
 const spawns = (...p: [number, number, number][]): [V3[], V3[]] => [p.map(([x, y, z]) => v3(x, y, z)), p.map(([x, y, z]) => v3(0 - x, y, 0 - z))];
+
+/**
+ * The Cat: a hole in the table w wide and d deep, a plate that fills it, and a paw above. When the paw comes down, the plate goes down with it, so that there
+ * are never less than 4.6 m between them, enough for the largest: whoever stands there is pushed below the table and not crushed. Two jumps lead out. The paw is 1.6 m smaller than the hole on every side,
+ * so it touches nobody of normal size on the table, and beside the cake there is room for the largest. The plate lies deeper than the table, or it could not go up again past somebody who stands on both.
+ */
+const paw = (x: number, z: number, w: number, d: number): Box[] => {
+  const down = (b: Box, y: number): Box[] => pair(move(b, 0, y, 0, 10, 0, 0.34));
+  return [...down(skin('paw', cover(x, 5.5, z, w - 3.2, 2.8, d - 3.2)), -4.7), ...down(skin('paw', cover(x, 8.3, z, 2.4, 4.4, 2.4)), -4.7), ...down(skin('dish', floor(x, -0.4, z, w - 0.1, d - 0.1, 0.6)), -3.4)];
+};
+/** The table is thick, because its sides are the walls of the holes. */
+const table = (x: number, z: number, w: number, d: number): Box => skin('cloth', floor(x, 0, z, w, d, 4.2));
+const mug = (x: number, z: number): Box[] => pair(skin('mug', cover(x, 0, z, 2.4, 2.3, 2.4)));
+const shaker = (x: number, z: number): Box[] => pair(skin('shaker', cover(x, 0, z, 1.5, 1.9, 1.5)));
+const carton = (x: number, z: number, w = 1.6, d = 4): Box[] => pair(skin('carton', cover(x, 0, z, w, 2.6, d)));
+const napkin = (x: number, top: number, z: number, w: number, d: number): Box[] => pair(skin('napkin', floor(x, top, z, w, d, top)));
+
+/**
+ * Big Numbers: three columns and five rows for each digit. Every digit has the right column in the rows 0, 2 and 4: there are the cover and the places to start.
+ * X, Z: edges of the columns and rows. AT: the middle of a digit.
+ */
+const DIGITS = ['111101101101111', '001001001001001', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
+const X = [-6, -2.2, 2.2, 6], Z = [1.6, 5.4, 9.7, 13.5, 17.8, 21.6], AT = 12.6;
+function digit(n: number, at: number, name: string): Box[] {
+  const row = (r: number): string => DIGITS[n].slice(r * 3, r * 3 + 3), out: Box[] = [];
+  for (let r = 0; r < 5;) {
+    let end = r + 1;
+    while (end < 5 && row(end) === row(r)) end++; // the same bars again: one long one
+    for (const run of row(r).matchAll(/1+/g)) {
+      const [x0, x1] = [X[run.index], X[run.index + run[0].length]];
+      out.push(skin(name, floor(at + (x0 + x1) / 2, 0, (Z[r] + Z[end]) / 2, x1 - x0, Z[end] - Z[r], 1.8)));
+    }
+    r = end;
+  }
+  // Like the dark parts of a scoreboard: what is missing in the rows 0, 2 and 4 is there, but lower. So there is always a way.
+  for (const r of [0, 2, 4]) for (const run of row(r).matchAll(/0+/g)) {
+    const [x0, x1] = [X[run.index], X[run.index + run[0].length]];
+    out.push(floor(at + (x0 + x1) / 2, -0.8, (Z[r] + Z[r + 1]) / 2, x1 - x0 - 0.6, 3.2, 1));
+  }
+  return out;
+}
+/** The score, once for each side. */
+const numbers = (first: number, second: number): Layout => ({
+  boxes: [
+    ...[
+      ...digit(first, -AT, 'first'), ...digit(second, AT, 'second'),
+      ...[-AT, AT].flatMap((at) => [cover(at + 4.1, 0, 18.4, 2.9, 1.5, 0.9), cover(at + 3.2, 0, 10.9, 1.4, 1.5, 1.6), cover(at + 5, 0, 2.7, 1.4, 2.2, 1.6)]),
+      skin('dot', floor(0, 1, 7.6, 4, 4, 1.8)), skin('dot', floor(0, 1, 15.6, 4, 4, 1.8)), cover(0, 1, 15.6, 1.6, 1.5, 1.6),
+    ].flatMap(pair),
+    floor(0, 2.4, 0, 6, 4.4, 2.6), skin('trophy', cover(0, 2.4, 0, 1.5, 2.2, 1.5)),
+  ],
+  pads: pads(0, 1, 7.6, 15),
+  spawns: spawns(...[-AT, AT].flatMap((at): [number, number, number][] => [[at + 4.1, 0, 20.4], [at + 3.2, 0, 12.7]])),
+});
 
 const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
@@ -981,23 +1037,64 @@ export const ARENAS: Arena[] = [
       spawns: spawns([-28, 0, 1.8], [-28, 0, -1.8], [-28, 0, 5.4], [-28, 0, -5.4]),
     },
   },
+  {
+    name: 'Big Numbers', fits: [2, 4],
+    text: 'You fight on the score. Every round builds other giant numbers.',
+    palette: { sky: '#10142e', low: '#2a3a6a', body: '#2a1a4a', top: '#4a4470', cover: '#9a5af0', glow: '#fff2c8', accent: '#5dffa0', field: '#ff2a5a' },
+    ...numbers(0, 0), score: numbers,
+  },
+  {
+    name: 'The Cat', fits: [2, 4],
+    text: 'The table is laid, and she wants to play. Watch out for her paws.',
+    palette: { sky: '#1e1a5a', low: '#d0788a', body: '#9a4a64', top: '#e2a8ba', cover: '#6d44b8', covers: ['#6d44b8', '#2a8a6a'], glow: '#fff2c4', accent: '#c8ee3a', field: '#14b09a' },
+    boxes: [
+      table(0, 0, 9, 24), ...pair(table(-14.75, 0, 6.5, 24)), ...pair(table(-8, -7.9, 7, 8.2)), ...pair(table(-8, 7.9, 7, 8.2)), ...paw(-8, 0, 7, 7.6),
+      skin('cake', floor(0, 1.5, 0, 5.4, 5.4, 1.5)), skin('cherry', cover(0, 1.5, 0, 1.9, 1.9, 1.9)),
+      ...carton(-14, 0), ...mug(-13.4, 7.6), ...mug(-6.5, -8), ...shaker(-13.4, -6.6), ...shaker(-3.4, 7), ...carton(-6.6, 9.6, 4, 1.4), ...napkin(2, 1, -9.4, 5, 4),
+    ],
+    spawns: spawns([-16.6, 0, 1.2], [-16.6, 0, -1.2], [-16.6, 0, 4.4], [-16.6, 0, -4.4]),
+    large: {
+      boxes: [
+        table(0, 0, 12, 32), ...pair(table(-20, 0, 12, 32)), ...pair(table(-10, -12.65, 8, 6.7)), ...pair(table(-10, 7.65, 8, 16.7)), ...paw(-10, -5, 8, 8.6),
+        // The cake in the middle has two storeys, and a knife lies on it
+        skin('cake', floor(0, 1.5, 0, 9, 9, 1.5)), skin('cake', floor(0, 3.2, 0, 5.4, 5.4, 1.7)), skin('cherry', cover(0, 3.2, 0, 1.9, 1.9, 1.9)),
+        ...pair(skin('knife', floor(-8.2, 3.4, 3.4, 11, 1.8, 0.5))), ...napkin(-16, 1.6, 4, 6, 5),
+        ...carton(-20, 0, 1.6, 6), ...mug(-20.4, -7.6), ...mug(-16, -10.4), ...shaker(-16.4, -3), ...carton(-10, 12.5, 5, 1.4), ...mug(-3.4, -11), ...shaker(-20.6, 9), ...shaker(-6, 9), ...carton(-20.8, 13, 1.4, 3),
+      ],
+      pads: pads(-3, 0, 8.4, 15),
+      spawns: spawns([-23.4, 0, 1.4], [-23.4, 0, -1.4], [-23.4, 0, 9], [-23.4, 0, -7.6]),
+    },
+  },
 ];
 
+/** Scores that stand for all others in the checks: the start, the least ground, usual ones, and what comes after 9. */
+export const SCORES: [number, number][] = [[0, 0], [1, 1], [2, 1], [4, 7], [8, 8], [9, 9], [10, 12]];
 /** The largest team that plays in the small version of an arena with two. */
 export const SMALL = 2;
 const versions = new WeakMap<Arena, Arena[]>();
-/** The one or two versions of an arena, each with the teams it is made for. Always the same objects. */
+const scored = new WeakMap<Arena, Map<number, Arena>>();
+/** The version of an arena for this score. The same object for the same digits, because ways and pictures are kept by it. */
+export function scoreOf(a: Arena, first: number, second: number): Arena {
+  if (!a.score) return a;
+  let all = scored.get(a);
+  if (!all) scored.set(a, all = new Map());
+  const x = Math.max(0, first) % 10, y = Math.max(0, second) % 10;
+  let one = all.get(x * 10 + y);
+  if (!one) { const { score, ...rest } = a; all.set(x * 10 + y, one = { ...rest, ...score(x, y) }); }
+  return one;
+}
+/** The one or two versions of an arena, each with the teams it is made for, or those for SCORES. Always the same objects. */
 export function layouts(a: Arena): Arena[] {
   let all = versions.get(a);
   if (!all) {
     const { large, ...small } = a, { name, text, fits: [least, most], palette } = a;
-    all = large ? [{ ...small, fits: [least, SMALL] }, { name, text, palette, fits: [SMALL + 1, most], ...large }] : [a];
+    all = large ? [{ ...small, fits: [least, SMALL] }, { name, text, palette, fits: [SMALL + 1, most], ...large }] : a.score ? SCORES.map(([x, y]) => scoreOf(a, x, y)) : [a];
     versions.set(a, all);
   }
   return all;
 }
-/** The version of an arena that teams of this size play in. The same object every time. */
-export const layoutOf = (a: Arena, size: number): Arena => (size > SMALL && layouts(a)[1]) || layouts(a)[0];
+/** The version of an arena that teams of this size play in, at this score. The same object every time. */
+export const layoutOf = (a: Arena, size: number, score = [0, 0]): Arena => (a.score ? scoreOf(a, score[0], score[1]) : (size > SMALL && layouts(a)[1]) || layouts(a)[0]);
 
 export const fits = (a: Arena, size: number): boolean => size >= a.fits[0] && size <= a.fits[1];
 /**

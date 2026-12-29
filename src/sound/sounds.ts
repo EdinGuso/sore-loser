@@ -413,6 +413,25 @@ export const SOUNDS = {
     layer(out, 0.85, 0.75, 0.3, (t) => w(1250 - 520 * join(t, 0, 0.75) + 25 * v(6)) * hump(t, 0.75));
     return finish([out], { drive: 1.4, end: 0.1 });
   } },
+  /** The Cat wants to play: "mrrau", from a throat as big as a barrel. */
+  meow: { versions: 2, rate: HALF, make(r) {
+    const long = 0.75 + r() * 0.2, out = empty(long + 0.1), z = saw(), z2 = saw(), v = sine(), f1 = new Filter(), f2 = new Filter(), k = 0.94 + r() * 0.12;
+    layer(out, 0, long, 1, (t) => {
+      const u = t / long, trill = u < 0.22 ? 0.55 + 0.45 * Math.sin(t * 190) : 1, f = k * (215 + 175 * join(u, 0.05, 0.38) - 150 * join(u, 0.5, 1)) * (1 + 0.018 * v(6.5) * u);
+      const x = z(f) + 0.5 * z2(f * 1.006), mouth = join(u, 0.15, 0.45) * (1 - join(u, 0.6, 0.98)); // it opens and closes: m-ee-ow
+      return (f1.run(x, 380 + 650 * mouth, 5).bp + 0.6 * f2.run(x, 1150 + 1100 * mouth - 300 * u, 7).bp) * trill * hump(u, 1) ** 0.5;
+    });
+    return finish([out], { drive: 1.6, end: 0.08 });
+  } },
+  /** Her paw has caught somebody, and that makes her happy: two breaths of a purr. */
+  purr: { versions: 1, rate: HALF, make(r) {
+    const out = empty(2.6), f = new Filter(), g = new Filter(), o = sine();
+    for (const [at, sec, beat, deep] of [[0, 1.15, 24, 1], [1.25, 1.2, 21, 0.75]]) layer(out, at, sec, deep, (t) => {
+      const p = fall((t * beat) % 1, 0.3), x = r() * 2 - 1;
+      return (f.run(x, 210, 2).bp * 2.2 + g.run(x, 620, 1.5).bp * 0.5 + 0.35 * o(54)) * p * hump(t, sec) ** 0.6;
+    });
+    return finish([out], { drive: 1.7, end: 0.1 });
+  } },
   /** Do Not Disturb: a door slams. */
   shove: { versions: 2, rate: HALF, make(r) {
     const out = empty(0.6), box = bits(r);

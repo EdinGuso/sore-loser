@@ -56,7 +56,7 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
 }
 
 /** A gate comes up out of the floor. */
-const isGate = (b: Box): boolean => !!b.move && b.max.y < 0 && !b.skin;
+const isGate = (b: Box): boolean => !!b.move && b.kind === 'cover' && b.max.y < 0 && !b.skin;
 const blink = (t: number): boolean => t > 0 && t < 1 && (t * 2) % 1 > 0.5;
 
 /** The glass of the hourglass, which nobody can break: around both rooms, and sloping towards the narrow part between them. */
@@ -203,7 +203,8 @@ export class ArenaView {
     return pads.map((p) => ['pad', disc(p.w, 0.1).translate(p.x, p.y + 0.05, p.z)]);
   }
 
-  build(arena: Arena): void {
+  /** team: whose screen it is. */
+  build(arena: Arena, team = 0): void {
     const { mats } = this, { palette: pal, boxes, pads = [], zones } = arena, belts = (arena.belts ?? []).map((b) => laid(b, boxes));
     this.boxes = boxes;
     this.belts = belts;
@@ -213,7 +214,7 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map((p) => decor(p))];
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b, team).map((p) => decor(p))];
     });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
@@ -333,7 +334,7 @@ export class ArenaView {
   /** How loud the machines of the arena are at this place, from 0 to 1. */
   noise({ x, y, z }: V3): number {
     const far = this.belts.map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    for (const { at, rests } of this.movers) if (!rests) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
+    for (const { at, rests, box } of this.movers) if (!rests && box.skin !== 'paw') far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
     return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 }
