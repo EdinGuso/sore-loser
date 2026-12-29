@@ -3,6 +3,13 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Tidier options, approved by the owner. The rule: numbers are for fine tuning, fun modifiers are for extremes, and nothing exists twice. The page has two groups with a line between them, and everything stays visible.
+- Gravity goes from 60 to 120% instead of from 40%, because 40% was the same as Moon. Moon stays as strong as it was. The option for damage is gone: 200% damage did nearly the same as 50% health. So is the setting for a dash, which nothing used.
+- One option for how good the cards are instead of "card luck" and "which cards", which could contradict each other. Better has the chances of the old luck Wild. The old luck High is gone.
+- The mode Moon is gone, because it was the fun modifier with one more card. Sniper is Glass bones with fast bullets now, 25 health against 25 damage, so one normal hit still knocks out. Falling costs 15 there and not 30, or every fall would be the end.
+- Options that an older version has saved are ignored when they are gone, and too little gravity becomes 60%. A saved mode Moon or Sniper turns into own rules.
+- The list of arenas is sorted by name, has six columns and fits the screen with 46 arenas. With 33 its end was already below the edge. For how many players an arena is made stands in the line below, together with its words. The arrow keys move through the list.
+- Guests can open all options to read about them, also the arenas. Before, the buttons were switched off for them.
 - Seven new arenas, the second of four waves, all from sketches that the owner approved: Say Aaah, Pop-up Book, The Archive, Cinnamon Roll, Checkout, Overpacked and Bad Neighbours. All but Pop-up Book come in two sizes.
 - Say Aaah is a closed room, the inside of a huge mouth. The throat is only a picture, because nobody should be thrown out there. The roof is so high that the largest players fit on everything.
 - Rooms can have a roof now. It pushes down whoever changes places below it, a wall pushes back to the side somebody came from, and the rising field stops people below the roof. Before, changing places near a corner could loop for ever, and

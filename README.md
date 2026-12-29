@@ -111,7 +111,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 33. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 33. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
@@ -167,9 +167,12 @@ An arena can have a small version for teams of up to two and a large one for tea
 
 In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
-- Six presets: Classic, Quick, Moon, Sniper, Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
-- The six modes are always visible. The button with the sliders opens all options on one page: rounds to win (1 to 100), fights per round, strength of the bots, arenas, health, damage, bullet speed, running speed, gravity, starting cards, who gets cards, card luck, which tiers of cards exist, time to pick, fall damage, friendly fire, help for the smaller team, time limit of a fight, and one fun modifier: Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round.
-- What is different from the normal game is yellow with a dot. Guests see all options, but only the host changes them.
+- Five presets: Classic, Quick, Sniper (Glass bones and fast bullets, one hit is enough), Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
+- The five modes are always visible. The button with the sliders opens all options on one page, in two groups with a line between them:
+  - What people change often: rounds to win (1 to 100), fights per round, strength of the bots, arenas, one fun modifier (Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round), how good the cards are, starting cards and who gets cards.
+  - Fine tuning: health (50 to 300%), running speed, bullet speed, gravity (60 to 120%), fall damage, time to pick, time limit of a fight, friendly fire and help for the smaller team.
+- The cards have five steps: Simple (only common ones), No yellow (no legendary ones), Normal, Better (epic and legendary ones more often) and The best (only those two).
+- What is different from the normal game is yellow with a dot. Guests can open and read all options, but only the host changes them.
 
 Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 

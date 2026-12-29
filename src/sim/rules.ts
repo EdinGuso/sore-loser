@@ -1,13 +1,13 @@
 import { ARENAS } from './arenas.ts';
-import { limit, TIERS } from './cards.ts';
-import type { Stats, Tier } from './cards.ts';
+import { limit } from './cards.ts';
+import type { Stats } from './cards.ts';
 import { FALL } from './config.ts';
 import { clamp } from './math.ts';
 
 /**
  * The settings of one match as plain data. The match gets them once, a recording keeps them, and the host sends
  * them to the guests before the start. A new setting needs a line here and one in cleanRules, and to show up on the
- * options screen one in src/view/options.ts.
+ * options screen one in src/view/options.ts. Numbers are for fine tuning, fun modifiers for extremes.
  */
 export interface Rules {
   /** Rounds that win the match. */
@@ -32,7 +32,6 @@ export interface Rules {
   bots: number;
   /** Percent of the normal values. */
   health: number;
-  damage: number;
   speed: number;
   gravity: number;
   bulletSpeed: number;
@@ -42,16 +41,9 @@ export interface Rules {
   startCards: number;
   /** Whether everybody gets a card after a round, not only the team that lost it. */
   cardsForAll: boolean;
-  /** Better cards more often: 0 normal, 1 high, 2 wild. */
-  luck: number;
-  /** The tiers of the cards that are offered. Empty for all. */
-  tiers: Tier[];
-  /** Whether Shift is a dash. */
-  dash: boolean;
+  /** How good the cards are, 0 to 4, see QUALITY in offer.ts. 2 is normal. */
+  quality: number;
 }
-
-/** Settings that nothing uses yet. The options screen leaves them out. Take a name away when its rule is built. */
-export const NOT_BUILT: (keyof Rules)[] = ['dash'];
 
 export const TEAM_SIZE = 4;
 export const DEADLY = 100;
@@ -94,16 +86,13 @@ export function cleanRules(x: unknown): Rules {
     fun: some(r.fun, FUN_IDS),
     bots: num(r.bots, 1, 0, 2),
     health: num(r.health, 100, 50, 300),
-    damage: num(r.damage, 100, 50, 200),
     speed: num(r.speed, 100, 70, 150),
-    gravity: num(r.gravity, 100, 40, 120),
+    gravity: num(r.gravity, 100, 60, 120),
     bulletSpeed: num(r.bulletSpeed, 100, 50, 200),
     fallDamage: num(r.fallDamage, FALL.damage, 0, DEADLY),
     startCards: num(r.startCards, 0, 0, 5),
     cardsForAll: r.cardsForAll === true,
-    luck: num(r.luck, 0, 0, 2),
-    tiers: some(r.tiers, [...TIERS]),
-    dash: r.dash === true,
+    quality: num(r.quality, 2, 0, 4),
   };
 }
 
@@ -114,7 +103,7 @@ export function cleanOptions(x: unknown): Options {
   const given = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>, { teams: _, ...clean } = cleanRules(x), normal = cleanRules({});
   // These two have another normal value in teams or alone, so choosing the usual one is a choice too.
   const depends = ['pickTime', 'timeLimit'];
-  return Object.fromEntries(Object.entries(clean).filter(([k, v]) => given[k] !== undefined && !NOT_BUILT.includes(k as keyof Rules) &&
+  return Object.fromEntries(Object.entries(clean).filter(([k, v]) => given[k] !== undefined &&
     (depends.includes(k) || String(v) !== String(normal[k as keyof Rules])))) as Options;
 }
 
@@ -124,7 +113,6 @@ export function cleanOptions(x: unknown): Options {
  */
 export function applyRules(s: Stats, r: Rules, fun: FunId | null): void {
   s.maxHp = Math.max(1, Math.round((s.maxHp * r.health * (fun === 'glass' ? 0.25 : 1)) / 100));
-  s.damage *= r.damage / 100;
   s.bulletSpeed *= r.bulletSpeed / 100;
   if (fun === 'rubber') s.bounces += 2;
   if (fun === 'boom') s.blast += 2.4;

@@ -56,7 +56,7 @@ export function bonus(p: Player): number {
 
 /**
  * Damage of a whole shot right now, with all its bullets. Whatever else a player does takes a part of it, so that it grows with the
- * cards. Not of one bullet: Scatterbrain makes those weaker. The host option is already in the values.
+ * cards. Not of one bullet: Scatterbrain makes those weaker.
  */
 export const shotDamage = (p: Player): number => p.stats.damage * p.stats.pellets * bonus(p);
 

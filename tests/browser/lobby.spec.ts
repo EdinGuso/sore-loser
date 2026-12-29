@@ -34,7 +34,7 @@ test('a lobby is only on this PC until somebody is invited, and stays when that 
   await expect(page.locator('#invite')).toBeVisible();
   await expect(page.locator('#codeBox')).toBeHidden();
   await expect(page.locator('.jaw li:not(.free)')).toHaveCount(6);
-  expect(await page.evaluate('[game.lobby.online, game.lobby.options.damage]')).toEqual([false, 200]);
+  expect(await page.evaluate('[game.lobby.online, game.lobby.options]')).toEqual([false, { fun: ['glass'], bulletSpeed: 200, fallDamage: 15 }]);
   await page.click('#go');
   expect(await page.evaluate('game.mode')).toBe('play');
 });

@@ -274,7 +274,7 @@ test('someone thrown up by the energy field breaks through the glass above', () 
 
 // Low gravity makes everything that is thrown up slower, but not a jump. So the speed alone does not tell them apart.
 test('with any gravity, thrown up players break the glass above, and a jump against a wall of glass does not', () => {
-  for (const rules of [{ gravity: 40 }, { gravity: 70 }, { gravity: 120 }, { fun: ['moon'] }] as Partial<Rules>[]) {
+  for (const rules of [{ gravity: 60 }, { gravity: 120 }, { fun: ['moon'] }] as Partial<Rules>[]) {
     for (const size of [0.35, 1, 1.7]) {
       const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)], rules), before = floors(m).length, p = m.players[1];
       p.stats = { ...p.stats, size };
@@ -301,7 +301,7 @@ test('on the screen of a guest, someone thrown up goes through the glass althoug
 test('gravity and speed settings also count for pads, light air and belts', () => {
   each((arena) => {
     const { name, pads = [], zones = [], belts = [] } = arena;
-    for (const gravity of [40, 120]) {
+    for (const gravity of [60, 120]) {
       for (const pad of pads) {
         const m = fightIn(arena, [v3(pad.x, pad.y, pad.z)], { gravity }), me = m.players[0];
         let top = 0;

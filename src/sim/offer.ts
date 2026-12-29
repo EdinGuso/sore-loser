@@ -2,13 +2,17 @@ import { CARD_IDS, CARDS, mostPellets, painless, statsFor, TIERS } from './cards
 import type { CardId, Family, Tier } from './cards.ts';
 import { clamp } from './math.ts';
 
-/** Chance of each tier in percent, common to legendary. One line per step, see oddsStep. The last two need card luck. */
+/** Chance of each tier in percent, common to legendary. One line per step, see oddsStep. The last two need better cards as an option. */
 export const ODDS = [[55, 30, 11, 4], [48, 32, 14, 6], [41, 34, 17, 8], [34, 36, 20, 10], [24, 36, 25, 15], [16, 34, 30, 20]];
 /**
- * behind: rounds of the leaders minus rounds of the picker's team. One behind is normal, more gives up to three steps.
- * luck: the host's choice, 0 to 2, gives two steps each.
+ * How good the cards are, chosen by the host: the tiers that are offered, and how many steps better the chances are.
+ * Simple, no yellow, normal, better, the best.
  */
-export const oddsStep = (behind: number, luck = 0): number => Math.min(ODDS.length - 1, clamp(behind - 1, 0, 3) + luck * 2);
+const QUALITY: { tiers: readonly Tier[]; steps: number }[] = [
+  { tiers: ['common'], steps: 0 }, { tiers: ['common', 'rare', 'epic'], steps: 0 }, { tiers: TIERS, steps: 0 }, { tiers: TIERS, steps: 4 }, { tiers: ['epic', 'legendary'], steps: 0 },
+];
+/** behind: rounds of the leaders minus rounds of the picker's team. One behind is normal, more gives up to three steps. */
+export const oddsStep = (behind: number, more = 0): number => Math.min(ODDS.length - 1, clamp(behind - 1, 0, 3) + more);
 /** After this many offers without an epic card or better, the next one has one. */
 const DRY = 2;
 
@@ -58,14 +62,13 @@ export interface Offer { offer: CardId[]; box: CardId[]; dry: number }
 
 /**
  * Three different cards for one player, the best one last. Everything random is drawn here, so the clicks change nothing.
- * tiers: the only ones to choose from as long as they last, empty for all.
+ * quality: the host's choice. Its tiers are the only ones to choose from as long as they last.
  */
-export function makeOffer(rng: Rng, own: CardId[], foes: CardId[][], behind: number, dry: number, luck = 0, tiers: Tier[] = []): Offer {
-  const odds = ODDS[oddsStep(behind, luck)], offer: CardId[] = [], copyable = foes.flat().some((id) => rank(id) > 0 && id !== 'copy');
-  const allowed = (t: Tier): boolean => !tiers.length || tiers.includes(t);
+export function makeOffer(rng: Rng, own: CardId[], foes: CardId[][], behind: number, dry: number, quality = 2): Offer {
+  const { tiers, steps } = QUALITY[quality], odds = ODDS[oddsStep(behind, steps)], offer: CardId[] = [], copyable = foes.flat().some((id) => rank(id) > 0 && id !== 'copy');
   const extra = copied(own, foes), fits = (id: CardId): boolean => !extra || !(CARDS[id].more?.pellets || CARDS[id].plus?.echo) || useful([...own, extra], id); // the copy of Plagiarism also takes room in a shot
-  const some = CARD_IDS.filter((id) => useful(own, id) && fits(id) && (id !== 'copy' || copyable) && (id !== 'box' || allowed('common')));
-  const good = some.filter((id) => allowed(CARDS[id].tier)), groups = own.map((id) => CARDS[id].group);
+  const some = CARD_IDS.filter((id) => useful(own, id) && fits(id) && (id !== 'copy' || copyable) && (id !== 'box' || tiers.includes('common')));
+  const good = some.filter((id) => tiers.includes(CARDS[id].tier)), groups = own.map((id) => CARDS[id].group);
   const unlike = (list: CardId[]): CardId[] => list.filter((id) => !offer.some((o) => familyOf(o) === familyOf(id)));
   const roll = (from: number): number => {
     let r = rng() * odds.slice(from).reduce((a, b) => a + b, 0);

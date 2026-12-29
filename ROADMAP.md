@@ -17,14 +17,13 @@ High priority:
 
 Middle priority:
 
-2. Tidy up the options. Nothing exists twice: gravity and the modifier Moon, health and Glass bones, more damage and less health. One option for how good the cards are instead of "card luck" and "which cards". Modes and fun modifiers are clearly different: Moon is both, and Chaos is mostly Surprise. The setting `dash` that nothing uses goes away.
-3. Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
-4. Free-for-all with up to 4 players.
-5. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
+2. Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
+3. Free-for-all with up to 4 players.
+4. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
 
 Low priority:
 
-6. The known bugs below, from the top.
+5. The known bugs below, from the top.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 

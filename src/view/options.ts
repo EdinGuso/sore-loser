@@ -1,6 +1,6 @@
 import { ARENAS, arenasFor, fits, layouts } from '../sim/arenas.ts';
 import type { Arena } from '../sim/arenas.ts';
-import { cleanRules, DEADLY, FUN, FUN_IDS, NOT_BUILT } from '../sim/rules.ts';
+import { cleanRules, DEADLY, FUN, FUN_IDS } from '../sim/rules.ts';
 import type { Options } from '../sim/rules.ts';
 import { headshot, scrap } from './draw.ts';
 import type { Skin } from './draw.ts';
@@ -14,39 +14,37 @@ type Value = Options[Key];
 type Choice = [Value, string, string?];
 interface Entry { key: Key; sign: SymbolId; label: string; hint?: string; choices?: Choice[]; range?: [min: number, max: number, step: number]; count?: [min: number, max: number] }
 
-const YES: Choice[] = [[undefined, 'Off'], [true, 'On']];
-/** All options in the order they are shown. choices: buttons, range: buttons in percent, count: a number with - and +. */
-const LIST: Entry[] = [
+/** What people change often, in the order it is shown. choices: buttons, range: buttons in percent, count: a number with - and +. */
+const OFTEN: Entry[] = [
   { key: 'rounds', sign: 'cup', label: 'rounds', hint: 'To win the match', count: [1, 100] },
   { key: 'fights', sign: 'onKnockOut', label: 'fights a round', choices: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
   { key: 'bots', sign: 'robot', label: 'bots', choices: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']] },
-  { key: 'fun', sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },
   { key: 'arenas', sign: 'arena', label: 'arenas' },
-  { key: 'health', sign: 'health', label: 'health', range: [50, 300, 25] },
-  { key: 'damage', sign: 'damage', label: 'damage', range: [50, 200, 25] },
-  { key: 'bulletSpeed', sign: 'bulletSpeed', label: 'bullet speed', range: [50, 200, 25] },
-  { key: 'speed', sign: 'speed', label: 'running', range: [70, 150, 10] },
-  { key: 'gravity', sign: 'gravity', label: 'gravity', range: [40, 120, 10] },
+  { key: 'fun', sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },
+  { key: 'quality', sign: 'star', label: 'cards', hint: 'How good the cards are', choices: [[0, 'Simple', 'Only common cards'], [1, 'No yellow', 'No legendary cards'], [2, 'Normal', 'All cards'], [3, 'Better', 'Epic and legendary cards more often'], [4, 'The best', 'Only epic and legendary cards']] },
   { key: 'startCards', sign: 'cards', label: 'starting cards', hint: 'Picked before the first fight', choices: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
   { key: 'cardsForAll', sign: 'team', label: 'who gets cards', choices: [[undefined, 'Losers'], [true, 'All']] },
-  { key: 'luck', sign: 'star', label: 'card luck', hint: 'Better cards more often', choices: [[0, 'Normal'], [1, 'High'], [2, 'Wild']] },
-  { key: 'tiers', sign: 'copyCard', label: 'which cards', choices: [[undefined, 'All'], [['common'], 'Simple', 'Only common cards'], [['common', 'rare', 'epic'], 'No yellow', 'No legendary cards'], [['epic', 'legendary'], 'The best', 'Only epic and legendary cards']] },
-  { key: 'pickTime', sign: 'clock', label: 'time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
-  { key: 'fallDamage', sign: 'fall', label: 'falling costs', choices: [[0, '0'], [15, '15'], [30, '30'], [50, '50'], [DEADLY, 'All']] },
-  { key: 'friendlyFire', sign: 'ownHit', label: 'friendly fire', hint: 'Shots hurt teammates too', choices: YES },
-  { key: 'help', sign: 'helper', label: 'help small team', hint: 'The smaller team gets more health', choices: [[false, 'Off'], [undefined, 'On']] },
-  { key: 'timeLimit', sign: 'clock', label: 'time for a fight', hint: 'Then the field rises. Auto: 180 s, in teams 90 s', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [180, '180 s']] },
-  { key: 'dash', sign: 'speed', label: 'dash', hint: 'Shift for a quick jump to the side', choices: YES },
 ];
-const SHOWN = LIST.filter((e) => !NOT_BUILT.includes(e.key));
+/** Below the line. Extremes belong to the fun modifiers. */
+const FINE: Entry[] = [
+  { key: 'health', sign: 'health', label: 'health', range: [50, 300, 25] },
+  { key: 'speed', sign: 'speed', label: 'running', range: [70, 150, 10] },
+  { key: 'bulletSpeed', sign: 'bulletSpeed', label: 'bullet speed', range: [50, 200, 25] },
+  { key: 'gravity', sign: 'gravity', label: 'gravity', range: [60, 120, 10] },
+  { key: 'fallDamage', sign: 'fall', label: 'falling costs', choices: [[0, '0'], [15, '15'], [30, '30'], [50, '50'], [DEADLY, 'All']] },
+  { key: 'pickTime', sign: 'clock', label: 'time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
+  { key: 'timeLimit', sign: 'clock', label: 'time for a fight', hint: 'Then the field rises. Auto: 180 s, in teams 90 s', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [180, '180 s']] },
+  { key: 'friendlyFire', sign: 'ownHit', label: 'friendly fire', hint: 'Shots hurt teammates too', choices: [[undefined, 'Off'], [true, 'On']] },
+  { key: 'help', sign: 'helper', label: 'help small team', hint: 'The smaller team gets more health', choices: [[false, 'Off'], [undefined, 'On']] },
+];
+const LIST = [...OFTEN, ...FINE];
 
 const PRESETS: { name: string; text: string; skin: Skin; options: Options }[] = [
   { name: 'Classic', text: 'The normal game', skin: ['#ff8a2b', '#d9600a'], options: {} },
   { name: 'Quick', text: 'Over in two minutes', skin: ['#ffdd1f', '#cf9f00'], options: { rounds: 3, fights: 1 } },
-  { name: 'Moon', text: 'Long, slow jumps', skin: ['#dcd3ff', '#9d8ccf'], options: { fun: ['moon'], startCards: 1 } },
-  { name: 'Sniper', text: 'One hit is enough', skin: ['#5fe07c', '#249a48'], options: { health: 50, damage: 200, bulletSpeed: 200 } },
+  { name: 'Sniper', text: 'One hit is enough', skin: ['#5fe07c', '#249a48'], options: { fun: ['glass'], bulletSpeed: 200, fallDamage: 15 } },
   { name: 'Hockey', text: 'Ice, and falling off is the end', skin: ['#aef3ff', '#4fafc9'], options: { fun: ['ice'], speed: 130, fallDamage: DEADLY } },
-  { name: 'Chaos', text: 'Another surprise every round', skin: ['#ff62c0', '#c01f83'], options: { fun: FUN_IDS, startCards: 3, cardsForAll: true, luck: 2 } },
+  { name: 'Chaos', text: 'Another surprise every round', skin: ['#ff62c0', '#c01f83'], options: { fun: FUN_IDS, startCards: 3, cardsForAll: true, quality: 3 } },
 ];
 
 const calm = (a: Arena): boolean => layouts(a).every((l) => !l.belts && !l.zones && !l.boxes.some((b) => b.move || b.glass || b.ice || b.bouncy));
@@ -60,12 +58,13 @@ const ARENA_SETS: { name: string; text: string; arenas?: string[] }[] = [
   { name: 'Wild', text: 'Belts, glass, ice, jelly, light air and platforms that move', arenas: namesOf((a) => !calm(a)) },
 ];
 
+/** Arenas side by side in the list. */
+const COLUMNS = 6;
+
 const same = (a: unknown, b: unknown): boolean => String(a) === String(b);
 const NORMAL = cleanRules({});
-/** Only what is shown, because what is not built yet is not kept either. */
-const shown = (o: Options): Options => Object.fromEntries(Object.entries(o).filter(([k]) => SHOWN.some((e) => e.key === k)));
 const sorted = (o: Options): [string, unknown][] => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
-const presetOf = (o: Options): (typeof PRESETS)[number] | null => PRESETS.find((p) => same(JSON.stringify(sorted(shown(p.options))), JSON.stringify(sorted(o)))) ?? null;
+const presetOf = (o: Options): (typeof PRESETS)[number] | null => PRESETS.find((p) => same(JSON.stringify(sorted(p.options)), JSON.stringify(sorted(o)))) ?? null;
 const choicesOf = ({ choices, range }: Entry): Choice[] => choices ?? (range ? Array.from({ length: (range[1] - range[0]) / range[2] + 1 }, (_, i): Choice => [range[0] + i * range[2], `${range[0] + i * range[2]}%`]) : []);
 /** Which of the choices is on. */
 const chosen = (e: Entry, v: Value): number => choicesOf(e).findIndex(([c]) => (v === undefined ? c === undefined || same(c, NORMAL[e.key]) : same(c, v)));
@@ -79,11 +78,11 @@ function valueOf(e: Entry, v: Value): string {
   if (e.key === 'fun' && Array.isArray(v) && v.length > 1) return 'Surprise';
   return choicesOf(e)[chosen(e, v)]?.[1] ?? String(v ?? NORMAL[e.key]) + (e.range ? '%' : '');
 }
-const changed = (o: Options): Entry[] => SHOWN.filter((e) => o[e.key] !== undefined);
+const changed = (o: Options): Entry[] => LIST.filter((e) => o[e.key] !== undefined);
 /** What differs from the normal game, in short words. */
 export const describe = (o: Options): string[] => changed(o).map((e) => `${e.label}: ${valueOf(e, o[e.key])}`);
 /** Names of the options that are different, for a note to the guests. */
-export const changes = (a: Options, b: Options): string[] => SHOWN.filter((e) => !same(a[e.key], b[e.key])).map((e) => e.label);
+export const changes = (a: Options, b: Options): string[] => LIST.filter((e) => !same(a[e.key], b[e.key])).map((e) => e.label);
 
 /** The mode as a face with its name. Own mixes have none, so they get the symbol for options. */
 export function modeTitle(o: Options): HTMLElement {
@@ -107,12 +106,13 @@ function arenaNote(size: number, chosen: string[]): string {
 
 /** All options on one page of paper scraps, and the row of modes in the lobby. Everybody can read it, only the host can change something. */
 export class OptionsPanel {
-  private fields = document.createElement('fieldset');
+  private fields = make('div', 'scraps');
   private title = make('header');
-  private rows: { entry: Entry; tile: HTMLButtonElement; pop: HTMLElement; show: (v: Value) => void }[] = [];
+  private rows: { entry: Entry; tile: HTMLButtonElement; pop: HTMLFieldSetElement; show: (v: Value) => void }[] = [];
   private presets: HTMLButtonElement[] = [];
   private options: Options = {};
   private size = 1; // players in the larger team
+  private host = false;
   private drawn = '';
   private change: (o: Options) => void;
 
@@ -127,7 +127,7 @@ export class OptionsPanel {
       modes.append(b);
       this.presets.push(b);
     }
-    SHOWN.forEach((entry, i) => this.fields.append(this.option(entry, i)));
+    this.fields.append(...OFTEN.map((e, i) => this.option(e, i)), make('hr'), ...FINE.map((e, i) => this.option(e, i)));
     const close = (className: string, html: string, name: string): HTMLElement => {
       const b = draw('button', className, html) as HTMLButtonElement;
       b.type = 'button';
@@ -148,7 +148,7 @@ export class OptionsPanel {
     this.drawn = now;
     this.options = o;
     this.size = size;
-    this.fields.disabled = !host;
+    this.host = host;
     this.title.replaceChildren(modeTitle(o));
     const preset = presetOf(o);
     this.presets.forEach((b, i) => {
@@ -157,13 +157,13 @@ export class OptionsPanel {
       b.insertAdjacentHTML('afterbegin', headshot({ skin: PRESETS[i].skin, mood: on ? 'ready' : 'sleep', look: [0.4, -0.6] }));
       b.setAttribute('aria-pressed', String(on));
     });
-    for (const { entry, tile, show } of this.rows) {
+    for (const { entry, tile, pop, show } of this.rows) {
       const v = o[entry.key], value = valueOf(entry, v);
       tile.classList.toggle('new', v !== undefined);
       tile.querySelector('b')!.textContent = value;
       tile.querySelector('b')!.classList.toggle('long', value.length > 8);
       tile.setAttribute('aria-label', `${entry.label}: ${value}${v === undefined ? '' : ', changed'}`);
-      if (entry.key === 'arenas') tile.title = ((v ?? []) as string[]).join(', ');
+      pop.disabled = !host && entry.key !== 'arenas'; // guests go through the arenas with the keys too, to read about them
       show(v);
     }
   }
@@ -186,6 +186,7 @@ export class OptionsPanel {
   }
 
   private set(key: Key, v: Value): void {
+    if (!this.host) { this.rows.forEach((r) => r.show(this.options[r.entry.key])); return; }
     this.drawn = ''; // the field can show something that was corrected
     const { [key]: _, ...rest } = this.options;
     this.change(v === undefined ? rest : { ...rest, [key]: v });
@@ -203,7 +204,6 @@ export class OptionsPanel {
     const { pop, show } = entry.count ? this.counter(entry, entry.count) : key === 'arenas' ? this.arenas() : this.buttons(entry);
     pop.classList.add('pop');
     pop.hidden = true;
-    pop.role = 'group';
     pop.setAttribute('aria-label', label);
     if (hint) pop.append(make('p', '', hint));
     box.append(tile, pop);
@@ -211,8 +211,8 @@ export class OptionsPanel {
     return box;
   }
 
-  private counter({ key, label }: Entry, [min, max]: [number, number]): { pop: HTMLElement; show: (v: Value) => void } {
-    const pop = make('div', 'count'), input = document.createElement('input');
+  private counter({ key, label }: Entry, [min, max]: [number, number]): { pop: HTMLFieldSetElement; show: (v: Value) => void } {
+    const pop = make('fieldset', 'count') as HTMLFieldSetElement, input = document.createElement('input');
     Object.assign(input, { type: 'number', min, max, step: 1, id: `opt-${key}` });
     input.setAttribute('aria-label', label);
     const go = (v: number): void => this.set(key, Math.max(min, Math.min(max, Math.floor(v) || min)));
@@ -245,14 +245,14 @@ export class OptionsPanel {
     return { box, inputs };
   }
 
-  private buttons(entry: Entry): { pop: HTMLElement; show: (v: Value) => void } {
-    const { box, inputs } = this.radios(`opt-${entry.key}`, choicesOf(entry).map(([value, text, hint]) => ({ text, hint, run: () => this.set(entry.key, value) }))), pop = make('div');
+  private buttons(entry: Entry): { pop: HTMLFieldSetElement; show: (v: Value) => void } {
+    const { box, inputs } = this.radios(`opt-${entry.key}`, choicesOf(entry).map(([value, text, hint]) => ({ text, hint, run: () => this.set(entry.key, value) }))), pop = make('fieldset') as HTMLFieldSetElement;
     pop.append(box);
     return { pop, show: (v) => { const at = chosen(entry, v); inputs.forEach((input, i) => { input.checked = i === at; }); } };
   }
 
-  private arenas(): { pop: HTMLElement; show: (v: Value) => void } {
-    const pop = make('div', 'arenas'), list = make('div', 'arenaList'), note = make('p', 'note'), words = make('p', 'about');
+  private arenas(): { pop: HTMLFieldSetElement; show: (v: Value) => void } {
+    const pop = make('fieldset', 'arenas') as HTMLFieldSetElement, list = make('div', 'arenaList'), note = make('p', 'note'), words = make('p', 'words');
     const sets = this.radios('opt-arenas', ARENA_SETS.map(({ name, text, arenas }) => ({ text: name, hint: text, run: () => this.set('arenas', arenas) })), true);
     const cards = ARENAS.map(({ name, text, fits: [least, most] }, i) => {
       const card = make('label'), input = document.createElement('input');
@@ -262,17 +262,26 @@ export class OptionsPanel {
         this.set('arenas', names.length && names.length < ARENAS.length ? names : undefined);
       };
       // The words of an arena come when somebody points at it.
-      card.onmouseenter = input.onfocus = () => { words.textContent = text; };
-      card.append(input, make('b', '', name), make('small', '', `${least}v${least} to ${most}v${most}`));
-      list.append(card);
-      return { card, input };
+      card.onmouseenter = input.onfocus = () => { words.textContent = `${name}, ${least}v${least} to ${most}v${most}: ${text}`; };
+      card.append(input, make('b', '', name));
+      return { name, card, input };
     });
-    pop.append(sets.box, list, words, note);
+    const byName = [...cards].sort((a, b) => (a.name < b.name ? -1 : 1)), inputs = byName.map((c) => c.input);
+    list.append(...byName.map((c) => c.card));
+    list.style.gridTemplateColumns = `repeat(${COLUMNS}, 1fr)`;
+    list.onkeydown = (e) => {
+      const next = inputs[inputs.indexOf(e.target as HTMLInputElement) + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[e.key] ?? NaN)];
+      if (next) { e.preventDefault(); next.focus(); }
+    };
+    const top = make('div', 'sets');
+    top.append(sets.box, note);
+    pop.append(top, list, words);
     return { pop, show: (v) => {
       const names = (v ?? []) as string[], plays = arenasFor(this.size, names);
       sets.inputs.forEach((input, i) => { input.checked = same(ARENA_SETS[i].arenas ?? [], names); });
       cards.forEach(({ card, input }, i) => {
         input.checked = names.includes(ARENAS[i].name);
+        input.ariaDisabled = String(!this.host);
         card.classList.toggle('skipped', !plays.includes(i));
       });
       note.textContent = arenaNote(this.size, names);

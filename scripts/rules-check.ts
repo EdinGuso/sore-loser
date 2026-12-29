@@ -1,7 +1,7 @@
 // Plays matches with players who do random things and have random cards, in teams of any size and with random
 // settings, and checks that no rule is ever broken.
 import { ARENAS } from '../src/sim/arenas.ts';
-import { CARD_IDS, TIERS } from '../src/sim/cards.ts';
+import { CARD_IDS } from '../src/sim/cards.ts';
 import { ROUND } from '../src/sim/config.ts';
 import { cos, makeRng, sin, v3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
@@ -30,8 +30,8 @@ for (let seed = 1; seed <= matches && !failed; seed++) {
   const r = makeRng(seed * 7717), any = (n: number): number => Math.floor(r() * n);
   // Every other match is one against one, the others have teams and a time limit that is reached. Half of all have wild settings.
   const wild = seed % 4 < 2 ? {} : {
-    fun: r() < 0.7 ? [FUN_IDS[any(FUN_IDS.length)], FUN_IDS[any(FUN_IDS.length)]] : [], health: 50 + any(250), damage: 50 + any(150), speed: 70 + any(80), gravity: 40 + any(80),
-    bulletSpeed: 50 + any(150), fallDamage: any(101), startCards: any(3), cardsForAll: r() < 0.5, luck: any(3), tiers: r() < 0.5 ? [TIERS[any(TIERS.length)]] : [], arenas: [ARENAS[any(ARENAS.length)].name],
+    fun: r() < 0.7 ? [FUN_IDS[any(FUN_IDS.length)], FUN_IDS[any(FUN_IDS.length)]] : [], health: 50 + any(250), speed: 70 + any(80), gravity: 60 + any(61),
+    bulletSpeed: 50 + any(150), fallDamage: any(101), startCards: any(3), cardsForAll: r() < 0.5, quality: any(5), arenas: [ARENAS[any(ARENAS.length)].name],
   };
   const rules = cleanRules({ ...wild, ...(seed % 2 ? {} : { teams: teamsOf(1 + any(4), 1 + any(4)), fights: 1 + any(3), friendlyFire: r() < 0.5, pickTime: any(3), timeLimit: any(20) }) });
   const m = new Match(rules, seed), copy = new Match(rules, 0), start = m.save();
