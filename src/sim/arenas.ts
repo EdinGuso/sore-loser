@@ -155,12 +155,16 @@ const pile = (x: number, z: number, h: number): Box[] => pair(skin('pile', cover
 /**
  * The walls of a cinnamon roll around x = mid: an arm and the same after half a turn, wound into each other. Between them are two lanes that only meet in the middle.
  * first: from the middle to the first wall. lane: from wall to wall. wide: how much longer it is in x. They are too high for two jumps.
+ * gap: in the wall with this number of each arm, from and to. Without it people who do not know the way run for half a minute until they meet somebody.
  */
-function roll(mid: number, first: number, lane: number, wide: number): Box[] {
+function roll(mid: number, first: number, lane: number, wide: number, gap: [number, number, number]): Box[] {
   const thick = 0.8, at = (k: number): number => (k & 2 ? -1 : 1) * (first + (k * lane) / 2 + (k % 2 ? 0 : wide));
   return [0, 1, 2, 3].flatMap((k) => {
-    const from = k ? at(k - 1) : (at(3) * (first - lane / 2)) / (first + 1.5 * lane), to = at(k + 1), half = (Math.sign(to - from) * thick) / 2, long = Math.abs(to - from), along = (from + to) / 2 + half;
-    return [1, -1].map((s) => skin('dough', k % 2 ? cover(mid + s * along, 0, s * at(k), long, 4.8, thick) : cover(mid + s * at(k), 0, s * along, thick, 4.8, long)));
+    const from = k ? at(k - 1) : (at(3) * (first - lane / 2)) / (first + 1.5 * lane), to = at(k + 1), half = (Math.sign(to - from) * thick) / 2, low = Math.min(from, to) + half, high = Math.max(from, to) + half;
+    return (k === gap[0] ? [[low, gap[1]], [gap[2], high]] : [[low, high]]).flatMap(([a, b]) => [1, -1].map((s) => {
+      const along = (s * (a + b)) / 2;
+      return skin('dough', k % 2 ? cover(mid + along, 0, s * at(k), b - a, 4.8, thick) : cover(mid + s * at(k), 0, along, thick, 4.8, b - a));
+    }));
   });
 }
 const raisin = (x: number, z: number, h = 1.4, w = 1.6): Box[] => pair(skin('raisin', cover(x, 0, z, w, h, w)));
@@ -630,14 +634,14 @@ export const ARENAS: Arena[] = [
     text: 'High walls wind around each other. The candle stands where they meet.',
     palette: { sky: '#2a6a5a', low: '#b8e0b0', body: '#8a5a3a', top: '#e8d49a', cover: '#7c3f34', glow: '#f4ecd0', accent: '#ff3f9a', field: '#9a1040' },
     boxes: [
-      floor(0, 0, 0, 33, 21, 1.8), ...roll(0, 3, 4.4, 4), floor(0, 1, 0, 5, 3.4, 1), skin('candle', cover(0, 1, 0, 1.5, 7.5, 1.5)),
+      floor(0, 0, 0, 33, 21, 1.8), ...roll(0, 3, 4.4, 4, [1, -7.4, -3]), floor(0, 1, 0, 5, 3.4, 1), skin('candle', cover(0, 1, 0, 1.5, 7.5, 1.5)),
       ...raisin(-6, 6.4), ...raisin(5, 8.2), ...raisin(9.9, 0, 2.4), ...raisin(-13.8, -4),
     ],
     pads: [...pads(-0.5, 0, 7.4, 19), ...pads(9.2, 0, 4.6, 19)],
     spawns: spawns([-13.4, 0, -8.5], [-13.4, 0, -6.4], [-13.4, 0, -1.2], [-13.4, 0, 1.2]),
     large: {
       boxes: [
-        floor(0, 0, 0, 56, 26, 1.8), ...roll(-14, 3.2, 4.6, 1.4), ...roll(14, 3.2, 4.6, 1.4), floor(0, 1.6, 0, 5, 7, 1.6), skin('candle', cover(0, 1.6, 0, 1.6, 7.5, 1.6)),
+        floor(0, 0, 0, 56, 26, 1.8), ...roll(-14, 3.2, 4.6, 1.4, [2, -7.4, -1.6]), ...roll(14, 3.2, 4.6, 1.4, [2, -7.4, -1.6]), floor(0, 1.6, 0, 5, 7, 1.6), skin('candle', cover(0, 1.6, 0, 1.6, 7.5, 1.6)),
         ...raisin(-2.4, -8.5, 2.4, 1.8), ...raisin(3, -10.5), ...raisin(-14, 8.4), ...raisin(-14, -8.4), ...raisin(-6.4, -4), ...raisin(-24.6, 4), ...raisin(-23, -11.6),
       ],
       pads: [...pads(-17, 0, 7.8, 19), ...pads(-11, 0, -7.8, 19), ...pads(-25.2, 0, 0, 19), ...pads(0.5, 0, 11.6, 19)],
