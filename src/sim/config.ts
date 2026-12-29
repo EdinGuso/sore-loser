@@ -63,7 +63,7 @@ export const BLOCK = {
  */
 export const POWER = {
   pelletsMost: 45, pelletsEcho: 27, // bullets of one shot, and with Echo Chamber. With more, a shot would push the last one out of the air before it arrives. See useful in offer.ts
-  bulletsEach: 140, // bullets of one player in the air. The oldest makes room, to protect slow computers
+  bulletsEach: 140, // bullets of one player in the air. The oldest makes room, but no Vacuum Cleaner, to protect slow computers
   lastMore: 0.4, // for each other bullet of the magazine
   coin: [0.5, 2], // damage of an unlucky and a lucky shot
   recoilUp: 14, // fastest way up by shooting down

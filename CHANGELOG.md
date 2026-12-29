@@ -10,6 +10,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The burst of Vacuum Cleaner does up to 1.5x the damage of the whole shot, decided by the owner after a play test. It counted one bullet, so it was the only one of these cards that got weaker with Scatterbrain. Only the first bullet
   of a shot is the Vacuum Cleaner, so its burst now stands for all of them. Without more bullets nothing changes. A lucky coin or the last bullet of a magazine counts once, as before.
   Adding it to a rare Scatterbrain wins 60% of the fights instead of 56%.
+- A Vacuum Cleaner never makes room for newer bullets. It waits 1.5 s for its burst, so it was the oldest of the 140 bullets a player can have in the air, and with much Scatterbrain and a quick gun or Echo Chamber it vanished without a burst.
 - Seven new arenas, the second of four waves, all from sketches that the owner approved: Say Aaah, Pop-up Book, The Archive, Cinnamon Roll, Checkout, Overpacked and Bad Neighbours. All but Pop-up Book come in two sizes.
 - Say Aaah is a closed room, the inside of a huge mouth. The throat is only a picture, because nobody should be thrown out there. The roof is so high that the largest players fit on everything.
 - Rooms can have a roof now. It pushes down whoever changes places below it, a wall pushes back to the side somebody came from, and the rising field stops people below the roof. Before, changing places near a corner could loop for ever, and

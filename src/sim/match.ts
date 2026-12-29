@@ -777,10 +777,10 @@ export class Match {
     }
     this.bullets = [...this.born, ...keep];
     this.born = [];
-    // The first ones make room: the small ones of Family Pack, then the oldest.
+    // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner stays, because it waits for its burst.
     if (this.bullets.length <= POWER.bulletsEach) return;
     const spare = this.players.map((p) => this.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
-    this.bullets = this.bullets.filter((b) => spare[b.by]-- <= 0);
+    this.bullets = this.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || spare[b.by]-- <= 0);
   }
 
   /**
