@@ -23,7 +23,7 @@ test('every name of a skin and of an arena in props.ts exists, and every skin is
 
 test('the parts of a box stay close to it, and when they stand for it, they fill it', () => {
   for (const a of ALL) for (const b of a.boxes) {
-    if (!b.skin || (b.skin === 'doll' && !partsOf(b).length)) continue; // dolls are drawn with the players, see dolls.ts
+    if (!b.skin || (['doll', 'paw'].includes(b.skin) && !partsOf(b).length)) continue; // drawn with the players and with the cat, see dolls.ts and cat.ts
     const all = partsOf(b).map(space), half = v3((b.max.x - b.min.x) / 2, (b.max.y - b.min.y) / 2, (b.max.z - b.min.z) / 2);
     for (const k of ['x', 'y', 'z'] as const) {
       const lo = Math.min(...all.map((s) => s.min[k])) + half[k], hi = Math.max(...all.map((s) => s.max[k])) - half[k];

@@ -3,27 +3,15 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-High priority:
-1. Many more arenas: about 30 for every team size. Today it is 20 for 1 against 1, 30 for 2 against 2, 25 for 3 against 3 and 18 for 4 against 4, but a normal match has 10 to 27 fights. Two of four waves are done. 13 new ones are left in two waves, one pull request each. The owner has seen sketches of all of them and chosen:
-
-   | Wave | With a special idea | Simple ones | For 1 against 1 afterwards | For 4 against 4 |
-   | --- | --- | --- | --- | --- |
-   | 3 | The Cat (sits at the table, the paw comes down at fixed times), Big Numbers (the arena is the score) | Cheese, Going Up, Hourglass, Kitchen Scales, Plughole | 25 | 25 |
-   | 4 | Laundry Day (sheets stop eyes, not bullets) | Sock Drawer, Snack Machine, Squeeze Box, Under the Bed, Waffle | 30 | 31 |
-
-   - Only with what the game has: lift pads, belts, light air, glass, ice, jelly and platforms that move by the clock. If one needs more, the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody moves everywhere.
-   - Each simple arena has a small and a large version (`large` in src/sim/arenas.ts), and the size of the teams decides before the match. No place may need a jump card.
-   - No two may feel alike. Every new arena has four fair places to start, so that free-for-all can use it.
-
 Middle priority:
 
-2. Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
-3. Free-for-all with up to 4 players.
-4. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
+1. Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
+2. Free-for-all with up to 4 players.
+3. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
 
 Low priority:
 
-5. The known bugs below, from the top.
+4. The known bugs below, from the top.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
@@ -33,6 +21,10 @@ Whenever there is time: play online with friends on different networks, each hos
   fire rate, Clingy at narrow places, Echo Chamber with One and Done, and whether a piano every 4 seconds is funny or tiring.
 - Ideas for arenas that would need new mechanics or lose their joke without them: sheep as cover that run away, shadows on paper walls, a room whose ceiling is the floor of the others, a tower without a bottom, the inside of a washing machine, a box that turns, foam up to the ears, a giant pudding, a seesaw, a lens that makes people bigger, falling dominoes.
 - More card ideas: Group Hug (slow healing near teammates, needs a limit per fight), and hits that pull the enemy closer.
+- For any new arena: only with what the game has (lift pads, belts, light air, glass, ice, jelly, sheets, and platforms that move by the clock), or the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody
+  moves everywhere. No place may need a jump card, no two may feel alike, and there are four fair places to start, so that free-for-all can use it.
+- Unpaid Intern, Loyal Rounds and other things that aim by themselves still find people behind the sheets of Laundry Day. Whether they should is up to the owner, because it changes cards.
+- The gust in Laundry Day has no sound yet.
 - Bots do not run from an open Vacuum Cleaner and do not avoid slime.
 - Bots do not plan ways over platforms that move, and do not shoot a wall of glass that is in their way. When a floor of glass has broken, they do not plan a jump across the hole.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
@@ -52,4 +44,5 @@ The most noticeable first.
 - If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)
 - The guest very rarely sees one of its own explosions twice: 1 of 535 in a test with explosive cards. Only the picture is affected. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
+- In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
 - Bots hardly ever fall off the arenas with a large floor. (found 2026-12-28)

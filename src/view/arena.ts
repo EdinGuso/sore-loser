@@ -29,6 +29,7 @@ const decor = (p: Prop, kind: Kind = 'prop'): Piece => [kind, tinted(shapeOf(p),
 function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
   if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
+  if (b.skin === 'bulb') return []; // see glazing
   if (b.skin === 'palate') return [['flesh', tinted(sized(new THREE.PlaneGeometry(w - 2, d - 2).toNonIndexed().rotateX(Math.PI / 2), w, 0, d).translate(0, -top, 0), new THREE.Color('#e87a96'))]];
   if (b.skin === 'cheek') return [['flesh', tinted(block(w, 12.4, d, 3, 0.7).translate(0, 6.2 - top, 0), new THREE.Color('#c23a5c'))]];
   if (b.skin === 'wall' || b.skin === 'flesh') { // from its foot up, only seen from the room
@@ -56,12 +57,23 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
 }
 
 /** A gate comes up out of the floor. */
-const isGate = (b: Box): boolean => !!b.move && b.max.y < 0 && !b.skin;
+const isGate = (b: Box): boolean => !!b.move && b.kind === 'cover' && b.max.y < 0 && !b.skin;
 const blink = (t: number): boolean => t > 0 && t < 1 && (t * 2) % 1 > 0.5;
 
-/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else. */
-function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
-  if (!move || (!move.x && !move.z)) return [];
+/** The glass of the hourglass, which nobody can break: around both rooms, and sloping towards the narrow part between them. */
+function glazing(boxes: Box[]): THREE.BufferGeometry[] {
+  const waist = boxes.filter((b) => b.skin === 'waist');
+  if (!waist.length) return [];
+  const [w, d] = (['x', 'z'] as const).map((k) => Math.max(...waist.map((b) => b.max[k]))), { min, max } = waist[0], neck = -max.x + 0.4, middle = (min.y + max.y) / 2, long = (max.y - min.y) / 2;
+  const rooms = boxes.filter((b) => b.skin === 'bulb').flatMap((b) => [[b.min.y, min.y + 0.8 - b.min.y], [max.y, 6.2]].map(([y, h]) =>
+    block(b.max.x - b.min.x, h, b.max.z - b.min.z, 2, 0.04).translate((b.min.x + b.max.x) / 2, y + h / 2, (b.min.z + b.max.z) / 2)));
+  const slopes = [-1, 1].map((s) => sized(new THREE.CylinderGeometry((s > 0 ? w : neck) * Math.SQRT2, (s > 0 ? neck : w) * Math.SQRT2, long, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed().scale(1, 1, d / w), 2 * w, long, 2 * d).translate(0, middle + (s * long) / 2, 0));
+  return [...rooms, ...slopes];
+}
+
+/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else, or in a chest. */
+function rails({ min, max, move, skin }: Box, _: number, all: Box[]): Piece[] {
+  if (!move || (!move.x && !move.z) || skin === 'drawer') return [];
   if (all.some((b) => b.move?.x === move.x && b.move.z === move.z && b.min.y < min.y && b.min.x < max.x && b.max.x > min.x && b.min.z - 0.1 < max.z && b.max.z + 0.1 > min.z)) return [];
   const long = Math.abs(move.x || move.z) + (move.x ? max.x - min.x : max.z - min.z), wide = move.x ? max.z - min.z : max.x - min.x;
   return [0.25, -0.25].map((k) => ['rail', block(move.x ? long : 0.1, 0.1, move.x ? 0.1 : long, 2, 0.02)
@@ -192,7 +204,8 @@ export class ArenaView {
     return pads.map((p) => ['pad', disc(p.w, 0.1).translate(p.x, p.y + 0.05, p.z)]);
   }
 
-  build(arena: Arena): void {
+  /** team: whose screen it is. */
+  build(arena: Arena, team = 0): void {
     const { mats } = this, { palette: pal, boxes, pads = [], zones } = arena, belts = (arena.belts ?? []).map((b) => laid(b, boxes));
     this.boxes = boxes;
     this.belts = belts;
@@ -202,7 +215,7 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map((p) => decor(p))];
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b, team).map((p) => decor(p))];
     });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
@@ -241,6 +254,12 @@ export class ArenaView {
       this.glass.receiveShadow = true;
       this.glass.renderOrder = 3;
       this.built.add(this.glass);
+    }
+    const panes = glazing(boxes);
+    if (panes.length) {
+      const all = mergeGeometries(panes), mesh = new THREE.Mesh(all.setAttribute('health0', new THREE.BufferAttribute(new Float32Array(all.attributes.position.count).fill(1), 1)), mats.glass);
+      mesh.renderOrder = 3;
+      this.built.add(mesh);
     }
     this.onGlass = null;
     if (boxes.some((b, i) => b.glass && parts[i].length)) {
@@ -317,7 +336,7 @@ export class ArenaView {
   /** How loud the machines of the arena are at this place, from 0 to 1. */
   noise({ x, y, z }: V3): number {
     const far = this.belts.map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    for (const { at, rests } of this.movers) if (!rests) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
+    for (const { at, rests, box } of this.movers) if (!rests && box.skin !== 'paw') far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
     return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 }

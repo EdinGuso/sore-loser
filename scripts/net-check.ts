@@ -1,5 +1,5 @@
 // Plays a host against guests over simulated connections with delay, jitter and late messages.
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, fits } from '../src/sim/arenas.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { run } from './net-match.ts';
@@ -21,8 +21,13 @@ const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: nu
 ];
 const unseen = new Set(ARENAS.map((a) => a.name));
 for (const { rules, pings, late, matches, stall, cards } of cases) {
-  const all = Array.from({ length: matches }, (_, s) => run(cleanRules(rules), pings.map((p) => p / 1000), late, s + 1, stall, cards));
-  for (const { arenas } of all) for (const name of arenas) unseen.delete(name);
+  const all = Array.from({ length: matches }, (_, s) => {
+    // First in the arenas that were not played yet, so that a few matches are enough for all. Without any, in all that fit.
+    const played = cleanRules(rules), next = ARENAS.filter((a) => unseen.has(a.name) && fits(a, played.teams.length / 2)).map((a) => a.name);
+    const result = run({ ...played, arenas: next }, pings.map((p) => p / 1000), late, s + 1, stall, cards);
+    for (const name of result.arenas) unseen.delete(name);
+    return result;
+  });
   const sum = (f: (r: (typeof all)[0]) => number): number => all.reduce((a, r) => a + f(r), 0);
   console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}${cards ? `, ${cards} cards each` : ''}: ${JSON.stringify({
     hostUploadKBs: +(sum((r) => r.bytes) / sum((r) => r.seconds) / 1000).toFixed(1), biggestMessageKB: +(Math.max(...all.map((r) => r.biggest)) / 1000).toFixed(1),

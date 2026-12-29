@@ -111,7 +111,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 33. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 46. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
@@ -136,12 +136,25 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Checkout | 1v1 to 4v4, two sizes | Belts carry you off the edge, unless you stand on a strip with a till or where the goods are read |
 | Overpacked | 1v1 to 4v4, two sizes | A parcel in a parcel in a parcel with walls of glass. Foam stays as cover when they are gone |
 | Bad Neighbours | 1v1 to 4v4, two sizes | Two houses with open fronts and a narrow street. Everybody starts in the garden behind the own house |
+| Plughole | 1v1 to 4v4, two sizes | A bathtub. The water takes whoever stands still down the drain, ducks and soap stay where they are |
+| Kitchen Scales | 1v1 to 4v4, two sizes | Two scales with huge pans. When one pan goes up, the other one on its beam comes down |
+| Hourglass | 1v1 to 4v4, two sizes | Two rooms, one above the other, and a hole between them. Thin spots of glass become new holes |
+| Going Up | 1v1 to 4v4, two sizes | Two houses with three floors and a big lift between them. Pads outside are the stairs |
+| Cheese | 1v1 to 4v4, two sizes | Inside a block of cheese. Tunnels go along below and across above |
+| Sock Drawer | 1v1 to 4v4, two sizes | Drawers slide right through a huge chest and take you to the other side |
+| Snack Machine | 1v1 to 4v4, two sizes | Three narrow shelves behind glass, which keeps you in until somebody shoots it |
+| Waffle | 1v1 to 4v4, two sizes | Deep square holes and thin edges between them. The holes at the rim have no ground |
+| Under the Bed | 1v1 to 4v4, two sizes | Below the bed you cannot jump twice, on top springs throw you high and there is hardly any cover |
+| Squeeze Box | 1v1 to 4v4, two sizes | An accordion is pulled apart and pushed together. You can hide in its folds until they close |
 | Night Shift | 2v2, 3v3 | Two belts carry you along |
 | Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
 | Pinball | 2v2, 3v3 | Bumpers throw you across the table, three of them come and go |
 | Ski Lift | 2v2, 3v3 | Two icy mountains, a valley and two gondolas |
 | Pop-up Book | 2v2, 3v3 | Every ten seconds the page turns, and the castle is a sea, or the other way round |
 | Say Aaah | 2v2 to 4v4, two sizes | Inside a mouth. Teeth are cover, the tongue throws you back, pads lead to the upper gums |
+| Big Numbers | 2v2 to 4v4 | You walk on the score, written as giant digits. Every round builds other ones |
+| The Cat | 2v2 to 4v4, two sizes | A table laid for dinner, and a cat as big as a house. Every ten seconds her paws come down on two plates |
+| Laundry Day | 2v2 to 4v4, two sizes | Bed sheets on long lines hide you, but stop no bullets, and now and then a gust lifts them |
 | Gatehouse | 2v2 to 4v4 | Three gates open in turn |
 | Pistons | 2v2 to 4v4 | Twelve platforms rise and sink |
 | Treehouse | 2v2 to 4v4 | Branches wind up around a huge tree |
@@ -161,6 +174,11 @@ An arena can have a small version for teams of up to two and a large one for tea
 - The doors in Occupied are not see-through, end 0.7 m above the floor and break after two normal bullets.
 - Say Aaah has a roof. In overtime the energy field stops below it, so nobody is pushed out of the room.
 - In Pop-up Book the corner of the page lifts and ticks before it turns, and thin lines on the floor show what comes up where. The page itself is only a picture and hides the view for about a second, not at all with calm effects.
+- In Hourglass the walls look like glass, but nobody can break them, only the thin spots in the floor. The lift pads below two of these spots throw you through the glass. You are light at the hole, so two jumps from the pile of sand lead up.
+- Big Numbers shows your own rounds in green and those of the opponents in pink, on every screen. From 10 on only the last digit counts. Low dark stones stand where a digit has gaps.
+- Under a paw of The Cat nobody gets hurt: the plate sinks with it, and two jumps lead back up. You can also ride on a paw.
+- The sheets in Laundry Day stop only eyes: you and all bullets go through. They end half a metre above the ground, so feet show. A gust lifts all of them for 2 seconds, and before it they flap and foam flies by. Bots do not see through sheets either.
+- What moves never squeezes anybody: a low step lifts you, everything else pushes you aside.
 - With less gravity, lift pads and the energy field throw you as high as always, only slower. Your own jumps get higher.
 
 ## Options
@@ -201,6 +219,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/style.css`, `src/view/hud.css`, `pick.css`, `intro.css`, `range.css` | How the menus, the fight, the card pick, the introduction and the shooting range look |
 | `src/fonts/` | The two fonts and their licenses |
 | `src/view/dolls.ts` | Doll Shop: the dolls, and opponents who pass for one |
+| `src/view/sheets.ts` | The bed sheets of Laundry Day |
 | `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
@@ -227,6 +246,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, ice, bouncy walls, gates and how their surfaces look |
 | `src/view/props.ts` | What is only drawn in an arena: how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/props.test.ts` checks that it never looks like a place to stand or to hide |
 | `src/view/leaf.ts` | The page that turns in Pop-up Book |
+| `src/view/cat.ts` | The Cat: the cat behind the table. Only her paws are blocks for the rules |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |
