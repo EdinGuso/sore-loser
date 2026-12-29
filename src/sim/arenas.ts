@@ -154,6 +154,21 @@ const chest = (x: number, z: number): Box[] => [
 const socks = (x: number, z: number, y = 0): Box => skin('socks', cover(x, y, z, 2.2, 1.5, 2.2));
 const folded = (x: number, z: number, w: number, d: number): Box => skin('folded', cover(x, 0, z, w, 2.4, d));
 
+/** Snack Machine: a shelf from one x to another, with glass at the front and at the back. The camera looks through this glass, see view.ts. panes: how many on each side. */
+const shelf = (from: number, to: number, y: number, panes: number, deep = 6.6): Box[] => {
+  const wide = (to - from) / panes, x = (from + to) / 2, one = skin('shelf', floor(x, y, 0, to - from, deep, 0.56));
+  const pane = (i: number, side: 1 | -1): Box[] => pair(skin('pane', glass(cover(from + (i + 0.5) * wide, y, side * (deep / 2 - 0.2), wide - 0.1, 2.7, 0.4))));
+  return [...(x ? pair(one) : [one]), ...Array.from({ length: panes }, (_, i) => [...pane(i, 1), ...(x ? pane(i, -1) : [])]).flat()];
+};
+const can = (x: number, y: number, z: number): Box => skin('can', cover(x, y, z, 1.7, 2.1, 1.7));
+const crisps = (x: number, y: number, z: number, w = 2.4, d = 1): Box => skin('crisps', cover(x, y, z, w, 1.4, d));
+const bar = (x: number, y: number, z: number, d = 2.6): Box => skin('bar', cover(x, y, z, 1.1, 2.3, d));
+/** The housing: two sides and the two beams that hold them together above the glass. half: how far the sides are from the middle. */
+const machine = (half: number, low: number, high: number, deep = 6.6): Box[] => [
+  ...pair(skin('side', cover(-half - 0.5, low - 3.4, 0, 1, high - low + 5, deep + 0.4))), ...pair(skin('beam', cover(0, high, deep / 2 + 0.1, 2 * half + 2, 1.6, 0.6))),
+  skin('foot', floor(0, low, 0, 2 * half, deep, 3.4)),
+];
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -565,6 +580,29 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-10.8, 0, -12.9, 17), ...pads(-6, 0, 1, 25)],
       spawns: spawns([-19.2, 0, 0], [-19.2, 0, 2.6], [-19.2, 0, -2.6], [-19.2, 0, 5.2]),
+    },
+  },
+  {
+    name: 'Snack Machine', fits: [1, 4],
+    text: 'Many shelves, no room. The glass keeps you in until somebody shoots it.',
+    palette: { sky: '#0c1a44', low: '#2f4a9a', body: '#7a1022', top: '#dcd030', cover: '#8a3dd0', glow: '#fff8d0', accent: '#ff3f9a', field: '#1fc060' },
+    boxes: [
+      ...machine(13, 0, 10.4), ...shelf(-13, 13, 0, 4).slice(1), ...shelf(-5, 5, 3.3, 2), ...shelf(-10, -3.8, 6.6, 1),
+      bar(0, 0, 0), bar(0, 3.3, 0),
+      ...[can(-5.4, 0, -1.6), crisps(-3.4, 0, 1.7), can(-2.6, 3.3, 1.2), crisps(-5.2, 6.6, 0.4, 1, 2.6), can(-7.6, 6.6, -1.9)].flatMap(pair),
+    ],
+    pads: pads(-11.4, 0, 0, 22),
+    spawns: spawns([-9, 0, -1.6], [-7, 6.6, 0.4], [-8, 0, 1.4], [-9, 6.6, 1.2]),
+    large: {
+      boxes: [
+        ...machine(21.5, -3.3, 10.4), ...shelf(-21.5, 21.5, -3.3, 6).slice(1), ...shelf(-5, 5, 0, 2), ...shelf(-17, -9, 0, 1), ...shelf(-13, -2, 3.3, 2), ...shelf(-5, 5, 6.6, 1), ...shelf(-17, -9, 6.6, 1),
+        bar(0, -3.3, 0), bar(0, 0, 0), bar(0, 6.6, 0),
+        ...[
+          can(-14, -3.3, -1.6), crisps(-10.6, -3.3, 1.6), can(-6, -3.3, 0), can(-2.6, 0, -1.6), can(-11.4, 0, 1.4), bar(-14, 0, -1.2), crisps(-10.2, 3.3, 1.2), bar(-6.6, 3.3, -0.8), can(-4.4, 3.3, 1.6), crisps(-2.3, 6.6, 1.4), bar(-11, 6.6, 0.8), can(-14.4, 6.6, -1.4),
+        ].flatMap(pair),
+      ],
+      pads: pads(-19.8, -3.3, 0, 25),
+      spawns: spawns([-17, -3.3, 0], [-15.8, 0, 1.2], [-15.6, 6.6, 1], [-16.6, -3.3, 2]),
     },
   },
 ];
