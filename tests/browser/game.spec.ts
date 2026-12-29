@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { replay } from '../../src/sim/recording.ts';
 import type { Recording } from '../../src/sim/recording.ts';
+import { ARENAS, arenasFor } from '../../src/sim/arenas.ts';
 import { VERSION } from '../../src/sim/lobby.ts';
 import { JOBS } from '../../src/sound/bank.ts';
 
@@ -648,7 +649,8 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await choose('fights', 2);
   await choose('fun', 1);
   await choose('arenas', 2);
-  await expect(page.locator('#options .note')).toHaveText('4 of 7 fit 2v2. The rest is left out.');
+  const large = ARENAS.filter((a) => a.fits[1] === 4).map((a) => a.name), note = (size: number): string => `${arenasFor(size, large).length} of ${large.length} fit ${size}v${size}. The rest is left out.`;
+  await expect(page.locator('#options .note')).toHaveText(note(2));
   // What lies behind the options cannot be reached with the keyboard.
   await page.focus('#go');
   await expect(page.locator('#go')).not.toBeFocused();
@@ -657,11 +659,15 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await expect(page.locator('#options')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.click('#fill-1');
-  await expect(page.locator('#options .note')).toHaveText('Not made for 1v1, but you can play there.');
+  await expect(page.locator('#options .note')).toHaveText(note(1));
   await page.click('#fill-2');
   await page.click('#openOptions');
   await choose('arenas', 0);
+  const castles = `label:has(#arena-${ARENAS.findIndex((a) => a.name === 'Two Castles')})`;
+  await page.click(castles);
+  await expect(page.locator('#options .note')).toHaveText('Not made for 2v2, but you can play there.');
   await page.click('label:has(#arena-1)');
+  await page.click(castles);
   await choose('startCards', 1);
   await choose('friendlyFire', 1);
   await page.focus('#tile-gravity');
