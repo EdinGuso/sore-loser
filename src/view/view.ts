@@ -375,7 +375,7 @@ export class View {
     let mineNow: Now | null = null;
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
-      const hide = !menu && (p.id === this.watch ? (this.air ? this.camera.position.distanceTo(spot) < 2 : this.viewMix > 0.75 || this.camDist < 1.3)
+      const hide = !menu && (p.id === this.watch ? (this.air ? this.camera.position.distanceTo(spot) < 2 * Math.max(1, p.stats.size) : this.viewMix > 0.75 || this.camDist < 1.3 * Math.max(1, p.stats.size))
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && this.camera.position.distanceTo(spot) < 2);
       let foe: THREE.Vector3 | null = null;

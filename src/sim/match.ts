@@ -238,6 +238,28 @@ export class Match {
     this.placePlayers();
   }
 
+  /**
+   * Puts a player there, or where that place is not free for somebody so large, at the nearest one that is on the same platform.
+   * side: 1 or -1, so that both teams search the same way.
+   */
+  private settle(p: Player, spot: V3, side: number, mates: Player[]): void {
+    const { boxes } = this, r = BODY.half * p.stats.size;
+    const free = (x: number, z: number): boolean => {
+      p.pos = v3(x, spot.y, z);
+      return !boxes.some((b) => this.isIn(p, b)) && !mates.some((q) => hypot(q.pos.x - x, q.pos.z - z) < r + BODY.half * q.stats.size);
+    };
+    const floor = boxes.find((b) => b.max.y === spot.y && spot.x > b.min.x && spot.x < b.max.x && spot.z > b.min.z && spot.z < b.max.z);
+    if (free(spot.x, spot.z) || !floor) return;
+    let best = Infinity, at = spot;
+    for (let i = -40; i <= 40; i++) for (let k = -40; k <= 40; k++) { // up to 10 m away
+      const x = spot.x + (i * side) / 4, z = spot.z + (k * side) / 4, d = i * i + k * k;
+      if (d >= best || x < floor.min.x || x > floor.max.x || z < floor.min.z || z > floor.max.z || !free(x, z)) continue;
+      best = d;
+      at = v3(x, spot.y, z);
+    }
+    p.pos = copy(at);
+  }
+
   /** Puts everybody at their place. */
   private placePlayers(): void {
     this.setPhase(ROUND.intro > 0 ? 'intro' : 'countdown');
@@ -250,11 +272,12 @@ export class Match {
     this.born = [];
     this.dealt = '';
     const placed = [0, 0];
+    for (const p of this.players) p.stats = this.statsOf(p);
     for (const p of this.players) {
-      p.stats = this.statsOf(p);
       // Sides change with every fight, and so do the places within a team.
       const size = this.rules.teams.filter((t) => t === p.team).length;
-      p.pos = copy(this.arena.spawns[(p.team + this.fight) % 2][(placed[p.team]++ + this.fight) % size]);
+      const side = (p.team + this.fight) % 2, mates = this.players.slice(0, p.id).filter((q) => q.team === p.team);
+      this.settle(p, this.arena.spawns[side][(placed[p.team]++ + this.fight) % size], side ? -1 : 1, mates);
       p.prev = copy(p.pos);
       p.vel = v3();
       p.yaw = atan2(p.pos.x, p.pos.z);

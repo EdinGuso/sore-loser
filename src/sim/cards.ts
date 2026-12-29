@@ -423,8 +423,7 @@ const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   pellets: [1, POWER.bulletsEach], // nobody can have more in the air
   pack: [0, POWER.bulletsEach],
   ammo: [1], maxHp: [1],
-  life: [0, 800], // a message holds no more
-  size: [0.1, 2], // smaller than 15 cm, the eyes are inside the floor. From 2.1 on, some places at the start of a fight are partly inside a wall
+  size: [0.1, 3], // smaller than 15 cm, the eyes are inside the floor. At 4.5 m, four teammates still find free places to start in every arena
 };
 /** With hundreds of the same card, numbers would get too large for a message. Also for `times`. */
 export const LARGEST = 1e9;
