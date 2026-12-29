@@ -33,11 +33,10 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Later
 - Watch in real matches, because bots cannot tell: epic Big Shot (two of them knock out somebody with 100 health in one hit), Umbrella Policy (in most of the strongest builds), Scatterbrain with Umbrella Policy, Cold Feet (three copies leave 34% of the speed), giants, long matches now that percentages multiply, Seeker, One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), all block cards together, Rush Hour, Blank Cheque with Vampire, how often Sore Loser makes a draw, and in 4 against 4 whether the losing team catches up too easily. First knobs are in `src/sim/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research.md.
-- Watch among the new cards: Do Not Disturb and Clearance Sale (people can push off edges and choose the moment, bots do not), Vacuum Cleaner with quick
-  reloads, Clingy at narrow places, Echo Chamber with One and Done, and whether a piano every 4 seconds is funny or tiring.
+- Watch among the new cards: Do Not Disturb and Clearance Sale (people can push off edges and choose the moment, bots do not), Vacuum Cleaner with a high
+  fire rate, Clingy at narrow places, Echo Chamber with One and Done, and whether a piano every 4 seconds is funny or tiring.
 - Ideas for arenas that would need new mechanics or lose their joke without them: sheep as cover that run away, shadows on paper walls, a room whose ceiling is the floor of the others, a tower without a bottom, the inside of a washing machine, a box that turns, foam up to the ears, a giant pudding, a seesaw, a lens that makes people bigger, falling dominoes.
 - A card collection: a page in the menu that shows all cards.
-- The receipts of the card pick explain a symbol only when the mouse rests on it. New players may not find that out.
 - More card ideas: Group Hug (slow healing near teammates, needs a limit per fight), and hits that pull the enemy closer.
 - Bots do not run from an open Vacuum Cleaner and do not avoid slime.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.

@@ -57,7 +57,10 @@ export const BLOCK = {
   rest: 0.7, // seconds without a shield after every block, whatever the cards say. Without it, five cards give a shield that never ends
 };
 
-/** Values of the special cards. What a card adds to a player is in cards.ts. */
+/**
+ * Values of the special cards. What a card adds to a player is in cards.ts. Damage of moon, shove, stomp, ram and piano is a part
+ * of the damage of a whole shot, see shotDamage in powers.ts.
+ */
 export const POWER = {
   pelletsMost: 45, pelletsEcho: 27, // bullets of one shot, and with Echo Chamber. With more, a shot would push the last one out of the air before it arrives. See useful in offer.ts
   bulletsEach: 140, // bullets of one player in the air. The oldest makes room, to protect slow computers
@@ -74,7 +77,7 @@ export const POWER = {
   pepTime: 4, pepReach: 10, pepMore: 0.35,
   parryTime: 0.15, parryDamage: 2, parryCooldown: 0.5,
   flyTime: 3, flyMore: 0.3,
-  stompFrom: 9, stompReach: 4.5, stompDamage: [8, 35], stompPush: 9, // stompFrom: slowest fall that counts
+  stompFrom: 9, stompReach: 4.5, stompDamage: [0.32, 1.4], stompMore: 0.08, stompPush: 9, // stompFrom: slowest fall that counts. stompMore: for each m/s above it
   wrapFrom: 10, wrapDamage: 0.6, // smallest damage that counts as a hit, and what is left of it
   moodBelow: 0.5, moodMore: 0.4, // half of these bonuses is for the speed: Bad Mood, Victory Lap, Early Bird
   lapHeal: 30, lapMore: 0.3,
@@ -82,19 +85,20 @@ export const POWER = {
   ghostTime: 2.5,
   angleEvery: 8,
   rushReach: 6, rushSpeed: 0.45,
-  moonEvery: 0.9, moonDamage: 8, moonReach: 24, moonSpeed: 40,
+  moonEvery: 0.9, moonDamage: 0.4, moonReach: 24, moonSpeed: 40,
   hangFall: 4, // fastest fall while shooting
   earlyTime: 6, earlyMore: 0.4,
-  shoveReach: 5, shoveUp: 0.5, shovePush: 16, shoveDamage: 12,
+  shoveReach: 5, shoveUp: 0.5, shovePush: 16, shoveDamage: 0.5,
   burnTime: 3, burnTicks: 3, // the damage of a burn comes in so many parts
   napAfter: 1, napHeal: 12, // seconds without moving, then health per second
   packDamage: 0.5, packSpread: 0.6,
   clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6,
   echoAfter: 0.5,
-  ramFrom: 7, ramEvery: 0.8, ramPush: 20,
+  ramFrom: 7, ramEvery: 0.8, ramPush: 20, ramDamage: 1.4,
+  vacuumEvery: 6, // every so many shots
   vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumOpens: 2.5,
   splash: 0.6, // part of the damage that a blast does to those it has not hit directly
-  pianoEvery: 4, pianoDamage: 55, pianoHeight: 15, pianoSpeed: 13, pianoFall: 4, pianoSize: 0.9,
+  pianoEvery: 4, pianoDamage: 2.2, pianoHeight: 15, pianoSpeed: 13, pianoFall: 4, pianoSize: 0.9,
   saleEach: 3, saleLeast: 9, // each: bullets for one that was used. least bullets of one sale
 };
 

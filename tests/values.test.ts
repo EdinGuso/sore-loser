@@ -23,7 +23,7 @@ const pass = (m: Match): void => { const { phase } = m; while (m.phase === phase
 test('the receipts show all that you have, and what a card changes', () => {
   assert.deepEqual(look(match()), {
     damage: '25', fireInterval: '3.6', ammo: '6', reload: '1.3 s', pellets: '1', spread: '0.1 m', maxHp: '100', speed: '100%', size: '100%', airJumps: '2x', jump: '100%', field: '100%',
-    bulletSize: '100%', bulletSpeed: '100%', knock: '100%', bounces: '0', pierce: '0', blast: '0 m', lifesteal: '0%', blockCooldown: '3.5 s', blockTime: '0.35 s', reach: '1 m',
+    bulletSize: '100%', bulletSpeed: '100%', knock: '100%', bounces: '0', pierce: '0', blast: '0 m', lifesteal: '0%', chill: '0%', spicy: '0%', loyal: '0', blockCooldown: '3.5 s', blockTime: '0.35 s', reach: '1 m', snack: '0',
   });
   const big = look(match(), 'big');
   assert.deepEqual([big.damage, big.reload, big.bulletSize, big.maxHp], ['25 > 34 better', '1.3 s > 1.4 s worse', '100% > 120% better', '100']);
@@ -53,6 +53,13 @@ test('options, the coming fun modifier and limits count', () => {
   assert.equal(m.fun, 'glass');
   assert.equal(look(m).maxHp, '100');
   assert.equal(look(match({}, ['one']), 'mag').ammo, '1', 'with One and Done there is only one bullet');
+});
+
+test('what every hit and every block does is there too, and grows with each copy', () => {
+  assert.equal(look(match({}, ['chill']), 'chill').chill, '30% > 51% better', 'each copy multiplies');
+  assert.equal(look(match(), 'spicy').spicy, '0% > 50% better');
+  assert.equal(look(match({}, ['loyal']), 'loyal').loyal, '1 > 2 better');
+  assert.equal(look(match({}, ['snack']), 'snack.r').snack, '10 > 28 better');
 });
 
 test('it says what the next fight really has', () => {

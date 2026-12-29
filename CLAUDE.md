@@ -77,11 +77,12 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
   src/sim/config.ts.
 - What a card leaves in the world (slime, an open vacuum cleaner, a waiting echo, a piano) is a bullet with a `mode` or a `look`.
   So it is saved, sent, limited and removed without extra code.
-- What cards and players do must use `m.boxes` (moves and breaks), `m.speed`, `m.gravityAt` and `m.rules.damage`, not the
+- What cards and players do must use `m.boxes` (moves and breaks), `m.speed` and `m.gravityAt`, not the
   plain values of the arena and config.ts. tests/together.test.ts has examples.
+- No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/powers.ts), where the other cards and the option for damage are in.
 - New effects need a weaker version for `calm`.
 - A new mechanic of an arena needs a line in src/view/lines.ts, a new value of a player a row in src/view/values.ts. The type-check names
-  what is missing.
+  what is missing. The card pick shows a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.

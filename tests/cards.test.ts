@@ -219,7 +219,7 @@ test('Unpaid Intern: the moon shoots at opponents it sees, without any other car
     wait(m, 10);
     const [b] = m.bullets;
     assert.equal(!!b, !predict);
-    if (b) assert.deepEqual([b.child, b.damage, b.homing, b.blast, b.by], [true, POWER.moonDamage, 0, 0, 0]);
+    if (b) assert.deepEqual([b.child, b.damage, b.homing, b.blast, b.by], [true, 0.4 * m.players[0].stats.damage, 0, 0, 0]);
   }
 });
 
@@ -636,7 +636,7 @@ test('Do Not Disturb: a block throws opponents nearby away, others not', () => {
   place(m, v3(0, 20, 0), v3(3, 20, 0));
   wait(m, 1, { block: true });
   assert.ok(q.vel.x > 10 && q.vel.y > 3 && p.vel.x === 0, `${q.vel.x}`);
-  assert.equal(lost(m, 1), POWER.shoveDamage);
+  assert.equal(lost(m, 1), 0.5 * GUN.damage);
   const n = fight([['shove'], []]);
   wait(n, 1, { block: true });
   assert.equal(n.players[1].vel.x, 0);
@@ -737,13 +737,35 @@ test('Echo Chamber: the same shot again from the same place, half as strong, wit
   assert.ok(dist(echo.pos, from) > 1 && echo.mode === MODE.fly);
 });
 
-test('Vacuum Cleaner: only the last bullet opens, pulls opponents and bursts', () => {
-  const m = fight([['vacuum']]), [p, q] = m.players;
-  wait(m, 1, { fire: true, aim: v3(0, 60, -10) });
-  p.ammo = 1;
-  p.fireCd = 0;
-  wait(m, 1, { fire: true, aim: v3(0, 60, -10) });
-  assert.deepEqual(modes(m), [MODE.fly, MODE.hoover]);
+/** Which of the next shots of player 0 are a Vacuum Cleaner. */
+function vacuums(m: Match, shots: number): number[] {
+  const [p] = m.players, found: number[] = [];
+  for (let n = 1, i = 0; n <= shots; i++) {
+    assert.ok(i < 3000, 'the gun is stuck');
+    m.bullets = [];
+    still(m, v3(0, 20, 0), v3(10, 20, 0));
+    p.hp = p.stats.maxHp;
+    const was = p.shots;
+    wait(m, 1, { fire: true, aim: v3(p.pos.x, 90, p.pos.z - 10) });
+    if (p.shots === was) continue;
+    const open = m.bullets.filter((b) => b.mode === MODE.hoover).length;
+    assert.ok(open < 2, 'only the first bullet of a shot is one');
+    if (open) found.push(n);
+    n++;
+  }
+  return found;
+}
+
+test('Vacuum Cleaner: every 6th shot, whatever the size of the magazine, also across a reload and without ammo', () => {
+  for (const more of [[], ['mag.r'], ['sniper'], ['buck'], ['cheque']] as CardId[][]) assert.deepEqual(vacuums(fight([['vacuum', ...more]]), 13), [6, 12], more.join());
+  const m = fight([['vacuum']]), [p] = m.players;
+  assert.deepEqual(vacuums(m, 4), []);
+  wait(m, 1, { reload: true });
+  assert.ok(p.reloadT > 0, 'no reload');
+  assert.deepEqual(vacuums(m, 2), [2], 'the count goes on after a reload');
+});
+
+test('Vacuum Cleaner: pulls opponents and bursts', () => {
   const n = fight([['vacuum']]), [, r] = n.players;
   place(n, v3(-20, 25, 0), v3(5, 0, 0));
   hit(n, 0, { mode: MODE.hoover, pos: v3(0, 3, 0), vel: v3(0, -40, 0) });
@@ -752,7 +774,6 @@ test('Vacuum Cleaner: only the last bullet opens, pulls opponents and bursts', (
   assert.ok(r.pos.x < 2.5 && r.hp === 100, `${r.pos.x}`);
   wait(n, POWER.vacuumTime / DT);
   assert.ok(n.bullets.length === 0 && r.hp < 80, `${r.hp}`);
-  assert.equal(q.hp, 100);
 });
 
 test('Special Delivery: a piano from the sky, not through a roof, and a block sends it back', () => {
@@ -762,11 +783,11 @@ test('Special Delivery: a piano from the sky, not through a roof, and a block se
   wait(m);
   assert.deepEqual([m.bullets.length, m.bullets[0]?.look], [1, LOOK.piano]);
   for (let i = 0; i < 2 / DT && m.bullets.length; i++) { calm(); wait(m); }
-  assert.equal(lost(m, 1), POWER.pianoDamage);
+  assert.equal(lost(m, 1), 55);
   p.fx.piano = 0;
   q.blockT = 9;
   for (let i = 0; i < 2 / DT && m.bullets[0]?.owner !== 1; i++) { calm(); wait(m); }
-  assert.deepEqual([lost(m, 1), m.bullets[0]?.owner], [POWER.pianoDamage, 1]);
+  assert.deepEqual([lost(m, 1), m.bullets[0]?.owner], [55, 1]);
 });
 
 test('Clearance Sale: a reload throws bullets for each used one, in all directions', () => {

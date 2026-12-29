@@ -196,12 +196,13 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
   const room = (): Promise<number> => page.evaluate(`document.querySelector('.owned').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('.ticket .chip')].map((e) => e.getBoundingClientRect().bottom))`);
   expect(await room(), 'closed').toBeGreaterThan(0);
   const at = (): Promise<number> => page.evaluate(`[...document.querySelectorAll('.ticket')].indexOf(document.activeElement)`), seen: number[] = [];
-  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab']) {
+  // -1: one of the two receipts, which come after the cards.
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
     await page.keyboard.press(key);
     seen.push(await at());
     expect(await room(), `ticket ${seen.at(-1)} with words`).toBeGreaterThan(0);
   }
-  expect(seen).toEqual([0, 1, 2, 0, 2]);
+  expect(seen).toEqual([0, 1, 2, -1, -1, 0, -1, -1, 2]);
   // Bug (2026-12-28): the news that somebody took a legendary card covered the cards one was still choosing from.
   await page.evaluate("game.hud.legend('Bartholomew', 'one', '#ff8a2b')");
   expect(await page.evaluate(`document.getElementById('legend').getBoundingClientRect().bottom - Math.min(...[...document.querySelectorAll('.ticket .picture')].map((e) => e.getBoundingClientRect().top))`)).toBeLessThan(0);
@@ -234,7 +235,7 @@ test('the receipts beside the cards: nothing moves, touches or gets too small wh
     for (const e of document.querySelectorAll('.value > *')) if (at(e).right > at(e.closest('.receipt')).right) bad.push(e.parentElement.ariaLabel + ' leaves the paper');
     for (const e of document.querySelectorAll('.value :is(b, s, em), .receipt strong, .owned b')) if (parseFloat(getComputedStyle(e).fontSize) * ${1024 / 1536} < 13) bad.push(e.textContent + ' is too small');
     for (const e of document.querySelectorAll('#offer .ticket')) if (at(e).left < left.right || at(e).right > right.left || at(e).bottom > own.top) bad.push(e.ariaLabel + ' is covered');
-    if (left.left <= 0 || right.right >= innerWidth || Math.max(left.bottom, own.bottom) > innerHeight) bad.push('off the screen');
+    if (left.left <= 0 || right.right >= innerWidth || Math.max(left.bottom, right.bottom, own.bottom) > innerHeight) bad.push('off the screen');
     return bad;
   })()`);
   const before = await places(), changes = page.locator('.value:is(.up, .down)');
@@ -247,6 +248,51 @@ test('the receipts beside the cards: nothing moves, touches or gets too small wh
     expect(await places()).toBe(before);
     expect(await wrong()).toEqual([]);
   }
+});
+
+test('a receipt opens with words when somebody points at it, and never stands in the way of a ticket', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  await page.evaluate(`game.match.load({ ...game.match.save(), phase: 'pick', phaseT: 0.5, picks: [{ id: 0, offer: ['big', 'spicy', 'snack'], box: [], fallback: 0, chosen: null }] })`);
+  await page.clock.runFor(200);
+  await page.addStyleTag({ content: '#pick * { animation: none !important; transition: none !important; }' });
+  const receipt = (i: number) => page.locator('.receipt').nth(i), ticket = page.locator('#offer .ticket'), words = page.locator('.value small:visible');
+  const numbers = (): Promise<number[]> => page.evaluate(`[...document.querySelectorAll('.value .sym, .value b')].flatMap((e) => { const { x, y } = e.getBoundingClientRect(); return [x, y]; })`);
+  // Every line has its words, in one line and on the paper.
+  const wrong = (): Promise<string[]> => page.evaluate(`[...document.querySelectorAll('.open small')].filter((e) => { const a = e.getBoundingClientRect(), p = e.closest('.receipt').getBoundingClientRect(); return a.left < p.left || a.right > p.right || a.height > 30; }).map((e) => e.textContent)`);
+  await page.mouse.move(512, 60);
+  await expect(words).toHaveCount(0);
+  const before = await numbers();
+  for (const [i, lines] of [[0, 12], [1, 14]]) {
+    await receipt(i).hover();
+    await expect(words).toHaveCount(lines);
+    expect(await wrong()).toEqual([]);
+    // The browser rounds the wider paper a little differently, by 1/64 of a pixel.
+    expect(Math.max(...(await numbers()).map((v, k) => Math.abs(v - before[k]))), 'the numbers stay in their places').toBeLessThan(0.5);
+  }
+  const at = (await ticket.last().boundingBox())!;
+  await page.mouse.move(at.x + 30, at.y + 100);
+  await expect(words).toHaveCount(0);
+  await expect(ticket.last()).toHaveClass(/ on/);
+  // The one that is already open too, by keyboard and by mouse.
+  await page.keyboard.press('Shift+Tab');
+  await expect(receipt(1)).toBeFocused();
+  await expect(words).toHaveCount(14);
+  await page.mouse.move(at.x + 32, at.y + 100);
+  await expect(words).toHaveCount(0);
+  await receipt(1).hover();
+  await expect(words).toHaveCount(14);
+  // Bug (2026-12-29): the words lie over most of the last ticket. They stayed open under a mouse on its way there, and the click was lost.
+  const place = { x: (await receipt(1).boundingBox())!.x + 40, y: at.y + 100 };
+  await page.mouse.move(place.x, place.y);
+  await expect(words).toHaveCount(0);
+  expect(await page.evaluate(`!!document.elementFromPoint(${place.x}, ${place.y}).closest('#offer .ticket')`), 'a click there reaches the ticket').toBe(true);
+  await receipt(1).hover();
+  await expect(words).toHaveCount(14);
+  await page.keyboard.press('2');
+  await expect(words).toHaveCount(0);
+  expect(await page.evaluate('game.match.picks[0].chosen')).toBe(1);
 });
 
 /** Everybody has these cards to choose from. Whoever is in `open` still thinks, the others have taken the first one. */
@@ -441,7 +487,7 @@ test('between the fights: own values, the tickets of everybody, and the next are
   }`);
   await until(page, 'game.match.phase === "pick"', 10);
   await page.clock.runFor(500);
-  await expect(page.locator('.value')).toHaveCount(22);
+  await expect(page.locator('.value')).toHaveCount(26);
   await page.focus('.ticket');
   await expect(page.locator('.value.up').first()).toHaveAttribute('aria-label', 'Damage of a bullet: 25, then 34, better');
   await expect(page.locator('.value.down')).toHaveAttribute('aria-label', /reload: 1.3 s, then 1.4 s, worse$/);

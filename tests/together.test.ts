@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
 import { CARDS } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
-import { DT, FALL, POWER, ROUND } from '../src/sim/config.ts';
+import { DT, FALL, GUN, POWER, ROUND } from '../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
 import type { Bullet, Cmd } from '../src/sim/match.ts';
 import { makeRng, v3 } from '../src/sim/math.ts';
@@ -14,6 +14,7 @@ import { flightOf, pace } from '../src/sim/powers.ts';
 import { cleanRules } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { GuestSync, idleCmd } from '../src/sim/sync.ts';
+import { online } from './online.ts';
 import './no-intro.ts';
 
 const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): void => { for (let i = 0; i < steps; i++) m.step(m.players.map((_, id) => ({ ...idleCmd(), ...(id ? {} : mine) }))); };
@@ -130,9 +131,75 @@ test('Unpaid Intern sees through glass, and its shots follow the damage option',
   const i = ARENAS.find((a) => a.name === 'Glass House')!.boxes.findIndex((b) => b.glass && b.kind === 'cover'), pane = ARENAS.find((a) => a.name === 'Glass House')!.boxes[i], z = (pane.min.z + pane.max.z) / 2;
   const m = fightIn('Glass House', [['moon']], [v3(pane.min.x - 2, 0, z), v3(pane.max.x + 2, 0, z)], { damage: 200 });
   for (let n = 0; n < 5 / DT && !m.bullets.length; n++) wait(m);
-  assert.equal(m.bullets[0]?.damage, POWER.moonDamage * 2);
+  assert.equal(m.bullets[0]?.damage, POWER.moonDamage * GUN.damage * 2);
   for (let n = 0; n < 5 / DT && !m.panes.length; n++) wait(m);
   assert.ok(m.panes.length, 'the glass is as good as new');
+});
+
+/** How much player 1 loses to a card of player 0 that is not a shot. */
+const SIDE: Record<string, (m: Match) => number> = {
+  moon: (m) => { m.players[0].fx.moon = 0; wait(m); return m.bullets.find((b) => b.child)!.damage; },
+  piano: (m) => { m.players[0].fx.piano = 0; wait(m); return m.bullets.find((b) => b.look === LOOK.piano)!.damage; },
+  shove: (m) => { const was = m.players[1].hp; wait(m, 1, { block: true }); return was - m.players[1].hp; },
+  ram: (m) => { const was = m.players[1].hp; m.players[0].vel = v3(9); for (let i = 0; i < 12; i++) wait(m, 1, { moveX: 1 }); return was - m.players[1].hp; },
+  stomp: (m) => { const was = m.players[1].hp; Object.assign(m.players[0], { pos: v3(0, 3, 7), vel: v3(0, -15, 0) }); wait(m, 30); return was - m.players[1].hp; },
+  sale: (m) => { m.players[0].ammo = 1; wait(m, 1, { reload: true }); return m.bullets.find((b) => b.look === LOOK.sale)!.damage; },
+};
+test('what the special cards do grows with a whole shot: damage, bullets, bonuses, the option and copies', () => {
+  const dealt = (card: CardId, more: CardId[] = [], damage = 100, pep = false): number => {
+    const m = fightIn('Crossing', [[card, ...more]], [v3(0, 0, 7), v3(1.6, 0, 7)], { damage }), [p, q] = m.players;
+    q.hp = 1e6;
+    if (pep) Object.assign(p.fx, { pep: 1, pepT: 9 });
+    const got = SIDE[card](m);
+    assert.ok(got > 0, `${card} did nothing`);
+    return got;
+  };
+  const same = (a: number, b: number, what: string): void => assert.ok(Math.abs(a / b - 1) < 1e-6, `${what}: ${a} instead of ${b}`);
+  for (const card of Object.keys(SIDE) as CardId[]) {
+    const one = dealt(card);
+    same(dealt(card, ['glass']), one * 2, `${card} with Glass Jaw`);
+    same(dealt(card, ['buck.e']), one * 0.42 * (card === 'sale' ? 1 : 5), `${card} with Scatterbrain`);
+    same(dealt(card, [], 100, true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
+    same(dealt(card, [], 200), one * 2, `${card} with the damage option`);
+  }
+  for (const card of ['shove', 'ram'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
+});
+
+test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other cards', () => {
+  const dealt = (speed: number): number => {
+    const m = fightIn('Crossing', [['stomp']], [v3(0, 0.1, 7), v3(1.6, 0, 7)]);
+    m.players[0].vel = v3(0, -speed, 0);
+    wait(m);
+    return m.players[1].stats.maxHp - m.players[1].hp;
+  };
+  assert.deepEqual([POWER.stompFrom - 1, POWER.stompFrom, 37].map((v) => Math.round(dealt(v))), [0, 9, 35]);
+});
+
+test('a guest marks the same shots as Vacuum Cleaner as the host, at any delay and across reloads', () => {
+  for (const delay of [0, 5]) {
+    const o = online(delay), seen = [new Map<number, number>(), new Map<number, number>()], start = o.host.save();
+    start.players[1].cards = ['vacuum', 'reload.r'];
+    o.host.load(start);
+    let reloads = 0;
+    for (let i = 0; i < 700; i++) {
+      const e = o.step({ ...idleCmd(), aim: v3(0, 90, 0), fire: true });
+      reloads += e.host.filter((x) => x.type === 'reload' && x.id === 1).length;
+      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, b.mode); })); // as it was fired: the guest sees its own shots before the host does
+    }
+    const [host, guest] = seen, vacuums = [...host.values()].filter((x) => x === MODE.hoover).length;
+    assert.ok(vacuums > 2 && reloads > 2, `${vacuums} vacuums, ${reloads} reloads`);
+    for (const [id, mode] of host) assert.equal(guest.get(id), mode, `delay ${delay}, bullet ${id}`);
+  }
+});
+
+test('the count of Vacuum Cleaner starts new in every fight', () => {
+  const m = fightIn('Crossing', [['vacuum'], []], [v3(0, 0, 7), v3(0, 0, -4)]);
+  m.players[0].fx.vacs = 4;
+  m.players[1].hp = 1;
+  m.hurt(m.players[1], 9, v3(0, 1, 0), m.players[0]);
+  m.score = [0, 0];
+  for (let i = 0; m.fight === 1; i++) { assert.ok(i < 9999, 'no next fight'); wait(m); for (const p of m.picks) m.pick(p.id, 0); }
+  assert.equal(m.players[0].fx.vacs, 0);
 });
 
 test('Heavy Landing follows the damage option', () => {
