@@ -21,12 +21,15 @@ export interface Zone { min: V3; max: V3; gravity: number }
 /** How high a pad throws, about. */
 export const padHeight = (p: Pad): number => (p.up * p.up) / (2 * MOVE.gravity);
 
+/** A sheet that hangs from a line along x or z, given by its middle and its width. It stops eyes, but neither bullets nor bodies. */
+export interface Sheet { x: number; z: number; w: number; along: 'x' | 'z' }
+
 /** Everything in an arena that the rules need. */
 export interface Layout {
   boxes: Box[];
   /** Four places for each team, also when it is made for fewer. */
   spawns: [V3[], V3[]];
-  pads?: Pad[]; belts?: Belt[]; zones?: Zone[];
+  pads?: Pad[]; belts?: Belt[]; zones?: Zone[]; sheets?: Sheet[];
 }
 
 /** All arenas but Ring are the same after half a turn, so both sides are equal. */

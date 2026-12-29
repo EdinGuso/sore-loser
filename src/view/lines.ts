@@ -16,6 +16,7 @@ const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line | null)> = {
   bouncy: ['bounces', 'Diamond walls throw you and all bullets back'],
   glass: (boxes) => (boxes.every((b) => NOT_PANES.includes(b.skin!)) ? null : ['pane', 'Glass: two hits, and it is gone']),
   skin: (boxes) => (boxes.some((b) => b.skin === 'doll') ? ['see', 'Dolls: some of them shoot back'] : boxes.some((b) => b.skin === 'door') ? ['door', 'Doors: look for feet, two hits break them'] : null),
+  sheets: ['see', 'Sheets stop eyes, but no bullets'],
   zones: ['float', 'Light air: jump high, come down later'],
   move: (boxes) => ['lift', boxes.some((b) => b.kind === 'floor') ? 'Platforms move. Mind the gap' : 'Blocks move, and do not say sorry'],
 };
