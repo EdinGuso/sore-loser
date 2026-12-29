@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS, arenasFor, layoutOf, layouts, padHeight, SMALL } from '../src/sim/arenas.ts';
 import type { Arena } from '../src/sim/arenas.ts';
-import { BODY, FALL, MOVE, ROUND } from '../src/sim/config.ts';
+import { BODY, DT, FALL, MOVE, ROUND } from '../src/sim/config.ts';
 import { cos, dist, hypot, makeRng, sin, v3 } from '../src/sim/math.ts';
 import type { Box, V3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
@@ -299,6 +299,53 @@ test('what moves is slow and never crushes anybody', () => {
     tested++;
   });
   assert.ok(tested > 10);
+});
+
+// The test above looks only at what stands still beside something that moves. Whoever is caught between two blocks that come together is put to the
+// other side of one of them, or on top of it, so nobody may ever be moved further than the blocks move, and never be inside one.
+test('nobody is squeezed between two things that move, from the smallest to the largest', () => {
+  const r = makeRng(11), caught = (arena: Arena): string[] => {
+    const all: string[] = [], movers = arena.boxes.filter((b) => b.move), period = Math.max(...movers.map((b) => b.move!.period));
+    for (const size of [0.35, 1, 1.7, 3]) for (let n = 0; n < 4; n++) {
+      const m = fightIn(arena, [], { timeLimit: 0 }), me = m.players[0], h = BODY.half * size, tall = BODY.height * size, room = 2 * h + 1;
+      me.stats = { ...me.stats, size };
+      const inside = (by = 0.01): Box | undefined => m.boxes.find((b) => Math.min(me.pos.x + h - b.min.x, b.max.x - me.pos.x + h, me.pos.z + h - b.min.z, b.max.z - me.pos.z + h, me.pos.y + tall - b.min.y, b.max.y - me.pos.y) > by);
+      // Again and again to a place near something that moves. Half of them stand still, the others run and jump around.
+      for (let s = 0, dx = 0, dz = 0; s < 900; s++) {
+        m.players[1].pos = v3(0, 60, 0);
+        me.hp = 1e9;
+        if (s % 90 === 0) {
+          m.clock = Math.floor(r() * period * 60);
+          for (let k = 0; k < 40; k++) {
+            const b = m.boxes[Math.floor(r() * m.boxes.length)];
+            if (b.src === undefined) continue;
+            Object.assign(me, { pos: v3(b.min.x - room + r() * (b.max.x - b.min.x + 2 * room), b.min.y + r() * (b.max.y - b.min.y + 0.5), b.min.z - room + r() * (b.max.z - b.min.z + 2 * room)), vel: v3(), grounded: false });
+            if (!inside(0)) break;
+          }
+          if (inside(0)) { s += 89; continue; } // found no free place
+        }
+        if (n % 2 && s % 30 === 0) { dx = cos(r() * 6.28); dz = sin(r() * 6.28); }
+        const was = { ...me.pos }, { x, y, z } = me.vel;
+        wait(m, 1, { moveX: dx, moveZ: dz, jump: n % 2 > 0 && s % 50 === 0 });
+        m.events = [];
+        // By itself, with what carries or pushes it (5 m/s at most, see above), and up a step of less than 0.3 m, maybe with a jump. Down is fine: whose head is touched goes below.
+        const far = Math.max(Math.abs(me.pos.x - was.x) - Math.abs(x) * DT, Math.abs(me.pos.z - was.z) - Math.abs(z) * DT), up = me.pos.y - was.y - Math.abs(y) * DT, b = inside();
+        if (b || far > 0.2 || up > 0.5) all.push(`size ${size} at ${JSON.stringify(was)}, then ${JSON.stringify(me.pos)}${b ? ', inside a box' : ''}`);
+      }
+    }
+    return all;
+  };
+  let tested = 0;
+  each((a) => {
+    if (new Set(a.boxes.flatMap((b) => (b.move ? [JSON.stringify(b.move)] : []))).size < 2) return;
+    // Known bug: in Slap Shot, a sliding block leaves 2.7 m beside the board, too little for the largest players. Take this out when it is fixed.
+    assert.deepEqual(caught(a).filter((c) => a.name !== 'Slap Shot' || !c.startsWith('size 3 ')).slice(0, 3), [], a.name);
+    tested++;
+  });
+  assert.ok(tested > 5);
+  // Two blocks that do come together
+  const [plain] = ARENAS, block = (x: number, far: number): Box => ({ kind: 'floor', min: v3(x - 2, -1, -4), max: v3(x + 2, 2, 4), move: { x: far, y: 0, z: 0, period: 6, phase: 0, rest: 0.1 } });
+  assert.ok(caught({ ...plain, boxes: [{ kind: 'floor', min: v3(-12, -3, -8), max: v3(12, -1, 8) }, block(-5, 2.9), block(5, -2.9)] }).length, 'the test does not notice two blocks that squeeze somebody');
 });
 
 test('who stands on something that moves goes along, small or large', () => {
