@@ -143,6 +143,7 @@ export class View {
   /** Puts the players of a new match on screen. bars: whether one sees the health of the others over their heads. */
   setup(m: Match, me: number, names: string[], bars = m.players.length === 2): void {
     this.me = this.watch = me;
+    this.yaw = m.players[me].yaw; // the first step may already turn the player to where the camera looks
     this.teams = m.players.map((p) => p.team);
     for (const c of this.chars) c.dispose();
     this.podium?.mesh.removeFromParent();
