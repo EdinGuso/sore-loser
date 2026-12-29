@@ -29,6 +29,13 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - In the large Baguette, slices of bread lie between the two loaves. So the ends of the second one are a way around the middle and not a dead end.
 - Decoration comes from data in src/view/props.ts and not from the rules. A box only names how it looks, so nothing more is sent, and bullets, bots and recordings know nothing about it.
 - What slides sideways above somebody pushes them down and no longer sideways, if there is room below: a rook threw people who were falling through a hole up to 17 m away.
+- Doll Shop: for the rules a doll is glass of the size of a player, so nothing new is sent. Everything else is a picture: a still opponent is drawn as a copy of the same model as the dolls, so that no detail can tell them apart.
+  Names, health bars and the clouds around players with many cards are hidden, but not the mark of Highlighter: somebody paid a card for it.
+- Bots do not know which one is real until the dolls stare. They see nobody through a closed door in Occupied, but feet below it. Otherwise both jokes would not work when playing alone.
+- Dolls stare at whoever waits longer than 4 seconds, asked for by the owner, because otherwise waiting would be the best plan. Dolls that stand for very small or very large players are between 60% and 140% of the
+  normal size, because their glass always has the same size.
+- Far dolls have fewer corners and simple shadows, and those outside the picture are left out. With 34 of them and 8 players the picture takes as long as in Treehouse.
+- Occupied is a closed room. Its walls are higher than anybody can get, and are only drawn from the inside, so that the picture from above shows the room.
 - Whatever else a player does grows with the damage of a whole shot, decided by the owner: Unpaid Intern 40%, Special Delivery 2.2x, Excuse Me 1.4x, Do Not Disturb 0.5x, Heavy Landing 0.32x to 1.4x.
   They had fixed numbers, so they were worth less with every other card. Without other cards they are what they were, only Unpaid Intern does 10 instead of 8, because it felt too weak, and Do Not Disturb 12.5 instead of 12.
 - It counts the whole shot with all its bullets and not one bullet, because Scatterbrain makes each bullet weaker and would have made these cards weaker than before. Bonuses that come and go count too,

@@ -1,10 +1,10 @@
 import { padHeight } from './arenas.ts';
 import type { Pad } from './arenas.ts';
 import { CARDS, TIERS } from './cards.ts';
-import { BODY, BOT, DT, GUN, MOVE, ROUND } from './config.ts';
+import { BODY, BOT, DOLLS, DT, GUN, MOVE, ROUND } from './config.ts';
 import { add, clamp, copy, dist, hypot, lerp, lob, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { onIce } from './mechanics.ts';
+import { feetOf, fools, onIce } from './mechanics.ts';
 import { centre, eye, MODE } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
 import { pathsOf } from './paths.ts';
@@ -52,6 +52,8 @@ export class Bot {
   private solid: Box[] = []; // what it cannot see through
   private target: Player | null = null;
   private targetT = 0;
+  /** Which doll it takes for its target, or by chance the right one, and whether it shoots at it. */
+  private guess = { pos: v3(), shoots: false, time: 0 };
   private pickT = 0;
   private skill = BOT;
   private aims: V3[] = []; // where it aimed lately, seen from the target, to know whether the aim is steady
@@ -89,9 +91,9 @@ export class Bot {
       pathsOf(m, me.stats.size); // takes some milliseconds, so before the fight begins
     }
     if (!me.alive) return cmd;
-    this.solid = m.boxes.filter((b) => !b.glass);
+    this.solid = m.boxes.filter((b) => !b.glass || b.skin === 'door');
     this.skill = LEVELS[m.rules.bots];
-    const foe = this.chooseTarget(m, me);
+    const foe = this.among(m, this.chooseTarget(m, me));
     if (fresh) this.aim = centre(foe);
 
     // The bot reacts to where the opponent was a moment ago.
@@ -100,7 +102,7 @@ export class Bot {
     const target = this.seen[0];
     const from = eye(me);
     const d = dist(from, target.pos);
-    const sees = this.sees(me, foe, target.pos);
+    const sees = this.sees(m, me, foe, target.pos);
 
     this.aimAt(me, target, d, cmd);
     this.move(m, me, foe, sees, cmd);
@@ -122,9 +124,22 @@ export class Bot {
   }
 
   /** Whether it sees somebody, who is or was at this place. */
-  private sees(me: Player, foe: Player, at: V3): boolean {
-    const from = eye(me);
-    return foe.alive && !foe.fx.ghost && !segBoxes(from, sub(at, from), this.solid);
+  private sees(m: Match, me: Player, foe: Player, at: V3): boolean {
+    const from = eye(me), clear = (to: V3): boolean => !segBoxes(from, sub(to, from), this.solid);
+    if (!foe.alive || foe.fx.ghost || fools(m.arena, m.boxes, foe)) return false;
+    return clear(at) || (this.solid.some((b) => b.skin === 'door') && clear(v3(at.x, at.y - (BODY.height * foe.stats.size) / 2 + 0.25, at.z))); // feet below a door
+  }
+
+  /** Somebody who passes for a doll could be any of those nearby. So the bot goes and looks at one after the other, and sometimes shoots. */
+  private among(m: Match, foe: Player): Player {
+    const { guess } = this, rnd = this.rng;
+    if (!fools(m.arena, m.boxes, foe)) { guess.time = 0; return foe; }
+    guess.time -= DT;
+    if (guess.time <= 0) {
+      const all = [foe.pos, ...m.boxes.flatMap((b) => (b.skin === 'doll' ? [feetOf(b)] : [])).filter((p) => dist(p, foe.pos) < DOLLS.near)];
+      this.guess = { pos: copy(all[Math.floor(rnd() * all.length)]), shoots: rnd() < BOT.dollChance, time: 0.8 + rnd() };
+    }
+    return { ...foe, pos: copy(this.guess.pos), vel: v3(), fx: { ...foe.fx, still: this.guess.shoots ? 0 : foe.fx.still } };
   }
 
   /** The nearest opponent in sight, otherwise the nearest one. Looks around again once per second. */
@@ -136,7 +151,7 @@ export class Bot {
     let best = Infinity, next = old ?? foes[0];
     for (const p of foes) {
       if (!p.alive || p.fx.ghost) continue;
-      const c = centre(p), d = dist(from, c) + (this.sees(me, p, c) ? 0 : 1000);
+      const c = centre(p), d = dist(from, c) + (this.sees(m, me, p, c) ? 0 : 1000);
       if (d < best) { best = d; next = p; }
     }
     this.targetT = BOT.keepTarget;

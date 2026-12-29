@@ -86,6 +86,11 @@ const LOOKS = {
     float top = smoothstep(ext.y - .62, ext.y - .6, at.y), dash = smoothstep(.5 - w, .5 + w, abs(fract(s) - .5) * 2.);
     diffuseColor.rgb *= 1. - .8 * top;
     totalEmissiveRadiance += accent * (top * dash * .6 + smoothstep(.07 + aa, .07, edge) * (.4 + .3 * heat));`,
+  // The inside of a closed room: tiles, a bright row of them, and a rim
+  wall: `float u = ext.x > ext.z ? at.x : at.z, y = at.y + ext.y; vec2 t = vec2(u, y) / .65, g = abs(fract(t) - .5);
+    float line = smoothstep(.46, .48, max(g.x, g.y)), row = step(3., t.y) * step(t.y, 4.), rim = smoothstep(ext.y * 2. - .16, ext.y * 2. - .14, y);
+    diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * line) * (.92 + .12 * step(.5, fract((floor(t.x) + floor(t.y)) * .5))), accent, row * (1. - line) * .55);
+    totalEmissiveRadiance += diffuseColor.rgb * .16 + glow * rim * (.5 + .4 * heat);`,
   // The way that something takes through the air
   rail: `totalEmissiveRadiance = accent * (.3 + .25 * heat) * step(.35, fract((at.x + at.z) * .7)); diffuseColor.rgb = vec3(0.);`,
   // Belt: arrows that move exactly as fast as it carries. It runs along x.

@@ -5,7 +5,7 @@ import type { CardId, Family, Stats } from './cards.ts';
 import { BLOCK, BODY, BOUNCY, DT, FALL, GUN, HEALTH, MAX_LAG, MOVE, POWER, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, lob, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
+import { Boxes, carry, gravityAt, onIce, poses, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
 import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
@@ -545,7 +545,7 @@ export class Match {
     moonShot(this, p);
     pianoDrop(this, p);
     if (s.ram) ram(this, p);
-    if (s.nap) nap(this, p);
+    nap(this, p);
 
     const pad = live && standsOn(this.arena.pads, p);
     if (pad) {
@@ -703,6 +703,7 @@ export class Match {
     if (!p.alive || p.fx.ghost || this.phase !== 'fight' || this.predict) return;
     damage = soften(this, p, damage, from);
     p.hp -= damage;
+    if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
     if (heals && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
     this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage });
     if (p.hp > 0) return;
@@ -733,7 +734,13 @@ export class Match {
   moveTo(p: Player, pos: V3): void {
     const { boxes } = this;
     p.pos = copy(pos);
-    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) p.pos.y = b.max.y;
+    const h = BODY.half * p.stats.size + 1e-4;
+    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) {
+      if (b.max.y <= MOVE.ceiling) { p.pos.y = b.max.y; continue; }
+      // The wall of a closed room: nobody belongs on top of it, so back to the side they came from.
+      const k = b.max.x - b.min.x < b.max.z - b.min.z ? 'x' : 'z';
+      p.pos[k] = pos[k] < (b.min[k] + b.max[k]) / 2 ? b.min[k] - h : b.max[k] + h;
+    }
     p.prev = copy(p.pos);
     p.vel = v3();
     // Shots of delayed players must not count at the old place.

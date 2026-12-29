@@ -8,7 +8,7 @@ import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
 import { partsOf, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
-import { additive, block, disc, KINDS, SHARED, shared, surface } from './surfaces.ts';
+import { additive, block, disc, KINDS, SHARED, shared, sized, surface } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
@@ -27,6 +27,10 @@ const decor = (p: Prop): Piece => ['prop', tinted(shapeOf(p), new THREE.Color(p.
 function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
   if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
+  if (b.skin === 'wall') { // from its foot up, only seen from the room
+    const high = Math.min(5.2, h), { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
+    return [['wall', sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2)]];
+  }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
   const list: Piece[] = [
@@ -237,6 +241,7 @@ export class ArenaView {
     mats.jelly.color.set(pal.cover);
     mats.jelly.emissive.set(pal.cover).multiplyScalar(0.1);
     mats.gate.color.set(pal.cover);
+    mats.wall.color.set(pal.low).lerp(WHITE, 0.25);
     mats.cover.emissive.set(pal.cover).multiplyScalar(0.1);
   }
 
@@ -244,7 +249,7 @@ export class ArenaView {
   private join(to: THREE.Object3D, list: Piece[]): void {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
-      mesh.castShadow = mesh.receiveShadow = kind !== 'glow';
+      mesh.castShadow = mesh.receiveShadow = kind !== 'glow' && kind !== 'wall';
       to.add(mesh);
     }
   }

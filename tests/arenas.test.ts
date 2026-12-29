@@ -131,15 +131,15 @@ test('a belt carries who stands on it, adds to the own speed and lets go in the 
   each((arena) => {
     const { belts = [] } = arena;
     for (const { x, y, z, w, d, vx, vz } of belts) {
-      const speed = hypot(vx, vz), dir = { moveX: vx / speed, moveZ: vz / speed }, start = v3(x - (dir.moveX * w) / 3, y, z - (dir.moveZ * d) / 3);
-      const along = (mine: Partial<Cmd>): number => {
-        const m = fightIn(arena, [start]), me = m.players[0];
+      const speed = hypot(vx, vz), dir = { moveX: vx / speed, moveZ: vz / speed }, start = (k: number): V3 => v3(x - (k * dir.moveX * w) / 3, y, z - (k * dir.moveZ * d) / 3);
+      const along = (mine: Partial<Cmd>, k = 1): number => { // k: -1 to start at the other end
+        const m = fightIn(arena, [start(k)]), me = m.players[0];
         wait(m, 30, mine);
         return me.vel.x * dir.moveX + me.vel.z * dir.moveZ;
       };
       assert.ok(Math.abs(along({}) - speed) < 0.1);
       assert.ok(Math.abs(along(dir) - 9 - speed) < 0.1);
-      assert.ok(Math.abs(along({ moveX: -dir.moveX, moveZ: -dir.moveZ }) + 9 - speed) < 0.1);
+      assert.ok(Math.abs(along({ moveX: -dir.moveX, moveZ: -dir.moveZ }, -1) + 9 - speed) < 0.1);
       assert.ok(along({ jump: true }) < speed * 0.7, 'the belt moves someone in the air');
       tested++;
     }

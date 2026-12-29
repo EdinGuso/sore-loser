@@ -12,6 +12,7 @@ import type { Match, Player } from '../sim/match.ts';
 import { noFx } from '../sim/powers.ts';
 import { Character, outfit } from './character.ts';
 import { Crowd } from './crowd.ts';
+import { Dolls, hidden } from './dolls.ts';
 import { Effects } from './effects.ts';
 import { bend, covers, pullOf } from './flight.ts';
 import type { Now, Wearer } from './looks.ts';
@@ -47,6 +48,7 @@ export class View {
   private scene = new THREE.Scene();
   crowd: Crowd;
   shots: Shots;
+  private dolls = new Dolls();
   private worn: string[] = []; // the cards that are on the characters now
   private paradeT = 0; // while the camera flies around a character with a new card
   private lastSpot = new THREE.Vector3();
@@ -146,11 +148,11 @@ export class View {
     this.yaw = m.players[me].yaw; // the first step may already turn the player to where the camera looks
     this.teams = m.players.map((p) => p.team);
     for (const c of this.chars) c.dispose();
+    this.dolls.clear();
     this.podium?.mesh.removeFromParent();
     this.podium = null;
-    const duel = m.players.length === 2;
     // In team matches the names carry the health of teammates, and that of opponents stays unknown.
-    this.chars = m.players.map((p) => new Character(this.scene, this.color(p.id), COLORS[this.color(p.id) === COLORS[0] ? 1 : 0], bars && p.id !== me, duel ? null : p.id));
+    this.chars = m.players.map((p) => this.character(p.id, bars && p.id !== me));
     this.spots = m.players.map(() => new THREE.Vector3());
     this.offset = m.players.map(() => v3());
     this.tags.setup(m, me, names);
@@ -161,6 +163,10 @@ export class View {
     this.crowd.clear();
     this.fpKey = '-';
     this.paradeT = 0;
+  }
+
+  private character(id: number, bar = false): Character {
+    return new Character(this.scene, this.color(id), COLORS[this.color(id) === COLORS[0] ? 1 : 0], bar, this.teams.length === 2 ? null : id);
   }
 
   /** Puts new cards on the characters. */
@@ -300,7 +306,7 @@ export class View {
     pivot.y += BODY.height * size * 0.68 + 0.55 * tp;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
-    const boxes = m.boxes;
+    const boxes = m.boxes.filter((b) => b.skin !== 'doll'); // those that are in the way are not drawn
     const reach = (from: THREE.Vector3, dir: THREE.Vector3, l: number): number => {
       const d = dir.clone().multiplyScalar(l);
       const h = segBoxes(plain(from), plain(d), boxes, 0.25);
@@ -384,10 +390,14 @@ export class View {
       const char = this.chars[p.id];
       char.followed = !menu && p.id === this.watch;
       const now = char.update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
-      char.draw(this.crowd, p, !hide);
+      const posing = !menu && hidden(m, p, this.me);
+      char.bar.visible = !posing;
+      char.draw(this.crowd, p, !hide, posing);
       if (p.id === this.me) mineNow = now;
-      if (p.alive && !hide && dt > 0) this.decorate(p, char, spot, dt);
+      if (p.alive && !hide && !posing && dt > 0) this.decorate(p, char, spot, dt);
     }
+    const behind = !menu && !this.air;
+    this.dolls.draw(m, this.crowd, this.spots, menu ? null : this.me, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), this.camera, time, dt, (id) => this.character(id));
     this.ring.visible = teams && !menu && mine.alive && this.viewMix < 0.5;
     this.ring.position.copy(this.spots[this.me]);
     this.ring.position.y += 0.04;
