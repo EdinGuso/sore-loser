@@ -11,9 +11,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   the castle stands where one of the sea comes up, or somebody could be lifted from one onto the other.
 - The aisles of The Archive are never narrower than 3.1 m, which is enough for the largest players. In the sketch it was 1.8 m, and the shelves could have pushed them into each other.
 - Cinnamon Roll has crumbs on the floor that get larger towards the middle and a candle that is higher than all walls, because people could get lost. In the first version somebody who does not know the way still needed 32 seconds in
-  the large one until they saw an opponent. A gap in each arm of the roll made it 7.5.
+  the large one until they saw an opponent. A gap in each arm of the roll made it 7.5. Its walls are pale and its floor dark, so that it looks like a slice of a roll from above although all blocks are straight.
 - The goods of Checkout stand on plates between the belts, where the till reads them, or on the strips beside them. In the sketch they stood still on running belts, which looked wrong. Its belts are slower than those of Night Shift, 4 m
-  a second instead of 5, because they cover nearly the whole floor.
+  a second instead of 5, because they cover nearly the whole floor. The last piece of a lane goes on for 1.6 m beyond the floor, unseen, or people would stop at the edge as soon as their middle is past it.
 - What is left in Overpacked when all glass is gone is meant as cover: steps, angles of foam around the corners and packing peanuts. Fights between bots take about as long there without any glass from the start.
 - In Bad Neighbours inner walls hide the back of the rooms from the other side of the street. So shooting across is not enough and people have to go over: more than half of the bots do. Everybody starts in a garden behind the own
   house instead of inside it, and its lift pads are the stairs. The sketch had holes in the ceilings, but the largest players did not fit into the rooms and the camera had no way in.
