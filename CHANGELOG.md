@@ -24,7 +24,22 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - After every block there are at least 0.7 s without a shield. With five Quick Guards the next block began before the last one was over, so nobody could hit that player. A bot
   that held the button won all of 60 fights with four Quick Guards and an Umbrella Policy, now about half.
 - At that limit a longer block also means a later next one. The bar shows it in white and not in red, because Umbrella Policy does not take anything away.
-- Nobody gets larger than 200%. From five epic Big Boys on, 24 of 236 starting places were partly inside a wall. The health goes on growing.
+- Players can grow to 300%, decided by the owner, instead of 200% as first planned. At that size up to 208 of 800 starts would be partly inside a wall or a teammate, so whoever has no room
+  is moved to the nearest free place on the same platform, at most 3.2 m away. Both sides are moved alike, and nobody who fits is moved. The health goes on growing.
+- The own body is hidden when the camera has no room behind a large player. Before, a giant with a wall behind saw only itself.
+- A card is not offered when its downside would cost nothing any more, decided by the owner: Big Boy at the largest size would be health for free. The rule compares the values, so it needs no
+  list of cards. When only something good is at its limit, the card still comes. The limits of One and Done do not count, because they are written on the card.
+- Epic Big Boy gives +50% health instead of +65%, decided by the owner. Three won 72% and five 86%, now 61 and 63%.
+- Scatterbrain multiplies the bullets of a shot, 3 times and 5 times, decided by the owner. They only added up while the damage loss multiplied, so two copies were weaker than one.
+- A shot never pushes its own bullets out of the air. At most 140 bullets of one player fly, so a shot has at most 140, or 70 with Echo Chamber. Those that have no room pass their damage on to
+  the others, so the shot is as strong as the cards say. Kept bullets of Keep the Change and the small ones of Family Pack make room first.
+- Rubber Rounds: +1 bounce and +15% damage, rare +3 and +35%, decided by the owner. Bots hardly ever hit after a second bounce, and with +30% a knock-out still takes four hits.
+- Last Word is as strong as before, but the ticket says it: the last bullet of 6 deals 3 times the damage, and more bullets give more. "+40% x bullets" was read as only +40%.
+- Every bullet flies up to the same distance, 138 m, decided by the owner. Before it was 3 s for all, and Slow News gave 2 s more, which nobody noticed. The value is gone from the cards and the bar.
+  Bullets slower than 7 m a second end after 20 s: three Slow News would otherwise stay in the air for 47 s and five for over two minutes. That is still longer than before with up to eight copies.
+- What cards make of bullets keeps its own time: slime, the vacuum cleaner, pianos, the small ones of Family Pack and Clearance Sale, kept bullets and the moon. A blocked bullet lives at least as long as it
+  needs for 138 m, because very fast ones come back slower.
+- Boom and Umbrella Policy show their size in metres.
 - From 25 m up, nobody jumps again in the air. Tactical Retreat with a fast reload climbed without end, and so did many Spring Chickens. It is the height where shooting down already
   ended, and the highest platform is at 15 m.
 - Bonuses of many copies end at a factor of 1,000,000,000, and a message holds no number above 3 * 10^38. Beyond that a guest refused every state and stood still.
