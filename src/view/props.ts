@@ -28,6 +28,7 @@ interface Skin {
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c';
+const PAPER = '#efe0b8', WOOD = '#8a5236', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'];
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
@@ -124,6 +125,26 @@ export const SKINS: Record<string, Skin> = {
       ...times(5, (i) => [prop('ball', '#e8d070', Math.cos(i * 1.2566) * w * 0.3, h, Math.sin(i * 1.2566) * w * 0.3, 0.34, 0.09, 0.34)]),
     ],
   },
+  // The Archive: books on both sides and a wheel at each end
+  shelf: {
+    parts: ({ w, h, d }) => {
+      const thin = w < d, long = Math.max(w, d), put = (shape: Prop['shape'], color: string, at: number, y: number, high: number, wide: number, deep: number): Prop =>
+        prop(shape, color, thin ? 0 : at, y, thin ? at : 0, thin ? deep : wide, high, thin ? wide : deep, shape === 'tube' ? (thin ? 'z' : 'x') : undefined);
+      return [
+        ...times(3, (row) => { let at = 0.35 - long / 2; const list: Prop[] = []; for (let i = row * 3; at < long / 2 - 0.7; i++) { const wide = 0.42 + ((i * 7) % 5) * 0.11; if (i % 8 !== 5) list.push(put('box', BOOKS[(i * 5 + row) % BOOKS.length], at + wide / 2, 0.3 + row * 1.08, 0.66 + ((i * 3) % 4) * 0.07, wide - 0.04, Math.min(w, d) + 0.14)); at += wide; } return list; }),
+        ...[-1, 1].flatMap((s) => [put('tube', DARK, s * (long / 2 + 0.06), 0.75, 1.1, 0.12, 1.1), put('tube', GOLD, s * (long / 2 + 0.1), 1.12, 0.36, 0.16, 0.36), put('box', GOLD, s * (long / 2 + 0.1), 1.24, 0.12, 0.1, 0.9), put('box', PAPER, s * (long / 2 + 0.02), 2.4, 0.5, 0.08, 0.8)]),
+      ];
+    },
+  },
+  globe: { instead: true, parts: ({ w, h }) => [prop('tube', WOOD, 0, 0, 0, w * 0.8, 0.2, w * 0.8), prop('tube', WOOD, 0, 0.1, 0, 0.3, 0.6, 0.3), prop('ball', '#2f8a7a', 0, h - w, 0, w, w, w), prop('ring', GOLD, 0, h - w / 2 - 0.1, 0, w * 1.12, 0.2, w * 1.12), ...[[0.55, 0.3, 1.1], [-0.6, 0.1, 0.7], [-0.1, -0.62, 1.3], [0.2, 0.62, 0.55]].map(([x, z, y]) => prop('ball', '#d8c860', x, h - w + y - 0.35, z, 0.75, 0.7, 0.75))] },
+  desk: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('box', WOOD, 0, h - 0.24, 0, w, 0.24, d), ...[-1, 1].map((s) => prop('box', '#6a3a2a', s * (w / 2 - 0.55), 0, 0, 0.9, h - 0.2, d - 0.2)), prop('box', '#5a3024', 0, 0, 0, w - 0.4, h - 0.3, 0.3),
+      ...[-1, 1].flatMap((s) => [prop('box', PAPER, s * w * 0.18, h - 0.01, s * 0.3, 0.8, 0.05, 0.6), prop('tube', GOLD, s * w * 0.36, h - 0.02, -s * 0.35, 0.14, 0.3, 0.14), prop('taper', '#2fa86a', s * w * 0.36, h + 0.14, -s * 0.35, 0.7, 0.24, 0.5)]),
+    ],
+  },
+  pile: { instead: true, parts: ({ w, h, d }) => { const n = Math.round(h / 0.35); return times(n, (i) => { const out = [0, 0.16, -0.1, 0.05][i % 4]; return [prop('box', BOOKS[(i * 3) % BOOKS.length], out / 2, (i * h) / n, 0, w - Math.abs(out), h / n - 0.02, d - Math.abs(out)), prop('box', PAPER, out / 2, (i * h) / n + 0.06, d * 0.04, w - 0.3, h / n - 0.14, d)]; }); } },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -153,6 +174,10 @@ const toilets = (name: string, version: number): Prop[] => layouts(ARENAS.find((
 /** Blows people along the belt below it. */
 const dryer = (x: number, z: number): Prop[] => twice(prop('box', GREY, x + 0.25, 1.7, z, 0.5, 0.9, 1.1), prop('tube', INK, x + 0.3, 1.5, z, 0.4, 0.24, 0.4), prop('ball', RED, x + 0.5, 2.2, z, 0.14, 0.14, 0.14));
 
+/** On the floor under a shelf that slides along x or z: its two rails. x, z: the middle of its way. */
+const track = (x: number, z: number, long: number, along: 'x' | 'z'): Prop[] => twice(...[-1, 1].map((s) => (along === 'x' ? prop('box', STEEL, x, 0, z + s * (long / 2 - 0.8), 4.4, 0.04, 0.16) : prop('box', STEEL, x + s * (long / 2 - 0.8), 0, z, 0.16, 0.04, 4.4))));
+const carpet = (x: number, z: number, w: number, d: number): Prop[] => [prop('box', GOLD, x, -0.02, z, w, 0.035, d), prop('box', '#8a2038', x, -0.01, z, w - 0.4, 0.04, d - 0.4)];
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -170,6 +195,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Baguette: [
     [...filling(-9.2, -0.4, 2.95, 3), ...filling(-16.3, -0.4, 2.95, 4.5), ...filling(1.4, 0.4, -3.05, 5), ...filling(-16.6, -0.4, -2.95, 3.6)],
     [...filling(-12.7, -0.4, 3.25, 3.8), ...filling(-21.7, -0.4, 3.25, 6), ...filling(-21.9, -0.4, -3.25, 5), ...filling(-3.25, 2.2, -12.4, 4.4, true), ...filling(3.25, 2.2, -12.6, 3.6, true), ...filling(-3.25, 2.2, 0.6, 7, true)],
+  ],
+  'The Archive': [
+    [...carpet(0, 0, 37, 3.4), ...[-10.2, -3.4, 3.4, 10.2].flatMap((x) => track(x, -6.9, 8.2, 'x'))],
+    [...carpet(0, 0, 51, 3.4), ...[-17.8, -11].flatMap((x) => [...track(x, -8.5, 11, 'x'), ...track(x, 8.5, 11, 'x')]), ...[-12.8, -6].flatMap((z) => track(0, z, 12, 'z'))],
   ],
 };
 

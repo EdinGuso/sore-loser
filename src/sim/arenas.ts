@@ -142,6 +142,17 @@ const cheese = (...b: Parameters<typeof cover>): Box => skin('cheese', cover(...
 const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
 const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
 
+/** A tall shelf that slides sideways and back, along x or along z. x, z: the middle of its way. Even its narrowest aisle has room for the largest player. */
+const shelf = (x: number, z: number, long: number, along: 'x' | 'z', phase: number): Box[] => {
+  const thick = 1.4, high = 3.5, far = 2.3;
+  return pair(along === 'x' ? move(skin('shelf', cover(x - far / 2, 0, z, thick, high, long)), far, 0, 0, 8, phase, 0.16) : move(skin('shelf', cover(x, 0, z - far / 2, long, high, thick)), 0, 0, far, 8, phase, 0.16));
+};
+const globe = (x: number, z: number): Box[] => pair(skin('globe', cover(x, 0, z, 1.8, 2.3, 1.8)));
+const desk = (x: number, z: number, w = 3.4): Box[] => { const b = skin('desk', cover(x, 0, z, w, 1.4, 1.8)); return x || z ? pair(b) : [b]; };
+/** A pile of old books. */
+const pile = (x: number, z: number, h: number): Box[] => pair(skin('pile', cover(x, 0, z, 2, h, 1.6)));
+
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -531,6 +542,23 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-8.8, -1.8, 1.7, 18, 1.8), ...pads(1.7, 0.2, -7.8, 16, 1.8)],
       spawns: spawns([-23.6, 0, 1], [-21.4, 0, 2.2], [-23.6, 0, -2], [-21.4, 0, -0.6]),
+    },
+  },
+  {
+    name: 'The Archive', fits: [1, 4],
+    text: 'Quiet, please. The shelves slide, and the aisle you hide in opens.',
+    palette: { sky: '#2c2440', low: '#b0a0b8', body: '#3a2a2a', top: '#4f7a5a', cover: '#7a4a34', glow: '#fff0c0', accent: '#ff4f9a', field: '#a89010' },
+    boxes: [
+      floor(0, 0, 0, 38, 28, 1.8), ...[-10.2, -3.4, 3.4, 10.2].flatMap((x, i) => shelf(x, -6.9, 8.2, 'x', (i % 2) * 0.5)),
+      ...desk(0, 0), ...globe(-8.4, 0.6), ...pile(-3.4, -13, 1.4), ...pile(8, -13, 2.4),
+    ],
+    spawns: spawns([-16.6, 0, -8.4], [-16.6, 0, 8.4], [-16.6, 0, -5], [-16.6, 0, 5]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 52, 34, 1.8), ...[-17.8, -11].flatMap((x, i) => [...shelf(x, -8.5, 11, 'x', i * 0.5), ...shelf(x, 8.5, 11, 'x', 0.5 - i * 0.5)]), ...shelf(0, -12.8, 12, 'z', 0), ...shelf(0, -6, 12, 'z', 0.5),
+        ...desk(0, 0, 4.4), ...desk(-15, 0), ...globe(-7.4, 0), ...pile(-21.8, 0, 2.4), ...pile(-11, -16, 1.4), ...pile(8, -16, 2.4),
+      ],
+      spawns: spawns([-23.4, 0, -11.5], [-23.4, 0, -7.5], [-23.4, 0, 7.5], [-23.4, 0, 11.5]),
     },
   },
 ];
