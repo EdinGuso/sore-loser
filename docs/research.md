@@ -52,7 +52,7 @@ better aim and half the blocks ("human", an estimate, not measured with people),
 - **Strongest builds:** a search over about 6,000 builds of 3 to 5 cards found none above 80% against random builds of the same tiers.
   The best were Spring Chicken, Seeker, epic Scatterbrain and Blank Cheque (72 to 80%) and Umbrella Policy, rare Quick Guard, Scatterbrain and epic Big Boy (78%).
   The weakest won about a third. 90% of random builds are between 35 and 65%.
-- **Shield:** at most 16% of the time in any tested build.
+- **Shield:** at most 16% of the time in any tested build. Since 0.15.0 it can be more, see below.
 - **Length of a fight** with 4 cards each: median 10 s, 99% under 37 s. Two players with 8 cards for health and healing fought for more than
   10 minutes in 7 of 150 fights, so one against one now has a time limit too.
 - **In teams** every card moves closer to the average, because more cards are in play. Of the 15 cards that could
@@ -75,6 +75,80 @@ Whole matches to 5 with 2 fights a round, equal bots that take the best card:
 - The swings come from the number of cards, not from the better odds: without better odds the numbers are the same within the error,
   except that comebacks from 2 behind in 4 against 4 fall from 33 to 27% (+-6).
 
+### Percentages that multiply, almost no limits (0.15.0)
+
+Bots against bots on 2026-12-29, all arenas for the team size, both sides in turn. "Same tiers" means random cards of the same tiers.
+
+Full matches, before and with 0.15.0. Damage is what a player could do in a second with every shot hitting. The rows with a star were played before the four changes below. The other two were
+played before and after them, with the same result within the error:
+
+| Match | Rounds | Median damage | 9 of 10 below | Median length of a fight | Under 3 s |
+| --- | --- | --- | --- | --- | --- |
+| 1 against 1 to 5 * | 4 to 6 | 59, 61 | 107, 112 | 8.9, 8.4 s | 8, 8% |
+| 1 against 1 to 10 | from 11 on | 103, 113 | 210, 250 | 6.3, 5.6 s | 15, 22% |
+| 1 against 1 to 20 * | from 11 on | 146, 191 | 326, 650 | 5.5, 4.7 s | 18, 27% |
+| 2 against 2 to 10 * | from 11 on | 109, 124 | 231, 276 | 8.7, 8.1 s | 3, 5% |
+| 4 against 4 to 10 | from 11 on | 104, 111 | 211, 237 | 13, 12 s | 0, 0% |
+
+- None of these fights took over 50 s and no rule was broken. A step took more than 4 ms in at most 0.07% of the steps, the largest state had 9 KB.
+
+What the four changes against broken builds do:
+
+| Change | Without it | With it |
+| --- | --- | --- |
+| Slow News makes bullets twice as large, not three times | 2, 3 and 5 copies win 60, 74 and 95% against the same tiers | 45, 56, 65% (600 fights, +-4) |
+| At least 0.7 s without a shield after a block | Button always held: shielded 79% of the time with four rare Quick Guards, always with five or with an Umbrella Policy | 35%, 43% with an Umbrella Policy, 53% with three Quick Guards and three of those |
+| Whoever has no room at the start is moved, largest size 300% | In all arenas with teams of 1 to 4, 208 of 800 starts partly inside a wall or a teammate at 300%, 76 at 249% | 0, moved by 3.2 m at most |
+| No jump in the air above 25 m | Five epic Spring Chickens reach 87 m. Tactical Retreat with two rare Fast Hands never comes down, 105 m in 20 s | 30 m and 27 m |
+
+- One copy of each card against no cards (400 fights, +-5): 48 to 68%. The strongest known builds win 66 to 74% against the same tiers.
+- 3 and 5 copies of one card against the same tiers: epic Big Shot 68, 79%, Umbrella Policy 68, 77%. The changed cards are in the next part.
+  More of the same is often weaker than a mix: five of Glass Jaw 34%, rare New Shoes 26%.
+- Strongest builds from a search over about 500 of each size, before the second round (400 fights, +-5): with 4 cards three epic Big Boys and an Umbrella Policy (85%), or two of those with Perfect Timing and Bubble Wrap (80%).
+  With 8 cards, and at most two of the same epic and three of any other card, two Umbrella Policies, Perfect Timing, three rare Big Boys, New Shoes and Tactical Retreat (86%).
+  With any number of copies, seven epic Big Shots (95%).
+- The width of the bullet matters more than its damage: five epic Big Shots win as often with half of the extra damage, but 65% with 70% instead of 110% more size.
+- How many copies somebody gets who always takes a card when it is offered (15 offers): one epic card at most 1 for 9 of 10 people and 3 for 1 of 100, any Big Boy 2 in the middle and 4 for 1 of 10.
+- **Two who heal:** with 4 rare Vampires and 4 epic Big Boys on both sides, 96% of the fights take over 90 s (3% before 0.15.0), with Free Lunch, Quick Guard and Big Boy 98% (2%).
+- **Tiny:** a normal bot hits somebody who runs on 12 m with 13% of its shots, with one Fun Size 9%, with two 6%, three 5%, six 2%.
+- Eight players who all have 9 to 11 cards for more bullets reach the limit of 1,120 bullets as before: 34 KB for a state instead of 32, because it holds larger numbers.
+
+### Second round of card values (0.15.0)
+
+`node scripts/balance.ts`, 900 fights one against one, +-3.3 points, on 2026-12-29. "Same tiers" means random cards of the same tiers.
+
+| Card | 1 against no cards | 2, 3 and 5 against the same tiers |
+| --- | --- | --- |
+| Big Boy, epic | 66.8% | 52.9, 61.3, 63.0% (eight: 78.8%) |
+| Scatterbrain, rare | 62.6% | 62.1, 69.4% (a fourth is not offered) |
+| Scatterbrain, epic | 67.0% | 69.7% (a third is not offered) |
+| Rubber Rounds, common | 51.3% | 43.2, 44.8% |
+| Rubber Rounds, rare | 59.2% | 51.2, 50.4, 56.7% |
+| Last Word | 54.2% | 45.8, 40.1% |
+| Slow News | 61.2% | 45.2, 59.8, 69.6% |
+| Boom, rare and epic (only the words) | 53.3, 63.3% | |
+| Umbrella Policy (only the words) | 65.5% | |
+
+- Strongest builds now (900 fights, +-3.3): two epic Scatterbrains with two Umbrella Policies 78.7%, also with a Big Boy and Perfect Timing 83.7%. Three epic Big Boys and an Umbrella Policy 74.2% (85% before),
+  the best build with 8 cards from the search above 80.2%. No build of up to 8 cards that was tried wins over 90%.
+- **Why a shot has at most 45 bullets:** damage a second of somebody who holds the button at a target that stands still, never reloads and has only epic Scatterbrains. With 125 bullets, 86% vanished on 20 m.
+
+| Distance | Two copies, 25 bullets | Three copies, 125 bullets, no longer possible |
+| --- | --- | --- |
+| 6 m | 397 | 690 |
+| 12 m | 163 | 157 |
+| 20 m | 57 | 6 |
+| 30 m | 27 | 0 |
+
+- Full matches between bots: 90 one against one to 10, 30 with 4 against 4 to 10 (5,294 fights). Median 6.8 and 13.9 s, the longest 59 s, no broken rule. The largest player had 207%.
+- Two giants with seven epic Big Boys each fight for 57 s on average. Two who heal still do not finish within 90 s, see above.
+- **Giants:** bots at 300% moved for 60 s in every arena, 6 times. None got stuck in a wall. They stand still 0 to 6% of the time and are as fast as normal ones. They fall off more often, for example 4.8 instead of 0.8
+  times a minute in Crossing. In Treehouse only 58% reach the other half (100% normally), elsewhere 83 to 100%.
+- **Eight players** with three epic Scatterbrains (125 bullets a shot, before the limit of 45) and 8 other cards each: a step takes 0.5 ms on average, 1.1 ms in the worst 5%, 4.2 ms at most. A state has 17 KB in the middle, 34 KB at most, with 1,120 bullets.
+- **Flight:** all bullets up to 138 m. With whole steps the fastest ones get at least 92 m, and two players are never more than about 76 m apart. Slow News flies 7.5 s, two copies 18.8 s, from three on 20 s (59, 24 and 20 m).
+- **Cards that are not offered because their downside is gone:** Big Boy from six epic ones on, a fourth Straight Answer (only one bullet is left), Slow News and Seeker with bullets at 1 m/s, Seeker also at the top speed, and Boom, epic Big Shot and Straight Answer
+  at one shot per step. Of 1,200 random decks with 10 cards one hid something, with 40 cards five. At least 54 cards are always left.
+
 ### The 16 cards from 60 to 75
 
 One copy against no cards, 1,800 fights between normal bots in 13 arenas, +-2.4 points (`node scripts/balance.ts <card>`). 50% means that a card
@@ -89,15 +163,15 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 | Spicy Rounds | rare | A hit burns for 50% more damage over 3 s. A block puts it out | 52.4% |
 | Power Nap | rare | Stand still for 1 s: heal 12 per second, up to 50 per fight | 52.1% |
 | Family Pack | epic | A bullet breaks into 3 at the first wall, each with 50% damage. +20% damage | 53.5% |
-| Clingy | epic | Bullets stick to walls for 4 s and explode within 2.2 m of an enemy, at most 10 | 60.9% |
-| Keep the Change | epic | Blocked bullets also fly out with the next shot, up to 8. -35% block cooldown | 55.1% |
+| Clingy | epic | Bullets stick to walls for 4 s and explode within 2.2 m of an enemy | 60.9% |
+| Keep the Change | epic | Blocked bullets also fly out with the next shot. -35% block cooldown | 55.1% |
 | Echo Chamber | epic | Every shot comes again after 0.5 s from the same place, with 50% damage | 58.7% |
 | Excuse Me | epic | Running into an enemy: 35 damage, and they fly. +20% speed | 59.7% |
 | Boom | epic | Blast radius 3.6 m (rare 2.4 m), +30% damage, -25% fire rate | 63.5% |
 | Spring Chicken | epic | +3 air jumps, +20% jump height, +15% speed | 64.2% |
 | Vacuum Cleaner | legendary | The last bullet of a magazine pulls enemies within 10 m for 1.5 s, then bursts with up to 1.5 times the damage of a bullet. -20% reload time | 62.9% |
 | Special Delivery | legendary | A piano falls every 4 s on the nearest enemy under the open sky: 55 damage. It can be blocked back | 60.3% |
-| Clearance Sale | legendary | A reload throws 3 bullets for each used one in all directions, 9 to 30. +30% damage, -25% reload time | 57.5% |
+| Clearance Sale | legendary | A reload throws 3 bullets for each used one in all directions, at least 9. +30% damage, -25% reload time | 57.5% |
 
 - Measured again with other seeds in all 20 arenas (1,200 fights, +-2.9): the same within the error, between 51.2% (Loyalty Card) and 65.2% (Boom).
   Two copies: at most 70% (Spring Chicken 69.7%, Excuse Me 69.2%, Boom 69.0%), three of Boom 65.4% (600 fights each, +-4).

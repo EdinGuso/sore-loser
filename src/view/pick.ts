@@ -90,7 +90,7 @@ export class PickScreen {
     if (!this.own) return;
     const { m, me } = this.own, p = m.players[me], values = make('div', 'values'), owned = make('div', 'owned'), all = miniCards(p), room = all.length <= ONE_ROW ? ONE_ROW : TWO_ROWS;
     values.append(...valuesOf(m, me, card).map((v) => {
-      const e = draw('span', v.then === undefined ? 'value' : `value ${v.better ? 'up' : 'down'}`, `${symbol(v.sign)}${v.then === undefined ? `<b>${v.now}</b>` : `<s>${v.now}</s><b>${v.then}</b><i></i>`}`);
+      const e = draw('span', v.better === undefined ? 'value' : `value ${v.better ? 'up' : 'down'}`, `${symbol(v.sign)}${v.then === undefined ? `<b>${v.now}</b>` : `<s>${v.now}</s><b>${v.then}</b>${v.better === undefined ? '' : '<i></i>'}`}${v.max ? '<em>MAX</em>' : ''}`);
       e.role = 'img';
       e.ariaLabel = e.title = inWords(v);
       return e;

@@ -13,7 +13,7 @@ import { noFx } from '../sim/powers.ts';
 import { Character, outfit } from './character.ts';
 import { Crowd } from './crowd.ts';
 import { Effects } from './effects.ts';
-import { bend, pullOf } from './flight.ts';
+import { bend, covers, pullOf } from './flight.ts';
 import type { Now, Wearer } from './looks.ts';
 import { Shots, styleOf } from './shots.ts';
 import { $ } from './hud.ts';
@@ -375,9 +375,9 @@ export class View {
     let mineNow: Now | null = null;
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
-      const hide = !menu && (p.id === this.watch ? (this.air ? this.camera.position.distanceTo(spot) < 2 : this.viewMix > 0.75 || this.camDist < 1.3)
+      const hide = !menu && (p.id === this.watch ? (this.air ? covers(this.camera.position, spot, p.stats.size) : this.viewMix > 0.75 || this.camDist < 1.3 * Math.max(1, p.stats.size))
         // A teammate right in front of the camera would cover everything.
-        : p.team === mine.team && this.camera.position.distanceTo(spot) < 2);
+        : p.team === mine.team && covers(this.camera.position, spot, p.stats.size));
       let foe: THREE.Vector3 | null = null;
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
       const char = this.chars[p.id];

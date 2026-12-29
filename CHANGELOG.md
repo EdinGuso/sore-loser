@@ -2,6 +2,52 @@
 
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
+## 2026-12-29
+- Every card gives exactly what it says, decided by the owner. "+100% damage" used to count from the starting value, so for somebody with other damage cards
+  it was +50% or less: 17% of the offered cards gave more than a fifth less than their ticket said. Now every percentage multiplies, also the bonuses that come and go.
+  They used to add up, with limits, so that long matches stay playable. The owner prefers late rounds that get wild.
+- Not chosen: tickets that show what a card does for you right now, because then the same card always looks different, and a second percentage in the bar, which confuses.
+- Almost all limits are gone: health, healing, speed, block cooldown, size, bonuses, copies and more. The owner: "If you made a good healing build you should get
+  rewarded for it, you can make this argument for most of them." What is left is mostly what the computer needs, in `LIMITS` in src/sim/cards.ts: one shot per step, a bullet that crosses an
+  arena in one step, 140 bullets in the air, sizes and amounts that make sense. Players can only get so fast that no wall is jumped over in one step.
+- A second copy of a card that is only switched on, for example Switcheroo, is still not offered: it could not do what it says.
+- Big Shot makes the reload 8, 15 and 27% longer instead of 0.1, 0.2 and 0.35 s. That is the same without other cards. An amount and a percentage of the same value cannot both be
+  exact, whatever the order.
+- Last Word gives +40% damage for each other bullet of the magazine, and Late Bloomer +200% for each second in flight. Before, both ended at a limit that stood on the ticket.
+- Special cards with a percentage count their copies in the match, because "+40% damage, +20% speed" twice is +96% and +44%, and one number cannot hold both.
+- Vampire, Echo Chamber and Spicy Rounds still add up. They give a share of the damage, so two of them give exactly two shares.
+- The gun shoots and reloads exactly as fast as the bar says. The time between shots was rounded up to whole steps: 6.7 instead of 7.5 shots a second with an epic Trigger Happy.
+  What is left of a step counts for the next shot, but only while the button is held, so nobody saves up shots.
+- Where a limit is left, the bar of the card pick says MAX.
+- Slow News makes bullets twice as large and not three times. Three copies made a bullet 9 m wide that hit through walls, and five won 95% against cards of the same tiers, now 65%.
+  The damage stays at +100%, because less of it changed nothing.
+- After every block there are at least 0.7 s without a shield. With five Quick Guards the next block began before the last one was over, so nobody could hit that player. A bot
+  that held the button won all of 60 fights with four Quick Guards and an Umbrella Policy, now about half.
+- At that limit a longer block also means a later next one. The bar shows it in white and not in red, because Umbrella Policy does not take anything away.
+- Players can grow to 300%, decided by the owner, instead of 200% as first planned. At that size up to 208 of 800 starts would be partly inside a wall or a teammate, so whoever has no room
+  is moved to the nearest free place on the same platform, at most 3.2 m away. Both sides are moved alike, and nobody who fits is moved. The health goes on growing.
+- The own body is hidden when the camera has no room behind a large player. Before, a giant with a wall behind saw only itself.
+  A large teammate right in front of the camera is hidden from further away than a small one, because it covers more.
+- A card is not offered when its downside would cost nothing any more, decided by the owner: Big Boy at the largest size would be health for free. The rule compares the values, so it needs no
+  list of cards. When only something good is at its limit, the card still comes. The limits of One and Done do not count, because they are written on the card. Less than 5% until the limit counts as nothing: six epic Big Boys have 299%.
+- Epic Big Boy gives +50% health instead of +65%, decided by the owner. Three won 72% and five 86%, now 61 and 63%.
+- Scatterbrain multiplies the bullets of a shot, 3 times and 5 times, decided by the owner. They only added up while the damage loss multiplied, so two copies were weaker than one.
+- A shot has at most 45 bullets, and Scatterbrain is only offered while all of its bullets fit, decided by the owner. One that Plagiarism copies counts too. With 125 bullets, each shot pushed the last one out of the air, because at most 140 bullets
+  of one player fly: on 20 m a third epic one did 6 damage a second instead of 57. Not chosen: fewer bullets that take over the damage of the others, because the card would say one thing and do another.
+  Kept bullets of Keep the Change and the small ones of Family Pack make room first.
+- With Echo Chamber a shot has at most 27 bullets, and neither card is offered beyond that, decided by the owner. The echoes are in the air too: with 45 bullets somebody did 161 damage a second on 20 m, and 210 without Echo Chamber.
+- Last Word is not offered to somebody with only one bullet, decided by the owner: no other bullet makes that one stronger.
+- Rubber Rounds: +1 bounce and +15% damage, rare +3 and +35%, decided by the owner. Bots hardly ever hit after a second bounce, and with +30% a knock-out still takes four hits.
+- Last Word is as strong as before, but the ticket says it: the last bullet of 6 deals 3 times the damage, and more bullets give more. "+40% x bullets" was read as only +40%.
+- Every bullet flies up to the same distance, 138 m, decided by the owner. Before it was 3 s for all, and Slow News gave 2 s more, which nobody noticed. The value is gone from the cards and the bar.
+  Bullets slower than 7 m a second end after 20 s: three Slow News would otherwise stay in the air for 47 s and five for over two minutes. That is still longer than before with up to eight copies.
+- What cards make of bullets keeps its own time: slime, the vacuum cleaner, pianos, the small ones of Family Pack and Clearance Sale, kept bullets and the moon. A blocked bullet lives at least as long as it
+  needs for 138 m, because very fast ones come back slower.
+- Boom and Umbrella Policy show their size in metres.
+- From 25 m up, nobody jumps again in the air. Tactical Retreat with a fast reload climbed without end, and so did many Spring Chickens. It is the height where shooting down already
+  ended, and the highest platform is at 15 m.
+- Bonuses of many copies end at a factor of 1,000,000,000, and a message holds no number above 3 * 10^38. Beyond that a guest refused every state and stood still.
+
 ## 2026-12-28
 - A jump never makes anybody slower. It used to set the speed upwards, so pressing it when the energy field or a lift pad threw somebody up took most of the
   throw away: -7.1 m instead of 3.8 m, and whoever pressed it all the time never came back. Now such a jump waits, and stays for later when it comes too early.

@@ -1,8 +1,11 @@
-import { add, len, scale, segBoxes, sub, v3 } from '../sim/math.ts';
+import { add, dist, len, scale, segBoxes, sub, v3 } from '../sim/math.ts';
 import type { Box, V3 } from '../sim/math.ts';
 
 /** Room around the camera, a bit less than what it keeps from walls behind a player. */
 const ROOM = 0.15;
+
+/** Whether a player of this size is so near that nothing else could be seen. feet: where they stand. */
+export const covers = (camera: V3, feet: V3, size: number): boolean => dist(camera, feet) < 2 * Math.max(1, size);
 
 /** A place on the bend from a to b that is pulled towards c. t: 0 to 1. */
 export const bend = (a: V3, c: V3, b: V3, t: number): V3 => add(add(scale(a, (1 - t) ** 2), scale(c, 2 * t * (1 - t))), scale(b, t * t));

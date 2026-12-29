@@ -1,0 +1,44 @@
+// Bug (2026-12-28): Tactical Retreat with a very fast reload climbed without end, 522 m at the lowest gravity. Each reload gives
+// a jump back, and nothing limited the height. With many Spring Chickens the same happened without a reload.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ARENAS } from '../../src/sim/arenas.ts';
+import type { CardId } from '../../src/sim/cards.ts';
+import { DT, MOVE, ROUND } from '../../src/sim/config.ts';
+import { Match } from '../../src/sim/match.ts';
+import { v3 } from '../../src/sim/math.ts';
+import { cleanRules } from '../../src/sim/rules.ts';
+import { idleCmd } from '../../src/sim/sync.ts';
+import '../no-intro.ts';
+
+/** Jumps again whenever it no longer rises, above the middle of Crossing, and reloads all the time. */
+function climb(cards: CardId[], gravity: number, seconds = 20): { top: number; jumps: number } {
+  const m = new Match(cleanRules({ arenas: ['Crossing'], timeLimit: 0, gravity }), 1), start = m.save();
+  start.players[0].cards = cards;
+  m.load({ ...start, phase: 'reveal', phaseT: 99 });
+  for (let i = 0; i < ROUND.countdown / DT + 2; i++) m.step(m.players.map(idleCmd));
+  const [p] = m.players;
+  Object.assign(p, { pos: v3(0, 8, 0), vel: v3() });
+  m.events = [];
+  let top = 0;
+  for (let i = 0; i < seconds / DT; i++) {
+    Object.assign(p.pos, { x: 0, z: 0 });
+    m.step([{ ...idleCmd(), aim: v3(0, 900, 1), jump: p.vel.y < 1, fire: true, reload: p.ammo < p.stats.ammo }, idleCmd()]);
+    top = Math.max(top, p.pos.y);
+  }
+  return { top, jumps: m.events.filter((e) => e.type === 'doubleJump' && e.id === 0).length };
+}
+
+test('nobody climbs without end by jumping in the air', () => {
+  for (const cards of [['retreat', 'reload.r', 'reload.r', 'reload.r'], ['jump.e', 'jump.e', 'jump.e', 'jump.e', 'jump.e']] as CardId[][]) {
+    for (const gravity of [40, 100]) {
+      const { top, jumps } = climb(cards, gravity);
+      // The last jump right below the ceiling still goes its whole way.
+      assert.ok(jumps > 5 && top > MOVE.ceiling - 3 && top < MOVE.ceiling + 26, `${cards} with ${gravity}% gravity: ${top} m, ${jumps} jumps`);
+    }
+  }
+});
+
+test('the ceiling is far above everything that somebody can stand on', () => {
+  for (const { name, boxes } of ARENAS) for (const b of boxes) assert.ok(b.max.y + Math.max(0, b.move?.y ?? 0) < MOVE.ceiling - 8, name);
+});

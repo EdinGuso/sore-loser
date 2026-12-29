@@ -2,7 +2,6 @@
 // a normal one and did not open: 1 of 6 shots with one copy, 1 of 3 with two.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MOST } from '../../src/sim/cards.ts';
 import { DT, POWER, ROUND } from '../../src/sim/config.ts';
 import { centre, Match, MODE } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
@@ -16,7 +15,7 @@ test('the last bullet of Vacuum Cleaner opens at an enemy, however fast it is', 
   m.load({ ...start, phase: 'reveal', phaseT: 99 });
   for (let i = 0; i < ROUND.countdown / DT + 2; i++) m.step(m.players.map(idleCmd));
   const [p, q] = m.players;
-  assert.equal(p.stats.bulletSpeed, MOST.bulletSpeed);
+  assert.ok(p.stats.bulletSpeed >= 180);
   let near = 0;
   for (let k = 0; k < 20; k++) {
     Object.assign(p, { pos: v3(-10 - k * 0.15, 20, 0), vel: v3(), ammo: 1, fireCd: 0, reloadT: 0 });

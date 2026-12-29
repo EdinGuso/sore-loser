@@ -526,9 +526,9 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
       w.add(g, 'box', [0.18, 0.03, 0.05], [0, 0.37, 0.14], { color: DARK, glow: 0 });
       w.add(g, 'tube', [0.1, 0.03, 0.1], [0, 0.45, 0.14], { color: GOLD, glow: 0.5, turn: [PI / 2, 0, 0], tier: 2 });
     });
-    // What it holds turns around the player.
+    // What it holds turns around the player, up to 8 of them.
     const coins = group(w.orbit), all: Piece[] = [];
-    around(POWER.keptMost, 1.15, (x, z, a) => all.push(w.add(coins, 'tube', [0.13, 0.05, 0.13], [x, 0.15, z], { color: GOLD, glow: 1, turn: [PI / 2, a, 0], tier: 2 })));
+    around(8, 1.15, (x, z, a) => all.push(w.add(coins, 'tube', [0.13, 0.05, 0.13], [x, 0.15, z], { color: GOLD, glow: 1, turn: [PI / 2, a, 0], tier: 2 })));
     w.moves.push((s) => { coins.rotation.y = s.time * 3; all.forEach((o, i) => { o.visible = i < s.p.fx.kept; }); });
   },
   // ---------- Movement ----------

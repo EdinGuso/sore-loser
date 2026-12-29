@@ -1,6 +1,6 @@
 import { CARD_IDS } from './cards.ts';
 import type { Family } from './cards.ts';
-import { v3 } from './math.ts';
+import { clamp, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import { MAX_BULLETS, MAX_CARDS, PHASES } from './match.ts';
 import type { Bullet, CardPick, GameEvent, MatchState } from './match.ts';
@@ -23,7 +23,7 @@ interface Io {
   u32(x: number): number;
   f32(x: number): number;
   f64(x: number): number;
-  /** Metres to the millimetre, up to 8 km. */
+  /** Metres to the millimetre, up to 8 km. Also for seconds, times ten: to a tenth of a millisecond, up to 14 minutes. */
   mm(x: number): number;
   list<T>(items: T[], blank: T, max: number, each: (x: T) => T): T[];
 }
@@ -45,7 +45,7 @@ class Writer implements Io {
   u8(x: number): number { const at = this.room(1); this.view.setUint8(at, x); return x; }
   u16(x: number): number { const at = this.room(2); this.view.setUint16(at, x); return x; }
   u32(x: number): number { const at = this.room(4); this.view.setUint32(at, x); return x; }
-  f32(x: number): number { const at = this.room(4); this.view.setFloat32(at, x); return x; }
+  f32(x: number): number { const at = this.room(4); this.view.setFloat32(at, clamp(x, -3e38, 3e38)); return x; } // more would arrive as infinite
   f64(x: number): number { const at = this.room(8); this.view.setFloat64(at, x); return x; }
   mm(x: number): number {
     const at = this.room(3), n = Math.round(x * 1000);
@@ -103,7 +103,7 @@ const effects = (io: Io, fx: Fx): Fx => {
 type NetPlayer = MatchState['players'][0];
 const TIMERS = ['coyote', 'jumpBuf', 'reloadT', 'fireCd', 'blockT', 'blockCd'] as const;
 const player = (io: Io, p: NetPlayer): NetPlayer => {
-  const bits = io.u8(Number(p.alive) | (Number(p.grounded) << 1) | (p.jumpsLeft << 2));
+  const bits = io.u16(Number(p.alive) | (Number(p.grounded) << 1) | (p.jumpsLeft << 2));
   // Most timers are not running, and all of them mean the same at 0 and below. They stay exact, because
   // the guest predicts its own shots with them.
   const running = io.u8(TIMERS.reduce((n, k, i) => n | (Number(p[k] > 0) << i), 0));
@@ -138,11 +138,11 @@ function bullets(io: Io, all: NetBullet[]): NetBullet[] {
   }
   const kinds = io.list(found, NO_KIND, MAX_BULLETS, (k) => ({
     owner: io.u8(k.owner), by: io.u8(k.by), child: !!io.u8(Number(k.child)), look: io.u8(k.look), damage: io.f32(k.damage), size: io.f32(k.size),
-    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u8(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode),
+    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u16(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode),
   }));
   return io.list(all, NO_BULLET, MAX_BULLETS, (b) => ({
     ...(kinds[io.u16(index.get(b) ?? 0)] ?? NO_KIND),
-    id: io.u32(b.id), bounces: io.u8(Math.min(255, b.bounces)), life: io.u16(Math.min(65535, b.life * 10000)) / 10000, pos: point(io, b.pos), vel: point(io, b.vel),
+    id: io.u32(b.id), bounces: io.u16(b.bounces), life: io.mm(b.life * 10) / 10, pos: point(io, b.pos), vel: point(io, b.vel),
   }));
 }
 

@@ -42,7 +42,7 @@
 #pickValues { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex; align-items: center; gap: 24px; padding: 0 30px; color: #fff; background: var(--ink); --k: var(--ink); font-size: 34px; line-height: 1; }
 .values { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; } .value { flex: none; display: flex; align-items: center; gap: 7px; white-space: nowrap; } .value .sym { width: 36px; height: 36px; } .value s { text-decoration: none; opacity: .5; } .value.up { color: var(--good); } .value.down { color: #ff7a86; } .value:is(.up, .down) :is(.sym, s) { color: #fff; }
 /* The arrow says the same as the colour. */
-.value i { width: 20px; height: 20px; background: currentColor; clip-path: polygon(50% 0, 100% 55%, 68% 55%, 68% 100%, 32% 100%, 32% 55%, 0 55%); } .value.down i { rotate: 180deg; }
+.value i { width: 20px; height: 20px; background: currentColor; clip-path: polygon(50% 0, 100% 55%, 68% 55%, 68% 100%, 32% 100%, 32% 55%, 0 55%); } .value.down i { rotate: 180deg; } .value em { font-size: 17px; font-style: normal; color: #ffc62e; }
 .owned { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; max-width: 384px; --size: 57px; } .owned.small { --size: 39px; gap: 5px 8px; } .owned .rest { min-width: 39px; font-size: 24px; text-align: center; }
 
 /* The others who pick at the same time, left of the eyes. */

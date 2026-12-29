@@ -166,13 +166,14 @@ export class Hud {
       const x = 16 + k * TOOTH, long = up ? 58 : 34, y = up ? 6 : h - 34;
       return { x: x + (TOOTH - 5) / 2, d: up ? `M${x} ${y}h36v${long - 12}q0 12-12 12h-12q-12 0-12-12z` : `M${x} ${y + 34}h36v-22q0-12-12-12h-12q-12 0-12 12z` };
     };
-    const full = (health: number, from: number): number => Math.max(0, Math.min(1, (health - from) / 10));
+    // One tooth of the second row has 10 health in each of its three layers, or more when somebody has over 400.
+    const more = Math.max(10, (maxHp - 100) / 30), full = (health: number, from: number, all = 10): number => Math.max(0, Math.min(1, (health - from) / all));
     let teeth = '';
     for (let k = 0; k < n; k++) {
       const part = full(now, k * 10), x = 16 + k * TOOTH, tall = Math.max(13, 58 * part);
       if (part > 0) teeth += `<path d="M${x} 6h36v${tall - 12}q0 12-12 12h-12q-12 0-12-12z" fill="#fff"/>`;
       // The top layer of the second row is the last one that this tooth has reached.
-      const layer = two ? [2, 1, 0].find((i) => full(now, 100 + i * 100 + k * 10) > 0) : undefined;
+      const layer = two ? [2, 1, 0].find((i) => full(now, 100 + (i * 10 + k) * more, more) > 0) : undefined;
       if (layer !== undefined) teeth += `<path d="${place(k, false).d}" fill="${ROWS[layer]}"/>`;
     }
     $('toothRow').innerHTML = teeth;
@@ -189,7 +190,7 @@ export class Hud {
     // What is lost turns red and falls out.
     for (let k = 0; k < n; k++) {
       for (const up of [true, false]) {
-        if ((up ? full(was, k * 10) <= 0 || full(now, k * 10) > 0 : !two || full(was, 100 + k * 10) <= 0 || full(now, 100 + k * 10) > 0) || $('lostTeeth').childElementCount > 20) continue;
+        if ((up ? full(was, k * 10) <= 0 || full(now, k * 10) > 0 : !two || full(was, 100 + k * more, more) <= 0 || full(now, 100 + k * more, more) > 0) || $('lostTeeth').childElementCount > 20) continue;
         const e = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         e.setAttribute('d', place(k, up).d);
         e.style.setProperty('--turn', `${(k % 2 ? 1 : -1) * (10 + ((k * 7) % 20))}deg`);
