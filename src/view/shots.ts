@@ -4,6 +4,7 @@ import type { CardId, Family } from '../sim/cards.ts';
 import { DT, POWER } from '../sim/config.ts';
 import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
+import { flightOf } from '../sim/powers.ts';
 import type { Character } from './character.ts';
 import type { Crowd, Shape } from './crowd.ts';
 import type { Effects } from './effects.ts';
@@ -162,7 +163,7 @@ export class Shots {
     for (const b of m.bullets) {
       if (n >= MAX_BULLETS) break;
       alive.add(b.id);
-      const style = this.styles[b.by], age = m.players[b.by].stats.life - b.life;
+      const style = this.styles[b.by], age = flightOf(m.players[b.by].stats.bulletSpeed) - b.life;
       pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
       vel.set(b.vel.x, b.vel.y, b.vel.z);
       const flown = Math.max(0, age - (1 - alpha) * DT), left = 1 - (flown * vel.length()) / FROM_GUN;

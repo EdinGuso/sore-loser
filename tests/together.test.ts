@@ -10,7 +10,7 @@ import type { Bullet, Cmd } from '../src/sim/match.ts';
 import { makeRng, v3 } from '../src/sim/math.ts';
 import type { V3 } from '../src/sim/math.ts';
 import { makeOffer, useful } from '../src/sim/offer.ts';
-import { pace } from '../src/sim/powers.ts';
+import { flightOf, pace } from '../src/sim/powers.ts';
 import { cleanRules } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { GuestSync, idleCmd } from '../src/sim/sync.ts';
@@ -33,7 +33,7 @@ const bullet = (m: Match, by: number, pos: V3, vel: V3): Bullet => {
   const s = m.players[by].stats;
   const b: Bullet = {
     id: 900 + m.bullets.length, owner: by, by, pos, prev: pos, vel, damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast,
-    life: s.life, child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0,
+    life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0,
   };
   m.bullets.push(b);
   return b;

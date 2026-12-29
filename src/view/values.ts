@@ -25,7 +25,6 @@ const ROWS: Record<keyof Stats, Row | null> = {
   spread: { sign: 'spread', words: 'Spread', say: (v) => pct(v / GUN.spread), low: true },
   bulletSize: { sign: 'bulletSize', words: 'Size of a bullet', say: (v) => pct(v / GUN.bulletSize) },
   bulletSpeed: { sign: 'bulletSpeed', words: 'Speed of a bullet', say: (v) => pct(v / GUN.bulletSpeed) },
-  life: { sign: 'flight', words: 'Seconds that a bullet flies', say: (v) => `${digits(v)} s` },
   bounces: { sign: 'bounces', words: 'Bounces of a bullet', say: String },
   pierce: { sign: 'pierce', words: 'Things that a bullet goes through', say: String },
   blast: { sign: 'blast', words: 'Reach of an explosion', say: (v) => `${digits(v)} m` },

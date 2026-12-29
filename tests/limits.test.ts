@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
 import type { CardId } from '../src/sim/cards.ts';
-import { MOVE, POWER } from '../src/sim/config.ts';
+import { GUN, MOVE, POWER } from '../src/sim/config.ts';
 import { v3 } from '../src/sim/math.ts';
 import type { Box } from '../src/sim/math.ts';
 import { Match, MAX_CARDS } from '../src/sim/match.ts';
@@ -43,11 +43,11 @@ test('the values of any pile of cards reach the guest as they are', () => {
   o.host.load(state);
   const { stats: s } = o.host.players[0];
   Object.assign(o.host.players[0], { jumpsLeft: 1 + s.airJumps, hp: s.maxHp, ammo: s.ammo });
-  o.host.bullets.push({ id: 1, owner: 0, by: 0, pos: v3(3999), prev: v3(), vel: v3(0, 4000, -4000), damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: 0, blast: 1, life: s.life, child: false, look: 0, pierce: 1000, skip: -1, back: 0, mode: 0 });
+  o.host.bullets.push({ id: 1, owner: 0, by: 0, pos: v3(3999), prev: v3(), vel: v3(0, 4000, -4000), damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: 0, blast: 1, life: GUN.longestLife + POWER.echoAfter, child: false, look: 0, pierce: 1000, skip: -1, back: 0, mode: 0 });
   const got = sent({ t: 'st', g: 1, n: 1, ack: 0, s: o.host.save(), e: [] }).s, [b] = got.bullets;
   assert.equal(got.players[0].jumpsLeft, 1 + s.airJumps);
-  assert.deepEqual([b.bounces, b.pierce, b.pos.x, b.vel.y, b.vel.z], [1500, 1000, 3999, 4000, -4000]);
-  assert.ok(Math.abs(b.life - s.life) < 1e-3 && s.life > 200);
+  assert.deepEqual([b.bounces, b.pierce, b.pos.x, b.vel.y, b.vel.z], [900, 1000, 3999, 4000, -4000]);
+  assert.ok(Math.abs(b.life - 20.5) < 1e-3);
 });
 
 test('a message with absurd numbers does not keep a guest busy', () => {

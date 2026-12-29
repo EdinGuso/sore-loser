@@ -15,7 +15,7 @@ const BASE = {
   damage: GUN.damage, bulletSpeed: GUN.bulletSpeed, bulletSize: GUN.bulletSize, rate: 1, ammo: GUN.ammo, reload: GUN.reload,
   pellets: 1, spread: GUN.spread, bounces: 0, homing: 0, blast: 0, lifesteal: 0, maxHp: HEALTH, size: 1,
   blockCooldown: BLOCK.cooldown, blockTime: BLOCK.active, reach: BLOCK.reach,
-  gravity: 1, life: GUN.bulletLife, speed: 1, jump: 1, airJumps: 1, knock: 1, field: 1,
+  gravity: 1, speed: 1, jump: 1, airJumps: 1, knock: 1, field: 1,
   last: 0, pierce: 0, bloom: 0, back: 0, chill: 0, mark: 0, snack: 0, parry: 0, swap: 0, pep: 0, stomp: 0, recoil: 0, flyer: 0, wrap: 0,
   mood: 0, coin: 0, lap: 0, retreat: 0, sore: 0, one: 0, angle: 0, rush: 0, moon: 0, cheque: 0, copy: 0,
   hang: 0, early: 0, loyal: 0, shove: 0, spicy: 0, nap: 0, pack: 0, cling: 0, change: 0, echo: 0, ram: 0, vacuum: 0, piano: 0, sale: 0,
@@ -32,7 +32,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   damage: 'damage', bulletSpeed: 'bullet speed', bulletSize: 'bullet size', rate: 'fire rate', ammo: 'ammo', reload: 'reload time',
   pellets: 'bullets per shot', spread: () => 'More spread', bounces: 'bullet bounces', homing: () => 'Bullets home in', blast: () => 'Bullets explode',
   lifesteal: (v) => `Heal ${pct(v)} of the damage your shots do`, maxHp: 'health', size: 'size', blockCooldown: 'block cooldown',
-  blockTime: (v) => `Block lasts ${v} s longer`, reach: () => 'Bigger shield', gravity: () => 'Bullets fly straight', life: (v) => `Bullets fly ${v} s longer`,
+  blockTime: (v) => `Block lasts ${v} s longer`, reach: (v) => `Shield reaches ${v} m further`, gravity: () => 'Bullets fly straight',
   speed: 'speed', jump: 'jump height', airJumps: 'air jump', knock: 'knockback', field: 'fall damage',
   last: () => `Last bullet of a magazine: +${pct(POWER.lastMore)} damage for each other one`,
   pierce: () => 'Bullets go through cover and players',
@@ -164,8 +164,8 @@ const KINDS = {
     rare: { plus: { bloom: 1 }, less: { damage: 0.85 } },
   },
   orbs: {
-    name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'life',
-    epic: { more: { damage: 1, bulletSize: 1 }, plus: { life: 2 }, less: { bulletSpeed: 0.4, gravity: 0 } },
+    name: 'Slow News', text: 'It will get there. Eventually.', color: '#7de3ff', group: 'bullet', main: 'damage',
+    epic: { more: { damage: 1, bulletSize: 1 }, less: { bulletSpeed: 0.4, gravity: 0 } },
   },
   back: {
     name: 'Boomerang Tax', text: 'What goes around, comes around.', color: '#ffb347', group: 'bullet', main: 'back', max: 1,

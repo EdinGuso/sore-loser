@@ -9,7 +9,7 @@ import type { Bullet, Cmd } from '../src/sim/match.ts';
 import { dist, len, makeRng, v3 } from '../src/sim/math.ts';
 import type { V3 } from '../src/sim/math.ts';
 import { copied, makeOffer, ODDS, useful } from '../src/sim/offer.ts';
-import { bonus, pace, topSpeed } from '../src/sim/powers.ts';
+import { bonus, flightOf, pace, topSpeed } from '../src/sim/powers.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
@@ -37,7 +37,7 @@ function hit(m: Match, from = 0, more: Partial<Bullet> = {}): Bullet {
   const s = m.players[from].stats, to = centre(m.players[1 - from]), way = from ? 1 : -1;
   const b: Bullet = {
     id: 900 + m.bullets.length, owner: from, by: from, pos: v3(to.x + way * 2.6, to.y, to.z), prev: v3(), vel: v3(-way * 40, 0, 0), damage: s.damage, size: s.bulletSize,
-    bounces: s.bounces, homing: s.homing, blast: s.blast, life: s.life, child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, ...more,
+    bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, ...more,
   };
   m.bullets.push(b);
   return b;
@@ -223,6 +223,36 @@ test('Unpaid Intern: the moon shoots at opponents it sees, without any other car
 });
 
 // ---------- Bullets ----------
+test('every bullet flies as far as a normal one, but the slowest not for minutes and the fastest across every arena', () => {
+  const far = (cards: CardId[], rules: Partial<Rules> = {}): [number, number] => {
+    const m = fight([cards], rules);
+    place(m, v3(0, 20, 0), v3(0, 20, 30));
+    wait(m, 1, { fire: true, aim: v3(0, 900, 0) });
+    let [b] = m.bullets, steps = 1;
+    const from = 21.02; // the eyes
+    for (; m.bullets.length; steps++) { [b] = m.bullets; m.players[0].pos.y = m.players[1].pos.y = 20; m.players[0].vel.y = m.players[1].vel.y = 0; m.phase = 'fight'; m.clock = 0; wait(m); }
+    return [b.pos.y - from, steps * DT];
+  };
+  for (const [cards, rules] of [[['sniper'], {}], [['orbs'], {}], [['orbs', 'orbs'], {}], [['orbs', 'sniper'], {}], [['orbs'], { bulletSpeed: 50 }], [['sniper'], { bulletSpeed: 200 }]] as [CardId[], Partial<Rules>][]) {
+    const [m] = far(cards, rules);
+    assert.ok(m > 130 && m < 138.1, `${cards}: ${m} m`);
+  }
+  for (let n = 3; n < 9; n++) {
+    assert.ok(far(Array(n).fill('orbs'))[1] <= GUN.longestLife);
+    const [m] = far(Array(n).fill('sniper'));
+    assert.ok(m > 80, `${n} Straight Answers: ${m} m`); // from corner to corner it is less in every arena
+  }
+});
+
+test('a blocked bullet gets back to whoever fired it, however fast it was', () => {
+  const m = fight([[], Array(3).fill('sniper')]);
+  place(m, v3(-30, 20, 0), v3(30, 20, 0));
+  hit(m, 1, { pos: v3(-26, 20.8, 0), vel: v3(-m.players[1].stats.bulletSpeed) });
+  m.players[0].blockT = 0.3;
+  for (let i = 0; i < 90 && !lost(m, 1); i++) { m.players[1].pos.y = 20; m.players[1].vel.y = 0; wait(m); }
+  assert.ok(lost(m, 1) > 0);
+});
+
 test('Straight Answer and Slow News fly straight, everything else falls', () => {
   for (const [cards, falls] of [[[], true], [['sniper'], false], [['orbs'], false]] as [CardId[], boolean][]) {
     const m = fight([cards]);
@@ -235,7 +265,7 @@ test('Straight Answer and Slow News fly straight, everything else falls', () => 
 });
 
 test('Late Bloomer: the longer the flight, the more damage', () => {
-  const done = (age: number): number => { const m = fight([['bloom']], { health: 300 }); hit(m, 0, { life: m.players[0].stats.life - age }); wait(m, 3); return lost(m, 1); };
+  const done = (age: number): number => { const m = fight([['bloom']], { health: 300 }); hit(m, 0, { life: flightOf(m.players[0].stats.bulletSpeed) - age }); wait(m, 3); return lost(m, 1); };
   assert.ok(done(0) < 25 && done(0.3) > 32 && done(2) > 100);
   assert.ok(Math.abs(done(2) - done(1) - GUN.damage * 0.85 * POWER.bloomMore) < 0.2, 'every second gives the same');
 });

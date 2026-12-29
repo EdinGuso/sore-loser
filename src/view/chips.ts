@@ -32,7 +32,6 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   size: { sign: 'size', up: 'Smaller, harder to hit', down: 'Larger, easier to hit', low: true },
   blockCooldown: { sign: 'cooldown', up: 'Block again sooner', low: true },
   blockTime: { sign: 'blockTime', up: 'Block lasts longer', unit: ' s' },
-  life: { sign: 'flight', up: 'Bullets fly longer', unit: ' s' },
   speed: { sign: 'speed', up: 'Run faster' },
   jump: { sign: 'jump', up: 'Jump higher' },
   airJumps: { sign: 'airJump', up: 'Jump again in the air' },

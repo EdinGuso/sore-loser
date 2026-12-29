@@ -292,9 +292,12 @@ export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): vo
   if (!m.predict) m.effect('change', p, from);
 }
 
+/** Seconds that a fired bullet with this speed lives: every one flies as far as a normal one. */
+export const flightOf = (speed: number): number => Math.min(GUN.longestLife, (GUN.bulletLife * GUN.bulletSpeed) / speed);
+
 /** Echo Chamber: the same bullet once more. It waits where it was fired, and has all cards. */
 export const echoOf = (b: Bullet, s: Stats): Bullet =>
-  ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: s.life + POWER.echoAfter, mode: MODE.wait });
+  ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: flightOf(s.bulletSpeed) + POWER.echoAfter, mode: MODE.wait });
 
 /** Family Pack: small ones fly away from the wall in all directions, and this one bounces no more. */
 export function split(m: Match, b: Bullet, n: V3): void {

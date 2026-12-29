@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, fallOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -571,7 +571,7 @@ export class Match {
       const d = norm(add(add(dir, right, cos(a) * r), up, sin(a) * r));
       const b: Bullet = {
         id: ++p.shots * this.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
-        damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: s.life,
+        damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
         by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly,
       };
       const all = s.echo ? [b, echoOf(b, s)] : [b];
@@ -776,18 +776,18 @@ export class Match {
   }
 
   private stepBullet(b: Bullet, clock = this.clock): boolean {
-    const maker = this.players[b.by].stats, boxes = this.boxesAt(clock), part = flow(this, b);
+    const maker = this.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = this.boxesAt(clock), part = flow(this, b);
     b.prev = copy(b.pos);
     b.life -= DT * part;
     if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(this, b, this.boxesAt(clock - 1), boxes);
     if (b.mode === MODE.wait) {
-      if (b.life > maker.life) return true;
+      if (b.life > flight) return true;
       b.mode = MODE.fly;
     }
     if (b.mode === MODE.hoover && this.players.some((p) => p.alive && !p.fx.ghost && p.blockT <= 0 && this.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(this, b);
     if (b.life <= 0 || b.pos.y < FALL.y - 1 || len(b.pos) > FAR) return false;
 
-    if (b.back === 1 && maker.life - b.life > POWER.backAfter) turnBack(this, b);
+    if (b.back === 1 && flight - b.life > POWER.backAfter) turnBack(this, b);
     if (b.back === 2) {
       if (comeBack(this, b)) return false;
     } else if (b.homing > 0) {
@@ -821,7 +821,7 @@ export class Match {
         if (shield) {
           const from = this.players[b.owner], speed = Math.min(80, len(b.vel) * BLOCK.reflectSpeed);
           b.owner = foe.id;
-          b.life = b.child ? GUN.bulletLife : maker.life;
+          b.life = b.child ? GUN.bulletLife : Math.max(flight, flightOf(speed)); // very fast ones come back slower
           b.back = 0;
           b.vel = scale(norm(lob(sub(centre(from), b.pos), speed, fallOf(this, b))), speed);
           b.skip = -1;
@@ -834,7 +834,7 @@ export class Match {
           return true;
         }
         if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
-        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * (maker.life - b.life), maker.bloom);
+        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, flight - b.life), maker.bloom);
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], !b.child);
