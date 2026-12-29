@@ -52,7 +52,7 @@ better aim and half the blocks ("human", an estimate, not measured with people),
 - **Strongest builds:** a search over about 6,000 builds of 3 to 5 cards found none above 80% against random builds of the same tiers.
   The best were Spring Chicken, Seeker, epic Scatterbrain and Blank Cheque (72 to 80%) and Umbrella Policy, rare Quick Guard, Scatterbrain and epic Big Boy (78%).
   The weakest won about a third. 90% of random builds are between 35 and 65%.
-- **Shield:** at most 16% of the time in any tested build.
+- **Shield:** at most 16% of the time in any tested build. Since 0.15.0 it can be more, see below.
 - **Length of a fight** with 4 cards each: median 10 s, 99% under 37 s. Two players with 8 cards for health and healing fought for more than
   10 minutes in 7 of 150 fights, so one against one now has a time limit too.
 - **In teams** every card moves closer to the average, because more cards are in play. Of the 15 cards that could
