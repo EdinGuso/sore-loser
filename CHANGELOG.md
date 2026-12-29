@@ -4,7 +4,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 
 ## 2026-12-29
 - Bots find their way around walls. They used to run straight at a random place beside them and got stuck at long walls: in a sketch of an arena like a snail, 73 of 96 fights had not ended after 90 seconds, now all do.
-  A bot searches a way only when a wall is between it and its goal, or when it sees nobody. In the open it moves as before, because that is what makes it fallible.
+  A bot searches a way only when a wall is between it and its goal, or when it sees nobody. In the open it moves as before, because that is what makes it fallible. Glass does not count as a wall there: with detours around the dolls of Doll Shop, the new bots won only 44% against the old ones, now 51%.
 - The ways go over a grid of places one metre apart, made when an arena is used for the first time and again when glass breaks. Platforms that move are not in it: to and from them bots jump as before.
   Blocks that move count as open, but as a long way, so bots prefer to go around them.
 - Bots use lift pads more. A jump that needs both jumps counts as 12 m more, so a pad nearby is the better way, and a goal further away gets the time that it takes to reach the pad.

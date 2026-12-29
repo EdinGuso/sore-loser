@@ -223,11 +223,11 @@ export class Bot {
       best = score - crowd - bumps;
       const pad = lifts.get(f), to = pad ?? { x, z }, chest = Math.max(me.pos.y, pad ? pad.y : f.max.y) + 0.8;
       this.goal = { x, z, floor: f, pad };
-      straight = !segBoxes(v3(me.pos.x, chest, me.pos.z), v3(to.x - me.pos.x, 0, to.z - me.pos.z), m.boxes, 0.4);
+      straight = !segBoxes(v3(me.pos.x, chest, me.pos.z), v3(to.x - me.pos.x, 0, to.z - me.pos.z), this.solid, 0.4);
       good = sees || (clear && straight);
     }
     this.goalT = 1 + this.rng() * 1.6 + (this.goal?.pad ? way(this.goal.pad) / m.speed : 0); // time to get to the pad
-    // Around walls it needs a way. When it does not get to see anybody from here, it goes to where they are.
+    // Around walls it needs a way, but glass breaks and hides nobody. When it does not get to see anybody from here, it goes to where they are.
     this.hunts = !good;
     this.way = good ? (straight || !this.goal ? null : v3(this.goal.x, this.goal.floor.max.y, this.goal.z)) : copy(foe.pos);
     this.follow(m, me);
