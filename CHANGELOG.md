@@ -3,6 +3,8 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Plan for the arenas, set by the owner after three free explorations with 23 ideas: 26 new ones in four waves. Ideas that need hard new mechanics stay out, because they bring new bugs. That also ends ramps and slides: the game
+  knows only straight blocks. Simple arenas get two sizes, otherwise one against one and 4 against 4 would need about twice as many.
 - The card pick shows all 22 values, always and each in its own place, on two receipts beside the cards: gun and you on the left, bullets and block on the right.
   Before, a bar at the bottom had 8 of them and put others in between while somebody pointed at a card, so everything moved. Of several versions the owner chose
   this one, because it is the clearest and says the most. The price: the cards to pick are 5% smaller.
