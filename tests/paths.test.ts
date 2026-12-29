@@ -57,7 +57,7 @@ test('there is a way between the teams in every arena whose floors stand still, 
   for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
     if (a.boxes.some((b) => b.move && b.kind === 'floor')) continue;
     for (const size of [1, 1.5]) {
-      const paths = new Paths(a, a.boxes, size), [[one], [two]] = a.spawns;
+      const paths = new Paths(a, size), [[one], [two]] = a.spawns;
       for (let [at, to] of [[one, two], [two, one]]) {
         let far = 0, steps = 0;
         for (let step = paths.next(at, to); step; step = paths.next(at, to)) {
@@ -87,7 +87,7 @@ test('both sides of an arena have the same ways', () => {
   const r = makeRng(3), turn = ({ x, y, z }: V3): V3 => v3(0 - x, y, 0 - z);
   for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
     if (a.name === 'Ring') continue; // the only one whose sides differ
-    const paths = new Paths(a, a.boxes, 1), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z));
+    const paths = new Paths(a, 1), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z));
     const some = (): V3 => v3(Math.round((r() * 2 - 1) * wide * 2) / 2, r() * 8, Math.round((r() * 2 - 1) * deep * 2) / 2); // often between two places
     let ways = 0;
     for (let i = 0; i < 1500; i++) {

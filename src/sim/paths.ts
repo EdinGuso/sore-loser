@@ -4,6 +4,7 @@ import { BODY } from './config.ts';
 import { hypot, segBoxes, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { gravityAt } from './mechanics.ts';
+import type { Panes } from './mechanics.ts';
 import type { Match } from './match.ts';
 
 /** Math.round goes up from 1.5 and from -1.5. Both sides of an arena need the same. */
@@ -35,15 +36,21 @@ export class Paths {
   private at: number[][] = [];
   private near: Box[][] = [];
   private tall: number;
+  private arena: Arena;
   private from: number[] = []; private to: number[] = []; private cost: number[] = []; private how: number[] = [];
   /** The links that end at place i are into[first[i]] to into[first[i + 1] - 1]. */
   private first!: Int32Array; private into!: Int32Array;
+  /** Places whose floor of glass is broken, and the panes of the match that say so. */
+  private gone: boolean[] = [];
+  private panes: Panes = [];
   /** By target: for each place the link to take, -1 if there is none. */
   private known = new Map<number, Int32Array>();
 
   /** size: of the player who wants to walk here. */
-  constructor(arena: Arena, boxes: Box[], size: number) {
-    const still = boxes.filter((b) => b.src === undefined && !b.move), far = (k: 'x' | 'z'): number => Math.ceil(Math.max(...still.map((b) => Math.max(-b.min[k], b.max[k]))));
+  constructor(arena: Arena, size: number) {
+    const { boxes } = arena;
+    this.arena = arena;
+    const still = boxes.filter((b) => !b.move), far = (k: 'x' | 'z'): number => Math.ceil(Math.max(...still.map((b) => Math.max(-b.min[k], b.max[k]))));
     this.w = far('x');
     this.d = far('z');
     this.tall = BODY.height * size;
@@ -79,10 +86,23 @@ export class Paths {
     this.to.forEach((t, l) => { this.into[next[t]++] = l; });
   }
 
+  /**
+   * Takes away the places on broken floors. shortcut: broken walls stay closed and nobody jumps across a new hole, because to search all
+   * ways again takes too long for the middle of a fight. Without a way, bots go straight on and find that out themselves.
+   */
+  leaveOut(panes: Panes): void {
+    if (panes === this.panes) return;
+    this.panes = panes;
+    const broken = panes.flatMap(([i, hp]) => (hp <= 0 ? [this.arena.boxes[i]] : [])), gone = this.floor.map((f) => broken.includes(f));
+    if (gone.every((g, i) => g === !!this.gone[i])) return;
+    this.gone = gone;
+    this.known.clear();
+  }
+
   private square(x: number, z: number): number { return Math.abs(x) > this.w || Math.abs(z) > this.d ? -1 : x + this.w + (z + this.d) * (2 * this.w + 1); }
 
   /** The place in this square at this height, or -1. */
-  private spot(x: number, y: number, z: number): number { return this.at[this.square(x, z)]?.find((i) => Math.abs(this.y[i] - y) < 0.05) ?? -1; }
+  private spot(x: number, y: number, z: number): number { return this.at[this.square(x, z)]?.find((i) => !this.gone[i] && Math.abs(this.y[i] - y) < 0.05) ?? -1; }
 
   /** Whether a player has room in this square with the feet anywhere between these heights. */
   private free(x: number, z: number, low: number, high: number): boolean {
@@ -143,7 +163,7 @@ export class Paths {
       for (const i of this.at[this.square(nearest(x) + dx, nearest(z) + dz)] ?? []) {
         const nx = this.x[i], nz = this.z[i], same = x * nz - z * nx + (x * nx + z * nz) * 0.013; // decides between equally near ones, alike on both sides of the arena
         const off = hypot(nx - x, nz - z) + (y - this.y[i]) * 2 + same * 1e-6;
-        if (this.y[i] < y + 0.5 && off < least) { least = off; best = i; }
+        if (!this.gone[i] && this.y[i] < y + 0.5 && off < least) { least = off; best = i; }
       }
     }
     return best;
@@ -169,7 +189,7 @@ export class Paths {
         for (let k = this.first[t]; k < this.first[t + 1]; k++) {
           const l = this.into[k], f = this.from[l], c = now + this.cost[l];
           // Of two equally long ways it takes the left one. Any fixed order would be better for one side of the arena.
-          if (c > cost[f] || (c === cost[f] && this.left(l, target) <= this.left(next[f], target))) continue;
+          if (this.gone[f] || c > cost[f] || (c === cost[f] && this.left(l, target) <= this.left(next[f], target))) continue;
           next[f] = l;
           if (c === cost[f]) continue;
           cost[f] = c;
@@ -210,16 +230,14 @@ export class Paths {
   }
 }
 
-const made = new WeakMap<Arena, Map<string, Paths>>();
-/** The ways for somebody of this size through the arena as it is now. They are made again when glass has broken. */
+const made = new WeakMap<Arena, Map<number, Paths>>();
+/** The ways for somebody of this size through the arena as it is now. */
 export function pathsOf(m: Match, size: number): Paths {
-  const room = Math.max(1, Math.ceil(size * 2) / 2), gone = m.panes.flatMap(([i, hp]) => (hp <= 0 ? [i] : [])).sort((a, b) => a - b), key = `${room} ${gone.join()}`;
+  const room = Math.max(1, Math.ceil(size * 2) / 2);
   let all = made.get(m.arena);
   if (!all) made.set(m.arena, all = new Map());
-  let paths = all.get(key);
-  if (!paths) {
-    if (all.size > 8) all.clear();
-    all.set(key, paths = new Paths(m.arena, m.boxes, room));
-  }
+  let paths = all.get(room);
+  if (!paths) all.set(room, paths = new Paths(m.arena, room));
+  paths.leaveOut(m.panes);
   return paths;
 }
