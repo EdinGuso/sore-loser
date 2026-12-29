@@ -306,7 +306,7 @@ export class View {
     pivot.y += BODY.height * size * 0.68 + 0.55 * tp;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
-    const boxes = m.boxes.filter((b) => b.skin !== 'doll'); // those that are in the way are not drawn
+    const boxes = m.boxes.filter((b) => b.skin !== 'doll' && b.skin !== 'pane'); // dolls that are in the way are not drawn, and Snack Machine is too narrow for a camera behind its glass
     const reach = (from: THREE.Vector3, dir: THREE.Vector3, l: number): number => {
       const d = dir.clone().multiplyScalar(l);
       const h = segBoxes(plain(from), plain(d), boxes, 0.25);
