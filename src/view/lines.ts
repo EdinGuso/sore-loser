@@ -4,7 +4,7 @@ import type { SymbolId } from './symbols.ts';
 
 type Extra<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
 /** Everything that an arena or one of its boxes can have and need not. The type-check names a new one that has no line here. */
-type Mechanic = Exclude<Extra<Arena>, 'large'> | Exclude<Extra<Box>, 'src'>;
+type Mechanic = Exclude<Extra<Arena>, 'large'> | Exclude<Extra<Box>, 'src' | 'skin'>;
 export type Line = [SymbolId, string];
 /** Every line is shorter than 45 letters. */
 const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line)> = {
