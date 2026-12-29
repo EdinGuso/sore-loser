@@ -310,7 +310,11 @@ export class Match {
     if (this.phase === 'intro') { if (!this.predict && this.phaseT >= ROUND.intro) this.setPhase('countdown'); return; }
     if (this.phase === 'pick' || this.phase === 'reveal') {
       if (this.predict) return;
-      if (this.phase === 'reveal') { if (this.phaseT >= (this.opening && this.opened + 1 < this.rules.startCards ? ROUND.revealNext : ROUND.reveal)) this.afterPicks(); return; }
+      if (this.phase === 'reveal') {
+        const n = this.picks.length, all = ROUND.reveal + ROUND.revealMore * (n > 4 ? 2 : n > 2 ? 1 : 0);
+        if (this.phaseT >= (this.opening && this.opened + 1 < this.rules.startCards ? ROUND.revealNext : all)) this.afterPicks();
+        return;
+      }
       if (this.rules.pickTime && this.phaseT >= this.rules.pickTime) for (const p of this.picks) this.pick(p.id, p.fallback);
       return;
     }

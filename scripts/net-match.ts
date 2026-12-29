@@ -10,7 +10,7 @@ import { GuestSync, HostSync } from '../src/sim/sync.ts';
 import type { InputMsg, StateMsg } from '../src/sim/sync.ts';
 import { decode, encode } from '../src/sim/wire.ts';
 
-Object.assign(ROUND, { intro: 0.5, reveal: 0.8 }); // nothing happens in them, and a check has to be quick
+Object.assign(ROUND, { intro: 0.5, reveal: 0.8, revealMore: 0 }); // nothing happens in them, and a check has to be quick
 type Wire = { at: number; data: string | ArrayBuffer }[];
 
 /** What is measured on the screen of one guest. */

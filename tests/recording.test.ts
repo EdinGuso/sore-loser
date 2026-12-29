@@ -62,11 +62,23 @@ test('a file from before the arenas were introduced replays exactly', () => {
     const r = record(rules, 9), then = r.config.ROUND as Partial<typeof ROUND>;
     delete then.intro;
     delete then.revealNext;
+    delete then.revealMore;
     Object.assign(ROUND, now);
     const { exact } = replay(r);
     Object.assign(ROUND, now);
     assert.ok(exact);
   }
+});
+
+test('a file from before many cards stayed for longer replays exactly', () => {
+  const now = { ...ROUND };
+  ROUND.revealMore = 0;
+  const r = record({ rounds: 1, fights: 1, startCards: 1, teams: teamsOf(4, 4), pickTime: 5 }, 9);
+  delete (r.config.ROUND as Partial<typeof ROUND>).revealMore;
+  Object.assign(ROUND, now);
+  const { exact } = replay(r);
+  Object.assign(ROUND, now);
+  assert.ok(exact);
 });
 
 // Last, because it changes config.ts for good.

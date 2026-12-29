@@ -1,4 +1,4 @@
-// What the bar of the card pick shows comes from the same rules as the fight.
+// What the receipts of the card pick show comes from the same rules as the fight.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARD_IDS, CARDS, statsFor } from '../src/sim/cards.ts';
@@ -20,11 +20,27 @@ const match = (rules: Partial<Rules> = {}, cards: CardId[] = []): Match => {
 const look = (m: Match, card?: CardId): Record<string, string> => Object.fromEntries(valuesOf(m, 0, card).map((v) => [v.key, v.then ? `${v.now} > ${v.then} ${v.better === undefined ? 'same' : v.better ? 'better' : 'worse'}` : v.now]));
 const pass = (m: Match): void => { const { phase } = m; while (m.phase === phase) m.step(m.players.map(idleCmd)); };
 
-test('the bar shows what you have, and what a card changes', () => {
-  assert.deepEqual(look(match()), { maxHp: '100', damage: '25', fireInterval: '3.6', ammo: '6', reload: '1.3 s', speed: '100%', airJumps: '2x', blockCooldown: '3.5 s' });
+test('the receipts show all that you have, and what a card changes', () => {
+  assert.deepEqual(look(match()), {
+    damage: '25', fireInterval: '3.6', ammo: '6', reload: '1.3 s', pellets: '1', spread: '0.1 m', maxHp: '100', speed: '100%', size: '100%', airJumps: '2x', jump: '100%', field: '100%',
+    bulletSize: '100%', bulletSpeed: '100%', knock: '100%', bounces: '0', pierce: '0', blast: '0 m', lifesteal: '0%', blockCooldown: '3.5 s', blockTime: '0.35 s', reach: '1 m',
+  });
   const big = look(match(), 'big');
   assert.deepEqual([big.damage, big.reload, big.bulletSize, big.maxHp], ['25 > 34 better', '1.3 s > 1.4 s worse', '100% > 120% better', '100']);
+  assert.equal(look(match(), 'brolly').reach, '1 m > 1.2 m better', 'in metres, like the ticket');
   assert.deepEqual(look(match(), 'box'), look(match()), 'nobody knows what is in the box');
+});
+
+test('every value has the same place in every pick, and only what is not normal stands out', () => {
+  const keys = (m: Match, card?: CardId): string => valuesOf(m, 0, card).map((v) => v.key).join(), strong = (m: Match): string => valuesOf(m, 0).filter((v) => !v.plain).map((v) => v.key).join();
+  for (const id of CARD_IDS) assert.equal(keys(match({}, [id, id]), id), keys(match()), id);
+  assert.deepEqual([strong(match()), strong(match({}, ['big'])), strong(match({ speed: 150 }))], ['', 'damage,reload,bulletSize', 'speed']);
+});
+
+test('numbers stay short, however wild a build gets', () => {
+  assert.equal(look(match({}, ['buck.e'])).spread, '1.1 m');
+  assert.equal(look(match({}, Array(5).fill('sniper'))).bulletSpeed, '87x', 'a factor from 1000% on');
+  for (const id of CARD_IDS) for (const v of valuesOf(match({}, Array(40).fill(id)), 0, id)) for (const text of [v.now, v.then ?? '']) assert.ok(text.length < 7, `${v.key} with 40 times ${id}: ${text}`);
 });
 
 test('options, the coming fun modifier and limits count', () => {
@@ -51,15 +67,15 @@ test('it says what the next fight really has', () => {
   }
 });
 
-test('every plain number on a ticket is in the bar, better and worse as on the ticket', () => {
+test('every plain number on a ticket is on the receipts, better and worse as on the ticket', () => {
   for (const id of CARD_IDS) {
-    const { plus, more, less } = CARDS[id], bar = look(match(), id), chips = chipsOf(CARDS[id]);
+    const { plus, more, less } = CARDS[id], list = look(match(), id), chips = chipsOf(CARDS[id]);
     for (const key of Object.keys({ ...plus, ...more, ...less })) {
-      const now = bar[key === 'rate' ? 'fireInterval' : key];
-      if (now === undefined) { assert.ok(key === 'gravity' || !statsFor([])[key as keyof Stats], `the bar has no ${key}`); continue; }
+      const now = list[key === 'rate' ? 'fireInterval' : key];
+      if (now === undefined) { assert.ok(key === 'gravity' || !statsFor([])[key as keyof Stats], `there is no ${key}`); continue; }
       assert.match(now, />/, `${id} does not show ${key}`);
     }
-    const all = Object.values(bar);
+    const all = Object.values(list);
     for (const [kind, word] of [['good', 'better'], ['bad', 'worse']]) if (all.some((v) => v.endsWith(word))) assert.ok(chips.some((c) => c.kind === kind) || id === 'one', `${id} has something ${word}`);
   }
 });

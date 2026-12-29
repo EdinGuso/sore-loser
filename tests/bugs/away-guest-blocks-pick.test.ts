@@ -19,6 +19,6 @@ test('a bot picks for a guest who stays away, but not for one who is thinking', 
   wait(20);
   assert.deepEqual(chosen(), [true, true, false, true]);
   play.receive({ t: 'pick', g: 1, fight: 1, have: 0, i: 2 }, here.link);
-  wait(ROUND.reveal + ROUND.countdown + 0.5);
+  wait(ROUND.reveal + ROUND.revealMore + ROUND.countdown + 0.5);
   assert.equal(match.phase, 'fight');
 });

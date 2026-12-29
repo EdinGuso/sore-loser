@@ -10,8 +10,10 @@ export interface InputUse {
   watch(by: number): boolean;
   /** Every key press on the page, but not while typing. True when it was used. */
   key(code: string, e: KeyboardEvent): boolean;
-  /** The browser has let go of the mouse. */
+  /** The player has taken the mouse away from the game, for example with Escape. */
   released(): void;
+  /** Whether the mouse has to stay free, because there is something to point at. */
+  free(): boolean;
 }
 
 /** Keyboard and mouse of the person who plays here, turned into commands. */
@@ -23,6 +25,7 @@ export class Input {
   private firing = false;
   private want = { fire: false, jump: false, block: false, reload: false };
   private canvas: HTMLCanvasElement;
+  private letGo = false;
   private last: Cmd = idleCmd();
 
   constructor(canvas: HTMLCanvasElement, use: InputUse) {
@@ -30,7 +33,10 @@ export class Input {
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked;
       this.locked = document.pointerLockElement === canvas;
-      if (was && !this.locked) use.released();
+      const own = this.letGo;
+      this.letGo = false;
+      // Captured once by a click or a key and let go by the page itself, the browser gives the mouse back later without another click.
+      if (this.locked && use.free()) this.release(); else if (was && !this.locked && !own) use.released();
     });
     addEventListener('mousemove', (e) => {
       if (!use.playing()) return;
@@ -65,7 +71,7 @@ export class Input {
     // Some browsers return a promise, some do not. Failure is fine: the next click tries again.
     try { void Promise.resolve(this.canvas.requestPointerLock()).catch(() => {}); } catch { /* not available */ }
   }
-  release(): void { if (this.locked) document.exitPointerLock(); }
+  release(): void { if (this.locked) { this.letGo = true; document.exitPointerLock(); } }
 
   clear(): void {
     this.keys.clear();

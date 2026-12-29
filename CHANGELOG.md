@@ -3,6 +3,20 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- The card pick shows all 22 values, always and each in its own place, on two receipts beside the cards: gun and you on the left, bullets and block on the right.
+  Before, a bar at the bottom had 8 of them and put others in between while somebody pointed at a card, so everything moved. Of several versions the owner chose
+  this one, because it is the clearest and says the most. The price: the cards to pick are 5% smaller.
+- Only the numbers change while somebody points at a card. What a card changes has a label with an arrow, like on the cards, so it does not depend on the colour.
+- Pale means as in a normal game without cards. So a value also stands out when an option or the next fun modifier changed it.
+- Where MAX stands, the old number goes away while pointing. There is no room for both.
+- Everybody can read what the others have taken. New players did not know the symbols, and with several people the tickets showed nothing else. The owner's idea:
+  point at anybody's card to see its words, like at the own ones, on the board and at the heads at the top while choosing.
+- Up to four taken tickets have room for words, so they always show them and nobody has to discover anything. A Mystery Box shows the words of both cards.
+- Taken tickets stay longer when there are more to read: 4 seconds for one or two, 6 for three or four, 8 from five on. Between two starting cards it is still 2.
+- What somebody has taken hangs flat below the head while choosing. It covers part of the own first card, but only while pointing, and a tall one would cover more.
+- The mouse stays free on a board with five or more cards, and only there, because only there pointing does something. The page takes it once with the own click
+  or key and lets it go again: browsers give it back for the fight without a click only when the page itself has let it go before. When that fails, the usual hint asks for a click.
+- Spread is the width of a shot 10 m away, 0.1 m for the normal gun. As a percentage it was 933% with one card, which nobody can imagine.
 - Every card gives exactly what it says, decided by the owner. "+100% damage" used to count from the starting value, so for somebody with other damage cards
   it was +50% or less: 17% of the offered cards gave more than a fifth less than their ticket said. Now every percentage multiplies, also the bonuses that come and go.
   They used to add up, with limits, so that long matches stay playable. The owner prefers late rounds that get wild.
@@ -16,14 +30,14 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Last Word gives +40% damage for each other bullet of the magazine, and Late Bloomer +200% for each second in flight. Before, both ended at a limit that stood on the ticket.
 - Special cards with a percentage count their copies in the match, because "+40% damage, +20% speed" twice is +96% and +44%, and one number cannot hold both.
 - Vampire, Echo Chamber and Spicy Rounds still add up. They give a share of the damage, so two of them give exactly two shares.
-- The gun shoots and reloads exactly as fast as the bar says. The time between shots was rounded up to whole steps: 6.7 instead of 7.5 shots a second with an epic Trigger Happy.
+- The gun shoots and reloads exactly as fast as the card pick says. The time between shots was rounded up to whole steps: 6.7 instead of 7.5 shots a second with an epic Trigger Happy.
   What is left of a step counts for the next shot, but only while the button is held, so nobody saves up shots.
-- Where a limit is left, the bar of the card pick says MAX.
+- Where a limit is left, the card pick says MAX.
 - Slow News makes bullets twice as large and not three times. Three copies made a bullet 9 m wide that hit through walls, and five won 95% against cards of the same tiers, now 65%.
   The damage stays at +100%, because less of it changed nothing.
 - After every block there are at least 0.7 s without a shield. With five Quick Guards the next block began before the last one was over, so nobody could hit that player. A bot
   that held the button won all of 60 fights with four Quick Guards and an Umbrella Policy, now about half.
-- At that limit a longer block also means a later next one. The bar shows it in white and not in red, because Umbrella Policy does not take anything away.
+- At that limit a longer block also means a later next one. It is shown without red, because Umbrella Policy does not take anything away.
 - Players can grow to 300%, decided by the owner, instead of 200% as first planned. At that size up to 208 of 800 starts would be partly inside a wall or a teammate, so whoever has no room
   is moved to the nearest free place on the same platform, at most 3.2 m away. Both sides are moved alike, and nobody who fits is moved. The health goes on growing.
 - The own body is hidden when the camera has no room behind a large player. Before, a giant with a wall behind saw only itself.
@@ -39,7 +53,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Last Word is not offered to somebody with only one bullet, decided by the owner: no other bullet makes that one stronger.
 - Rubber Rounds: +1 bounce and +15% damage, rare +3 and +35%, decided by the owner. Bots hardly ever hit after a second bounce, and with +30% a knock-out still takes four hits.
 - Last Word is as strong as before, but the ticket says it: the last bullet of 6 deals 3 times the damage, and more bullets give more. "+40% x bullets" was read as only +40%.
-- Every bullet flies up to the same distance, 138 m, decided by the owner. Before it was 3 s for all, and Slow News gave 2 s more, which nobody noticed. The value is gone from the cards and the bar.
+- Every bullet flies up to the same distance, 138 m, decided by the owner. Before it was 3 s for all, and Slow News gave 2 s more, which nobody noticed. The value is gone from the cards and the receipts.
   Bullets slower than 7 m a second end after 20 s: three Slow News would otherwise stay in the air for 47 s and five for over two minutes. That is still longer than before with up to eight copies.
 - What cards make of bullets keeps its own time: slime, the vacuum cleaner, pianos, the small ones of Family Pack and Clearance Sale, kept bullets and the moon. A blocked bullet lives at least as long as it
   needs for 138 m, because very fast ones come back slower.
