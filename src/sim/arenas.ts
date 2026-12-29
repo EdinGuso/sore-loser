@@ -180,9 +180,12 @@ const goods = (name: 'milk' | 'flakes' | 'tin' | 'pineapple', x: number, z: numb
 const till = (x: number, z: number): Box[] => [...pair(skin('counter', cover(x, 0, z, 3, 1.2, 1.4))), ...pair(skin('screen', cover(x + 0.6, 1.2, z, 1.2, 1.2, 0.5)))];
 /** Sweets for those who wait. */
 const sweets = (x: number, z: number): Box[] => pair(skin('sweets', cover(x, 0, z, 0.9, 2.5, 2.2)));
-/** A lane of belts along x, with plates that stand still from a to b. The other side gets one that runs the other way. */
-const lane = (from: number, to: number, plates: [number, number][], z: number, wide: number, speed: number): Belt[] => [from, ...plates.map((p) => p[1])].flatMap((l, i) => {
-  const r = plates[i]?.[0] ?? to;
+/**
+ * A lane of belts along x, with plates that stand still from a to b. The other side gets one that runs the other way.
+ * Its end goes on for 1.6 m beyond the floor, or it would let go of people as soon as their middle is over the edge, and they would stand there.
+ */
+const lane = (from: number, to: number, plates: [number, number][], z: number, wide: number, speed: number): Belt[] => [from, ...plates.map((p) => p[1])].flatMap((start, i) => {
+  const end = plates[i]?.[0] ?? to, l = speed < 0 && start === from ? start - 1.6 : start, r = speed > 0 && end === to ? end + 1.6 : end;
   return belts((l + r) / 2, 0, z, r - l, wide, speed, 0);
 });
 

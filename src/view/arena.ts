@@ -67,6 +67,13 @@ function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
     .translate((min.x + max.x + move.x) / 2 + (move.x ? 0 : wide * k), min.y - 1.1, (min.z + max.z + move.z) / 2 + (move.x ? wide * k : 0))]);
 }
 
+/** The part of a belt that has a floor below it. The rest only pushes people over the edge. */
+function laid(b: Belt, boxes: Box[]): Belt {
+  const { min, max } = boxes.find((f) => f.kind === 'floor' && f.max.y === b.y && b.x > f.min.x && b.x < f.max.x && b.z > f.min.z && b.z < f.max.z)!;
+  const l = Math.max(min.x, b.x - b.w / 2), r = Math.min(max.x, b.x + b.w / 2), n = Math.max(min.z, b.z - b.d / 2), f = Math.min(max.z, b.z + b.d / 2);
+  return { ...b, x: (l + r) / 2, w: r - l, z: (n + f) / 2, d: f - n };
+}
+
 function strip({ x, y, z, w, d, vx, vz }: Belt): Piece {
   const along = Math.abs(vx) > 0;
   return ['belt', block(along ? w : d, 0.2, along ? d : w, 2, 0.04).rotateY(Math.atan2(-vz, vx)).translate(x, y - 0.06, z)];
@@ -185,7 +192,7 @@ export class ArenaView {
   }
 
   build(arena: Arena): void {
-    const { mats } = this, { palette: pal, boxes, pads = [], belts = [], zones } = arena;
+    const { mats } = this, { palette: pal, boxes, pads = [], zones } = arena, belts = (arena.belts ?? []).map((b) => laid(b, boxes));
     this.boxes = boxes;
     this.belts = belts;
     this.built.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });

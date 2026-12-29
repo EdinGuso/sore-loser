@@ -185,6 +185,21 @@ test('a belt carries who stands on it, adds to the own speed and lets go in the 
   assert.ok(tested > 1);
 });
 
+test('the belts of Checkout carry everybody over the edge, small or large', () => {
+  let tested = 0;
+  for (const arena of ARENAS.filter((a) => a.name === 'Checkout').flatMap(layouts)) for (const { x, z, w, vx } of arena.belts!) {
+    const edge = arena.boxes[0].max.x;
+    if (Math.abs(x) + w / 2 < edge) continue; // ends at a plate
+    for (const size of [0.35, 1, 2, 3]) {
+      const m = fightIn(arena, [v3(Math.sign(vx) * (edge - 1.6), 0, z)], { timeLimit: 0 }), me = m.players[0];
+      me.stats = { ...me.stats, size };
+      assert.ok(wait(m, 120).some((e) => e.type === 'fallBounce' && e.id === 0), `size ${size} still stands at ${JSON.stringify(me.pos)}`);
+      tested++;
+    }
+  }
+  assert.ok(tested >= 8);
+});
+
 test('light air slows the fall of players inside it, not of bullets', () => {
   let tested = 0;
   each((arena) => {
