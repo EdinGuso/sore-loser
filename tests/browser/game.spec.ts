@@ -677,7 +677,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Escape');
   const changed = await page.locator('.tile.new').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('aria-label')));
-  expect(changed).toEqual(['rounds: 4', 'fights a round: 3', 'arenas: Ring', 'fun: Moon', 'cards: No yellow', 'starting cards: 1', 'bullet speed: 200%', 'gravity: 90%', 'falling costs: 15', 'friendly fire: On'].map((t) => `${t}, changed`));
+  expect(changed).toEqual(['rounds: 4', 'fights a round: 3', 'arenas: Ring', 'fun: Moon', 'cards: No yellow', 'starting cards: 1', 'bullet speed: 200%', 'gravity: 90%', 'falling costs: 15', 'friendly fire: On', 'help small team: Off'].map((t) => `${t}, changed`));
   await page.click('#options > .mouth');
   await page.click('#go');
   await page.clock.runFor(500);
