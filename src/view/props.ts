@@ -182,6 +182,12 @@ export const SKINS: Record<string, Skin> = {
   },
   weight: { instead: true, parts: ({ w, h }) => [prop('tube', '#7a4ad0', 0, 0, 0, w, h - 0.6, w), prop('tube', '#a47af0', 0, h - 0.62, 0, w * 0.86, 0.1, w * 0.86), prop('tube', '#7a4ad0', 0, h - 0.6, 0, w * 0.3, 0.3, w * 0.3), prop('ball', '#7a4ad0', 0, h - 0.5, 0, w * 0.6, 0.5, w * 0.6)] },
   apple: { instead: true, parts: ({ w, h }) => [prop('ball', '#c2d83a', 0, 0, 0, w + 0.1, h - 0.1, w + 0.1), prop('box', '#5a3a2a', 0, h - 0.3, 0, 0.12, 0.45, 0.12), prop('ball', '#3a8a2a', 0.3, h - 0.1, 0, 0.6, 0.1, 0.3)] },
+  // Hourglass
+  bulb: { parts: () => [] }, // see clear in arena.ts
+  waist: { // from outside one sees that the glass is narrow in the middle
+    instead: true,
+    parts: ({ w, h, d }) => [prop('box', '#8a5ab8', 0, 0, 0, w, 0.8, d), w < d ? prop('box', '#c49ae8', w / 2 - 0.3, 0, 0, 0.6, h, d) : prop('box', '#c49ae8', 0, 0, d / 2 - 0.3, w, h, 0.6)],
+  },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -218,6 +224,14 @@ const stream = (x: number, z: number): Prop[] => twice(prop('tube', '#bff0e2', x
 const chains = (at: number, x: number, w: number, d: number): Prop[] => twice(...[-at, at].flatMap((z) => [-1, 1].flatMap((s) => [
   ...[-1, 1].flatMap((k) => [prop('tube', STEEL, -x + s * (w / 2 + 0.12), 0, z + k * (d / 2 + 0.12), 0.09, 10.4, 0.09), prop('box', STEEL, -x + s * (w / 2 + 0.12), 10.3, z + k * (d / 4 + 0.32), 0.26, 0.26, d / 2 - 0.2)]),
 ])));
+const WOOD = '#6e3440';
+/** The wooden frame of the hourglass, far away from the glass. w, d: half of its rooms. */
+const frame = (w: number, d: number): Prop[] => [
+  prop('box', WOOD, 0, -5.6, 0, 2 * w + 14, 1.6, 2 * d + 14),
+  ...twice(...[-1, 1].flatMap((s) => [prop('tube', WOOD, -w - 5.2, -4, s * (d + 5.2), 1.1, 21.4, 1.1), prop('ball', WOOD, -w - 5.2, 4, s * (d + 5.2), 1.15, 3, 1.15)]), prop('box', WOOD, 0, 17.2, -d - 5.2, 2 * w + 12, 0.5, 0.5), prop('box', WOOD, -w - 5.2, 17.2, 0, 0.5, 0.5, 2 * d + 9.4)),
+];
+/** Sand that falls through the hole. */
+const grains = (x: number): Prop[] => [prop('tube', '#dcb0ff', x, 3, 0, 0.12, 11.2, 0.12), ...times(50, (i) => [prop('ball', i % 3 ? '#dcb0ff' : '#fff0ff', x + Math.sin(i * 2.4) * (0.1 + (i % 5) * 0.06), 3 + i * 0.22, Math.cos(i * 4.1) * (0.1 + (i % 4) * 0.07), 0.12 + (i % 3) * 0.06, 0.2, 0.12 + (i % 3) * 0.06)])];
 
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
@@ -242,6 +256,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...drain(3.6, 4.5), ...stream(-8, -12.5)],
   ],
   'Kitchen Scales': [chains(6.1, 8.5, 10.4, 9.8), chains(8.8, 11.6, 13.8, 15.2)],
+  Hourglass: [[...frame(15, 12), ...grains(0)], [...frame(22, 15), ...twice(...grains(-4.2))]],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;

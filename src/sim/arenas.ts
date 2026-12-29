@@ -174,6 +174,19 @@ const plank = (from: number, to: number): Box[] => pair(floor(-(from + to) / 2, 
 const weight = (x: number, z: number, s: number, h: number) => (y: number): Box => skin('weight', cover(x, y, z, s, h, s));
 const apple = (x: number, z: number) => (y: number): Box => skin('apple', cover(x, y, z, 1.8, 1.6, 1.8));
 
+/** Hourglass: the heights of its floors. roof: how high the lower room is at the sides, enough for the largest players. */
+const SAND = { neck: 9.2, up: 11.6, roof: 4.7 };
+/** Both rooms, w by d from the middle to the wall, and the bowl of nw by nd between them. The glass around them goes on far above them, but it is drawn only as high as each room, so there is one for each: see clear in arena.ts. */
+const bulbs = (w: number, d: number, nw: number, nd: number): Box[] => [
+  floor(0, 0, 0, 2 * w, 2 * d, 1.4),
+  ...[floor(-(w + nw) / 2, SAND.up, 0, w - nw, 2 * d, 1.2), floor(0, SAND.up, -(d + nd) / 2, 2 * nw, d - nd, 1.2)]
+    .flatMap((b) => pair(b).concat(pair({ ...b, min: v3(b.min.x, SAND.roof, b.min.z), max: v3(b.max.x, b.min.y, b.max.z), kind: 'cover', skin: 'waist' }))),
+  ...[-1.4, SAND.up - 1.2].flatMap((y) => [...pair(skin('bulb', cover(0, y, -d - 0.3, 2 * w + 1.2, 120, 0.6))), ...pair(skin('bulb', cover(-w - 0.3, y, 0, 0.6, 120, 2 * d)))]),
+];
+/** A piece of the floor of the bowl from corner to corner. Thin spots are glass. */
+const bowl = (x: number, z: number, x2: number, z2: number, thin = false): Box => { const b = floor((x + x2) / 2, SAND.neck, (z + z2) / 2, x2 - x, z2 - z, thin ? 0.4 : 1.4); return thin ? glass(b) : b; };
+
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -601,6 +614,32 @@ export const ARENAS: Arena[] = [
         ...plank(4.5, 18.9), ...scales(8.8, 11.6, 13.8, 15.2, [(y) => [weight(-2, -3, 2.4, 2.3)(y), apple(3.4, 4)(y)], (y) => [weight(2.4, 2.6, 2, 1.4)(y), weight(0.2, 2.6, 2.2, 2.3)(y), apple(-3.6, -4)(y)]]),
       ],
       spawns: spawns([-22.4, PAN.middle, -1.4], [-22.4, PAN.middle, 1.4], [-22.4, PAN.middle, 4.4], [-22.4, PAN.middle, -4.4]),
+    },
+  },
+  {
+    name: 'Hourglass', fits: [1, 4],
+    text: 'Two rooms and one hole between them. Glass in the floor can become a new one.',
+    palette: { sky: '#0c1c3a', low: '#2a6a6a', body: '#8a5ab8', top: '#b478e0', cover: '#f0eca0', glow: '#fff2c8', accent: '#ff4f9a', field: '#20c060' },
+    boxes: [
+      ...bulbs(15, 12, 8, 6.5), floor(0, 1, 0, 11, 9.2, 1), floor(0, 2, 0, 8.4, 7, 1), floor(0, 3, 0, 5.8, 4.8, 1),
+      ...pair(bowl(-8, -3.1, -3, 3.1)), ...pair(bowl(-4.6, -6.5, 4.6, -3.1)), ...pair(bowl(-8, -6.5, -4.6, -3.1, true)), ...pair(bowl(4.6, -6.5, 8, -3.1, true)),
+      ...pair(cover(-9.6, 0, 1.6, 1.4, 2.4, 5)), ...pair(cover(-6.4, 0, 9, 3, 1.4, 1.4)), ...pair(cover(8, 0, 8.4, 2.4, 2.4, 2.4)),
+      ...pair(cover(-11, SAND.up, -1, 1.2, 2.3, 7)), ...pair(cover(-3, SAND.up, -9.6, 3, 1.4, 1.4)), ...pair(cover(-5.4, SAND.neck, 1.2, 1.4, 1.4, 1.4)),
+    ],
+    pads: pads(-6.7, 0, -5.4, 26, 1.8),
+    zones: [{ min: v3(-3, 1.5, -3.1), max: v3(3, 14.5, 3.1), gravity: 0.5 }],
+    spawns: spawns([-12.6, 0, 3], [-13.2, SAND.up, 0.8], [-12.6, 0, -0.6], [-13.2, SAND.up, -2.8]),
+    large: {
+      boxes: [
+        ...bulbs(22, 15, 14, 9), floor(0, 1, 0, 20, 10, 1), floor(0, 2, 0, 17, 7.6, 1), floor(0, 3, 0, 14, 5.2, 1),
+        bowl(-1.5, -3, 1.5, 3), ...pair(bowl(-14, -3, -7, 3)), ...pair(bowl(-14, -5.4, 14, -3)), ...pair(bowl(-10.4, -9, -1.8, -5.4)), ...pair(bowl(1.8, -9, 10.4, -5.4)),
+        ...[-14, -1.8, 10.4].flatMap((x) => pair(bowl(x, -9, x + 3.6, -5.4, true))),
+        ...pair(cover(-14.4, 0, 2, 1.4, 2.4, 6)), ...pair(cover(-13, 0, -7, 2.8, 2.4, 2.8)), ...pair(cover(-5, 0, 11, 4, 2.4, 1.4)), ...pair(cover(6, 0, 11.4, 2.4, 1.4, 2.4)), cover(0, 3, 0, 1.4, 2.4, 3),
+        ...pair(cover(-17, SAND.up, 7, 1.2, 2.3, 6.4)), ...pair(cover(-17, SAND.up, -4, 1.2, 2.3, 6.4)), ...pair(cover(-8, SAND.up, 12, 4, 1.4, 1.4)), ...pair(cover(5, SAND.up, 12, 2.4, 2.3, 2.4)), ...pair(cover(-9.4, SAND.neck, 0.6, 1.4, 1.4, 3)),
+      ],
+      pads: pads(-12.2, 0, 7.2, 26, 1.8),
+      zones: [{ min: v3(-7, 1.5, -3), max: v3(7, 14.5, 3), gravity: 0.5 }],
+      spawns: spawns([-19.6, 0, 3.6], [-19.8, SAND.up, 7.6], [-19.6, 0, 0], [-19.8, SAND.up, -4.4]),
     },
   },
 ];

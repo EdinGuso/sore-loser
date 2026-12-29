@@ -22,13 +22,17 @@ function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.Buff
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
 const replaced = (b: Box): boolean => !!b.skin && !!SKINS[b.skin].instead;
+/** Drawn as glass: what breaks, and the walls of the hourglass, which do not. */
+const clear = (b: Box): boolean => !!b.glass || b.skin === 'bulb';
+/** The walls of a closed room go on far above what is drawn of them. */
+const ROOM = 5.2, BULB = 6.2;
 const decor = (p: Prop): Piece => ['prop', tinted(shapeOf(p), new THREE.Color(p.color))];
 /** The parts of a box around its own centre. */
 function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
   if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
   if (b.skin === 'wall') { // from its foot up, only seen from the room
-    const high = Math.min(5.2, h), { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
+    const high = Math.min(ROOM, h), { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
     return [['wall', sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2)]];
   }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
@@ -185,7 +189,7 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map(decor)];
+      return [...(clear(b) || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map(decor)];
     });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
@@ -213,8 +217,8 @@ export class ArenaView {
       }
       return [{ box, at, lamp, mid: new THREE.Vector3(...mid(box)), rests: 9 }];
     });
-    this.clear = boxes.flatMap((b, i) => (b.glass && !replaced(b) ? [i] : []));
-    const glass = this.clear.map((i) => boxes[i]).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
+    this.clear = boxes.flatMap((b, i) => (clear(b) && !replaced(b) ? [i] : []));
+    const glass = this.clear.map((i) => boxes[i]).map((b) => { const [x, , z] = mid(b), high = Math.min(BULB, b.max.y - b.min.y); return block(b.max.x - b.min.x, high, b.max.z - b.min.z, 2, 0.04).translate(x, b.min.y + high / 2, z); });
     this.glass = this.panes = null;
     if (glass.length) {
       const all = mergeGeometries(glass);
@@ -279,7 +283,7 @@ export class ArenaView {
     const left = new Map(panes);
     if (this.glass) {
       const all = this.glass.geometry.getAttribute('health0') as THREE.BufferAttribute, each = all.count / this.clear.length;
-      this.clear.forEach((i, k) => { const { glass } = this.boxes[i]; all.array.fill(Math.max(0, (left.get(i) ?? glass!) / glass!), k * each, (k + 1) * each); });
+      this.clear.forEach((i, k) => { const { glass = 1 } = this.boxes[i]; all.array.fill(Math.max(0, (left.get(i) ?? glass) / glass), k * each, (k + 1) * each); });
       all.needsUpdate = true;
     }
     if (this.onGlass) { // what lies on a broken pane shrinks to nothing, also its shadow

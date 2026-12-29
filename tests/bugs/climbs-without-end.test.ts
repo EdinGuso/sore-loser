@@ -41,5 +41,5 @@ test('nobody climbs without end by jumping in the air', () => {
 
 test('the ceiling is far above everything that somebody can stand on', () => {
   // Nobody can stand on the wall of a closed room: it is far above everything that anybody can reach.
-  for (const { name, boxes } of ARENAS.flatMap(layouts)) for (const b of boxes) if (b.skin === 'wall') assert.ok(b.max.y > MOVE.ceiling + 90, name); else assert.ok(b.max.y + Math.max(0, b.move?.y ?? 0) < MOVE.ceiling - 8, name);
+  for (const { name, boxes } of ARENAS.flatMap(layouts)) for (const b of boxes) if (['wall', 'bulb'].includes(b.skin!)) assert.ok(b.max.y > MOVE.ceiling + 90, name); else assert.ok(b.max.y + Math.max(0, b.move?.y ?? 0) < MOVE.ceiling - 8, name);
 });
