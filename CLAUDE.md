@@ -82,7 +82,7 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/powers.ts), where the other cards and the option for damage are in.
 - New effects need a weaker version for `calm`.
 - A new mechanic of an arena needs a line in src/view/lines.ts, a new value of a player a row in src/view/values.ts. The type-check names
-  what is missing.
+  what is missing. The card pick shows a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.

@@ -35,8 +35,8 @@ function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
 
 /** The unit stands only once: 100 300%. */
 const bare = (now: string, then: string): string => { const [unit] = /( s| m|%)?$/.exec(then)!; return now.endsWith(unit) ? now.slice(0, now.length - unit.length) : now; };
-/** Effects as symbols, and the same with words. The style decides which of them is seen. */
-const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words}</em>`).join('')}</span>`;
+/** Effects as symbols, and the same with words. A number stays in one line with its unit. The style decides which of them is seen. */
+const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words.replace(/(\d) (?=[sm]\b)/g, '$1&nbsp;')}</em>`).join('')}</span>`;
 /** For screen readers. */
 const read = (id: CardId): string => `${CARDS[id].name}, ${CARDS[id].tier}. ${chipsOf(CARDS[id]).map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`;
 /** What somebody has taken. What was in the box counts, not the box. */
@@ -69,12 +69,21 @@ export class PickScreen {
 
   constructor(hud: Hud) {
     this.hud = hud;
+    $('pickValues').querySelectorAll<HTMLElement>('.receipt').forEach((e, i) => {
+      e.tabIndex = 0;
+      e.role = 'group';
+      e.ariaLabel = PARTS[i].join(' and ');
+      e.onfocus = () => { if (e.matches(':focus-visible')) this.unfold(e); };
+      e.onblur = () => this.unfold(null);
+    });
     // The large card does not take the mouse, and gaps on the board change nothing. So it cannot flicker.
     $('pick').addEventListener('mousemove', ({ target }) => {
       const at = target as Element, who = at.closest<HTMLElement>('.cell, #pickOthers > div');
+      // Not with :hover: the mouse often lies where a receipt comes out, and then nobody has asked for it.
+      this.unfold(this.chosen ? null : at.closest('.receipt'));
       if (who || !at.closest('#board')) this.lookAt(who ? Number(who.dataset.id) : -1);
     });
-    $('pick').addEventListener('mouseleave', () => this.lookAt(-1));
+    $('pick').addEventListener('mouseleave', () => { this.unfold(null); this.lookAt(-1); });
   }
 
   /** Whether the player here has just chosen. */
@@ -93,6 +102,7 @@ export class PickScreen {
     this.others = '';
     this.taken = -1;
     this.open = undefined;
+    this.unfold(null);
     this.lookAt(-1);
     this.board.clear();
     $('board').replaceChildren();
@@ -122,12 +132,15 @@ export class PickScreen {
     if (!this.own) return;
     const all = valuesOf(this.own.m, this.own.me, card);
     $('pickValues').querySelectorAll('.receipt').forEach((receipt, i) => receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', part), ...all.filter((v) => v.part === part).map((v) => {
-      const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}`);
+      const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}<small>${v.words}</small>`);
       e.role = 'img';
-      e.ariaLabel = e.title = inWords(v);
+      e.ariaLabel = inWords(v);
       return e;
     })])));
   }
+
+  /** Opens this receipt with the words of its values, and closes the other one. */
+  private unfold(receipt: Element | null): void { for (const e of $('pickValues').querySelectorAll('.receipt')) e.classList.toggle('open', e === receipt); }
 
   /** The own cards. When there are too many, the newest ones, and how many more there are. */
   private showOwned(): void {
@@ -172,6 +185,7 @@ export class PickScreen {
 
   private lookAt(id: number, keys = false): void {
     if (id === this.looked) return;
+    if (id >= 0) this.unfold(null);
     this.looked = id;
     this.keys = keys;
     this.showLook();
@@ -215,12 +229,13 @@ export class PickScreen {
 
   /** Goes to the next card with the keyboard, and from the last one to the first: the own offer and what others have taken, or the board. */
   next(by: 1 | -1): void {
-    const all = [...$('pick').querySelectorAll<HTMLElement>($('pick').classList.contains('done') ? '.cell[tabindex]' : '#offer > *, #pickOthers > [tabindex]')], at = all.indexOf(document.activeElement as HTMLElement);
+    const all = [...$('pick').querySelectorAll<HTMLElement>($('pick').classList.contains('done') ? '.cell[tabindex]' : '#offer > *, #pickOthers > [tabindex], .receipt')], at = all.indexOf(document.activeElement as HTMLElement);
     all.at(at < 0 ? Math.min(0, by) : (at + by) % all.length)?.focus();
   }
 
   /** The ticket comes out further and shows its words. */
   private point(ticket: HTMLElement, id: CardId): void {
+    this.unfold(null);
     if (this.taken >= 0 || ticket.classList.contains('on')) return;
     for (const t of $('offer').children) t.classList.toggle('on', t === ticket);
     this.open = id;
@@ -289,6 +304,7 @@ export class PickScreen {
     if (this.taken === i) return;
     this.taken = i;
     this.takenAt = performance.now();
+    this.unfold(null);
     this.hud.legendOver();
     [...$('offer').children].forEach((c, k) => { c.classList.toggle('chosen', k === i); c.classList.toggle('lost', k !== i); });
     $('pick').querySelectorAll<SVGElement>('.snout .lid').forEach((lid, k) => { lid.style.rotate = `${k ? 10 : -10}deg`; });
@@ -304,9 +320,10 @@ export class PickScreen {
       box.className = n > 4 ? 'crowd' : n > 2 ? `words n${n}` : 'few';
       $('pick').classList.toggle('crowded', n > 2);
       box.style.setProperty('--columns', String(n > 4 ? Math.ceil(n / 2) : n));
-      box.append(...[...m.picks].sort((a, b) => rank(a) - rank(b)).map(({ id }) => {
+      box.append(...[...m.picks].sort((a, b) => rank(a) - rank(b)).map(({ id }, i) => {
         const cell = make('div', 'cell'), who = make('div', id === me ? 'name mine' : 'name');
         cell.dataset.id = String(id);
+        cell.style.setProperty('--place', String(i));
         who.append(this.face(id), make('b', '', this.names[id]));
         cell.append(who);
         return cell;

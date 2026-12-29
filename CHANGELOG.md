@@ -11,6 +11,12 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   so reloading early costs nothing, and starts new in every fight. The strength is the same.
 - A sign below the bullets says how many shots come before the next Vacuum Cleaner, and turns large and purple when the next shot is it. The count no longer follows from the magazine, so nobody could see it otherwise.
 - The tickets of these cards say "0.4x" and not "40%", because a percentage beside the symbol for damage means that much more damage on all other tickets.
+- The card pick shows four more values, so 26: how much hits slow, how much they burn, bullets back for each hit, and healing from a block. The rule, approved by the owner: a value is shown if it is a number, always counts
+  (every shot, hit or block) and grows with more cards. What needs a condition, like Early Bird, or is a trick of its own, like Last Word, stays on its ticket. The lines are closer together for it, nothing else is smaller.
+- Pointing anywhere at a receipt opens it with words on every line. Before, one had to rest the mouse on one line and wait for a small box of the browser, and new players may not find that out. The numbers stay in their places, and the
+  words come on the side towards the middle.
+- A round question mark shows where pointing helps: on the receipts, on each card of a board with five or more, and at the heads while choosing. Not chosen: a folded corner, because it needs the room beside the last
+  numbers, and one sign for all cards, because it does not say where to point.
 - Plan for the arenas, set by the owner after three free explorations with 23 ideas: 26 new ones in four waves. Ideas that need hard new mechanics stay out, because they bring new bugs. That also ends ramps and slides: the game
   knows only straight blocks. Simple arenas get two sizes, otherwise one against one and 4 against 4 would need about twice as many.
 - The card pick shows all 22 values, always and each in its own place, on two receipts beside the cards: gun and you on the left, bullets and block on the right.
