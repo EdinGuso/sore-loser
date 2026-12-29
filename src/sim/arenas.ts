@@ -56,6 +56,8 @@ const glass = (b: Box): Box => ({ ...b, glass: 50 });
 const ice = (b: Box): Box => ({ ...b, ice: true });
 const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
 
+const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
+
 const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });
 
 /** The box and the same after half a turn. */
@@ -75,6 +77,13 @@ const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
   return { x: cos(a) * 13, z: sin(a) * 13, top: i % 2 ? 2 : 0 };
 });
+
+/** A bus that drives far metres along z and back, with a roof to ride on. tall: a higher one, with a step at its back that leads up. */
+const bus = (x: number, z: number, long: number, far: number, period: number, tall = false): Box[] => {
+  const top = tall ? 4.8 : 3.1;
+  return [skin('bus', cover(x, 0, z, 3, top - 0.7, long)), floor(x, top, z, 3, long, 0.7), ...(tall ? [floor(x, 2.4, z - (long / 2 + 1.25) * Math.sign(far), 3, 2.5, 0.6)] : [])]
+    .flatMap((b) => pair(move(b, 0, 0, far, period, 0, 0.11)));
+};
 
 export const ARENAS: Arena[] = [
   {
@@ -339,6 +348,17 @@ export const ARENAS: Arena[] = [
       ...pair(cover(-11, 0, -6, 2.2, 1.4, 2.2)), ...pair(cover(-11, 0, 6, 2.2, 2.4, 2.2)), ...pair(cover(-6, 1.6, -17, 3, 1.3, 1.2)),
     ],
     spawns: spawns([-22.4, 0, 0], [-22.4, 0, 4.5], [-22.4, 0, -4.5], [-22.4, 0, 8]),
+  },
+  {
+    name: 'Last Bus', fits: [1, 4],
+    text: 'An empty square. The only cover drives away without you.',
+    palette: { sky: '#0c2a3c', low: '#2a6a5a', body: '#3a3f52', top: '#8a8478', cover: '#b8304a', covers: ['#b8304a', '#a8d83a'], glow: '#fff6b0', accent: '#ff4fa0', field: '#35d060' },
+    boxes: [floor(0, 0, 0, 34, 32, 1.8), ...bus(-5, -7.8, 11, 15.6, 14)],
+    spawns: spawns([-10, 0, -8], [-10, 0, -10.5], [-13, 0, -9], [-13, 0, -11.5]),
+    large: {
+      boxes: [floor(0, 0, 0, 46, 40, 1.8), ...bus(-12, -9, 12, 18, 17, true), ...bus(5, -12, 10, 24, 21)],
+      spawns: spawns([-17, 0, -7], [-17, 0, -9.5], [-17, 0, -12], [-17, 0, -14.5]),
+    },
   },
 ];
 
