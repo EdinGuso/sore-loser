@@ -552,7 +552,8 @@ export class Match {
   private shoot(p: Player, dir: V3): void {
     const s = p.stats, from = eye(p);
     let power = s.damage * bonus(p), look = LOOK.normal;
-    const hoover = s.vacuum > 0 && p.ammo === 1;
+    if (s.vacuum) p.fx.vacs = (p.fx.vacs + 1) % POWER.vacuumEvery;
+    const hoover = s.vacuum > 0 && !p.fx.vacs;
     if (s.coin) {
       power *= POWER.coin[p.fx.coin ? 1 : 0];
       look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;

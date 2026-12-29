@@ -1,5 +1,5 @@
 // Bug (2026-12-28): with Straight Answer the last bullet of Vacuum Cleaner flew so far in one step that it often hit like
-// a normal one and did not open: 1 of 6 shots with one copy, 1 of 3 with two.
+// a normal one and did not open: 1 of 6 shots with one copy, 1 of 3 with two. Today it is every sixth shot instead.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT, POWER, ROUND } from '../../src/sim/config.ts';
@@ -9,7 +9,7 @@ import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 import '../no-intro.ts';
 
-test('the last bullet of Vacuum Cleaner opens at an enemy, however fast it is', () => {
+test('the bullet of Vacuum Cleaner opens at an enemy, however fast it is', () => {
   const m = new Match(cleanRules({ arenas: ['Crossing'] }), 1), start = m.save();
   start.players[0].cards = ['vacuum', 'sniper', 'sniper'];
   m.load({ ...start, phase: 'reveal', phaseT: 99 });
@@ -19,6 +19,7 @@ test('the last bullet of Vacuum Cleaner opens at an enemy, however fast it is', 
   let near = 0;
   for (let k = 0; k < 20; k++) {
     Object.assign(p, { pos: v3(-10 - k * 0.15, 20, 0), vel: v3(), ammo: 1, fireCd: 0, reloadT: 0 });
+    p.fx.vacs = POWER.vacuumEvery - 1;
     Object.assign(q, { pos: v3(8, 20, 0), vel: v3(), hp: 100 });
     m.bullets = [];
     m.step([{ ...idleCmd(), aim: centre(q), fire: true }, idleCmd()]);

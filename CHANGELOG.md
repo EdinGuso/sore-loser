@@ -3,6 +3,14 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Whatever else a player does grows with the damage of a whole shot, decided by the owner: Unpaid Intern 40%, Special Delivery 2.2x, Excuse Me 1.4x, Do Not Disturb 0.5x, Heavy Landing 0.32x to 1.4x.
+  They had fixed numbers, so they were worth less with every other card. Without other cards they are what they were, only Unpaid Intern does 10 instead of 8, because it felt too weak, and Do Not Disturb 12.5 instead of 12.
+- It counts the whole shot with all its bullets and not one bullet, because Scatterbrain makes each bullet weaker and would have made these cards weaker than before. Bonuses that come and go count too,
+  now also for the bullets of Clearance Sale.
+- Vacuum Cleaner is every 6th shot and no longer the last bullet of a magazine, decided by the owner. A big magazine made it weaker: adding it won 52% of the fights, now 68%. The count goes on after a reload,
+  so reloading early costs nothing, and starts new in every fight. The strength is the same.
+- A sign below the bullets says how many shots come before the next Vacuum Cleaner, and turns large and purple when the next shot is it. The count no longer follows from the magazine, so nobody could see it otherwise.
+- The tickets of these cards say "0.4x" and not "40%", because a percentage beside the symbol for damage means that much more damage on all other tickets.
 - Plan for the arenas, set by the owner after three free explorations with 23 ideas: 26 new ones in four waves. Ideas that need hard new mechanics stay out, because they bring new bugs. That also ends ramps and slides: the game
   knows only straight blocks. Simple arenas get two sizes, otherwise one against one and 4 against 4 would need about twice as many.
 - The card pick shows all 22 values, always and each in its own place, on two receipts beside the cards: gun and you on the left, bullets and block on the right.

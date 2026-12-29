@@ -29,6 +29,7 @@ export const FX = [
   'nap', 'still', // Power Nap: health that is left in this fight, and how long the player has not moved
   'kept', 'keep', // Keep the Change: how many bullets, and the damage of each
   'ram', 'piano', // until the next one
+  'vacs', // Vacuum Cleaner: shots since the last one that opened
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
 export const noFx = (): Fx => Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
@@ -52,6 +53,15 @@ export function bonus(p: Player): number {
   return times(POWER.moodMore, low(p) ? s.mood : 0) * times(POWER.pepMore, fx.pepT > 0 ? fx.pep : 0) * times(POWER.flyMore, fx.fly > 0 ? s.flyer : 0) *
     times(POWER.lapMore, fx.lap ? s.lap : 0) * times(POWER.earlyMore, fx.early > 0 ? s.early : 0);
 }
+
+/**
+ * Damage of a whole shot right now, with all its bullets. Whatever else a player does takes a part of it, so that it grows with the
+ * cards. Not of one bullet: Scatterbrain makes those weaker. The host option is already in the values.
+ */
+export const shotDamage = (p: Player): number => p.stats.damage * p.stats.pellets * bonus(p);
+
+/** How many shots come before the next one that is a Vacuum Cleaner. 0: the next one is it. */
+export const beforeVacuum = (p: Player): number => POWER.vacuumEvery - 1 - p.fx.vacs;
 
 /** Top speed on the ground right now. */
 export function pace(m: Match, p: Player): number {
@@ -186,7 +196,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
 export function onLand(m: Match, p: Player, speed: number): void {
   const { stomp } = p.stats, [least, most] = POWER.stompDamage;
   if (!stomp || speed < POWER.stompFrom || m.predict || m.phase !== 'fight') return;
-  const damage = (clamp(least + (speed - POWER.stompFrom) * 2, least, most) * (0.5 + stomp / 2) * m.rules.damage) / 100;
+  const damage = clamp(least + (speed - POWER.stompFrom) * POWER.stompMore, least, most) * (0.5 + stomp / 2) * shotDamage(p);
   m.effect('stomp', p, p.pos);
   for (const q of m.players) {
     const c = centre(q);
@@ -219,7 +229,7 @@ export function moonShot(m: Match, p: Player): void {
   p.fx.moon = POWER.moonEvery;
   const speed = (POWER.moonSpeed * m.rules.bulletSpeed) / 100;
   // Numbers that a guest never gives to its own shots.
-  m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(lob(sub(to, from), speed, GUN.bulletGravity)), speed), (POWER.moonDamage * m.rules.damage) / 100, 0.12));
+  m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(lob(sub(to, from), speed, GUN.bulletGravity)), speed), POWER.moonDamage * shotDamage(p), 0.12));
   m.effect('moon', p, from, to);
 }
 export const moonOf = (p: Player): { x: number; y: number; z: number } => v3(p.pos.x, p.pos.y + 2.4 * p.stats.size, p.pos.z);
@@ -270,7 +280,7 @@ export function shove(m: Match, p: Player): void {
     if (!q.alive || q.fx.ghost || q.blockT > 0 || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
     const way = norm(add(norm(sub(q.pos, p.pos)), v3(0, POWER.shoveUp, 0)));
     m.push(q, way, POWER.shovePush * p.stats.shove);
-    m.hurt(q, (POWER.shoveDamage * p.stats.shove * m.rules.damage) / 100, way, p);
+    m.hurt(q, POWER.shoveDamage * p.stats.shove * shotDamage(p), way, p);
   }
 }
 
@@ -363,7 +373,7 @@ export function pianoDrop(m: Match, p: Player): void {
   if (!to) return;
   p.fx.piano = POWER.pianoEvery;
   const at = add(centre(to), v3(to.vel.x, 0, to.vel.z), 0.5), from = add(at, up);
-  m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, 0), from, v3(0, (-POWER.pianoSpeed * m.rules.bulletSpeed) / 100, 0), (POWER.pianoDamage * m.rules.damage) / 100, POWER.pianoSize, { look: LOOK.piano }));
+  m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, 0), from, v3(0, (-POWER.pianoSpeed * m.rules.bulletSpeed) / 100, 0), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano }));
   m.effect('piano', p, from, at);
 }
 
@@ -378,7 +388,7 @@ export function ram(m: Match, p: Player): void {
     m.effect('ram', p, centre(q));
     if (q.blockT > 0) { p.vel = scale(p.vel, -0.6); return; }
     m.push(q, norm(add(way, v3(0, 0.6, 0))), POWER.ramPush);
-    m.hurt(q, (p.stats.ram * m.rules.damage) / 100, way, p);
+    m.hurt(q, POWER.ramDamage * p.stats.ram * shotDamage(p), way, p);
     return;
   }
 }
@@ -399,7 +409,7 @@ export function clearance(m: Match, p: Player): void {
   const { stats: s } = p, n = clamp(POWER.saleEach * (s.ammo - p.ammo), POWER.saleLeast, POWER.bulletsEach), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const a = p.yaw + (i / n) * Math.PI * 2;
-    m.bullets.push(plain(p, kin(id, 400 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage, s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
+    m.bullets.push(plain(p, kin(id, 400 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage * bonus(p), s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
   }
   if (!m.predict) m.effect('sale', p, centre(p));
 }

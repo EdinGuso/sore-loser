@@ -149,6 +149,23 @@ What the four changes against broken builds do:
 - **Cards that are not offered because their downside is gone:** Big Boy from six epic ones on, a fourth Straight Answer (only one bullet is left), Slow News and Seeker with bullets at 1 m/s, Seeker also at the top speed, and Boom, epic Big Shot and Straight Answer
   at one shot per step. Of 1,200 random decks with 10 cards one hid something, with 40 cards five. At least 54 cards are always left.
 
+### Damage that grows with a shot (0.17.0)
+
+`node scripts/balance.ts "<build>,<card>" "<build>"`, 900 fights one against one for each number, +-3.3 points, on 2026-12-29: how often a build with the card wins against the same build without it.
+Strong shots: two rare Big Shots and Glass Jaw. Scatterbrain: epic and rare. One and Done: with Glass Jaw. Late mix: eight rare cards. Big magazine: two rare Deep Pockets.
+
+| Card | No other cards | Strong shots | Scatterbrain | One and Done | Late mix | Big magazine |
+| --- | --- | --- | --- | --- | --- | --- |
+| Unpaid Intern | 66.9% | 58.7% | 62.4% | 64.0% | 58.3% | 67.8% |
+| Special Delivery | 60.7% | 54.9% | 56.3% | 57.9% | 55.0% | 59.2% |
+| Excuse Me | 55.3% | 53.0% | 60.8% | 56.5% | 54.6% | 60.4% |
+| Do Not Disturb | 52.5% | 49.1% | 53.4% | 61.2% | 52.2% | 57.5% |
+| Heavy Landing | 54.6% | 52.3% | 57.8% | 56.8% | 51.9% | 55.7% |
+| Vacuum Cleaner | 64.4% | 54.1% | 52.9% | not possible | 55.1% | 68.0% |
+
+- Before, Unpaid Intern won 61% without other cards, Special Delivery 50% with strong shots, and Vacuum Cleaner 63% without other cards and 52% with a big magazine.
+- These numbers replace the ones for the same cards in the next table, which is older.
+
 ### The 16 cards from 60 to 75
 
 One copy against no cards, 1,800 fights between normal bots in 13 arenas, +-2.4 points (`node scripts/balance.ts <card>`). 50% means that a card

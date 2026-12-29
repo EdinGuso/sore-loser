@@ -1,6 +1,7 @@
 import { CARDS, TIERS } from '../sim/cards.ts';
 import type { CardId } from '../sim/cards.ts';
 import type { Match, Player } from '../sim/match.ts';
+import { beforeVacuum } from '../sim/powers.ts';
 import { bigEyes, FOE, headshot, INK, ME, OUT, shout, skinOf } from './draw.ts';
 import type { Face } from './draw.ts';
 import { wornBy } from './looks.ts';
@@ -218,24 +219,32 @@ export class Hud {
     $('shield').querySelector('text')!.textContent = seconds;
   }
 
+  /** Vacuum Cleaner, below the arc: how many shots come before the next one, or a large purple one when it is next. */
+  private vacuumSign(before: number): string {
+    const sign = (scale: number, color: string): string => `<g transform="translate(${-16 * scale} ${-16 * scale}) scale(${scale})" color="${color}">${SYMBOLS.vacuum}</g>`;
+    return `<g transform="translate(94 66)">${before ? `<circle r="17" fill="${INK}"/>${sign(0.75, '#fff')}<text x="21" y="10" font-size="28" fill="#fff" stroke="${INK}" stroke-width="8" paint-order="stroke">${before}</text>`
+      : `<circle r="27" fill="#7a5cff" stroke="${INK}" stroke-width="6"/>${sign(1.15, '#fff')}`}</g>`;
+  }
+
   /** An arc of dots to the right of the crosshair. The lowest one is the next bullet, its colour says what the coin will do. */
   private showAmmo(p: Player): void {
     const { stats: s, ammo: left } = p, coin = s.coin ? (p.fx.coin ? 'lucky' : 'unlucky') : '';
+    const before = s.vacuum ? beforeVacuum(p) : '', sign = before === '' ? '' : this.vacuumSign(before), dots = `${left}/${s.ammo}${coin}${s.last} ${before}`;
     const at = (deg: number): string => `${(74 * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(74 * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
     if (p.reloadT > 0) {
       const arc = `M${at(42)}A74 74 0 0 0 ${at(-42)}`;
-      this.set('ammo', 'reload', `<path d="${arc}" stroke="${INK}" stroke-width="20"/><path class="fill" pathLength="100" d="${arc}" stroke="#fff" stroke-width="9"/>`);
+      this.set('ammo', `reload ${before}`, `<path d="${arc}" stroke="${INK}" stroke-width="20"/><path class="fill" pathLength="100" d="${arc}" stroke="#fff" stroke-width="9"/>${sign}`);
       $('ammo').querySelector<SVGElement>('.fill')!.style.strokeDasharray = `${Math.round(100 * (1 - p.reloadT / s.reload))} 200`;
       return;
     }
-    if (s.cheque && !left) { this.set('ammo', 'hearts', `<g transform="translate(56 -20) scale(1.25)" color="${RED}" stroke="${INK}" stroke-width="6" paint-order="stroke">${SYMBOLS.health}</g>`); return; }
-    if (this.last.ammo === `${left}/${s.ammo}${coin}${s.last}`) return;
+    if (s.cheque && !left) { this.set('ammo', `hearts ${before}`, `<g transform="translate(56 -20) scale(1.25)" color="${RED}" stroke="${INK}" stroke-width="6" paint-order="stroke">${SYMBOLS.health}</g>${sign}`); return; }
+    if (this.last.ammo === dots) return;
     const many = s.ammo > MOST_BULLETS, n = many ? 1 : s.ammo, step = Math.min(14, 150 / Math.max(1, n - 1)), size = Math.min(7.5, step * 0.62);
     const look = (i: number): [string, number] => (i >= left ? [INK, 1] : i === 0 && s.last ? [GOLD, 1.25] : i === left - 1 && coin === 'lucky' ? [GOLD, 1.45] : i === left - 1 && coin ? [GREY, 1] : ['#fff', 1]);
-    this.set('ammo', `${left}/${s.ammo}${coin}${s.last}`, Array.from({ length: n }, (_, k) => {
+    this.set('ammo', dots, Array.from({ length: n }, (_, k) => {
       const i = many ? left - 1 : k, [color, grow] = look(i), deg = (n - 1) * step * 0.5 - k * step, [x, y] = at(deg).split(' ');
       return `<circle cx="${x}" cy="${y}" r="${(many ? 9 : size) * grow}" fill="${color}" stroke="${INK}" stroke-width="4"/>`;
-    }).join('') + (many ? `<text x="92" y="13" font-size="38" fill="#fff" stroke="${INK}" stroke-width="9" paint-order="stroke">${left}</text>` : ''));
+    }).join('') + (many ? `<text x="92" y="13" font-size="38" fill="#fff" stroke="${INK}" stroke-width="9" paint-order="stroke">${left}</text>` : '') + sign);
   }
 
   // ---------- Words on the screen ----------

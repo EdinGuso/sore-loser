@@ -3,6 +3,7 @@ import { CARDS, TIERS, WORTH } from '../sim/cards.ts';
 import type { CardId, Family } from '../sim/cards.ts';
 import type { Player } from '../sim/match.ts';
 import { POWER } from '../sim/config.ts';
+import { beforeVacuum } from '../sim/powers.ts';
 import { Piece } from './crowd.ts';
 import type { Shape } from './crowd.ts';
 
@@ -880,7 +881,7 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     const mouth = w.add(w.tip, 'cone', [w.width * 2.6, 0.26, w.width * 1.5], [0, 0, 0.02], { turn: [PI / 2, 0, 0], color: '#4a34b8', tier: 1 });
     const rings = [0, 1, 2].map(() => w.add(w.tip, 'ring', [0.2, 0.2, 0.3], [0, 0, 0], { glow: 1.6 }));
     w.moves.push((s) => {
-      const on = s.p.ammo === 1 && s.p.reloadT <= 0;
+      const on = !beforeVacuum(s.p) && s.p.reloadT <= 0;
       mouth.glow = on ? 0.8 : 0.1;
       rings.forEach((o, i) => { const t = 1 - ((s.time * 1.6 + i / 3) % 1); o.visible = on; o.position.z = -0.15 - t * 0.7; o.scale.set(0.1 + t * 0.35, 0.1 + t * 0.35, 0.3); });
     });
