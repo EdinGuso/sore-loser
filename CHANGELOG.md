@@ -30,7 +30,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Squeeze Box: the folds of the accordion are stairs with steps of 28 cm, and steps that low lift people. So a fold that closes lifts out whoever hides in it. The sketch had gaps to fall through instead, but a gap that closes squeezes people.
 - The sliding blocks of Slap Shot leave 3.05 m beside the boards. It was 2.7 m, and the largest players are 3 m wide.
 - Whoever falls off beside a thick block is thrown up by the energy field as everywhere else. They used to stand on top of the block at once. That was meant only for the rising field at the end of a long fight.
-- The shots of a delayed player reach back by the whole delay while the nearest opponent is within 9 m, and by three quarters as before from 16 m on. The old setting was measured in open arenas. In the new closed ones people fight much closer,
+- The shots of a delayed player reach back by the whole delay, at most 200 ms as before, while the nearest opponent is within 9 m, and by three quarters as before from 16 m on. The old setting was measured in open arenas. In the new closed ones people fight much closer,
   and the host won 55.7% of the fights at 150 ms instead of 49.5% now. Numbers in docs/research.md. Approved by the owner.
 - `check:fair` plays three times as many fights, because it noticed this only after two waves of arenas.
 - Seven new arenas, the third of four waves, all from sketches that the owner approved: Big Numbers, The Cat, Plughole, Kitchen Scales, Hourglass, Going Up and Cheese. All but Big Numbers come in two sizes.

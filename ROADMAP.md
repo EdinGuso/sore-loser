@@ -38,7 +38,7 @@ The most noticeable first.
 - In first person, the camera of the introduction jumps instead of flying down at 4 of 8 places in Two Castles. (found 2026-12-28)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one
-  against one at 250 ms and 59% when two guests with 200 ms played against two without delay. At 200 ms one against one it is even. (found 2026-12-28)
+  against one at 250 ms and 59% when two guests with 200 ms played against two without delay. At 200 ms one against one it was 54%. (found 2026-12-28)
 - Keep the Change throws many kept bullets in a wide fan: with 25 of them, 92 of 163 damage arrive 3.5 m away. (found 2026-12-29)
 - In windows under 1000 pixels wide, some text of the card pick is only about 12 pixels high. (found 2026-12-29)
 - If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)

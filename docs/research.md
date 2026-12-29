@@ -258,7 +258,7 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 - Causes: the guest aimed at a guessed position, and saw enemy bullets late. Each was worth about 10 points at 80 ms.
 - `REWIND` far away is 0.75 because, without cards, 1 gave the guest the advantage (host 43%) and 0.5 the host (56 to 63%).
 - That was measured in open arenas. In closed ones half of all hits happen within 5.5 m, and there the host won 61% at 150 ms, in The Archive 69%. One share for all distances is never right: with 1 it was 53% in closed arenas, but 45% in open ones.
-  So the share is 1 while the nearest opponent is within 9 m, and 0.75 from 16 m on. All 30 arenas for one against one, cards without effect, 13,500 fights each (200 and 250 ms: 3,000), +- 0.5 points (1), on 2026-12-29:
+  So the share is 1 while the nearest opponent is within 9 m, and 0.75 from 16 m on. All 30 arenas for one against one, cards without effect, 13,500 fights each (200 and 250 ms: 3,000 and +- 1 point), +- 0.5 points, on 2026-12-29:
 
 | Delay (ping) | 0.75 everywhere | 1 up to 9 m, 0.75 from 16 m |
 | --- | --- | --- |
@@ -271,7 +271,9 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 
 - Single arenas still lean to one side at 150 ms: The Archive 57%, Glass House 40%. Without a network they are even, so it comes from the delay.
 - Not the cause: the new bots (with the bots of 0.17 still 58% in the six worst arenas), things that move, and who sees the other first.
-- Limits: above 150 ms the advantage returns (58% at 220 ms, 66% at 300 ms). The host can be hit about 0.8 m after reaching cover at 80 ms, at most 1.8 m.
+- In teams with 150, 0 and 80 ms for the guests, the host's team won 46.5% of 1,833 fights two against two (before 53.4% of 1,087), and 49.6% instead of 56.7% three against three (about 260 fights each).
+- Limits: above 150 ms the advantage returns. The furthest hits on a host who had reached cover, with a guest at 5 m who aims at the corner: 0.25 m behind it at 80 ms (before 0.10 m), 0.85 m at 150 ms (before 0.55 m), and 1 m at 250 ms or with many
+  late messages, as before. At 20 m nothing changed.
 - The rule uses only the shooter's own delay, so it also fits more players: a pair without delay won 49% of 253 fights against a pair with 80 and 150 ms.
 
 ## Many bullets
