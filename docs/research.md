@@ -331,6 +331,10 @@ Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points
 - Pinball one against one: 32 s (median of 200 fights), so it is only for larger teams.
 - On ice, somebody who stops at full speed slides on for almost 3 m, on other floors less than 0.6 m.
 - A picture with 8 players at 1600 x 900 on Intel UHD graphics takes 12.5 to 13.1 ms at the start of a match and 13.2 to 14.3 ms when it is at its wildest (median of 300, Crossing, Pistons and Two Castles). Shadows take about 2 ms of that, the glow 2 ms, the characters 2 ms and the arena 1 ms.
+- Last Bus, Chessboard, Dirty Dishes and Baguette, 200 fights for each size from 1 to 4, before bots could find their way around walls: 14 to 34 s (median), the longest 100 s, one side won 46 to 54%.
+  Dirty Dishes gave 61% one against one, another 1,500 fights there 50.0%, so it was chance. With the bots that find their way, Chessboard takes 19 to 30 s instead of 21 to 34 s.
+- Falls a minute of somebody who runs in random directions without looking at the ground and jumps as soon as it is gone: Chessboard 12, Pistons 12, Lanes 15, Crossing 17, Ring 18.
+- A picture of the new arenas with 8 players at 1600 x 900, measured in turn on a busy PC: Dirty Dishes, Chessboard and Baguette 17.2 to 18.1 ms, Last Bus 19.0, Treehouse 16.9, Two Castles 15.4.
 
 ## Testing
 
