@@ -198,7 +198,7 @@ export const SKINS: Record<string, Skin> = {
     },
   },
   napkin: { parts: ({ w, h, d }) => [prop('box', '#7cc0a4', 0, h - 0.25, 0, w + 0.03, 0.27, d + 0.03), ...[-1, 1].flatMap((s) => [prop('box', CERAMIC, s * (w / 2 - 0.6), h, 0, 0.3, 0.05, d), prop('box', CERAMIC, 0, h, s * (d / 2 - 0.6), w, 0.05, 0.3)])] },
-  knife: { parts: ({ w, h, d }) => [prop('box', STEEL, w * 0.14, h - 0.2, 0, w * 0.72, 0.22, d + 0.02), prop('box', '#6d44b8', -w * 0.36, h - 0.22, 0, w * 0.28, 0.25, d + 0.04), ...[-0.44, -0.3].map((k) => prop('ball', CERAMIC, w * k, h - 0.04, 0, 0.3, 0.1, 0.3))] },
+  knife: { parts: ({ w, h, d }) => [prop('box', STEEL, w * 0.14, 0.02, 0, w * 0.72, h, d + 0.02), prop('box', '#6d44b8', -w * 0.36, 0, 0, w * 0.28, h + 0.03, d + 0.04), ...[-0.44, -0.3].map((k) => prop('ball', CERAMIC, w * k, h - 0.04, 0, 0.3, 0.1, 0.3))] },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
