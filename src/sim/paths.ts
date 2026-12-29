@@ -129,7 +129,7 @@ export class Paths {
           const rise = this.y[j] - y, high = Math.max(y, this.y[j]) + over, drop = rise < -0.5 && k <= 2;
           if (rise > climb || k * metres + Math.max(0, rise * air) * 0.7 > REACH || (below && rise < -0.5) || (over > 1 && rise > 0.5)) continue;
           // Either straight up, across and straight down, or in a curve, for a lower ceiling at the ends.
-          let across = this.free(x, z, y, high) && this.free(x + dx * k, z + dz * k, this.y[j], high), curve = rise > -2;
+          let across = this.free(x, z, y, high) && this.free(x + dx * k, z + dz * k, this.y[j], high), curve = rise > -2 && rise <= k * metres; // steeper than that it would go through the floor above
           for (let n = 0; n <= k && (across || curve); n++) {
             const feet = Math.min(high, y + 0.1 + n * metres, this.y[j] + 0.1 + (k - n) * metres);
             across &&= this.free(x + dx * n, z + dz * n, high, high);
