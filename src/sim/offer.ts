@@ -1,5 +1,6 @@
 import { CARD_IDS, CARDS, painless, statsFor, TIERS } from './cards.ts';
 import type { CardId, Family, Tier } from './cards.ts';
+import { POWER } from './config.ts';
 import { clamp } from './math.ts';
 
 /** Chance of each tier in percent, common to legendary. One line per step, see oddsStep. The last two need card luck. */
@@ -22,6 +23,7 @@ export function useful(own: CardId[], id: CardId): boolean {
   if (families.some((f) => c.not.includes(f) || CARDS[f].not.includes(c.family))) return false;
   if (c.family === 'box') return true;
   const old = statsFor(own), after = statsFor([...own, id]), now = old[c.main], next = after[c.main];
+  if (old.pellets * (1 + (c.more?.pellets ?? 0)) > POWER.pelletsMost) return false; // with fewer bullets than it says, it would only cost damage
   return Math.abs(next - now) >= 0.05 * Math.abs(now) && next !== now && !painless(c, old, after);
 }
 

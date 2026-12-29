@@ -434,7 +434,7 @@ export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Ob
 const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   fireInterval: [DT], // one shot per step
   bulletSpeed: [1, 4000], // from there on, a bullet crosses every arena in one step
-  pellets: [1, POWER.bulletsEach], // see mostPellets
+  pellets: [1, POWER.pelletsMost],
   pack: [0, POWER.bulletsEach],
   ammo: [1], maxHp: [1],
   size: [0.1, 3], // smaller than 15 cm, the eyes are inside the floor. At 4.5 m, four teammates still find free places to start in every arena
@@ -445,14 +445,14 @@ export function limit(s: Stats): void {
   for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
   s.blockCooldown = Math.max(s.blockCooldown, s.blockTime + BLOCK.rest);
 }
-/** A shot with more bullets, or with their echoes, would push its own ones out of the air. */
-const mostPellets = (s: Stats): number => POWER.bulletsEach / (s.echo ? 2 : 1);
+/** The smallest card for more bullets a shot. When not even that one fits, nobody gets more. */
+const LEAST_PELLETS = 1 + Math.min(...CARD_IDS.flatMap((id) => CARDS[id].more?.pellets ?? []));
 /** Whether a value stands at its limit, so that more cards for it change nothing. */
 export function atLimit(s: Stats, k: keyof Stats): boolean {
   if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
   if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
   if (k === 'size' && s.size >= LIMITS.size![1]!) return true;
-  if (k === 'pellets') return s.pellets >= mostPellets(s);
+  if (k === 'pellets') return s.pellets * LEAST_PELLETS > POWER.pelletsMost;
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
 }
 
@@ -466,11 +466,6 @@ export function statsFor(cards: CardId[]): Stats {
     for (const [k, v] of Object.entries(c.less ?? {}) as [Value, number][]) by[k] = (by[k] ?? 1) * v;
   }
   for (const k of Object.keys(by) as Value[]) s[k] *= by[k]!;
-  const over = Math.min(s.pellets, LARGEST) / mostPellets(s);
-  if (over > 1) { // the others deal the damage of those that have no room
-    s.pellets = mostPellets(s);
-    s.damage *= over;
-  }
   s.fireInterval = GUN.fireInterval / s.rate;
   s.ammo = Math.round(s.ammo);
   s.maxHp = Math.round(s.maxHp);
