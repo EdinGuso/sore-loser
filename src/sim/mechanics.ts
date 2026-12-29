@@ -1,6 +1,6 @@
 import type { Area, Arena } from './arenas.ts';
 import { BODY, DOLLS, DT } from './config.ts';
-import { add, scale, sub } from './math.ts';
+import { add, dist, scale, sub, v3 } from './math.ts';
 import type { Box, Move, V3 } from './math.ts';
 import type { Player } from './match.ts';
 
@@ -34,6 +34,11 @@ export const gravityAt = ({ zones }: Arena, { x, y, z }: V3): number =>
 /** Whether somebody passes for a doll right now, because there are dolls and they stand still. Whatever happens to them shows them again at once. */
 export const poses = ({ boxes }: Arena, { alive, blockT, fx }: Pick<Player, 'alive' | 'blockT' | 'fx'>): boolean =>
   alive && fx.still > DOLLS.hides && blockT <= 0 && fx.burnT <= 0 && boxes.some((b) => b.skin === 'doll');
+
+/** Whether bots take this player for a doll: until the dolls nearby notice. boxes: as they are now, without the dolls that are broken. */
+export const fools = (a: Arena, boxes: Box[], p: Player): boolean =>
+  poses(a, p) && p.fx.still < DOLLS.stares && boxes.some((b) => b.skin === 'doll' && dist(p.pos, feetOf(b)) < DOLLS.near);
+export const feetOf = ({ min, max }: Box): V3 => v3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2);
 
 /** The damaged panes of an arena: their place in its boxes and the health that is left. */
 export type Panes = [number, number][];

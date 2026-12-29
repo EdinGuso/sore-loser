@@ -5,6 +5,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 ## 2026-12-29
 - Doll Shop: for the rules a doll is glass of the size of a player, so nothing new is sent. Everything else is a picture: a still opponent is drawn as a copy of the same model as the dolls, so that no detail can tell them apart.
   Names, health bars and the clouds around players with many cards are hidden, but not the mark of Highlighter: somebody paid a card for it.
+- Bots do not know which one is real until the dolls stare. They see nobody through a closed door in Occupied, but feet below it. Otherwise both jokes would not work when playing alone.
 - Dolls stare at whoever waits longer than 4 seconds, asked for by the owner, because otherwise waiting would be the best plan. Dolls that stand for very small or very large players are between 60% and 140% of the
   normal size, because their glass always has the same size.
 - Far dolls have fewer corners and simple shadows, and those outside the picture are left out. With 34 of them and 8 players the picture takes as long as in Treehouse.

@@ -132,6 +132,7 @@ There are 20. A match plays all that fit the larger team in a random order, and 
 - A gate blinks and ticks for a second before it moves. It lifts you when you stand on it.
 - In Doll Shop an opponent who has not moved for half a second has no name and no health bar, and looks exactly like the dolls with their face. Moving, shooting, blocking or being hit shows them again at once.
   After 4 seconds without moving, all dolls within 8 m slowly turn their heads and look at that person. A doll breaks after two normal bullets. The mark of Highlighter always shows.
+  Bots are fooled, too: they look at one of the nearby dolls after the other and sometimes shoot at one.
 - The doors in Occupied are not see-through, end 0.7 m above the floor and break after two normal bullets.
 - With less gravity, lift pads and the energy field throw you as high as always, only slower. Your own jumps get higher.
 

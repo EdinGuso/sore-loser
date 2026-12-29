@@ -4,7 +4,7 @@ import { BODY, DOLLS } from '../sim/config.ts';
 import { clamp, segSphere, sub, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import type { Match, Player } from '../sim/match.ts';
-import { poses } from '../sim/mechanics.ts';
+import { feetOf, poses } from '../sim/mechanics.ts';
 import { Character } from './character.ts';
 import type { Copy, Crowd } from './crowd.ts';
 import { covers } from './flight.ts';
@@ -21,7 +21,7 @@ export interface Doll { box: number; at: V3; yaw: number; like: number }
 export function dollsOf({ boxes }: Arena, players: Pick<Player, 'id' | 'team'>[], fight: number): Doll[] {
   const teams = [0, 1].map((t) => players.filter((p) => p.team === t));
   return boxes.flatMap((b, i) => (b.skin === 'doll' ? [i] : [])).map((box, n) => {
-    const { min, max } = boxes[box], at = v3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2), k = n >> 1, team = teams[(n + k + fight) % 2];
+    const at = feetOf(boxes[box]), k = n >> 1, team = teams[(n + k + fight) % 2];
     const other = ((k * 0.618 + fight * 0.37) % 1) - 0.5; // most look into the middle, like people at the start
     return { box, at, yaw: Math.atan2(at.x, at.z) + other * 3, like: team[((k >> 1) + fight) % team.length].id };
   });

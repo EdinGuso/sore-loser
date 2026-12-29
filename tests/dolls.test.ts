@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { ARENAS, layouts } from '../src/sim/arenas.ts';
+import { Bot } from '../src/sim/bot.ts';
 import { DOLLS, ROUND, TICK_RATE } from '../src/sim/config.ts';
+import type { Box } from '../src/sim/math.ts';
 import { v3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
 import type { Cmd } from '../src/sim/match.ts';
@@ -104,4 +106,51 @@ test('a doll is drawn exactly like the player who stands still, turns its head t
   assert.notEqual(at(all, doll.at.x, 0, doll.at.z), looks, 'the doll did not turn its head');
   m.panes = [[doll.box, 0]];
   assert.equal(at(draw(), doll.at.x, 0, doll.at.z), '');
+});
+
+/** What a bot does against somebody who stands still beside dolls, 12 m away in plain sight: when it shoots, and at whom it aims. */
+function hunt(seed: number, doll: boolean): { first: number; atDolls: number; shots: number } {
+  const m = fight(), bot = new Bot(seed), [me, foe] = m.players, at = v3(-9, 0, -3);
+  if (!doll) Object.defineProperty(m, 'arena', { value: { ...m.arena, boxes: m.arena.boxes.filter((b) => b.skin !== 'doll') } });
+  let first = Infinity, atDolls = 0, shots = 0;
+  for (let i = 0; i < 6 * TICK_RATE; i++) {
+    const start = v3(0, 1, -2.4);
+    Object.assign(me, { pos: start, prev: start, vel: v3(), hp: 1e6 });
+    Object.assign(foe, { pos: { ...at }, prev: { ...at }, vel: v3(), hp: 1e6, grounded: true });
+    if (i === 0) foe.fx.still = 1;
+    const cmd = bot.think(m, 0);
+    m.step([{ ...cmd, moveX: 0, moveZ: 0, jump: false }, idleCmd()]);
+    if (!m.events.some((e) => e.type === 'shoot')) { m.events = []; continue; }
+    m.events = [];
+    shots++;
+    const way = Math.atan2(cmd.aim.x - me.pos.x, cmd.aim.z - me.pos.z), real = Math.atan2(at.x - me.pos.x, at.z - me.pos.z);
+    if (Math.abs(way - real) > 0.12) atDolls++; else first = Math.min(first, i / TICK_RATE);
+  }
+  return { first, atDolls, shots };
+}
+test('bots take somebody who stands still for a doll, and sometimes shoot at one of the others', () => {
+  const plain = Array.from({ length: 20 }, (_, i) => hunt(i + 1, false)), fooled = Array.from({ length: 20 }, (_, i) => hunt(i + 1, true)), mid = (all: { first: number }[]): number => all.map((x) => x.first).sort((a, b) => a - b)[10];
+  assert.ok(mid(plain) < 1.5, `without dolls it needs ${mid(plain)} s`);
+  assert.ok(mid(fooled) > mid(plain) + 0.8, `with dolls it needs ${mid(fooled)} s`);
+  assert.ok(fooled.filter((x) => x.atDolls).length > 5, 'no bot shoots at a doll');
+  assert.ok(fooled.every((x) => x.shots > 0), 'a bot never finds out');
+});
+
+test('a bot does not see who is behind a closed door, but sees feet below it', () => {
+  const door = (x: number): Box => ({ min: v3(x - 0.2, 0.7, -2), max: v3(x + 0.2, 2.6, 2), kind: 'cover', glass: 50, skin: 'door' }), shoots = (wall: Box[]): boolean => {
+    const m = fight(0), bot = new Bot(3), floor = m.arena.boxes[0], [me, foe] = m.players;
+    Object.defineProperty(m, 'arena', { value: { ...m.arena, boxes: [floor, ...wall], pads: [] } });
+    let shot = false;
+    for (let i = 0; i < 180; i++) {
+      Object.assign(me, { pos: v3(-7, 0, 0), prev: v3(-7, 0, 0), vel: v3() });
+      Object.assign(foe, { pos: v3(4, 0, 0), prev: v3(4, 0, 0), vel: v3(), hp: 1e6 });
+      const cmd = bot.think(m, 0);
+      shot ||= cmd.fire;
+      m.step([{ ...cmd, moveX: 0, moveZ: 0, jump: false, fire: false }, idleCmd()]);
+    }
+    return shot;
+  };
+  const sill: Box = { min: v3(2.8, 0, -2), max: v3(3.2, 0.7, 2), kind: 'cover' };
+  assert.ok(shoots([]) && shoots([door(3)]), 'it does not see the feet');
+  assert.ok(!shoots([door(3), sill]), 'it sees through a door');
 });
