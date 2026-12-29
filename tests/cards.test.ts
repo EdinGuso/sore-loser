@@ -503,7 +503,7 @@ test('Spring Chicken gives one more jump in the air', () => {
 test('Heavy Landing hurts opponents nearby, more from higher up, but not through a block', () => {
   const land = (y: number, block = 0): number => {
     const m = fight([['stomp']]);
-    place(m, v3(0, y, 0), v3(2, 0, 0));
+    place(m, v3(3.2, y, -2), v3(5.2, 0, -2)); // beside the roof in the middle, not inside it
     m.players[1].blockT = block;
     wait(m, 60);
     return lost(m, 1);

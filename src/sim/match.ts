@@ -606,6 +606,22 @@ export class Match {
       p.pos.y + tall > b.min.y && p.pos.y < b.max.y;
   }
 
+  /**
+   * Takes a player out of boxes that already reach into them, because something carried or pushed them there: each time the shortest way.
+   * Between two boxes with too little room that goes on for ever, so then the shortest way to a free place, over the top if need be.
+   */
+  private getOut(p: Player, boxes: Box[]): void {
+    const h = BODY.half * p.stats.size + 1e-4, from = copy(p.pos), hit = (): Box | undefined => boxes.find((b) => this.isIn(p, b));
+    const ways = ({ min, max }: Box, { x, y, z }: V3): V3[] => [v3(min.x - h, y, z), v3(max.x + h, y, z), v3(x, y, min.z - h), v3(x, y, max.z + h), v3(x, max.y, z), v3(x, min.y - BODY.height * p.stats.size - 1e-4, z)]
+      .filter((way) => way.y <= MOVE.ceiling).sort((a, b) => dist(a, p.pos) - dist(b, p.pos)); // never onto the wall of a closed room
+    let b = hit();
+    for (let i = 0; i < 4 && b; i++) { p.pos = ways(b, p.pos)[0]; b = hit(); }
+    if (!b) return;
+    p.pos = copy(from);
+    for (const way of ways(hit()!, from)) { p.pos = way; if (!hit()) return; }
+    this.moveTo(p, from);
+  }
+
   /** Moves the player's box one axis at a time and stops it at arena boxes. */
   private moveBody(p: Player, boxes: Box[]): void {
     const h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size, top = topSpeed(p.stats.size);
@@ -613,19 +629,22 @@ export class Match {
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
-    const smash = SMASH * Math.sqrt(this.gravity), broken = boxes.filter((b) => b.glass && this.isIn(p, b));
+    const smash = SMASH * Math.sqrt(this.gravity), within = boxes.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
+    // Below, the direction of the speed decides the side of a box. That is right only for boxes they were not in before.
+    if (within.length > broken.length) this.getOut(p, boxes.filter((b) => !broken.includes(b)));
     for (const k of ['x', 'z', 'y'] as const) {
       const speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
       let bouncy = false;
+      const was = p.pos[k];
       p.pos[k] += speed * DT;
       for (const b of boxes) {
         if (!this.isIn(p, b)) continue;
         if (broken.includes(b)) continue;
         if (b.glass && k === 'y' && p.vel.y > smash) { this.chip(b, b.glass, p.pos); continue; }
         if (k === 'y') {
-          if (speed <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = b.min.y - tall - 1e-4;
+          if (speed <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = Math.max(was, b.min.y - tall - 1e-4); // never back into what is behind
         } else {
-          p.pos[k] = speed > 0 ? b.min[k] - h - 1e-4 : b.max[k] + h + 1e-4;
+          p.pos[k] = speed > 0 ? Math.max(was, b.min[k] - h - 1e-4) : Math.min(was, b.max[k] + h + 1e-4);
           bouncy ||= !!b.bouncy;
         }
         p.vel[k] = 0;
