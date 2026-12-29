@@ -404,7 +404,7 @@ export class View {
     this.ring.scale.setScalar(mine.stats.size);
     this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, realDt);
     // Before the fight everything moves already, and comes to its first place just in time.
-    this.world.arena.follow(m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha), m.panes);
+    this.world.arena.follow(m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha), m.panes, this.fx.calm);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);

@@ -6,6 +6,7 @@ import { DT, FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
+import { Leaf } from './leaf.ts';
 import { partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
 import { additive, block, disc, KINDS, SHARED, shared, sized, surface } from './surfaces.ts';
@@ -36,6 +37,7 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
   }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
+  if (b.skin === 'book') return [['body', block(w - 0.1, h - 0.3, d - 0.1, 2, 0.06).translate(0, -0.12, 0)], ['page', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)]];
   const list: Piece[] = [
     ['body', block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2).translate(0, -0.12, 0)],
     [b.ice ? 'ice' : b.move ? 'moving' : 'top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
@@ -53,7 +55,8 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
 }
 
 /** A gate comes up out of the floor. */
-const isGate = (b: Box): boolean => !!b.move && b.max.y < 0;
+const isGate = (b: Box): boolean => !!b.move && b.max.y < 0 && !b.skin;
+const blink = (t: number): boolean => t > 0 && t < 1 && (t * 2) % 1 > 0.5;
 
 /** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else. */
 function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
@@ -94,12 +97,15 @@ export class ArenaView {
   private clear: number[] = [];
   /** What belongs to panes: its shape as it is while all are whole, and which corners belong to which box. */
   private onGlass: { mesh: THREE.Mesh; whole: Float32Array; parts: { box: number; from: number; to: number }[] } | null = null;
+  /** Only in Pop-up Book. */
+  private leaf = new Leaf();
+  private turns = false;
   private movers: { box: Box; at: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
 
   constructor() {
     this.mats = Object.fromEntries(KINDS.map((k) => [k, surface(k)])) as Record<Kind, THREE.MeshLambertMaterial>;
     this.mats.cover.vertexColors = this.mats.prop.vertexColors = this.mats.flesh.vertexColors = true;
-    this.group.add(this.built, this.springs, this.light);
+    this.group.add(this.built, this.springs, this.light, this.leaf.mesh);
   }
 
   /** Air in which players are light: a curtain of light around it, and specks that float up inside. */
@@ -235,6 +241,8 @@ export class ArenaView {
       const mesh = this.built.children.at(-1) as THREE.Mesh;
       this.onGlass = { mesh, whole: mesh.geometry.attributes.position.array.slice() as Float32Array, parts: all };
     }
+    this.turns = boxes.some((b) => b.skin === 'book');
+    this.leaf.mesh.visible = false;
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
     mats.body.color.set(pal.body);
     mats.belt.color.set(pal.body).multiplyScalar(0.6);
@@ -258,15 +266,19 @@ export class ArenaView {
   }
 
   /** Shows the arena as it is after this many steps of the fight. */
-  follow(clock: number, panes: Panes): void {
+  follow(clock: number, panes: Panes, calm = false): void {
     shared.run.value = clock * DT * this.beltSpeed;
     this.kicks = [];
     this.wakes = clock > 1 ? this.belts.map(({ x, y, z, w, d, vx, vz }) => ({ x: x + (vx ? Math.sign(vx) : Math.random() * 2 - 1) * w / 2, y, z: z + (vz ? Math.sign(vz) : Math.random() * 2 - 1) * d / 2 })) : [];
     this.alarms = [];
+    if (this.turns) { // all blocks have the same clock
+      const [{ box, rests: before }] = this.movers, { f, rests } = progress(box.move!, clock), corner = this.leaf.follow(f, rests, calm);
+      if (blink(rests) && !blink(before)) this.alarms.push(corner);
+    }
     for (const m of this.movers) {
-      const move = m.box.move!, { f, rests } = progress(move, clock), blink = (t: number): boolean => t > 0 && t < 1 && (t * 2) % 1 > 0.5;
+      const move = m.box.move!, { f, rests } = progress(move, clock);
       m.at.position.set(m.mid.x + move.x * f, m.mid.y + move.y * f, m.mid.z + move.z * f);
-      if ((rests === 0) !== (m.rests === 0) && clock > 1) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
+      if ((rests === 0) !== (m.rests === 0) && clock > 1 && !this.turns) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
       if (isGate(m.box)) {
         if (blink(rests) && !blink(m.rests)) this.alarms.push(m.at.position);
         m.lamp.color.copy(shared.accent.value).multiplyScalar(rests === 0 || blink(rests) ? 1.6 : 0.25);

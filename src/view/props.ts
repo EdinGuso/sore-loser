@@ -41,6 +41,15 @@ function tooth({ w, h, d }: Parameters<Skin['parts']>[0], { min }: Box, color: s
   ];
 }
 
+const STONE = '#9a7ed0', PAPER = '#dccca4', SEA = '#1f6a5a', FOAM = '#b8dccc', BOAT = '#a82850', WHALE = '#6a3fc0';
+/** A block cut out of paper, with a pale rim around its top. */
+const cut = (color: string, { w, h, d }: Parameters<Skin['parts']>[0]): Prop[] => [prop('box', color, 0, 0, 0, w, h - 0.02, d), prop('box', PAPER, 0, h - 0.16, 0, w + 0.08, 0.16, d + 0.08), prop('box', color, 0, h - 0.1, 0, w - 0.24, 0.12, d - 0.24)];
+/** On all four sides of a block: at this place along the side, up to so many on a side. */
+const around = ({ w, d }: Parameters<Skin['parts']>[0], color: string, y: number, wide: number, high: number, every: number): Prop[] => [[w, d], [d, w]].flatMap(([long, deep], k) => {
+  const n = Math.max(1, Math.floor(long / every));
+  return times(n, (i) => { const x = ((i + 0.5) / n - 0.5) * long; return [k ? prop('box', color, 0, y, x, deep + 0.05, high, wide) : prop('box', color, x, y, 0, wide, high, deep + 0.05)]; });
+});
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -145,6 +154,22 @@ export const SKINS: Record<string, Skin> = {
   },
   tongue: { parts: ({ w, h, d }) => (h > 2 ? [prop('box', '#a82850', 0, h - 0.02, 0, w - 1.2, 0.05, 0.3), ...times(14, (i) => [prop('ball', '#ff86a4', ((i * 0.618) % 1 - 0.5) * (w - 1.6), h - 0.03, (i % 2 ? 1 : -1) * (0.8 + ((i * 0.37) % 1) * (d / 2 - 1.6)), 0.4, 0.08, 0.4)])] : []) },
   pill: { instead: true, parts: ({ w, h }) => [prop('tube', '#48c890', 0, 0, 0, w, h / 2, w), prop('tube', '#fff6e8', 0, h / 2, 0, w, h / 2, w), prop('box', '#c8c0b0', 0, h - 0.02, 0, w * 0.7, 0.05, 0.14)] },
+  // Pop-up Book
+  book: { parts: ({ w, d }) => [prop('box', '#c02048', 0, -0.35, 0, w + 0.7, 0.6, d + 0.7), ...times(9, (i) => [prop('box', i % 2 ? '#a89468' : '#f0e4c4', 0, 0.6 + i * 0.72, 0, w + 0.02, 0.14, d + 0.02)])] },
+  tower: { instead: true, parts: (s) => [...cut(STONE, s), ...around(s, '#6a4ca4', 0.9, 0.9, 0.3, 1.5), ...around(s, '#2a1a4a', s.h - 2, 0.5, 1, 9), ...around(s, '#6a4ca4', s.h - 0.7, 0.9, 0.3, 1.5)] },
+  stone: { instead: true, parts: (s) => cut('#a88cdc', s) },
+  rampart: { instead: true, parts: (s) => [...cut(STONE, s), ...around(s, '#6a4ca4', s.h * 0.3, 0.8, 0.28, 1.6), ...around(s, '#a88cdc', s.h - 0.55, 0.7, 0.4, 1.4)] },
+  // Three layers of paper with a crest of foam
+  wave: {
+    instead: true,
+    parts: ({ w, h, d }) => { const n = Math.round(d / 1.25); return [prop('box', SEA, 0, 0, 0, w, h - 0.35, d), ...times(n, (i) => { const z = ((i + 0.5) / n - 0.5) * d; return [prop('tube', SEA, 0, h - 1.1, z, w - 0.04, 1.08, d / n, 'x'), prop('tube', FOAM, 0, h - 0.62, z, w + 0.08, 0.62, 0.62, 'x'), prop('tube', '#2f9a80', 0, h - 1.25, z + (i % 2 ? 0.2 : -0.2), w + 0.05, 0.4, 0.4, 'x')]; })]; },
+  },
+  hull: { instead: true, parts: (s) => [...cut(BOAT, s), prop('box', PAPER, 0, 0.5, 0, s.w, 0.16, s.d + 0.06), prop('box', '#c8a868', 0, s.h, 0, s.w - 0.6, 0.02, s.d - 0.6), ...times(3, (i) => [prop('tube', PAPER, (i - 1) * 1.7, 0.75, 0, 0.6, 0.6, s.d + 0.08, 'z'), prop('tube', '#3a1430', (i - 1) * 1.7, 0.85, 0, 0.4, 0.4, s.d + 0.12, 'z')])] },
+  bow: { instead: true, parts: (s) => cut(BOAT, s) },
+  sail: { instead: true, parts: (s) => [...cut(PAPER, s), ...[0.45, 1.45, 2.45].map((y) => prop('box', '#c8304a', 0, y, 0, s.w - 0.02, 0.45, s.d + 0.04))] },
+  mast: { instead: true, parts: ({ w, h, d }) => [prop('box', '#5a3020', 0, 0, 0, w, h, d)] },
+  whale: { instead: true, parts: (s) => [prop('soft', WHALE, 0, 0, 0, s.w, s.h, s.d), prop('soft', '#c8b8e8', 0.1, 0, 0, s.w - 0.1, 0.5, s.d + 0.06), ...[-1, 1].flatMap((k) => [prop('ball', PAPER, s.w / 2 - 0.7, 1, (k * s.d) / 2, 0.5, 0.5, 0.16), prop('ball', '#20103a', s.w / 2 - 0.6, 1.05, (k * s.d) / 2, 0.24, 0.3, 0.24), prop('box', PAPER, s.w / 2 - 0.9, 0.7, (k * s.d) / 2, 1.5, 0.12, 0.08)]), prop('ball', FOAM, 0.2, s.h - 0.1, 0, 0.8, 0.45, 0.8)] },
+  tail: { instead: true, parts: (s) => [prop('soft', WHALE, 0, 0, 0, s.w, s.h - 0.1, s.d - 0.3), prop('soft', '#8a5fe0', 0, s.h - 0.7, 0, s.w + 0.1, 0.7, s.d + 0.5)] },
   // What a doctor holds the tongue down with
   stick: { parts: ({ w, h, d }) => [prop('box', '#dcc894', 0, h - 0.04, 0, w - 0.9, 0.07, d - 0.9), ...[-0.9, -0.2, 0.6].map((x) => prop('box', '#b89c60', x, h - 0.03, 0, 0.06, 0.07, d - 2))] },
 };
@@ -176,6 +201,15 @@ const toilets = (name: string, version: number): Prop[] => layouts(ARENAS.find((
 /** Blows people along the belt below it. */
 const dryer = (x: number, z: number): Prop[] => twice(prop('box', GREY, x + 0.25, 1.7, z, 0.5, 0.9, 1.1), prop('tube', INK, x + 0.3, 1.5, z, 0.4, 0.24, 0.4), prop('ball', RED, x + 0.5, 2.2, z, 0.14, 0.14, 0.14));
 
+/** Pop-up Book: along the edges of everything that folds, so that one sees where the next thing comes up. */
+function cuts(): Prop[] {
+  const folds = ARENAS.find((a) => a.name === 'Pop-up Book')!.boxes.filter((b) => b.move), feet = folds.filter((b) => Math.abs(Math.max(b.min.y, b.min.y + b.move!.y)) < 0.01);
+  return feet.flatMap(({ min, max }) => {
+    const x = (min.x + max.x) / 2, z = (min.z + max.z) / 2, w = max.x - min.x, d = max.z - min.z;
+    return [-1, 1].flatMap((s) => [prop('box', PAPER, x + s * (w / 2 + 0.08), 0, z, 0.1, 0.03, d + 0.26), prop('box', PAPER, x, 0, z + s * (d / 2 + 0.08), w + 0.26, 0.03, 0.1)]);
+  }).filter((p) => !folds.some(({ min, max }) => p.x + p.w / 2 > min.x && p.x - p.w / 2 < max.x && p.z + p.d / 2 > min.z && p.z - p.d / 2 < max.z));
+}
+
 /** The throat at the end of the first team, and the lips at the other one, for the daylight between them see pieces in arena.ts. long, wide: size of the mouth. */
 function jaws(long: number, wide: number): Prop[] {
   const back = -long / 2, front = long / 2, teeth = Math.floor(wide / 5.4);
@@ -202,6 +236,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...cutlery(-20, 9), ...cutlery(3, -11), ...drops(23, 2)],
   ],
   'Say Aaah': [jaws(34, 24), jaws(48, 32)],
+  'Pop-up Book': [cuts()],
   Baguette: [
     [...filling(-9.2, -0.4, 2.95, 3), ...filling(-16.3, -0.4, 2.95, 4.5), ...filling(1.4, 0.4, -3.05, 5), ...filling(-16.6, -0.4, -2.95, 3.6)],
     [...filling(-12.7, -0.4, 3.25, 3.8), ...filling(-21.7, -0.4, 3.25, 6), ...filling(-21.9, -0.4, -3.25, 5), ...filling(-3.25, 2.2, -12.4, 4.4, true), ...filling(3.25, 2.2, -12.6, 3.6, true), ...filling(-3.25, 2.2, 0.6, 7, true)],
@@ -227,6 +262,6 @@ const UNIT: Record<Exclude<Prop['shape'], 'box' | 'soft'>, () => THREE.BufferGeo
 };
 /** Its shape, already in place. */
 export function shapeOf({ shape, x, y, z, w, h, d, along }: Prop): THREE.BufferGeometry {
-  const least = Math.min(w, h, d), geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, least * 0.3)) : shape === 'soft' ? block(w, h, d, 3, least * 0.28) : sized(lying(UNIT[shape](), along).toNonIndexed().scale(w, h, d), w, h, d);
+  const least = Math.min(w, h, d), geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, least * 0.3)) : shape === 'soft' ? block(w, h, d, 2, least * 0.28) : sized(lying(UNIT[shape](), along).toNonIndexed().scale(w, h, d), w, h, d);
   return geo.translate(x, y + h / 2, z);
 }

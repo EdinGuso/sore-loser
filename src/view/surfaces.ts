@@ -12,12 +12,13 @@ export const shared = {
   field: { value: new THREE.Color() },
   pattern: { value: 0 },
   run: { value: 0 }, // metres that the belts have moved
+  page: { value: 0 }, // Pop-up Book: from this x on the sea is printed, before it the land
   waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
 };
 /** For everything that only adds light. */
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
-  uniform int pattern; uniform float run; uniform vec4 waves[${WAVES}];
+  uniform int pattern; uniform float run; uniform float page; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){
     float k = 0.;
     for (int i = 0; i < ${WAVES}; i++) {
@@ -99,6 +100,16 @@ const LOOKS = {
     diffuseColor.rgb *= 1. - (1. - day) * (.35 * fold + .28 * vein);
     totalEmissiveRadiance += diffuseColor.rgb * mix(.32, .7, day) + glow * ring(place.xz, 22., 2.2) * .15;
     diffuseColor.rgb *= 1. - .85 * day;`,
+  // The open pages of a book: a green land with a road, or the sea. page.x tells where one begins.
+  page: `vec2 p = place.xz, e = ext.xz - abs(at.xz); float edge = min(e.x, e.y), up = step(ext.y - .02, at.y), aa = fwidth(edge) + .01, inner = smoothstep(.9 - aa, .9, edge);
+    vec2 g = p / vec2(3.4, 2.6); g.x += .5 * mod(floor(g.y), 2.); vec2 q = (fract(g) - .5) * vec2(3.4, 2.6); float af = fwidth(q.y) + .02;
+    float grass = smoothstep(af, 0., abs(length(q - vec2(0., .3)) - .5) - .04) * step(q.y, .1), road = abs(p.y - 4.2 * sin(p.x * .16));
+    vec3 land = mix(vec3(.27, .46, .085) * (1. - .22 * grass), vec3(.72, .62, .36), smoothstep(1.5 + af, 1.5, road) * (.75 + .25 * step(.12, abs(road - 1.15))));
+    float curl = smoothstep(af, 0., abs(length(vec2(abs(q.x) - .55, q.y)) - .55) - .06) * step(0., q.y);
+    vec3 sea = mix(vec3(.02, .2, .19), vec3(.35, .62, .52), curl * .7);
+    vec3 paper = mix(vec3(.84, .73, .5), mix(land, sea, step(page, p.x)), inner);
+    diffuseColor.rgb = mix(diffuseColor.rgb, paper * (1. - .45 * smoothstep(1.4, 0., abs(p.x))), up);
+    totalEmissiveRadiance += glow * up * (smoothstep(.05 + aa, .05, abs(edge - .3)) * (.3 + .3 * heat) + ring(p, 22., 2.2) * .35);`,
   // The way that something takes through the air
   rail: `totalEmissiveRadiance = accent * (.3 + .25 * heat) * step(.35, fract((at.x + at.z) * .7)); diffuseColor.rgb = vec3(0.);`,
   // Belt: arrows that move exactly as fast as it carries. It runs along x.

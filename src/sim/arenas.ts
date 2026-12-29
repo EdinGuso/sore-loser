@@ -161,6 +161,19 @@ const lower = (z: number, xs: number[], h = 2.2, kind = 'tooth'): Box[] => xs.fl
 const tonsils = (x: number, ...zs: number[]): Box[] => zs.flatMap((z) => pair(skin('tonsil', cover(x, 0, z, 2.3, 2.5, 2.9))));
 const tongue = (w: number, h: number, d: number): Box => skin('tongue', bouncy(floor(0, h, 0, w, d, h)));
 
+/**
+ * Pop-up Book: one clock for everything, 8 s castle, 2 s turning, 8 s sea, 2 s turning. What folds down ends just below the page, h metres deeper than it stands.
+ * No piece of the castle stands where one of the sea comes up, or somebody could be lifted from one onto the other.
+ */
+const fold = (h: number, castle: boolean, ...parts: Box[]): Box[] => parts.map((b) => {
+  const deep = h + 0.1, at = castle ? b : { ...b, min: { ...b.min, y: b.min.y - deep }, max: { ...b.max, y: b.max.y - deep } };
+  return move(at, 0, castle ? -deep : deep, 0, 20, 0, 0.4);
+});
+/** A tower with a stone on each corner. */
+const tower = (x: number, z: number, h: number, s: number): Box[] => fold(h + 0.8, true, skin('tower', cover(x, 0, z, s, h, s)), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => skin('stone', cover(x + (a * (s - 1.1)) / 2, h, z + (b * (s - 1.1)) / 2, 1.1, 0.8, 1.1)))));
+const rampart = (x: number, z: number, w: number, h: number, d: number): Box[] => fold(h, true, skin('rampart', cover(x, 0, z, w, h, d)));
+const wave = (x: number, z: number, d: number): Box[] => fold(1.7, false, skin('wave', cover(x, 0, z, 1.2, 1.7, d)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -573,6 +586,21 @@ export const ARENAS: Arena[] = [
       pads: [...pads(-15.8, 0, -11.6, 18.5, 2.4), ...pads(-15.8, 0, 11.6, 18.5, 2.4)],
       spawns: spawns([-21.4, 0, -1.2], [-21.4, 0, 1.2], [-21.4, 0, 3.7], [-21.4, 0, -3.7]),
     },
+  },
+  {
+    name: 'Pop-up Book', fits: [2, 3],
+    text: 'An open book. Every ten seconds the page turns, and the castle is a sea.',
+    palette: { sky: '#3a2412', low: '#7a4c26', body: '#d8c8a0', top: '#8cb84e', cover: '#8060b8', covers: ['#8060b8', '#1f6a5a', '#a82850'], glow: '#fff6d0', accent: '#2fe0a0', field: '#a03dff' },
+    boxes: [
+      skin('book', floor(0, 0, 0, 44, 27, 7.8)),
+      ...[
+        ...tower(-9, -8, 4.8, 4.4), ...rampart(-9, -2.5, 2, 2.8, 6.6), ...tower(-9, 7.2, 3.6, 4), ...rampart(-3.2, 10, 7, 1.4, 1.8), ...rampart(-3, -5, 1.4, 2.4, 4.4), ...rampart(-14.6, 2.2, 1.6, 2.4, 4),
+        ...fold(6, false, skin('hull', cover(-3, 0, 0, 6, 1.6, 4)), skin('bow', cover(-7, 0.6, 0, 2, 1.4, 2.6)), skin('sail', cover(-1.6, 2.8, 0, 3.2, 3.2, 0.5))),
+        ...wave(-13, -6.5, 7.5), ...wave(-4.9, 6.3, 5), ...wave(-5, -9.7, 4.6), ...fold(2.8, false, skin('whale', cover(-14.4, 0, 6.9, 3.6, 1.8, 2.6)), skin('tail', cover(-16.8, 0, 6.9, 1.2, 2.8, 1.4))),
+      ].flatMap(pair),
+      ...fold(6, false, skin('mast', cover(0, 1.6, 0, 0.6, 1.2, 0.6))),
+    ],
+    spawns: spawns([-19.4, 0, -1.2], [-19.4, 0, 1.2], [-19.4, 0, 3.6], [-19.4, 0, -3.6]),
   },
 ];
 
