@@ -27,7 +27,7 @@ interface Skin {
   parts: (size: { w: number; h: number; d: number }, b: Box) => Prop[];
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
-const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30';
+const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30', DENT = '#c4b84a';
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
@@ -213,6 +213,23 @@ export const SKINS: Record<string, Skin> = {
   fridge: { instead: true, parts: ({ w, h, d }) => [prop('box', '#d8dcc8', 0, 0, 0, w, h, d), prop('box', GREY, 0, h * 0.62, 0, w + 0.03, 0.06, d + 0.03), ...[0.3, 0.68].map((y) => prop('box', INK, w / 2, h * y, -d * 0.3, 0.12, 0.5, 0.1)), prop('box', RED, w / 2, h * 0.8, 0.2, 0.06, 0.2, 0.2)] },
   bed: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7a4a2a', 0, 0, 0, w, h * 0.45, d), prop('box', IVORY, 0, h * 0.4, 0, w - 0.1, h * 0.45, d - 0.1), prop('box', '#8a5ae0', 0, h * 0.42, d * 0.14, w + 0.04, h * 0.5, d * 0.7), prop('box', '#ffffff', 0, h * 0.82, -d * 0.36, w * 0.75, h * 0.18, 0.8)] },
   plant: { instead: true, parts: ({ w, h }) => [prop('taper', '#a83a5a', 0, 0, 0, w * 0.8, 0.8, w * 0.8), ...[[0, 0.55, 0, 1], [0.3, 1.1, 0.2, 0.7], [-0.3, 1, -0.2, 0.75], [0.1, 1.5, -0.2, 0.6]].map(([x, y, z, s]) => prop('ball', '#4aa83a', x, y, z, w * s, (h - 1.5) * 1.02, w * s))] },
+  // Cheese: round dents all over
+  gouda: {
+    parts: ({ w, h, d }) => {
+      const at = (long: number, one: (a: number, y: number, s: number) => Prop): Prop[] => times(Math.round(long / 2.6), (i) => { const s = [1.5, 0.8, 1.15, 0.6][i % 4]; return [one(((i + 0.5) / Math.round(long / 2.6) - 0.5) * (long - 0.6), 0.5 + ((i * 1.9 + long) % (h - s - 0.8)), s)]; });
+      return [...at(d, (a, y, s) => prop('tube', DENT, 0, y, a, w + 0.05, s, s, 'x')), ...at(w, (a, y, s) => prop('tube', DENT, a, y, 0, s, s, d + 0.05, 'z'))];
+    },
+  },
+  // Its underside is cheese too, it is the ceiling of a tunnel.
+  slice: { parts: ({ w, h, d }) => [prop('box', '#fffab0', 0, -0.03, 0, w - 0.1, 0.4, d - 0.1), ...times(Math.round((w * d) / 14), (i) => { const s = [1.7, 0.8, 1.2][i % 3]; return [prop('tube', i % 2 ? '#b8b254' : '#aca648', (((i * 0.618 + 0.3) % 1) - 0.5) * (w - s - 0.8), h - 0.02, (((i * 0.383 + 0.2) % 1) - 0.5) * (d - s - 0.8), s, 0.03, s)]; })] },
+  board: { parts: ({ w, h, d }) => [prop('box', '#b89c8c', 0, 0.05, 0, w + 0.08, h - 0.03, d + 0.08), ...times(9, (i) => [prop('box', '#a08474', 0, h, ((i + 0.5) / 9 - 0.5) * d, w - 1, 0.03, 0.12)])] },
+  mouse: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('ball', '#a8a0b8', 0, 0, 0.1, w, h, d), prop('cone', '#a8a0b8', 0, 0.15, -d / 2, 0.6, 0.6, 0.6), prop('ball', '#e87898', 0, 0.3, -d / 2 - 0.2, 0.22, 0.22, 0.22),
+      ...[-1, 1].flatMap((s) => [prop('ball', '#e8a0b8', s * 0.4, h - 0.35, -0.3, 0.55, 0.6, 0.2), prop('ball', INK, s * 0.26, 0.62, -d / 2 + 0.1, 0.16, 0.16, 0.16)]),
+    ],
+  },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));

@@ -206,6 +206,12 @@ const fridge = (x: number, y: number, z: number): Box[] => pair(skin('fridge', c
 const bed = (x: number, y: number, z: number): Box[] => pair(skin('bed', cover(x, y, z, 2.6, 1.2, 4)));
 const plant = (x: number, y: number, z: number): Box[] => pair(skin('plant', cover(x, y, z, 1.6, 2.3, 1.6)));
 
+/** Cheese: how high its tunnels are, with room for the largest players, and how thick the cheese between two of them. */
+const TUNNEL = 4.6, RIND = 0.8, UPPER = TUNNEL + RIND;
+/** From corner to corner: a piece between tunnels of the lower or the upper floor, and the ceiling of one of them, which is the ground of the next. */
+const gouda = (x: number, z: number, x2: number, z2: number, base = 0): Box => skin('gouda', cover((x + x2) / 2, base, (z + z2) / 2, x2 - x, TUNNEL, z2 - z));
+const slice = (x: number, z: number, x2: number, z2: number, top = UPPER): Box => skin('slice', floor((x + x2) / 2, top, (z + z2) / 2, x2 - x, z2 - z, RIND));
+const mouse = (x: number, z: number): Box[] => pair(skin('mouse', cover(x, 0, z, 1.2, 1.1, 1.8)));
 
 export const ARENAS: Arena[] = [
   {
@@ -683,6 +689,44 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-24, 0, 6, 20), ...pads(-24, 0, -8, 20), ...pads(-18.6, STOREY, -2, 20)],
       spawns: spawns([-20, 0, 1.4], [-20, 0, -2.2], [-20, 0, 5], [-20, 0, -5.8]),
+    },
+  },
+  {
+    name: 'Cheese', fits: [1, 4],
+    text: 'Inside a block of cheese. Tunnels go along below and across above.',
+    palette: { sky: '#2a1050', low: '#9a5ab0', body: '#a89a30', top: '#ccc870', cover: '#e6e060', glow: '#fff6c0', accent: '#e02a5a', field: '#90c020' },
+    boxes: [
+      skin('board', floor(0, 0, 0, 41, 33, 1.2)),
+      // Below: three tunnels along x, with ways across between them.
+      ...[gouda(-17, -13, -9, -10.4), gouda(-4.6, -13, 17, -10.4), gouda(-17, -10.4, -14.4, -2.2), gouda(-17, 2.2, -14.4, 10.4), gouda(-10, -6, -2.2, -2.2), gouda(2.2, -6, 10, -2.2)].flatMap(pair),
+      ...pair(cover(-5.4, 0, -0.9, 1.4, 2.4, 2.6)), ...mouse(-18.8, 8),
+      ...[slice(-17, -13, 17, -10), slice(-17, -10, -13, -6.4), slice(-8.6, -10, 17, -6.4), slice(-17, -6.4, 17, -1.8), slice(-17, -1.8, -1.8, 1.8)].flatMap(pair),
+      // Above: three tunnels along z.
+      ...[gouda(-17, -13, -13, 13, UPPER), gouda(-8.6, -13, 13, -10.4, UPPER), gouda(-8.6, -10.4, -2.2, -3.6, UPPER), gouda(-8.6, 3.6, -2.2, 10.4, UPPER)].flatMap(pair),
+      ...pair(cover(-5, UPPER, 1.2, 1.4, 1.4, 2.4)),
+      ...[slice(-17, -13, 17, -7, UPPER * 2), slice(-17, -7, 8.6, -2.4, UPPER * 2), slice(13, -7, 17, -2.4, UPPER * 2), slice(-17, -2.4, -2.4, 2.4, UPPER * 2)].flatMap(pair),
+    ],
+    pads: pads(-10.8, 0, -8.2, 19.8),
+    spawns: spawns([-18.8, 0, 3.4], [-18.8, 0, -0.2], [-18.8, 0, -3.8], [-18.8, 0, -7.4]),
+    large: {
+      boxes: [
+        skin('board', floor(0, 0, 0, 53, 34.8, 1.2)), ...pair(skin('board', floor(-28.25, 0, 0, 3.5, 16, 1.2))),
+        ...[
+          gouda(-25, -16, -14, -13.4), gouda(-9.6, -16, 25, -13.4), gouda(-25, -13.4, -22.4, -2.4), gouda(-25, 2.4, -22.4, 13.4),
+          gouda(-18, -9, -12.4, -2.4), gouda(-8, -9, 8, -5), gouda(12.4, -9, 18, -2.4),
+        ].flatMap(pair),
+        ...pair(cover(-6, 0, -1.4, 1.4, 2.4, 5)), ...pair(cover(-15.2, 0, 1.4, 3, 2.4, 1.4)), ...mouse(-25.7, 8.6),
+        ...[
+          slice(-25, -16, 25, -13), slice(-25, -13, -12, -9.4), slice(-7.6, -13, 16.6, -9.4), slice(21, -13, 25, -9.4), slice(-25, -9.4, 25, -2.5), slice(-25, -2.5, -3, 2.5),
+          gouda(-25, -16, -21, 16, UPPER), gouda(-16.6, -16, 21, -13.4, UPPER), gouda(-16.6, -13.4, -12, -2.4, UPPER), gouda(-16.6, 2.4, -12, 9, UPPER), gouda(-7.6, -13.4, 7.6, -4.8, UPPER),
+        ].flatMap(pair),
+        ...pair(cover(-5.6, UPPER, 2.4, 1.4, 2.3, 3)),
+        ...[
+          slice(-25, -16, 25, -7, UPPER * 2), slice(-25, -7, -21, -2.6, UPPER * 2), slice(-16.6, -7, 7.6, -2.6, UPPER * 2), slice(12, -7, 25, -2.6, UPPER * 2), slice(-25, -2.6, -4, 2.6, UPPER * 2),
+        ].flatMap(pair),
+      ],
+      pads: [...pads(-9.8, 0, -11.2, 19.8), ...pads(-18.8, 0, 11.2, 19.8)],
+      spawns: spawns([-28, 0, 1.8], [-28, 0, -1.8], [-28, 0, 5.4], [-28, 0, -5.4]),
     },
   },
 ];
