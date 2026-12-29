@@ -352,6 +352,34 @@ test('with calm effects the card of somebody else is there at once too', async (
   expect(await fades(), 'on the board').toEqual([]);
 });
 
+// Bug (2026-12-29): each time somebody else took a card, the row of heads was drawn again. The card opened with Tab then stayed open over the own tickets, and the head
+// with the focus took the place of the one the mouse pointed at.
+test('the card of somebody else stays the same, by keyboard and mouse, when the row of heads changes', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await deal(page, EIGHT, [0, 3, 5, 6]);
+  await page.clock.runFor(100);
+  const look = page.locator('#look'), take = async (id: number): Promise<void> => { await page.evaluate(`game.match.pick(${id}, 0)`); await page.clock.runFor(100); await expect(page.locator(`#pickOthers [data-id="${id}"][tabindex]`)).toHaveCount(1); };
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+  await expect(look).toContainText('Hang Time');
+  await take(3);
+  await expect(look).toHaveClass(/keys/);
+  await expect(look).toContainText('Hang Time');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#offer .ticket').last()).toBeFocused();
+  await expect(look).toBeEmpty();
+  await page.keyboard.press('Tab');
+  await expect(look).toContainText('Hang Time');
+  await page.locator('#pickOthers [data-id="2"]').hover();
+  await expect(look).toContainText('Slow News');
+  await take(5);
+  await expect(look).toContainText('Slow News');
+  await page.mouse.move(320, 340);
+  await expect(look).toBeEmpty();
+  await take(6);
+  await expect(look).toBeEmpty();
+});
+
 // Browsers give the mouse back without a click only to a page that had it and let it go itself. Without that, everybody would stand still in the next fight.
 test('the mouse is free to point at many cards, and captured again for the fight without a click', async ({ page }) => {
   await openFrozen(page, '/?intro=0&teams=4');

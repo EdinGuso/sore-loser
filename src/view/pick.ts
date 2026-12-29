@@ -62,6 +62,8 @@ export class PickScreen {
   private team = 0;
   /** Whose head or card somebody points at, also while there is no card yet. */
   private looked = -1;
+  /** Whether that happened with Tab and not with the mouse. */
+  private keys = false;
 
   constructor(hud: Hud) {
     this.hud = hud;
@@ -168,11 +170,12 @@ export class PickScreen {
   private lookAt(id: number, keys = false): void {
     if (id === this.looked) return;
     this.looked = id;
-    this.showLook(keys);
+    this.keys = keys;
+    this.showLook();
   }
 
   /** The card of somebody else with its words: on the board in its place, only larger, and while choosing on a string below the head. */
-  private showLook(keys = false): void {
+  private showLook(): void {
     const pick = $('pick'), board = pick.classList.contains('done'), from = $(board ? 'board' : 'pickOthers').querySelector(`[data-id="${this.looked}"]`), p = this.match?.picks.find((x) => x.id === this.looked);
     const box = $('look'), on = from && p && p.chosen !== null && (!board || $('board').matches('.crowd'));
     for (const c of $('board').children) c.classList.toggle('looked', !!on && c === from);
@@ -181,7 +184,7 @@ export class PickScreen {
     const { clientWidth: wide, clientHeight: high } = pick, ui = pick.getBoundingClientRect().width / wide, ticket = this.takenTicket(p), plate = make('div', `plate${from.querySelector('.mine') ? ' mine' : ''}`);
     ticket.classList.add('on');
     plate.append(this.face(p.id), make('b', '', this.names[p.id]));
-    box.className = `${board ? 'large' : 'hang'}${keys ? ' keys' : ''}${this.match!.players[p.id].team === this.team ? '' : ' foe'}`;
+    box.className = `${board ? 'large' : 'hang'}${this.keys ? ' keys' : ''}${this.match!.players[p.id].team === this.team ? '' : ' foe'}`;
     box.append(...(board ? [] : [make('i', 'string')]), plate, ticket);
     // Always on the screen, and as near to its place as that allows.
     const r = from.getBoundingClientRect(), middle = (r.left + r.width / 2) / ui, { offsetWidth: w, offsetHeight: h } = box;
@@ -202,7 +205,7 @@ export class PickScreen {
     e.role = 'img';
     e.ariaLabel = `${this.names[p.id]}: ${cardsOf(p).map(read).join('. ')}`;
     e.onfocus = () => { if (e.matches(':focus-visible')) this.lookAt(p.id, true); };
-    e.onblur = () => { if ($('look').classList.contains('keys')) this.lookAt(-1); };
+    e.onblur = () => { if (this.keys) this.lookAt(-1); };
   }
 
   /** Goes to the next card with the keyboard, and from the last one to the first: the own offer and what others have taken, or the board. */
@@ -247,7 +250,7 @@ export class PickScreen {
     const others = m.picks.filter((p) => shown && p !== shown), key = `${others.length} ${others.map((p) => p.chosen).join()}`;
     if (this.others === key) return;
     this.others = key;
-    const focused = $('pickOthers').contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id;
+    const { looked, keys } = this, focused = $('pickOthers').contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id;
     $('pickOthers').className = others.length > 3 ? 'crowd' : '';
     $('pickOthers').replaceChildren(...others.map((p) => {
       const ids = cardsOf(p), box = make('div', ids.length > 1 ? 'two' : '');
@@ -259,7 +262,8 @@ export class PickScreen {
     }));
     if (done) return;
     if (focused) $('pickOthers').querySelector<HTMLElement>(`[data-id="${focused}"]`)?.focus();
-    if (this.looked >= 0) this.showLook();
+    this.looked = looked; this.keys = keys; // the focus goes and comes back, but nobody has done anything
+    this.showLook();
   }
 
   /** A bot can take the place of somebody in the middle of the pick. */
