@@ -27,7 +27,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Hourglass has no lift pad at the hole as in the sketch: with light air two jumps from the pile of sand are enough, and whoever comes up is no easy target on a fixed line. The pads below thin glass throw people through the floor of the upper
   room, so waiting at the hole does not pay off. It has sand and purple blocks and not the other way round, and the camera of the introduction stands further away, because at first nobody saw an hourglass in it.
 - In the sketch of Going Up fights took 28 to 36 seconds, and in the large one people fell 13 to 18 times. A street beside the lift joins the houses on the ground, the large one also has two bridges on the first floor, and three floors
-  are left of four. Now it is 14 to 23 seconds and about one fall.
+  are left of four. Now it is 14 to 24 seconds and less than one fall.
 - The tunnels of Cheese go along below, on wood, and across above, on cheese, so that people know where they are. They are 4.4 m wide with caves between them, which leaves room for the camera. What one can hide behind are grapes, because
   yellow blocks looked like walls. Teams start outside on the board, because the camera has to reach them. The large one has 57 boxes instead of the 87 of the sketch.
 - Everywhere in the new arenas there are at least 4.5 m below a ceiling, which is enough for players of 300%.

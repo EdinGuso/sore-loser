@@ -10,9 +10,9 @@ import { block, sized } from './surfaces.ts';
  * hide behind when nothing is there: see tests/props.test.ts. Everything is dull, only real blocks and platforms have edges of light.
  */
 
-/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. soft: a box with round edges. plain: one with sharp edges, for many small ones. */
+/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. soft: a box with round edges. plain: one with sharp edges. bead, spot: a ball and a tube with fewer corners. All three for many small ones. */
 export interface Prop {
-  shape: 'box' | 'plain' | 'soft' | 'ball' | 'tube' | 'taper' | 'cone' | 'ring'; color: string;
+  shape: 'box' | 'plain' | 'soft' | 'ball' | 'bead' | 'tube' | 'spot' | 'taper' | 'cone' | 'ring'; color: string;
   x: number; y: number; z: number; w: number; h: number; d: number; along?: 'x' | 'z';
 }
 export const prop = (shape: Prop['shape'], color: string, x: number, y: number, z: number, w: number, h: number, d: number, along?: 'x' | 'z'): Prop => ({ shape, color, x, y, z, w, h, d, along });
@@ -443,7 +443,7 @@ export const SKINS: Record<string, Skin> = {
         const s = [1.5, 0.8, 1.15, 0.6][i % 4], a = ((i + 0.5) / Math.round(long / 2.6) - 0.5) * (long - 0.6), y = 0.5 + ((i * 1.9 + long) % (h - s - 0.8));
         return [one('#f4eeb0', a, y, s, 0.04), one('#d6cc62', a, y + 0.14, s - 0.14, 0.07)];
       });
-      return [...at(d, (c, a, y, s, out) => prop('tube', c, 0, y, a, w + out, s, s, 'x')), ...at(w, (c, a, y, s, out) => prop('tube', c, a, y, 0, s, s, d + out, 'z'))];
+      return [...at(d, (c, a, y, s, out) => prop('spot', c, 0, y, a, w + out, s, s, 'x')), ...at(w, (c, a, y, s, out) => prop('spot', c, a, y, 0, s, s, d + out, 'z'))];
     },
   },
   // Its underside is the ceiling of a tunnel. The ground of the upper tunnels is paler than the walls.
@@ -451,14 +451,14 @@ export const SKINS: Record<string, Skin> = {
     const above = b.max.y > 6;
     return [
       prop('box', '#fff2c4', 0, -0.03, 0, w - 0.1, 0.4, d - 0.1), ...(above ? [] : [prop('box', '#ece2bc', 0, h - 0.03, 0, w - 0.3, 0.04, d - 0.3)]),
-      ...times(Math.round((w * d) / 14), (i) => { const s = [1.7, 0.8, 1.2][i % 3]; return [prop('tube', above ? ['#b8b254', '#aca648'][i % 2] : '#dcd0a0', (((i * 0.618 + 0.3) % 1) - 0.5) * (w - s - 0.8), h - 0.02, (((i * 0.383 + 0.2) % 1) - 0.5) * (d - s - 0.8), s, 0.04, s)]; }),
+      ...times(Math.round((w * d) / (above ? 14 : 28)), (i) => { const s = [1.7, 0.8, 1.2][i % 3]; return [prop('spot', above ? ['#b8b254', '#aca648'][i % 2] : '#dcd0a0', (((i * 0.618 + 0.3) % 1) - 0.5) * (w - s - 0.8), h - 0.02, (((i * 0.383 + 0.2) % 1) - 0.5) * (d - s - 0.8), s, 0.04, s)]; }),
     ];
   } },
   grapes: {
     instead: true,
     parts: ({ w, h, d }) => {
       const nx = Math.max(1, Math.round(w / 0.85)), nz = Math.max(1, Math.round(d / 0.85)), s = 0.98;
-      return times(3, (k) => times(nx * nz, (i) => { const x = ((i % nx) + 0.5) / nx - 0.5, z = (Math.floor(i / nx) + 0.5) / nz - 0.5; return [prop('ball', ['#6a2a9a', '#7c38b0', '#5a2088'][(i + k) % 3], x * w * (1 - k * 0.04), (k * (h - s)) / 2, z * d * (1 - k * 0.04), w / nx + 0.14, s, d / nz + 0.14)]; }))
+      return times(3, (k) => times(nx * nz, (i) => { const x = ((i % nx) + 0.5) / nx - 0.5, z = (Math.floor(i / nx) + 0.5) / nz - 0.5; return [prop('bead', ['#6a2a9a', '#7c38b0', '#5a2088'][(i + k) % 3], x * w * (1 - k * 0.04), (k * (h - s)) / 2, z * d * (1 - k * 0.04), w / nx + 0.14, s, d / nz + 0.14)]; }))
         .concat(prop('tube', '#6a8a2a', 0, h - 0.2, 0, 0.16, 0.5, 0.16), prop('ball', '#5aa03a', 0.2, h - 0.08, 0, 0.8, 0.12, 0.5));
     },
   },
@@ -909,7 +909,9 @@ const lying = (geo: THREE.BufferGeometry, along?: 'x' | 'z'): THREE.BufferGeomet
 const UNIT: Record<Exclude<Prop['shape'], 'box' | 'soft'>, () => THREE.BufferGeometry> = {
   plain: () => new THREE.BoxGeometry(1, 1, 1),
   ball: () => new THREE.SphereGeometry(0.5, 16, 10),
+  bead: () => new THREE.SphereGeometry(0.5, 10, 7),
   tube: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
+  spot: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
   taper: () => new THREE.CylinderGeometry(0.3, 0.5, 1, 24),
   cone: () => new THREE.ConeGeometry(0.5, 1, 16),
   ring: () => new THREE.TorusGeometry(0.41, 0.09, 6, 28).rotateX(Math.PI / 2).scale(1, 1 / 0.18, 1),
