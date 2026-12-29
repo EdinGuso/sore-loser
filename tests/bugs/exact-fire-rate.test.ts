@@ -61,3 +61,19 @@ test('nobody saves up shots by waiting', () => {
     }
   }
 });
+
+// Bug (2026-12-29): with Blank Cheque, the time since the last shot counted for the reload, although the player had held the button and not reloaded.
+test('a reload takes its whole time also after holding the button with Blank Cheque', () => {
+  const m = new Match(cleanRules({ arenas: ['Crossing'], timeLimit: 0 }), 1), start = m.save(), [p] = m.players;
+  start.players[0].cards = ['cheque', 'sniper', 'sniper'];
+  m.load({ ...start, phase: 'reveal', phaseT: 99 });
+  while (m.phase !== 'fight') m.step(m.players.map(idleCmd));
+  p.ammo = 0;
+  assert.ok(p.stats.fireInterval > 0.8);
+  let took = 0;
+  for (let i = 0; i < 200; i++) {
+    m.step([{ ...idleCmd(), aim: v3(0, 90, 0), fire: i < 40 }, idleCmd()]);
+    if (i >= 40 && p.ammo === 0) took++;
+  }
+  assert.ok(Math.abs(took * DT - p.stats.reload) < 1.01 * DT, `${took * DT} s instead of ${p.stats.reload}`);
+});

@@ -501,8 +501,9 @@ export class Match {
     }
     const loaded = p.reloadT <= 0;
     if (loaded && live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
-      // An empty gun has been reloading since its last shot, which was a step ago.
-      p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && p.fireCd ? s.fireInterval - p.fireCd : 0));
+      // An empty gun has been reloading since its last shot, if that was in the last step. With Blank Cheque it can be long ago.
+      const since = s.fireInterval - p.fireCd;
+      p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
       if (s.sale && this.phase === 'fight') clearance(this, p);
       if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
       this.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });

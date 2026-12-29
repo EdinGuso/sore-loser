@@ -41,6 +41,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Nobody gets larger than 200%. From five epic Big Boys on, 24 of 236 starting places were partly inside a wall. The health goes on growing.
 - From 25 m up, nobody jumps again in the air. Tactical Retreat with a fast reload climbed without end, and so did many Spring Chickens. It is the height where shooting down already
   ended, and the highest platform is at 15 m.
+- Bonuses of many copies end at a factor of 1,000,000,000, and a message holds no number above 3 * 10^38. Beyond that a guest refused every state and stood still.
 
 ## 2026-12-28
 - A jump never makes anybody slower. It used to set the speed upwards, so pressing it when the energy field or a lift pad threw somebody up took most of the

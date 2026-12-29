@@ -1,3 +1,4 @@
+import { LARGEST } from './cards.ts';
 import type { Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MOVE, POWER } from './config.ts';
 import { add, clamp, copy, cos, dist, dot, hypot, len, lob, norm, scale, segBoxes, sin, sub, v3 } from './math.ts';
@@ -42,7 +43,7 @@ const low = (p: Player): boolean => p.hp < p.stats.maxHp * POWER.moodBelow;
 export function times(more: number, copies: number): number {
   let x = 1;
   for (let i = 0; i < Math.min(copies, MAX_CARDS); i++) x *= 1 + more;
-  return x;
+  return Math.min(x, LARGEST);
 }
 
 /** Factor for the damage of a shot, from all bonuses that come and go. */
@@ -114,10 +115,10 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
   m.effect('swap', a, centre(a), centre(b));
   m.moveTo(a, b.pos);
   m.moveTo(b, was);
-  const from = centre(a), way = norm(sub(centre(b), from));
+  const speed = len(bullet.vel), from = centre(a), way = norm(sub(centre(b), from));
+  if (!speed) return; // on its way back to a delayed player it already sticks to a wall
   bullet.pos = add(from, way, 1.2);
   bullet.prev = copy(bullet.pos);
-  const speed = len(bullet.vel);
   bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
 }
 
