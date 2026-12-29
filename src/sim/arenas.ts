@@ -158,6 +158,22 @@ const shampoo = (x: number, y: number, z: number, w: number, d: number): Box[] =
 /** A tap on the rim, and its spout to stand on. */
 const tap = (x: number, Z: number): Box[] => [...pair(skin('valves', cover(x, 1.5, -Z - 2, 3, 2, 1))), ...pair(skin('spout', floor(x, 4.1, -Z - 0.6, 1.8, 3.8, 0.6)))];
 
+/** Kitchen Scales: two pans that hang on one beam, so when one goes up the other goes down. They are as deep as the way up from the middle, so nobody walks in below them. */
+const PAN = { high: 5, middle: 2.5, beam: 10.2 };
+/** The scales at z = -at, and the same for the other side. x: the middle of its pans, w, d: their size. on: what lies in the pan on the side of the first team, which starts high, and in the other one, given from its middle. */
+const scales = (at: number, x: number, w: number, d: number, on: [(y: number) => Box[], (y: number) => Box[]]): Box[] => [
+  ...pair(skin('dial', cover(0, PAN.middle, -at, 2, 3.4, 3))), ...pair(skin('beam', cover(0, PAN.middle + 3.4, -at, 0.8, PAN.beam - PAN.middle - 3.4, 0.8))), ...pair(skin('beam', floor(0, PAN.beam + 0.8, -at, 2 * x + w, 0.8, 0.8))),
+  ...[-at, at].flatMap((z, i) => {
+    const y = i ? 0 : PAN.high;
+    return [skin('pan', floor(-x, y, z, w, d, 2.6)), ...on[i](y).map((b) => ({ ...b, min: v3(b.min.x - x, b.min.y, b.min.z + z), max: v3(b.max.x - x, b.max.y, b.max.z + z) }))]
+      .flatMap((b) => pair(move(b, 0, i ? PAN.high : -PAN.high, 0, 13, 0, 0.24)));
+  }),
+];
+/** The way between the two scales that always stays, from one team to the other. */
+const plank = (from: number, to: number): Box[] => pair(floor(-(from + to) / 2, PAN.middle, 0, to - from, 2, 0.8));
+const weight = (x: number, z: number, s: number, h: number) => (y: number): Box => skin('weight', cover(x, y, z, s, h, s));
+const apple = (x: number, z: number) => (y: number): Box => skin('apple', cover(x, y, z, 1.8, 1.6, 1.8));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -566,6 +582,25 @@ export const ARENAS: Arena[] = [
       ],
       belts: water(23, 13.5, 17.6, 4.5, 3.6),
       spawns: spawns([-25.1, 1.5, -1.4], [-25.1, 1.5, 1.4], [-25.1, 1.5, -4.2], [-25.1, 1.5, 4.2]),
+    },
+  },
+  {
+    name: 'Kitchen Scales', fits: [1, 4],
+    text: 'When one pan goes up, the other one on its beam comes down.',
+    palette: { sky: '#0a3038', low: '#1f7a6a', body: '#5a4a6a', top: '#d09aa8', cover: '#7a4ad0', glow: '#fff4c8', accent: '#ff4fc0', field: '#e8203a' },
+    boxes: [
+      ...pair(floor(-16.9, PAN.middle, 0, 6, 23, 1.6)), ...pair(cover(-15.2, PAN.middle, 0, 1.2, 2.4, 8)),
+      floor(0, PAN.middle, 0, 6, 24, 1.6), cover(0, PAN.middle, 0, 2.4, 1.4, 1.4),
+      ...plank(3, 13.9), ...scales(6.1, 8.5, 10.4, 9.8, [(y) => [weight(1, -1.6, 2, 2.3)(y)], (y) => [apple(-1.4, 1.2)(y)]]),
+    ],
+    spawns: spawns([-18, PAN.middle, -1.2], [-18, PAN.middle, 1.2], [-18, PAN.middle, 3.4], [-18, PAN.middle, -3.4]),
+    large: {
+      boxes: [
+        ...pair(floor(-21.6, PAN.middle, 0, 5.4, 26, 1.6)), ...pair(cover(-20.2, PAN.middle, -3.6, 1.2, 2.4, 5.6)), ...pair(cover(-20.2, PAN.middle, 3.6, 1.2, 2.4, 5.6)),
+        floor(0, PAN.middle, 0, 9, 34, 1.6), ...pair(cover(-2.6, PAN.middle, -2, 1.4, 2.3, 3)), ...pair(cover(2.4, PAN.middle, -13, 2, 1.4, 2)),
+        ...plank(4.5, 18.9), ...scales(8.8, 11.6, 13.8, 15.2, [(y) => [weight(-2, -3, 2.4, 2.3)(y), apple(3.4, 4)(y)], (y) => [weight(2.4, 2.6, 2, 1.4)(y), weight(0.2, 2.6, 2.2, 2.3)(y), apple(-3.6, -4)(y)]]),
+      ],
+      spawns: spawns([-22.4, PAN.middle, -1.4], [-22.4, PAN.middle, 1.4], [-22.4, PAN.middle, 4.4], [-22.4, PAN.middle, -4.4]),
     },
   },
 ];
