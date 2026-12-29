@@ -132,7 +132,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Springs', fits: [1, 2],
     text: 'Jump pads throw you up to a tower that nobody can keep.',
-    palette: { sky: '#2a0a4a', low: '#c0328a', body: '#3f5a1c', top: '#8fb82e', cover: '#8a3fd8', glow: '#d8ffb0', accent: '#ff4fc0', field: '#8a2dff' },
+    palette: { sky: '#0a2a9a', low: '#5a7ae8', body: '#3a5a1c', top: '#7ac02e', cover: '#e05ab0', glow: '#f4ffd0', accent: '#ff4fc0', field: '#5a2dff' },
     boxes: [
       floor(0, 0, 0, 11, 11, 1.8), floor(0, 6.2, 0, 6, 6, 0.9), cover(0, 6.2, 0, 1.6, 1.3, 1.6), cover(0, 0, 0, 3, 2.2, 3),
       ...pair(floor(-15, 0, 0, 9, 13)), ...pair(floor(0, 2.4, -14, 12, 7)),
@@ -156,7 +156,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Glass House', fits: [1, 2],
     text: 'Glass walls and a glass floor. Shoot your opponent, or what they stand on.',
-    palette: { sky: '#3a0640', low: '#e04a9a', body: '#3a1440', top: '#8a3a80', cover: '#cf6ac0', glow: '#ffe0fa', accent: '#d0ff5a', field: '#7a3dff' },
+    palette: { sky: '#3a4048', low: '#a8b0b4', body: '#4a5048', top: '#90a07e', cover: '#7a4a8a', glow: '#eefce0', accent: '#ff5fd0', field: '#8a2aff' },
     boxes: [
       ...pair(floor(-11.5, 0, 0, 9, 20)),
       ...[-7.5, -2.5, 2.5, 7.5].flatMap((z) => [-4.7, 0, 4.7].map((x) => glass(floor(x, 0, z, 4.5, 4.8, 0.4)))),
@@ -235,7 +235,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Market Day', fits: [3, 4],
     text: 'A wide square full of stalls, with a balcony on two sides.',
-    palette: { sky: '#4a0a50', low: '#e03a8a', body: '#5a1f5c', top: '#a83298', cover: '#f0609c', covers: ['#f0609c', '#c6e04a', '#bcbf96', '#8a4de8'], glow: '#f7ff8a', accent: '#5dffa0', field: '#7a3dff' },
+    palette: { sky: '#5a4a08', low: '#d8c030', body: '#4a3a1a', top: '#6a5468', cover: '#d82a5a', covers: ['#d82a5a', '#4aa03a', '#cfc79a', '#8a4de8'], glow: '#fff0a0', accent: '#ff3f8a', field: '#18b060' },
     boxes: [
       floor(0, 0, 0, 52, 32, 1.8), floor(0, 1.6, 0, 6, 6, 1.6), cover(0, 1.6, 0, 1.6, 2.6, 1.6),
       ...pair(floor(-10, 3.2, -12.5, 10, 5, 3.2)), ...pair(floor(8, 3.2, -12.5, 8, 5, 0.6)), ...pair(floor(-1, 3.2, -12.5, 4, 3, 0.6)),
