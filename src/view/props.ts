@@ -148,11 +148,11 @@ export const SKINS: Record<string, Skin> = {
   // Cinnamon Roll
   dough: {
     parts: ({ w, h, d }) => {
-      const thin = w < d, long = Math.max(w, d), n = Math.max(2, Math.round(long / 1.05));
+      const thin = w < d, long = Math.max(w, d), n = Math.max(2, Math.round(long / 1.3));
       return [
         prop('box', ICING, 0, h - 0.6, 0, w + 0.34, 0.64, d + 0.34),
-        ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * (long - 0.4), drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.25 : 0.7 + ((i * 7) % 3) * 0.12, wide = drop ? 0.55 : 1.9; return [prop('ball', ICING, thin ? 0 : at, h - low - 0.4, thin ? at : 0, thin ? w + 0.28 : wide, low + 0.3, thin ? wide : d + 0.28)]; }),
-        ...times(Math.round(long / 1.1), (i) => { const at = ((i + 0.5) / Math.round(long / 1.1) - 0.5) * (long - 0.4), off = ((i * 5) % 3 - 1) * 0.18; return [prop('ball', SPRINKLES[i % 4], thin ? off : at, h, thin ? at : off, 0.24, 0.14, 0.24)]; }),
+        ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * (long - 0.4), drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.25 : 0.7 + ((i * 7) % 3) * 0.12, wide = drop ? 0.55 : 2.2; return [prop('ball', ICING, thin ? 0 : at, h - low - 0.4, thin ? at : 0, thin ? w + 0.28 : wide, low + 0.3, thin ? wide : d + 0.28)]; }),
+        ...times(Math.round(long / 1.1), (i) => { const at = ((i + 0.5) / Math.round(long / 1.1) - 0.5) * (long - 0.4), off = ((i * 5) % 3 - 1) * 0.18; return [prop('box', SPRINKLES[i % 4], thin ? off : at, h, thin ? at : off, i % 2 ? 0.34 : 0.12, 0.1, i % 2 ? 0.12 : 0.34)]; }),
         // The cinnamon between the layers
         ...[1.05, 2.2].map((y) => prop('box', '#5a2a1c', 0, y, 0, w + 0.04, 0.22, d + 0.04)),
       ];

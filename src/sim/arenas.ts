@@ -195,6 +195,7 @@ const peanut = (x: number, y: number, z: number, along: 'x' | 'z' = 'x'): Box[] 
 /** An angle of foam around a corner, open towards sx, sz. */
 const angle = (x: number, y: number, z: number, sx: number, sz: number): Box[] => [...pair(skin('foam', cover(x, y, z, 0.8, 2.5, 0.8))), ...pair(skin('foam', cover(x + sx * 1.4, y, z, 2, 2.5, 0.8))), ...pair(skin('foam', cover(x, y, z + sz * 1.4, 0.8, 2.5, 2)))];
 
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
