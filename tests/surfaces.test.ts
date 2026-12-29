@@ -106,7 +106,7 @@ function sides(run: (arena: Arena, wall: Box, side: V3, at: (gap: number) => V3)
 test('a bouncy wall throws back whoever runs against it, small or large, with any speed and gravity', () => {
   let tested = 0;
   sides((arena, _wall, side, at) => {
-    for (const [cards, rules] of [[[], {}], [['small', 'small', 'small'], {}], [['tank', 'tank', 'tank'], {}], [['shoes.r', 'shoes.r'], { speed: 150 }], [[], { speed: 70, gravity: 40 }], [[], { fun: ['moon'] }], [['stomp'], {}]] as [CardId[], Partial<Rules>][]) {
+    for (const [cards, rules] of [[[], {}], [['small', 'small', 'small'], {}], [['tank', 'tank', 'tank'], {}], [['shoes.r', 'shoes.r'], { speed: 150 }], [[], { speed: 70, gravity: 60 }], [[], { fun: ['moon'] }], [['stomp'], {}]] as [CardId[], Partial<Rules>][]) {
       const what = `${arena.name}, side ${JSON.stringify(side)}, ${cards.join()} ${JSON.stringify(rules)}`, m = fightIn(arena, at(3), cards, rules), me = m.players[0];
       const away = (): number => (me.pos.x - at(0).x) * side.x + (me.pos.z - at(0).z) * side.z, out = (): number => me.vel.x * side.x + me.vel.z * side.z;
       let i = 0;
