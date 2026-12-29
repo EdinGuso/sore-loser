@@ -70,7 +70,7 @@ const duel = (): boolean => play.match.players.length === 2;
 const canPick = (): boolean => play.match.phase === 'pick' && play.match.picks.some((p) => p.id === play.me && p.chosen === null);
 /** Whether pointing at something helps: at the own cards, and at a board with so many that they have no words. A guest waits for the host after choosing. */
 const pointing = (): boolean => picking() && (play.match.picks.length > 4 || (canPick() && !pick.chosen));
-const onEvent = (e: GameEvent): void => { showEvent(e, play.match, { view, hud, sound }, attract(), names); if (range.play) range.show(e, (p) => view.onScreen(p)); };
+const onEvent = (e: GameEvent): void => { if (!range.hides(e)) showEvent(e, play.match, { view, hud, sound }, attract(), names); if (range.play) range.show(e, (p) => view.onScreen(p)); };
 
 // ---------- Input ----------
 const input = new Input($<HTMLCanvasElement>('view'), {

@@ -46,9 +46,9 @@ test('damage per second is what the dummies lose in 3 seconds, also beyond their
   assert.ok(Math.abs(play.perSecond - hits.length * 25 / 3) < 1e-9);
   run(play, 3.4); // the last bullet was still on its way
   assert.equal(play.perSecond, 0);
-  const strong = open(['one', 'glass', 'glass']), [hit] = run(strong, 0.5, { fire: true }).filter((e) => e.type === 'hit');
-  assert.ok(hit.damage > 300);
-  assert.equal(strong.perSecond, hit.damage / 3);
+  const strong = open(['one', 'glass', 'glass']), full = run(strong, 0.5, { fire: true }).filter((e) => e.type === 'hit');
+  assert.ok(full.length > 0 && full.every((e) => e.damage > 300));
+  assert.equal(strong.perSecond, full.reduce((sum, e) => sum + e.damage, 0) / 3);
 });
 
 test('burning and what cards do by themselves count too', () => {
@@ -63,47 +63,69 @@ test('burning and what cards do by themselves count too', () => {
   }
 });
 
-test('a dummy is back 1.5 seconds after it was knocked out, at its place and with full health', () => {
-  const play = open(['one', 'glass']), { match } = play, d = match.players[1];
-  while (d.alive && match.clock < 200) run(play, DT, { fire: true });
-  assert.ok(!d.alive, 'nothing was knocked out');
-  run(play, 1.4);
-  assert.ok(!d.alive);
-  run(play, 0.2);
-  assert.ok(d.alive && d.hp === 100 && Math.hypot(d.pos.x - match.homes[1].x, d.pos.z - match.homes[1].z) < 0.1);
+// While a dummy was away for a moment after each knock-out, a gun that is 5 times as strong showed only 1.6 times the number.
+test('held at a dummy, the number is what the gun can do', () => {
+  for (const cards of [[], ['rapid.r', 'rapid.r'], ['rapid.e', 'rapid.e', 'mag.r', 'big.e'], ['one', 'glass'], ['buck']] as CardId[][]) {
+    const play = open(cards), { match } = play, { damage, pellets, ammo, fireInterval, reload, one } = match.players[0].stats, seen: number[] = [];
+    // A hit reloads One and Done at once.
+    const can = one ? damage / fireInterval : (damage * pellets * ammo) / ((ammo - 1) * fireInterval + reload);
+    for (let i = 0; i < 1200; i++) {
+      play.step(() => ({ ...still, aim: v3(match.players[1].pos.x, match.players[1].pos.y + 0.85, 0), fire: true }));
+      if (i >= 300) seen.push(play.perSecond);
+    }
+    const shown = seen.reduce((a, b) => a + b) / seen.length;
+    assert.ok(shown > can * 0.8 && shown < can * 1.1, `${cards.join()}: ${shown.toFixed(0)} of ${can.toFixed(0)}`);
+  }
 });
 
-test('nothing ends when all dummies are out at once, or the player', () => {
-  const play = open(), { match } = play, [me, ...dummies] = match.players;
-  for (const d of dummies) match.hurt(d, 500, v3(), me);
+test('a knock-out counts for the cards that need one, and the dummy is full again at once at its place', () => {
+  const play = open(['lap', 'one', 'glass']), { match } = play, [me, d] = match.players;
+  me.hp = 5;
+  let events: GameEvent[] = [];
+  while (!events.some((e) => e.type === 'death' && e.id === 1) && match.clock < 200) events = play.step(() => ({ ...still, fire: true }));
+  assert.ok(events.some((e) => e.type === 'death' && e.by === 0), 'nothing was knocked out');
+  assert.ok(events.some((e) => e.type === 'effect' && e.card === 'lap') && me.hp > 5);
+  assert.ok(d.alive && d.hp === 100 && Math.hypot(d.pos.x - match.spot(1).x, d.pos.z - match.spot(1).z) < 0.1);
+});
+
+test('a knock-out costs the player nothing', () => {
+  const play = open(['change', 'wrap', 'vacuum']), { match } = play, [me, , , shoots] = match.players;
+  Object.assign(me.fx, { kept: 3, keep: 20, vacs: 4, wrap: 0, burn: 50, burnT: 3, burnBy: 4 });
+  me.ammo = 1;
+  me.pos = v3(5, 0, 5);
+  match.hurt(me, 500, v3(), shoots);
+  const { kept, keep, vacs, wrap, burn } = me.fx;
+  assert.deepEqual([me.hp, me.ammo, me.cards.length, kept, keep, vacs, wrap, burn], [me.stats.maxHp, me.stats.ammo, 3, 3, 20, 4, me.stats.wrap, 0]);
+  assert.deepEqual(me.pos, match.spot(0));
+});
+
+test('nothing ends when all are knocked out at once', () => {
+  const play = open(), { match } = play;
+  for (const p of match.players) match.hurt(p, 500, v3(), match.players[p.id ? 0 : 3]);
   const events = run(play, 0.1);
-  assert.ok(dummies.every((d) => !d.alive) && match.phase === 'fight' && !events.some((e) => e.type === 'fightOver'));
-  match.hurt(me, 500, v3(), dummies[0]);
-  assert.ok(!me.alive);
-  run(play, DT);
-  assert.ok(me.alive && me.hp === 100);
-  run(play, 1.6);
-  assert.ok(dummies.every((d) => d.alive));
+  assert.equal(events.filter((e) => e.type === 'death').length, 4);
+  assert.ok(!events.some((e) => e.type === 'fightOver') && match.phase === 'fight' && match.players.every((p) => p.alive && p.hp === 100));
   assert.deepEqual([match.score, match.fights], [[0, 0], [0, 0]]);
 });
 
 test('a dummy that was pushed away walks back, and one that has fallen comes back', () => {
-  const play = open(), { match } = play, [, stands, moves, shoots] = match.players, home = match.homes[1];
+  const play = open(), { match } = play, [, stands, moves, shoots] = match.players, home = match.spot(1);
   stands.pos = v3(4, 0, 4);
   shoots.pos = v3(30, -6, 0);
   const x = moves.pos.x;
   run(play, 0.5);
   assert.ok(Math.abs(moves.pos.x - x) > 0.5, 'one of them moves');
+  assert.ok(Math.abs(shoots.pos.x - match.spot(3).x) < 0.3);
   run(play, 4);
   assert.ok(Math.hypot(stands.pos.x - home.x, stands.pos.y - home.y, stands.pos.z - home.z) < 0.3, JSON.stringify(stands.pos));
-  assert.ok(shoots.alive && Math.abs(shoots.pos.x - match.homes[3].x) < 0.3);
 });
 
 test('one dummy shoots so that a block can be tried, but not while cards are chosen', () => {
   const play = open();
   assert.ok(!run(play, 5).some((e) => e.type === 'shoot'));
   play.quiet = false;
-  assert.ok(run(play, 4).some((e) => e.type === 'hit' && e.id === 0 && e.by === 3));
+  const hits = run(play, 6).filter((e) => e.type === 'hit' && e.id === 0 && e.by === 3);
+  assert.ok(hits.length >= 3 && hits.every((e) => e.type === 'hit' && e.damage === 10));
   const blocked = Array.from({ length: 1200 }, () => play.step(() => ({ ...still, block: play.match.bullets.some((b) => b.owner === 3 && b.pos.z > 5) }))).flat();
   assert.ok(blocked.some((e) => e.type === 'reflect' && e.id === 0));
 });

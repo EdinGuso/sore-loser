@@ -30,29 +30,35 @@ export const RANGE: Arena = {
 
 /** Without the box, which only holds other cards, and Plagiarism: the dummies have nothing to copy. */
 export const RANGE_CARDS = CARD_IDS.filter((id) => id !== 'box' && id !== 'copy');
-/** Seconds until a dummy is back. */
-const BACK = 1.5;
 /** Seconds over which the damage is measured. */
 const MEASURE = 3;
 /** One stands, one moves, one shoots. */
 const [MOVES, SHOOTS] = [2, 3];
 /** Metres to each side, steps for the whole way there and back, and steps between two shots. */
 const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90;
+/** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */
+const SHOT_DAMAGE = 10;
 
-/** No rounds: whoever is out comes back, and nobody ever wins. */
+/** No rounds: whoever is knocked out is full again at once, and nobody ever wins. */
 export class RangeMatch extends Match {
-  readonly homes: V3[];
-  private out: number[];
+  private homes: V3[];
 
   constructor(seed: number) {
     super({ ...cleanRules({ teams: [0, 1, 1, 1], help: false, timeLimit: 0 }), rounds: 1e9, fights: 1e9 }, seed);
     this.homes = this.players.map((p) => copy(p.pos));
-    this.out = this.players.map(() => 0);
     this.phase = 'fight';
+    this.players[SHOOTS].stats.damage = SHOT_DAMAGE;
     for (const p of this.players) this.ready(p);
   }
 
   override get arena(): Arena { return RANGE; }
+
+  /** Where a player belongs now. */
+  spot(id: number): V3 {
+    const at = copy(this.homes[id]);
+    if (id === MOVES) at.x += WAY * (Math.abs(((this.clock / WAY_STEPS) % 1) * 4 - 2) - 1);
+    return at;
+  }
 
   /** Cards that need a won fight or its start work from the beginning. */
   protected override ready(p: Player): void {
@@ -62,23 +68,25 @@ export class RangeMatch extends Match {
   }
 
   override step(cmds: Cmd[]): void {
-    const { phaseT } = this;
     super.step(cmds);
-    if (this.phase === 'fightOver') { // everybody in one team was out at once
-      this.phase = 'fight';
-      this.phaseT = phaseT + DT;
-      this.winner = null;
-      this.fights = [0, 0];
-      this.events = this.events.filter((e) => e.type !== 'fightOver');
-    }
-    for (const p of this.players) {
-      if (p.id && p.alive && p.pos.y < FALL.y / 2) this.die(p, null); // it would never find the way up again
-      if (p.alive) { this.out[p.id] = 0; continue; }
-      if ((this.out[p.id] += DT) < BACK && p.id) continue;
-      p.alive = true;
+    for (const p of this.players) if (p.id && p.pos.y < FALL.y / 2) this.die(p, null); // a dummy would never find the way up again
+  }
+
+  /**
+   * Everything that belongs to a knock-out happens, but nobody is ever away: while a dummy was out, strong shots did hardly more damage per
+   * second than weak ones. A dummy keeps its burns and marks, and the other bullets of the same shot still hit it. The player keeps what the
+   * cards have collected, and what counts once in a fight is there again.
+   */
+  override die(p: Player, from: Player | null): void {
+    super.die(p, from);
+    p.alive = true;
+    if (p.id) p.hp = p.stats.maxHp;
+    else {
+      const { kept, keep, vacs, pep, pepT } = p.fx;
       this.ready(p);
-      this.moveTo(p, this.homes[p.id]);
+      Object.assign(p.fx, { kept, keep, vacs, pep, pepT });
     }
+    this.moveTo(p, this.spot(p.id));
   }
 
   /** Gives the player these cards. They count at once, with full health. */
@@ -86,7 +94,6 @@ export class RangeMatch extends Match {
     const [p] = this.players;
     p.cards = cards;
     p.stats = this.statsNext(p);
-    p.alive = true;
     this.ready(p);
     this.moveTo(p, p.pos); // whoever has grown in a narrow place goes up until there is room
   }
@@ -133,13 +140,12 @@ export class RangePlay extends LocalPlay {
 
   /** Dummies look at the player, and walk back when something has pushed them away. */
   private dummy(id: number): Cmd {
-    const { match } = this, { clock, homes } = match, [me] = match.players, p = match.players[id], from = eye(p), spot = copy(homes[id]);
-    if (id === MOVES) spot.x += WAY * (Math.abs(((clock / WAY_STEPS) % 1) * 4 - 2) - 1);
+    const { match } = this, [me] = match.players, p = match.players[id], from = eye(p), spot = match.spot(id);
     const x = spot.x - p.pos.x, z = spot.z - p.pos.z, far = hypot(x, z), pace = far < 0.1 ? 0 : Math.min(0.6, far) / far;
     return {
       moveX: x * pace, moveZ: z * pace, jump: p.grounded && spot.y > p.pos.y + 0.1 && far < 2.5, block: false, reload: false,
       aim: add(from, scale(norm(lob(sub(centre(me), from), GUN.bulletSpeed, GUN.bulletGravity)), 20)),
-      fire: id === SHOOTS && !this.quiet && clock % SHOT_STEPS === 0,
+      fire: id === SHOOTS && !this.quiet && match.clock % SHOT_STEPS === 0,
     };
   }
 }
