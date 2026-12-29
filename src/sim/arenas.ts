@@ -142,6 +142,30 @@ const cheese = (...b: Parameters<typeof cover>): Box => skin('cheese', cover(...
 const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
 const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
 
+/** Waffle: the distance from one hole to the next, how wide the edges between them are, and how high they stand above the ground of the holes. */
+const HOLE = { size: 6, edge: 1.4, deep: 2.4 };
+/**
+ * The first half of a waffle as a drawing, the other one is the same after half a turn. The last row has to read the same both ways. Holes: . with a
+ * ground, s with syrup, which is as slippery as ice, X without a ground. Between them - and | are edges, and a space is a way through.
+ */
+function waffle(half: string[]): Box[] {
+  const rows = [...half, ...half.slice(0, -1).reverse().map((r) => [...r].reverse().join(''))], { size, edge, deep } = HOLE, cols = rows[0].length;
+  const x = (j: number): number => ((j - (cols - 1) / 2) * size) / 2, z = (i: number): number => ((i - (rows.length - 1) / 2) * size) / 2;
+  /** Neighbours that are alike become one box. at: what stands at place k. */
+  const runs = (many: number, at: (k: number) => string, wanted: string, make: (from: number, to: number) => Box): Box[] => {
+    const out: Box[] = [];
+    for (let a = 1; a < many; a += 2) if (at(a) === wanted) { let b = a; while (at(b + 2) === wanted) b += 2; out.push(make(a - 1, b + 1)); a = b; }
+    return out;
+  };
+  return [
+    ...rows.flatMap((r, i) => (i % 2 ? ['.', 's'].flatMap((c) => runs(cols, (k) => r[k], c, (a, b) => { const f = floor((x(a) + x(b)) / 2, 0, z(i), x(b) - x(a), size, 1.6); return c === 's' ? ice(f) : skin('crumb', f); })) : [])),
+    ...rows.flatMap((r, i) => (i % 2 ? [] : runs(cols, (k) => r[k], '-', (a, b) => floor((x(a) + x(b)) / 2, deep, z(i), x(b) - x(a) + edge, edge, deep + 1.6)))),
+    ...[...rows[0]].flatMap((_, j) => (j % 2 ? [] : runs(rows.length, (k) => rows[k]?.[j], '|', (a, b) => floor(x(j), deep, (z(a) + z(b)) / 2, edge, z(b) - z(a) + edge, deep + 1.6)))),
+  ];
+}
+const berry = (x: number, y: number, z: number, name = 'blueberry'): Box[] => pair(skin(name, cover(x, y, z, 1.7, 1.3, 1.7)));
+const cream = (x: number, z: number): Box[] => pair(skin('cream', cover(x, HOLE.deep, z, 2.2, 1.7, 2.2)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -531,6 +555,39 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-8.8, -1.8, 1.7, 18, 1.8), ...pads(1.7, 0.2, -7.8, 16, 1.8)],
       spawns: spawns([-23.6, 0, 1], [-21.4, 0, 2.2], [-23.6, 0, -2], [-21.4, 0, -0.6]),
+    },
+  },
+  {
+    name: 'Waffle', fits: [1, 4],
+    text: 'Hide in the holes or run along the edges. Some holes have no bottom.',
+    palette: { sky: '#3a1a5a', low: '#e07ab0', body: '#8a5a2a', top: '#74502c', cover: '#e8dcc0', glow: '#ffe9b0', accent: '#ff4f9a', field: '#6a3aff' },
+    boxes: [
+      ...waffle([
+        '+-+-+-+-+-+',
+        '|. .|s .|.|',
+        '+ +-+ +-+ +',
+        '|.|X|. . .|',
+        '+ +-+ +-+ +',
+      ]),
+      skin('butter', floor(0, 3.5, 0, 6.6, 5.4, 1.1)), ...berry(-10.9, 0, -1.8), ...berry(4.6, 0, -1.6, 'raspberry'), ...berry(1.4, 0, -10.6), ...cream(-6, -6),
+    ],
+    pads: pads(-6, 0, -9, 16, 1.8),
+    spawns: spawns([-12, 0, -3.6], [-13, 0, 3.4], [-12, 0, -9], [-12, 0, 9]),
+    large: {
+      boxes: [
+        ...waffle([
+          '  +-+-+-+-+-+-+  ',
+          '  |. .|s .|. .|  ',
+          '+-+ +-+ +-+ +-+-+',
+          '|. .|. .|X|. . .|',
+          '+ +-+-+ +-+ + +-+',
+          '|.|X|. . . .|s .|',
+          '+ +-+ +-+-+ +-+ +',
+        ]),
+        skin('butter', floor(0, 3.5, 0, 8.4, 5.6, 1.1)), ...berry(-14, 0, -7.6), ...berry(-7.6, 0, -4.6, 'raspberry'), ...berry(4.4, 0, -1.8), ...berry(-13.4, 0, 7.4), ...berry(10.4, 0, -10.4, 'raspberry'), ...cream(-12, -6), ...cream(6, -12),
+      ],
+      pads: [...pads(-9, 0, -15, 16, 1.8), ...pads(-15, 0, 3, 16, 1.8)],
+      spawns: spawns([-21.4, 0, -9.4], [-21.4, 0, -3], [-21.4, 0, 3], [-21.4, 0, 9]),
     },
   },
 ];

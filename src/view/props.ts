@@ -28,6 +28,7 @@ interface Skin {
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c';
+const SYRUP = '#2c62a0';
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
@@ -124,6 +125,25 @@ export const SKINS: Record<string, Skin> = {
       ...times(5, (i) => [prop('ball', '#e8d070', Math.cos(i * 1.2566) * w * 0.3, h, Math.sin(i * 1.2566) * w * 0.3, 0.34, 0.09, 0.34)]),
     ],
   },
+  // Waffle
+  // One square for each hole, so that the pattern goes on where the edge between two is missing.
+  crumb: { parts: ({ w, h, d }) => { const n = Math.round(w / d); return times(n, (i) => [prop('box', '#4e3018', (i - (n - 1) / 2) * d, h - 0.03, 0, d - 1.4, 0.05, d - 1.4)]); } },
+  butter: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('box', '#e8d860', 0, 0, 0, w, h, d),
+      ...[-1, 1].flatMap((s) => [[-0.3, 0.9], [0.12, 1.3], [0.36, 0.7]].map(([a, long]) => prop('ball', '#e8d860', s * a * w, h - 0.1 - long, (s * d) / 2, 0.7, long, 0.4))),
+    ],
+  },
+  blueberry: { instead: true, parts: ({ w, h }) => [prop('ball', '#5a3a9a', 0, -0.05, 0, w * 1.1, h + 0.05, w * 1.1), prop('ring', '#3a2470', 0, h - 0.14, 0, w * 0.45, 0.16, w * 0.45)] },
+  raspberry: {
+    instead: true,
+    parts: ({ w, h }) => [prop('tube', '#c81a4a', 0, 0, 0, w * 0.8, h - 0.1, w * 0.8), ...[[0, 0.94], [0.36, 0.94], [0.72, 0.72]].flatMap(([y, wide], k) => times(6, (i) => [prop('ball', '#d8245a', Math.cos((i + k / 2) * 1.0472) * w * wide * 0.4, y * h, Math.sin((i + k / 2) * 1.0472) * w * wide * 0.4, 0.8, 0.52, 0.8)]))],
+  },
+  cream: {
+    instead: true,
+    parts: ({ w, h }) => [prop('ball', '#d8cebc', 0, -0.15, 0, w * 1.12, 0.95, w * 1.12), prop('ball', '#d8cebc', 0, 0.4, 0, w * 0.86, 0.8, w * 0.86), prop('ball', '#d8cebc', 0, 0.8, 0, w * 0.58, 0.7, w * 0.58), prop('ball', '#d8245a', 0, h - 0.45, 0, 0.6, 0.55, 0.6)],
+  },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -153,6 +173,20 @@ const toilets = (name: string, version: number): Prop[] => layouts(ARENAS.find((
 /** Blows people along the belt below it. */
 const dryer = (x: number, z: number): Prop[] => twice(prop('box', GREY, x + 0.25, 1.7, z, 0.5, 0.9, 1.1), prop('tube', INK, x + 0.3, 1.5, z, 0.4, 0.24, 0.4), prop('ball', RED, x + 0.5, 2.2, z, 0.14, 0.14, 0.14));
 
+/** Blueberry syrup that runs over an edge of the waffle and down on both sides. x, z: the middle of that edge. */
+const syrup = (x: number, z: number, along: 'x' | 'z'): Prop[] => {
+  const one = (shape: 'box' | 'ball', a: number, out: number, y: number, w: number, h: number, d: number): Prop => (along === 'x' ? prop(shape, SYRUP, x + a, y, z + out, w, h, d) : prop(shape, SYRUP, x + out, y, z + a, d, h, w));
+  return twice(one('box', 0, 0, 2.05, 3.2, 0.41, 1.5), ...[-1, 1].flatMap((s) => [[-1.1, 1.1, 0.9], [0.05, 0.4, 1], [1.15, 1.5, 0.8]].map(([a, y, w]) => one('ball', a, s * 0.7, y, w, 2.3 - y, 0.2))));
+};
+/** A square where two edges of the waffle cross. */
+const crossings = (version: number): Prop[] => {
+  const edges = layouts(ARENAS.find((a) => a.name === 'Waffle')!)[version].boxes.filter((b) => b.kind === 'floor' && b.max.y === 2.4), wide = ({ min, max }: Box): boolean => max.x - min.x > max.z - min.z;
+  return edges.filter(wide).flatMap((a) => edges.flatMap((b) => {
+    const x = (b.min.x + b.max.x) / 2, z = (a.min.z + a.max.z) / 2;
+    return !wide(b) && x > a.min.x && x < a.max.x && z > b.min.z && z < b.max.z ? [prop('box', '#7a5836', x, 2.38, z, 1.36, 0.05, 1.36)] : [];
+  }));
+};
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -166,6 +200,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   'Dirty Dishes': [
     [...cutlery(-13, -7), ...cutlery(9.5, 10), ...drops(15.5, 6)],
     [...cutlery(-20, 9), ...cutlery(3, -11), ...drops(23, 2)],
+  ],
+  Waffle: [
+    [...crossings(0), ...syrup(0, -12, 'x'), ...syrup(-3, -9, 'z')],
+    [...crossings(1), ...syrup(-3, -18, 'x'), ...syrup(-6, -15, 'z'), ...syrup(15, 0, 'x')],
   ],
   Baguette: [
     [...filling(-9.2, -0.4, 2.95, 3), ...filling(-16.3, -0.4, 2.95, 4.5), ...filling(1.4, 0.4, -3.05, 5), ...filling(-16.6, -0.4, -2.95, 3.6)],
