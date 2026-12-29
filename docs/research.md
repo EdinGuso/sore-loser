@@ -248,7 +248,21 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 | 150 ms | 69% | 50% |
 
 - Causes: the guest aimed at a guessed position, and saw enemy bullets late. Each was worth about 10 points at 80 ms.
-- `REWIND` is 0.75 because, without cards, 1 gave the guest the advantage (host 43%) and 0.5 the host (56 to 63%).
+- `REWIND` far away is 0.75 because, without cards, 1 gave the guest the advantage (host 43%) and 0.5 the host (56 to 63%).
+- That was measured in open arenas. In closed ones half of all hits happen within 5.5 m, and there the host won 61% at 150 ms, in The Archive 69%. One share for all distances is never right: with 1 it was 53% in closed arenas, but 45% in open ones.
+  So the share is 1 while the nearest opponent is within 9 m, and 0.75 from 16 m on. All 30 arenas for one against one, cards without effect, 13,500 fights each (200 and 250 ms: 3,000), +- 0.5 points (1), on 2026-12-29:
+
+| Delay (ping) | 0.75 everywhere | 1 up to 9 m, 0.75 from 16 m |
+| --- | --- | --- |
+| 0 ms | 53.1% | 52.5% |
+| 80 ms | 55.1% | 49.4% |
+| 150 ms | 55.7% | 49.5% |
+| 200 ms | 57.7% | 53.6% |
+| 250 ms | 64.1% | 65.3% |
+| 150 ms, bots that never block or dodge a bullet, 6,700 fights | 56.0% | 53.1% |
+
+- Single arenas still lean to one side at 150 ms: The Archive 57%, Glass House 40%. Without a network they are even, so it comes from the delay.
+- Not the cause: the new bots (with the bots of 0.17 still 58% in the six worst arenas), things that move, and who sees the other first.
 - Limits: above 150 ms the advantage returns (58% at 220 ms, 66% at 300 ms). The host can be hit about 0.8 m after reaching cover at 80 ms, at most 1.8 m.
 - The rule uses only the shooter's own delay, so it also fits more players: a pair without delay won 49% of 253 fights against a pair with 80 and 150 ms.
 
@@ -373,6 +387,56 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
 - A picture with 8 players at 1600 x 900, all arenas in turn in one browser on a busy PC, median of 6, against Treehouse: The Archive and Overpacked 1.1 times as long, Bad Neighbours and Checkout 1.2, Cinnamon Roll 1.3 (the fastest of the 6: 1.1).
   Before small parts got sharp edges, The Archive and Bad Neighbours took 1.4 times as long.
 - Overpacked with all glass gone from the start, 30 fights for each size: median 17 to 29 s, longest 46 s.
+
+### The seven arenas of the third wave (0.21.0)
+
+Measured on 2026-12-29 with 200 fights between equal bots without cards for each size, +- 4 points for the share of one side. Seconds of the shortest tenth, the median and the longest tenth, then the longest fight. Big Numbers with the
+score before the fight:
+
+| Arena | Teams | Seconds | Longest | First side won | Falls in a fight |
+| --- | --- | --- | --- | --- | --- |
+| Plughole | 1v1 | 5, 12, 20 | 32 | 47% | 0.0 |
+| Plughole | 2v2 | 8, 13, 24 | 33 | 49% | 0.1 |
+| Plughole | 3v3 | 12, 17, 26 | 43 | 53% | 0.3 |
+| Plughole | 4v4 | 13, 19, 26 | 44 | 51% | 0.3 |
+| Kitchen Scales | 1v1 | 10, 16, 24 | 37 | 50% | 0.3 |
+| Kitchen Scales | 2v2 | 11, 17, 25 | 35 | 50% | 0.8 |
+| Kitchen Scales | 3v3 | 15, 21, 31 | 52 | 48% | 0.2 |
+| Kitchen Scales | 4v4 | 17, 22, 33 | 43 | 50% | 0.3 |
+| Hourglass | 1v1 | 6, 12, 27 | 43 | 56% | 0.0 |
+| Hourglass | 2v2 | 11, 18, 31 | 46 | 49% | 0.0 |
+| Hourglass | 3v3 | 16, 23, 36 | 70 | 54% | 0.0 |
+| Hourglass | 4v4 | 15, 24, 35 | 53 | 52% | 0.0 |
+| Going Up | 1v1 | 9, 14, 24 | 47 | 46% | 0.0 |
+| Going Up | 2v2 | 12, 19, 32 | 53 | 51% | 0.0 |
+| Going Up | 3v3 | 14, 22, 34 | 50 | 50% | 0.8 |
+| Going Up | 4v4 | 15, 24, 35 | 46 | 57% | 0.7 |
+| Cheese | 1v1 | 7, 12, 21 | 49 | 51% | 0.0 |
+| Cheese | 2v2 | 10, 15, 23 | 42 | 51% | 0.0 |
+| Cheese | 3v3 | 16, 21, 32 | 49 | 50% | 0.0 |
+| Cheese | 4v4 | 15, 21, 31 | 58 | 47% | 0.0 |
+| Big Numbers 0:0 | 2v2 | 12, 20, 32 | 41 | 48% | 1.5 |
+| Big Numbers 0:0 | 4v4 | 14, 20, 31 | 44 | 51% | 2.7 |
+| Big Numbers 1:1 | 2v2 | 14, 22, 34 | 57 | 52% | 3.5 |
+| Big Numbers 1:1 | 4v4 | 14, 21, 34 | 81 | 53% | 4.5 |
+| Big Numbers 2:1 | 2v2 | 13, 20, 31 | 56 | 49% | 1.4 |
+| Big Numbers 2:1 | 4v4 | 15, 22, 33 | 47 | 50% | 2.3 |
+| Big Numbers 4:7 | 2v2 | 14, 21, 35 | 56 | 47% | 1.1 |
+| Big Numbers 4:7 | 4v4 | 15, 21, 34 | 48 | 46% | 2.0 |
+| Big Numbers 8:8 | 2v2 | 14, 21, 33 | 55 | 55% | 0.6 |
+| Big Numbers 8:8 | 4v4 | 15, 23, 36 | 60 | 50% | 1.3 |
+| Big Numbers 9:9 | 2v2 | 14, 21, 32 | 43 | 53% | 0.9 |
+| Big Numbers 9:9 | 4v4 | 15, 23, 35 | 56 | 49% | 1.3 |
+| Big Numbers 10:12 | 2v2 | 14, 22, 35 | 56 | 50% | 1.2 |
+| Big Numbers 10:12 | 4v4 | 14, 22, 34 | 51 | 46% | 1.8 |
+| The Cat | 2v2 | 10, 17, 27 | 39 | 47% | 0.0 |
+| The Cat | 3v3 | 15, 22, 33 | 54 | 53% | 0.0 |
+| The Cat | 4v4 | 16, 23, 32 | 56 | 49% | 0.0 |
+
+- Somebody who stands still in the water of Plughole goes down the drain from 96% of the places in the small one and 80% in the large one, within 13 s. In the first version from none.
+- Hourglass, one against one, 150 fights for each of three places: a bot that waits above the hole and only shoots wins 2 to 14% against one that plays. Who starts in the upper room wins 56% of 200 fights, +- 4.
+- Bots stand on the lift of Going Up only 2 to 3% of the time. They are on the ground 48 to 56%, on the first floor 22 to 32% and on the roof 18 to 20%.
+- A picture with 8 players at 1600 x 900 against Treehouse, in turn on a busy PC: Plughole and Kitchen Scales as long, Going Up and Hourglass 1.1 to 1.2 times, The Cat 1.2, Cheese 1.2 to 1.3. With finer grapes and dents Cheese took 1.4 to 1.5 times as long.
 
 ### Bots that find their way (0.19.0)
 

@@ -91,6 +91,10 @@ export const PHASES: Phase[] = ['intro', 'countdown', 'fight', 'fightOver', 'pic
 /** Whether the next fight has begun or is about to, so that everything about the last one is over. */
 export const underWay = (p: Phase): boolean => p === 'intro' || p === 'countdown' || p === 'fight';
 
+/** Rounds won by each team before this fight. The score already counts the round of a fight that is over. */
+export const scoreBefore = ({ score, winner, roundWon, phase }: Pick<Match, 'score' | 'winner' | 'roundWon' | 'phase'>): number[] =>
+  (roundWon && !underWay(phase) ? score.map((s, team) => s - Number(team === winner)) : score);
+
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
 export const eye = (p: Player): V3 => v3(p.pos.x, p.pos.y + BODY.height * p.stats.size * 0.68, p.pos.z);
 const hitRadius = (p: Player): number => BODY.height * p.stats.size * 0.5;
@@ -146,8 +150,8 @@ export class Match {
     if (rules.startCards) this.offerCards(this.players);
   }
 
-  /** The arena of this fight, in the version for the larger team. */
-  get arena(): Arena { return layoutOf(ARENAS[this.arenaIndex], this.largest); }
+  /** The arena of this fight, in the version for the larger team or for the score. A round that was just won changes only the next one. */
+  get arena(): Arena { return layoutOf(ARENAS[this.arenaIndex], this.largest, scoreBefore(this)); }
 
   /** The boxes of the arena as they are now. */
   get boxes(): Box[] { return this.boxesAt(this.clock); }
@@ -436,9 +440,9 @@ export class Match {
     this.ahead = null;
     this.fight = num(s.fight);
     this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
+    this.winner = s.winner === null ? null : team(s.winner); // before the panes, because it can decide the arena
     const panes = s.panes.slice(0, this.arena.boxes.length).filter(([i]) => this.arena.boxes[i]?.glass).map(([i, hp]): [number, number] => [i, num(hp)]);
     if (panes.join() !== this.panes.join()) this.panes = panes;
-    this.winner = s.winner === null ? null : team(s.winner);
     this.picks = s.picks.slice(0, this.players.length).map((p) => {
       const offer = cards(p.offer).slice(0, 3);
       return { id: id(p.id), offer, box: cards(p.box).slice(0, 2), fallback: num(p.fallback), chosen: p.chosen === null || !offer[p.chosen] ? null : p.chosen };
@@ -606,6 +610,30 @@ export class Match {
       p.pos.y + tall > b.min.y && p.pos.y < b.max.y;
   }
 
+  /**
+   * Whoever is inside a box, because something came to them or carried them there, takes the shortest way to a free place: straight out of
+   * that box, and out of the next one if there is one, at most three times. A step up below 0.3 m counts as nothing, so what comes up
+   * from below lifts them. If there is no such way, they go up until there is room.
+   */
+  private getOut(p: Player, boxes: Box[]): void {
+    const h = BODY.half * p.stats.size + 1e-4, tall = BODY.height * p.stats.size + 1e-4, from = p.pos;
+    let best = Infinity, to: V3 | null = null;
+    const search = (at: V3, far: number, left: number): void => {
+      if (far >= best) return;
+      p.pos = at;
+      const b = boxes.find((o) => this.isIn(p, o)), { x, y, z } = at;
+      if (!b) { best = far; to = at; }
+      if (!b || !left) return;
+      const { min, max } = b, up = max.y - y;
+      if (max.y <= MOVE.ceiling) search(v3(x, max.y, z), far + (up < 0.3 ? 0 : up), left - 1); // never onto the wall of a closed room
+      for (const way of [min.x - h, max.x + h]) search(v3(way, y, z), far + Math.abs(way - x), left - 1);
+      for (const way of [min.z - h, max.z + h]) search(v3(x, y, way), far + Math.abs(way - z), left - 1);
+      search(v3(x, min.y - tall, z), far + y + tall - min.y, left - 1);
+    };
+    search(from, 0, 3);
+    if (to) p.pos = to; else this.moveTo(p, from);
+  }
+
   /** Moves the player's box one axis at a time and stops it at arena boxes. */
   private moveBody(p: Player, boxes: Box[]): void {
     const h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size, top = topSpeed(p.stats.size);
@@ -613,21 +641,22 @@ export class Match {
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
-    const smash = SMASH * Math.sqrt(this.gravity), broken = boxes.filter((b) => b.glass && this.isIn(p, b));
+    const smash = SMASH * Math.sqrt(this.gravity), within = boxes.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
+    // Below, the direction of the speed decides the side of a box. That is right only for boxes they were not in before.
+    if (within.length > broken.length) this.getOut(p, boxes.filter((b) => !broken.includes(b)));
     for (const k of ['x', 'z', 'y'] as const) {
-      const from = p.pos.y, speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
+      const speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
       let bouncy = false;
+      const was = p.pos[k];
       p.pos[k] += speed * DT;
       for (const b of boxes) {
         if (!this.isIn(p, b)) continue;
         if (broken.includes(b)) continue;
         if (b.glass && k === 'y' && p.vel.y > smash) { this.chip(b, b.glass, p.pos); continue; }
         if (k === 'y') {
-          if (speed <= 0) { p.pos.y = b.max.y; p.grounded = true; }
-          else if (from + tall > b.min.y || from < b.min.y - tall - 1e-4) p.pos.y = b.min.y - tall - 1e-4;
-          else p.pos.y = from; // hardly any room, and the feet must not go down into the floor
+          if (speed <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = Math.max(was, b.min.y - tall - 1e-4); // never back into what is behind
         } else {
-          p.pos[k] = speed > 0 ? b.min[k] - h - 1e-4 : b.max[k] + h + 1e-4;
+          p.pos[k] = speed > 0 ? Math.max(was, b.min[k] - h - 1e-4) : Math.min(was, b.max[k] + h + 1e-4);
           bouncy ||= !!b.bouncy;
         }
         p.vel[k] = 0;

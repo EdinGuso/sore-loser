@@ -10,7 +10,6 @@ import { cos, hypot, sin, v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
 import { Match } from '../../src/sim/match.ts';
 import type { Cmd } from '../../src/sim/match.ts';
-import { carry } from '../../src/sim/mechanics.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 import '../no-intro.ts';
@@ -50,16 +49,33 @@ test('nobody of any size is thrown away when the ship folds down', () => {
   assert.ok(tried > 200 && near > 100, `${tried} tries, ${near} steps at the bow`);
 });
 
-test('what comes down lifts whoever has no room below it, and presses nobody into the floor', () => {
-  const floor = box('floor', -1, 0, 9), above = (y: number): Box => box('cover', y, y + 1.4, 1, { src: 1 });
-  for (const size of SIZES) {
-    const tall = BODY.height * size, p = { pos: v3(), vel: v3(), grounded: true, stats: { size } as Match['players'][0]['stats'] };
-    carry(p, [floor, above(tall + 0.01)], [floor, above(tall - 0.05)]);
-    assert.equal(p.pos.y, tall - 0.05 + 1.4, `size ${size}`);
+test('what comes down pushes whoever has no room below it aside, no further than needed, and presses nobody into the floor', () => {
+  for (const size of SIZES) for (const [x, z] of [[0, 0], [0.4, 0.1], [-0.2, 0.7], [0.9, -0.9]]) {
+    // A block of 2 x 2 m comes down and leaves 5 cm above the floor.
+    const h = BODY.half * size, tall = BODY.height * size, high = tall + 3, press = box('cover', high, high + 1.4, 1, { move: { x: 0, y: 0.05 - high, z: 0, period: 8, phase: 0, rest: 0.1 } });
+    const arena = { ...ARENAS[0], pads: undefined, boxes: [box('floor', -1, 0, 9), press] }, what = `size ${size} at ${x}, ${z}`;
+    const inside = (m: Match, { x, y, z }: V3): boolean => m.boxes.some((b) => x + h > b.min.x && x - h < b.max.x && z + h > b.min.z && z - h < b.max.z && y + tall > b.min.y && y < b.max.y);
+    let aside = 0, down = 0;
+    const { m, go } = put(arena, size, v3(x, 0, z)), [me] = m.players;
+    for (let i = 0; i < 240; i++) {
+      const from = { ...me.pos };
+      go();
+      const far = hypot(me.pos.x - from.x, me.pos.z - from.z);
+      if (far) aside++;
+      assert.ok(far < 1 + h - Math.max(Math.abs(x), Math.abs(z)) + 0.001, `${what}: ${far} m aside`);
+      assert.ok(me.pos.y === 0 && !inside(m, me.pos), `${what}: ${JSON.stringify(me.pos)}`);
+    }
+    assert.equal(aside, 1, `${what}: pushed ${aside} times`);
     // In the air there is room, so they go down with it.
-    Object.assign(p, { pos: v3(0, 2, 0), grounded: false });
-    carry(p, [floor, above(2 + tall + 0.01)], [floor, above(2 + tall - 0.05)]);
-    assert.ok(p.pos.y < 1.96 && p.pos.y > 1.9, `size ${size} in the air: ${p.pos.y}`);
+    const air = put(arena, size, v3(x, 0, z), 90), [you] = air.m.players, low = (): number => air.m.boxes.find((b) => b.src !== undefined)!.min.y;
+    Object.assign(you, { pos: v3(x, low() - tall - 0.001, z), grounded: false });
+    while (you.pos.y > 0.3) {
+      const y = you.pos.y;
+      air.go();
+      down += Number(low() - tall < y); // it is lower than their head was
+      assert.ok(you.pos.x === x && you.pos.z === z && you.pos.y < y && !inside(air.m, you.pos), `${what} in the air: ${JSON.stringify(you.pos)}`);
+    }
+    assert.ok(down, `${what}: the block did not touch them in the air`);
   }
 });
 

@@ -1,6 +1,6 @@
 import { isCardId } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
-import { add, clamp, copy, cos, hypot, len, scale, sin, sub, v3 } from './math.ts';
+import { add, clamp, copy, cos, dist, hypot, len, lerp, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
 import { standsOn } from './mechanics.ts';
@@ -212,12 +212,14 @@ export class GuestSync {
    * Chooses the step at which the others are shown: REWIND of the way back from the guest's own step to
    * the newest state n. The rest is a guess. Runs evenly although messages do not.
    */
-  private follow(n: number): void {
-    const delay = this.pending.length;
-    const want = n + Math.max(1, delay - Math.min(MAX_LAG, Math.round(delay * REWIND)));
+  private follow(n: number, match: Match): void {
+    const delay = this.pending.length, me = match.players[this.me], { near, far, from, to } = REWIND;
+    const metres = Math.min(to, ...match.enemies(me).filter((p) => p.alive).map((p) => dist(p.pos, me.pos)));
+    const share = lerp(near, far, clamp((metres - from) / (to - from), 0, 1));
+    const want = n + Math.max(1, delay - Math.min(MAX_LAG, Math.round(delay * share)));
     this.spare = Math.min(this.spare, this.seen - want);
     if (this.spare < 0 || this.seen > want + 12) { this.seen = want; this.spare = 0; }
-    if (++this.loads % 30) return;
+    if (++this.loads % 10) return; // so often that it keeps up when somebody comes closer
     if (this.spare > 0) this.seen--;
     this.spare = 99;
   }
@@ -250,7 +252,7 @@ export class GuestSync {
         match.step(this.cmds({ ...unpack(p.w), lag }), lag ? this.me : null);
         if (!lag) t++;
       }
-      this.follow(m.n);
+      this.follow(m.n, match);
       e.push(...this.own(match, true));
       match.players.forEach((p, i) => {
         const d = add(this.offset[i], sub(before[i], p.pos));

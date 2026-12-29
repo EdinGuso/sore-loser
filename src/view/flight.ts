@@ -7,12 +7,20 @@ const ROOM = 0.15;
 /** Whether a player of this size is so near that nothing else could be seen. feet: where they stand. */
 export const covers = (camera: V3, feet: V3, size: number): boolean => dist(camera, feet) < 2 * Math.max(1, size);
 
+/** Tall arenas that must be seen from further away and from less high up, so that all their floors are in the picture: both as a part of the usual. */
+const TALL: Record<string, [number, number]> = { Hourglass: [1.55, 0.62], 'Going Up': [1.35, 0.95] };
+/** Where the camera of the introduction stands, straight out from the middle, and the height it looks at. radius: of the arena. */
+export function lookout(name: string, radius: number): { far: number; high: number; low: number } {
+  const [far, high] = TALL[name] ?? [1, 1];
+  return { far: (radius * 0.85 + 5) * far, high: (radius * 0.72 + 7) * high, low: -radius * 0.27 + (TALL[name] ? radius * 0.4 : 0) };
+}
+
 /** A place on the bend from a to b that is pulled towards c. t: 0 to 1. */
 export const bend = (a: V3, c: V3, b: V3, t: number): V3 => add(add(scale(a, (1 - t) ** 2), scale(c, 2 * t * (1 - t))), scale(b, t * t));
 
 /** Whether nothing is in the way from a to b. The camera comes into a closed room through its walls and its roof, which are not there from outside. */
 export function free(a: V3, c: V3, b: V3, all: Box[]): boolean {
-  const boxes = all.filter((x) => !['wall', 'flesh', 'palate'].includes(x.skin!));
+  const boxes = all.filter((x) => !['wall', 'flesh', 'palate', 'bulb', 'waist'].includes(x.skin!));
   let from = a;
   for (let i = 1; i <= 24; i++) {
     const to = bend(a, c, b, i / 24);

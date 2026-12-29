@@ -1,6 +1,6 @@
 import type { Area, Arena } from './arenas.ts';
 import { BODY, DOLLS, DT } from './config.ts';
-import { add, dist, scale, sub, v3 } from './math.ts';
+import { add, dist, scale, v3 } from './math.ts';
 import type { Box, Move, V3 } from './math.ts';
 import type { Player } from './match.ts';
 
@@ -87,10 +87,10 @@ export class Boxes {
   }
 }
 
-/** Moves a player along with what is underneath, or out of the way. before and after: the same boxes one step apart. */
-export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, before: Box[], after: Box[]): void {
+/** Moves a player along with what is underneath. Whatever they or it run into then is up to getOut in match.ts. before and after: the same boxes one step apart. */
+export function carry(p: Pick<Player, 'pos' | 'grounded' | 'stats'>, before: Box[], after: Box[]): void {
   if (before === after) return;
-  const { pos, vel } = p, h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size;
+  const { pos } = p, h = BODY.half * p.stats.size;
   const above = (b: Box): boolean => pos.x + h > b.min.x && pos.x - h < b.max.x && pos.z + h > b.min.z && pos.z - h < b.max.z;
   let under = -1;
   if (p.grounded) before.forEach((b, i) => { if (b.src !== undefined && Math.abs(pos.y - b.max.y) < 0.01 && above(b) && (under < 0 || after[i].max.y > after[under].max.y)) under = i; });
@@ -101,14 +101,4 @@ export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, bef
     pos.y = after[under].max.y;
     for (const b of after) if (above(b) && b.max.y <= y) pos.y = Math.max(pos.y, b.max.y); // it can sink deeper than the floor around it
   }
-  after.forEach((b, i) => {
-    if (b.src === undefined || !above(b) || pos.y >= b.max.y || pos.y + tall <= b.min.y) return;
-    const by = sub(b.min, before[i].min), low = b.min.y - tall - 1e-4;
-    // It came up from below, or it comes down where the floor leaves no room.
-    if (b.max.y - pos.y < 0.3 || (by.y < 0 && after.some((o) => o !== b && above(o) && o.max.y > low && o.max.y < pos.y + 0.3))) pos.y = b.max.y;
-    // Whose head it only touches goes below it, if there is room: beside them can be a wall.
-    else if (by.y < 0 || (pos.y < b.min.y && !after.some((o) => above(o) && o.max.y > low && o.min.y < b.min.y - 1e-4))) { pos.y = low; vel.y = Math.min(vel.y, 0); }
-    else if (by.x) pos.x = by.x > 0 ? b.max.x + h + 1e-4 : b.min.x - h - 1e-4;
-    else if (by.z) pos.z = by.z > 0 ? b.max.z + h + 1e-4 : b.min.z - h - 1e-4;
-  });
 }

@@ -4,17 +4,19 @@ import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import type { Arena } from '../sim/arenas.ts';
 import { BODY, DT, POWER, ROUND } from '../sim/config.ts';
 import { segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import { MODE } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { noFx } from '../sim/powers.ts';
+import { Cat } from './cat.ts';
 import { Character, outfit } from './character.ts';
 import { Crowd } from './crowd.ts';
 import { Dolls, hidden } from './dolls.ts';
 import { Effects } from './effects.ts';
-import { bend, covers, pullOf } from './flight.ts';
+import { bend, covers, lookout, pullOf } from './flight.ts';
 import type { Now, Wearer } from './looks.ts';
 import { Shots, styleOf } from './shots.ts';
 import { $ } from './hud.ts';
@@ -49,6 +51,7 @@ export class View {
   crowd: Crowd;
   shots: Shots;
   private dolls = new Dolls();
+  readonly cat: Cat;
   private worn: string[] = []; // the cards that are on the characters now
   private paradeT = 0; // while the camera flies around a character with a new card
   private lastSpot = new THREE.Vector3();
@@ -87,6 +90,7 @@ export class View {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
     this.world = new World(this.scene);
+    this.cat = new Cat(this.scene);
     this.fx = new Effects(this.scene);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
@@ -156,7 +160,7 @@ export class View {
     this.spots = m.players.map(() => new THREE.Vector3());
     this.offset = m.players.map(() => v3());
     this.tags.setup(m, me, names);
-    this.world.build(m.arena);
+    this.build(m.arena);
     this.shots.clear();
     this.shots.styles = [];
     this.worn = [];
@@ -223,8 +227,13 @@ export class View {
     this.crowd.end(dt);
   }
 
+  private build(arena: Arena): void {
+    this.world.build(arena, this.teams[this.me]);
+    this.cat.build(arena);
+  }
+
   startFight(m: Match): void {
-    this.world.build(m.arena);
+    this.build(m.arena);
     this.shots.clear();
     this.crowd.clear();
     this.jumped.set(0, 0, 0);
@@ -342,10 +351,10 @@ export class View {
   /** Puts the camera above the arena, on the side of the player, or somewhere on the way from there to its place. */
   private fly(m: Match, p: Player, flight: number): void {
     const cam = this.camera, r = this.world.arena.radius, t = this.fx.calm ? ROUND.intro : this.tourT, there = cam.position.clone(), turned = cam.quaternion.clone();
-    const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), far = r * 0.85 + 5;
-    cam.position.set(Math.cos(side) * far, r * 0.72 + 7, Math.sin(side) * far);
+    const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), { far, high, low } = lookout(m.arena.name, r);
+    cam.position.set(Math.cos(side) * far, high, Math.sin(side) * far);
     // The arena stands a bit to the right and up, because the box with its name covers the lower left.
-    cam.lookAt(-Math.sin(side) * r * 0.24, -r * 0.27, Math.cos(side) * r * 0.24);
+    cam.lookAt(-Math.sin(side) * r * 0.24, low, Math.cos(side) * r * 0.24);
     const way = smooth(flight);
     this.air = 1 - way;
     if (!flight) return;
@@ -404,7 +413,9 @@ export class View {
     this.ring.scale.setScalar(mine.stats.size);
     this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, realDt);
     // Before the fight everything moves already, and comes to its first place just in time.
-    this.world.arena.follow(m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha), m.panes, this.fx.calm);
+    const clock = m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha);
+    this.world.arena.follow(clock, m.panes, this.fx.calm);
+    this.cat.update(clock, this.spots[this.watch], ({ min, max }) => m.players.some(({ alive, pos }) => alive && pos.y < -1 && pos.x > min.x && pos.x < max.x && pos.z > min.z && pos.z < max.z), this.camera.position, time, dt, this.fx.calm);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
