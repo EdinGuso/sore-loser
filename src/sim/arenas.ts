@@ -110,6 +110,13 @@ const bottle = (x: number, z: number): Box[] => pair(skin('bottle', cover(x, 0, 
 /** High ground that is left when the plates are gone. */
 const pot = (x: number, z: number): Box[] => pair(skin('pot', floor(x, 5, z, 4.6, 4.6, 5)));
 
+/** A piece of a baguette along x, or along z when it lies across. at: how far its middle is to the side. */
+const loaf = (from: number, to: number, top: number, wide: number, at = 0, across = false): Box =>
+  (across ? floor(at, top, (from + to) / 2, wide, to - from, 2.2) : floor((from + to) / 2, top, at, to - from, wide, 2.2));
+const cheese = (...b: Parameters<typeof cover>): Box => skin('cheese', cover(...b));
+const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
+const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -424,6 +431,32 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-24.3, 0, 7, 24.5), ...pads(-14, 0, -13.1, 24.5), ...pads(0, 0, 13.1, 20)],
       spawns: spawns([-17.4, 11.1, -2.8], [-17.4, 11.1, 2.8], [-10.8, 11.1, -2.8], [-10.8, 11.1, 2.8]),
+    },
+  },
+  {
+    name: 'Baguette', fits: [1, 4],
+    text: 'One long sandwich with bites in it. A step to the side is a fall.',
+    palette: { sky: '#1a4a6a', low: '#c84a6a', body: '#a8642a', top: '#cbbd86', cover: '#e6e05a', covers: ['#e6e05a', '#b8304a', '#5fb83a'], glow: '#fffbe6', accent: '#6dff8a', field: '#e0286a' },
+    boxes: [
+      loaf(-4, 4, 0.8, 6),
+      ...[loaf(-7.5, -4, -1.6, 5.6), loaf(-11, -7.5, 0, 5.8), loaf(-13.5, -11, 0, 3, 1.4), loaf(-19, -13.5, 0, 5.8), loaf(-20.5, -19, -0.6, 4)].flatMap(pair),
+      ...pair(cheese(-2.6, 0.8, 1.2, 0.8, 2.3, 3.6)), ...pair(tomato(-9.2, 0, -1.4)), ...pair(leaf(-14.6, 0, -1.1, 0.8, 2.3, 3.4)),
+    ],
+    pads: pads(-6, -1.6, -1.6, 17, 1.8),
+    spawns: spawns([-17.6, 0, -0.6], [-16.2, 0, 1.6], [-18.2, 0, 1.7], [-16.2, 0, -1.8]),
+    large: {
+      boxes: [
+        loaf(-6, 6, 2.6, 6.4, 0, true),
+        ...[
+          loaf(-7, -3.2, 0, 6), loaf(-10.5, -7, -1.8, 5.8), loaf(-15, -10.5, 0, 6.4), loaf(-18, -15, 0, 3.4, -1.5), loaf(-25.5, -18, 0, 6.4), loaf(-27, -25.5, -0.6, 4.4),
+          loaf(-9.5, -6, 0.2, 5.8, 0, true), loaf(-15.5, -9.5, 2.6, 6.4, 0, true), loaf(-17, -15.5, 2, 4.4, 0, true),
+        ].flatMap(pair),
+        ...pair(floor(-9.6, 1.3, -8.6, 5, 5, 0.7)), ...pair(floor(-9.6, 1.3, 8.6, 5, 5, 0.7)),
+        ...pair(cheese(-5.4, 0, -1.1, 0.8, 2.3, 3.6)), ...pair(tomato(-13, 0, 1.7)), ...pair(leaf(-18.9, 0, 1.1, 0.8, 2.4, 4)),
+        ...pair(cheese(-1.2, 2.6, 3.8, 2.8, 1.4, 0.8)), ...pair(tomato(-11.8, 0, -2)), ...pair(leaf(0.8, 2.6, -11.4, 3, 1.5, 0.8)),
+      ],
+      pads: [...pads(-8.8, -1.8, 1.7, 18, 1.8), ...pads(1.7, 0.2, -7.8, 16, 1.8)],
+      spawns: spawns([-23.6, 0, 1], [-21.4, 0, 2.2], [-23.6, 0, -2], [-21.4, 0, -0.6]),
     },
   },
 ];
