@@ -112,6 +112,72 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the shooting range: take a card in the drawer, hit a dummy, see the number, and leave', async ({ page }) => {
+  const errors = watch(page), cards = (): Promise<string[]> => page.evaluate<string[]>('game.match.players[0].cards');
+  await openFrozen(page, '/');
+  await page.click('#toRange');
+  await page.clock.runFor(200);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#shelf')).toBeVisible();
+  await page.hover('#shelf [data-card="big"]');
+  await expect(page.locator('#rangeLook .ticket')).toContainText('Big Shot');
+  await expect(page.locator('#range .value.up').first()).toBeVisible();
+  await page.hover('#range .receipt');
+  await expect(page.locator('#range .receipt.open')).toContainText('Damage of a bullet');
+  // Its words lie over cards. Whoever goes there wants the card, and an open receipt closes.
+  await page.locator('#range .receipt.open small').first().hover();
+  await expect(page.locator('#range .receipt.open')).toHaveCount(0);
+  await page.click('#shelf [data-card="big"]');
+  await page.click('#shelf [data-card="moon"]');
+  await page.click('#shelf [data-card="moon"]', { force: true }); // fits only once, so it is marked as disabled
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  expect((await cards()).slice(0, 2)).toEqual(['big', 'moon']);
+  expect((await cards()).length).toBe(3);
+  await page.click('#rangeOwn [data-card="moon"]');
+  expect((await cards()).includes('moon')).toBe(false);
+  await page.click('#rangeOwn .out');
+  expect(await cards()).toEqual([]);
+  await page.click('#shelf [data-card="big"]');
+
+  // Back in the game. The first dummy stands right ahead.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#shelf')).toBeHidden();
+  await page.mouse.move(320, 180);
+  await page.evaluate('game.view.yaw = 0, game.view.pitch = -0.08');
+  await page.clock.runFor(100);
+  await page.mouse.down();
+  await until(page, '!!document.querySelector("#hits b")', 3);
+  await page.mouse.up();
+  const damage = await page.evaluate<number>('game.match.players[0].stats.damage');
+  expect(damage).toBeGreaterThan(25);
+  await expect(page.locator('#hits b').first()).toHaveText(String(Math.round(damage)));
+  await expect(page.locator('#dps b')).not.toHaveText('0');
+
+  await page.keyboard.press('F8');
+  await expect(page.locator('#toast')).toHaveText('Anger Management is not recorded');
+  const leave = async (): Promise<void> => {
+    await page.evaluate('document.pointerLockElement ? document.exitPointerLock() : dispatchEvent(new Event("blur"))'); // as with Escape
+    await page.click('#quit');
+    expect(await page.evaluate('game.mode')).toBe('menu');
+  };
+  await leave();
+  await expect(page.locator('#range')).toBeHidden();
+  // A normal match shows nothing of it.
+  await play(page);
+  await expect(page.locator('#range')).toBeHidden();
+  await expect(page.locator('#scores')).toBeVisible();
+  expect(await page.evaluate('game.match.players.length')).toBe(2);
+  // Its recording is still there after another visit to the range.
+  await page.clock.runFor(200);
+  await leave();
+  await page.click('#toRange');
+  await page.clock.runFor(200);
+  await leave();
+  await Promise.all([page.waitForEvent('download'), page.keyboard.press('F8')]);
+  expect(errors).toEqual([]);
+});
+
 // Bug (2026-12-28): the aim followed the shaking camera, so a hit or an explosion moved the player's shots.
 test('screen shake does not move the aim', async ({ page }) => {
   await openFrozen(page, '/?intro=0');

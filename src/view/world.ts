@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARENAS } from '../sim/arenas.ts';
+import type { Arena } from '../sim/arenas.ts';
 import { FALL } from '../sim/config.ts';
 import type { V3 } from '../sim/math.ts';
 import { ArenaView } from './arena.ts';
@@ -66,7 +67,7 @@ export class World {
   private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
   private scene: THREE.Scene;
-  private current = -1;
+  private current: Arena | null = null;
   private wave = 0;
   private last = 0;
 
@@ -144,11 +145,11 @@ export class World {
     return mesh;
   }
 
-  build(index: number): void {
-    if (index === this.current) return;
-    this.current = index;
-    const { palette: pal } = ARENAS[index];
-    this.arena.build(ARENAS[index]);
+  build(arena: Arena): void {
+    if (arena === this.current) return;
+    this.current = arena;
+    const { palette: pal } = arena, index = Math.max(0, ARENAS.indexOf(arena)); // the shooting range is not in the list
+    this.arena.build(arena);
     const { camera } = this.sun.shadow;
     camera.right = camera.top = this.arena.radius + 2;
     camera.left = camera.bottom = -camera.right;
@@ -175,10 +176,10 @@ export class World {
     this.field.material.uniforms.rise.value = rising ? 2.5 : 1;
   }
 
-  fieldColor(): string { return ARENAS[this.current].palette.field; }
+  fieldColor(): string { return this.current!.palette.field; }
 
   /** The colours of the arena that effects may mix in. */
-  hues(): string[] { const { glow, accent, field } = ARENAS[this.current].palette; return [accent, field, glow]; }
+  hues(): string[] { const { glow, accent, field } = this.current!.palette; return [accent, field, glow]; }
 
   /** A ring of light that runs through the energy field and over all platforms. */
   pulse(p: V3, strength = 1): void {

@@ -3,6 +3,16 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- A shooting range, Anger Management, on the start screen: alone, with any cards at any time and three dummies. It replaces the planned page that shows all cards, decided by the owner, because there one can read
+  every card and also try what it does. Of two drawers the owner chose the one with all pictures at once.
+- The range is a normal match with other cards, places and commands, so every card does there what it does in a match. It is not recorded and never sent, because in a match nobody can change cards during a fight.
+- Everything that an offer would hide may be tried there, also cards that exclude each other. Only cards that are just switched on fit once. Mystery Box is left out, because it only holds other cards, and Plagiarism,
+  because the dummies have nothing to copy.
+- The damage per second is the average of the last 3 seconds. A hit counts in full, also beyond the health that was left, and burns, pianos and the intern count too. What the energy field does to a dummy does not.
+- A dummy that is knocked out is full again at once. First it was away for 1.5 seconds, and a gun that is 5 times as strong showed only 1.6 times the damage per second.
+- Hits on a dummy within 0.15 seconds are one number, and the range has no comic words like SPLAT. With many small bullets, a heap of numbers hid the dummy and the crosshair.
+- The dummy that shoots does 10 damage and not 25, and waits while the drawer is open. With 25 it knocked out whoever tried something every 6 seconds.
+- Victory Lap and Early Bird work in the range from the start and again with every new card, because nobody wins or starts a fight there.
 - Whatever else a player does grows with the damage of a whole shot, decided by the owner: Unpaid Intern 40%, Special Delivery 2.2x, Excuse Me 1.4x, Do Not Disturb 0.5x, Heavy Landing 0.32x to 1.4x.
   They had fixed numbers, so they were worth less with every other card. Without other cards they are what they were, only Unpaid Intern does 10 instead of 8, because it felt too weak, and Do Not Disturb 12.5 instead of 12.
 - It counts the whole shot with all its bullets and not one bullet, because Scatterbrain makes each bullet weaker and would have made these cards weaker than before. Bonuses that come and go count too,

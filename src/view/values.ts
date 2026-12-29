@@ -12,7 +12,7 @@ interface Row { part: (typeof PARTS)[number][number]; sign: SymbolId; words: str
 const short = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 2 });
 /** Few signs, because every number has only one small place: 0.35, 7.5, 1250, 12K. */
 const digits = (v: number): string => (v < 10_000 ? String(Number(v.toFixed(v < 1 ? 2 : v < 100 ? 1 : 0))) : short.format(v));
-const whole = (v: number): string => (v < 10 ? digits(v) : digits(Math.round(v)));
+export const whole = (v: number): string => (v < 10 ? digits(v) : digits(Math.round(v)));
 /** From 1000% on as a factor. */
 const pct = (v: number): string => (v < 9.995 ? `${Math.round(v * 100)}%` : `${v < 1000 ? whole(v) : short.format(v)}x`);
 
