@@ -19,14 +19,25 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 | Left mouse | Shoot |
 | Right mouse or E | Block: reflects bullets, prevents fall damage |
 | R | Reload |
-| Tab | Hold to see all players and their cards. In the menus: go to the next button |
+| Tab | Hold to see all players and their cards. In Anger Management: open and close the drawer with all cards. In the menus: go to the next button |
 | Left, right mouse while out | Watch another teammate |
 | V | Switch between third and first person |
 | 1 2 3 | Pick a card. Point at a card, or go there with Tab, to read what it does |
 | M | Mute |
 | F | Show or hide the frame rate |
-| F8 | Save a recording of the match, for bug reports |
+| F8 | Save a recording of the match, for bug reports. Not in Anger Management |
 | Esc | Pause, or close what is open |
+
+## Try the cards
+
+ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, no rounds and no time limit. Three dummies take everything as a player does. One stands, one moves, and one shoots at you, so that you can try blocks.
+
+- Tab opens the drawer with all cards and frees the mouse. Click a card to get one more of it, as often as you like. Cards that are only switched on fit once. Click one of your own cards above the drawer to take one off, or the red cross to take all off. Arrow keys and Enter do the same.
+- Point at a card to read it. The papers at the sides show what it would change, as in the card pick.
+- Tab, Esc or a click into the game closes the drawer. New cards count at once, and your health is full again.
+- Every hit shows its damage, burns are orange. Hits that come within 0.15 seconds are added up to one number. At the top is your damage per second, the average of the last 3 seconds. A hit counts in full, also when the dummy had less health left.
+- Whoever is knocked out is full again at once.
+- Mystery Box and Plagiarism are not there: one only holds other cards, and the dummies have nothing to copy.
 
 ## Play with friends
 
@@ -163,7 +174,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/look.ts` | Eyes that follow the mouse, and the panels for settings and controls |
 | `src/view/shots.ts`, `pairs.ts` | How the cards change bullets, and pairs of cards with a special look |
 | `src/view/crowd.ts` | Draws all parts of all characters, one call per shape |
-| `src/style.css`, `src/view/hud.css`, `pick.css`, `intro.css` | How the menus, the fight, the card pick and the introduction look |
+| `src/style.css`, `src/view/hud.css`, `pick.css`, `intro.css`, `range.css` | How the menus, the fight, the card pick, the introduction and the shooting range look |
 | `src/fonts/` | The two fonts and their licenses |
 | `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
@@ -172,6 +183,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/options.ts` | How the options are shown, and the presets |
 | `src/sim/bot.ts` | Bot behaviour |
 | `src/sim/play.ts` | Runs a match: behind the menu, solo, as host or as guest |
+| `src/sim/range.ts`, `src/view/range.ts` | The shooting range: its place, the dummies and the damage per second, and the drawer with all cards |
 | `src/sim/lobby.ts` | Who plays with whom: joining, teams, bots, ready, start, leaving, rematch |
 | `src/sim/tally.ts` | Numbers and awards for the end screen |
 | `src/sim/recording.ts` | Saves a match and replays it exactly |
@@ -210,7 +222,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `check:arenas` | A fight between bots does not end in one of the arenas. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
 | `check:net` | A host and up to 7 guests disagree with simulated delays and late messages, in any arena |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
-| `check:browser` | A solo match or the replay of its recording, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, health as teeth, the sounds, a game of a host with two guests or the published version does not work in a real browser |
+| `check:browser` | A solo match or the replay of its recording, the shooting range, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the options, health as teeth, the sounds, a game of a host with two guests or the published version does not work in a real browser |
 
 `node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
 

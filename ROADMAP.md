@@ -36,7 +36,6 @@ Whenever there is time: play online with friends on different networks, each hos
 - Watch among the new cards: Do Not Disturb and Clearance Sale (people can push off edges and choose the moment, bots do not), Vacuum Cleaner with a high
   fire rate, Clingy at narrow places, Echo Chamber with One and Done, and whether a piano every 4 seconds is funny or tiring.
 - Ideas for arenas that would need new mechanics or lose their joke without them: sheep as cover that run away, shadows on paper walls, a room whose ceiling is the floor of the others, a tower without a bottom, the inside of a washing machine, a box that turns, foam up to the ears, a giant pudding, a seesaw, a lens that makes people bigger, falling dominoes.
-- A card collection: a page in the menu that shows all cards.
 - More card ideas: Group Hug (slow healing near teammates, needs a limit per fight), and hits that pull the enemy closer.
 - Bots do not run from an open Vacuum Cleaner and do not avoid slime.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
