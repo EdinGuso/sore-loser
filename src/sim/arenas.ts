@@ -172,6 +172,15 @@ const machine = (half: number, low: number, high: number, deep = 6.6): Box[] => 
   skin('foot', floor(0, low, 0, 2 * half, deep, 3.4)),
 ];
 
+/** Laundry Day: a line with so many sheets, and the same after half a turn. */
+const line = (x: number, z: number, along: Sheet['along'], many: number, w = 5): Sheet[] => Array.from({ length: many }, (_, i) => {
+  const at = (i - (many - 1) / 2) * (w + 0.5), one: Sheet = { x: x + (along === 'x' ? at : 0), z: z + (along === 'z' ? at : 0), w, along };
+  return [one, { ...one, x: 0 - one.x, z: 0 - one.z }];
+}).flat();
+const basket = (x: number, z: number, w = 2.4, h = 1.4): Box => skin('basket', cover(x, 0, z, w, h, w));
+const washer = (x: number, z: number): Box => skin('washer', cover(x, 0, z, 2.4, 2.4, 2.4));
+const powder = (x: number, z: number, w: number, d: number): Box => skin('powder', cover(x, 0, z, w, 2.4, d));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -606,6 +615,22 @@ export const ARENAS: Arena[] = [
       ],
       pads: pads(-19.8, -3.3, 0, 25),
       spawns: spawns([-17, -3.3, 0], [-15.8, 0, 1.2], [-15.6, 6.6, 1], [-16.6, -3.3, 2]),
+    },
+  },
+  {
+    name: 'Laundry Day', fits: [2, 4],
+    text: 'Sheets stop eyes, but no bullets. Look for feet, and wait for the wind.',
+    palette: { sky: '#2a56a8', low: '#8aa8b8', body: '#4a6a2a', top: '#a2cc58', cover: '#8a4ac0', glow: '#fffff0', accent: '#ff4f9a', field: '#7a3ae0' },
+    boxes: [floor(0, 0, 0, 38, 27, 1.8), washer(0, 0), ...[basket(-9.6, -0.6), basket(-4.8, 10.4), washer(-13.6, -9), powder(4.4, -6.4, 3, 1.4)].flatMap(pair)],
+    sheets: [...line(-13.4, 1.6, 'z', 2), ...line(-7.6, -8.6, 'x', 1), ...line(-6, 4, 'x', 1), ...line(-3.8, -4.6, 'z', 1), ...line(-10.4, 8.4, 'z', 1)],
+    spawns: spawns([-17, 0, 0], [-17, 0, 3.4], [-17, 0, -3.2], [-17, 0, 6.2]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 52, 35, 1.8), floor(0, 1.4, 0, 6, 5, 1.4), skin('washer', cover(0, 1.4, 0, 2.2, 2.2, 2.2)),
+        ...[basket(-16.4, -4.6), basket(-9, 5.6), basket(-4, -13.6), basket(-14.6, 13.6), washer(-20, 9.4), powder(-8, -5.8, 3.2, 1.4), powder(3.6, -7, 1.4, 3.2)].flatMap(pair),
+      ],
+      sheets: [...line(-20, -0.4, 'z', 2), ...line(-14, -11, 'x', 2), ...line(-12.8, 1.6, 'z', 1), ...line(-9.4, 10, 'x', 2), ...line(-5.4, -0.6, 'z', 1), ...line(1.4, -13, 'z', 1)],
+      spawns: spawns([-23.8, 0, 0], [-23.8, 0, 3.4], [-23.8, 0, -3.4], [-23.8, 0, -6]),
     },
   },
 ];
