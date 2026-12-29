@@ -144,6 +144,33 @@ export const SKINS: Record<string, Skin> = {
     instead: true,
     parts: ({ w, h }) => [prop('ball', '#d8cebc', 0, -0.15, 0, w * 1.12, 0.95, w * 1.12), prop('ball', '#d8cebc', 0, 0.4, 0, w * 0.86, 0.8, w * 0.86), prop('ball', '#d8cebc', 0, 0.8, 0, w * 0.58, 0.7, w * 0.58), prop('ball', '#d8245a', 0, h - 0.45, 0, 0.6, 0.55, 0.6)],
   },
+  // Under the Bed
+  carpet: { parts: ({ w, h, d }) => [[1, '#c890b0'], [1.8, '#a86a90'], [3, '#c890b0'], [3.4, '#a86a90']].map(([in_, color], k) => prop('box', color as string, 0, h - 0.04, 0, w - 2 * (in_ as number), 0.05 + k * 0.01, d - 2 * (in_ as number))) },
+  // A white sheet, and one blanket over all pieces around the middle
+  mattress: {
+    parts: ({ w, h, d }, { min, max }) => {
+      const mid = -Math.abs(min.x + max.x) / 2, on = (from: number, to: number, color: string, y: number): Prop[] => {
+        const a = Math.max(-w / 2, from - mid), b = Math.min(w / 2, to - mid);
+        return b - a > 0.05 ? [prop('box', color, (a + b) / 2, h - 0.03, 0, b - a - 0.01, y, d - 0.01)] : [];
+      };
+      return [prop('box', '#c8bca8', 0, h - 0.03, 0, w - 0.1, 0.05, d - 0.02), ...on(-6.8, 6.8, '#2a9a8a', 0.07), ...[-1, 1].flatMap((s) => on(s * 5.4 - 0.4, s * 5.4 + 0.4, '#e8d44a', 0.08))];
+    },
+  },
+  board: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7a3a2a', 0, 0, 0, w * 0.7, h - 0.2, d), prop('box', '#94503a', 0, h - 0.4, 0, w, 0.4, d + 0.1), prop('box', '#94503a', 0, 0, 0, w, 0.4, d), ...times(Math.floor(d / 2.6), (i) => [prop('box', '#94503a', 0, 0.3, (i - (Math.floor(d / 2.6) - 1) / 2) * 2.6, w * 0.9, h - 0.6, 0.5)])] },
+  leg: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7a3a2a', 0, 0, 0, w, h, d), prop('box', '#94503a', 0, 0, 0, w + 0.2, 0.4, d + 0.2)] },
+  sole: { instead: true, parts: ({ w, h, d }) => [prop('box', '#c83058', 0, 0, 0, w, h * 0.6, d), prop('box', '#d8ccc0', 0, h * 0.5, 0, w - 0.1, h * 0.5, d - 0.1)] },
+  toes: { instead: true, parts: ({ w, h, d }) => [prop('box', '#c83058', 0.1, 0, 0, w - 0.2, h * 0.6, d), prop('tube', '#c83058', 0, h * 0.1, 0, w, h * 0.9, d, 'x'), prop('tube', '#d8ccc0', -w / 2 + 0.1, h * 0.05, 0, 0.4, h * 0.95, d, 'x'), prop('ball', '#e8d44a', 0.2, h - 0.25, 0, 0.6, 0.5, 0.6)] },
+  // Dust, with ears and eyes
+  bunny: {
+    instead: true,
+    parts: ({ w, h }) => [
+      prop('ball', '#8a8298', 0, -0.15, 0, w * 1.12, h + 0.1, w * 1.12), ...times(5, (i) => [prop('ball', '#9a92a8', Math.cos(i * 1.2566 + 0.6) * 0.6, 0.1 + (i % 2) * 0.4, Math.sin(i * 1.2566 + 0.6) * 0.6, 1, 0.8, 1)]),
+      ...[-1, 1].flatMap((s) => [prop('ball', '#9a92a8', 0, h - 0.45, s * 0.36, 0.3, 0.8, 0.4), prop('ball', '#ffffff', w * 0.46, h * 0.5, s * 0.3, 0.3, 0.42, 0.4), prop('ball', INK, w * 0.53, h * 0.55, s * 0.3, 0.16, 0.2, 0.2)]),
+    ],
+  },
+  toys: { parts: ({ w, h, d }) => [prop('box', '#e8d44a', 0, h - 0.5, 0, w + 0.12, 0.3, d + 0.12), ...[-1, 1].map((s) => prop('box', '#e8d44a', 0, 0.02, s * d * 0.3, w + 0.08, h - 0.3, 0.3))] },
+  nightstand: { parts: ({ w, h, d }) => [0.4, 2].flatMap((y) => [-1, 1].flatMap((s) => [prop('box', '#94503a', (s * w) / 2, y, 0, 0.12, 1.2, d - 0.8), prop('ball', GOLD, (s * w) / 2, y + 0.5, 0, 0.4, 0.3, 0.3)])).concat(prop('box', '#94503a', 0, h - 0.03, 0, w - 0.2, 0.05, d - 0.2)) },
+  lamp: { instead: true, parts: ({ w, h }) => [prop('tube', GOLD, 0, 0, 0, w * 0.8, 0.2, w * 0.8), prop('tube', GOLD, 0, 0.1, 0, w * 0.4, h - 1, w * 0.4), prop('taper', '#ffe8b0', 0, h - 1.3, 0, w * 1.1, 1.3, w * 1.1)] },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -187,6 +214,9 @@ const crossings = (version: number): Prop[] => {
   }));
 };
 
+/** Each lift pad is a spring of the mattress. */
+const springs = (version: number): Prop[] => layouts(ARENAS.find((a) => a.name === 'Under the Bed')!)[version].pads!.flatMap(({ x, y, z, w }) => [0, 0.18, 0.36].map((up) => prop('ring', STEEL, x, y + up, z, w + 0.1, 0.1, w + 0.1)));
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -205,6 +235,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...crossings(0), ...syrup(0, -12, 'x'), ...syrup(-3, -9, 'z')],
     [...crossings(1), ...syrup(-3, -18, 'x'), ...syrup(-6, -15, 'z'), ...syrup(12, -3, 'z')],
   ],
+  'Under the Bed': [springs(0), springs(1)],
   Baguette: [
     [...filling(-9.2, -0.4, 2.95, 3), ...filling(-16.3, -0.4, 2.95, 4.5), ...filling(1.4, 0.4, -3.05, 5), ...filling(-16.6, -0.4, -2.95, 3.6)],
     [...filling(-12.7, -0.4, 3.25, 3.8), ...filling(-21.7, -0.4, 3.25, 6), ...filling(-21.9, -0.4, -3.25, 5), ...filling(-3.25, 2.2, -12.4, 4.4, true), ...filling(3.25, 2.2, -12.6, 3.6, true), ...filling(-3.25, 2.2, 0.6, 7, true)],

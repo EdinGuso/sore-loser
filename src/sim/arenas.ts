@@ -166,6 +166,18 @@ function waffle(half: string[]): Box[] {
 const berry = (x: number, y: number, z: number, name = 'blueberry'): Box[] => pair(skin(name, cover(x, y, z, 1.7, 1.3, 1.7)));
 const cream = (x: number, z: number): Box[] => pair(skin('cream', cover(x, HOLE.deep, z, 2.2, 1.7, 2.2)));
 
+/** Under the Bed: how high the space below the mattress is, so that nobody can jump twice there, and the top of the mattress. */
+const BED = { under: 3, top: 3.7 };
+/** A piece of the mattress. */
+const mattress = (x: number, z: number, w: number, d: number): Box => skin('mattress', floor(x, BED.top, z, w, d, BED.top - BED.under));
+/** The board at one end of a bed, on two legs. Everybody but giants walks through below it. */
+const bedEnd = (x: number, z: number, d: number, high: number): Box[] => [skin('board', cover(x, BED.under, z, 0.8, high, d)), ...[-1, 1].map((s) => skin('leg', cover(x, 0, z + s * (d / 2 - 0.6), 1.2, BED.under, 1.2)))].flatMap(pair);
+const pillow = (x: number, z: number, d: number): Box[] => pair(bouncy(cover(x, BED.top, z, 2.4, 1.4, d)));
+/** A slipper, its toes to the right. */
+const slipper = (x: number, z: number): Box[] => [...pair(skin('sole', cover(x, 0, z, 5, 0.5, 2.1))), ...pair(skin('toes', cover(x + 1.3, 0.5, z, 2.4, 1, 2.1)))];
+const bunny = (x: number, z: number): Box[] => pair(skin('bunny', cover(x, 0, z, 1.9, 1.6, 1.9)));
+const toys = (x: number, z: number, w: number, d: number): Box[] => pair(skin('toys', cover(x, 0, z, w, 2.3, d)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -588,6 +600,30 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-9, 0, -15, 16, 1.8), ...pads(-15, 0, 3, 16, 1.8)],
       spawns: spawns([-21.4, 0, -9.4], [-21.4, 0, -3], [-21.4, 0, 3], [-21.4, 0, 9]),
+    },
+  },
+  {
+    name: 'Under the Bed', fits: [1, 4],
+    text: 'Too low to jump below, too open on top. The springs still work.',
+    palette: { sky: '#141a4a', low: '#5a6ac0', body: '#5a3a5a', top: '#b87a9a', cover: '#a070e0', glow: '#fff0d0', accent: '#ffe23d', field: '#1fb89a' },
+    boxes: [
+      skin('carpet', floor(0, 0, 0, 37, 29, 1.8)), ...pair(mattress(0, -5.4, 23, 7.6)), mattress(0, 0, 7, 3.2),
+      ...bedEnd(-11.9, 0, 18.4, 2.6), ...pillow(-10, -5.4, 5.4), ...pillow(-10, 5.4, 5.4),
+      ...toys(-13.8, 0, 1.6, 8), ...slipper(-6.2, 4.6), ...slipper(-8.2, 8.6), ...bunny(-4.4, -3.4), ...bunny(-8.6, -7), ...toys(3.4, -8.4, 3, 1.6),
+    ],
+    pads: [...pads(-7.2, 0, 0, 16.5, 2.4), ...pads(2.6, 0, -11.8, 17, 2.4), ...pads(-3, BED.top, 6, 15, 2.4), ...pads(4, BED.top, 4, 15, 2.4)],
+    spawns: spawns([-16.2, 0, -1.2], [-16.2, 0, 1.2], [-16.2, 0, 3.4], [-16.2, 0, -3.4]),
+    large: {
+      boxes: [
+        skin('carpet', floor(0, 0, 0, 47, 42.6, 1.8)),
+        ...[mattress(0, -14.4, 34, 4.2), mattress(0, -6.1, 34, 5.2), mattress(-13.8, -10.5, 6.4, 3.6), mattress(0, -10.5, 14, 3.6), mattress(13.8, -10.5, 6.4, 3.6)].flatMap(pair),
+        ...bedEnd(-17.4, -10, 13.4, 3), ...bedEnd(17.4, -10, 13.4, 1.4), ...pillow(-15.4, -13.4, 5), ...pillow(-15.4, -6.6, 5),
+        skin('nightstand', floor(0, BED.top, 0, 4.4, 4, BED.top)), skin('lamp', cover(0, BED.top, 0, 1.6, 2.4, 1.6)),
+        ...toys(-18.6, 0, 1.6, 6.4), ...toys(-15, -9, 1.6, 6), ...slipper(-9.4, -13.4), ...slipper(-9, -5.4), ...slipper(-8, 7), ...slipper(-9, 15.6),
+        ...bunny(-3, -10.5), ...bunny(4, -13), ...bunny(3, -5.6), ...toys(-9, 0, 1.6, 3), ...bunny(-13.5, 10), ...toys(15, -9, 1.6, 5),
+      ],
+      pads: [...pads(-8.8, 0, -10.5, 16.5, 2.4), ...pads(8.8, 0, -10.5, 16.5, 2.4), ...pads(0, 0, -19, 17, 2.4), ...pads(0, BED.top, -10.5, 15, 2.4), ...pads(-7.5, BED.top, -6, 15, 2.4), ...pads(7.5, BED.top, -14.3, 15, 2.4)],
+      spawns: spawns([-21.4, 0, -1.2], [-21.4, 0, 1.2], [-21.4, 0, 3.6], [-21.4, 0, -3.6]),
     },
   },
 ];
