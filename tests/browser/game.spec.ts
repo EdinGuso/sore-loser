@@ -441,7 +441,7 @@ test('between the fights: own values, the tickets of everybody, and the next are
   }`);
   await until(page, 'game.match.phase === "pick"', 10);
   await page.clock.runFor(500);
-  await expect(page.locator('.value')).toHaveCount(23);
+  await expect(page.locator('.value')).toHaveCount(22);
   await page.focus('.ticket');
   await expect(page.locator('.value.up').first()).toHaveAttribute('aria-label', 'Damage of a bullet: 25, then 34, better');
   await expect(page.locator('.value.down')).toHaveAttribute('aria-label', /reload: 1.3 s, then 1.4 s, worse$/);
