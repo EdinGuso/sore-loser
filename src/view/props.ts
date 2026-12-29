@@ -28,7 +28,7 @@ interface Skin {
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c';
-const PAPER = '#efe0b8', WOOD = '#8a5236', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'];
+const PAPER = '#efe0b8', WOOD = '#8a5236', ICING = '#d8caa8', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'], SPRINKLES = ['#ff5fb0', '#4dd890', '#ffe23d', '#8a4af0'];
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
@@ -145,6 +145,27 @@ export const SKINS: Record<string, Skin> = {
     ],
   },
   pile: { instead: true, parts: ({ w, h, d }) => { const n = Math.round(h / 0.35); return times(n, (i) => { const out = [0, 0.16, -0.1, 0.05][i % 4]; return [prop('box', BOOKS[(i * 3) % BOOKS.length], out / 2, (i * h) / n, 0, w - Math.abs(out), h / n - 0.02, d - Math.abs(out)), prop('box', PAPER, out / 2, (i * h) / n + 0.06, d * 0.04, w - 0.3, h / n - 0.14, d)]; }); } },
+  // Cinnamon Roll
+  dough: {
+    parts: ({ w, h, d }) => {
+      const thin = w < d, long = Math.max(w, d), n = Math.max(2, Math.round(long / 1.05));
+      return [
+        prop('box', ICING, 0, h - 0.6, 0, w + 0.34, 0.64, d + 0.34),
+        ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * (long - 0.4), drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.25 : 0.7 + ((i * 7) % 3) * 0.12, wide = drop ? 0.55 : 1.9; return [prop('ball', ICING, thin ? 0 : at, h - low - 0.4, thin ? at : 0, thin ? w + 0.28 : wide, low + 0.3, thin ? wide : d + 0.28)]; }),
+        ...times(Math.round(long / 1.1), (i) => { const at = ((i + 0.5) / Math.round(long / 1.1) - 0.5) * (long - 0.4), off = ((i * 5) % 3 - 1) * 0.18; return [prop('ball', SPRINKLES[i % 4], thin ? off : at, h, thin ? at : off, 0.24, 0.14, 0.24)]; }),
+        // The cinnamon between the layers
+        ...[1.05, 2.2].map((y) => prop('box', '#5a2a1c', 0, y, 0, w + 0.04, 0.22, d + 0.04)),
+      ];
+    },
+  },
+  raisin: { instead: true, parts: ({ w, h }) => [prop('ball', '#4a2060', 0, -0.1, 0, w * 1.12, h + 0.12, w * 1.12), ...times(4, (i) => [prop('ball', '#6a3a80', Math.cos(i * 1.5708 + 0.4) * w * 0.3, h * 0.55, Math.sin(i * 1.5708 + 0.4) * w * 0.3, w * 0.45, h * 0.42, w * 0.45)])] },
+  candle: {
+    instead: true,
+    parts: ({ w, h }) => [
+      prop('tube', ICING, 0, 0, 0, w, h - 1.5, w), ...times(6, (i) => [prop('tube', '#ff4f9a', 0, 0.35 + i * ((h - 1.7) / 6), 0, w * 1.04, 0.5, w * 1.04)]),
+      prop('tube', INK, 0, h - 1.55, 0, 0.14, 0.5, 0.14), prop('ball', GOLD, 0, h - 1.2, 0, 0.8, 1.2, 0.8), prop('ball', '#fffbe0', 0, h - 1.05, 0, 0.45, 0.7, 0.45),
+    ],
+  },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -178,6 +199,17 @@ const dryer = (x: number, z: number): Prop[] => twice(prop('box', GREY, x + 0.25
 const track = (x: number, z: number, long: number, along: 'x' | 'z'): Prop[] => twice(...[-1, 1].map((s) => (along === 'x' ? prop('box', STEEL, x, 0, z + s * (long / 2 - 0.8), 4.4, 0.04, 0.16) : prop('box', STEEL, x + s * (long / 2 - 0.8), 0, z, 0.16, 0.04, 4.4))));
 const carpet = (x: number, z: number, w: number, d: number): Prop[] => [prop('box', GOLD, x, -0.02, z, w, 0.035, d), prop('box', '#8a2038', x, -0.01, z, w - 0.4, 0.04, d - 0.4)];
 
+/** Crumbs of sugar on the floor along a way. They get closer and larger towards its end, so everybody sees where the middle is. */
+const trail = (...way: [number, number][]): Prop[] => {
+  const legs = way.slice(1).map(([x, z], i) => ({ x: way[i][0], z: way[i][1], dx: x - way[i][0], dz: z - way[i][1], long: Math.hypot(x - way[i][0], z - way[i][1]) })), all = legs.reduce((s, l) => s + l.long, 0), out: Prop[] = [];
+  for (let gone = 0, before = 0, k = 0; gone < all; gone += 2 - gone / all) {
+    while (gone - before > legs[k].long) before += legs[k++].long;
+    const { x, z, dx, dz, long } = legs[k], f = (gone - before) / long, w = 0.35 + (0.6 * gone) / all;
+    out.push(prop('tube', '#7a3020', x + dx * f, -0.02, z + dz * f, w, 0.05, w));
+  }
+  return twice(...out);
+};
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -199,6 +231,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   'The Archive': [
     [...carpet(0, 0, 37, 3.4), ...[-10.2, -3.4, 3.4, 10.2].flatMap((x) => track(x, -6.9, 8.2, 'x'))],
     [...carpet(0, 0, 51, 3.4), ...[-17.8, -11].flatMap((x) => [...track(x, -8.5, 11, 'x'), ...track(x, 8.5, 11, 'x')]), ...[-12.8, -6].flatMap((z) => track(0, z, 12, 'z'))],
+  ],
+  'Cinnamon Roll': [
+    [...trail([-13.8, -9], [-13.8, 7.4], [9.2, 7.4], [9.2, -2.8], [3.4, -2.8])],
+    [...trail([-15.5, 2.8], [-20.9, 2.8], [-20.9, -7.8], [-2.8, -7.8], [-2.8, -4])],
   ],
 };
 
