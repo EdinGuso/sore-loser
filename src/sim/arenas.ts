@@ -186,6 +186,25 @@ const bulbs = (w: number, d: number, nw: number, nd: number): Box[] => [
 /** A piece of the floor of the bowl from corner to corner. Thin spots are glass. */
 const bowl = (x: number, z: number, x2: number, z2: number, thin = false): Box => { const b = floor((x + x2) / 2, SAND.neck, (z + z2) / 2, x2 - x, z2 - z, thin ? 0.4 : 1.4); return thin ? glass(b) : b; };
 
+/** Going Up: the height of a storey, with room for the largest players, and how thick its floor is. */
+const STOREY = 5.4, SLAB = 0.7;
+/** The wall of one storey between a house and the shaft of the lift, z deep to both sides, with doors 3.4 m wide at these places. The roof has only a low one. */
+function doors(x: number, storey: number, z: number, at: number[]): Box[] {
+  const ends = [-z, ...at.flatMap((d) => [d - 1.7, d + 1.7]), z], y = storey * STOREY, h = storey > 1 ? 1.3 : STOREY - SLAB, all: Box[] = [];
+  for (let i = 0; i < ends.length; i += 2) if (ends[i + 1] - ends[i] > 0.4) all.push(skin('paper', cover(-x, y, (ends[i] + ends[i + 1]) / 2, 0.5, h, ends[i + 1] - ends[i])));
+  return all.flatMap(pair);
+}
+/** The lift of w by d in the middle with two boxes to hide behind, and the beam above it. x: where its posts stand on the roofs. */
+const lift = (w: number, d: number, x: number, period: number): Box[] => [
+  ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('parcel', cover(-2, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
+  skin('winch', floor(0, 16, 0, 2 * x + 0.8, 1.2, 0.8)), ...pair(skin('winch', cover(-x, 2 * STOREY, 0, 0.8, 15.2 - 2 * STOREY, 0.8))),
+];
+/** A floor of both houses, from x to x2. */
+const storey = (n: number, x: number, x2: number, z: number): Box[] => pair(skin('carpet', floor(-(x + x2) / 2, n * STOREY, 0, x2 - x, 2 * z, n ? SLAB : 1.6)));
+const sofa = (...b: Parameters<typeof cover>): Box[] => pair(skin('sofa', cover(...b)));
+const fridge = (x: number, y: number, z: number): Box[] => pair(skin('fridge', cover(x, y, z, 1.4, 2.4, 1.4)));
+const bed = (x: number, y: number, z: number): Box[] => pair(skin('bed', cover(x, y, z, 2.6, 1.2, 4)));
+const plant = (x: number, y: number, z: number): Box[] => pair(skin('plant', cover(x, y, z, 1.6, 2.3, 1.6)));
 
 export const ARENAS: Arena[] = [
   {
@@ -640,6 +659,29 @@ export const ARENAS: Arena[] = [
       pads: pads(-12.2, 0, 7.2, 26, 1.8),
       zones: [{ min: v3(-7, 1.5, -3), max: v3(7, 14.5, 3), gravity: 0.5 }],
       spawns: spawns([-19.6, 0, 3.6], [-19.8, SAND.up, 7.6], [-19.6, 0, 0], [-19.8, SAND.up, -4.4]),
+    },
+  },
+  {
+    name: 'Going Up', fits: [1, 4],
+    text: 'A big lift between two houses. Who gets off next, and on which floor?',
+    palette: { sky: '#183a6a', low: '#8a7ac8', body: '#3a3050', top: '#a89a78', cover: '#c83a68', covers: ['#c83a68', '#58a838', '#8a5ae0'], glow: '#fff0b0', accent: '#ff5fc0', field: '#28b040' },
+    boxes: [
+      ...storey(0, 4.2, 18, 10.5), ...pair(floor(0, 0, -7.5, 8.4, 6, 1.6)), ...storey(1, 4.2, 14, 9), ...storey(2, 4.2, 11, 9),
+      ...doors(4.5, 0, 10.5, [-7.4, 2.4, 7.4]), ...doors(4.5, 1, 9, [-2.4]), ...doors(4.5, 2, 9, [3]), ...lift(8, 8.6, 5.2, 13),
+      ...pair(cover(0, 0, -4.8, 5, 1.1, 0.4)), ...sofa(-9, 0, -1.6, 1.3, 1.4, 4), ...fridge(-12.6, 0, 6), ...bed(-9, STOREY, 3), ...plant(-7.4, STOREY, -7), ...plant(-8.4, 2 * STOREY, -3),
+    ],
+    pads: [...pads(-16, 0, 4, 20), ...pads(-12.6, STOREY, -4, 20)],
+    spawns: spawns([-13, 0, -4], [-13, 0, 0], [-16, 0, -7], [-9, 0, -7]),
+    large: {
+      boxes: [
+        ...storey(0, 5.2, 26, 14), ...pair(floor(0, 0, -9.85, 10.4, 8.3, 1.6)), ...storey(1, 5.2, 22, 12.5), ...storey(2, 5.2, 16, 12.5), ...pair(floor(0, STOREY, -9, 10.4, 3.4, SLAB)),
+        ...doors(5.5, 0, 14, [-9, 2.6, 9]), ...doors(5.5, 1, 12.5, [-9, -2.6, 9]), ...doors(5.5, 2, 12.5, [-6, 6]), ...lift(10, 11, 6.2, 13),
+        ...pair(cover(0, 0, -6, 6, 1.1, 0.4)), ...pair(cover(0, 0, -11.6, 3, 1.4, 1.4)),
+        ...sofa(-10.6, 0, 2.4, 1.3, 1.4, 5), ...sofa(-12, 0, -8.6, 5, 1.4, 1.3), ...fridge(-17.4, 0, 4.4), ...fridge(-10, 0, 10.6), ...plant(-17.4, 0, -5),
+        ...bed(-11, STOREY, -4.4), ...bed(-14.4, STOREY, 6.4), ...fridge(-9.2, STOREY, 5), ...plant(-9, 2 * STOREY, 0), ...plant(-12.4, 2 * STOREY, 6.6), ...sofa(-12, 2 * STOREY, -6, 1.3, 1.4, 4),
+      ],
+      pads: [...pads(-24, 0, 6, 20), ...pads(-24, 0, -8, 20), ...pads(-18.6, STOREY, -2, 20)],
+      spawns: spawns([-20, 0, 1.4], [-20, 0, -2.2], [-20, 0, 5], [-20, 0, -5.8]),
     },
   },
 ];

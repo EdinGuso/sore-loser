@@ -35,6 +35,9 @@ const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 
 /** Both pans of one scale have the colour of its beam. */
 const scale = ({ min, max }: Box): string => (min.z + max.z < 0 ? '#d02848' : '#3fb060');
 
+/** The colours of the storeys of Going Up, from below. */
+const storeyOf = (y: number): number => Math.round(y / 5.4), wallpaper = (y: number): string => ['#c83a68', '#58a838', '#8a5ae0'][storeyOf(y)], tapestry = (y: number): string => ['#d88aa0', '#a8cc80', '#b49ae0'][storeyOf(y)];
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -188,6 +191,28 @@ export const SKINS: Record<string, Skin> = {
     instead: true,
     parts: ({ w, h, d }) => [prop('box', '#8a5ab8', 0, 0, 0, w, 0.8, d), w < d ? prop('box', '#c49ae8', w / 2 - 0.3, 0, 0, 0.6, h, d) : prop('box', '#c49ae8', 0, 0, d / 2 - 0.3, w, h, 0.6)],
   },
+  // Going Up
+  carpet: { parts: ({ w, h, d }, b) => [prop('box', tapestry(b.max.y), 0, h - 0.03, 0, w - 1.6, 0.05, d - 1.6)] },
+  // Its other side gets the same windows and stripes.
+  paper: {
+    instead: true,
+    parts: ({ w, h, d }, b) => [
+      prop('box', wallpaper(b.min.y), 0, 0, 0, w, h, d), prop('box', IVORY, 0, 0, 0, w + 0.08, 0.3, d), prop('box', IVORY, 0, h - 0.24, 0, w + 0.08, 0.24, d),
+      ...(h > 3 ? times(Math.floor(d / 2.6), (i) => { const z = ((i + 0.5) / Math.floor(d / 2.6) - 0.5) * d; return [prop('box', IVORY, 0, 1.4, z, w + 0.06, 1.7, 1.5), prop('box', '#ffe890', 0, 1.52, z, w + 0.1, 1.46, 1.26), prop('box', IVORY, 0, 1.4, z, w + 0.12, 1.7, 0.1)]; }) : []),
+    ],
+  },
+  winch: { instead: true, parts: ({ w, h, d }) => [prop('box', GOLD, 0, 0, 0, w, h, d), ...(w > 3 ? [prop('tube', INK, 0, -0.35, 0, 1.4, 1.5, 1.5, 'x')] : [])] },
+  parcel: { instead: true, parts: ({ w, h, d }) => [prop('box', '#b89a6a', 0, 0, 0, w, h, d), prop('box', RED, 0, 0, 0, 0.3, h + 0.02, d + 0.04), prop('box', IVORY, 0.7, h - 0.01, 0.2, 0.7, 0.04, 0.5)] },
+  sofa: {
+    instead: true,
+    parts: ({ w, h, d }) => {
+      const thin = w < d, long = Math.max(w, d), deep = Math.min(w, d), at = (color: string, a: number, y: number, b: number, l: number, high: number, wide: number): Prop => (thin ? prop('box', color, b, y, a, wide, high, l) : prop('box', color, a, y, b, l, high, wide));
+      return [at('#c02a78', 0, 0, 0, long, h * 0.55, deep), at('#a01f62', 0, 0, -deep * 0.3, long, h, deep * 0.4), ...[-1, 1].map((s) => at('#a01f62', s * (long / 2 - 0.25), 0, 0, 0.5, h * 0.8, deep)), ...[-1, 1].map((s) => at('#e85aa4', s * long * 0.2, h * 0.55, deep * 0.18, long * 0.32, 0.18, deep * 0.55))];
+    },
+  },
+  fridge: { instead: true, parts: ({ w, h, d }) => [prop('box', '#d8dcc8', 0, 0, 0, w, h, d), prop('box', GREY, 0, h * 0.62, 0, w + 0.03, 0.06, d + 0.03), ...[0.3, 0.68].map((y) => prop('box', INK, w / 2, h * y, -d * 0.3, 0.12, 0.5, 0.1)), prop('box', RED, w / 2, h * 0.8, 0.2, 0.06, 0.2, 0.2)] },
+  bed: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7a4a2a', 0, 0, 0, w, h * 0.45, d), prop('box', IVORY, 0, h * 0.4, 0, w - 0.1, h * 0.45, d - 0.1), prop('box', '#8a5ae0', 0, h * 0.42, d * 0.14, w + 0.04, h * 0.5, d * 0.7), prop('box', '#ffffff', 0, h * 0.82, -d * 0.36, w * 0.75, h * 0.18, 0.8)] },
+  plant: { instead: true, parts: ({ w, h }) => [prop('taper', '#a83a5a', 0, 0, 0, w * 0.8, 0.8, w * 0.8), ...[[0, 0.55, 0, 1], [0.3, 1.1, 0.2, 0.7], [-0.3, 1, -0.2, 0.75], [0.1, 1.5, -0.2, 0.6]].map(([x, y, z, s]) => prop('ball', '#4aa83a', x, y, z, w * s, (h - 1.5) * 1.02, w * s))] },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -232,6 +257,8 @@ const frame = (w: number, d: number): Prop[] => [
 ];
 /** Sand that falls through the hole. */
 const grains = (x: number): Prop[] => [prop('tube', '#dcb0ff', x, 3, 0, 0.12, 11.2, 0.12), ...times(50, (i) => [prop('ball', i % 3 ? '#dcb0ff' : '#fff0ff', x + Math.sin(i * 2.4) * (0.1 + (i % 5) * 0.06), 3 + i * 0.22, Math.cos(i * 4.1) * (0.1 + (i % 4) * 0.07), 0.12 + (i % 3) * 0.06, 0.2, 0.12 + (i % 3) * 0.06)])];
+/** Four cables at the corners of the lift, which has half this size. */
+const cables = (x: number, z: number): Prop[] => twice(...[-1, 1].map((s) => prop('tube', INK, -x - 0.13, 0, s * (z - 0.6), 0.1, 15.4, 0.1)));
 
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
@@ -257,6 +284,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   ],
   'Kitchen Scales': [chains(6.1, 8.5, 10.4, 9.8), chains(8.8, 11.6, 13.8, 15.2)],
   Hourglass: [[...frame(15, 12), ...grains(0)], [...frame(22, 15), ...twice(...grains(-4.2))]],
+  'Going Up': [cables(4, 4.3), cables(5, 5.5)],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
