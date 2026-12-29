@@ -178,6 +178,24 @@ const slipper = (x: number, z: number): Box[] => [...pair(skin('sole', cover(x, 
 const bunny = (x: number, z: number): Box[] => pair(skin('bunny', cover(x, 0, z, 1.9, 1.6, 1.9)));
 const toys = (x: number, z: number, w: number, d: number): Box[] => pair(skin('toys', cover(x, 0, z, w, 2.3, d)));
 
+/**
+ * Squeeze Box: the folds of an accordion, which lies on a table. Each fold is a stair to both sides, no step is higher than what lifts people
+ * up, see carry in mechanics.ts. So folds that come together lift everybody out of the gap between them, and squeeze nobody.
+ * open and closed: the distance from one fold to the next when it is pulled apart and when it is pushed together.
+ */
+const FOLD = { open: 4.2, closed: 1.55, wide: 1.3, step: 0.28, out: 0.2, steps: 4, top: 1.55, end: 2, rest: 0.16 };
+/** many: folds on each side of the middle. The outer ones have a longer way in the same time. */
+function accordion(many: number, deep: number, end: number, period: number, onFolds: Box[], onEnds: Box[]): Box[] {
+  const { open, closed, wide, step, out, steps, top, rest } = FOLD, last = many - 0.04, squeeze = (b: Box, by: number): Box[] => pair(move(b, by * (open - closed), 0, 0, period, 0, rest)); // last: the ends stop just before the last fold
+  return [
+    // First in the list: whom an end pushes is then lifted by the step that they are pushed against.
+    ...squeeze(skin('keys', floor(-many * open - end / 2, FOLD.end, 0, end, deep, FOLD.end)), last),
+    ...Array.from({ length: many }, (_, i) => Array.from({ length: steps + 1 }, (_, k) =>
+      squeeze(skin(k ? 'fold' : 'ridge', floor(-(i + 0.5) * open, top - k * step, 0, k < steps ? wide + 2 * k * out : open, deep, top - k * step)), i + 0.5))).flat(2),
+    ...onFolds.flatMap((b) => squeeze(b, Math.round(-(b.min.x + b.max.x) / 2 / open - 0.5) + 0.5)), ...onEnds.flatMap((b) => squeeze(b, last)),
+  ];
+}
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -624,6 +642,29 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-8.8, 0, -10.5, 16.5, 2.4), ...pads(8.8, 0, -10.5, 16.5, 2.4), ...pads(0, 0, -19, 17, 2.4), ...pads(0, BED.top, -10.5, 15, 2.4), ...pads(-7.5, BED.top, -6, 15, 2.4), ...pads(7.5, BED.top, -14.3, 15, 2.4)],
       spawns: spawns([-21.4, 0, -1.2], [-21.4, 0, 1.2], [-21.4, 0, 3.6], [-21.4, 0, -3.6]),
+    },
+  },
+  // Nothing that stands still is nearer to the folds than 3 m, the width of the largest player: whom they carry along must not get between.
+  {
+    name: 'Squeeze Box', fits: [1, 4],
+    text: 'An accordion plays. Pulled apart it hides you, pushed together it does not.',
+    palette: { sky: '#0a2e2a', low: '#2aa078', body: '#7a1428', top: '#34427e', cover: '#7a1a8c', glow: '#ffe9b0', accent: '#ff5fd0', field: '#20b868' },
+    boxes: [
+      floor(0, 0, 0, 41, 23.6, 1.4),
+      ...accordion(3, 12, 4.6, 11, [skin('knob', cover(-2.1, FOLD.top, -3.4, 0.9, 1.5, 2.6))], [skin('grille', cover(-13.1, FOLD.end, 0, 0.7, 1.5, 4.4)), ...[-4, 3].map((z) => skin('sharp', cover(-15.6, FOLD.end, z, 3, 1, 1.1)))]),
+      ...pair(skin('metronome', cover(0.6, 0, -10.2, 1.8, 3.4, 1.8))),
+    ],
+    pads: pads(-9, 0, 8.6, 17),
+    spawns: spawns([-19, 0, 0], [-19, 0, 3], [-19, 0, -3], [-19, 0, 6]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 53, 27.2, 1.4),
+        ...accordion(4, 16, 5.4, 13, [skin('knob', cover(-6.3, FOLD.top, -5, 0.9, 1.5, 3)), skin('knob', cover(-6.3, FOLD.top, 2.6, 0.9, 2.3, 3))],
+          [...[-5, 5].map((z) => skin('grille', cover(-17.3, FOLD.end, z, 0.7, 1.5, 4))), ...[-6, -2.6, 0.8, 4.2].map((z) => skin('sharp', cover(-20.4, FOLD.end, z, 3, 1, 1.1)))]),
+        ...pair(skin('metronome', cover(1, 0, -12.2, 2, 3.8, 2))),
+      ],
+      pads: [...pads(-9, 0, 10.6, 17), ...pads(-15, 0, -10.6, 17)],
+      spawns: spawns([-24.6, 0, -1.6], [-24.6, 0, 1.6], [-24.6, 0, 4.8], [-24.6, 0, -4.8]),
     },
   },
 ];
