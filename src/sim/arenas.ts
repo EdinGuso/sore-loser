@@ -142,6 +142,18 @@ const cheese = (...b: Parameters<typeof cover>): Box => skin('cheese', cover(...
 const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
 const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
 
+/**
+ * Sock Drawer. A drawer slides right through the chest at x and sticks out on both sides in turn. y: its floor. The front is only drawn and no block:
+ * whoever is held back by the chest slides off over it and is never pushed against the wood, however large they are.
+ */
+const drawer = (x: number, z: number, y: number, dir: 1 | -1, phase: number): Box => move(skin('drawer', floor(x - dir * 5, y, z, 7.2, 5.7, 1)), dir * 10, 0, 0, 12, phase, 0.2);
+/** A chest along z with three columns: a way through below a shelf in the middle, and two drawers above each other on both sides of it. */
+const chest = (x: number, z: number): Box[] => [
+  skin('chest', floor(x, 10.1, z, 5.4, 21.6, 2.05)), floor(x, 3.4, z, 4, 6, 0.6), ...[-10.05, -3.35, 3.35, 10.05].map((k) => skin('post', cover(x, 0, z + k, 4.6, 8.05, 0.7))), ...[-6.7, 6.7].map((k) => skin('shut', cover(x, 3.75, z + k, 4, 0.6, 6))),
+];
+const socks = (x: number, z: number, y = 0): Box => skin('socks', cover(x, y, z, 2.2, 1.5, 2.2));
+const folded = (x: number, z: number, w: number, d: number): Box => skin('folded', cover(x, 0, z, w, 2.4, d));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -531,6 +543,28 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-8.8, -1.8, 1.7, 18, 1.8), ...pads(1.7, 0.2, -7.8, 16, 1.8)],
       spawns: spawns([-23.6, 0, 1], [-21.4, 0, 2.2], [-23.6, 0, -2], [-21.4, 0, -0.6]),
+    },
+  },
+  {
+    name: 'Sock Drawer', fits: [1, 4],
+    text: 'Drawers slide right through the chest. Ride one to the others, or go round.',
+    palette: { sky: '#0a4a4a', low: '#c87a8a', body: '#5a4070', top: '#c884d4', cover: '#efe0b8', glow: '#fff6d0', accent: '#3dffb0', field: '#c01a9a' },
+    boxes: [
+      floor(0, 0, 0, 36, 30, 1.6), ...chest(0, 0),
+      ...[drawer(0, -6.7, 1.1, 1, 0), drawer(0, -6.7, 5.4, -1, 0.25), folded(-13.2, 0, 1.6, 5), socks(-13, -7.4), socks(-6, 1.8), folded(-9.4, 12.4, 3.4, 1.6)].flatMap(pair),
+    ],
+    pads: pads(-4.6, 0, -12.6, 25),
+    spawns: spawns([-16.2, 0, 0], [-16.2, 0, 2.8], [-16.2, 0, -2.8], [-16.2, 0, 5.6]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 42, 47, 1.8), folded(0, 0, 1.6, 4.4),
+        ...[
+          ...chest(-6, -12.9), socks(-6, -11), drawer(-6, -6.2, 1.1, 1, 0), drawer(-6, -6.2, 5.4, -1, 0.25), drawer(-6, -19.6, 1.1, -1, 0), drawer(-6, -19.6, 5.4, 1, 0.25),
+          folded(-16.6, 0.6, 1.6, 4.8), folded(-6.6, 5.6, 1.6, 4), socks(-11.6, 3), socks(-9.6, 13.6), folded(-15, 10, 3.6, 1.6), socks(-7, 18.4),
+        ].flatMap(pair),
+      ],
+      pads: [...pads(-10.8, 0, -12.9, 17), ...pads(-6, 0, 1, 25)],
+      spawns: spawns([-19.2, 0, 0], [-19.2, 0, 2.6], [-19.2, 0, -2.6], [-19.2, 0, 5.2]),
     },
   },
 ];
