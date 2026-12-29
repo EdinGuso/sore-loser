@@ -4,13 +4,12 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Next
 High priority:
-1. Many more arenas: about 30 for every team size. Today it is 15 for 1 against 1, 23 for 2 against 2, 18 for 3 against 3 and 12 for 4 against 4, but a normal match has 10 to 27 fights. The first of four waves is done. 20 new ones are left in three waves, one pull request each. The owner has seen sketches of all of them and chosen:
+1. Many more arenas: about 30 for every team size. Today it is 20 for 1 against 1, 30 for 2 against 2, 25 for 3 against 3 and 18 for 4 against 4, but a normal match has 10 to 27 fights. Two of four waves are done. 13 new ones are left in two waves, one pull request each. The owner has seen sketches of all of them and chosen:
 
    | Wave | With a special idea | Simple ones | For 1 against 1 afterwards | For 4 against 4 |
    | --- | --- | --- | --- | --- |
-   | 2 | Pop-up Book (a page turns, and the castle is a sea), Say Aaah (inside a mouth) | The Archive, Bad Neighbours, Checkout, Cinnamon Roll, Overpacked | 20 | 18 |
    | 3 | The Cat (sits at the table, the paw comes down at fixed times), Big Numbers (the arena is the score) | Cheese, Going Up, Hourglass, Kitchen Scales, Plughole | 25 | 25 |
-   | 4 | Laundry Day (sheets stop eyes, not bullets) | Sock Drawer, and four of Barbecue, Snack Machine, Squeeze Box, Under the Bed and Waffle, chosen after playing the others | 30 | 31 |
+   | 4 | Laundry Day (sheets stop eyes, not bullets) | Sock Drawer, Snack Machine, Squeeze Box, Under the Bed, Waffle | 30 | 31 |
 
    - Only with what the game has: lift pads, belts, light air, glass, ice, jelly and platforms that move by the clock. If one needs more, the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody moves everywhere.
    - Each simple arena has a small and a large version (`large` in src/sim/arenas.ts), and the size of the teams decides before the match. No place may need a jump card.

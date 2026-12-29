@@ -6,7 +6,8 @@ import { DT, FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
-import { partsOf, propsOf, shapeOf, SKINS } from './props.ts';
+import { Leaf } from './leaf.ts';
+import { partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
 import { additive, block, disc, KINDS, SHARED, shared, sized, surface } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
@@ -22,17 +23,21 @@ function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.Buff
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
 const replaced = (b: Box): boolean => !!b.skin && !!SKINS[b.skin].instead;
-const decor = (p: Prop): Piece => ['prop', tinted(shapeOf(p), new THREE.Color(p.color))];
+const decor = (p: Prop, kind: Kind = 'prop'): Piece => [kind, tinted(shapeOf(p), new THREE.Color(p.color))];
 /** The parts of a box around its own centre. */
 function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
   if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
-  if (b.skin === 'wall') { // from its foot up, only seen from the room
-    const high = Math.min(5.2, h), { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
-    return [['wall', sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2)]];
+  if (b.skin === 'palate') return [['flesh', tinted(sized(new THREE.PlaneGeometry(w - 2, d - 2).toNonIndexed().rotateX(Math.PI / 2), w, 0, d).translate(0, -top, 0), new THREE.Color('#e87a96'))]];
+  if (b.skin === 'cheek') return [['flesh', tinted(block(w, 12.4, d, 3, 0.7).translate(0, 6.2 - top, 0), new THREE.Color('#c23a5c'))]];
+  if (b.skin === 'wall' || b.skin === 'flesh') { // from its foot up, only seen from the room
+    const high = b.skin === 'wall' ? 5.2 : 12.4, { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
+    const face = sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2);
+    return b.skin === 'wall' ? [['wall', face]] : [['flesh', tinted(face, new THREE.Color('#c23a5c'))], ...(x < 0 ? [decor(prop('ball', '#fff8e4', -w / 2, 0.6 - h / 2 - b.min.y, 0, 0.3, 8.8, d * 0.76), 'flesh')] : [])]; // daylight between the lips
   }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
+  if (b.skin === 'book') return [['body', block(w - 0.1, h - 0.3, d - 0.1, 2, 0.06).translate(0, -0.12, 0)], ['page', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)]];
   const list: Piece[] = [
     ['body', block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2).translate(0, -0.12, 0)],
     [b.ice ? 'ice' : b.move ? 'moving' : 'top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
@@ -50,7 +55,8 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
 }
 
 /** A gate comes up out of the floor. */
-const isGate = (b: Box): boolean => !!b.move && b.max.y < 0;
+const isGate = (b: Box): boolean => !!b.move && b.max.y < 0 && !b.skin;
+const blink = (t: number): boolean => t > 0 && t < 1 && (t * 2) % 1 > 0.5;
 
 /** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else. */
 function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
@@ -59,6 +65,13 @@ function rails({ min, max, move }: Box, _: number, all: Box[]): Piece[] {
   const long = Math.abs(move.x || move.z) + (move.x ? max.x - min.x : max.z - min.z), wide = move.x ? max.z - min.z : max.x - min.x;
   return [0.25, -0.25].map((k) => ['rail', block(move.x ? long : 0.1, 0.1, move.x ? 0.1 : long, 2, 0.02)
     .translate((min.x + max.x + move.x) / 2 + (move.x ? 0 : wide * k), min.y - 1.1, (min.z + max.z + move.z) / 2 + (move.x ? wide * k : 0))]);
+}
+
+/** The part of a belt that has a floor below it. The rest only pushes people over the edge. */
+function laid(b: Belt, boxes: Box[]): Belt {
+  const { min, max } = boxes.find((f) => f.kind === 'floor' && f.max.y === b.y && b.x > f.min.x && b.x < f.max.x && b.z > f.min.z && b.z < f.max.z)!;
+  const l = Math.max(min.x, b.x - b.w / 2), r = Math.min(max.x, b.x + b.w / 2), n = Math.max(min.z, b.z - b.d / 2), f = Math.min(max.z, b.z + b.d / 2);
+  return { ...b, x: (l + r) / 2, w: r - l, z: (n + f) / 2, d: f - n };
 }
 
 function strip({ x, y, z, w, d, vx, vz }: Belt): Piece {
@@ -91,12 +104,15 @@ export class ArenaView {
   private clear: number[] = [];
   /** What belongs to panes: its shape as it is while all are whole, and which corners belong to which box. */
   private onGlass: { mesh: THREE.Mesh; whole: Float32Array; parts: { box: number; from: number; to: number }[] } | null = null;
+  /** Only in Pop-up Book. */
+  private leaf = new Leaf();
+  private turns = false;
   private movers: { box: Box; at: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
 
   constructor() {
     this.mats = Object.fromEntries(KINDS.map((k) => [k, surface(k)])) as Record<Kind, THREE.MeshLambertMaterial>;
-    this.mats.cover.vertexColors = this.mats.prop.vertexColors = true;
-    this.group.add(this.built, this.springs, this.light);
+    this.mats.cover.vertexColors = this.mats.prop.vertexColors = this.mats.flesh.vertexColors = true;
+    this.group.add(this.built, this.springs, this.light, this.leaf.mesh);
   }
 
   /** Air in which players are light: a curtain of light around it, and specks that float up inside. */
@@ -176,7 +192,7 @@ export class ArenaView {
   }
 
   build(arena: Arena): void {
-    const { mats } = this, { palette: pal, boxes, pads = [], belts = [], zones } = arena;
+    const { mats } = this, { palette: pal, boxes, pads = [], zones } = arena, belts = (arena.belts ?? []).map((b) => laid(b, boxes));
     this.boxes = boxes;
     this.belts = belts;
     this.built.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
@@ -185,14 +201,14 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map(decor)];
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b).map((p) => decor(p))];
     });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.built, [
       ...boxes.flatMap((b, i) => (b.glass || b.move ? [] : parts[i].map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
-      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map(decor),
+      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map((p) => decor(p)),
     ]);
     // What moves in the same way is drawn together, in the group of the first of them.
     const way = boxes.map((b) => JSON.stringify(b.move));
@@ -232,6 +248,8 @@ export class ArenaView {
       const mesh = this.built.children.at(-1) as THREE.Mesh;
       this.onGlass = { mesh, whole: mesh.geometry.attributes.position.array.slice() as Float32Array, parts: all };
     }
+    this.turns = boxes.some((b) => b.skin === 'book');
+    this.leaf.mesh.visible = false;
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
     mats.body.color.set(pal.body);
     mats.belt.color.set(pal.body).multiplyScalar(0.6);
@@ -249,21 +267,25 @@ export class ArenaView {
   private join(to: THREE.Object3D, list: Piece[]): void {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
-      mesh.castShadow = mesh.receiveShadow = kind !== 'glow' && kind !== 'wall';
+      mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh'].includes(kind);
       to.add(mesh);
     }
   }
 
   /** Shows the arena as it is after this many steps of the fight. */
-  follow(clock: number, panes: Panes): void {
+  follow(clock: number, panes: Panes, calm = false): void {
     shared.run.value = clock * DT * this.beltSpeed;
     this.kicks = [];
     this.wakes = clock > 1 ? this.belts.map(({ x, y, z, w, d, vx, vz }) => ({ x: x + (vx ? Math.sign(vx) : Math.random() * 2 - 1) * w / 2, y, z: z + (vz ? Math.sign(vz) : Math.random() * 2 - 1) * d / 2 })) : [];
     this.alarms = [];
+    if (this.turns) { // all blocks have the same clock
+      const [{ box, rests: before }] = this.movers, { f, rests } = progress(box.move!, clock), corner = this.leaf.follow(f, rests, calm);
+      if (blink(rests) && !blink(before)) this.alarms.push(corner);
+    }
     for (const m of this.movers) {
-      const move = m.box.move!, { f, rests } = progress(move, clock), blink = (t: number): boolean => t > 0 && t < 1 && (t * 2) % 1 > 0.5;
+      const move = m.box.move!, { f, rests } = progress(move, clock);
       m.at.position.set(m.mid.x + move.x * f, m.mid.y + move.y * f, m.mid.z + move.z * f);
-      if ((rests === 0) !== (m.rests === 0) && clock > 1) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
+      if ((rests === 0) !== (m.rests === 0) && clock > 1 && !this.turns) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
       if (isGate(m.box)) {
         if (blink(rests) && !blink(m.rests)) this.alarms.push(m.at.position);
         m.lamp.color.copy(shared.accent.value).multiplyScalar(rests === 0 || blink(rests) ? 1.6 : 0.25);

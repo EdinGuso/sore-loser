@@ -336,6 +336,42 @@ Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points
 - Falls a minute of somebody who runs in random directions without looking at the ground and jumps as soon as it is gone: Chessboard 12, Pistons 12, Lanes 15, Crossing 17, Ring 18.
 - A picture of the new arenas with 8 players at 1600 x 900, measured in turn on a busy PC: Dirty Dishes, Chessboard and Baguette 17.2 to 18.1 ms, Last Bus 19.0, Treehouse 16.9, Two Castles 15.4.
 
+### The seven arenas of the second wave (0.20.0)
+
+Measured on 2026-12-29 with 200 fights between equal bots without cards for each size, +- 4 points for the share of one side. Seconds of the shortest tenth, the median, the longest tenth and the longest fight:
+
+| Arena | Teams | Seconds | Longest | First side won |
+| --- | --- | --- | --- | --- |
+| The Archive | 1v1 | 7, 11, 17 | 27 | 49% |
+| The Archive | 2v2 | 6, 10, 14 | 31 | 50% |
+| The Archive | 3v3 | 8, 12, 19 | 28 | 49% |
+| The Archive | 4v4 | 9, 13, 20 | 30 | 51% |
+| Cinnamon Roll | 1v1 | 9, 15, 26 | 45 | 48% |
+| Cinnamon Roll | 2v2 | 11, 17, 28 | 44 | 46% |
+| Cinnamon Roll | 3v3 | 10, 14, 21 | 32 | 50% |
+| Cinnamon Roll | 4v4 | 10, 15, 21 | 31 | 47% |
+| Checkout | 1v1 | 6, 11, 20 | 35 | 51% |
+| Checkout | 2v2 | 9, 13, 20 | 35 | 54% |
+| Checkout | 3v3 | 9, 13, 18 | 28 | 48% |
+| Checkout | 4v4 | 10, 13, 18 | 22 | 46% |
+| Say Aaah | 2v2 | 10, 18, 30 | 43 | 51% |
+| Say Aaah | 3v3 | 15, 22, 34 | 50 | 55% |
+| Say Aaah | 4v4 | 15, 24, 37 | 71 | 56% |
+| Overpacked | 1v1 | 8, 14, 23 | 38 | 50% |
+| Overpacked | 2v2 | 11, 16, 26 | 34 | 52% |
+| Overpacked | 3v3 | 16, 23, 30 | 45 | 54% |
+| Overpacked | 4v4 | 17, 23, 31 | 40 | 52% |
+| Bad Neighbours | 1v1 | 7, 13, 25 | 76 | 51% |
+| Bad Neighbours | 2v2 | 10, 16, 26 | 42 | 48% |
+| Bad Neighbours | 3v3 | 14, 23, 33 | 54 | 48% |
+| Bad Neighbours | 4v4 | 14, 22, 34 | 46 | 50% |
+| Pop-up Book | 2v2 | 10, 14, 21 | 39 | 51% |
+| Pop-up Book | 3v3 | 10, 16, 23 | 31 | 48% |
+
+- How long somebody who does not know the way needs until they first see an opponent, median of 40 tries: Cinnamon Roll 11 s in the small one, 32 s in the large one with closed walls and 7.5 s with a gap in each arm. In other arenas 0.1 to 4.3 s.
+- Bad Neighbours, 30 fights for each size: 59 to 65% of the bots went over to the other house, and 61 to 65% of the knock-outs came from inside the same house.
+- Overpacked with all glass gone from the start, 30 fights for each size: median 17 to 29 s, longest 46 s.
+
 ### Bots that find their way (0.19.0)
 
 Measured on 2026-12-29. A fight between bots in sketches of planned arenas with many walls, 24 fights each, at most 90 s. Median and longest in seconds, and how many were not over:

@@ -682,6 +682,9 @@ export class Match {
     if (p.pos.y > y || p.vel.y > 0) return;
     const saved = p.blockT > 0 && this.overtime < FALL.noBlock;
     p.pos.y = y;
+    // In a closed room the rising field reaches the roof at last. Nobody gets into it, or its side would throw them out.
+    const lid = boxes.find((b) => b.min.y > 0 && b.max.y > MOVE.ceiling && this.isIn(p, b));
+    if (lid) p.pos.y = lid.min.y - BODY.height * p.stats.size - 1e-4;
     p.vel.y = FALL.bounce * Math.sqrt(this.gravity); // always the same height
     p.jumpsLeft = p.stats.airJumps;
     if (p.stats.flyer) p.fx.fly = POWER.flyTime;
@@ -749,15 +752,16 @@ export class Match {
     p.vel = add(p.vel, dir, amount / p.stats.size);
   }
 
-  /** Puts a player somewhere else at once. Sizes differ, so it may have to go up until there is room. */
+  /** Puts a player somewhere else at once. Sizes differ, so it may have to go up until there is room. Below a roof there is always enough for the largest, see tests/arenas.test.ts. */
   moveTo(p: Player, pos: V3): void {
     const { boxes } = this;
     p.pos = copy(pos);
     const h = BODY.half * p.stats.size + 1e-4;
     for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) {
       if (b.max.y <= MOVE.ceiling) { p.pos.y = b.max.y; continue; }
+      if (b.min.y > pos.y) { p.pos.y = b.min.y - BODY.height * p.stats.size - 1e-4; continue; } // its roof
       // The wall of a closed room: nobody belongs on top of it, so back to the side they came from.
-      const k = b.max.x - b.min.x < b.max.z - b.min.z ? 'x' : 'z';
+      const k = pos.x <= b.min.x || pos.x >= b.max.x ? 'x' : 'z';
       p.pos[k] = pos[k] < (b.min[k] + b.max[k]) / 2 ? b.min[k] - h : b.max[k] + h;
     }
     p.prev = copy(p.pos);
