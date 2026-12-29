@@ -97,7 +97,9 @@ export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, bef
   if (under >= 0) {
     pos.x += after[under].min.x - before[under].min.x;
     pos.z += after[under].min.z - before[under].min.z;
+    const { y } = pos;
     pos.y = after[under].max.y;
+    for (const b of after) if (above(b) && b.max.y <= y) pos.y = Math.max(pos.y, b.max.y); // it can sink deeper than the floor around it
   }
   after.forEach((b, i) => {
     if (b.src === undefined || !above(b) || pos.y >= b.max.y || pos.y + tall <= b.min.y) return;
