@@ -1,0 +1,73 @@
+// Bots find their way: around long walls, up on a lift pad, and never through a hole in the floor.
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
+import type { Layout } from '../src/sim/arenas.ts';
+import { Bot } from '../src/sim/bot.ts';
+import { DT } from '../src/sim/config.ts';
+import { hypot, v3 } from '../src/sim/math.ts';
+import type { Box, V3 } from '../src/sim/math.ts';
+import { Match } from '../src/sim/match.ts';
+import { Paths } from '../src/sim/paths.ts';
+import { cleanRules } from '../src/sim/rules.ts';
+import { idleCmd } from '../src/sim/sync.ts';
+import './no-intro.ts';
+
+const box = (kind: Box['kind'], x: number, z: number, w: number, d: number, low: number, high: number): Box => ({ kind, min: v3(x - w / 2, low, z - d / 2), max: v3(x + w / 2, high, z + d / 2) });
+const real = ARENAS.length;
+after(() => { ARENAS.length = real; });
+
+/** A bot at one place looks for somebody who stands still at another. Returns the match after every step until it sees them, or fails. */
+function search(layout: Omit<Layout, 'spawns'>, from: V3, to: V3, seconds: number, seed: number, done: (me: V3) => boolean, watch: (m: Match) => void = () => {}): number {
+  const places = Array<V3>(4).fill(from), index = ARENAS.push({ ...ARENAS[0], ...layout, name: `Test ${ARENAS.length}`, spawns: [places, Array<V3>(4).fill(to)] }) - 1;
+  const m = new Match(cleanRules({ timeLimit: 0 }), seed), bot = new Bot(seed), start = m.save();
+  m.load({ ...start, arenaIndex: index, phase: 'fight', players: start.players.map((p, i) => ({ ...p, pos: i ? to : from })) });
+  for (let i = 0; i < seconds / DT; i++) {
+    for (const p of m.players) p.hp = p.stats.maxHp;
+    m.events = [];
+    m.step([{ ...bot.think(m, 0), fire: false }, idleCmd()]);
+    watch(m);
+    if (done(m.players[0].pos)) return i * DT;
+  }
+  assert.fail(`seed ${seed}: not there after ${seconds} s, at ${JSON.stringify(m.players[0].pos)}`);
+}
+
+test('a bot walks around a long wall to somebody behind it', () => {
+  // Open only at one end, far from both.
+  const boxes = [box('floor', 0, 0, 40, 24, -1, 0), box('cover', 0, -2, 1, 20, 0, 6)];
+  for (let seed = 1; seed <= 8; seed++) search({ boxes }, v3(-4, 0, -8), v3(4, 0, -8), 12, seed, (p) => p.x > 1);
+});
+
+test('a bot takes a lift pad to a floor that nothing else reaches', () => {
+  const boxes = [box('floor', 0, 0, 40, 16, -1, 0), box('floor', 12, 0, 12, 16, 5.4, 6), box('cover', -6, 0, 1, 10, 0, 4)], pads = [{ x: 3.5, y: 0, z: 5, w: 2, d: 2, up: 20 }];
+  for (let seed = 1; seed <= 8; seed++) {
+    let thrown = 0;
+    search({ boxes, pads }, v3(-14, 0, 0), v3(15, 6, -4), 25, seed, (p) => p.y >= 6 && p.x > 6.5, (m) => { thrown += m.events.filter((e) => e.type === 'pad' && e.id === 0).length; });
+    assert.ok(thrown > 0 && thrown < 8, `seed ${seed}: thrown up ${thrown} times`);
+  }
+});
+
+test('a bot walks past a hole in the floor and not into it', () => {
+  // A room with a hole of 12 x 10 m. The way beside it is 3 m wide, and a wall around the hole's end hides the other one.
+  const boxes = [box('floor', -11, 0, 10, 20, -1, 0), box('floor', 11, 0, 10, 20, -1, 0), box('floor', 0, 8, 12, 4, -1, 0), box('cover', 7, -3, 1, 14, 0, 5)];
+  for (let seed = 1; seed <= 8; seed++) search({ boxes }, v3(-13, 0, -6), v3(13, 0, -6), 15, seed, (p) => p.x > 8, (m) => assert.ok(m.players[0].pos.y > -0.5, `seed ${seed} fell at ${JSON.stringify(m.players[0].pos)}`));
+});
+
+test('there is a way between the teams in every arena whose floors stand still, for normal and large players', () => {
+  for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
+    if (a.boxes.some((b) => b.move && b.kind === 'floor')) continue;
+    for (const size of [1, 1.5]) {
+      const paths = new Paths(a, a.boxes, size), [[one], [two]] = a.spawns;
+      for (let [at, to] of [[one, two], [two, one]]) {
+        let far = 0, steps = 0;
+        for (let step = paths.next(at, to); step; step = paths.next(at, to)) {
+          assert.ok(++steps < 80, `${a.name}: the way does not end`);
+          far += hypot(step.x - at.x, step.z - at.z);
+          at = v3(step.x, step.floor.max.y, step.z);
+        }
+        assert.ok(hypot(at.x - to.x, at.z - to.z) < 1.5 && Math.abs(at.y - to.y) < 0.1, `${a.name}, size ${size}: ends at ${JSON.stringify(at)}`);
+        assert.ok(far < 110, `${a.name}: ${far} m`);
+      }
+    }
+  }
+});
