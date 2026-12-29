@@ -41,6 +41,8 @@ const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHt
 const read = (id: CardId): string => `${CARDS[id].name}, ${CARDS[id].tier}. ${chipsOf(CARDS[id]).map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`;
 /** What somebody has taken. What was in the box counts, not the box. */
 const cardsOf = (p: CardPick): CardId[] => (p.chosen === null ? [] : p.offer[p.chosen] === 'box' ? p.box : [p.offer[p.chosen]]);
+/** Width of a closed receipt, as in pick.css. */
+const NUMBERS = 192;
 /** Kinds of own cards that fit below the tickets, large and small. */
 const LARGE = 12, SMALL = 16;
 /** Milliseconds until the mouth has swallowed the offer and shows who has taken what. */
@@ -77,10 +79,12 @@ export class PickScreen {
       e.onblur = () => this.unfold(null);
     });
     // The large card does not take the mouse, and gaps on the board change nothing. So it cannot flicker.
-    $('pick').addEventListener('mousemove', ({ target }) => {
+    $('pick').addEventListener('mousemove', ({ target, clientX }) => {
       const at = target as Element, who = at.closest<HTMLElement>('.cell, #pickOthers > div');
       // Not with :hover: the mouse often lies where a receipt comes out, and then nobody has asked for it.
-      this.unfold(this.chosen ? null : at.closest('.receipt'));
+      // Only the numbers hold it open: the words lie over most of a ticket, and a click there would be lost.
+      const paper = at.closest<HTMLElement>('.receipt'), r = paper?.getBoundingClientRect();
+      this.unfold(paper && r && !this.chosen && (paper.previousElementSibling ? r.right - clientX : clientX - r.left) <= (NUMBERS * r.width) / paper.offsetWidth ? paper : null);
       if (who || !at.closest('#board')) this.lookAt(who ? Number(who.dataset.id) : -1);
     });
     $('pick').addEventListener('mouseleave', () => { this.unfold(null); this.lookAt(-1); });

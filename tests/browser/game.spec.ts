@@ -283,6 +283,13 @@ test('a receipt opens with words when somebody points at it, and never stands in
   await expect(words).toHaveCount(0);
   await receipt(1).hover();
   await expect(words).toHaveCount(14);
+  // Bug (2026-12-29): the words lie over most of the last ticket. They stayed open under a mouse on its way there, and the click was lost.
+  const place = { x: (await receipt(1).boundingBox())!.x + 40, y: at.y + 100 };
+  await page.mouse.move(place.x, place.y);
+  await expect(words).toHaveCount(0);
+  expect(await page.evaluate(`!!document.elementFromPoint(${place.x}, ${place.y}).closest('#offer .ticket')`), 'a click there reaches the ticket').toBe(true);
+  await receipt(1).hover();
+  await expect(words).toHaveCount(14);
   await page.keyboard.press('2');
   await expect(words).toHaveCount(0);
   expect(await page.evaluate('game.match.picks[0].chosen')).toBe(1);
