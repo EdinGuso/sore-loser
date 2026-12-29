@@ -3,6 +3,7 @@ import { BODY } from '../sim/config.ts';
 import { centre } from '../sim/match.ts';
 import type { Match } from '../sim/match.ts';
 import { segBoxes, sub, v3 } from '../sim/math.ts';
+import type { Box } from '../sim/math.ts';
 import { hidden } from './dolls.ts';
 import { $, make } from './hud.ts';
 
@@ -32,8 +33,8 @@ export class Tags {
   /** The player who sits here has hit this one. */
   hit(id: number): void { this.hitT[id] = SHOW_HIT; }
 
-  /** spots: where the feet of the players are drawn. rise: height of their hats. watch: the player the camera follows. */
-  update(m: Match, me: number, watch: number, spots: THREE.Vector3[], rise: number[], camera: THREE.PerspectiveCamera, dt: number): void {
+  /** spots: where the feet of the players are drawn. rise: height of their hats. watch: the player the camera follows. sheets: what else hides people. */
+  update(m: Match, me: number, watch: number, spots: THREE.Vector3[], rise: number[], camera: THREE.PerspectiveCamera, sheets: Box[], dt: number): void {
     const from = v3(camera.position.x, camera.position.y, camera.position.z);
     camera.getWorldDirection(ahead);
     this.tags.forEach((box, id) => {
@@ -42,7 +43,7 @@ export class Tags {
       at.copy(spots[id]).sub(camera.position);
       const far = at.length(), dir = at.dot(ahead) / far, near = dir > NEAR_AIM || this.hitT[id] > 0;
       const show = p.alive && id !== watch && id !== me && dir > 0.2 &&
-        (mate || (near && !hidden(m, p, me) && !segBoxes(from, sub(centre(p), from), m.boxes.filter((b) => !b.glass || b.skin === 'door'))));
+        (mate || (near && !hidden(m, p, me) && !segBoxes(from, sub(centre(p), from), [...m.boxes.filter((b) => !b.glass || b.skin === 'door'), ...sheets])));
       box.hidden = !show;
       if (!show) return;
       box.classList.toggle('near', near);

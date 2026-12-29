@@ -4,7 +4,7 @@ import { CARDS, TIERS } from './cards.ts';
 import { BODY, BOT, DOLLS, DT, GUN, MOVE, ROUND } from './config.ts';
 import { add, clamp, copy, dist, hypot, lerp, lob, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { feetOf, fools, onIce } from './mechanics.ts';
+import { feetOf, fools, onIce, sheetsAt } from './mechanics.ts';
 import { centre, eye, MODE } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
 import { pathsOf } from './paths.ts';
@@ -125,9 +125,10 @@ export class Bot {
 
   /** Whether it sees somebody, who is or was at this place. */
   private sees(m: Match, me: Player, foe: Player, at: V3): boolean {
-    const from = eye(me), clear = (to: V3): boolean => !segBoxes(from, sub(to, from), this.solid);
+    const from = eye(me), sheets = sheetsAt(m.arena, m.clock), feet = v3(at.x, at.y - (BODY.height * foe.stats.size) / 2 + 0.25, at.z);
+    const clear = (to: V3): boolean => !segBoxes(from, sub(to, from), this.solid) && !segBoxes(from, sub(to, from), sheets);
     if (!foe.alive || foe.fx.ghost || fools(m.arena, m.boxes, foe)) return false;
-    return clear(at) || (this.solid.some((b) => b.skin === 'door') && clear(v3(at.x, at.y - (BODY.height * foe.stats.size) / 2 + 0.25, at.z))); // feet below a door
+    return clear(at) || (this.solid.some((b) => b.skin === 'door') && clear(feet)) || (sheets.length > 0 && dist(from, feet) < BOT.feetFrom && clear(feet)); // feet below a door, or from near below a sheet
   }
 
   /** Somebody who passes for a doll could be any of those nearby. So the bot goes and looks at one after the other, and sometimes shoots. */
@@ -230,7 +231,7 @@ export class Bot {
       if (m.boxes.some((b) => b !== f && inside(b, x, z, 0.7) && b.max.y > f.max.y + 0.1 && b.min.y < f.max.y + BODY.height * me.stats.size)) continue; // no room to stand
       if (m.arena.pads?.some((q) => q.y === f.max.y && Math.abs(q.x - x) < q.w / 2 + 0.5 && Math.abs(q.z - z) < q.d / 2 + 0.5)) continue; // nobody stays on a pad
       const p = v3(x, f.max.y + 1, z), c = centre(foe);
-      const clear = !segBoxes(p, sub(c, p), this.solid);
+      const clear = !segBoxes(p, sub(c, p), this.solid) && !segBoxes(p, sub(c, p), sheetsAt(m.arena, m.clock));
       const score = -Math.abs(dist(p, c) - this.wanted(me, foe)) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here || lifts.has(f) ? 0 : 1.5);
       const bumps = bouncy.length > 0 && !!segBoxes(v3(me.pos.x, f.max.y + 0.7, me.pos.z), v3(x - me.pos.x, 0, z - me.pos.z), bouncy, 0.6) ? 6 : 0; // a wall on the way would throw it back
       const crowd = m.players.some((q) => q !== me && q.team === me.team && q.alive && dist(q.pos, p) < BOT.elbowRoom) ? 5 : 0;

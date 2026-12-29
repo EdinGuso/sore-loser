@@ -704,7 +704,7 @@ export class Match {
     const h = BODY.half * p.stats.size + 0.6;
     const roof = boxes.find((b) => b.kind === 'floor' && b.max.y > y &&
       !b.glass && p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
-    if (roof && roof.min.y < y + BODY.height * p.stats.size + 1) {
+    if (roof && this.overtime >= 0 && roof.min.y < y + BODY.height * p.stats.size + 1) {
       // The rising field leaves no room below the platform: throw the player through it.
       p.pos.y = roof.max.y;
       for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) p.pos.y = b.max.y;

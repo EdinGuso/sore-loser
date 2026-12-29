@@ -123,6 +123,11 @@ export const ROUND = {
 
 /** Doll Shop: after so many seconds without moving somebody passes for a doll, and after so many the dolls this near turn their heads and give them away. */
 export const DOLLS = { hides: 0.5, stares: 4, near: 8 };
+/**
+ * Laundry Day: sheets hang from the height top down to hem. Every so many seconds a gust holds them up for a while, for the first time after first.
+ * sign: so long before, the wind gets stronger.
+ */
+export const SHEETS = { top: 3.2, hem: 0.5, every: 12, up: 2, first: 7, sign: 1.4 };
 
 export const BOT = {
   reactionTicks: 11,
@@ -132,6 +137,7 @@ export const BOT = {
   blockChance: 0.4,
   fallBlockChance: 0.5,
   dodgeChance: 0.3,
+  feetFrom: 9, // so near it notices feet below a sheet
   dollChance: 0.4, // in Doll Shop, to shoot at what may be a doll
   preferredDistance: 12,
   keepTarget: 1, // seconds before it looks for another opponent

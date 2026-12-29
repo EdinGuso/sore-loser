@@ -378,11 +378,11 @@ test('nobody is squeezed between two things that move, from the smallest to the 
         }
         if (n % 2 && s % 30 === 0) { dx = cos(r() * 6.28); dz = sin(r() * 6.28); }
         const was = { ...me.pos }, { x, y, z } = me.vel;
-        const fell = wait(m, 1, { moveX: dx, moveZ: dz, jump: n % 2 > 0 && s % 50 === 0 }).some((e) => e.type === 'fallBounce'); // the energy field may throw people through the floor
+        wait(m, 1, { moveX: dx, moveZ: dz, jump: n % 2 > 0 && s % 50 === 0 });
         m.events = [];
         // By itself, with what carries or pushes it (5 m/s at most, see above), and up a step of less than 0.3 m, maybe with a jump. Down is fine: whose head is touched goes below.
         const far = Math.max(Math.abs(me.pos.x - was.x) - Math.abs(x) * DT, Math.abs(me.pos.z - was.z) - Math.abs(z) * DT), up = me.pos.y - was.y - Math.abs(y) * DT, b = inside();
-        if (!fell && (b || far > 0.2 || up > 0.5)) all.push(`size ${size} at ${JSON.stringify(was)}, then ${JSON.stringify(me.pos)}${b ? ', inside a box' : ''}`);
+        if (b || far > 0.2 || up > 0.5) all.push(`size ${size} at ${JSON.stringify(was)}, then ${JSON.stringify(me.pos)}${b ? ', inside a box' : ''}`);
       }
     }
     return all;
@@ -397,6 +397,21 @@ test('nobody is squeezed between two things that move, from the smallest to the 
   // Two blocks that do come together
   const [plain] = ARENAS, block = (x: number, far: number): Box => ({ kind: 'floor', min: v3(x - 2, -1, -4), max: v3(x + 2, 2, 4), move: { x: far, y: 0, z: 0, period: 6, phase: 0, rest: 0.1 } });
   assert.ok(caught({ ...plain, boxes: [{ kind: 'floor', min: v3(-12, -3, -8), max: v3(12, -1, 8) }, block(-5, 2.9), block(5, -2.9)] }).length, 'the test does not notice two blocks that squeeze somebody');
+});
+
+// The drawers of a chest push from its holes, where nobody can give way. So there has to be room for the largest player, 3 m wide, beside their whole way.
+test('no drawer pushes anybody against something, however large they are', () => {
+  let tested = 0;
+  movers(({ name, boxes }, b) => {
+    if (b.skin !== 'drawer') return;
+    const x = [b.min.x + Math.min(0, b.move!.x), b.max.x + Math.max(0, b.move!.x)];
+    for (const o of boxes) {
+      if (o.kind === 'floor' || o.move || ['post', 'shut'].includes(o.skin!) || o.min.y > b.max.y) continue;
+      tested++;
+      assert.ok(o.min.x > x[1] + 3 || o.max.x < x[0] - 3 || o.min.z > b.max.z + 3 || o.max.z < b.min.z - 3, `${name}: ${JSON.stringify(o)}`);
+    }
+  });
+  assert.ok(tested > 20);
 });
 
 test('who stands on something that moves goes along, small or large', () => {
