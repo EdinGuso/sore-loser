@@ -27,6 +27,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Players can grow to 300%, decided by the owner, instead of 200% as first planned. At that size up to 208 of 800 starts would be partly inside a wall or a teammate, so whoever has no room
   is moved to the nearest free place on the same platform, at most 3.2 m away. Both sides are moved alike, and nobody who fits is moved. The health goes on growing.
 - The own body is hidden when the camera has no room behind a large player. Before, a giant with a wall behind saw only itself.
+  A large teammate right in front of the camera is hidden from further away than a small one, because it covers more.
 - A card is not offered when its downside would cost nothing any more, decided by the owner: Big Boy at the largest size would be health for free. The rule compares the values, so it needs no
   list of cards. When only something good is at its limit, the card still comes. The limits of One and Done do not count, because they are written on the card.
 - Epic Big Boy gives +50% health instead of +65%, decided by the owner. Three won 72% and five 86%, now 61 and 63%.
