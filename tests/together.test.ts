@@ -45,8 +45,8 @@ test('fun modifiers add to the cards that do the same', () => {
   assert.equal(values(['vampires'], ['vampire.r', 'vampire.r', 'vampire.r']).lifesteal, 4 * 0.35);
   assert.equal(values(['boom'], ['boom']).blast, 4.8);
   assert.ok(Math.abs(values(['boom'], ['boom', 'boom', 'boom']).blast - 4 * 2.4) < 1e-9);
-  assert.equal(values(['rubber'], ['bounce']).bounces, 4);
-  assert.equal(values(['rubber'], ['bounce.r', 'bounce.r', 'bounce.r']).bounces, 17);
+  assert.equal(values(['rubber'], ['bounce']).bounces, 3);
+  assert.equal(values(['rubber'], ['bounce.r', 'bounce.r', 'bounce.r']).bounces, 11);
   assert.equal(values(['glass'], ['tank', 'glass']).maxHp, Math.round(Math.round(120 * 0.75) / 4));
   assert.ok(Math.abs(values(['tiny'], ['small', 'small', 'small']).size - 0.6 * 0.8 ** 3) < 1e-9);
   assert.equal(values(['tiny'], Array(30).fill('small')).size, 0.1);

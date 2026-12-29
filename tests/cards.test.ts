@@ -625,7 +625,7 @@ function atFloor(cards: CardId[], steps = 6): Match {
 test('Family Pack: breaks into three at the first wall, which go on without other cards but keep bouncing', () => {
   const m = atFloor(['pack', 'bounce', 'boom']);
   assert.equal(m.bullets.length, 3);
-  assert.ok(m.bullets.every((b) => b.look === LOOK.kid && b.child && !b.blast && b.bounces === 2 && b.vel.y > 0 && b.damage < GUN.damage));
+  assert.ok(m.bullets.every((b) => b.look === LOOK.kid && b.child && !b.blast && b.bounces === 1 && b.vel.y > 0 && b.damage < GUN.damage));
   assert.ok(m.events.some((e) => e.type === 'explode'));
   assert.equal(new Set(m.bullets.map((b) => b.id)).size, 3);
   assert.equal(atFloor(['pack', 'pack']).bullets.length, 6);

@@ -142,8 +142,8 @@ const KINDS = {
   // ---------- Bullets ----------
   bounce: {
     name: 'Rubber Rounds', text: 'Shoot around corners.', color: '#5dff8f', group: 'bullet', main: 'bounces',
-    common: { plus: { bounces: 2 }, more: { damage: 0.1 } },
-    rare: { plus: { bounces: 5 }, more: { damage: 0.2 } },
+    common: { plus: { bounces: 1 }, more: { damage: 0.15 } },
+    rare: { plus: { bounces: 3 }, more: { damage: 0.35 } },
   },
   homing: {
     name: 'Seeker', text: 'Bullets that hold a grudge.', color: '#c77dff', group: 'bullet', main: 'homing',
@@ -278,7 +278,7 @@ const KINDS = {
     name: 'Big Boy', text: 'More of you to love.', color: '#4dabff', group: 'body', main: 'maxHp',
     common: { more: { maxHp: 0.2, size: 0.06 } },
     rare: { more: { maxHp: 0.4, size: 0.12 } },
-    epic: { more: { maxHp: 0.65, size: 0.2 } },
+    epic: { more: { maxHp: 0.5, size: 0.2 } },
   },
   small: {
     name: 'Fun Size', text: 'Hard to hit, easy to lose.', color: '#7dff5d', group: 'body', main: 'size',
