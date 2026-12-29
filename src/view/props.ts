@@ -27,7 +27,7 @@ interface Skin {
   parts: (size: { w: number; h: number; d: number }, b: Box) => Prop[];
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
-const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c';
+const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30';
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
@@ -124,6 +124,41 @@ export const SKINS: Record<string, Skin> = {
       ...times(5, (i) => [prop('ball', '#e8d070', Math.cos(i * 1.2566) * w * 0.3, h, Math.sin(i * 1.2566) * w * 0.3, 0.34, 0.09, 0.34)]),
     ],
   },
+  // Plughole
+  enamel: { parts: ({ w, h, d }) => [prop('box', '#d8dcc8', 0, 0, 0, w + 0.06, h - 0.45, d + 0.06)] },
+  duck: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('box', DUCK, 0, 0.1, 0, w, h - 0.1, d), prop('tube', DUCK, 0, 0, 0, w + 0.5, h - 0.25, d + 0.5), prop('box', '#fff28a', 0, h - 0.03, 0, w - 0.7, 0.05, d - 0.7),
+      ...[-1, 1].map((s) => prop('ball', '#d8c820', -0.7, 0.35, s * (d / 2), 2.2, 0.7, 0.5)), prop('cone', DUCK, -w / 2 + 0.1, h - 0.5, 0, 0.9, 0.7, 1),
+    ],
+  },
+  beak: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('ball', DUCK, 0, 0, 0, w + 0.2, h, d + 0.2), prop('ball', RED, w / 2 + 0.05, h * 0.36, 0, 0.7, 0.34, 0.9), ...[-1, 1].map((s) => prop('ball', INK, w * 0.36, h * 0.62, s * 0.5, 0.3, 0.34, 0.3)),
+    ],
+  },
+  soap: { instead: true, parts: ({ w, h, d }) => [prop('box', '#f27ac0', 0, 0, 0, w, h, d), prop('box', '#ffa8da', 0, h - 0.02, 0, w - 0.8, 0.05, d - 0.8), prop('ball', '#ffffff', w / 2 - 0.4, h - 0.1, d / 2 - 0.5, 0.6, 0.3, 0.6), prop('ball', '#ffffff', w / 2 - 0.9, h - 0.1, d / 2 - 0.3, 0.4, 0.24, 0.4)] },
+  // A row of bottles
+  shampoo: {
+    instead: true,
+    parts: ({ w, h, d }) => {
+      const thin = w < d, long = Math.max(w, d), n = Math.round(long);
+      return times(n, (i) => {
+        const at = ((i + 0.5) / n - 0.5) * long, c = ['#8a4ae0', '#5ac83a', '#e83a7a'][i % 3], one = (color: string, y: number, high: number, wide: number): Prop => prop('box', color, thin ? 0 : at, y, thin ? at : 0, wide, high, wide);
+        return [one(c, 0, h - 0.5, 0.96), one(WHITE, 0.5, 0.6, 0.98), one(WHITE, h - 0.5, 0.5, 0.7)];
+      });
+    },
+  },
+  valves: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('box', STEEL, 0, 0.5, 0, w - 0.6, 0.7, d * 0.7), prop('tube', STEEL, 0, 0, 0, d, h, d),
+      ...[-1, 1].flatMap((s) => [prop('tube', STEEL, s * (w / 2 - 0.5), 0, 0, 0.9, 1.3, 0.9), prop('tube', s < 0 ? RED : '#5ac83a', s * (w / 2 - 0.5), 1.3, 0, 1, h - 1.35, 1)]),
+    ],
+  },
+  spout: { instead: true, parts: ({ w, h, d }) => [prop('box', '#c4c4d2', 0, 0, 0, w, h, d), prop('box', '#e4e4ee', 0, h - 0.02, 0, w - 0.5, 0.04, d - 0.5)] },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -153,6 +188,10 @@ const toilets = (name: string, version: number): Prop[] => layouts(ARENAS.find((
 /** Blows people along the belt below it. */
 const dryer = (x: number, z: number): Prop[] => twice(prop('box', GREY, x + 0.25, 1.7, z, 0.5, 0.9, 1.1), prop('tube', INK, x + 0.3, 1.5, z, 0.4, 0.24, 0.4), prop('ball', RED, x + 0.5, 2.2, z, 0.14, 0.14, 0.14));
 
+/** The border of the drain, given by half its size, and the water that runs out of a tap. */
+const drain = (x: number, z: number): Prop[] => twice(prop('box', STEEL, -x - 0.3, 0, 0, 0.5, 0.06, 2 * z + 1.1), prop('box', STEEL, 0, 0, -z - 0.3, 2 * x + 0.2, 0.06, 0.5));
+const stream = (x: number, z: number): Prop[] => twice(prop('tube', '#bff0e2', x, 0, z, 0.3, 3.5, 0.3), prop('ring', '#bff0e2', x, 0, z, 1.6, 0.06, 1.6));
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -170,6 +209,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Baguette: [
     [...filling(-9.2, -0.4, 2.95, 3), ...filling(-16.3, -0.4, 2.95, 4.5), ...filling(1.4, 0.4, -3.05, 5), ...filling(-16.6, -0.4, -2.95, 3.6)],
     [...filling(-12.7, -0.4, 3.25, 3.8), ...filling(-21.7, -0.4, 3.25, 6), ...filling(-21.9, -0.4, -3.25, 5), ...filling(-3.25, 2.2, -12.4, 4.4, true), ...filling(3.25, 2.2, -12.6, 3.6, true), ...filling(-3.25, 2.2, 0.6, 7, true)],
+  ],
+  Plughole: [
+    [...drain(2.8, 3.5), ...stream(0, -9.5)],
+    [...drain(3.6, 4.5), ...stream(-8, -12.5)],
   ],
 };
 

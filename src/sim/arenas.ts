@@ -142,6 +142,22 @@ const cheese = (...b: Parameters<typeof cover>): Box => skin('cheese', cover(...
 const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
 const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
 
+/** Plughole: the water in a bathtub of 2 X by 2 Z runs around the middle part of 2 x by 2 z, and there from both ends into the hole, which starts at x = hole. */
+const water = (X: number, Z: number, x: number, z: number, hole: number): Belt[] => [
+  ...belts((x - X) / 2, 0, -(Z + z) / 2, X + x - 0.1, Z - z - 0.1, 5, 0), ...belts((X + x) / 2, 0, (z - Z) / 2, X - x - 0.1, Z + z - 0.1, 0, 5), ...belts(-(x + hole) / 2, 0, 0, x - hole - 0.1, 2 * z - 0.1, 5, 0),
+];
+/** Its ground with the hole, which is as deep as z, and the rim around it. */
+const tub = (X: number, Z: number, z: number, hole: number): Box[] => [
+  ...pair(floor(-(X + hole) / 2, 0, 0, X - hole, 2 * Z, 1.8)), ...pair(floor(0, 0, -(Z + z) / 2, 2 * hole, Z - z, 1.8)),
+  ...pair(skin('enamel', floor(-X - 1.5, 1.5, 0, 3, 2 * Z, 3.3))), ...pair(skin('enamel', floor(0, 1.5, -Z - 1.5, 2 * X + 6, 3, 3.3))),
+];
+/** A rubber duck to stand on. Its head hides one. */
+const duck = (x: number, z: number): Box[] => [...pair(skin('duck', floor(x, 1.1, z, 4.6, 3, 1.1))), ...pair(skin('beak', cover(x - 1.3 * Math.sign(x), 1.1, z, 1.8, 1.9, 1.8)))];
+const soap = (x: number, z: number, w: number, d: number): Box[] => pair(skin('soap', floor(x, 1.1, z, w, d, 1.1)));
+const shampoo = (x: number, y: number, z: number, w: number, d: number): Box[] => pair(skin('shampoo', cover(x, y, z, w, 2.2, d)));
+/** A tap on the rim, and its spout to stand on. */
+const tap = (x: number, Z: number): Box[] => [...pair(skin('valves', cover(x, 1.5, -Z - 2, 3, 2, 1))), ...pair(skin('spout', floor(x, 4.1, -Z - 0.6, 1.8, 3.8, 0.6)))];
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -531,6 +547,25 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-8.8, -1.8, 1.7, 18, 1.8), ...pads(1.7, 0.2, -7.8, 16, 1.8)],
       spawns: spawns([-23.6, 0, 1], [-21.4, 0, 2.2], [-23.6, 0, -2], [-21.4, 0, -0.6]),
+    },
+  },
+  {
+    name: 'Plughole', fits: [1, 4],
+    text: 'The water carries you round and round, and then down the drain.',
+    palette: { sky: '#0c3a4a', low: '#d07ab0', body: '#1f9a8a', top: '#d2d6ba', cover: '#9a4ae0', glow: '#ffd0f0', accent: '#5dffc0', field: '#8a30e8' },
+    boxes: [
+      ...tub(17, 10.5, 3.5, 2.8), ...tap(0, 10.5), ...shampoo(-17.6, 1.5, 0, 1, 11),
+      ...soap(-13, -3.9, 3.2, 4.4), ...duck(7, -4.9), ...shampoo(-7, 0, 2.2, 4, 1),
+    ],
+    belts: water(17, 10.5, 12, 3.5, 2.8),
+    spawns: spawns([-19.1, 1.5, -1.4], [-19.1, 1.5, 1.4], [-19.1, 1.5, -4.2], [-19.1, 1.5, 4.2]),
+    large: {
+      boxes: [
+        ...tub(23, 13.5, 4.5, 3.6), ...tap(-8, 13.5), ...shampoo(-23.6, 1.5, 0, 1, 14),
+        ...soap(-17.6, -5.6, 3.4, 5), ...soap(-9.4, 5.2, 5, 3.4), ...duck(3.4, -6.4), ...duck(-15.6, 11), ...shampoo(-7.4, 0, -4, 5, 1), ...shampoo(-12, 0, -11.8, 1, 3), ...shampoo(3, 0, -11, 4, 1),
+      ],
+      belts: water(23, 13.5, 17.6, 4.5, 3.6),
+      spawns: spawns([-25.1, 1.5, -1.4], [-25.1, 1.5, 1.4], [-25.1, 1.5, -4.2], [-25.1, 1.5, 4.2]),
     },
   },
 ];
