@@ -1,6 +1,6 @@
 import type { Area, Arena } from './arenas.ts';
-import { BODY, DOLLS, DT } from './config.ts';
-import { add, dist, scale, sub, v3 } from './math.ts';
+import { BODY, DOLLS, DT, SHEETS } from './config.ts';
+import { add, clamp, dist, scale, v3 } from './math.ts';
 import type { Box, Move, V3 } from './math.ts';
 import type { Player } from './match.ts';
 
@@ -39,6 +39,20 @@ export const poses = ({ boxes }: Arena, { alive, blockT, fx }: Pick<Player, 'ali
 export const fools = (a: Arena, boxes: Box[], p: Player): boolean =>
   poses(a, p) && p.fx.still < DOLLS.stares && boxes.some((b) => b.skin === 'doll' && dist(p.pos, feetOf(b)) < DOLLS.near);
 export const feetOf = ({ min, max }: Box): V3 => v3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2);
+
+/** The wind on the sheets after so many steps of a fight. up: 0 they hang, 1 they are blown up. sign: grows from 0 to 1 before that. The same for everybody, because it follows the clock. */
+export function gust(clock: number): { up: number; sign: number } {
+  const { every, up, first, sign } = SHEETS, t = (Math.max(0, clock) * DT + every - first) % every; // each round of the wind begins with the gust
+  return { up: t > up ? 0 : clamp(Math.min(t, up - t) / 0.3, 0, 1), sign: clamp((t - every + sign) / sign, 0, 1) };
+}
+const NONE: Box[] = [], hung = new WeakMap<Arena, Box[]>();
+/** What nobody can see through right now, besides the boxes. */
+export function sheetsAt(arena: Arena, clock: number): Box[] {
+  if (!arena.sheets || gust(clock).up > 0.5) return NONE;
+  let all = hung.get(arena);
+  if (!all) hung.set(arena, all = arena.sheets.map(({ x, z, w, along }): Box => { const a = (along === 'x' ? w : 0.1) / 2, b = (along === 'z' ? w : 0.1) / 2; return { min: v3(x - a, SHEETS.hem, z - b), max: v3(x + a, SHEETS.top, z + b), kind: 'cover' }; }));
+  return all;
+}
 
 /** The damaged panes of an arena: their place in its boxes and the health that is left. */
 export type Panes = [number, number][];
@@ -87,10 +101,10 @@ export class Boxes {
   }
 }
 
-/** Moves a player along with what is underneath, or out of the way. before and after: the same boxes one step apart. */
-export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, before: Box[], after: Box[]): void {
+/** Moves a player along with what is underneath. Whatever they or it run into then is up to getOut in match.ts. before and after: the same boxes one step apart. */
+export function carry(p: Pick<Player, 'pos' | 'grounded' | 'stats'>, before: Box[], after: Box[]): void {
   if (before === after) return;
-  const { pos, vel } = p, h = BODY.half * p.stats.size, tall = BODY.height * p.stats.size;
+  const { pos } = p, h = BODY.half * p.stats.size;
   const above = (b: Box): boolean => pos.x + h > b.min.x && pos.x - h < b.max.x && pos.z + h > b.min.z && pos.z - h < b.max.z;
   let under = -1;
   if (p.grounded) before.forEach((b, i) => { if (b.src !== undefined && Math.abs(pos.y - b.max.y) < 0.01 && above(b) && (under < 0 || after[i].max.y > after[under].max.y)) under = i; });
@@ -101,14 +115,4 @@ export function carry(p: Pick<Player, 'pos' | 'vel' | 'grounded' | 'stats'>, bef
     pos.y = after[under].max.y;
     for (const b of after) if (above(b) && b.max.y <= y) pos.y = Math.max(pos.y, b.max.y); // it can sink deeper than the floor around it
   }
-  after.forEach((b, i) => {
-    if (b.src === undefined || !above(b) || pos.y >= b.max.y || pos.y + tall <= b.min.y) return;
-    const by = sub(b.min, before[i].min), low = b.min.y - tall - 1e-4;
-    // It came up from below, or it comes down where the floor leaves no room.
-    if (b.max.y - pos.y < 0.3 || (by.y < 0 && after.some((o) => o !== b && above(o) && o.max.y > low && o.max.y < pos.y + 0.3))) pos.y = b.max.y;
-    // Whose head it only touches goes below it, if there is room: beside them can be a wall.
-    else if (by.y < 0 || (pos.y < b.min.y && !after.some((o) => above(o) && o.max.y > low && o.min.y < b.min.y - 1e-4))) { pos.y = low; vel.y = Math.min(vel.y, 0); }
-    else if (by.x) pos.x = by.x > 0 ? b.max.x + h + 1e-4 : b.min.x - h - 1e-4;
-    else if (by.z) pos.z = by.z > 0 ? b.max.z + h + 1e-4 : b.min.z - h - 1e-4;
-  });
 }

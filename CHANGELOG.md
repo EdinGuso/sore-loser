@@ -11,6 +11,37 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   of a shot is the Vacuum Cleaner, so its burst now stands for all of them. Without more bullets nothing changes. A lucky coin or the last bullet of a magazine counts once, as before.
   Adding it to a rare Scatterbrain wins 60% of the fights instead of 56%.
 - A Vacuum Cleaner never makes room for newer bullets. It waits 1.5 s for its burst, so it was the oldest of the 140 bullets a player can have in the air, and with much Scatterbrain and a quick gun or Echo Chamber it vanished without a burst.
+- Six new arenas in two sizes, the last of four waves: Sock Drawer, Snack Machine, Laundry Day, Waffle, Under the Bed and Squeeze Box. The owner approved a sketch of each. Barbecue from the same list is left out, its joke was too weak.
+- Sock Drawer: the drawers slide right through a huge chest between the teams. There is also a way through below the shelf in the middle, one around each end and a lift to the top, so that whoever waits in front of a drawer never has the only good
+  place. The fronts of the drawers are only drawn, because a front that is a block would push large players against the wood.
+- Snack Machine has three shelves above each other and glass that keeps people in until somebody shoots it. The four shelves of the sketch locked in everybody above 180%. The camera looks through this glass, because there is no room behind the player.
+- Laundry Day: bed sheets stop eyes, but neither bullets nor bodies, as approved by the owner. A gust lifts all of them for 2 seconds, first after 7 and then every 12 seconds, because half of all fights are over after 16. Names hide behind sheets,
+  the mark of Highlighter does not. Bots do not see through sheets, but notice feet below them from up to 9 m.
+- Waffle: two people who both wait in a hole would be boring, so almost every hole leads into the next one, and lift pads throw out of the dead ends. The holes without a ground are at the rim, because whoever fell through one in the middle came up
+  below the other holes again and again. It is a chocolate waffle: golden brown is too close to the orange team.
+- Under the Bed: 3.05 m below the mattress and not 2.7 as in the sketch, so that players up to 200% fit and the camera has room. Larger ones get up on pads beside the bed. Without those, two giants needed 68 seconds to finish a fight, now 6.
+- Squeeze Box: the folds of the accordion are stairs with steps of 28 cm, and steps that low lift people. So a fold that closes lifts out whoever hides in it. The sketch had gaps to fall through instead, but a gap that closes squeezes people.
+- The sliding blocks of Slap Shot leave 3.05 m beside the boards. It was 2.7 m, and the largest players are 3 m wide.
+- Whoever falls off beside a thick block is thrown up by the energy field as everywhere else. They used to stand on top of the block at once. That was meant only for the rising field at the end of a long fight.
+- Seven new arenas, the third of four waves, all from sketches that the owner approved: Big Numbers, The Cat, Plughole, Kitchen Scales, Hourglass, Going Up and Cheese. All but Big Numbers come in two sizes.
+- In Big Numbers you fight on the score, written once for each side as giant digits. Every round builds the next one, so everybody knows why the place changes. From 10 on only the last digit counts, decided by the owner, because two digits
+  would not fit. Where a digit has gaps there are low dark stones, like the dark parts of a scoreboard. With stones in all gaps and not only at 1 and 7, a third fewer people fell.
+- Your number is green and theirs is pink on every screen, so the same arena looks different to the two teams. Nothing is sent for it, because the arena follows from the score.
+- The Cat is a picture and every screen has its own: her eyes follow whoever sits there. Only her paws are blocks. The plates sink with the paws, so whoever stands there is pushed under the table and not crushed.
+- In Plughole the water runs along both long sides and from both ends into the drain. In the first version it ran in circles and stopped just before the edge, so nobody who stood still ever fell in. Now that happens from at least 7 of 10
+  places, and a test says so. Ducks, soap and bottles stand where the water begins or behind each other, so that they stop only few people.
+- Kitchen Scales has only four pans, and both of a scale hang on one beam of their own colour, because Pistons already has many small platforms. The pans are as deep as the way up, so nobody walks in below a raised one and falls. A plank and
+  the middle always stay.
+- Hourglass has no lift pad at the hole as in the sketch: with light air two jumps from the pile of sand are enough, and whoever comes up is no easy target on a fixed line. The pads below thin glass throw people through the floor of the upper
+  room, so waiting at the hole does not pay off. It has sand and purple blocks and not the other way round, and the camera of the introduction stands further away, because at first nobody saw an hourglass in it.
+- In the sketch of Going Up fights took 28 to 36 seconds, and in the large one people fell 13 to 18 times. A street beside the lift joins the houses on the ground, the large one also has two bridges on the first floor, and three floors
+  are left of four. Now it is 14 to 24 seconds and less than one fall.
+- The tunnels of Cheese go along below, on wood, and across above, on cheese, so that people know where they are. They are 4.4 m wide with caves between them, which leaves room for the camera. What one can hide behind are grapes, because
+  yellow blocks looked like walls. Teams start outside on the board, because the camera has to reach them. The large one has 57 boxes instead of the 87 of the sketch.
+- Everywhere in the new arenas there are at least 4.5 m below a ceiling, which is enough for players of 300%.
+- One rule for whoever is inside a block, because something came to them or carried them there: they take the shortest way to a free place, over at most three blocks, and a step below 0.3 m lifts them. Before, several special cases did parts
+  of this, and each new arena found a gap: the lift of Going Up threw people at its edge up to 21 m away. It replaces what was decided for the ship in Pop-up Book: people go aside there and not on top.
+- `check:net` plays first in the arenas that it has not seen yet. With 40 arenas the random order would have needed many more matches to see each one.
 - Seven new arenas, the second of four waves, all from sketches that the owner approved: Say Aaah, Pop-up Book, The Archive, Cinnamon Roll, Checkout, Overpacked and Bad Neighbours. All but Pop-up Book come in two sizes.
 - Say Aaah is a closed room, the inside of a huge mouth. The throat is only a picture, because nobody should be thrown out there. The roof is so high that the largest players fit on everything.
 - Rooms can have a roof now. It pushes down whoever changes places below it, a wall pushes back to the side somebody came from, and the rising field stops people below the roof. Before, changing places near a corner could loop for ever, and

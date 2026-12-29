@@ -12,6 +12,7 @@ import { Mixer } from '../sound/mixer.ts';
 import type { How, Shelf } from '../sound/mixer.ts';
 import { Music } from '../sound/music.ts';
 import type { SoundName } from '../sound/sounds.ts';
+import type { Voice } from './cat.ts';
 import type { View } from './view.ts';
 
 type Of<K, E = GameEvent> = E extends { type: infer T } ? (K extends T ? E : never) : never;
@@ -204,6 +205,11 @@ export class Sound {
 
   /** A gate is about to move. */
   alarm(p: V3, match: Match, view: View): void { const at = this.place(p, false, match, view); this.play('alarm', { ...at, gain: 0.14 * at.gain }); }
+  /** The cat of The Cat, and her paws when they come down. */
+  cat(what: Voice['what'], p: V3, match: Match, view: View): void {
+    const at = this.place(p, false, match, view), [name, gain, rate] = ({ paw: ['stomp', 0.3, 0.8], meow: ['meow', 0.3, 1], purr: ['purr', 0.4, 1] } as const)[what];
+    this.play(name, { ...at, gain: gain * (what === 'paw' ? at.gain : Math.max(0.55, at.gain)), rate, room: 0.3 });
+  }
   /** The countdown. heat: with a deeper drum the wilder the match is. */
   tick(heat = 0): void {
     this.over('tick', 0.3, 0.1);

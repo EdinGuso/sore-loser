@@ -382,6 +382,92 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
   Before small parts got sharp edges, The Archive and Bad Neighbours took 1.4 times as long.
 - Overpacked with all glass gone from the start, 30 fights for each size: median 17 to 29 s, longest 46 s.
 
+### The seven arenas of the third wave (0.21.0)
+
+Measured on 2026-12-29 with 200 fights between equal bots without cards for each size, +- 4 points for the share of one side. Seconds of the shortest tenth, the median and the longest tenth, then the longest fight. Big Numbers with the
+score before the fight:
+
+| Arena | Teams | Seconds | Longest | First side won | Falls in a fight |
+| --- | --- | --- | --- | --- | --- |
+| Plughole | 1v1 | 5, 12, 20 | 32 | 47% | 0.0 |
+| Plughole | 2v2 | 8, 13, 24 | 33 | 49% | 0.1 |
+| Plughole | 3v3 | 12, 17, 26 | 43 | 53% | 0.3 |
+| Plughole | 4v4 | 13, 19, 26 | 44 | 51% | 0.3 |
+| Kitchen Scales | 1v1 | 10, 16, 24 | 37 | 50% | 0.3 |
+| Kitchen Scales | 2v2 | 11, 17, 25 | 35 | 50% | 0.8 |
+| Kitchen Scales | 3v3 | 15, 21, 31 | 52 | 48% | 0.2 |
+| Kitchen Scales | 4v4 | 17, 22, 33 | 43 | 50% | 0.3 |
+| Hourglass | 1v1 | 6, 12, 27 | 43 | 56% | 0.0 |
+| Hourglass | 2v2 | 11, 18, 31 | 46 | 49% | 0.0 |
+| Hourglass | 3v3 | 16, 23, 36 | 70 | 54% | 0.0 |
+| Hourglass | 4v4 | 15, 24, 35 | 53 | 52% | 0.0 |
+| Going Up | 1v1 | 9, 14, 24 | 47 | 46% | 0.0 |
+| Going Up | 2v2 | 12, 19, 32 | 53 | 51% | 0.0 |
+| Going Up | 3v3 | 14, 22, 34 | 50 | 50% | 0.8 |
+| Going Up | 4v4 | 15, 24, 35 | 46 | 57% | 0.7 |
+| Cheese | 1v1 | 7, 12, 21 | 49 | 51% | 0.0 |
+| Cheese | 2v2 | 10, 15, 23 | 42 | 51% | 0.0 |
+| Cheese | 3v3 | 16, 21, 32 | 49 | 50% | 0.0 |
+| Cheese | 4v4 | 15, 21, 31 | 58 | 47% | 0.0 |
+| Big Numbers 0:0 | 2v2 | 12, 20, 32 | 41 | 48% | 1.5 |
+| Big Numbers 0:0 | 4v4 | 14, 20, 31 | 44 | 51% | 2.7 |
+| Big Numbers 1:1 | 2v2 | 14, 22, 34 | 57 | 52% | 3.5 |
+| Big Numbers 1:1 | 4v4 | 14, 21, 34 | 81 | 53% | 4.5 |
+| Big Numbers 2:1 | 2v2 | 13, 20, 31 | 56 | 49% | 1.4 |
+| Big Numbers 2:1 | 4v4 | 15, 22, 33 | 47 | 50% | 2.3 |
+| Big Numbers 4:7 | 2v2 | 14, 21, 35 | 56 | 47% | 1.1 |
+| Big Numbers 4:7 | 4v4 | 15, 21, 34 | 48 | 46% | 2.0 |
+| Big Numbers 8:8 | 2v2 | 14, 21, 33 | 55 | 55% | 0.6 |
+| Big Numbers 8:8 | 4v4 | 15, 23, 36 | 60 | 50% | 1.3 |
+| Big Numbers 9:9 | 2v2 | 14, 21, 32 | 43 | 53% | 0.9 |
+| Big Numbers 9:9 | 4v4 | 15, 23, 35 | 56 | 49% | 1.3 |
+| Big Numbers 10:12 | 2v2 | 14, 22, 35 | 56 | 50% | 1.2 |
+| Big Numbers 10:12 | 4v4 | 14, 22, 34 | 51 | 46% | 1.8 |
+| The Cat | 2v2 | 10, 17, 27 | 39 | 47% | 0.0 |
+| The Cat | 3v3 | 15, 22, 33 | 54 | 53% | 0.0 |
+| The Cat | 4v4 | 16, 23, 32 | 56 | 49% | 0.0 |
+
+- Somebody who stands still in the water of Plughole goes down the drain from 96% of the places in the small one and 80% in the large one, within 13 s. In the first version from none.
+- Hourglass, one against one, 150 fights for each of three places: a bot that waits above the hole and only shoots wins 2 to 14% against one that plays. Who starts in the upper room wins 56% of 200 fights, +- 4.
+- Bots stand on the lift of Going Up only 2 to 3% of the time. They are on the ground 48 to 56%, on the first floor 22 to 32% and on the roof 18 to 20%.
+- A picture with 8 players at 1600 x 900 against Treehouse, in turn on a busy PC: Plughole and Kitchen Scales as long, Going Up and Hourglass 1.1 to 1.2 times, The Cat 1.2, Cheese 1.2 to 1.3. With finer grapes and dents Cheese took 1.4 to 1.5 times as long.
+
+### The six arenas of the fourth wave (0.22.0)
+
+Measured on 2026-12-29 with 200 fights between equal bots without cards for each size, +- 4 points for the share of one side. Seconds of the shortest tenth, the median, the longest tenth and the longest fight:
+
+| Arena | Teams | Seconds | Longest | First side won |
+| --- | --- | --- | --- | --- |
+| Waffle | 1v1 | 3, 9, 17 | 29 | 44% |
+| Waffle | 2v2 | 9, 15, 24 | 36 | 54% |
+| Waffle | 3v3 | 14, 21, 31 | 49 | 58% |
+| Waffle | 4v4 | 16, 23, 31 | 43 | 55% |
+| Under the Bed | 1v1 | 5, 11, 19 | 32 | 47% |
+| Under the Bed | 2v2 | 8, 13, 19 | 26 | 50% |
+| Under the Bed | 3v3 | 12, 18, 28 | 51 | 48% |
+| Under the Bed | 4v4 | 14, 19, 28 | 41 | 54% |
+| Squeeze Box | 1v1 | 6, 10, 17 | 27 | 47% |
+| Squeeze Box | 2v2 | 8, 12, 18 | 27 | 49% |
+| Squeeze Box | 3v3 | 11, 17, 23 | 40 | 48% |
+| Squeeze Box | 4v4 | 12, 17, 23 | 34 | 48% |
+| Sock Drawer | 1v1 | 7, 16, 28 | 47 | 51% |
+| Sock Drawer | 2v2 | 10, 18, 30 | 46 | 46% |
+| Sock Drawer | 3v3 | 14, 23, 35 | 50 | 54% |
+| Sock Drawer | 4v4 | 17, 23, 36 | 48 | 56% |
+| Snack Machine | 1v1 | 4, 9, 15 | 27 | 47% |
+| Snack Machine | 2v2 | 7, 11, 17 | 27 | 46% |
+| Snack Machine | 3v3 | 10, 14, 18 | 24 | 52% |
+| Snack Machine | 4v4 | 12, 15, 20 | 31 | 54% |
+| Laundry Day | 2v2 | 9, 14, 20 | 31 | 53% |
+| Laundry Day | 3v3 | 12, 17, 24 | 38 | 49% |
+| Laundry Day | 4v4 | 14, 20, 27 | 36 | 48% |
+
+- The first side of Waffle won 58% in 200 fights of 3v3 and 44% of 1v1. In 800 fights each it was 51% and 50%, +- 2 points.
+- Size in 1v1, 40 fights each. Under the Bed: two players of 300% need 6 s in the median, at most 18, and without the pads beside the bed 68 and 165. Two of 35% need 51 s, at most 93. Squeeze Box, 24 fights each: 5 s, at most 6, and 22 s, at most 74.
+- Nobody was inside a block or moved further than the blocks move in Squeeze Box: 6 sizes from 35% to 300%, 60 rounds of 15 s for each size and version, repeated with other random numbers.
+- A step of the rules with 8 players, version 0.20.0 and this one in turn on a busy PC, median of 6: Treehouse 106 and 117 us, Dirty Dishes 204 and 159, Pistons 120 and 156, The Archive 171 and 139. No difference beyond noise.
+- A picture with 8 players on a busy PC, against Treehouse: Squeeze Box 1.1 times as long, Under the Bed 1.2, Waffle between 0.95 and 1.3.
+
 ### Bots that find their way (0.19.0)
 
 Measured on 2026-12-29. A fight between bots in sketches of planned arenas with many walls, 24 fights each, at most 90 s. Median and longest in seconds, and how many were not over:

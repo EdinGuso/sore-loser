@@ -88,6 +88,7 @@ test('everybody picks the starting cards before the first fight', () => {
   for (let n = 0; n < 2; n++) {
     until(m, 'pick');
     assert.deepEqual([m.fight, m.picks.map((p) => p.id)], [1, [0, 1]]);
+    for (const p of m.picks) p.offer = ['tank', 'tank', 'tank']; // the number of arenas decides what is offered, and some cards bring another one
     m.pick(0, 0);
     m.pick(1, 2);
   }
