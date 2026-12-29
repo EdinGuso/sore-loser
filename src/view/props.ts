@@ -127,7 +127,7 @@ export const SKINS: Record<string, Skin> = {
   },
   // Waffle
   // One square for each hole, so that the pattern goes on where the edge between two is missing.
-  crumb: { parts: ({ w, h, d }) => { const n = Math.round(w / d); return times(n, (i) => [prop('box', '#4e3018', (i - (n - 1) / 2) * d, h - 0.03, 0, d - 1.4, 0.05, d - 1.4)]); } },
+  crumb: { parts: ({ w, h, d }) => { const n = Math.round(w / d); return times(n, (i) => [prop('box', '#4e3018', (i - (n - 1) / 2) * d, h - 0.03, 0, d - 1.6, 0.05, d - 1.6)]); } },
   butter: {
     instead: true,
     parts: ({ w, h, d }) => [
@@ -176,14 +176,14 @@ const dryer = (x: number, z: number): Prop[] => twice(prop('box', GREY, x + 0.25
 /** Blueberry syrup that runs over an edge of the waffle and down on both sides. x, z: the middle of that edge. */
 const syrup = (x: number, z: number, along: 'x' | 'z'): Prop[] => {
   const one = (shape: 'box' | 'ball', a: number, out: number, y: number, w: number, h: number, d: number): Prop => (along === 'x' ? prop(shape, SYRUP, x + a, y, z + out, w, h, d) : prop(shape, SYRUP, x + out, y, z + a, d, h, w));
-  return twice(one('box', 0, 0, 2.05, 3.2, 0.41, 1.5), ...[-1, 1].flatMap((s) => [[-1.1, 1.1, 0.9], [0.05, 0.4, 1], [1.15, 1.5, 0.8]].map(([a, y, w]) => one('ball', a, s * 0.7, y, w, 2.3 - y, 0.2))));
+  return twice(one('box', 0, 0, 2.05, 3.2, 0.41, 1.7), ...[-1, 1].flatMap((s) => [[-1.1, 1.1, 0.9], [0.05, 0.4, 1], [1.15, 1.5, 0.8]].map(([a, y, w]) => one('ball', a, s * 0.8, y, w, 2.3 - y, 0.2))));
 };
 /** A square where two edges of the waffle cross. */
 const crossings = (version: number): Prop[] => {
   const edges = layouts(ARENAS.find((a) => a.name === 'Waffle')!)[version].boxes.filter((b) => b.kind === 'floor' && b.max.y === 2.4), wide = ({ min, max }: Box): boolean => max.x - min.x > max.z - min.z;
   return edges.filter(wide).flatMap((a) => edges.flatMap((b) => {
     const x = (b.min.x + b.max.x) / 2, z = (a.min.z + a.max.z) / 2;
-    return !wide(b) && x > a.min.x && x < a.max.x && z > b.min.z && z < b.max.z ? [prop('box', '#7a5836', x, 2.38, z, 1.36, 0.05, 1.36)] : [];
+    return !wide(b) && x > a.min.x && x < a.max.x && z > b.min.z && z < b.max.z ? [prop('box', '#86683c', x, 2.38, z, 1.56, 0.05, 1.56)] : [];
   }));
 };
 
@@ -203,7 +203,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   ],
   Waffle: [
     [...crossings(0), ...syrup(0, -12, 'x'), ...syrup(-3, -9, 'z')],
-    [...crossings(1), ...syrup(-3, -18, 'x'), ...syrup(-6, -15, 'z'), ...syrup(15, 0, 'x')],
+    [...crossings(1), ...syrup(-3, -18, 'x'), ...syrup(-6, -15, 'z'), ...syrup(12, -3, 'z')],
   ],
   Baguette: [
     [...filling(-9.2, -0.4, 2.95, 3), ...filling(-16.3, -0.4, 2.95, 4.5), ...filling(1.4, 0.4, -3.05, 5), ...filling(-16.6, -0.4, -2.95, 3.6)],

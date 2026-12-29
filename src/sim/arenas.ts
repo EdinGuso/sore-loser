@@ -143,7 +143,7 @@ const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
 const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
 
 /** Waffle: the distance from one hole to the next, how wide the edges between them are, and how high they stand above the ground of the holes. */
-const HOLE = { size: 6, edge: 1.4, deep: 2.4 };
+const HOLE = { size: 6, edge: 1.6, deep: 2.4 };
 /**
  * The first half of a waffle as a drawing, the other one is the same after half a turn. The last row has to read the same both ways. Holes: . with a
  * ground, s with syrup, which is as slippery as ice, X without a ground. Between them - and | are edges, and a space is a way through.
@@ -564,25 +564,25 @@ export const ARENAS: Arena[] = [
     boxes: [
       ...waffle([
         '+-+-+-+-+-+',
-        '|. .|s .|.|',
+        '|.|X|s .|.|',
         '+ +-+ +-+ +',
-        '|.|X|. . .|',
+        '|. .|. . .|',
         '+ +-+ +-+ +',
       ]),
       skin('butter', floor(0, 3.5, 0, 6.6, 5.4, 1.1)), ...berry(-10.9, 0, -1.8), ...berry(4.6, 0, -1.6, 'raspberry'), ...berry(1.4, 0, -10.6), ...cream(-6, -6),
     ],
-    pads: pads(-6, 0, -9, 16, 1.8),
+    pads: pads(-6, 0, -3, 16, 1.8),
     spawns: spawns([-12, 0, -3.6], [-13, 0, 3.4], [-12, 0, -9], [-12, 0, 9]),
     large: {
       boxes: [
         ...waffle([
           '  +-+-+-+-+-+-+  ',
-          '  |. .|s .|. .|  ',
+          '  |. .|s .|.|X|  ',
           '+-+ +-+ +-+ +-+-+',
-          '|. .|. .|X|. . .|',
-          '+ +-+-+ +-+ + +-+',
-          '|.|X|. . . .|s .|',
-          '+ +-+ +-+-+ +-+ +',
+          '|. .|. .|.|. . .|',
+          '+ +-+-+ + + + +-+',
+          '|.|.|. . . .|s .|',
+          '+ + + +-+-+ + + +',
         ]),
         skin('butter', floor(0, 3.5, 0, 8.4, 5.6, 1.1)), ...berry(-14, 0, -7.6), ...berry(-7.6, 0, -4.6, 'raspberry'), ...berry(4.4, 0, -1.8), ...berry(-13.4, 0, 7.4), ...berry(10.4, 0, -10.4, 'raspberry'), ...cream(-12, -6), ...cream(6, -12),
       ],
