@@ -165,6 +165,20 @@ function roll(mid: number, first: number, lane: number, wide: number): Box[] {
 }
 const raisin = (x: number, z: number, h = 1.4, w = 1.6): Box[] => pair(skin('raisin', cover(x, 0, z, w, h, w)));
 
+/** One of the goods at the checkout, always on something that stands still: on a belt it would look wrong. */
+const goods = (name: 'milk' | 'flakes' | 'tin' | 'pineapple', x: number, z: number): Box[] => {
+  const [w, h, d] = { milk: [1.7, 2.7, 1.7], flakes: [2.6, 2.6, 0.9], tin: [1.8, 1.4, 1.8], pineapple: [1.9, 3, 1.9] }[name], b = skin(name, cover(x, 0, z, w, h, d));
+  return x || z ? pair(b) : [b];
+};
+const till = (x: number, z: number): Box[] => [...pair(skin('counter', cover(x, 0, z, 3, 1.2, 1.4))), ...pair(skin('screen', cover(x + 0.6, 1.2, z, 1.2, 1.2, 0.5)))];
+/** Sweets for those who wait. */
+const sweets = (x: number, z: number): Box[] => pair(skin('sweets', cover(x, 0, z, 0.9, 2.5, 2.2)));
+/** A lane of belts along x, with plates that stand still from a to b. The other side gets one that runs the other way. */
+const lane = (from: number, to: number, plates: [number, number][], z: number, wide: number, speed: number): Belt[] => [from, ...plates.map((p) => p[1])].flatMap((l, i) => {
+  const r = plates[i]?.[0] ?? to;
+  return belts((l + r) / 2, 0, z, r - l, wide, speed, 0);
+});
+
 
 export const ARENAS: Arena[] = [
   {
@@ -591,6 +605,27 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(-17, 0, 7.8, 19), ...pads(-11, 0, -7.8, 19), ...pads(-25.2, 0, 0, 19), ...pads(0.5, 0, 11.6, 19)],
       spawns: spawns([-16.4, 0, -1.6], [-16.4, 0, 1.6], [-11.6, 0, -1.6], [-11.6, 0, 1.6]),
+    },
+  },
+  {
+    name: 'Checkout', fits: [1, 4],
+    text: 'The belts run off the edge, with everybody who stands on them.',
+    palette: { sky: '#2a0a4a', low: '#a8e030', body: '#4a4a58', top: '#c4c8a8', cover: '#6a5a78', glow: '#fffce0', accent: '#ff2f6a', field: '#6a3ae0' },
+    boxes: [
+      floor(0, 0, 0, 34, 24.6, 1.8), ...till(-8.5, 0), ...till(-7, -6.9), ...till(-7, 6.9), ...sweets(-11.6, -6.9), ...sweets(-11.6, 6.9),
+      ...goods('pineapple', 0, 0), ...goods('milk', -1.6, -3.5), ...goods('flakes', 5.6, -10.3), ...goods('tin', 1.6, -6.9),
+    ],
+    belts: [...lane(-17, 17, [[-4.2, 1]], -3.5, 4, -4), ...lane(-17, 17, [[3, 8.2]], -10.3, 4, 4)],
+    spawns: spawns([-14.6, 0, 0], [-14.6, 0, -6.9], [-14.6, 0, 6.9], [-12.2, 0, 0]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 46, 33.4, 1.8), floor(0, 3.8, 0, 5, 27, 0.8), ...pair(skin('offer', cover(-2.1, 3.8, -7, 0.8, 1.3, 6))), skin('offer', cover(0, 3.8, 0, 0.8, 1.5, 3)),
+        ...pair(cover(0, 0, -12, 1.6, 3, 1.6)), ...[-6, 0, 6].flatMap((z) => till(-15, z)), ...till(-13, 12), ...sweets(-19, -6), ...sweets(-19, 6),
+        ...goods('pineapple', 0, 0), ...goods('flakes', 0, -6), ...goods('milk', -8.4, -3), ...goods('tin', 9.6, -3), ...goods('flakes', -11.4, -9), ...goods('milk', 9.6, -9), ...goods('tin', -4.6, -15), ...goods('pineapple', -8, 0),
+      ],
+      pads: pads(-4.6, 0, 6, 17),
+      belts: [...lane(-23, 23, [[-11, -6], [7, 12]], -3, 3.4, -4), ...lane(-23, 23, [[-14, -9], [7, 12]], -9, 3.4, 4), ...lane(-23, 23, [[-7, -2]], -15, 3.4, -4)],
+      spawns: spawns([-21, 0, 0], [-21, 0, -6], [-21, 0, 6], [-20, 0, 12]),
     },
   },
 ];

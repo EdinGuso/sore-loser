@@ -166,6 +166,28 @@ export const SKINS: Record<string, Skin> = {
       prop('tube', INK, 0, h - 1.55, 0, 0.14, 0.5, 0.14), prop('ball', GOLD, 0, h - 1.2, 0, 0.8, 1.2, 0.8), prop('ball', '#fffbe0', 0, h - 1.05, 0, 0.45, 0.7, 0.45),
     ],
   },
+  // Checkout
+  counter: { instead: true, parts: ({ w, h, d }) => [prop('box', '#d8263c', 0, 0, 0, w - 0.1, h - 0.16, d - 0.1), prop('box', '#e8dcc0', 0, h - 0.16, 0, w, 0.16, d), prop('box', GOLD, 0, 0.4, 0, w - 0.06, 0.2, d - 0.06), prop('box', INK, -w * 0.28, h - 0.01, 0, 1, 0.05, d - 0.3), prop('box', GREY, -w * 0.05, h, 0.35, 0.3, 0.22, 0.4)] },
+  screen: { instead: true, parts: ({ w, h, d }) => [prop('box', GREY, 0, 0, 0, 0.3, 0.4, 0.3), prop('box', INK, 0, 0.3, 0, w, h - 0.3, d), ...[0.45, 0.65, 0.85].map((y, i) => prop('box', i ? '#5fe08a' : GOLD, 0.05 * i, y, 0, w - 0.4 - i * 0.12, 0.1, d + 0.04))] },
+  sweets: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('box', '#7b45c4', 0, 0, 0, w * 0.3, h, d), prop('box', GOLD, 0, h - 0.4, 0, w * 0.5, 0.4, d), ...[0, 0.68, 1.36].flatMap((y, k) => [
+        prop('box', '#e8dcc0', 0, y, 0, w, 0.12, d), ...times(5, (i) => [-1, 1].map((s) => prop(i % 2 ? 'box' : 'ball', ['#e8407a', '#5fc04a', '#f0d030', '#b48aff', '#40c0a0'][(i * 2 + k) % 5], s * 0.28, y + 0.1, (i - 2) * 0.4, 0.3, 0.4, 0.3))),
+      ]),
+    ],
+  },
+  milk: { instead: true, parts: ({ w, h, d }) => [prop('box', '#e8e4d4', 0, 0, 0, w, h - 0.7, d), prop('box', '#3fae49', 0, 0.5, 0, w + 0.04, 0.8, d + 0.04), prop('ball', '#e8e4d4', 0, 0.6, 0, 0.6, 0.6, d + 0.1), prop('box', '#3fae49', 0, h - 0.75, 0, w - 0.3, 0.45, d), prop('box', '#e8e4d4', 0, h - 0.4, 0, 0.24, 0.4, d), prop('tube', '#d8263c', w * 0.42, h - 0.75, 0, 0.5, 0.5, 0.5)] },
+  flakes: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7b45c4', 0, 0, 0, w, h, d), prop('box', GOLD, 0, h - 0.8, 0, w - 0.4, 0.5, d + 0.04), prop('ball', '#e8e4d4', 0, 0.3, 0, w * 0.66, 0.9, d + 0.12), prop('box', '#7b45c4', 0, 0.75, 0, w * 0.7, 0.55, d + 0.02), ...[-0.5, 0, 0.5].map((x, i) => prop('ring', '#e8b030', x, 0.72 + (i % 2) * 0.16, 0, 0.44, 0.2, d + 0.1))] },
+  tin: { instead: true, parts: ({ w, h }) => [prop('tube', '#c0304a', 0, 0.08, 0, w * 1.08, h - 0.16, w * 1.08), ...[0, h - 0.12].map((y) => prop('tube', STEEL, 0, y, 0, w * 1.12, 0.12, w * 1.12)), prop('tube', '#e8dcc0', 0, 0.42, 0, w * 1.1, 0.5, w * 1.1), prop('ring', GREY, 0.3, h, 0, 0.6, 0.06, 0.4)] },
+  pineapple: {
+    instead: true,
+    parts: ({ w, h }) => [
+      prop('ball', '#d8a820', 0, -0.05, 0, w * 1.1, h - 0.7, w * 1.1), ...times(4, (k) => times(8, (i) => { const y = 0.35 + k * 0.42, r = Math.sqrt(1 - ((y - 1.1) / 1.25) ** 2) * w * 0.53, a = (i + (k % 2) / 2) * 0.7854; return [prop('ball', '#a86a18', Math.cos(a) * r, y, Math.sin(a) * r, 0.24, 0.24, 0.24)]; })),
+      ...times(7, (i) => [prop('cone', i % 2 ? '#3a8a2a' : '#5fb03a', i ? Math.cos(i * 1.0472) * 0.36 : 0, h - 0.95, i ? Math.sin(i * 1.0472) * 0.36 : 0, 0.5, i ? 0.75 : 0.95, 0.5)]),
+    ],
+  },
+  offer: { parts: ({ w, h, d }) => times(Math.round(d), (i) => [prop('box', i % 2 ? GOLD : '#d8263c', 0, 0.2, i + 0.5 - d / 2, w + 0.05, h - 0.4, 0.9)]) },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -210,6 +232,15 @@ const trail = (...way: [number, number][]): Prop[] => {
   return twice(...out);
 };
 
+/** A plate between two belts where the till reads the goods, with a red line of light. */
+const scanner = (x: number, z: number, w: number, d: number): Prop[] => twice(prop('box', STEEL, x, -0.03, z, w - 0.1, 0.06, d - 0.1), prop('box', INK, x, -0.02, z, 1.5, 0.07, d - 1), prop('box', '#ff3048', x, -0.01, z, 0.14, 0.08, d - 1.2));
+/** The rollers at both ends of a lane. */
+const rollers = (x: number, z: number, d: number): Prop[] => twice(...[-1, 1].flatMap((s) => [prop('tube', INK, s * x, -0.62, z, 0.7, 0.6, d - 0.3, 'z'), prop('tube', STEEL, s * x, -0.42, z, 0.76, 0.2, d - 0.2, 'z')]));
+/** A sign with the number of a till, on a pole beside it. */
+const lampAt = (x: number, z: number, color: string): Prop[] => [prop('tube', GREY, x, 0, z, 0.2, 4.4, 0.2), prop('box', color, x, 4.2, z, 0.3, 1.2, 1.2), prop('box', '#fff8e0', x, 4.45, z, 0.3, 0.7, 0.24)];
+/** A receipt that somebody dropped. */
+const receipt = (x: number, z: number): Prop[] => twice(prop('box', '#f0ead8', x, -0.02, z, 3.4, 0.05, 1.1), ...times(6, (i) => [prop('box', INK, x + 1.3 - i * 0.45, -0.01, z - 0.1 * (i % 2), 0.12, 0.05, 0.8 - 0.2 * (i % 3))]));
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -235,6 +266,16 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   'Cinnamon Roll': [
     [...trail([-13.8, -9], [-13.8, 7.4], [9.2, 7.4], [9.2, -2.8], [3.4, -2.8])],
     [...trail([-15.5, 2.8], [-20.9, 2.8], [-20.9, -7.8], [-2.8, -7.8], [-2.8, -4])],
+  ],
+  Checkout: [
+    [
+      ...scanner(-1.6, -3.5, 5.2, 4), ...scanner(5.6, -10.3, 5.2, 4), ...rollers(17, -3.5, 4), ...rollers(17, -10.3, 4), ...receipt(4.6, 0), ...receipt(12.6, -6.9),
+      ...twice(...lampAt(-8.5, -1.05, '#2fb050'), ...lampAt(-7, -5.85, '#d8263c'), ...lampAt(-7, 7.95, '#2fb050')),
+    ],
+    [
+      ...[[-8.5, -3], [9.5, -3], [-11.5, -9], [9.5, -9], [-4.5, -15]].flatMap(([x, z]) => scanner(x, z, 5, 3.4)), ...[-3, -9, -15].flatMap((z) => rollers(23, z, 3.4)), ...receipt(4.6, 0), ...receipt(11, -6), ...receipt(-8, -12),
+      ...twice(...lampAt(-15, -1, '#2fb050'), ...lampAt(-15, -5, '#d8263c'), ...lampAt(-15, 7, '#2fb050'), ...lampAt(-13, 11, '#d8263c')),
+    ],
   ],
 };
 
