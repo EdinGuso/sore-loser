@@ -71,6 +71,8 @@ test('each step of how good the cards are offers its tiers, and better ones come
   const good = (quality?: number): number => offers(quality).filter((t) => t === 'epic' || t === 'legendary').length;
   assert.ok(good(2) * 2 < good(3), `${good(2)} ${good(3)}`);
   assert.equal(good(), good(2));
+  const yellow = (quality: number): number => offers(quality).filter((t) => t === 'legendary').length;
+  assert.ok(yellow(4) > yellow(3) * 0.8, `the best has fewer legendary cards than better: ${yellow(4)} ${yellow(3)}`);
   // The best ones run out, because most make sense only once. Then others come.
   const r = makeRng(1), own: CardId[] = [];
   for (let i = 0; i < 40; i++) own.push(...makeOffer(r, own, [], 1, 0, 4).offer.filter((id) => useful(own, id) && id !== 'box').slice(-1));

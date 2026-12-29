@@ -9,7 +9,7 @@ export const ODDS = [[55, 30, 11, 4], [48, 32, 14, 6], [41, 34, 17, 8], [34, 36,
  * Simple, no yellow, normal, better, the best.
  */
 const QUALITY: { tiers: readonly Tier[]; steps: number }[] = [
-  { tiers: ['common'], steps: 0 }, { tiers: ['common', 'rare', 'epic'], steps: 0 }, { tiers: TIERS, steps: 0 }, { tiers: TIERS, steps: 4 }, { tiers: ['epic', 'legendary'], steps: 0 },
+  { tiers: ['common'], steps: 0 }, { tiers: ['common', 'rare', 'epic'], steps: 0 }, { tiers: TIERS, steps: 0 }, { tiers: TIERS, steps: 4 }, { tiers: ['epic', 'legendary'], steps: 4 },
 ];
 /** behind: rounds of the leaders minus rounds of the picker's team. One behind is normal, more gives up to three steps. */
 export const oddsStep = (behind: number, more = 0): number => Math.min(ODDS.length - 1, clamp(behind - 1, 0, 3) + more);
