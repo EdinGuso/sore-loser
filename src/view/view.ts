@@ -153,7 +153,7 @@ export class View {
     this.spots = m.players.map(() => new THREE.Vector3());
     this.offset = m.players.map(() => v3());
     this.tags.setup(m, me, names);
-    this.world.build(m.arenaIndex);
+    this.world.build(m);
     this.shots.clear();
     this.shots.styles = [];
     this.worn = [];
@@ -217,7 +217,7 @@ export class View {
   }
 
   startFight(m: Match): void {
-    this.world.build(m.arenaIndex);
+    this.world.build(m);
     this.shots.clear();
     this.crowd.clear();
     this.jumped.set(0, 0, 0);

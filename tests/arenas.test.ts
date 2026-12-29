@@ -1,7 +1,7 @@
 // Every arena is fair and has no place to get stuck, its mechanics do what they say, and arenas take turns.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS, arenasFor, padHeight } from '../src/sim/arenas.ts';
+import { ARENAS, arenasFor, layoutOf, layouts, padHeight, SMALL } from '../src/sim/arenas.ts';
 import type { Arena } from '../src/sim/arenas.ts';
 import { BODY, FALL, MOVE, ROUND } from '../src/sim/config.ts';
 import { cos, dist, hypot, makeRng, sin, v3 } from '../src/sim/math.ts';
@@ -13,9 +13,10 @@ import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import { online } from './online.ts';
 
-/** A match in the first fight, in the arena with this name, with the players at these places. */
-function fightIn(name: string, at: V3[] = [], rules: Partial<Rules> = {}): Match {
-  const m = new Match(cleanRules(rules), 1);
+/** A match in the first fight, in the arena with this name or in one of its versions, with the players at these places. */
+function fightIn(where: string | Arena, at: V3[] = [], rules: Partial<Rules> = {}): Match {
+  const m = new Match(cleanRules(rules), 1), name = typeof where === 'string' ? where : where.name;
+  if (typeof where !== 'string') Object.defineProperty(m, 'arena', { value: where }); // two players are enough to try the large version
   m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === name), phase: 'countdown', phaseT: ROUND.countdown });
   m.players.forEach((p, i) => { p.pos = { ...(at[i] ?? m.arena.spawns[p.team][i >> 1]) }; });
   wait(m);
@@ -29,7 +30,8 @@ const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): GameEvent[] => {
   for (let i = 0; i < steps; i++) m.step(m.players.map((_, id) => ({ ...idleCmd(), ...(id ? {} : mine) })));
   return m.events.slice(from);
 };
-const each = (run: (a: Arena) => void): void => ARENAS.forEach(run);
+/** Every version of every arena. */
+const each = (run: (a: Arena) => void): void => ARENAS.flatMap(layouts).forEach(run);
 
 test('all arenas that fit are played in turn, never one twice in a row', () => {
   for (const [a, b] of [[1, 1], [2, 2], [3, 3], [4, 4], [1, 3]]) {
@@ -51,6 +53,21 @@ test('all arenas that fit are played in turn, never one twice in a row', () => {
   }
 });
 
+test('an arena with two versions has the small one for up to two in a team, and the large one from three on', () => {
+  const [plain] = ARENAS, { spawns, boxes } = plain, large = { boxes: boxes.slice(0, 1), spawns };
+  assert.equal(layoutOf(plain, 4), plain);
+  ARENAS.push({ ...plain, name: 'Both', fits: [1, 4], pads: [{ x: 0, y: 0, z: 0, w: 1, d: 1, up: 9 }], large });
+  try {
+    for (const [a, b] of [[1, 1], [2, 2], [1, 3], [3, 3], [4, 2]]) {
+      const rules = cleanRules({ teams: teamsOf(a, b), arenas: ['Both'] }), m = new Match(rules, 1), guest = new Match(rules, 2), many = Math.max(a, b) > SMALL;
+      guest.load(m.save());
+      assert.equal(m.boxes, many ? large.boxes : boxes);
+      assert.equal(guest.arena, m.arena);
+      assert.deepEqual([m.arena.name, m.arena.text, m.arena.pads?.length, m.arena.fits], ['Both', plain.text, many ? undefined : 1, many ? [3, 4] : [1, 2]]);
+    }
+  } finally { ARENAS.pop(); }
+});
+
 test('both sides of every arena are equal, and it ends before the outer wall', () => each(({ name, boxes, pads = [], belts = [] }) => {
   const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
   const turned = (a: Box, b: Box): boolean => a.kind === b.kind && a.glass === b.glass && a.ice === b.ice && a.bouncy === b.bouncy && JSON.stringify(a.move && { ...a.move, x: 0 - a.move.x, z: 0 - a.move.z }) === JSON.stringify(b.move) && same(a.max.y, b.max.y) && same(a.min.y, b.min.y) &&
@@ -61,11 +78,12 @@ test('both sides of every arena are equal, and it ends before the outer wall', (
   for (const b of boxes) for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) assert.ok(hypot(x, z) < FALL.maxRadius - 2, `${name} ends at ${hypot(x, z)}`);
 }));
 
-test('nobody can get stuck anywhere, small or large', () => each(({ name, boxes }) => {
+test('nobody can get stuck anywhere, small or large', () => each((arena) => {
+  const { name, boxes } = arena;
   const r = makeRng(5), wide = Math.max(...boxes.map((b) => b.max.x)) + 2, deep = Math.max(...boxes.map((b) => b.max.z)) + 2;
   for (const size of [0.55, 1, 1.7]) {
     for (let i = 0; i < 50; i++) {
-      const at = v3((r() * 2 - 1) * wide, r() * 14 - 3, (r() * 2 - 1) * deep), m = fightIn(name, [], { timeLimit: 0 }), me = m.players[0];
+      const at = v3((r() * 2 - 1) * wide, r() * 14 - 3, (r() * 2 - 1) * deep), m = fightIn(arena, [], { timeLimit: 0 }), me = m.players[0];
       const reset = (pos: V3): void => { Object.assign(me, { pos: { ...pos }, vel: v3(), hp: 1e9, alive: true }); };
       m.players[1].pos = v3(0, 60, 0);
       me.stats = { ...me.stats, size };
@@ -90,9 +108,10 @@ test('nobody can get stuck anywhere, small or large', () => each(({ name, boxes 
 
 test('a pad throws everyone who steps on it to its height, but not in the countdown', () => {
   let tested = 0;
-  each(({ name, pads = [] }) => {
+  each((arena) => {
+    const { name, pads = [] } = arena;
     for (const pad of pads) {
-      const at = v3(pad.x, pad.y, pad.z), m = fightIn(name, [at]), me = m.players[0];
+      const at = v3(pad.x, pad.y, pad.z), m = fightIn(arena, [at]), me = m.players[0];
       let top = 0, thrown = 0;
       for (let i = 0; i < 120; i++) { thrown += wait(m).filter((e) => e.type === 'pad').length; top = Math.max(top, me.pos.y - pad.y); if (i === 5) assert.equal(me.jumpsLeft, 1); }
       assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
@@ -109,11 +128,12 @@ test('a pad throws everyone who steps on it to its height, but not in the countd
 
 test('a belt carries who stands on it, adds to the own speed and lets go in the air', () => {
   let tested = 0;
-  each(({ name, belts = [] }) => {
+  each((arena) => {
+    const { belts = [] } = arena;
     for (const { x, y, z, w, d, vx, vz } of belts) {
       const speed = hypot(vx, vz), dir = { moveX: vx / speed, moveZ: vz / speed }, start = v3(x - (dir.moveX * w) / 3, y, z - (dir.moveZ * d) / 3);
       const along = (mine: Partial<Cmd>): number => {
-        const m = fightIn(name, [start]), me = m.players[0];
+        const m = fightIn(arena, [start]), me = m.players[0];
         wait(m, 30, mine);
         return me.vel.x * dir.moveX + me.vel.z * dir.moveZ;
       };
@@ -130,11 +150,12 @@ test('a belt carries who stands on it, adds to the own speed and lets go in the 
 
 test('light air slows the fall of players inside it, not of bullets', () => {
   let tested = 0;
-  each(({ name, zones = [], boxes }) => {
+  each((arena) => {
+    const { zones = [], boxes } = arena;
     for (const { min, max, gravity } of zones) {
-      const fall = (y: number): number => { const m = fightIn(name, [v3(min.x + 0.5, y, min.z + 0.5)]); wait(m, 10); return -m.players[0].vel.y; };
+      const fall = (y: number): number => { const m = fightIn(arena, [v3(min.x + 0.5, y, min.z + 0.5)]); wait(m, 10); return -m.players[0].vel.y; };
       assert.ok(Math.abs(fall(max.y - 3) / fall(max.y + 5) - gravity) < 0.01);
-      const drop = (y: number): number => { const m = fightIn(name); m.bullets = [bullet(v3(min.x + 0.5, y, min.z + 0.5), v3())]; wait(m, 10); return m.bullets[0].vel.y; };
+      const drop = (y: number): number => { const m = fightIn(arena); m.bullets = [bullet(v3(min.x + 0.5, y, min.z + 0.5), v3())]; wait(m, 10); return m.bullets[0].vel.y; };
       assert.equal(drop(max.y - 3), drop(max.y + 5));
       assert.ok(min.y > FALL.y + 5, 'the energy field would throw players very high');
       assert.ok(boxes.some((b) => b.max.y > 5), 'nothing to jump up to');
@@ -226,16 +247,17 @@ test('on the screen of a guest, someone thrown up goes through the glass althoug
 });
 
 test('gravity and speed settings also count for pads, light air and belts', () => {
-  each(({ name, pads = [], zones = [], belts = [] }) => {
+  each((arena) => {
+    const { name, pads = [], zones = [], belts = [] } = arena;
     for (const gravity of [40, 120]) {
       for (const pad of pads) {
-        const m = fightIn(name, [v3(pad.x, pad.y, pad.z)], { gravity }), me = m.players[0];
+        const m = fightIn(arena, [v3(pad.x, pad.y, pad.z)], { gravity }), me = m.players[0];
         let top = 0;
         for (let i = 0; i < 200; i++) { wait(m); top = Math.max(top, me.pos.y - pad.y); }
         assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
       }
       for (const { min, max, gravity: light } of zones) {
-        const m = fightIn(name, [v3(min.x + 0.5, max.y - 3, min.z + 0.5)], { gravity }), me = m.players[0], vy = me.vel.y;
+        const m = fightIn(arena, [v3(min.x + 0.5, max.y - 3, min.z + 0.5)], { gravity }), me = m.players[0], vy = me.vel.y;
         wait(m, 10);
         assert.ok(Math.abs((vy - me.vel.y) * 6 - (MOVE.gravity * light * gravity) / 100) < 0.01);
       }
@@ -243,10 +265,10 @@ test('gravity and speed settings also count for pads, light air and belts', () =
     for (const { x, y, z, w, d, vx, vz } of belts) {
       const speed = hypot(vx, vz), moveX = vx / speed, moveZ = vz / speed;
       for (const fun of [[], ['ice']] as Rules['fun'][]) {
-        const m = fightIn(name, [v3(x - (moveX * w) / 3, y, z - (moveZ * d) / 3)], { speed: 70, fun }), me = m.players[0];
+        const m = fightIn(arena, [v3(x - (moveX * w) / 3, y, z - (moveZ * d) / 3)], { speed: 70, fun }), me = m.players[0];
         wait(m, 60);
         assert.ok(Math.abs(me.vel.x * moveX + me.vel.z * moveZ - speed) < 0.1, 'who stands goes with the belt');
-        const n = fightIn(name, [v3(x + (moveX * w) / 3, y, z + (moveZ * d) / 3)], { speed: 70, fun }), you = n.players[0];
+        const n = fightIn(arena, [v3(x + (moveX * w) / 3, y, z + (moveZ * d) / 3)], { speed: 70, fun }), you = n.players[0];
         wait(n, 60, { moveX: -moveX, moveZ: -moveZ });
         assert.ok(Math.abs(you.vel.x * moveX + you.vel.z * moveZ - speed + MOVE.speed * 0.7) < 0.1, 'who runs against it still gets along');
       }
@@ -280,10 +302,11 @@ test('what moves is slow and never crushes anybody', () => {
 });
 
 test('who stands on something that moves goes along, small or large', () => {
-  movers(({ name, boxes }, b, i) => {
+  movers((arena, b, i) => {
+    const { name, boxes } = arena;
     if (boxes.some((o) => o !== b && o.move && o.min.x < b.max.x && o.max.x > b.min.x && o.min.z < b.max.z && o.max.z > b.min.z && o.max.y > b.max.y)) return; // something stands on it
     for (const size of [0.55, 1.7]) {
-      const m = fightIn(name, [], { timeLimit: 0 }), me = m.players[0], top = (): Box => m.boxes.find((o) => o.src === i)!;
+      const m = fightIn(arena, [], { timeLimit: 0 }), me = m.players[0], top = (): Box => m.boxes.find((o) => o.src === i)!;
       me.stats = { ...me.stats, size };
       // A gate starts inside the floor, so wait until it is up.
       while (top().max.y < 0) wait(m);

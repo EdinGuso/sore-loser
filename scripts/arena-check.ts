@@ -1,6 +1,6 @@
 // Lets bots fight in every arena, in the smallest and the largest teams it is made for. Fails when a fight does not
 // end, warns when one side wins too often. More fights, or only some arenas: npm run check:arenas -- 200 Ring Lanes
-import { ARENAS } from '../src/sim/arenas.ts';
+import { ARENAS, layouts } from '../src/sim/arenas.ts';
 import { Bot } from '../src/sim/bot.ts';
 import { ROUND, TICK_RATE } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
@@ -9,7 +9,7 @@ import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 ROUND.intro = 0; // only the fights count
 const [n = '12', ...names] = process.argv.slice(2), fights = Number(n), LONGEST = 180;
 
-for (const [index, arena] of ARENAS.entries()) {
+for (const [index, arena] of ARENAS.flatMap((a, i) => layouts(a).map((l) => [i, l] as const))) {
   if (names.length && !names.includes(arena.name)) continue;
   for (const size of new Set(arena.fits)) {
     const rules = cleanRules({ teams: teamsOf(size, size) }), seconds: number[] = [], used = new Set<string>(), count: Record<string, number> = {};

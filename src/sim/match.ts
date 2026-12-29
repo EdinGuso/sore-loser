@@ -1,4 +1,4 @@
-import { ARENAS, arenasFor } from './arenas.ts';
+import { ARENAS, arenasFor, layoutOf } from './arenas.ts';
 import type { Arena } from './arenas.ts';
 import { isCardId, statsFor } from './cards.ts';
 import type { CardId, Family, Stats } from './cards.ts';
@@ -97,6 +97,7 @@ const hitRadius = (p: Player): number => BODY.height * p.stats.size * 0.5;
 
 export class Match {
   readonly rules: Rules;
+  private largest: number; // players in the larger team
   rng: () => number;
   players: Player[];
   bullets: Bullet[] = [];
@@ -137,6 +138,7 @@ export class Match {
 
   constructor(rules: Rules, seed: number) {
     this.rules = rules;
+    this.largest = Math.max(...[0, 1].map((t) => rules.teams.filter((x) => x === t).length));
     this.rng = makeRng(seed);
     this.players = rules.teams.map((team, id) => this.makePlayer(id, team));
     this.lag = this.players.map(() => 0);
@@ -144,7 +146,8 @@ export class Match {
     if (rules.startCards) this.offerCards(this.players);
   }
 
-  get arena(): Arena { return ARENAS[this.arenaIndex]; }
+  /** The arena of this fight, in the version for the larger team. */
+  get arena(): Arena { return layoutOf(ARENAS[this.arenaIndex], this.largest); }
 
   /** The boxes of the arena as they are now. */
   get boxes(): Box[] { return this.boxesAt(this.clock); }
@@ -225,7 +228,7 @@ export class Match {
   /** The arenas for this match take turns in a random order. None comes twice in a row, unless there is only one. */
   private nextArena(): number {
     if (!this.arenas.length) {
-      const { teams, arenas } = this.rules, left = arenasFor(Math.max(...[0, 1].map((t) => teams.filter((x) => x === t).length)), arenas);
+      const { arenas } = this.rules, left = arenasFor(this.largest, arenas);
       while (left.length) this.arenas.push(left.splice(Math.floor(this.rng() * left.length), 1)[0]);
       if (this.arenas[0] === this.arenaIndex) this.arenas.push(this.arenas.shift()!);
     }

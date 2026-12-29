@@ -2,7 +2,7 @@
 // a jump back, and nothing limited the height. With many Spring Chickens the same happened without a reload.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../../src/sim/arenas.ts';
+import { ARENAS, layouts } from '../../src/sim/arenas.ts';
 import type { CardId } from '../../src/sim/cards.ts';
 import { DT, MOVE, ROUND } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match.ts';
@@ -40,5 +40,5 @@ test('nobody climbs without end by jumping in the air', () => {
 });
 
 test('the ceiling is far above everything that somebody can stand on', () => {
-  for (const { name, boxes } of ARENAS) for (const b of boxes) assert.ok(b.max.y + Math.max(0, b.move?.y ?? 0) < MOVE.ceiling - 8, name);
+  for (const { name, boxes } of ARENAS.flatMap(layouts)) for (const b of boxes) assert.ok(b.max.y + Math.max(0, b.move?.y ?? 0) < MOVE.ceiling - 8, name);
 });

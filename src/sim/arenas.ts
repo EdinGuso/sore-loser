@@ -21,15 +21,24 @@ export interface Zone { min: V3; max: V3; gravity: number }
 /** How high a pad throws, about. */
 export const padHeight = (p: Pad): number => (p.up * p.up) / (2 * MOVE.gravity);
 
+/** Everything in an arena that the rules need. */
+export interface Layout {
+  boxes: Box[];
+  /** Four places for each team, also when it is made for fewer. */
+  spawns: [V3[], V3[]];
+  pads?: Pad[]; belts?: Belt[]; zones?: Zone[];
+}
+
 /** All arenas but Ring are the same after half a turn, so both sides are equal. */
-export interface Arena {
+export interface Arena extends Layout {
   name: string;
   /** For people who choose an arena. Shorter than 45 letters when nothing special happens there, because then the introduction shows it. */
   text: string;
   /** The smallest and the largest team it is made for. */
   fits: [number, number];
-  palette: Palette; boxes: Box[]; spawns: [V3[], V3[]];
-  pads?: Pad[]; belts?: Belt[]; zones?: Zone[];
+  palette: Palette;
+  /** What stands there instead for teams with more than SMALL players. fits is for both versions together. */
+  large?: Layout;
 }
 
 /** Platform given by its centre, the height of its top and its size. */
@@ -332,6 +341,22 @@ export const ARENAS: Arena[] = [
     spawns: spawns([-22.4, 0, 0], [-22.4, 0, 4.5], [-22.4, 0, -4.5], [-22.4, 0, 8]),
   },
 ];
+
+/** The largest team that plays in the small version of an arena with two. */
+export const SMALL = 2;
+const versions = new WeakMap<Arena, Arena[]>();
+/** The one or two versions of an arena, each with the teams it is made for. Always the same objects. */
+export function layouts(a: Arena): Arena[] {
+  let all = versions.get(a);
+  if (!all) {
+    const { large, ...small } = a, { name, text, fits: [least, most], palette } = a;
+    all = large ? [{ ...small, fits: [least, SMALL] }, { name, text, palette, fits: [SMALL + 1, most], ...large }] : [a];
+    versions.set(a, all);
+  }
+  return all;
+}
+/** The version of an arena that teams of this size play in. The same object every time. */
+export const layoutOf = (a: Arena, size: number): Arena => (size > SMALL && layouts(a)[1]) || layouts(a)[0];
 
 export const fits = (a: Arena, size: number): boolean => size >= a.fits[0] && size <= a.fits[1];
 /**
