@@ -728,7 +728,13 @@ export class Match {
   moveTo(p: Player, pos: V3): void {
     const { boxes } = this;
     p.pos = copy(pos);
-    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) p.pos.y = b.max.y;
+    const h = BODY.half * p.stats.size + 1e-4;
+    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) {
+      if (b.max.y <= MOVE.ceiling) { p.pos.y = b.max.y; continue; }
+      // The wall of a closed room: nobody belongs on top of it, so back to the side they came from.
+      const k = b.max.x - b.min.x < b.max.z - b.min.z ? 'x' : 'z';
+      p.pos[k] = pos[k] < (b.min[k] + b.max[k]) / 2 ? b.min[k] - h : b.max[k] + h;
+    }
     p.prev = copy(p.pos);
     p.vel = v3();
     // Shots of delayed players must not count at the old place.

@@ -56,8 +56,8 @@ const glass = (b: Box): Box => ({ ...b, glass: 50 });
 const ice = (b: Box): Box => ({ ...b, ice: true });
 const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
 const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
-/** Around a closed room. So high that no jump leads over it, see MOVE.ceiling. */
-const wall = (x: number, z: number, w: number, d: number): Box => ({ ...cover(x, -1.4, z, w, 28, d), skin: 'wall' });
+/** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and moveTo in match.ts. */
+const wall = (x: number, z: number, w: number, d: number): Box => ({ ...cover(x, -1.4, z, w, 120, d), skin: 'wall' });
 
 const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });
 
