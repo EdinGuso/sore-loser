@@ -3,6 +3,20 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Six new arenas in two sizes, the last of four waves: Sock Drawer, Snack Machine, Laundry Day, Waffle, Under the Bed and Squeeze Box. The owner approved a sketch of each. Barbecue from the same list is left out, its joke was too weak.
+- Sock Drawer: the drawers slide right through a huge chest between the teams. There is also a way through below the shelf in the middle, one around each end and a lift to the top, so that whoever waits in front of a drawer never has the only good
+  place. The fronts of the drawers are only drawn, because a front that is a block would push large players against the wood.
+- Snack Machine has three shelves above each other and glass that keeps people in until somebody shoots it. The four shelves of the sketch locked in everybody above 180%. The camera looks through this glass, because there is no room behind the player.
+- Laundry Day: bed sheets stop eyes, but neither bullets nor bodies, as approved by the owner. A gust lifts all of them for 2 seconds, first after 7 and then every 12 seconds, because half of all fights are over after 16. Names hide behind sheets,
+  the mark of Highlighter does not. Bots do not see through sheets, but notice feet below them from up to 9 m.
+- Waffle: two people who both wait in a hole would be boring, so almost every hole leads into the next one, and lift pads throw out of the dead ends. The holes without a ground are at the rim, because whoever fell through one in the middle came up
+  below the other holes again and again. It is a chocolate waffle: golden brown is too close to the orange team.
+- Under the Bed: 3.05 m below the mattress and not 2.7 as in the sketch, so that players up to 200% fit and the camera has room. Larger ones get up on pads beside the bed. Without those, two giants needed 68 seconds to finish a fight, now 6.
+- Squeeze Box: the folds of the accordion are stairs with steps of 28 cm, and steps that low lift people. So a fold that closes lifts out whoever hides in it. The sketch had gaps to fall through instead, but a gap that closes squeezes people.
+- One rule for everybody who gets into a block, because something came to them or carried them there: they take the shortest way to a free place, a low step lifts them. Before, several rules did parts of it, and in some cases people came out at the
+  far end of a block, up to 31 m away: beside a wall while standing on something that slides, below a ceiling as high as they are, or at the edge of a lift. Whoever has no room below something that comes down goes aside now and not on top of it.
+- The sliding blocks of Slap Shot leave 3.05 m beside the boards. It was 2.7 m, and the largest players are 3 m wide.
+- Whoever falls off beside a thick block is thrown up by the energy field as everywhere else. They used to stand on top of the block at once. That was meant only for the rising field at the end of a long fight.
 - Seven new arenas, the second of four waves, all from sketches that the owner approved: Say Aaah, Pop-up Book, The Archive, Cinnamon Roll, Checkout, Overpacked and Bad Neighbours. All but Pop-up Book come in two sizes.
 - Say Aaah is a closed room, the inside of a huge mouth. The throat is only a picture, because nobody should be thrown out there. The roof is so high that the largest players fit on everything.
 - Rooms can have a roof now. It pushes down whoever changes places below it, a wall pushes back to the side somebody came from, and the rising field stops people below the roof. Before, changing places near a corner could loop for ever, and
