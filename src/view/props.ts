@@ -9,9 +9,9 @@ import { block, sized } from './surfaces.ts';
  * hide behind when nothing is there: see tests/props.test.ts. Everything is dull, only real blocks and platforms have edges of light.
  */
 
-/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. */
+/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. soft: a box with round edges. */
 export interface Prop {
-  shape: 'box' | 'ball' | 'tube' | 'taper' | 'cone' | 'ring'; color: string;
+  shape: 'box' | 'soft' | 'ball' | 'tube' | 'taper' | 'cone' | 'ring'; color: string;
   x: number; y: number; z: number; w: number; h: number; d: number; along?: 'x' | 'z';
 }
 export const prop = (shape: Prop['shape'], color: string, x: number, y: number, z: number, w: number, h: number, d: number, along?: 'x' | 'z'): Prop => ({ shape, color, x, y, z, w, h, d, along });
@@ -28,10 +28,28 @@ interface Skin {
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c';
-const PAPER = '#efe0b8', WOOD = '#8a5236', ICING = '#d8caa8', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'], SPRINKLES = ['#ff5fb0', '#4dd890', '#ffe23d', '#8a4af0'];
+const CREAM = '#efe0b8', WOOD = '#8a5236', ICING = '#d8caa8', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'], SPRINKLES = ['#ff5fb0', '#4dd890', '#ffe23d', '#8a4af0'];
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
+
+/** A tooth with the gum around its root. One of the upper jaw hangs from it. */
+function tooth({ w, h, d }: Parameters<Skin['parts']>[0], { min }: Box, color: string): Prop[] {
+  const hangs = min.y > 1, chews = Math.min(w, d) > 1.5 && !hangs;
+  return [
+    prop('soft', color, 0, 0, 0, w, chews ? h - 0.12 : h, d), prop('box', '#e0688a', 0, hangs ? 1.35 : -0.05, 0, w + 0.3, 0.5, d + 0.3),
+    ...(chews ? [-1, 1].flatMap((x) => (d > 2 ? [-1, 1] : [0]).map((z) => prop('ball', color, x * w * 0.24, h - 0.36, z * d * 0.24, w * 0.46, 0.36, d * (z ? 0.46 : 0.85)))) : []),
+  ];
+}
+
+const STONE = '#9a7ed0', PAPER = '#dccca4', SEA = '#1f6a5a', FOAM = '#b8dccc', BOAT = '#a82850', WHALE = '#6a3fc0';
+/** A block cut out of paper, with a pale rim around its top. */
+const cut = (color: string, { w, h, d }: Parameters<Skin['parts']>[0]): Prop[] => [prop('box', color, 0, 0, 0, w, h - 0.02, d), prop('box', PAPER, 0, h - 0.16, 0, w + 0.08, 0.16, d + 0.08), prop('box', color, 0, h - 0.1, 0, w - 0.24, 0.12, d - 0.24)];
+/** On all four sides of a block: at this place along the side, up to so many on a side. */
+const around = ({ w, d }: Parameters<Skin['parts']>[0], color: string, y: number, wide: number, high: number, every: number): Prop[] => [[w, d], [d, w]].flatMap(([long, deep], k) => {
+  const n = Math.max(1, Math.floor(long / every));
+  return times(n, (i) => { const x = ((i + 0.5) / n - 0.5) * long; return [k ? prop('box', color, 0, y, x, deep + 0.05, high, wide) : prop('box', color, x, y, 0, wide, high, deep + 0.05)]; });
+});
 
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
@@ -132,7 +150,7 @@ export const SKINS: Record<string, Skin> = {
         prop(shape, color, thin ? 0 : at, y, thin ? at : 0, thin ? deep : wide, high, thin ? wide : deep, shape === 'tube' ? (thin ? 'z' : 'x') : undefined);
       return [
         ...times(3, (row) => { let at = 0.35 - long / 2; const list: Prop[] = []; for (let i = row * 3; at < long / 2 - 0.7; i++) { const wide = 0.42 + ((i * 7) % 5) * 0.11; if (i % 8 !== 5) list.push(put('box', BOOKS[(i * 5 + row) % BOOKS.length], at + wide / 2, 0.3 + row * 1.08, 0.66 + ((i * 3) % 4) * 0.07, wide - 0.04, Math.min(w, d) + 0.14)); at += wide; } return list; }),
-        ...[-1, 1].flatMap((s) => [put('tube', DARK, s * (long / 2 + 0.06), 0.75, 1.1, 0.12, 1.1), put('tube', GOLD, s * (long / 2 + 0.1), 1.12, 0.36, 0.16, 0.36), put('box', GOLD, s * (long / 2 + 0.1), 1.24, 0.12, 0.1, 0.9), put('box', PAPER, s * (long / 2 + 0.02), 2.4, 0.5, 0.08, 0.8)]),
+        ...[-1, 1].flatMap((s) => [put('tube', DARK, s * (long / 2 + 0.06), 0.75, 1.1, 0.12, 1.1), put('tube', GOLD, s * (long / 2 + 0.1), 1.12, 0.36, 0.16, 0.36), put('box', GOLD, s * (long / 2 + 0.1), 1.24, 0.12, 0.1, 0.9), put('box', CREAM, s * (long / 2 + 0.02), 2.4, 0.5, 0.08, 0.8)]),
       ];
     },
   },
@@ -141,10 +159,10 @@ export const SKINS: Record<string, Skin> = {
     instead: true,
     parts: ({ w, h, d }) => [
       prop('box', WOOD, 0, h - 0.24, 0, w, 0.24, d), ...[-1, 1].map((s) => prop('box', '#6a3a2a', s * (w / 2 - 0.55), 0, 0, 0.9, h - 0.2, d - 0.2)), prop('box', '#5a3024', 0, 0, 0, w - 0.4, h - 0.3, 0.3),
-      ...[-1, 1].flatMap((s) => [prop('box', PAPER, s * w * 0.18, h - 0.01, s * 0.3, 0.8, 0.05, 0.6), prop('tube', GOLD, s * w * 0.36, h - 0.02, -s * 0.35, 0.14, 0.3, 0.14), prop('taper', '#2fa86a', s * w * 0.36, h + 0.14, -s * 0.35, 0.7, 0.24, 0.5)]),
+      ...[-1, 1].flatMap((s) => [prop('box', CREAM, s * w * 0.18, h - 0.01, s * 0.3, 0.8, 0.05, 0.6), prop('tube', GOLD, s * w * 0.36, h - 0.02, -s * 0.35, 0.14, 0.3, 0.14), prop('taper', '#2fa86a', s * w * 0.36, h + 0.14, -s * 0.35, 0.7, 0.24, 0.5)]),
     ],
   },
-  pile: { instead: true, parts: ({ w, h, d }) => { const n = Math.round(h / 0.35); return times(n, (i) => { const out = [0, 0.16, -0.1, 0.05][i % 4]; return [prop('box', BOOKS[(i * 3) % BOOKS.length], out / 2, (i * h) / n, 0, w - Math.abs(out), h / n - 0.02, d - Math.abs(out)), prop('box', PAPER, out / 2, (i * h) / n + 0.06, d * 0.04, w - 0.3, h / n - 0.14, d)]; }); } },
+  pile: { instead: true, parts: ({ w, h, d }) => { const n = Math.round(h / 0.35); return times(n, (i) => { const out = [0, 0.16, -0.1, 0.05][i % 4]; return [prop('box', BOOKS[(i * 3) % BOOKS.length], out / 2, (i * h) / n, 0, w - Math.abs(out), h / n - 0.02, d - Math.abs(out)), prop('box', CREAM, out / 2, (i * h) / n + 0.06, d * 0.04, w - 0.3, h / n - 0.14, d)]; }); } },
   // Cinnamon Roll
   dough: {
     parts: ({ w, h, d }) => {
@@ -225,7 +243,7 @@ export const SKINS: Record<string, Skin> = {
       const left = b.min.x + b.max.x < 0, thin = w < d, long = Math.max(w, d), n = Math.round(long / 1.3), floors = h > 5 ? [1.2, 5.2] : [0];
       return [
         prop('box', left ? '#8a3f72' : '#5f7a34', 0, 0, 0, w, h, d), ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * long; return [prop('box', left ? '#b86a98' : '#8fa850', thin ? 0 : at, 0.02, thin ? at : 0, thin ? w + 0.05 : 0.45, h - 0.04, thin ? 0.45 : d + 0.05)]; }),
-        ...floors.map((y) => prop('box', PAPER, 0, y, 0, w + 0.1, 0.3, d + 0.1)), ...(h > 5 ? [prop('box', PAPER, 0, h - 0.2, 0, w + 0.2, 0.24, d + 0.2)] : [prop('box', GOLD, 0, 1.3, long * 0.2, w + 0.16, 1.1, 1.5), prop('box', left ? '#5fa83a' : '#d03a6a', 0, 1.42, long * 0.2, w + 0.2, 0.86, 1.26), prop('ball', PAPER, 0, 1.55, long * 0.2, w + 0.26, 0.6, 0.6)]),
+        ...floors.map((y) => prop('box', CREAM, 0, y, 0, w + 0.1, 0.3, d + 0.1)), ...(h > 5 ? [prop('box', CREAM, 0, h - 0.2, 0, w + 0.2, 0.24, d + 0.2)] : [prop('box', GOLD, 0, 1.3, long * 0.2, w + 0.16, 1.1, 1.5), prop('box', left ? '#5fa83a' : '#d03a6a', 0, 1.42, long * 0.2, w + 0.2, 0.86, 1.26), prop('ball', CREAM, 0, 1.55, long * 0.2, w + 0.26, 0.6, 0.6)]),
       ];
     },
   },
@@ -242,7 +260,7 @@ export const SKINS: Record<string, Skin> = {
       prop('ball', '#e09080', w * 0.4, 0.85, 0, 0.24, 0.22, 0.24), ...[-1, 1].map((s) => prop('ball', INK, w * 0.33, 1.02, s * 0.17, 0.1, 0.12, 0.1)), prop('cone', '#d02040', 0, 1.08, 0, w * 0.86, h - 1.08, d * 0.86),
     ],
   },
-  window: { parts: ({ w, h, d }) => [...[0, h - 0.16].map((y) => prop('box', PAPER, 0, y, 0, w + 0.06, 0.16, d)), ...[-0.5, 0, 0.5].map((f) => prop('box', PAPER, 0, 0, f * (d - 0.14), w + 0.06, h, 0.14)), prop('box', PAPER, 0, h * 0.55, 0, w + 0.04, 0.12, d)] },
+  window: { parts: ({ w, h, d }) => [...[0, h - 0.16].map((y) => prop('box', CREAM, 0, y, 0, w + 0.06, 0.16, d)), ...[-0.5, 0, 0.5].map((f) => prop('box', CREAM, 0, 0, f * (d - 0.14), w + 0.06, h, 0.14)), prop('box', CREAM, 0, h * 0.55, 0, w + 0.04, 0.12, d)] },
   tiles: { parts: ({ w, h, d }) => { const n = Math.floor(d - 0.6); return times(n, (i) => [prop('box', i % 2 ? '#7a3a4a' : '#8f4a58', 0, h - 0.03, i + 0.5 - n / 2, w - 0.8, 0.05, 0.94)]); } },
   plank: { parts: ({ w, h, d }) => [prop('box', WOOD, 0, 0.02, 0, w - 0.1, h, d - 0.2), ...[-1, 1].flatMap((s) => [-0.4, 0.4].map((z) => prop('tube', STEEL, s * (w / 2 - 0.4), h, z, 0.16, 0.05, 0.16)))] },
   // Its back to the street
@@ -261,8 +279,38 @@ export const SKINS: Record<string, Skin> = {
   },
   // Turned up, and aimed at the other house
   speaker: { instead: true, parts: ({ w, h, d }) => [prop('box', '#3a3248', 0, 0, 0, w, h, d), ...[[0.12, 1.5], [1.62, 0.8]].flatMap(([y, r]) => [prop('tube', GOLD, w / 2, y, 0, 0.1, r, r, 'x'), prop('tube', '#1c1828', w / 2 + 0.03, y + r * 0.08, 0, 0.1, r * 0.84, r * 0.84, 'x'), prop('ball', '#ff4f9a', w / 2 + 0.05, y + r * 0.32, 0, 0.3, r * 0.36, r * 0.36)])] },
-  chimney: { instead: true, parts: ({ w, h, d }) => [...times(5, (i) => [prop('box', i % 2 ? '#a04a4a' : '#8a3a40', 0, (i * (h - 0.4)) / 5, 0, w - (i % 2) * 0.08, (h - 0.4) / 5, d - (i % 2) * 0.08)]), prop('box', PAPER, 0, h - 0.4, 0, w + 0.1, 0.25, d + 0.1), ...[-1, 1].map((s) => prop('tube', '#a04a4a', s * 0.42, h - 0.2, 0, 0.55, 0.4, 0.55))] },
+  chimney: { instead: true, parts: ({ w, h, d }) => [...times(5, (i) => [prop('box', i % 2 ? '#a04a4a' : '#8a3a40', 0, (i * (h - 0.4)) / 5, 0, w - (i % 2) * 0.08, (h - 0.4) / 5, d - (i % 2) * 0.08)]), prop('box', CREAM, 0, h - 0.4, 0, w + 0.1, 0.25, d + 0.1), ...[-1, 1].map((s) => prop('tube', '#a04a4a', s * 0.42, h - 0.2, 0, 0.55, 0.4, 0.55))] },
   hedge: { instead: true, parts: ({ w, h, d }) => times(4, (i) => [prop('ball', i % 2 ? '#3f8a34' : '#4f9f3e', 0, -0.1, (i - 1.5) * (d - 1.1) / 3, w * 1.25, h + 0.1, 1.3)]) },
+  // Say Aaah
+  flesh: { parts: () => [] }, palate: { parts: () => [] }, cheek: { parts: () => [] }, // see pieces in arena.ts
+  tooth: { instead: true, parts: (size, b) => [...tooth(size, b, '#f2e6c8'), ...(Math.round(b.min.x + b.max.z) % 3 ? [] : [prop('soft', '#4fa838', size.w * 0.22, size.h * 0.5, size.d / 2, 0.7, 0.5, 0.2)])] }, // spinach
+  gold: { instead: true, parts: (size, b) => tooth(size, b, '#ffc81a') },
+  rotten: { instead: true, parts: (size, b) => [...tooth(size, b, '#e6d9a8'), ...[-1, 1].map((s) => prop('ball', '#3a1c10', 0.25 * s, size.h * 0.42, (s * size.d) / 2, 1, 0.95, 0.24)), prop('ball', '#3a1c10', 0.3, size.h - 0.12, 0, 0.9, 0.22, 0.8)] },
+  // The first team starts at the throat, the second one behind the front teeth.
+  tonsil: {
+    instead: true,
+    parts: (size, b) => (b.min.x > 0 ? tooth(size, b, '#f2e6c8') : [prop('soft', '#d84468', 0, 0, 0, size.w, size.h, size.d), ...[-0.7, 0.1, 0.8].map((z) => prop('ball', '#a82850', size.w / 2, size.h * (0.2 + Math.abs(z) * 0.15), z, 0.14, size.h * 0.55, 0.22))]),
+  },
+  tongue: { parts: ({ w, h, d }) => (h > 2 ? [prop('box', '#a82850', 0, h - 0.02, 0, w - 1.2, 0.05, 0.3), ...times(14, (i) => [prop('ball', '#ff86a4', ((i * 0.618) % 1 - 0.5) * (w - 1.6), h - 0.03, (i % 2 ? 1 : -1) * (0.8 + ((i * 0.37) % 1) * (d / 2 - 1.6)), 0.4, 0.08, 0.4)])] : []) },
+  pill: { instead: true, parts: ({ w, h }) => [prop('tube', '#48c890', 0, 0, 0, w, h / 2, w), prop('tube', '#fff6e8', 0, h / 2, 0, w, h / 2, w), prop('box', '#c8c0b0', 0, h - 0.02, 0, w * 0.7, 0.05, 0.14)] },
+  // Pop-up Book
+  book: { parts: ({ w, d }) => [prop('box', '#c02048', 0, -0.35, 0, w + 0.7, 0.6, d + 0.7), ...times(9, (i) => [prop('box', i % 2 ? '#a89468' : '#f0e4c4', 0, 0.6 + i * 0.72, 0, w + 0.02, 0.14, d + 0.02)])] },
+  tower: { instead: true, parts: (s) => [...cut(STONE, s), ...around(s, '#6a4ca4', 0.9, 0.9, 0.3, 1.5), ...around(s, '#2a1a4a', s.h - 2, 0.5, 1, 9), ...around(s, '#6a4ca4', s.h - 0.7, 0.9, 0.3, 1.5)] },
+  stone: { instead: true, parts: (s) => cut('#a88cdc', s) },
+  rampart: { instead: true, parts: (s) => [...cut(STONE, s), ...around(s, '#6a4ca4', s.h * 0.3, 0.8, 0.28, 1.6), ...around(s, '#a88cdc', s.h - 0.55, 0.7, 0.4, 1.4)] },
+  // Three layers of paper with a crest of foam
+  wave: {
+    instead: true,
+    parts: ({ w, h, d }) => { const n = Math.round(d / 1.25); return [prop('box', SEA, 0, 0, 0, w, h - 0.35, d), ...times(n, (i) => { const z = ((i + 0.5) / n - 0.5) * d; return [prop('tube', SEA, 0, h - 1.1, z, w - 0.04, 1.08, d / n, 'x'), prop('tube', FOAM, 0, h - 0.62, z, w + 0.08, 0.62, 0.62, 'x'), prop('tube', '#2f9a80', 0, h - 1.25, z + (i % 2 ? 0.2 : -0.2), w + 0.05, 0.4, 0.4, 'x')]; })]; },
+  },
+  hull: { instead: true, parts: (s) => [...cut(BOAT, s), prop('box', PAPER, 0, 0.5, 0, s.w, 0.16, s.d + 0.06), prop('box', '#c8a868', 0, s.h, 0, s.w - 0.6, 0.02, s.d - 0.6), ...times(3, (i) => [prop('tube', PAPER, (i - 1) * 1.7, 0.75, 0, 0.6, 0.6, s.d + 0.08, 'z'), prop('tube', '#3a1430', (i - 1) * 1.7, 0.85, 0, 0.4, 0.4, s.d + 0.12, 'z')])] },
+  bow: { instead: true, parts: (s) => cut(BOAT, s) },
+  sail: { instead: true, parts: (s) => [...cut(PAPER, s), ...[0.45, 1.45, 2.45].map((y) => prop('box', '#c8304a', 0, y, 0, s.w - 0.02, 0.45, s.d + 0.04))] },
+  mast: { instead: true, parts: ({ w, h, d }) => [prop('box', '#5a3020', 0, 0, 0, w, h, d)] },
+  whale: { instead: true, parts: (s) => [prop('soft', WHALE, 0, 0, 0, s.w, s.h, s.d), prop('soft', '#c8b8e8', 0.1, 0, 0, s.w - 0.1, 0.5, s.d + 0.06), ...[-1, 1].flatMap((k) => [prop('ball', PAPER, s.w / 2 - 0.7, 1, (k * s.d) / 2, 0.5, 0.5, 0.16), prop('ball', '#20103a', s.w / 2 - 0.6, 1.05, (k * s.d) / 2, 0.24, 0.3, 0.24), prop('box', PAPER, s.w / 2 - 0.9, 0.7, (k * s.d) / 2, 1.5, 0.12, 0.08)]), prop('ball', FOAM, 0.2, s.h - 0.1, 0, 0.8, 0.45, 0.8)] },
+  tail: { instead: true, parts: (s) => [prop('soft', WHALE, 0, 0, 0, s.w, s.h - 0.1, s.d - 0.3), prop('soft', '#8a5fe0', 0, s.h - 0.7, 0, s.w + 0.1, 0.7, s.d + 0.5)] },
+  // What a doctor holds the tongue down with
+  stick: { parts: ({ w, h, d }) => [prop('box', '#dcc894', 0, h - 0.04, 0, w - 0.9, 0.07, d - 0.9), ...[-0.9, -0.2, 0.6].map((x) => prop('box', '#b89c60', x, h - 0.03, 0, 0.06, 0.07, d - 2))] },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -318,12 +366,32 @@ const receipt = (x: number, z: number): Prop[] => twice(prop('box', '#f0ead8', x
 
 /** Bad Neighbours: washing on a line across the street. */
 const washing = (y: number, z: number, long: number): Prop[] => [
-  prop('box', PAPER, 0, y, z, long, 0.06, 0.06),
+  prop('box', CREAM, 0, y, z, long, 0.06, 0.06),
   ...[[-1.9, '#e8407a'], [1.7, '#8a5ad0']].flatMap(([x, c]) => [prop('box', c as string, x as number, y - 1.35, z, 0.9, 1.35, 0.14), prop('box', c as string, x as number, y - 0.5, z, 1.6, 0.45, 0.14)]),
   // Underpants with dots
   prop('box', CERAMIC, 0, y - 0.55, z, 1.3, 0.55, 0.14), ...[-0.38, 0.38].map((x) => prop('box', CERAMIC, x, y - 0.95, z, 0.52, 0.45, 0.14)), ...[[-0.4, 0.35], [0.05, 0.2], [0.42, 0.4], [-0.35, 0.8], [0.38, 0.82]].map(([x, low]) => prop('ball', '#e8407a', x, y - low - 0.1, z, 0.2, 0.2, 0.2)),
 ];
-const rug = (color: string, x: number, y: number, z: number, w: number, d: number): Prop[] => twice(prop('box', color, x, y - 0.02, z, w, 0.04, d), prop('box', PAPER, x, y - 0.01, z, w - 0.7, 0.045, d - 0.7), prop('box', color, x, y, z, w - 1.1, 0.045, d - 1.1));
+const rug = (color: string, x: number, y: number, z: number, w: number, d: number): Prop[] => twice(prop('box', color, x, y - 0.02, z, w, 0.04, d), prop('box', CREAM, x, y - 0.01, z, w - 0.7, 0.045, d - 0.7), prop('box', color, x, y, z, w - 1.1, 0.045, d - 1.1));
+
+/** Pop-up Book: along the edges of everything that folds, so that one sees where the next thing comes up. */
+function cuts(): Prop[] {
+  const folds = ARENAS.find((a) => a.name === 'Pop-up Book')!.boxes.filter((b) => b.move), feet = folds.filter((b) => Math.abs(Math.max(b.min.y, b.min.y + b.move!.y)) < 0.01);
+  return feet.flatMap(({ min, max }) => {
+    const x = (min.x + max.x) / 2, z = (min.z + max.z) / 2, w = max.x - min.x, d = max.z - min.z;
+    return [-1, 1].flatMap((s) => [prop('box', PAPER, x + s * (w / 2 + 0.08), 0, z, 0.1, 0.03, d + 0.26), prop('box', PAPER, x, 0, z + s * (d / 2 + 0.08), w + 0.26, 0.03, 0.1)]);
+  }).filter((p) => !folds.some(({ min, max }) => p.x + p.w / 2 > min.x && p.x - p.w / 2 < max.x && p.z + p.d / 2 > min.z && p.z - p.d / 2 < max.z));
+}
+
+/** The throat at the end of the first team, and the lips at the other one, for the daylight between them see pieces in arena.ts. long, wide: size of the mouth. */
+function jaws(long: number, wide: number): Prop[] {
+  const back = -long / 2, front = long / 2, teeth = Math.floor(wide / 5.4);
+  return [
+    prop('ball', '#e85a7c', back, 1.4, 0, 0.3, 9.4, 15), prop('ball', '#4a0a20', back, 1.8, 0, 0.4, 8.4, 13.2), prop('ball', '#1c0410', back, 2.4, 0, 0.5, 6.4, 9),
+    prop('ball', '#ff8fb0', back, 7.4, 0, 1.1, 3.2, 4.4), prop('tube', '#ff8fb0', back, 5.6, 0, 1.1, 3, 1.3), prop('ball', '#ff8fb0', back, 4.2, 0, 1.16, 2.4, 2),
+    prop('ball', '#d8204a', front + 0.4, -1, 0, 1.9, 3.2, wide * 0.8), ...[-1, 1].map((s) => prop('ball', '#d8204a', front + 0.4, 8, s * wide * 0.19, 1.9, 3, wide * 0.46)),
+    ...times(teeth, (i) => [prop('soft', '#f2e6c8', front, 6.9 + Math.abs(i - (teeth - 1) / 2) * 0.1, (i - (teeth - 1) / 2) * 2.3, 1, 2.6, 2.15)]),
+  ];
+}
 
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
@@ -339,6 +407,8 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...cutlery(-13, -7), ...cutlery(9.5, 10), ...drops(15.5, 6)],
     [...cutlery(-20, 9), ...cutlery(3, -11), ...drops(23, 2)],
   ],
+  'Say Aaah': [jaws(34, 24), jaws(48, 32)],
+  'Pop-up Book': [cuts()],
   Baguette: [
     [...filling(-9.2, -0.4, 2.95, 3), ...filling(-16.3, -0.4, 2.95, 4.5), ...filling(1.4, 0.4, -3.05, 5), ...filling(-16.6, -0.4, -2.95, 3.6)],
     [...filling(-12.7, -0.4, 3.25, 3.8), ...filling(-21.7, -0.4, 3.25, 6), ...filling(-21.9, -0.4, -3.25, 5), ...filling(-3.25, 2.2, -12.4, 4.4, true), ...filling(3.25, 2.2, -12.6, 3.6, true), ...filling(-3.25, 2.2, 0.6, 7, true)],
@@ -377,7 +447,7 @@ export function partsOf(b: Box): Prop[] {
 }
 
 const lying = (geo: THREE.BufferGeometry, along?: 'x' | 'z'): THREE.BufferGeometry => (along === 'x' ? geo.rotateZ(Math.PI / 2) : along ? geo.rotateX(Math.PI / 2) : geo);
-const UNIT: Record<Exclude<Prop['shape'], 'box'>, () => THREE.BufferGeometry> = {
+const UNIT: Record<Exclude<Prop['shape'], 'box' | 'soft'>, () => THREE.BufferGeometry> = {
   ball: () => new THREE.SphereGeometry(0.5, 16, 10),
   tube: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
   taper: () => new THREE.CylinderGeometry(0.3, 0.5, 1, 24),
@@ -386,6 +456,6 @@ const UNIT: Record<Exclude<Prop['shape'], 'box'>, () => THREE.BufferGeometry> = 
 };
 /** Its shape, already in place. */
 export function shapeOf({ shape, x, y, z, w, h, d, along }: Prop): THREE.BufferGeometry {
-  const geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, Math.min(w, h, d) * 0.3)) : sized(lying(UNIT[shape](), along).toNonIndexed().scale(w, h, d), w, h, d);
+  const least = Math.min(w, h, d), geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, least * 0.3)) : shape === 'soft' ? block(w, h, d, 2, least * 0.28) : sized(lying(UNIT[shape](), along).toNonIndexed().scale(w, h, d), w, h, d);
   return geo.translate(x, y + h / 2, z);
 }
