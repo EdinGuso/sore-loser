@@ -378,11 +378,11 @@ test('nobody is squeezed between two things that move, from the smallest to the 
         }
         if (n % 2 && s % 30 === 0) { dx = cos(r() * 6.28); dz = sin(r() * 6.28); }
         const was = { ...me.pos }, { x, y, z } = me.vel;
-        wait(m, 1, { moveX: dx, moveZ: dz, jump: n % 2 > 0 && s % 50 === 0 });
+        const fell = wait(m, 1, { moveX: dx, moveZ: dz, jump: n % 2 > 0 && s % 50 === 0 }).some((e) => e.type === 'fallBounce'); // the energy field may throw people through the floor
         m.events = [];
         // By itself, with what carries or pushes it (5 m/s at most, see above), and up a step of less than 0.3 m, maybe with a jump. Down is fine: whose head is touched goes below.
         const far = Math.max(Math.abs(me.pos.x - was.x) - Math.abs(x) * DT, Math.abs(me.pos.z - was.z) - Math.abs(z) * DT), up = me.pos.y - was.y - Math.abs(y) * DT, b = inside();
-        if (b || far > 0.2 || up > 0.5) all.push(`size ${size} at ${JSON.stringify(was)}, then ${JSON.stringify(me.pos)}${b ? ', inside a box' : ''}`);
+        if (!fell && (b || far > 0.2 || up > 0.5)) all.push(`size ${size} at ${JSON.stringify(was)}, then ${JSON.stringify(me.pos)}${b ? ', inside a box' : ''}`);
       }
     }
     return all;

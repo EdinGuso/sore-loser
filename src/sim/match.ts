@@ -607,19 +607,27 @@ export class Match {
   }
 
   /**
-   * Takes a player out of boxes that already reach into them, because something carried or pushed them there: each time the shortest way.
-   * Between two boxes with too little room that goes on for ever, so then the shortest way to a free place, over the top if need be.
+   * Whoever is inside a box, because something came to them or carried them there, takes the shortest way to a free place: straight out of
+   * that box, and out of the next one if there is one, at most three times. A step up below 0.3 m counts as nothing, so what comes up
+   * from below lifts them. If there is no such way, they go up until there is room.
    */
   private getOut(p: Player, boxes: Box[]): void {
-    const h = BODY.half * p.stats.size + 1e-4, from = copy(p.pos), hit = (): Box | undefined => boxes.find((b) => this.isIn(p, b));
-    const ways = ({ min, max }: Box, { x, y, z }: V3): V3[] => [v3(min.x - h, y, z), v3(max.x + h, y, z), v3(x, y, min.z - h), v3(x, y, max.z + h), v3(x, max.y, z), v3(x, min.y - BODY.height * p.stats.size - 1e-4, z)]
-      .filter((way) => way.y <= MOVE.ceiling).sort((a, b) => dist(a, p.pos) - dist(b, p.pos)); // never onto the wall of a closed room
-    let b = hit();
-    for (let i = 0; i < 4 && b; i++) { p.pos = ways(b, p.pos)[0]; b = hit(); }
-    if (!b) return;
-    p.pos = copy(from);
-    for (const way of ways(hit()!, from)) { p.pos = way; if (!hit()) return; }
-    this.moveTo(p, from);
+    const h = BODY.half * p.stats.size + 1e-4, tall = BODY.height * p.stats.size + 1e-4, from = p.pos;
+    let best = Infinity, to: V3 | null = null;
+    const search = (at: V3, far: number, left: number): void => {
+      if (far >= best) return;
+      p.pos = at;
+      const b = boxes.find((o) => this.isIn(p, o)), { x, y, z } = at;
+      if (!b) { best = far; to = at; }
+      if (!b || !left) return;
+      const { min, max } = b, up = max.y - y;
+      if (max.y <= MOVE.ceiling) search(v3(x, max.y, z), far + (up < 0.3 ? 0 : up), left - 1); // never onto the wall of a closed room
+      for (const way of [min.x - h, max.x + h]) search(v3(way, y, z), far + Math.abs(way - x), left - 1);
+      for (const way of [min.z - h, max.z + h]) search(v3(x, y, way), far + Math.abs(way - z), left - 1);
+      search(v3(x, min.y - tall, z), far + y + tall - min.y, left - 1);
+    };
+    search(from, 0, 3);
+    if (to) p.pos = to; else this.moveTo(p, from);
   }
 
   /** Moves the player's box one axis at a time and stops it at arena boxes. */
