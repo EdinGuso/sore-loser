@@ -111,7 +111,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 20. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 24. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. So far no arena has two.
 
@@ -125,6 +125,10 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Lemon Jelly | 1v1, 2v2 | A small room with bouncy walls, and you are light |
 | Thin Ice | 1v1, 2v2 | A frozen pond with a middle of glass |
 | Lanes | 1v1 to 3v3 | Two lanes and a bridge |
+| Last Bus | 1v1 to 4v4, two sizes | An empty square, only the buses that drive back and forth are cover. You can ride on them |
+| Chessboard | 1v1 to 4v4, two sizes | Only the dark squares are there, and rooks slide across |
+| Dirty Dishes | 1v1 to 4v4, two sizes | Three layers of plates that break, pads lead back up |
+| Baguette | 1v1 to 4v4, two sizes | One narrow sandwich with bites, or two that cross |
 | Night Shift | 2v2, 3v3 | Two belts carry you along |
 | Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
 | Pinball | 2v2, 3v3 | Bumpers throw you across the table, three of them come and go |
@@ -202,6 +206,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sound/bank.ts`, `worker.ts` | Works out all sounds in the background, the most important ones first |
 | `src/sound/mixer.ts`, `music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
 | `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, ice, bouncy walls, gates and how their surfaces look |
+| `src/view/props.ts` | What is only drawn in an arena: how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/props.test.ts` checks that it never looks like a place to stand or to hide |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |

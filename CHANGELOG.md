@@ -23,6 +23,12 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Hits on a dummy within 0.15 seconds are one number, and the range has no comic words like SPLAT. With many small bullets, a heap of numbers hid the dummy and the crosshair.
 - The dummy that shoots does 10 damage and not 25, and waits while the drawer is open. With 25 it knocked out whoever tried something every 6 seconds.
 - Victory Lap and Early Bird work in the range from the start and again with every new card, because nobody wins or starts a fight there.
+- Four new arenas in two sizes, sketches approved by the owner: Last Bus, Chessboard, Dirty Dishes and Baguette. Nobody sees an opponent at the start, and no place needs a jump card.
+- The squares of Chessboard are wider than in the sketch, so that they meet along an edge of one metre. Somebody who runs without looking and jumps when the ground is gone now falls 12 times a minute, with the sketch 15 times, on Ring 18 times.
+- Dirty Dishes has pots that do not break, so that the end of a long fight is not a flat table. Its plates are clear in the middle, because bots look through glass and people should see as much as they do.
+- In the large Baguette, slices of bread lie between the two loaves. So the ends of the second one are a way around the middle and not a dead end.
+- Decoration comes from data in src/view/props.ts and not from the rules. A box only names how it looks, so nothing more is sent, and bullets, bots and recordings know nothing about it.
+- What slides sideways above somebody pushes them down and no longer sideways, if there is room below: a rook threw people who were falling through a hole up to 17 m away.
 - Whatever else a player does grows with the damage of a whole shot, decided by the owner: Unpaid Intern 40%, Special Delivery 2.2x, Excuse Me 1.4x, Do Not Disturb 0.5x, Heavy Landing 0.32x to 1.4x.
   They had fixed numbers, so they were worth less with every other card. Without other cards they are what they were, only Unpaid Intern does 10 instead of 8, because it felt too weak, and Do Not Disturb 12.5 instead of 12.
 - It counts the whole shot with all its bullets and not one bullet, because Scatterbrain makes each bullet weaker and would have made these cards weaker than before. Bonuses that come and go count too,

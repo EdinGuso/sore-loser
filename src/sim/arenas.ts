@@ -56,6 +56,8 @@ const glass = (b: Box): Box => ({ ...b, glass: 50 });
 const ice = (b: Box): Box => ({ ...b, ice: true });
 const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
 
+const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
+
 const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });
 
 /** The box and the same after half a turn. */
@@ -75,6 +77,45 @@ const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
   return { x: cos(a) * 13, z: sin(a) * 13, top: i % 2 ? 2 : 0 };
 });
+
+/** A bus that drives far metres along z and back, with a roof to ride on. tall: a higher one, with a step at its back that leads up. */
+const bus = (x: number, z: number, long: number, far: number, period: number, tall = false): Box[] => {
+  const top = tall ? 4.8 : 3.1;
+  return [skin('bus', cover(x, 0, z, 3, top - 0.7, long)), floor(x, top, z, 3, long, 0.7), ...(tall ? [floor(x, 2.4, z - (long / 2 + 1.25) * Math.sign(far), 3, 2.5, 0.6)] : [])]
+    .flatMap((b) => pair(move(b, 0, 0, far, period, 0, 0.11)));
+};
+
+/** Squares of the chessboard. They are wider than their column, so that neighbours in the next row touch: nobody has to jump. */
+const SQUARE = { w: 4.4, d: 5.4, more: 1 };
+/** The middle of a square of a board with so many columns and rows, both counted from 0. */
+const square = (cols: number, rows: number) => (i: number, k: number): [number, number] => [(i - (cols - 1) / 2) * SQUARE.w, (k - (rows - 1) / 2) * SQUARE.d];
+/** The dark squares. high: the top of one in the first half of the rows. */
+function board(cols: number, rows: number, high: (i: number, k: number) => number = () => 0): Box[] {
+  const at = square(cols, rows), all: Box[] = [];
+  for (let k = 0; k < rows / 2; k++) for (let i = 0; i < cols; i++) if ((i + k) % 2) { const [x, z] = at(i, k), top = high(i, k); all.push(...pair(floor(x, top, z, SQUARE.w + SQUARE.more, SQUARE.d, 1.4 + top))); }
+  return all;
+}
+const pawn = ([x, z]: [number, number], y = 0): Box[] => pair(skin('pawn', cover(x, y, z, 1.7, 2.1, 1.7)));
+const queen = ([x, z]: [number, number], y = 0): Box[] => pair(skin('queen', cover(x, y, z, 2.2, 3.2, 2.2)));
+/** A rook slides straight on, as rooks do, over squares and holes. */
+const rook = ([x, z]: [number, number], wayX: number, wayZ: number, period: number): Box[] => pair(move(skin('rook', cover(x, 0.05, z, 2.6, 2.7, 2.6)), wayX, 0, wayZ, period, 0, 0.15));
+const at8 = square(8, 6), at10 = square(10, 8);
+
+/** A layer of plates that break: x for a plate, . for none. The rows have to read the same after half a turn. x: its middle. */
+const plates = (top: number, size: number, rows: string[], x = 0): Box[] => rows.flatMap((row, k) => [...row].flatMap((c, i) => (c === 'x'
+  ? [skin('plate', glass(floor(x + (i - (row.length - 1) / 2) * size, top, (k - (rows.length - 1) / 2) * size, size - 0.2, size - 0.2, 0.4)))] : [])));
+/** What does not break and reaches through all layers: a pile of cups and a bottle. */
+const cups = (x: number, z: number): Box[] => { const b = skin('cups', cover(x, 0, z, 2.8, 14.6, 2.8)); return x || z ? pair(b) : [b]; };
+const bottle = (x: number, z: number): Box[] => pair(skin('bottle', cover(x, 0, z, 2, 14.6, 2)));
+/** High ground that is left when the plates are gone. */
+const pot = (x: number, z: number): Box[] => pair(skin('pot', floor(x, 5, z, 4.6, 4.6, 5)));
+
+/** A piece of a baguette along x, or along z when it lies across. at: how far its middle is to the side. */
+const loaf = (from: number, to: number, top: number, wide: number, at = 0, across = false): Box =>
+  (across ? floor(at, top, (from + to) / 2, wide, to - from, 2.2) : floor((from + to) / 2, top, at, to - from, wide, 2.2));
+const cheese = (...b: Parameters<typeof cover>): Box => skin('cheese', cover(...b));
+const leaf = (...b: Parameters<typeof cover>): Box => skin('leaf', cover(...b));
+const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x, y, z, 2, 1.4, 2));
 
 export const ARENAS: Arena[] = [
   {
@@ -339,6 +380,84 @@ export const ARENAS: Arena[] = [
       ...pair(cover(-11, 0, -6, 2.2, 1.4, 2.2)), ...pair(cover(-11, 0, 6, 2.2, 2.4, 2.2)), ...pair(cover(-6, 1.6, -17, 3, 1.3, 1.2)),
     ],
     spawns: spawns([-22.4, 0, 0], [-22.4, 0, 4.5], [-22.4, 0, -4.5], [-22.4, 0, 8]),
+  },
+  {
+    name: 'Last Bus', fits: [1, 4],
+    text: 'An empty square. The only cover drives away without you.',
+    palette: { sky: '#0c2a3c', low: '#2a6a5a', body: '#3a3f52', top: '#8a8478', cover: '#b8304a', covers: ['#b8304a', '#a8d83a'], glow: '#fff6b0', accent: '#ff4fa0', field: '#35d060' },
+    boxes: [floor(0, 0, 0, 34, 32, 1.8), ...bus(-5, -7.8, 11, 15.6, 14)],
+    spawns: spawns([-10, 0, -8], [-10, 0, -10.5], [-13, 0, -9], [-13, 0, -11.5]),
+    large: {
+      boxes: [floor(0, 0, 0, 46, 40, 1.8), ...bus(-12, -9, 12, 18, 17, true), ...bus(5, -12, 10, 24, 21)],
+      spawns: spawns([-17, 0, -7], [-17, 0, -9.5], [-17, 0, -12], [-17, 0, -14.5]),
+    },
+  },
+  {
+    name: 'Chessboard', fits: [1, 4],
+    text: 'Only the dark squares are there. Rooks slide by and hide you for a while.',
+    palette: { sky: '#4a1a2a', low: '#2a6a7a', body: '#1a5a3a', top: '#5ac878', cover: '#fff6dc', glow: '#fffbe0', accent: '#ffe23d', field: '#8a2af0' },
+    boxes: [...board(8, 6), ...rook(at8(1, 2), 8.8, 0, 9), ...queen(at8(2, 3)), ...pawn(at8(2, 1)), ...queen([-11, 9.6]), ...pawn(at8(3, 0)), ...pawn(at8(2, 5))],
+    pads: pads(-12.4, 0, -14.9, 16),
+    spawns: spawns([-15.4, 0, 4.4], [-15.4, 0, 11.6], [-15.4, 0, -7], [-15.4, 0, 1]),
+    large: {
+      boxes: [
+        ...board(10, 8, (i, k) => (k < 3 || i < 3 || i > 6 ? 0 : i === 4 || i === 5 ? 2.4 : 1.2)),
+        ...rook(at10(2, 1), 17.6, 0, 17), ...rook(at10(1, 2), 0, 21.6, 20), ...queen([-10, -2.7]), ...queen([-10, 8.1]),
+        ...pawn(at10(3, 0)), ...queen(at10(7, 0)), ...queen(at10(3, 2)), ...queen(at10(3, 4), 1.2), ...pawn(at10(4, 3), 2.4),
+      ],
+      pads: pads(-0.8, 0, 20.3, 16),
+      spawns: spawns([-19.8, 0, -13.5], [-19.8, 0, -4.4], [-19.8, 0, 8.8], [-19.8, 0, 18.9]),
+    },
+  },
+  {
+    name: 'Dirty Dishes', fits: [1, 4],
+    text: 'High stacks of plates. Shoot the one your opponent stands on. Pads lead back up.',
+    palette: { sky: '#2a1a5a', low: '#3a8a8a', body: '#2a3a4a', top: '#3a5a5a', cover: '#d02a6a', covers: ['#d6d43a', '#d02a6a'], glow: '#f4ffe0', accent: '#ff6ad5', field: '#12b890' },
+    boxes: [
+      floor(0, 0, 0, 36, 26, 1.8),
+      ...plates(3.7, 5, ['xx.xxx', 'xxxx.x', 'x.xxxx', 'xxx.xx']), ...plates(7.4, 5, ['.xxxx', 'xx.xx', 'xxxx.']), ...plates(11.1, 5, ['xx.xx', 'xx.xx']),
+      ...pot(-2.5, -7.5), ...cups(0, 0), ...bottle(-6.6, 3.3), ...bottle(-6.6, -3.3),
+      ...pair(skin('sponge', cover(-10, 0, 5, 4.5, 1.4, 3))), ...pair(skin('sponge', cover(-10, 0, -6, 1.6, 2.4, 3))),
+    ],
+    pads: [...pads(-16.4, 0, 0, 24.5), ...pads(-7.5, 0, 11.6, 24.5), ...pads(-16.4, 0, 10, 16)],
+    spawns: spawns([-11.7, 11.1, -2.8], [-11.7, 11.1, 2.8], [-9.3, 11.1, -2.8], [-9.3, 11.1, 2.8]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 52, 30, 1.8),
+        ...plates(3.7, 5.6, ['xx.xxx.x', 'x.xxxxx.', '.xxxxx.x', 'x.xxx.xx']), ...plates(7.4, 5.6, ['x', '.', 'x']),
+        ...[-14, 14].flatMap((x) => [...plates(7.4, 5.6, ['xxx', 'x.x', 'xxx'], x), ...plates(11.1, 5.6, ['xx', 'xx'], x)]),
+        ...pot(-8.4, -8.4), ...pot(-19.6, 2.8), ...cups(0, 0), ...cups(-14, 0), ...bottle(-7.4, 3.3), ...bottle(-7.4, -3.3),
+        ...pair(skin('sponge', cover(-6, 0, 7, 5, 1.4, 3))), ...pair(skin('sponge', cover(-16, 0, -7, 1.6, 2.4, 4))),
+      ],
+      pads: [...pads(-24.3, 0, 7, 24.5), ...pads(-14, 0, -13.1, 24.5), ...pads(0, 0, 13.1, 20)],
+      spawns: spawns([-17.4, 11.1, -2.8], [-17.4, 11.1, 2.8], [-10.8, 11.1, -2.8], [-10.8, 11.1, 2.8]),
+    },
+  },
+  {
+    name: 'Baguette', fits: [1, 4],
+    text: 'One long sandwich with bites in it. A step to the side is a fall.',
+    palette: { sky: '#1a4a6a', low: '#c84a6a', body: '#a8642a', top: '#cbbd86', cover: '#e6e05a', covers: ['#e6e05a', '#b8304a', '#5fb83a'], glow: '#fffbe6', accent: '#6dff8a', field: '#e0286a' },
+    boxes: [
+      loaf(-4, 4, 0.8, 6),
+      ...[loaf(-7.5, -4, -1.6, 5.6), loaf(-11, -7.5, 0, 5.8), loaf(-13.5, -11, 0, 3, 1.4), loaf(-19, -13.5, 0, 5.8), loaf(-20.5, -19, -0.6, 4)].flatMap(pair),
+      ...pair(cheese(-2.6, 0.8, 1.2, 0.8, 2.3, 3.6)), ...pair(tomato(-9.2, 0, -1.4)), ...pair(leaf(-14.6, 0, -1.1, 0.8, 2.3, 3.4)),
+    ],
+    pads: pads(-6, -1.6, -1.6, 17, 1.8),
+    spawns: spawns([-17.6, 0, -0.6], [-16.2, 0, 1.6], [-18.2, 0, 1.7], [-16.2, 0, -1.8]),
+    large: {
+      boxes: [
+        loaf(-6, 6, 2.6, 6.4, 0, true),
+        ...[
+          loaf(-7, -3.2, 0, 6), loaf(-10.5, -7, -1.8, 5.8), loaf(-15, -10.5, 0, 6.4), loaf(-18, -15, 0, 3.4, -1.5), loaf(-25.5, -18, 0, 6.4), loaf(-27, -25.5, -0.6, 4.4),
+          loaf(-9.5, -6, 0.2, 5.8, 0, true), loaf(-15.5, -9.5, 2.6, 6.4, 0, true), loaf(-17, -15.5, 2, 4.4, 0, true),
+        ].flatMap(pair),
+        ...pair(floor(-9.6, 1.3, -8.6, 5, 5, 0.7)), ...pair(floor(-9.6, 1.3, 8.6, 5, 5, 0.7)),
+        ...pair(cheese(-5.4, 0, -1.1, 0.8, 2.3, 3.6)), ...pair(tomato(-13, 0, 1.7)), ...pair(leaf(-18.9, 0, 1.1, 0.8, 2.4, 4)),
+        ...pair(cheese(-1.2, 2.6, 3.8, 2.8, 1.4, 0.8)), ...pair(tomato(-11.8, 0, -2)), ...pair(leaf(0.8, 2.6, -11.4, 3, 1.5, 0.8)),
+      ],
+      pads: [...pads(-8.8, -1.8, 1.7, 18, 1.8), ...pads(1.7, 0.2, -7.8, 16, 1.8)],
+      spawns: spawns([-23.6, 0, 1], [-21.4, 0, 2.2], [-23.6, 0, -2], [-21.4, 0, -0.6]),
+    },
   },
 ];
 

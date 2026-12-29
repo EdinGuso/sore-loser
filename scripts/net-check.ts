@@ -14,7 +14,7 @@ const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: nu
   { rules: duel, pings: [80], late: 0.05, matches: 8, stall: true },
   { rules: duel, pings: [150], late: 0.05, matches: 8 },
   { rules: { ...teams(2), rounds: 2 }, pings: [30, 80, 150], late: 0.05, matches: 3 },
-  { rules: { ...teams(3), rounds: 3, fights: 1 }, pings: [50, 100], late: 0.05, matches: 3 },
+  { rules: { ...teams(3), rounds: 3, fights: 1 }, pings: [50, 100], late: 0.05, matches: 7 },
   { rules: teams(4), pings: [20, 40, 60, 80, 100, 150, 200], late: 0.02, matches: 5 },
   { rules: duel, pings: [80], late: 0.05, matches: 24, cards: 6 },
   { rules: teams(4), pings: [80, 150], late: 0.02, matches: 3, cards: 8 },

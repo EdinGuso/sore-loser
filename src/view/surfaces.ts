@@ -47,6 +47,9 @@ const LOOKS = {
     diffuseColor.rgb *= .82 + .3 * smoothstep(-ext.y, ext.y, at.y);
     totalEmissiveRadiance += mix(glow, accent, .25) * smoothstep(.07 + aa, .07, edge) * (.45 + .35 * heat + .1 * sin(flow * 1.6 + place.z * .4));
     totalEmissiveRadiance += glow * ring(place.xz, 22., 2.2) * .35;`,
+  // Decoration: dull and without light, so that nobody takes it for a block or a platform.
+  prop: `diffuseColor.rgb *= .85 + .25 * smoothstep(-ext.y, ext.y, at.y);
+    totalEmissiveRadiance += diffuseColor.rgb * .08 + glow * ring(place.xz, 22., 2.2) * .2;`,
   // The glowing edge breathes. When hot, light runs along it and the colours change.
   glow: `float run = sin(length(place.xz) * .45 - flow * 1.7), turn = sin(place.x * .16 + place.z * .11 + flow * .6);
     vec3 c = mix(glow, accent, smoothstep(.0, .9, turn) * (.35 + .65 * heat));
@@ -127,7 +130,7 @@ export function surface(kind: Kind): THREE.MeshLambertMaterial {
 }
 
 /** Remembers the size of a shape and each place in it, also after it was moved. The surfaces need both to find edges. */
-function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
+export function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
   const n = geo.attributes.position.count, ext = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) ext.set([w / 2, h / 2, d / 2], i * 3);
   return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3)).setAttribute('at0', geo.attributes.position.clone());
