@@ -363,7 +363,8 @@ Measured on 2026-12-29. A fight between bots in sketches of planned arenas with 
 - A new bot against an old one, 100 fights in each of 40 arenas and team sizes, both sides: the new one won 53.3%, +- 0.8. Most in Two Castles (66%), where old ones fell 9 times per fight with 4 against 4, now once. The three levels
   are as far apart as before: normal wins 80% against easy (before 76%), hard 74% against normal (76%), 400 fights each.
 - Of equally long ways a bot takes the one on its left. With a fixed order, one side of Occupied won 53.7% of 2400 fights, now 49.6%, and 49.9% of 2000 in Glass House, +- 1.
-- A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 8 ms in the arenas of the game and up to 20 ms in the largest sketch. It is made in the introduction before the fight.
+- When glass breaks, the grid is kept. The longest step in 20 fights of Dirty Dishes with 8 players was 5.4 ms, and 1 of 35,245 took more than 4 ms.
+- A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 15 ms in most arenas and 20 to 30 ms in the large Dirty Dishes. It is made once, in the introduction before the fight.
   One search takes 0.05 to 0.3 ms, about one for each bot every two seconds at most.
 
 ## Testing

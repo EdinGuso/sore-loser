@@ -4,17 +4,16 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Next
 High priority:
-1. Many more arenas: about 30 for every team size. Today it is 9 for 1 against 1, 17 for 2 against 2, 12 for 3 against 3 and 7 for 4 against 4, but a normal match has 10 to 27 fights. 26 new ones in four waves, one pull request each:
+1. Many more arenas: about 30 for every team size. Today it is 15 for 1 against 1, 23 for 2 against 2, 18 for 3 against 3 and 12 for 4 against 4, but a normal match has 10 to 27 fights. The first of four waves is done. 20 new ones are left in three waves, one pull request each. The owner has seen sketches of all of them and chosen:
 
    | Wave | With a special idea | Simple ones | For 1 against 1 afterwards | For 4 against 4 |
    | --- | --- | --- | --- | --- |
-   | 1 | Doll Shop (dolls look like the players), Occupied (a washroom, feet show under the doors) | 4 | 15 | 12 |
-   | 2 | Pop-up Book (a page turns, and the castle is a sea), Say Aaah (inside a mouth) | 5 | 20 | 18 |
-   | 3 | The Cat (sits at the table, the paw comes down at fixed times), Big Numbers (the arena is the score) | 5 | 25 | 25 |
-   | 4 | Laundry Day (sheets stop eyes, not bullets) | 5 | 30 | 31 |
+   | 2 | Pop-up Book (a page turns, and the castle is a sea), Say Aaah (inside a mouth) | The Archive, Bad Neighbours, Checkout, Cinnamon Roll, Overpacked | 20 | 18 |
+   | 3 | The Cat (sits at the table, the paw comes down at fixed times), Big Numbers (the arena is the score) | Cheese, Going Up, Hourglass, Kitchen Scales, Plughole | 25 | 25 |
+   | 4 | Laundry Day (sheets stop eyes, not bullets) | Sock Drawer, and four of Barbecue, Snack Machine, Squeeze Box, Under the Bed and Waffle, chosen after playing the others | 30 | 31 |
 
    - Only with what the game has: lift pads, belts, light air, glass, ice, jelly and platforms that move by the clock. If one needs more, the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody moves everywhere.
-   - Each simple arena has a small and a large version (`large` in src/sim/arenas.ts), and the size of the teams decides before the match. The owner sees sketches of them before anything is built.
+   - Each simple arena has a small and a large version (`large` in src/sim/arenas.ts), and the size of the teams decides before the match. No place may need a jump card.
    - No two may feel alike. Every new arena has four fair places to start, so that free-for-all can use it.
 
 Middle priority:
@@ -37,7 +36,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - Ideas for arenas that would need new mechanics or lose their joke without them: sheep as cover that run away, shadows on paper walls, a room whose ceiling is the floor of the others, a tower without a bottom, the inside of a washing machine, a box that turns, foam up to the ears, a giant pudding, a seesaw, a lens that makes people bigger, falling dominoes.
 - More card ideas: Group Hug (slow healing near teammates, needs a limit per fight), and hits that pull the enemy closer.
 - Bots do not run from an open Vacuum Cleaner and do not avoid slime.
-- Bots do not plan ways over platforms that move, and do not shoot a wall of glass that is in their way.
+- Bots do not plan ways over platforms that move, and do not shoot a wall of glass that is in their way. When a floor of glass has broken, they do not plan a jump across the hole.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.

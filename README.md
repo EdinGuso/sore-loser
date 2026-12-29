@@ -111,15 +111,13 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 24. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 26. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
-An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. So far no arena has two.
+An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
 | Arena | Made for | What happens there |
 | --- | --- | --- |
 | Crossing, Ring | 1v1, 2v2 | Platforms and gaps |
-| Doll Shop | 1v1 to 4v4, two sizes | The dolls look like the players of the match. Stand still and you pass for one |
-| Occupied | 1v1 to 3v3, two sizes | A washroom. Doors hide you but not your feet, toilets throw you over the walls |
 | Shoebox | 1v1, 2v2 | Tiny, you meet at once |
 | Springs | 1v1, 2v2 | Lift pads throw you up to a tower |
 | Ferry | 1v1, 2v2 | Ferries and lifts carry you |
@@ -127,6 +125,8 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Lemon Jelly | 1v1, 2v2 | A small room with bouncy walls, and you are light |
 | Thin Ice | 1v1, 2v2 | A frozen pond with a middle of glass |
 | Lanes | 1v1 to 3v3 | Two lanes and a bridge |
+| Doll Shop | 1v1 to 4v4, two sizes | The dolls look like the players of the match. Stand still and you pass for one |
+| Occupied | 1v1 to 3v3, two sizes | A washroom. Doors hide you but not your feet, toilets throw you over the walls |
 | Last Bus | 1v1 to 4v4, two sizes | An empty square, only the buses that drive back and forth are cover. You can ride on them |
 | Chessboard | 1v1 to 4v4, two sizes | Only the dark squares are there, and rooks slide across |
 | Dirty Dishes | 1v1 to 4v4, two sizes | Three layers of plates that break, pads lead back up |
