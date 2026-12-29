@@ -179,6 +179,21 @@ const lane = (from: number, to: number, plates: [number, number][], z: number, w
   return belts((l + r) / 2, 0, z, r - l, wide, speed, 0);
 });
 
+/** The glass walls of a parcel on height y. n and m: how many panes along x and z. open, openZ: which ones are missing on the far and the left side, the others after half a turn. */
+function parcel(x: number, y: number, z: number, w: number, d: number, n: number, m: number, open: number[] = [], openZ: number[] = []): Box[] {
+  const one = (px: number, pz: number, a: number, b: number): Box => skin('parcel', glass(cover(px, y, pz, a, 2.8, b))), wide = w / n, deep = d / m, out: Box[] = [];
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < n; i++) if (!open.includes(i)) out.push(one(x + s * ((i + 0.5) * wide - w / 2), z + (s * d) / 2, wide - 0.1, 0.4));
+    for (let i = 0; i < m; i++) if (!openZ.includes(i)) out.push(one(x + (s * w) / 2, z + s * ((i + 0.5) * deep - d / 2), 0.4, deep - 0.5));
+  }
+  return out;
+}
+/** Its floor, with silk paper in it. */
+const paper = (...b: Parameters<typeof floor>): Box => skin('paper', floor(...b));
+/** What keeps things in a parcel from breaking, and what is left as cover when all glass is gone. */
+const peanut = (x: number, y: number, z: number, along: 'x' | 'z' = 'x'): Box[] => pair(skin('peanut', along === 'x' ? cover(x, y, z, 2.8, 1.4, 1.4) : cover(x, y, z, 1.4, 1.4, 2.8)));
+/** An angle of foam around a corner, open towards sx, sz. */
+const angle = (x: number, y: number, z: number, sx: number, sz: number): Box[] => [...pair(skin('foam', cover(x, y, z, 0.8, 2.5, 0.8))), ...pair(skin('foam', cover(x + sx * 1.4, y, z, 2, 2.5, 0.8))), ...pair(skin('foam', cover(x, y, z + sz * 1.4, 0.8, 2.5, 2)))];
 
 export const ARENAS: Arena[] = [
   {
@@ -626,6 +641,29 @@ export const ARENAS: Arena[] = [
       pads: pads(-4.6, 0, 6, 17),
       belts: [...lane(-23, 23, [[-11, -6], [7, 12]], -3, 3.4, -4), ...lane(-23, 23, [[-14, -9], [7, 12]], -9, 3.4, 4), ...lane(-23, 23, [[-7, -2]], -15, 3.4, -4)],
       spawns: spawns([-21, 0, 0], [-21, 0, -6], [-21, 0, 6], [-20, 0, 12]),
+    },
+  },
+  {
+    name: 'Overpacked', fits: [1, 4],
+    text: 'A parcel in a parcel in a parcel. Every shot unpacks it a bit more.',
+    palette: { sky: '#4a1a3a', low: '#d890a8', body: '#7a5a3a', top: '#867052', cover: '#6f3cc0', glow: '#fff4d0', accent: '#ff3f9a', field: '#1fa84a' },
+    boxes: [
+      floor(0, 0, 0, 26, 21, 1.8), paper(0, 1.2, 0, 14, 12, 1.2), paper(0, 2.4, 0, 6.6, 6, 1.2), ...pair(skin('flap', floor(-16, -0.6, 0, 6, 17, 0.8))), ...pair(skin('flap', floor(0, -0.6, -13, 21, 5, 0.8))),
+      ...parcel(0, 0, 0, 25.4, 20.4, 4, 3, [1], [1]), ...parcel(0, 1.2, 0, 13.4, 11.4, 3, 2, [2], [0]), ...parcel(0, 2.4, 0, 6, 5.4, 1, 1),
+      ...pair(skin('box', cover(-15.4, -0.6, 0, 1.2, 2.4, 4.4))), skin('duck', cover(0, 2.4, 0, 2, 1.7, 1.5)),
+      ...angle(-6, 1.2, 5, 1, -1), ...peanut(-9.6, 0, -4, 'z'), ...peanut(3, 0, -8), ...peanut(-9, 0, 7.4), ...peanut(-4.8, 1.2, -1.2, 'z'),
+    ],
+    spawns: spawns([-17.4, -0.6, 0], [-17.4, -0.6, 3], [-17.4, -0.6, -3], [-17.4, -0.6, 6]),
+    large: {
+      boxes: [
+        floor(0, 0, 0, 44, 28, 1.8), ...pair(skin('flap', floor(-25, -0.6, 0, 6, 22, 0.8))), ...pair(skin('flap', floor(0, -0.6, -16.4, 34, 4.8, 0.8))), ...parcel(0, 0, 0, 43.4, 27.4, 5, 3, [1, 3], [1]),
+        ...pair(paper(-13, 1.2, -6, 11, 10, 1.2)), ...parcel(-13, 1.2, -6, 10.5, 9.5, 2, 2, [1], [0]), ...parcel(13, 1.2, 6, 10.5, 9.5, 2, 2, [1], [0]),
+        paper(0, 1.2, 0, 12, 14, 1.2), ...parcel(0, 1.2, 0, 11.5, 13.5, 2, 2, [0], [1]), paper(0, 2.4, 0, 5, 5.4, 1.2), ...parcel(0, 2.4, 0, 4.5, 4.8, 1, 1), skin('duck', cover(0, 2.4, 0, 2, 1.7, 1.5)),
+        ...pair(paper(-13, 0.8, 7.5, 9, 8, 0.8)), ...angle(-16.4, 0.8, 10.4, 1, -1), ...angle(-16.8, 1.2, -9.4, 1, 1), ...angle(4.8, 1.2, 5.6, -1, -1),
+        ...peanut(-12, 1.2, -3.4), ...peanut(-7, 0, 1.4, 'z'), ...peanut(-3, 0, -10), ...peanut(-10.6, 0.8, 6), ...peanut(-20, 0, 3, 'z'), ...peanut(-4.4, 1.2, 3.6, 'z'),
+        ...pair(skin('box', cover(-24, -0.6, 0, 1.2, 2.4, 5))), ...pair(skin('box', cover(-24, -0.6, 7.4, 1.2, 2.4, 4))), ...pair(skin('box', cover(-24, -0.6, -7.4, 1.2, 2.4, 4))),
+      ],
+      spawns: spawns([-26, -0.6, 1.6], [-26, -0.6, -1.6], [-26, -0.6, 7.4], [-26, -0.6, -7.4]),
     },
   },
 ];

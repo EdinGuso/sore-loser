@@ -188,6 +188,36 @@ export const SKINS: Record<string, Skin> = {
     ],
   },
   offer: { parts: ({ w, h, d }) => times(Math.round(d), (i) => [prop('box', i % 2 ? GOLD : '#d8263c', 0, 0.2, i + 0.5 - d / 2, w + 0.05, h - 0.4, 0.9)]) },
+  // Overpacked
+  parcel: {
+    parts: ({ w, d }) => {
+      const thin = w < d, long = Math.max(w, d), put = (color: string, at: number, y: number, wide: number, high: number): Prop => prop('box', color, thin ? 0 : at, y, thin ? at : 0, thin ? 0.46 : wide, high, thin ? wide : 0.46);
+      return [put('#c8a878', 0, 0, long, 0.3), put('#d02048', 0, 1.9, long, 0.26), ...[-0.55, 0.2].flatMap((x) => [put('#5a3a24', x, 0.5, 0.16, 0.6), { ...put('#5a3a24', x, 1, 0.56, 0.5), shape: 'cone' as const }])];
+    },
+  },
+  paper: {
+    parts: ({ w, h, d }, b) => {
+      const c = b.max.y < 1 ? '#5a3ab0' : b.max.y < 2 ? '#c81e4e' : '#1f8a5a';
+      return [prop('box', c, 0, h - 0.03, 0, w - 1, 0.05, d - 1), prop('box', GOLD, 0, h - 0.02, 0, 0.7, 0.05, d - 1), prop('box', GOLD, 0, h - 0.02, 0, w - 1, 0.05, 0.7)];
+    },
+  },
+  flap: { parts: ({ w, h, d }) => { const thin = w < d; return [prop('box', '#e0d0a0', 0, h - 0.03, 0, thin ? w - 1 : 1.6, 0.05, thin ? 1.6 : d - 1), ...[-1, 1].map((s) => prop('box', '#7a5a3a', thin ? w * 0.3 : s * w * 0.3, h - 0.03, thin ? s * d * 0.32 : -d * 0.25, thin ? 0.5 : 3, 0.05, thin ? 3 : 0.5))]; } },
+  peanut: {
+    instead: true,
+    parts: ({ w, h, d }) => {
+      const thin = w < d, long = Math.max(w, d);
+      return [[-1, 0.12], [0, -0.14], [1, 0.12]].map(([s, off]) => { const at = s * (long / 2 - 0.62); return prop('ball', s ? '#e4dcc4' : '#d4ccb0', thin ? off : at, 0, thin ? at : off, 1.5, h, 1.5); });
+    },
+  },
+  foam: { instead: true, parts: ({ w, h, d }) => [prop('box', '#e4dcc4', 0, 0, 0, w, h, d), ...[0.5, 1.2, 1.9].map((y) => prop('box', '#b8dcc0', 0, y, 0, w + 0.04, 0.24, d + 0.04))] },
+  box: { parts: ({ w, h, d }) => [prop('box', '#e0d0a0', 0, 0.02, 0, w + 0.05, h + 0.02, 0.6)] },
+  duck: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('ball', '#ffe03a', -0.1, 0, 0, w * 0.92, h * 0.6, d * 0.98), prop('ball', '#ffe03a', w * 0.2, h * 0.42, 0, 0.95, h * 0.58, 0.95), prop('cone', '#ffe03a', -w * 0.42, h * 0.3, 0, 0.5, 0.6, 0.5),
+      prop('ball', '#d8263c', w * 0.46, h * 0.6, 0, 0.5, 0.2, 0.45), ...[-1, 1].flatMap((s) => [prop('ball', INK, w * 0.36, h * 0.74, s * 0.28, 0.2, 0.22, 0.2), prop('ball', '#e8c020', -0.15, h * 0.2, s * d * 0.44, 0.9, 0.5, 0.3)]),
+    ],
+  },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
