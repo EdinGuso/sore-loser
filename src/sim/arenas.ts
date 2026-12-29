@@ -667,7 +667,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Cinnamon Roll', fits: [1, 4],
     text: 'High walls wind around each other. The candle stands where they meet.',
-    palette: { sky: '#2a6a5a', low: '#b8e0b0', body: '#8a5a3a', top: '#e8d49a', cover: '#7c3f34', glow: '#f4ecd0', accent: '#ff3f9a', field: '#9a1040' },
+    palette: { sky: '#2a6a5a', low: '#b8e0b0', body: '#5a3428', top: '#7a4a3a', cover: '#dccba4', glow: '#fff8e0', accent: '#ff3f9a', field: '#6a2a9a' },
     boxes: [
       floor(0, 0, 0, 33, 21, 1.8), ...roll(0, 3, 4.4, 4, [1, -7.4, -3]), floor(0, 1, 0, 5, 3.4, 1), skin('candle', cover(0, 1, 0, 1.5, 7.5, 1.5)),
       ...raisin(-6, 6.4), ...raisin(5, 8.2), ...raisin(9.9, 0, 2.4), ...raisin(-13.8, -4),

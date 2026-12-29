@@ -9,9 +9,9 @@ import { block, sized } from './surfaces.ts';
  * hide behind when nothing is there: see tests/props.test.ts. Everything is dull, only real blocks and platforms have edges of light.
  */
 
-/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. soft: a box with round edges. */
+/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. soft: a box with round edges. plain: one with sharp edges, for many small ones. */
 export interface Prop {
-  shape: 'box' | 'soft' | 'ball' | 'tube' | 'taper' | 'cone' | 'ring'; color: string;
+  shape: 'box' | 'plain' | 'soft' | 'ball' | 'tube' | 'taper' | 'cone' | 'ring'; color: string;
   x: number; y: number; z: number; w: number; h: number; d: number; along?: 'x' | 'z';
 }
 export const prop = (shape: Prop['shape'], color: string, x: number, y: number, z: number, w: number, h: number, d: number, along?: 'x' | 'z'): Prop => ({ shape, color, x, y, z, w, h, d, along });
@@ -28,7 +28,7 @@ interface Skin {
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c';
-const CREAM = '#efe0b8', WOOD = '#8a5236', ICING = '#d8caa8', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'], SPRINKLES = ['#ff5fb0', '#4dd890', '#ffe23d', '#8a4af0'];
+const CREAM = '#efe0b8', WOOD = '#8a5236', ICING = '#dcd0b4', DOUGH = '#cbb692', CINNAMON = '#7c3f34', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'];
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
 const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 0 ? IVORY : '#3a2a5a');
@@ -149,7 +149,7 @@ export const SKINS: Record<string, Skin> = {
       const thin = w < d, long = Math.max(w, d), put = (shape: Prop['shape'], color: string, at: number, y: number, high: number, wide: number, deep: number): Prop =>
         prop(shape, color, thin ? 0 : at, y, thin ? at : 0, thin ? deep : wide, high, thin ? wide : deep, shape === 'tube' ? (thin ? 'z' : 'x') : undefined);
       return [
-        ...times(3, (row) => { let at = 0.35 - long / 2; const list: Prop[] = []; for (let i = row * 3; at < long / 2 - 0.7; i++) { const wide = 0.42 + ((i * 7) % 5) * 0.11; if (i % 8 !== 5) list.push(put('box', BOOKS[(i * 5 + row) % BOOKS.length], at + wide / 2, 0.3 + row * 1.08, 0.66 + ((i * 3) % 4) * 0.07, wide - 0.04, Math.min(w, d) + 0.14)); at += wide; } return list; }),
+        ...times(3, (row) => { let at = 0.35 - long / 2; const list: Prop[] = []; for (let i = row * 3; at < long / 2 - 0.7; i++) { const wide = 0.42 + ((i * 7) % 5) * 0.11; if (i % 8 !== 5) list.push(put('plain', BOOKS[(i * 5 + row) % BOOKS.length], at + wide / 2, 0.3 + row * 1.08, 0.66 + ((i * 3) % 4) * 0.07, wide - 0.04, Math.min(w, d) + 0.14)); at += wide; } return list; }),
         ...[-1, 1].flatMap((s) => [put('tube', DARK, s * (long / 2 + 0.06), 0.75, 1.1, 0.12, 1.1), put('tube', GOLD, s * (long / 2 + 0.1), 1.12, 0.36, 0.16, 0.36), put('box', GOLD, s * (long / 2 + 0.1), 1.24, 0.12, 0.1, 0.9), put('box', CREAM, s * (long / 2 + 0.02), 2.4, 0.5, 0.08, 0.8)]),
       ];
     },
@@ -164,15 +164,17 @@ export const SKINS: Record<string, Skin> = {
   },
   pile: { instead: true, parts: ({ w, h, d }) => { const n = Math.round(h / 0.35); return times(n, (i) => { const out = [0, 0.16, -0.1, 0.05][i % 4]; return [prop('box', BOOKS[(i * 3) % BOOKS.length], out / 2, (i * h) / n, 0, w - Math.abs(out), h / n - 0.02, d - Math.abs(out)), prop('box', CREAM, out / 2, (i * h) / n + 0.06, d * 0.04, w - 0.3, h / n - 0.14, d)]; }); } },
   // Cinnamon Roll
+  // Pale walls on a floor as dark as cinnamon, so from above it is a slice of a roll. A line of cinnamon on top winds along to the middle
   dough: {
+    instead: true,
     parts: ({ w, h, d }) => {
       const thin = w < d, long = Math.max(w, d), n = Math.max(2, Math.round(long / 1.3));
+      const put = (shape: Prop['shape'], color: string, at: number, y: number, wide: number, high: number, deep: number): Prop => prop(shape, color, thin ? 0 : at, y, thin ? at : 0, thin ? deep : wide, high, thin ? wide : deep);
       return [
-        prop('box', ICING, 0, h - 0.6, 0, w + 0.34, 0.64, d + 0.34),
-        ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * (long - 0.4), drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.25 : 0.7 + ((i * 7) % 3) * 0.12, wide = drop ? 0.55 : 2.2; return [prop('ball', ICING, thin ? 0 : at, h - low - 0.4, thin ? at : 0, thin ? w + 0.28 : wide, low + 0.3, thin ? wide : d + 0.28)]; }),
-        ...times(Math.round(long / 1.1), (i) => { const at = ((i + 0.5) / Math.round(long / 1.1) - 0.5) * (long - 0.4), off = ((i * 5) % 3 - 1) * 0.18; return [prop('box', SPRINKLES[i % 4], thin ? off : at, h, thin ? at : off, i % 2 ? 0.34 : 0.12, 0.1, i % 2 ? 0.12 : 0.34)]; }),
-        // The cinnamon between the layers
-        ...[1.05, 2.2].map((y) => prop('box', '#5a2a1c', 0, y, 0, w + 0.04, 0.22, d + 0.04)),
+        put('plain', DOUGH, 0, 0, long, h - 0.1, 0.8), ...[1.3, 2.4].map((y) => put('plain', CINNAMON, 0, y, long, 0.16, 0.84)),
+        ...[-1, 1].flatMap((s) => [put('tube', DOUGH, s * (long / 2 - 0.4), 0, 1.4, h - 0.1, 1.4), put('tube', ICING, s * (long / 2 - 0.4), h - 0.5, 1.54, 0.52, 1.54)]), // round corners
+        put('plain', ICING, 0, h - 0.5, long - 0.6, 0.52, 1.1), put('plain', CINNAMON, 0, h, long - 0.4, 0.05, 0.3),
+        ...times(n, (i) => { const drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.3 : 0.75; return [put('ball', ICING, ((i + 0.5) / n - 0.5) * (long - 1), h - low - 0.4, drop ? 0.55 : 2, low + 0.3, 1.08)]; }),
       ];
     },
   },
@@ -242,14 +244,14 @@ export const SKINS: Record<string, Skin> = {
     parts: ({ w, h, d }, b) => {
       const left = b.min.x + b.max.x < 0, thin = w < d, long = Math.max(w, d), n = Math.round(long / 1.3), floors = h > 5 ? [1.2, 5.2] : [0];
       return [
-        prop('box', left ? '#8a3f72' : '#5f7a34', 0, 0, 0, w, h, d), ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * long; return [prop('box', left ? '#b86a98' : '#8fa850', thin ? 0 : at, 0.02, thin ? at : 0, thin ? w + 0.05 : 0.45, h - 0.04, thin ? 0.45 : d + 0.05)]; }),
+        prop('box', left ? '#8a3f72' : '#5f7a34', 0, 0, 0, w, h, d), ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * long; return [prop('plain', left ? '#b86a98' : '#8fa850', thin ? 0 : at, 0.02, thin ? at : 0, thin ? w + 0.05 : 0.45, h - 0.04, thin ? 0.45 : d + 0.05)]; }),
         ...floors.map((y) => prop('box', CREAM, 0, y, 0, w + 0.1, 0.3, d + 0.1)), ...(h > 5 ? [prop('box', CREAM, 0, h - 0.2, 0, w + 0.2, 0.24, d + 0.2)] : [prop('box', GOLD, 0, 1.3, long * 0.2, w + 0.16, 1.1, 1.5), prop('box', left ? '#5fa83a' : '#d03a6a', 0, 1.42, long * 0.2, w + 0.2, 0.86, 1.26), prop('ball', CREAM, 0, 1.55, long * 0.2, w + 0.26, 0.6, 0.6)]),
       ];
     },
   },
   fence: {
     instead: true,
-    parts: ({ w, h, d }) => { const thin = w < d, long = Math.max(w, d), n = Math.round(long / 0.8); return [...[1.5, 3.1].map((y) => prop('box', '#8a7a58', 0, y, 0, w, 0.3, d)), prop('box', '#b8a888', 0, 0, 0, thin ? w - 0.2 : w, h - 0.3, thin ? d : d - 0.2), ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * long; return [prop('box', '#c8bc9c', thin ? 0 : at, 1.1, thin ? at : 0, thin ? w - 0.1 : 0.56, h - 1.1 - (i % 2) * 0.2, thin ? 0.56 : d - 0.1)]; })]; },
+    parts: ({ w, h, d }) => { const thin = w < d, long = Math.max(w, d), n = Math.round(long / 0.8); return [...[1.5, 3.1].map((y) => prop('box', '#8a7a58', 0, y, 0, w, 0.3, d)), prop('box', '#b8a888', 0, 0, 0, thin ? w - 0.2 : w, h - 0.3, thin ? d : d - 0.2), ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * long; return [prop('plain', '#c8bc9c', thin ? 0 : at, 1.1, thin ? at : 0, thin ? w - 0.1 : 0.56, h - 1.1 - (i % 2) * 0.2, thin ? 0.56 : d - 0.1)]; })]; },
   },
   // The garden behind the rooms
   lawn: { parts: ({ w, h, d }) => { const wide = d > 20 ? 4.6 : 4; return times(Math.round(d / 1.5), (i) => [prop('box', i % 2 ? '#4f8a3a' : '#5f9a44', wide / 2 - w / 2 + 0.05, h - 0.02, (i + 0.5) * (d / Math.round(d / 1.5)) - d / 2, wide - 0.4, 0.05, d / Math.round(d / 1.5))]); } },
@@ -261,7 +263,7 @@ export const SKINS: Record<string, Skin> = {
     ],
   },
   window: { parts: ({ w, h, d }) => [...[0, h - 0.16].map((y) => prop('box', CREAM, 0, y, 0, w + 0.06, 0.16, d)), ...[-0.5, 0, 0.5].map((f) => prop('box', CREAM, 0, 0, f * (d - 0.14), w + 0.06, h, 0.14)), prop('box', CREAM, 0, h * 0.55, 0, w + 0.04, 0.12, d)] },
-  tiles: { parts: ({ w, h, d }) => { const n = Math.floor(d - 0.6); return times(n, (i) => [prop('box', i % 2 ? '#7a3a4a' : '#8f4a58', 0, h - 0.03, i + 0.5 - n / 2, w - 0.8, 0.05, 0.94)]); } },
+  tiles: { parts: ({ w, h, d }) => { const n = Math.floor(d - 0.6); return times(n, (i) => [prop('plain', i % 2 ? '#7a3a4a' : '#8f4a58', 0, h - 0.03, i + 0.5 - n / 2, w - 0.8, 0.05, 0.94)]); } },
   plank: { parts: ({ w, h, d }) => [prop('box', WOOD, 0, 0.02, 0, w - 0.1, h, d - 0.2), ...[-1, 1].flatMap((s) => [-0.4, 0.4].map((z) => prop('tube', STEEL, s * (w / 2 - 0.4), h, z, 0.16, 0.05, 0.16)))] },
   // Its back to the street
   sofa: {
@@ -350,7 +352,7 @@ const trail = (...way: [number, number][]): Prop[] => {
   for (let gone = 0, before = 0, k = 0; gone < all; gone += 2 - gone / all) {
     while (gone - before > legs[k].long) before += legs[k++].long;
     const { x, z, dx, dz, long } = legs[k], f = (gone - before) / long, w = 0.35 + (0.6 * gone) / all;
-    out.push(prop('tube', '#7a3020', x + dx * f, -0.02, z + dz * f, w, 0.05, w));
+    out.push(prop('tube', '#d2b488', x + dx * f, -0.02, z + dz * f, w, 0.05, w));
   }
   return twice(...out);
 };
@@ -448,6 +450,7 @@ export function partsOf(b: Box): Prop[] {
 
 const lying = (geo: THREE.BufferGeometry, along?: 'x' | 'z'): THREE.BufferGeometry => (along === 'x' ? geo.rotateZ(Math.PI / 2) : along ? geo.rotateX(Math.PI / 2) : geo);
 const UNIT: Record<Exclude<Prop['shape'], 'box' | 'soft'>, () => THREE.BufferGeometry> = {
+  plain: () => new THREE.BoxGeometry(1, 1, 1),
   ball: () => new THREE.SphereGeometry(0.5, 16, 10),
   tube: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
   taper: () => new THREE.CylinderGeometry(0.3, 0.5, 1, 24),
