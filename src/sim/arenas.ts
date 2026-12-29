@@ -147,29 +147,34 @@ const tomato = (x: number, y: number, z: number): Box => skin('tomato', cover(x,
 
 /**
  * Sock Drawer. A drawer slides right through the chest at x and sticks out on both sides in turn. y: its floor. The front is only drawn and no block:
- * whoever is held back by the chest slides off over it and is never pushed against the wood, however large they are.
+ * whoever is held back by the chest slides off over it and is never pushed against the wood, however large they are. For the same reason nothing stands
+ * less than 3 m beside its way.
  */
 const drawer = (x: number, z: number, y: number, dir: 1 | -1, phase: number): Box => move(skin('drawer', floor(x - dir * 5, y, z, 7.2, 5.7, 1)), dir * 10, 0, 0, 12, phase, 0.2);
 /** A chest along z with three columns: a way through below a shelf in the middle, and two drawers above each other on both sides of it. */
 const chest = (x: number, z: number): Box[] => [
-  skin('chest', floor(x, 10.1, z, 5.4, 21.6, 2.05)), floor(x, 3.4, z, 4, 6, 0.6), ...[-10.05, -3.35, 3.35, 10.05].map((k) => skin('post', cover(x, 0, z + k, 4.6, 8.05, 0.7))), ...[-6.7, 6.7].map((k) => skin('shut', cover(x, 3.75, z + k, 4, 0.6, 6))),
+  skin('chest', floor(x, 10.1, z, 5.4, 21.6, 2.05)), floor(x, 3.4, z, 4, 6, 0.6), ...[-10.05, -3.35, 3.35, 10.05].map((k) => skin('post', cover(x, 0, z + k, 4.6, 8.05, 0.7))), ...[-6.7, 6.7].map((k) => skin('shut', cover(x, 3.77, z + k, 4, 0.6, 6))),
 ];
-const socks = (x: number, z: number, y = 0): Box => skin('socks', cover(x, y, z, 2.2, 1.5, 2.2));
+const socks = (x: number, z: number, w = 2.2): Box => skin('socks', cover(x, 0, z, w, 1.5, w));
 const folded = (x: number, z: number, w: number, d: number): Box => skin('folded', cover(x, 0, z, w, 2.4, d));
 
-/** Snack Machine: a shelf from one x to another, with glass at the front and at the back. The camera looks through this glass, see view.ts. panes: how many on each side. */
-const shelf = (from: number, to: number, y: number, panes: number, deep = 6.6): Box[] => {
-  const wide = (to - from) / panes, x = (from + to) / 2, one = skin('shelf', floor(x, y, 0, to - from, deep, 0.56));
-  const pane = (i: number, side: 1 | -1): Box[] => pair(skin('pane', glass(cover(from + (i + 0.5) * wide, y, side * (deep / 2 - 0.2), wide - 0.1, 2.7, 0.4))));
+/**
+ * Snack Machine: a shelf from one x to another, with glass at the front and at the back. The camera looks through this glass, see view.ts. panes: how many on
+ * each side. Over the lowest one there is room for the largest player, the others are for people of a normal size.
+ */
+const FLOORS = [0, 5.26, 8.56] as const, DEEP = 6.6;
+const shelf = (from: number, to: number, y: typeof FLOORS[number], panes: number): Box[] => {
+  const wide = (to - from) / panes, x = (from + to) / 2, one = skin('shelf', floor(x, y, 0, to - from, DEEP, 0.56));
+  const pane = (i: number, side: 1 | -1): Box[] => pair(skin('pane', glass(cover(from + (i + 0.5) * wide, y, side * (DEEP / 2 - 0.2), wide - 0.1, y ? 2.7 : 4.6, 0.4))));
   return [...(x ? pair(one) : [one]), ...Array.from({ length: panes }, (_, i) => [...pane(i, 1), ...(x ? pane(i, -1) : [])]).flat()];
 };
 const can = (x: number, y: number, z: number): Box => skin('can', cover(x, y, z, 1.7, 2.1, 1.7));
 const crisps = (x: number, y: number, z: number, w = 2.4, d = 1): Box => skin('crisps', cover(x, y, z, w, 1.4, d));
 const bar = (x: number, y: number, z: number, d = 2.6): Box => skin('bar', cover(x, y, z, 1.1, 2.3, d));
-/** The housing: two sides and the two beams that hold them together above the glass. half: how far the sides are from the middle. */
-const machine = (half: number, low: number, high: number, deep = 6.6): Box[] => [
-  ...pair(skin('side', cover(-half - 0.5, low - 3.4, 0, 1, high - low + 5, deep + 0.4))), ...pair(skin('beam', cover(0, high, deep / 2 + 0.1, 2 * half + 2, 1.6, 0.6))),
-  skin('foot', floor(0, low, 0, 2 * half, deep, 3.4)),
+/** The housing and the lowest shelf: two sides and the two beams that hold them together above the glass. half: how far the sides are from the middle. */
+const machine = (half: number, panes: number): Box[] => [
+  ...pair(skin('side', cover(-half - 0.5, -3.4, 0, 1, 17, DEEP + 0.4))), ...pair(skin('beam', cover(0, 11.9, DEEP / 2 + 0.1, 2 * half + 2, 1.7, 0.6))),
+  skin('foot', floor(0, 0, 0, 2 * half, DEEP, 3.4)), ...shelf(-half, half, 0, panes).slice(1),
 ];
 
 /** Laundry Day: a line with so many sheets, and the same after half a turn. */
@@ -578,20 +583,20 @@ export const ARENAS: Arena[] = [
     palette: { sky: '#0a4a4a', low: '#c87a8a', body: '#5a4070', top: '#c884d4', cover: '#efe0b8', glow: '#fff6d0', accent: '#3dffb0', field: '#c01a9a' },
     boxes: [
       floor(0, 0, 0, 36, 30, 1.6), ...chest(0, 0),
-      ...[drawer(0, -6.7, 1.1, 1, 0), drawer(0, -6.7, 5.4, -1, 0.25), folded(-13.2, 0, 1.6, 5), socks(-13, -7.4), socks(-6, 1.8), folded(-9.4, 12.4, 3.4, 1.6)].flatMap(pair),
+      ...[drawer(0, -6.7, 1.1, 1, 0), drawer(0, -6.7, 5.4, -1, 0.25), folded(-13.2, 0, 1.6, 5), socks(-13, -7.4), socks(-6, 0, 1.5), folded(-13.4, 12.4, 3.4, 1.6)].flatMap(pair),
     ],
     pads: pads(-4.6, 0, -12.6, 25),
     spawns: spawns([-16.2, 0, 0], [-16.2, 0, 2.8], [-16.2, 0, -2.8], [-16.2, 0, 5.6]),
     large: {
       boxes: [
-        floor(0, 0, 0, 42, 47, 1.8), folded(0, 0, 1.6, 4.4),
+        floor(0, 0, 0, 42, 47, 1.8), folded(0, 0, 4.4, 0.6),
         ...[
-          ...chest(-6, -12.9), socks(-6, -11), drawer(-6, -6.2, 1.1, 1, 0), drawer(-6, -6.2, 5.4, -1, 0.25), drawer(-6, -19.6, 1.1, -1, 0), drawer(-6, -19.6, 5.4, 1, 0.25),
-          folded(-16.6, 0.6, 1.6, 4.8), folded(-6.6, 5.6, 1.6, 4), socks(-11.6, 3), socks(-9.6, 13.6), folded(-15, 10, 3.6, 1.6), socks(-7, 18.4),
+          ...chest(-5, -12.9), drawer(-5, -6.2, 1.1, 1, 0), drawer(-5, -6.2, 5.4, -1, 0.25), drawer(-5, -19.6, 1.1, -1, 0), drawer(-5, -19.6, 5.4, 1, 0.25),
+          folded(-17.5, 0.6, 1.6, 5.4), folded(-7.6, 5.6, 1.6, 4), socks(-11.6, 3), socks(-9.6, 13.6), folded(-15, 10, 3.6, 1.6), socks(-8, 18.4),
         ].flatMap(pair),
       ],
-      pads: [...pads(-10.8, 0, -12.9, 17), ...pads(-6, 0, 1, 25)],
-      spawns: spawns([-19.2, 0, 0], [-19.2, 0, 2.6], [-19.2, 0, -2.6], [-19.2, 0, 5.2]),
+      pads: [...pads(-9.8, 0, -12.9, 17), ...pads(-5, 0, 1, 25)],
+      spawns: spawns([-19.6, 0, 0], [-19.6, 0, 2.6], [-19.6, 0, -2.6], [-19.6, 0, 5.2]),
     },
   },
   {
@@ -599,22 +604,21 @@ export const ARENAS: Arena[] = [
     text: 'Many shelves, no room. The glass keeps you in until somebody shoots it.',
     palette: { sky: '#0c1a44', low: '#2f4a9a', body: '#7a1022', top: '#dcd030', cover: '#8a3dd0', glow: '#fff8d0', accent: '#ff3f9a', field: '#1fc060' },
     boxes: [
-      ...machine(13, 0, 10.4), ...shelf(-13, 13, 0, 4).slice(1), ...shelf(-5, 5, 3.3, 2), ...shelf(-10, -3.8, 6.6, 1),
-      bar(0, 0, 0), bar(0, 3.3, 0),
-      ...[can(-5.4, 0, -1.6), crisps(-3.4, 0, 1.7), can(-2.6, 3.3, 1.2), crisps(-5.2, 6.6, 0.4, 1, 2.6), can(-7.6, 6.6, -1.9)].flatMap(pair),
+      ...machine(15.5, 4), ...shelf(-6, 6, 5.26, 2), ...shelf(-11, -3, 8.56, 1), bar(0, 5.26, 0),
+      ...[bar(-3, 0, 1.6), can(-7.8, 0, -1.7), crisps(-9.8, 0, 1.6, 1, 2.4), can(-3.4, 5.26, 1.2), bar(-5.4, 8.56, 0.4), can(-8, 8.56, -1.9)].flatMap(pair),
     ],
-    pads: pads(-11.4, 0, 0, 22),
-    spawns: spawns([-9, 0, -1.6], [-7, 6.6, 0.4], [-8, 0, 1.4], [-9, 6.6, 1.2]),
+    pads: [...pads(-14, 0, 0, 25), ...pads(-7.6, 0, 1.6, 18.5)],
+    spawns: spawns([-11.4, 0, -2.3], [-7.6, 8.56, 0.8], [-11.6, 0, 2.2], [-9.8, 8.56, 0.6]),
     large: {
       boxes: [
-        ...machine(21.5, -3.3, 10.4), ...shelf(-21.5, 21.5, -3.3, 6).slice(1), ...shelf(-5, 5, 0, 2), ...shelf(-17, -9, 0, 1), ...shelf(-13, -2, 3.3, 2), ...shelf(-5, 5, 6.6, 1), ...shelf(-17, -9, 6.6, 1),
-        bar(0, -3.3, 0), bar(0, 0, 0), bar(0, 6.6, 0),
+        ...machine(21.5, 6), ...shelf(-5, 5, 5.26, 2), ...shelf(-17, -9, 5.26, 1), ...shelf(-13, -2, 8.56, 2), bar(0, 5.26, 0),
         ...[
-          can(-14, -3.3, -1.6), crisps(-10.6, -3.3, 1.6), can(-6, -3.3, 0), can(-2.6, 0, -1.6), can(-11.4, 0, 1.4), bar(-14, 0, -1.2), crisps(-10.2, 3.3, 1.2), bar(-6.6, 3.3, -0.8), can(-4.4, 3.3, 1.6), crisps(-2.3, 6.6, 1.4), bar(-11, 6.6, 0.8), can(-14.4, 6.6, -1.4),
+          bar(-2.2, 0, 1.6), can(-6.8, 0, -1.7), crisps(-12, 0, 2), can(-17.2, 0, -1.9),
+          can(-2.6, 5.26, -1.6), can(-11.4, 5.26, 1.4), crisps(-10.2, 8.56, 1.2), bar(-6.6, 8.56, -0.8), can(-4.4, 8.56, 1.6),
         ].flatMap(pair),
       ],
-      pads: pads(-19.8, -3.3, 0, 25),
-      spawns: spawns([-17, -3.3, 0], [-15.8, 0, 1.2], [-15.6, 6.6, 1], [-16.6, -3.3, 2]),
+      pads: [...pads(-19.9, 0, 0, 19), ...pads(-7, 0, 1.6, 18.5)],
+      spawns: spawns([-17.6, 0, 2.4], [-12, 8.56, -1.2], [-14.6, 0, -2.4], [-8.4, 8.56, -1.4]),
     },
   },
   {

@@ -39,8 +39,8 @@ const SOCKS = ['#e8489a', '#3fae5a', '#f0e05a', '#8a4ad8', '#d8d2bc', '#c02848']
 const flatSock = (x: number, y: number, z: number, n: number, way: 1 | -1): Prop[] => {
   const c = SOCKS[n % SOCKS.length], s = SOCKS[(n + 1) % SOCKS.length];
   return [
-    prop('box', c, x, y, z, 0.8, 0.08, 1.9), prop('ball', c, x + way * 0.5, y - 0.04, z + 0.85, 1.7, 0.14, 0.86), prop('ball', s, x - way * 0.12, y - 0.04, z + 0.95, 0.7, 0.15, 0.7), prop('ball', s, x + way * 1.12, y - 0.04, z + 0.85, 0.55, 0.15, 0.7),
-    ...[-0.78, -0.35, 0.08].map((k) => prop('box', s, x, y, z + k, 0.84, 0.1, 0.2)),
+    prop('box', c, x, y, z, 0.8, 0.07, 1.9), prop('tube', c, x + way * 0.5, y, z + 0.85, 1.7, 0.07, 0.86), prop('tube', s, x - way * 0.12, y, z + 0.95, 0.7, 0.09, 0.7), prop('tube', s, x + way * 1.12, y, z + 0.85, 0.5, 0.09, 0.62),
+    ...[-0.78, -0.35, 0.08].map((k) => prop('box', s, x, y, z + k, 0.84, 0.09, 0.2)),
   ];
 };
 
@@ -48,8 +48,8 @@ const SNACKS = ['#7a35c8', '#2fa04a', '#e0408a', '#1f8a7a'], BODYWORK = '#b01230
 /** What is next to each other has different colours. */
 const snack = ({ min }: Box): string => SNACKS[Math.round(Math.abs(min.x) * 0.9 + Math.abs(min.y) * 0.7 + (min.x > 0 ? 1 : 0)) % SNACKS.length];
 /** The spring that pushes the snacks out. */
-const coil = (w: number, _h: number, d: number): Prop[] => [-0.36, 0, 0.36].map((k) => prop('ring', STEEL, 0, -0.2, k * d, w + 0.5, w * 0.7, 0.14, 'z'));
-const priceTag = (x: number, y: number, z: number, i: number, s: number): Prop[] => [prop('box', '#f4f4e0', x, y, z, 0.9, 0.4, 0.1), prop('box', INK, x - 0.18, y + 0.1, z + s * 0.04, 0.12, 0.22, 0.06), prop('box', INK, x + 0.06, y + 0.1, z + s * 0.04, i % 2 ? 0.22 : 0.1, 0.22, 0.06)];
+const coil = (w: number, _h: number, d: number): Prop[] => [-0.24, 0.24].map((k) => prop('ring', STEEL, 0, -0.2, k * d, w + 0.5, w * 0.7, 0.14, 'z'));
+const priceTag = (x: number, y: number, z: number, i: number, s: number): Prop[] => [prop('box', '#f4f4e0', x, y, z, 0.9, 0.4, 0.1), prop('box', INK, x - 0.08, y + 0.1, z + s * 0.04, i % 2 ? 0.42 : 0.26, 0.2, 0.06)];
 
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
