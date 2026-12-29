@@ -16,11 +16,11 @@ import { Cat } from '../src/view/cat.ts';
 const CATS = layouts(ARENAS.find((a) => a.name === 'The Cat')!), PERIOD = 10 * TICK_RATE;
 const pawOf = (a: Arena): Box => a.boxes.find((b) => b.skin === 'paw')!, plateOf = (a: Arena): Box => a.boxes.find((b) => b.skin === 'dish')!;
 
-test('whoever stands below a paw goes down with the plate and comes back up, unhurt and never inside a block', () => {
+test('whoever stands below a paw goes down with the plate and comes back up, unhurt, never inside a block and never thrown away', () => {
   for (const arena of CATS) {
     const { min, max } = plateOf(arena), paw = pawOf(arena);
-    assert.ok(paw.min.y + paw.move!.y - (max.y + plateOf(arena).move!.y) > 3.09, 'less room than it says');
-    for (const size of [0.35, 1, 1.7, 2]) for (const [dx, dz] of [[0, 0], [0.3, 0.3], [0.49, 0], [0, -0.49], [0.55, 0.2], [0.53, 0.53]]) {
+    assert.ok(paw.min.y + paw.move!.y - (max.y + plateOf(arena).move!.y) > 4.59, 'less room than it says');
+    for (const size of [0.35, 1, 1.7, 2.1, 2.5, 3]) for (const [dx, dz] of [[0, 0], [0.2, 0.1], [0.3, 0.3], [-0.42, 0.42], [0.49, 0], [0.6, 0], [0, -0.49], [0.55, 0.2], [0.53, 0.53]]) {
       const m = new Match(cleanRules({ timeLimit: 0 }), 1);
       m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === 'The Cat'), phase: 'countdown', phaseT: ROUND.countdown });
       Object.defineProperty(m, 'arena', { value: arena });
@@ -29,19 +29,21 @@ test('whoever stands below a paw goes down with the plate and comes back up, unh
       me.pos = v3((min.x + max.x) / 2 + dx * (max.x - min.x), 0.1, (min.z + max.z) / 2 + dz * (max.z - min.z));
       let lowest = 0;
       for (let i = 0; i < PERIOD + 30; i++) {
+        const { x, z } = me.pos;
         foe.pos = v3(0, 60, 0);
         m.step(m.players.map(idleCmd));
-        const { pos } = me, inside = m.boxes.find((b) => Math.min(pos.x + h - b.min.x, b.max.x - pos.x + h, pos.z + h - b.min.z, b.max.z - pos.z + h, pos.y + BODY.height * size - b.min.y, b.max.y - pos.y) > 0.01);
+        const { pos } = me, far = Math.hypot(pos.x - x, pos.z - z), inside = m.boxes.find((b) => Math.min(pos.x + h - b.min.x, b.max.x - pos.x + h, pos.z + h - b.min.z, b.max.z - pos.z + h, pos.y + BODY.height * size - b.min.y, b.max.y - pos.y) > 0.01);
         assert.ok(!inside, `${at} is inside ${inside?.skin} after ${i} steps`);
+        assert.ok(i < 5 || far < 2, `${at} is thrown ${far} m in one step`);
         lowest = Math.min(lowest, pos.y);
       }
       assert.ok(me.pos.y > -0.5 && me.hp === me.stats.maxHp, `${at}: ${me.pos.y} m, ${me.hp} health`);
-      if (Math.max(Math.abs(dx), Math.abs(dz)) < 0.4) assert.ok(lowest < -2.8, `${at} was not pushed down`);
+      if (Math.max(Math.abs(dx), Math.abs(dz)) < 0.25) assert.ok(lowest < -3.7, `${at} was not pushed down`);
     }
   }
 });
 
-test('even somebody too tall for the room under the paw comes back up, and one can ride on the paw', () => {
+test('even the largest comes back up from under the paw, and one can ride on it', () => {
   for (const arena of CATS) for (const [size, on] of [[3, 'dish'], [2.5, 'dish'], [3, 'paw'], [1, 'paw']] as const) {
     const m = new Match(cleanRules({ timeLimit: 0 }), 1), b = on === 'paw' ? pawOf(arena) : plateOf(arena), h = BODY.half * size;
     m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === 'The Cat'), phase: 'countdown', phaseT: ROUND.countdown });

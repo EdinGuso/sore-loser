@@ -78,15 +78,15 @@ const spawns = (...p: [number, number, number][]): [V3[], V3[]] => [p.map(([x, y
 
 /**
  * The Cat: a hole in the table w wide and d deep, a plate that fills it, and a paw above. When the paw comes down, the plate goes down with it, so that there
- * are never less than 3.1 m between them: whoever stands there is pushed below the table and not crushed. The paw is 1.5 m smaller than the hole on every side,
- * so it touches nobody on the table. The plate lies deeper than the table, or it could not go up again past somebody who stands on both.
+ * are never less than 4.6 m between them, enough for the largest: whoever stands there is pushed below the table and not crushed. Two jumps lead out. The paw is 1.6 m smaller than the hole on every side,
+ * so it touches nobody of normal size on the table, and beside the cake there is room for the largest. The plate lies deeper than the table, or it could not go up again past somebody who stands on both.
  */
 const paw = (x: number, z: number, w: number, d: number): Box[] => {
   const down = (b: Box, y: number): Box[] => pair(move(b, 0, y, 0, 10, 0, 0.34));
-  return [...down(skin('paw', cover(x, 5.5, z, w - 3, 2.8, d - 3)), -5.3), ...down(skin('paw', cover(x, 8.3, z, 2.4, 4.4, 2.4)), -5.3), ...down(skin('dish', floor(x, -0.4, z, w - 0.1, d - 0.1, 0.6)), -2.5)];
+  return [...down(skin('paw', cover(x, 5.5, z, w - 3.2, 2.8, d - 3.2)), -4.7), ...down(skin('paw', cover(x, 8.3, z, 2.4, 4.4, 2.4)), -4.7), ...down(skin('dish', floor(x, -0.4, z, w - 0.1, d - 0.1, 0.6)), -3.4)];
 };
 /** The table is thick, because its sides are the walls of the holes. */
-const table = (x: number, z: number, w: number, d: number): Box => skin('cloth', floor(x, 0, z, w, d, 3.8));
+const table = (x: number, z: number, w: number, d: number): Box => skin('cloth', floor(x, 0, z, w, d, 4.2));
 const mug = (x: number, z: number): Box[] => pair(skin('mug', cover(x, 0, z, 2.4, 2.3, 2.4)));
 const shaker = (x: number, z: number): Box[] => pair(skin('shaker', cover(x, 0, z, 1.5, 1.9, 1.5)));
 const carton = (x: number, z: number, w = 1.6, d = 4): Box[] => pair(skin('carton', cover(x, 0, z, w, 2.6, d)));
