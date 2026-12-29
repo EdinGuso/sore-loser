@@ -615,7 +615,7 @@ export class Match {
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
     const smash = SMASH * Math.sqrt(this.gravity), broken = boxes.filter((b) => b.glass && this.isIn(p, b));
     for (const k of ['x', 'z', 'y'] as const) {
-      const speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
+      const from = p.pos.y, speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
       let bouncy = false;
       p.pos[k] += speed * DT;
       for (const b of boxes) {
@@ -623,7 +623,9 @@ export class Match {
         if (broken.includes(b)) continue;
         if (b.glass && k === 'y' && p.vel.y > smash) { this.chip(b, b.glass, p.pos); continue; }
         if (k === 'y') {
-          if (speed <= 0) { p.pos.y = b.max.y; p.grounded = true; } else p.pos.y = b.min.y - tall - 1e-4;
+          if (speed <= 0) { p.pos.y = b.max.y; p.grounded = true; }
+          else if (from + tall > b.min.y || from < b.min.y - tall - 1e-4) p.pos.y = b.min.y - tall - 1e-4;
+          else p.pos.y = from; // hardly any room, and the feet must not go down into the floor
         } else {
           p.pos[k] = speed > 0 ? b.min[k] - h - 1e-4 : b.max[k] + h + 1e-4;
           bouncy ||= !!b.bouncy;
