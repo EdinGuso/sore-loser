@@ -370,6 +370,8 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
 
 - How long somebody who does not know the way needs until they first see an opponent, median of 40 tries: Cinnamon Roll 11 s in the small one, 32 s in the large one with closed walls and 7.5 s with a gap in each arm. In other arenas 0.1 to 4.3 s.
 - Bad Neighbours, 30 fights for each size: 59 to 65% of the bots went over to the other house, and 61 to 65% of the knock-outs came from inside the same house.
+- A picture with 8 players at 1600 x 900, all arenas in turn in one browser on a busy PC, median of 6, against Treehouse: The Archive and Overpacked 1.1 times as long, Bad Neighbours and Checkout 1.2, Cinnamon Roll 1.3 (the fastest of the 6: 1.1).
+  Before small parts got sharp edges, The Archive and Bad Neighbours took 1.4 times as long.
 - Overpacked with all glass gone from the start, 30 fights for each size: median 17 to 29 s, longest 46 s.
 
 ### Bots that find their way (0.19.0)
