@@ -331,6 +331,13 @@ test('while choosing, the cards of the others hang down from their heads, and a 
   await page.mouse.move(ticket.x + 40, ticket.y + 200);
   await expect(look).toBeEmpty();
   await expect(page.locator('#offer .ticket').first()).toHaveClass(/ on/);
+  // The receipts show what an own card would change, but not beside the card of somebody else: that would look like its effect.
+  const changes = page.locator('.value:is(.up, .down)');
+  await expect(changes).not.toHaveCount(0);
+  await at(1).hover();
+  await expect(changes).toHaveCount(0);
+  await page.mouse.move(ticket.x + 40, ticket.y + 200);
+  await expect(changes).not.toHaveCount(0);
 });
 
 // Bug (2026-12-29): with calm effects the card somebody points at faded in like a new ticket, so for half a second there was only the name above an empty place.

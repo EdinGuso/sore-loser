@@ -58,6 +58,8 @@ export class PickScreen {
   private board = new Map<number, string>(); // what each player on it has taken
   /** The match and the player whose values are on the receipts, while there is something to choose. */
   private own: { m: Match; me: number } | null = null;
+  /** The own offered card that is open. */
+  private open?: CardId;
   private match: Match | null = null;
   private team = 0;
   /** Whose head or card somebody points at, also while there is no card yet. */
@@ -90,6 +92,7 @@ export class PickScreen {
     this.team = m.players[me].team;
     this.others = '';
     this.taken = -1;
+    this.open = undefined;
     this.lookAt(-1);
     this.board.clear();
     $('board').replaceChildren();
@@ -180,6 +183,8 @@ export class PickScreen {
     const box = $('look'), on = from && p && p.chosen !== null && (!board || $('board').matches('.crowd'));
     for (const c of $('board').children) c.classList.toggle('looked', !!on && c === from);
     box.replaceChildren();
+    // Beside the card of somebody else, the changes of an own one would look like its effect.
+    this.showValues(on ? undefined : this.open);
     if (!on) return;
     const { clientWidth: wide, clientHeight: high } = pick, ui = pick.getBoundingClientRect().width / wide, ticket = this.takenTicket(p), plate = make('div', `plate${from.querySelector('.mine') ? ' mine' : ''}`);
     ticket.classList.add('on');
@@ -218,6 +223,7 @@ export class PickScreen {
   private point(ticket: HTMLElement, id: CardId): void {
     if (this.taken >= 0 || ticket.classList.contains('on')) return;
     for (const t of $('offer').children) t.classList.toggle('on', t === ticket);
+    this.open = id;
     this.showValues(id);
     this.cutAll();
     const r = ticket.getBoundingClientRect();
