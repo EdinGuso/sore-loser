@@ -218,6 +218,51 @@ export const SKINS: Record<string, Skin> = {
       prop('ball', '#d8263c', w * 0.46, h * 0.6, 0, 0.5, 0.2, 0.45), ...[-1, 1].flatMap((s) => [prop('ball', INK, w * 0.36, h * 0.74, s * 0.28, 0.2, 0.22, 0.2), prop('ball', '#e8c020', -0.15, h * 0.2, s * d * 0.44, 0.9, 0.5, 0.3)]),
     ],
   },
+  // Bad Neighbours. Each house has a wallpaper of its own
+  house: {
+    instead: true,
+    parts: ({ w, h, d }, b) => {
+      const left = b.min.x + b.max.x < 0, thin = w < d, long = Math.max(w, d), n = Math.round(long / 1.3), floors = h > 5 ? [1.2, 5.2] : [0];
+      return [
+        prop('box', left ? '#8a3f72' : '#5f7a34', 0, 0, 0, w, h, d), ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * long; return [prop('box', left ? '#b86a98' : '#8fa850', thin ? 0 : at, 0.02, thin ? at : 0, thin ? w + 0.05 : 0.45, h - 0.04, thin ? 0.45 : d + 0.05)]; }),
+        ...floors.map((y) => prop('box', PAPER, 0, y, 0, w + 0.1, 0.3, d + 0.1)), ...(h > 5 ? [prop('box', PAPER, 0, h - 0.2, 0, w + 0.2, 0.24, d + 0.2)] : [prop('box', GOLD, 0, 1.3, long * 0.2, w + 0.16, 1.1, 1.5), prop('box', left ? '#5fa83a' : '#d03a6a', 0, 1.42, long * 0.2, w + 0.2, 0.86, 1.26), prop('ball', PAPER, 0, 1.55, long * 0.2, w + 0.26, 0.6, 0.6)]),
+      ];
+    },
+  },
+  fence: {
+    instead: true,
+    parts: ({ w, h, d }) => { const thin = w < d, long = Math.max(w, d), n = Math.round(long / 0.8); return [...[1.5, 3.1].map((y) => prop('box', '#8a7a58', 0, y, 0, w, 0.3, d)), prop('box', '#b8a888', 0, 0, 0, thin ? w - 0.2 : w, h - 0.3, thin ? d : d - 0.2), ...times(n, (i) => { const at = ((i + 0.5) / n - 0.5) * long; return [prop('box', '#c8bc9c', thin ? 0 : at, 1.1, thin ? at : 0, thin ? w - 0.1 : 0.56, h - 1.1 - (i % 2) * 0.2, thin ? 0.56 : d - 0.1)]; })]; },
+  },
+  // The garden behind the rooms
+  lawn: { parts: ({ w, h, d }) => { const wide = d > 20 ? 4.6 : 4; return times(Math.round(d / 1.5), (i) => [prop('box', i % 2 ? '#4f8a3a' : '#5f9a44', wide / 2 - w / 2 + 0.05, h - 0.02, (i + 0.5) * (d / Math.round(d / 1.5)) - d / 2, wide - 0.4, 0.05, d / Math.round(d / 1.5))]); } },
+  gnome: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('tube', '#7a5ad0', 0, 0, 0, w, 0.75, d * 0.95), prop('tube', INK, 0, 0.42, 0, w * 1.02, 0.14, d * 0.98), prop('ball', '#e8b8a0', 0, 0.55, 0, w * 0.75, 0.7, d * 0.75), prop('ball', '#e8e0d0', w * 0.16, 0.35, 0, w * 0.66, 0.65, d * 0.8),
+      prop('ball', '#e09080', w * 0.4, 0.85, 0, 0.24, 0.22, 0.24), ...[-1, 1].map((s) => prop('ball', INK, w * 0.33, 1.02, s * 0.17, 0.1, 0.12, 0.1)), prop('cone', '#d02040', 0, 1.08, 0, w * 0.86, h - 1.08, d * 0.86),
+    ],
+  },
+  window: { parts: ({ w, h, d }) => [...[0, h - 0.16].map((y) => prop('box', PAPER, 0, y, 0, w + 0.06, 0.16, d)), ...[-0.5, 0, 0.5].map((f) => prop('box', PAPER, 0, 0, f * (d - 0.14), w + 0.06, h, 0.14)), prop('box', PAPER, 0, h * 0.55, 0, w + 0.04, 0.12, d)] },
+  tiles: { parts: ({ w, h, d }) => { const n = Math.floor(d - 0.6); return times(n, (i) => [prop('box', i % 2 ? '#7a3a4a' : '#8f4a58', 0, h - 0.03, i + 0.5 - n / 2, w - 0.8, 0.05, 0.94)]); } },
+  plank: { parts: ({ w, h, d }) => [prop('box', WOOD, 0, 0.02, 0, w - 0.1, h, d - 0.2), ...[-1, 1].flatMap((s) => [-0.4, 0.4].map((z) => prop('tube', STEEL, s * (w / 2 - 0.4), h, z, 0.16, 0.05, 0.16)))] },
+  // Its back to the street
+  sofa: {
+    instead: true,
+    parts: ({ w, h, d }, b) => {
+      const c = b.min.x + b.max.x < 0 ? '#2f9a7a' : '#c02a50', light = b.min.x + b.max.x < 0 ? '#5fc09a' : '#e06080';
+      return [prop('box', c, 0, 0, 0, w, 0.5, d), prop('box', c, w / 2 - 0.25, 0, 0, 0.5, h, d), ...[-1, 1].flatMap((s) => [prop('box', c, 0, 0, s * (d / 2 - 0.2), w, 0.95, 0.4), prop('box', light, -0.25, 0.45, s * 0.67, w - 0.5, 0.25, 1.26), prop('box', light, w / 2 - 0.55, 0.65, s * 0.67, 0.3, 0.7, 1.2)]), prop('box', GOLD, w / 2 - 0.75, 0.68, -0.8, 0.2, 0.5, 0.5)];
+    },
+  },
+  wardrobe: { instead: true, parts: ({ w, h, d }) => [prop('box', WOOD, 0, 0.1, 0, w - 0.06, h - 0.2, d - 0.06), prop('box', '#6a3a2a', 0, h - 0.16, 0, w, 0.16, d), prop('box', '#6a3a2a', 0, 0, 0, w, 0.14, d), ...[-1, 1].flatMap((s) => [prop('box', '#a86a48', 0, 0.3, s * d * 0.24, w, h - 0.65, d * 0.4), prop('ball', GOLD, 0, 1.2, s * 0.12, w + 0.12, 0.14, 0.14)])] },
+  fridge: { instead: true, parts: ({ w, h, d }) => [prop('box', '#dcd8c8', 0, 0, 0, w, h, d), prop('box', INK, 0, h * 0.62, 0, w + 0.02, 0.05, d + 0.02), ...[0.5, 0.72].map((f) => prop('box', GREY, -w / 2 - 0.04, h * f - 0.2, -d * 0.32, 0.1, 0.44, 0.1)), ...[[0.3, 2, '#e8407a'], [0, 2.15, '#5fc04a'], [0.35, 1.3, GOLD]].map(([z, y, c]) => prop('box', c as string, -w / 2, y as number, z as number, 0.06, 0.18, 0.18))] },
+  bath: {
+    instead: true,
+    parts: ({ w, h, d }) => [prop('box', '#e4dccc', 0, 0.15, 0, w - 0.1, h - 0.35, d - 0.1), prop('box', '#f0e8d8', 0, h - 0.24, 0, w, 0.24, d), prop('box', '#8fdcc0', 0, h - 0.03, 0, w - 0.4, 0.05, d - 0.4), ...[-1, 1].flatMap((s) => [-1, 1].map((t) => prop('ball', GOLD, s * (w / 2 - 0.3), 0, t * (d / 2 - 0.4), 0.35, 0.35, 0.35))), ...[[0.2, 0.5, 0.7], [-0.25, 0.9, 0.55], [0.1, 1.1, 0.5]].map(([x, z, r]) => prop('ball', '#ffffff', x, h - 0.12, z, r, r * 0.6, r)), prop('tube', GOLD, 0, h, -d / 2 + 0.15, 0.12, 0.35, 0.12)],
+  },
+  // Turned up, and aimed at the other house
+  speaker: { instead: true, parts: ({ w, h, d }) => [prop('box', '#3a3248', 0, 0, 0, w, h, d), ...[[0.12, 1.5], [1.62, 0.8]].flatMap(([y, r]) => [prop('tube', GOLD, w / 2, y, 0, 0.1, r, r, 'x'), prop('tube', '#1c1828', w / 2 + 0.03, y + r * 0.08, 0, 0.1, r * 0.84, r * 0.84, 'x'), prop('ball', '#ff4f9a', w / 2 + 0.05, y + r * 0.32, 0, 0.3, r * 0.36, r * 0.36)])] },
+  chimney: { instead: true, parts: ({ w, h, d }) => [...times(5, (i) => [prop('box', i % 2 ? '#a04a4a' : '#8a3a40', 0, (i * (h - 0.4)) / 5, 0, w - (i % 2) * 0.08, (h - 0.4) / 5, d - (i % 2) * 0.08)]), prop('box', PAPER, 0, h - 0.4, 0, w + 0.1, 0.25, d + 0.1), ...[-1, 1].map((s) => prop('tube', '#a04a4a', s * 0.42, h - 0.2, 0, 0.55, 0.4, 0.55))] },
+  hedge: { instead: true, parts: ({ w, h, d }) => times(4, (i) => [prop('ball', i % 2 ? '#3f8a34' : '#4f9f3e', 0, -0.1, (i - 1.5) * (d - 1.1) / 3, w * 1.25, h + 0.1, 1.3)]) },
 };
 
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
@@ -271,6 +316,15 @@ const lampAt = (x: number, z: number, color: string): Prop[] => [prop('tube', GR
 /** A receipt that somebody dropped. */
 const receipt = (x: number, z: number): Prop[] => twice(prop('box', '#f0ead8', x, -0.02, z, 3.4, 0.05, 1.1), ...times(6, (i) => [prop('box', INK, x + 1.3 - i * 0.45, -0.01, z - 0.1 * (i % 2), 0.12, 0.05, 0.8 - 0.2 * (i % 3))]));
 
+/** Bad Neighbours: washing on a line across the street. */
+const washing = (y: number, z: number, long: number): Prop[] => [
+  prop('box', PAPER, 0, y, z, long, 0.06, 0.06),
+  ...[[-1.9, '#e8407a'], [1.7, '#8a5ad0']].flatMap(([x, c]) => [prop('box', c as string, x as number, y - 1.35, z, 0.9, 1.35, 0.14), prop('box', c as string, x as number, y - 0.5, z, 1.6, 0.45, 0.14)]),
+  // Underpants with dots
+  prop('box', CERAMIC, 0, y - 0.55, z, 1.3, 0.55, 0.14), ...[-0.38, 0.38].map((x) => prop('box', CERAMIC, x, y - 0.95, z, 0.52, 0.45, 0.14)), ...[[-0.4, 0.35], [0.05, 0.2], [0.42, 0.4], [-0.35, 0.8], [0.38, 0.82]].map(([x, low]) => prop('ball', '#e8407a', x, y - low - 0.1, z, 0.2, 0.2, 0.2)),
+];
+const rug = (color: string, x: number, y: number, z: number, w: number, d: number): Prop[] => twice(prop('box', color, x, y - 0.02, z, w, 0.04, d), prop('box', PAPER, x, y - 0.01, z, w - 0.7, 0.045, d - 0.7), prop('box', color, x, y, z, w - 1.1, 0.045, d - 1.1));
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -306,6 +360,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
       ...[[-8.5, -3], [9.5, -3], [-11.5, -9], [9.5, -9], [-4.5, -15]].flatMap(([x, z]) => scanner(x, z, 5, 3.4)), ...[-3, -9, -15].flatMap((z) => rollers(23, z, 3.4)), ...receipt(4.6, 0), ...receipt(11, -6), ...receipt(-8, -12),
       ...twice(...lampAt(-15, -1, '#2fb050'), ...lampAt(-15, -5, '#d8263c'), ...lampAt(-15, 7, '#2fb050'), ...lampAt(-13, 11, '#d8263c')),
     ],
+  ],
+  'Bad Neighbours': [
+    [...washing(7.4, 3, 6.3), ...washing(9.6, -2.4, 6.3), ...rug('#8a5ad0', -7.6, 0, 0.8, 2.6, 4), ...rug('#2f9a7a', -7.2, 4, -5.4, 2.8, 2.6)],
+    [...washing(7.4, 3, 7.9), ...washing(11, -5, 7.9), ...washing(3.4, 12, 7.9), ...rug('#8a5ad0', -8.6, 0, -8, 2.6, 4), ...rug('#2f9a7a', -8.6, 4, 1.6, 2.6, 4)],
   ],
 };
 
