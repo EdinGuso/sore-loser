@@ -4,7 +4,7 @@ import type { GameEvent } from '../sim/match.ts';
 import { RANGE_CARDS } from '../sim/range.ts';
 import type { RangePlay } from '../sim/range.ts';
 import { $, draw, fitting, make } from './hud.ts';
-import { cut, fillReceipts, onTicket, read } from './pick.ts';
+import { cut, fillReceipts, onTicket, reachReceipts, read, unfold } from './pick.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
 import { whole } from './values.ts';
@@ -28,9 +28,14 @@ export class RangeScreen {
       block.append(...RANGE_CARDS.filter((id) => CARDS[id].tier === tier).map((id) => this.card(id, () => this.change(() => this.play!.take(id)))));
       return block;
     }));
-    // The gaps between the cards change nothing, so that nothing flickers.
-    $('range').addEventListener('mousemove', ({ target }) => this.point((target as Element).closest<HTMLElement>('[data-card]')?.dataset.card as CardId ?? ((target as Element).closest('#shelf, #rangeOwn') && this.pointed)));
-    $('range').addEventListener('mouseleave', () => this.point(null));
+    reachReceipts($('range'));
+    $('range').addEventListener('mousemove', ({ target }) => {
+      const at = target as Element;
+      unfold($('range'), at.closest('.receipt'));
+      // The gaps between the cards change nothing, so that nothing flickers.
+      this.point(at.closest<HTMLElement>('[data-card]')?.dataset.card as CardId ?? (at.closest('#shelf, #rangeOwn') && this.pointed));
+    });
+    $('range').addEventListener('mouseleave', () => { unfold($('range'), null); this.point(null); });
     $('range').addEventListener('focusin', ({ target }) => this.point((target as HTMLElement).dataset.card as CardId ?? null));
   }
 
@@ -49,9 +54,9 @@ export class RangeScreen {
   /** Opens or closes the drawer. */
   toggle(on: boolean): void {
     $('shelf').hidden = !on;
-    $('range').classList.toggle('open', on);
+    $('range').classList.toggle('choosing', on);
     if (this.play) this.play.quiet = on;
-    if (!on) { if ($('range').contains(document.activeElement)) (document.activeElement as HTMLElement).blur(); this.point(null); }
+    if (!on) { if ($('range').contains(document.activeElement)) (document.activeElement as HTMLElement).blur(); unfold($('range'), null); this.point(null); }
     if (this.play) this.showCards();
   }
 
@@ -117,11 +122,11 @@ export class RangeScreen {
     cut(ticket, CARDS[id].tier, 12);
   }
 
-  /** Goes to the nearest card in this direction. */
+  /** Goes to the nearest card or receipt in this direction. */
   go(key: string): boolean {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
     if (!way) return false;
-    const all = [...$('range').querySelectorAll<HTMLElement>('#shelf button, #rangeOwn button')], now = document.activeElement as HTMLElement;
+    const all = [...$('range').querySelectorAll<HTMLElement>('#shelf button, #rangeOwn button, .receipt')], now = document.activeElement as HTMLElement;
     const middle = (e: HTMLElement): number[] => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
     if (!all.includes(now)) { $('shelf').querySelector('button')!.focus(); return true; }
     const [x, y] = middle(now), far = (e: HTMLElement): number => {
