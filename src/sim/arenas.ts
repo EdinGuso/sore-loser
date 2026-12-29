@@ -39,6 +39,8 @@ export interface Arena extends Layout {
   palette: Palette;
   /** What stands there instead for teams with more than SMALL players. fits is for both versions together. */
   large?: Layout;
+  /** What stands there instead when the teams have won so many rounds before the fight. Only the last digits count. */
+  score?: (first: number, second: number) => Layout;
 }
 
 /** Platform given by its centre, the height of its top and its size. */
@@ -535,21 +537,34 @@ export const ARENAS: Arena[] = [
   },
 ];
 
+/** Scores that stand for all others in the checks: the start, the least ground, usual ones, and what comes after 9. */
+export const SCORES: [number, number][] = [[0, 0], [1, 1], [2, 1], [4, 7], [8, 8], [9, 9], [10, 12]];
 /** The largest team that plays in the small version of an arena with two. */
 export const SMALL = 2;
 const versions = new WeakMap<Arena, Arena[]>();
-/** The one or two versions of an arena, each with the teams it is made for. Always the same objects. */
+const scored = new WeakMap<Arena, Map<number, Arena>>();
+/** The version of an arena for this score. The same object for the same digits, because ways and pictures are kept by it. */
+export function scoreOf(a: Arena, first: number, second: number): Arena {
+  if (!a.score) return a;
+  let all = scored.get(a);
+  if (!all) scored.set(a, all = new Map());
+  const x = Math.max(0, first) % 10, y = Math.max(0, second) % 10;
+  let one = all.get(x * 10 + y);
+  if (!one) { const { score, ...rest } = a; all.set(x * 10 + y, one = { ...rest, ...score(x, y) }); }
+  return one;
+}
+/** The one or two versions of an arena, each with the teams it is made for, or those for SCORES. Always the same objects. */
 export function layouts(a: Arena): Arena[] {
   let all = versions.get(a);
   if (!all) {
     const { large, ...small } = a, { name, text, fits: [least, most], palette } = a;
-    all = large ? [{ ...small, fits: [least, SMALL] }, { name, text, palette, fits: [SMALL + 1, most], ...large }] : [a];
+    all = large ? [{ ...small, fits: [least, SMALL] }, { name, text, palette, fits: [SMALL + 1, most], ...large }] : a.score ? SCORES.map(([x, y]) => scoreOf(a, x, y)) : [a];
     versions.set(a, all);
   }
   return all;
 }
-/** The version of an arena that teams of this size play in. The same object every time. */
-export const layoutOf = (a: Arena, size: number): Arena => (size > SMALL && layouts(a)[1]) || layouts(a)[0];
+/** The version of an arena that teams of this size play in, at this score. The same object every time. */
+export const layoutOf = (a: Arena, size: number, score = [0, 0]): Arena => (a.score ? scoreOf(a, score[0], score[1]) : (size > SMALL && layouts(a)[1]) || layouts(a)[0]);
 
 export const fits = (a: Arena, size: number): boolean => size >= a.fits[0] && size <= a.fits[1];
 /**
