@@ -2,10 +2,11 @@
 // and somebody 20 m away was hardly ever hit: 6 damage a second instead of 57 with two of them. The card said nothing about it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CARD_IDS, CARDS, statsFor } from '../../src/sim/cards.ts';
+import { atLimit, CARD_IDS, CARDS, statsFor } from '../../src/sim/cards.ts';
 import type { CardId } from '../../src/sim/cards.ts';
 import { GUN, POWER } from '../../src/sim/config.ts';
-import { useful } from '../../src/sim/offer.ts';
+import { makeRng } from '../../src/sim/math.ts';
+import { copied, makeOffer, useful } from '../../src/sim/offer.ts';
 
 const more = CARD_IDS.filter((id) => CARDS[id].more?.pellets);
 
@@ -28,4 +29,19 @@ test('a card for more bullets a shot is only offered while all of them fit', () 
 test('the bullets of a normal gun reach the far side of an arena before later shots push them out', () => {
   const shots = Math.floor(POWER.bulletsEach / POWER.pelletsMost); // that are in the air at the same time
   assert.ok(shots * GUN.fireInterval * GUN.bulletSpeed > 35);
+});
+
+// The echoes are in the air too. With 45 bullets a shot, somebody with Echo Chamber did less damage on 20 m than without it.
+test('with Echo Chamber a shot has less room, whichever card comes first', () => {
+  const two: CardId[] = ['buck.e', 'buck.e'], three: CardId[] = ['buck', 'buck', 'buck'], full: CardId[] = ['buck.e', 'buck', 'buck'];
+  for (const own of [[], ['buck'], two, three] as CardId[][]) assert.ok(useful(own, 'echo'), `Echo Chamber for ${own}`);
+  assert.ok(!useful(full, 'echo'), 'Echo Chamber for 45 bullets');
+  assert.ok(useful(['buck.e', 'echo'], 'buck.e') && !useful(['buck.e', 'buck', 'echo'], 'buck') && useful(['buck.e', 'buck'], 'buck'));
+  assert.deepEqual([two, [...two, 'echo'], ['buck.e', 'buck'], ['buck.e', 'buck', 'echo']].map((x) => atLimit(statsFor(x as CardId[]), 'pellets')), [true, true, false, true]);
+});
+
+test('the copy of Plagiarism counts for the room that Echo Chamber leaves', () => {
+  const own: CardId[] = ['buck', 'buck', 'copy'], foes: CardId[][] = [['buck.e']];
+  assert.equal(copied(own, foes), 'buck.e');
+  for (let seed = 1; seed <= 400; seed++) assert.ok(!makeOffer(makeRng(seed), own, foes, 3, 9).offer.includes('echo'), `seed ${seed}`);
 });

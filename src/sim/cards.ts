@@ -383,12 +383,12 @@ export interface Card extends Effect, Pick<Kind, 'name' | 'text' | 'color' | 'gr
 /** Whether a number of a card is a disadvantage. */
 const hurts = (kind: keyof Effect, key: Value, v: number): boolean => key !== 'gravity' && (kind === 'less' ? v > 1 : v > 0) === LOW.includes(key);
 
-/** Whether a disadvantage of this card would cost nothing, because the value is already at its limit. next: with the card. */
+/** Whether a disadvantage of this card would cost nothing or hardly anything, because the value is at its limit. next: with the card. */
 export function painless(card: Card, now: Stats, next: Stats): boolean {
   return (['plus', 'more', 'less'] as const).some((kind) => (Object.entries(card[kind] ?? {}) as [Value, number][]).some(([key, v]) => {
     if (next.one && (key === 'ammo' || key === 'reload')) return false; // One and Done has limits of its own, and says so
     const k = key === 'rate' ? 'fireInterval' : key;
-    return hurts(kind, key, v) && now[k] === next[k];
+    return hurts(kind, key, v) && (now[k] === next[k] || (atLimit(next, k) && Math.abs(next[k] - now[k]) < 0.05 * now[k]));
   }));
 }
 
@@ -445,6 +445,8 @@ export function limit(s: Stats): void {
   for (const k of Object.keys(s) as (keyof Stats)[]) s[k] = clamp(s[k], LIMITS[k]?.[0] ?? 0, LIMITS[k]?.[1] ?? LARGEST);
   s.blockCooldown = Math.max(s.blockCooldown, s.blockTime + BLOCK.rest);
 }
+/** How many bullets of a shot have room in the air. Its echoes are there too. */
+export const mostPellets = (s: Stats): number => (s.echo ? POWER.pelletsEcho : POWER.pelletsMost);
 /** The smallest card for more bullets a shot. When not even that one fits, nobody gets more. */
 const LEAST_PELLETS = 1 + Math.min(...CARD_IDS.flatMap((id) => CARDS[id].more?.pellets ?? []));
 /** Whether a value stands at its limit, so that more cards for it change nothing. */
@@ -452,7 +454,7 @@ export function atLimit(s: Stats, k: keyof Stats): boolean {
   if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
   if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
   if (k === 'size' && s.size >= LIMITS.size![1]!) return true;
-  if (k === 'pellets') return s.pellets * LEAST_PELLETS > POWER.pelletsMost;
+  if (k === 'pellets') return s.pellets * LEAST_PELLETS > mostPellets(s);
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
 }
 

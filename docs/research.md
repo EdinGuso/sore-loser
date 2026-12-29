@@ -146,7 +146,7 @@ What the four changes against broken builds do:
   times a minute in Crossing. In Treehouse only 58% reach the other half (100% normally), elsewhere 83 to 100%.
 - **Eight players** with three epic Scatterbrains (125 bullets a shot, before the limit of 45) and 8 other cards each: a step takes 0.5 ms on average, 1.1 ms in the worst 5%, 4.2 ms at most. A state has 17 KB in the middle, 34 KB at most, with 1,120 bullets.
 - **Flight:** all bullets up to 138 m. With whole steps the fastest ones get at least 92 m, and two players are never more than about 76 m apart. Slow News flies 7.5 s, two copies 18.8 s, from three on 20 s (59, 24 and 20 m).
-- **Cards that are not offered because their downside is gone:** Big Boy from seven epic ones on, a fourth Straight Answer (only one bullet is left), Slow News and Seeker with bullets at 1 m/s, Seeker also at the top speed, and Boom, epic Big Shot and Straight Answer
+- **Cards that are not offered because their downside is gone:** Big Boy from six epic ones on, a fourth Straight Answer (only one bullet is left), Slow News and Seeker with bullets at 1 m/s, Seeker also at the top speed, and Boom, epic Big Shot and Straight Answer
   at one shot per step. Of 1,200 random decks with 10 cards one hid something, with 40 cards five. At least 54 cards are always left.
 
 ### The 16 cards from 60 to 75
