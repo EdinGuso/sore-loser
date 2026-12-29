@@ -59,7 +59,7 @@ const ARENA_SETS: { name: string; text: string; arenas?: string[] }[] = [
 ];
 
 /** Arenas side by side in the list. */
-const COLUMNS = 6;
+const COLUMNS = 7;
 
 const same = (a: unknown, b: unknown): boolean => String(a) === String(b);
 const NORMAL = cleanRules({});
