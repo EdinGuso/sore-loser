@@ -140,20 +140,21 @@ export class View {
     this.resize();
   }
 
-  /** Puts the players of a new match on screen. */
-  setup(m: Match, me: number, names: string[]): void {
+  /** Puts the players of a new match on screen. bars: whether one sees the health of the others over their heads. */
+  setup(m: Match, me: number, names: string[], bars = m.players.length === 2): void {
     this.me = this.watch = me;
+    this.yaw = m.players[me].yaw; // the first step may already turn the player to where the camera looks
     this.teams = m.players.map((p) => p.team);
     for (const c of this.chars) c.dispose();
     this.podium?.mesh.removeFromParent();
     this.podium = null;
     const duel = m.players.length === 2;
     // In team matches the names carry the health of teammates, and that of opponents stays unknown.
-    this.chars = m.players.map((p) => new Character(this.scene, this.color(p.id), COLORS[this.color(p.id) === COLORS[0] ? 1 : 0], duel && p.id !== me, duel ? null : p.id));
+    this.chars = m.players.map((p) => new Character(this.scene, this.color(p.id), COLORS[this.color(p.id) === COLORS[0] ? 1 : 0], bars && p.id !== me, duel ? null : p.id));
     this.spots = m.players.map(() => new THREE.Vector3());
     this.offset = m.players.map(() => v3());
     this.tags.setup(m, me, names);
-    this.world.build(m);
+    this.world.build(m.arena);
     this.shots.clear();
     this.shots.styles = [];
     this.worn = [];
@@ -217,7 +218,7 @@ export class View {
   }
 
   startFight(m: Match): void {
-    this.world.build(m);
+    this.world.build(m.arena);
     this.shots.clear();
     this.crowd.clear();
     this.jumped.set(0, 0, 0);

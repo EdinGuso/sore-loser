@@ -48,9 +48,19 @@
     <div id="pickValues"><div class="receipt"></div><div class="receipt"></div><div class="owned"></div></div>
   </div>
 
+  <div id="hits" aria-hidden="true"></div>
+  <div id="range" hidden>
+    <div id="dps" role="img" aria-label="Damage per second"><span data-symbol="damage"></span><b></b><small>/s</small></div>
+    <div class="receipt"></div><div class="receipt"></div>
+    <div id="rangeLook" aria-hidden="true"></div>
+    <div id="shelf" hidden></div>
+    <div id="rangeMine"><div id="rangeWay" role="img" aria-label="Tab: all cards"><kbd>TAB</kbd><span data-symbol="cards"></span></div><div id="rangeOwn"></div></div>
+  </div>
+
   <div id="grab" hidden><span data-symbol="mouse"></span>Click</div>
 
   <div id="menu" class="screen">
+    <div class="ball third"><div class="look" data-eyes="third"></div></div>
     <div class="ball foe"><div class="look" data-eyes="foe"></div></div>
     <div class="ball me">
       <svg id="band" viewBox="0 0 1180 1180" aria-hidden="true"><path d="M-20 274C250 54 930 54 1200 274" fill="none" stroke="#1b120c" stroke-width="74"/><path d="M-20 238C250 18 930 18 1200 238" fill="none" stroke="#fff" stroke-width="10"/>
@@ -61,6 +71,7 @@
     <label id="nameRow"><input id="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label>
     <button type="button" class="mouth" id="play"><span>PLAY</span></button>
     <button type="button" class="mouth" id="toJoin"><span>JOIN</span></button>
+    <button type="button" class="mouth" id="toRange"><span>ANGER<br />MANAGEMENT</span></button>
     <div class="corner">
       <button type="button" class="round" id="soundButton" data-symbol="sound" aria-label="Sound"></button>
       <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
@@ -149,7 +160,7 @@
       <dt>Right mouse, E</dt><dd>Block bullets and falls</dd>
       <dt>R</dt><dd>Reload</dd>
       <dt>1 2 3</dt><dd>Pick a card</dd>
-      <dt>Tab</dt><dd>Everybody's cards</dd>
+      <dt>Tab</dt><dd>Everybody's cards. In Anger Management: all cards</dd>
       <dt>V</dt><dd>Through your own eyes</dd>
       <dt>M</dt><dd>Sound on or off</dd>
       <dt>F</dt><dd>Frame rate</dd>

@@ -13,6 +13,16 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - An arena can have a small version for up to two players in a team and a large one from three on, as planned with the owner. The larger team decides before the match. Name, text and colours are the same,
   and nothing new is sent, because it follows from the teams.
 - Glass House is a grey greenhouse now, Market Day has a golden sky above grey cobbles, and Springs is a green meadow under a blue sky. Together with Lanes, which keeps its pink, they were hard to tell apart.
+- A shooting range, Anger Management, on the start screen: alone, with any cards at any time and three dummies. It replaces the planned page that shows all cards, decided by the owner, because there one can read
+  every card and also try what it does. Of two drawers the owner chose the one with all pictures at once.
+- The range is a normal match with other cards, places and commands, so every card does there what it does in a match. It is not recorded and never sent, because in a match nobody can change cards during a fight.
+- Everything that an offer would hide may be tried there, also cards that exclude each other. Only cards that are just switched on fit once. Mystery Box is left out, because it only holds other cards, and Plagiarism,
+  because the dummies have nothing to copy.
+- The damage per second is the average of the last 3 seconds. A hit counts in full, also beyond the health that was left, and burns, pianos and the intern count too. What the energy field does to a dummy does not.
+- A dummy that is knocked out is full again at once. First it was away for 1.5 seconds, and a gun that is 5 times as strong showed only 1.6 times the damage per second.
+- Hits on a dummy within 0.15 seconds are one number, and the range has no comic words like SPLAT. With many small bullets, a heap of numbers hid the dummy and the crosshair.
+- The dummy that shoots does 10 damage and not 25, and waits while the drawer is open. With 25 it knocked out whoever tried something every 6 seconds.
+- Victory Lap and Early Bird work in the range from the start and again with every new card, because nobody wins or starts a fight there.
 - Whatever else a player does grows with the damage of a whole shot, decided by the owner: Unpaid Intern 40%, Special Delivery 2.2x, Excuse Me 1.4x, Do Not Disturb 0.5x, Heavy Landing 0.32x to 1.4x.
   They had fixed numbers, so they were worth less with every other card. Without other cards they are what they were, only Unpaid Intern does 10 instead of 8, because it felt too weak, and Do Not Disturb 12.5 instead of 12.
 - It counts the whole shot with all its bullets and not one bullet, because Scatterbrain makes each bullet weaker and would have made these cards weaker than before. Bonuses that come and go count too,
@@ -21,6 +31,12 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   so reloading early costs nothing, and starts new in every fight. The strength is the same.
 - A sign below the bullets says how many shots come before the next Vacuum Cleaner, and turns large and purple when the next shot is it. The count no longer follows from the magazine, so nobody could see it otherwise.
 - The tickets of these cards say "0.4x" and not "40%", because a percentage beside the symbol for damage means that much more damage on all other tickets.
+- The card pick shows four more values, so 26: how much hits slow, how much they burn, bullets back for each hit, and healing from a block. The rule, approved by the owner: a value is shown if it is a number, always counts
+  (every shot, hit or block) and grows with more cards. What needs a condition, like Early Bird, or is a trick of its own, like Last Word, stays on its ticket. The lines are closer together for it, nothing else is smaller.
+- Pointing anywhere at a receipt opens it with words on every line. Before, one had to rest the mouse on one line and wait for a small box of the browser, and new players may not find that out. The numbers stay in their places, and the
+  words come on the side towards the middle.
+- A round question mark shows where pointing helps: on the receipts, on each card of a board with five or more, and at the heads while choosing. Not chosen: a folded corner, because it needs the room beside the last
+  numbers, and one sign for all cards, because it does not say where to point.
 - Plan for the arenas, set by the owner after three free explorations with 23 ideas: 26 new ones in four waves. Ideas that need hard new mechanics stay out, because they bring new bugs. That also ends ramps and slides: the game
   knows only straight blocks. Simple arenas get two sizes, otherwise one against one and 4 against 4 would need about twice as many.
 - The card pick shows all 22 values, always and each in its own place, on two receipts beside the cards: gun and you on the left, bullets and block on the right.

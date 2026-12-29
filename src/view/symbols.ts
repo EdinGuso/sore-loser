@@ -48,6 +48,9 @@ export const SYMBOLS = {
   airJump: head(16, 17, 6.8) + f('M8.5 16C3 16 .5 11 1 5c4 .5 8 3 9.5 7zM23.5 16c5.5 0 8-5 7.5-11-4 .5-8 3-9.5 7z') + l('M11 29l5-4 5 4', 2.8),
   push: head(24, 17, 6.6) + at(-3.5, 4.5, 0.36, f('M18 14h26q12 0 12 14v8q0 14-14 14H22z') + o(18, 32, 11) + f('M22 52h22v9H22z')) + l('M22 5.5l1.5-3M28 6l2-2.5', 2.4),
   fall: head(16, 8, 6) + l('M16 16.5v4', 3) + f('M10.5 18.5h11L16 24.5z') + l('M1.5 28.5q3.6-4 7.2 0t7.2 0 7.2 0 7.2 0', 2.8),
+  // Only on the receipts, where what makes it happen has to be in the symbol itself.
+  blockHeal: f(SHIELD) + at(7.4, 7.2, 0.54, h(HEART)),
+  ammoBack: shell(8.5, 18, 1.6) + pow(24, 8, 0.48) + l('M24 18.5v11M18.5 24h11', 3.6),
   // ---------- When it happens ----------
   onBlock: f(SHIELD) + shot(16, 15, 1.05).replaceAll('currentColor', 'var(--k)'),
   onPerfect: f(SHIELD) + h('m16 7.5 2.3 5 5.4.7-4 3.7 1 5.4-4.7-2.7-4.7 2.7 1-5.4-4-3.7 5.4-.7z'),

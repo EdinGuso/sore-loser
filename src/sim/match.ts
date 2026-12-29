@@ -285,21 +285,26 @@ export class Match {
       p.vel = v3();
       p.yaw = atan2(p.pos.x, p.pos.z);
       p.pitch = 0;
-      p.hp = p.stats.maxHp;
       p.alive = true;
       p.grounded = true;
-      p.jumpsLeft = 1 + p.stats.airJumps;
-      p.ammo = p.stats.ammo;
-      p.fx = noFx();
-      p.fx.wrap = p.stats.wrap;
-      p.fx.lap = p.stats.lap && this.winner === p.team ? 1 : 0;
-      p.fx.moon = POWER.moonEvery;
-      p.fx.piano = POWER.pianoEvery;
-      p.fx.nap = p.stats.nap;
-      if (p.stats.coin) p.fx.coin = Number(rand(p) < 0.5);
-      p.reloadT = p.fireCd = p.blockT = p.blockCd = p.coyote = p.jumpBuf = 0;
+      this.ready(p);
     }
     this.events.push({ type: 'fightStart' });
+  }
+
+  /** Full health and ammo, and all cards as at the start of a fight. */
+  protected ready(p: Player): void {
+    p.hp = p.stats.maxHp;
+    p.jumpsLeft = 1 + p.stats.airJumps;
+    p.ammo = p.stats.ammo;
+    p.fx = noFx();
+    p.fx.wrap = p.stats.wrap;
+    p.fx.lap = p.stats.lap && this.winner === p.team ? 1 : 0;
+    p.fx.moon = POWER.moonEvery;
+    p.fx.piano = POWER.pianoEvery;
+    p.fx.nap = p.stats.nap;
+    if (p.stats.coin) p.fx.coin = Number(rand(p) < 0.5);
+    p.reloadT = p.fireCd = p.blockT = p.blockCd = p.coyote = p.jumpBuf = 0;
   }
 
   private setPhase(p: Phase): void { this.phase = p; this.phaseT = 0; }
