@@ -18,6 +18,7 @@ import { bend, covers, pullOf } from './flight.ts';
 import type { Now, Wearer } from './looks.ts';
 import { Shots, styleOf } from './shots.ts';
 import { $ } from './hud.ts';
+import { Sheets } from './sheets.ts';
 import { Tags } from './tags.ts';
 import { World } from './world.ts';
 
@@ -49,6 +50,7 @@ export class View {
   crowd: Crowd;
   shots: Shots;
   private dolls = new Dolls();
+  private sheets = new Sheets(this.scene);
   private worn: string[] = []; // the cards that are on the characters now
   private paradeT = 0; // while the camera flies around a character with a new card
   private lastSpot = new THREE.Vector3();
@@ -306,7 +308,7 @@ export class View {
     pivot.y += BODY.height * size * 0.68 + 0.55 * tp;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
-    const boxes = m.boxes.filter((b) => b.skin !== 'doll'); // those that are in the way are not drawn
+    const boxes = m.boxes.filter((b) => b.skin !== 'doll' && b.skin !== 'pane'); // dolls that are in the way are not drawn, and Snack Machine is too narrow for a camera behind its glass
     const reach = (from: THREE.Vector3, dir: THREE.Vector3, l: number): number => {
       const d = dir.clone().multiplyScalar(l);
       const h = segBoxes(plain(from), plain(d), boxes, 0.25);
@@ -402,9 +404,14 @@ export class View {
     this.ring.position.copy(this.spots[this.me]);
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
-    this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, realDt);
     // Before the fight everything moves already, and comes to its first place just in time.
-    this.world.arena.follow(m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha), m.panes, this.fx.calm);
+    const clock = m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha);
+    this.sheets.calm = this.fx.calm;
+    this.sheets.update(m, clock, this.spots, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), time, dt);
+    this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt);
+    // Foam flies along with a gust and announces it.
+    if (Math.random() < this.sheets.wind * 40 * dt * this.fx.detail) { const r = this.world.arena.radius; this.fx.emit({ x: (Math.random() * 1.6 - 1.1) * r, y: 0.5 + Math.random() * 3.5, z: (Math.random() * 1.6 - 1.1) * r }, { x: 9, y: 0.4, z: 9 }, 1.1, 0.08 + Math.random() * 0.12, '#e8f4ff', 0.9); }
+    this.world.arena.follow(clock, m.panes, this.fx.calm);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);

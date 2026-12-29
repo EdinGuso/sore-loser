@@ -15,7 +15,7 @@ test('every arena is introduced by what is special there', () => {
   assert.deepEqual(['Crossing', 'Springs', 'Glass House', 'Moon Garden', 'Night Shift', 'Slap Shot', 'Pinball'].map(linesIn),
     ['arena', 'pad', 'pane', 'float', 'belt', 'ice,bounces,pane,lift', 'pad,bounces,lift']);
   for (const a of ARENAS.flatMap(layouts)) {
-    const lines = linesOf(a), plain = !a.pads?.length && !a.belts?.length && !a.zones?.length && a.boxes.every((b) => !b.glass && !b.ice && !b.bouncy && !b.move);
+    const lines = linesOf(a), plain = !a.pads?.length && !a.belts?.length && !a.zones?.length && !a.sheets?.length && a.boxes.every((b) => !b.glass && !b.ice && !b.bouncy && !b.move);
     assert.equal(lines[0][0] === 'arena', plain, a.name);
     for (const [, text] of lines) assert.ok(text.length < 45, `${a.name}: "${text}" is too long`);
   }

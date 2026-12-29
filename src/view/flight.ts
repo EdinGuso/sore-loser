@@ -10,9 +10,9 @@ export const covers = (camera: V3, feet: V3, size: number): boolean => dist(came
 /** A place on the bend from a to b that is pulled towards c. t: 0 to 1. */
 export const bend = (a: V3, c: V3, b: V3, t: number): V3 => add(add(scale(a, (1 - t) ** 2), scale(c, 2 * t * (1 - t))), scale(b, t * t));
 
-/** Whether nothing is in the way from a to b. The camera comes into a closed room through its walls and its roof, which are not there from outside. */
+/** Whether nothing is in the way from a to b. The camera comes into a closed room through its walls and its roof, which are not there from outside, and into the snack machine through its glass. */
 export function free(a: V3, c: V3, b: V3, all: Box[]): boolean {
-  const boxes = all.filter((x) => !['wall', 'flesh', 'palate'].includes(x.skin!));
+  const boxes = all.filter((x) => !['wall', 'flesh', 'palate', 'pane'].includes(x.skin!));
   let from = a;
   for (let i = 1; i <= 24; i++) {
     const to = bend(a, c, b, i / 24);

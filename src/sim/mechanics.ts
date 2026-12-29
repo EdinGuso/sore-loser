@@ -1,6 +1,6 @@
 import type { Area, Arena } from './arenas.ts';
-import { BODY, DOLLS, DT } from './config.ts';
-import { add, dist, scale, sub, v3 } from './math.ts';
+import { BODY, DOLLS, DT, SHEETS } from './config.ts';
+import { add, clamp, dist, scale, sub, v3 } from './math.ts';
 import type { Box, Move, V3 } from './math.ts';
 import type { Player } from './match.ts';
 
@@ -39,6 +39,20 @@ export const poses = ({ boxes }: Arena, { alive, blockT, fx }: Pick<Player, 'ali
 export const fools = (a: Arena, boxes: Box[], p: Player): boolean =>
   poses(a, p) && p.fx.still < DOLLS.stares && boxes.some((b) => b.skin === 'doll' && dist(p.pos, feetOf(b)) < DOLLS.near);
 export const feetOf = ({ min, max }: Box): V3 => v3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2);
+
+/** The wind on the sheets after so many steps of a fight. up: 0 they hang, 1 they are blown up. sign: grows from 0 to 1 before that. The same for everybody, because it follows the clock. */
+export function gust(clock: number): { up: number; sign: number } {
+  const { every, up, first, sign } = SHEETS, t = (Math.max(0, clock) * DT + every - first) % every; // each round of the wind begins with the gust
+  return { up: t > up ? 0 : clamp(Math.min(t, up - t) / 0.3, 0, 1), sign: clamp((t - every + sign) / sign, 0, 1) };
+}
+const NONE: Box[] = [], hung = new WeakMap<Arena, Box[]>();
+/** What nobody can see through right now, besides the boxes. */
+export function sheetsAt(arena: Arena, clock: number): Box[] {
+  if (!arena.sheets || gust(clock).up > 0.5) return NONE;
+  let all = hung.get(arena);
+  if (!all) hung.set(arena, all = arena.sheets.map(({ x, z, w, along }): Box => { const a = (along === 'x' ? w : 0.1) / 2, b = (along === 'z' ? w : 0.1) / 2; return { min: v3(x - a, SHEETS.hem, z - b), max: v3(x + a, SHEETS.top, z + b), kind: 'cover' }; }));
+  return all;
+}
 
 /** The damaged panes of an arena: their place in its boxes and the health that is left. */
 export type Panes = [number, number][];
