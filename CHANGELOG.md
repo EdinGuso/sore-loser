@@ -3,6 +3,16 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Bots find their way around walls. They used to run straight at a random place beside them and got stuck at long walls: in a sketch of an arena like a snail, 73 of 96 fights had not ended after 90 seconds, now all do.
+  A bot searches a way only when a wall is between it and its goal, or when it sees nobody. In the open it moves as before, because that is what makes it fallible.
+- The ways go over a grid of places one metre apart, made when an arena is used for the first time and again when glass breaks. Platforms that move are not in it: to and from them bots jump as before.
+  Blocks that move count as open, but as a long way, so bots prefer to go around them.
+- Bots use lift pads more. A jump that needs both jumps counts as 12 m more, so a pad nearby is the better way, and a goal further away gets the time that it takes to reach the pad.
+  They also bounced on the same pad again and again, because somebody who is thrown up never stands, and only who stood thought about where to go.
+- The strength of the bots stays as it is. A new one wins 53% against an old one, most of it in arenas where the old ones fell off. If they turn out too strong, `reactionTicks` in src/sim/config.ts is the first number to change.
+- An arena can have a small version for up to two players in a team and a large one from three on, as planned with the owner. The larger team decides before the match. Name, text and colours are the same,
+  and nothing new is sent, because it follows from the teams.
+- Glass House is a grey greenhouse now, Market Day has a golden sky above grey cobbles, and Springs is a green meadow under a blue sky. Together with Lanes, which keeps its pink, they were hard to tell apart.
 - Whatever else a player does grows with the damage of a whole shot, decided by the owner: Unpaid Intern 40%, Special Delivery 2.2x, Excuse Me 1.4x, Do Not Disturb 0.5x, Heavy Landing 0.32x to 1.4x.
   They had fixed numbers, so they were worth less with every other card. Without other cards they are what they were, only Unpaid Intern does 10 instead of 8, because it felt too weak, and Do Not Disturb 12.5 instead of 12.
 - It counts the whole shot with all its bullets and not one bullet, because Scatterbrain makes each bullet weaker and would have made these cards weaker than before. Bonuses that come and go count too,

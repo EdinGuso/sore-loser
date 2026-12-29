@@ -14,9 +14,8 @@ High priority:
    | 4 | Laundry Day (sheets stop eyes, not bullets) | 5 | 30 | 31 |
 
    - Only with what the game has: lift pads, belts, light air, glass, ice, jelly and platforms that move by the clock. If one needs more, the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody moves everywhere.
-   - Each simple arena has a small and a large version, and the size of the teams decides before the match. The owner sees sketches of them before anything is built.
+   - Each simple arena has a small and a large version (`large` in src/sim/arenas.ts), and the size of the teams decides before the match. The owner sees sketches of them before anything is built.
    - No two may feel alike. Every new arena has four fair places to start, so that free-for-all can use it.
-   - Wave 1 also: bots use lift pads, which they rarely do where a double jump gets them up too, and three of Lanes, Glass House, Market Day and Springs get their own colours, because their pink skies are very similar.
 
 Middle priority:
 
@@ -40,6 +39,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - The receipts of the card pick explain a symbol only when the mouse rests on it. New players may not find that out.
 - More card ideas: Group Hug (slow healing near teammates, needs a limit per fight), and hits that pull the enemy closer.
 - Bots do not run from an open Vacuum Cleaner and do not avoid slime.
+- Bots do not plan ways over platforms that move, and do not shoot a wall of glass that is in their way.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.

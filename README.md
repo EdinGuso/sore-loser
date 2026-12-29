@@ -101,6 +101,8 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 There are 20. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
+An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. So far no arena has two.
+
 | Arena | Made for | What happens there |
 | --- | --- | --- |
 | Crossing, Ring | 1v1, 2v2 | Platforms and gaps |
@@ -170,6 +172,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sim/rules.ts` | Options of a match, and the fun modifiers |
 | `src/view/options.ts` | How the options are shown, and the presets |
 | `src/sim/bot.ts` | Bot behaviour |
+| `src/sim/paths.ts` | How bots find their way: where somebody can stand in an arena, and the ways between these places |
 | `src/sim/play.ts` | Runs a match: behind the menu, solo, as host or as guest |
 | `src/sim/lobby.ts` | Who plays with whom: joining, teams, bots, ready, start, leaving, rematch |
 | `src/sim/tally.ts` | Numbers and awards for the end screen |
