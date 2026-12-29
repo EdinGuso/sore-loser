@@ -1,5 +1,5 @@
 /* The shooting range. It lies over the game, and only what can be clicked takes the mouse. */
-body.range :is(#scores, #tags, #feed, #banner, .heads) { display: none; }
+body.range :is(#words, #scores, #tags, #feed, #banner, .heads) { display: none; }
 body:has(#range.choosing) :is(#cross, #ammo, #vitals) { visibility: hidden; }
 #range { position: fixed; inset: 0; zoom: var(--ui, 1); pointer-events: none; } [data-mode=paused] #range { visibility: hidden; }
 #range .receipt { animation: none; } .choosing .receipt { pointer-events: auto; } #range:not(.choosing) .receipt::after { display: none; } #range .value { height: 33px; } /* the longer one ends above the drawer */
@@ -7,7 +7,7 @@ body:has(#range.choosing) :is(#cross, #ammo, #vitals) { visibility: hidden; }
 
 /* What each hit does. Not inside #range, because its places are pixels of the screen. */
 #hits { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; } [data-mode=paused] #hits { visibility: hidden; }
-#hits b { position: absolute; font-size: calc(46px * var(--ui, 1)); line-height: 1; color: #fff; -webkit-text-stroke: calc(11px * var(--ui, 1)) var(--ink); paint-order: stroke fill; translate: calc(-50% + var(--x)) calc(-50% + var(--y)); animation: number .9s forwards; } #hits small { font-size: .7em; } #hits .burn { font-size: calc(34px * var(--ui, 1)); color: #ffb03d; }
+#hits b { position: absolute; font-size: calc(46px * var(--ui, 1)); line-height: 1; color: #fff; -webkit-text-stroke: calc(11px * var(--ui, 1)) var(--ink); paint-order: stroke fill; translate: calc(-50% + var(--x)) calc(-50% + var(--y)); animation: number .9s forwards; } #hits .burn { font-size: calc(34px * var(--ui, 1)); color: #ffb03d; }
 @keyframes number { from { transform: scale(.4); } 12% { transform: scale(1.2); } 22%, 60% { transform: none; opacity: 1; } to { transform: translateY(-.7em); opacity: 0; } } .calm #hits b { animation: number-calm 1s forwards; } @keyframes number-calm { from { opacity: 0; } 20%, 70% { opacity: 1; } to { opacity: 0; } }
 
 /* Your cards: in the corner while shooting, above the drawer while choosing. There a click takes one off, and the red sign all. */

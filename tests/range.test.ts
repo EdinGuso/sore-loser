@@ -120,6 +120,17 @@ test('a dummy that was pushed away walks back, and one that has fallen comes bac
   assert.ok(Math.hypot(stands.pos.x - home.x, stands.pos.y - home.y, stands.pos.z - home.z) < 0.3, JSON.stringify(stands.pos));
 });
 
+// It ran against the step below the dummy that shoots.
+test('dummies come back from anywhere', () => {
+  for (const id of [1, 2, 3]) for (const [x, z] of [[11, -2.5], [12, -1.5], [10.2, -3.5], [16, 0], [-16, 13], [13, 13], [0, 13], [-15, -11]]) {
+    const play = open(), { match } = play, p = match.players[id];
+    p.pos = v3(x, 0, z);
+    run(play, 9);
+    const at = match.spot(id);
+    assert.ok(Math.hypot(p.pos.x - at.x, p.pos.y - at.y, p.pos.z - at.z) < 1.2, `${id} from ${x} ${z}: ${JSON.stringify(p.pos)}`);
+  }
+});
+
 test('one dummy shoots so that a block can be tried, but not while cards are chosen', () => {
   const play = open();
   assert.ok(!run(play, 5).some((e) => e.type === 'shoot'));

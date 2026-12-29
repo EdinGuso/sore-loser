@@ -142,8 +142,9 @@ export class RangePlay extends LocalPlay {
   private dummy(id: number): Cmd {
     const { match } = this, [me] = match.players, p = match.players[id], from = eye(p), spot = match.spot(id);
     const x = spot.x - p.pos.x, z = spot.z - p.pos.z, far = hypot(x, z), pace = far < 0.1 ? 0 : Math.min(0.6, far) / far;
+    const stuck = far > 1 && hypot(p.vel.x, p.vel.z) < 1; // something is in the way
     return {
-      moveX: x * pace, moveZ: z * pace, jump: p.grounded && spot.y > p.pos.y + 0.1 && far < 2.5, block: false, reload: false,
+      moveX: x * pace, moveZ: z * pace, jump: p.grounded && (stuck || (spot.y > p.pos.y + 0.1 && far < 2.5)), block: false, reload: false,
       aim: add(from, scale(norm(lob(sub(centre(me), from), GUN.bulletSpeed, GUN.bulletGravity)), 20)),
       fire: id === SHOOTS && !this.quiet && match.clock % SHOT_STEPS === 0,
     };

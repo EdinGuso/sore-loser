@@ -252,7 +252,7 @@ function rename(): void {
 /** Puts a new match on screen. */
 function begin(p: Play): void {
   setPlay(p);
-  rec = p.recorder;
+  if (!range.play) rec = p.recorder; // F8 still saves the match before a visit to the range
   rows = null;
   input.clear();
   sound.unlock();

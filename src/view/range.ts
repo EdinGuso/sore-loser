@@ -11,10 +11,10 @@ import { symbol } from './symbols.ts';
 import { whole } from './values.ts';
 import './range.css';
 
-/** Numbers on the screen at once. The oldest makes room. */
-const MOST_NUMBERS = 40;
-/** The next numbers of quick hits stand beside each other. In parts of the size of a number. */
-const BESIDE = [[0, 0], [-1.3, -0.5], [1.3, -0.5], [0, -1], [-1.4, 0.55], [1.4, 0.55], [-1.2, -1.5], [1.2, -1.5]];
+/** Milliseconds. Hits on the same dummy that come so close together are one number, or nobody could read them. */
+const TOGETHER = 150;
+/** The next numbers stand beside each other, and none lower than the first, where the dummy is. In parts of the size of a number. */
+const BESIDE = [[0, 0], [-1.6, -0.3], [1.6, -0.3], [0, -1.1], [-1.6, -1.4], [1.6, -1.4]];
 
 /** The shooting range on screen: damage, receipts, and the drawer with all cards. */
 export class RangeScreen {
@@ -22,7 +22,8 @@ export class RangeScreen {
   private pointed: CardId | null = null;
   /** Whether it is an own card, which a click takes off. */
   private own = false;
-  private hits = new Map<string, { text: string; burn: boolean; spot: { x: number; y: number }; n: number }>();
+  /** The last number of each dummy, with and without burns. */
+  private numbers = new Map<string, { box: HTMLElement; born: number; sum: number }>();
   private burnt = -1;
   /** When each player was last seen going down. */
   private outAt: number[] = [];
@@ -54,7 +55,7 @@ export class RangeScreen {
     $('range').hidden = !play;
     document.body.classList.toggle('range', !!play);
     $('hits').replaceChildren();
-    this.hits.clear();
+    this.numbers.clear();
     this.toggle(false);
     if (play) this.showCards();
   }
@@ -157,31 +158,26 @@ export class RangeScreen {
     return soon;
   }
 
-  /** Remembers a hit of the player until the next picture. at: where a place is on the screen. */
+  /** Shows the damage of a hit. at: where a place is on the screen. */
   show(e: GameEvent, at: (p: V3) => { x: number; y: number } | null): void {
     if (e.type === 'effect' && e.card === 'spicy') this.burnt = e.id; // the damage of the burn comes right after it
     if (e.type !== 'hit') return;
-    const burn = this.burnt === e.id, { me } = this.play!, text = whole(e.damage), key = `${e.id} ${burn} ${text}`;
+    const burn = this.burnt === e.id, { me } = this.play!, now = performance.now(), key = `${e.id} ${burn}`, last = this.numbers.get(key);
     this.burnt = -1;
-    const spot = e.by === me && e.id !== me && at({ ...e.pos, y: e.pos.y + 1.1 });
+    if (e.by !== me || e.id === me) return;
+    if (last && now - last.born < TOGETHER) { last.box.textContent = whole(last.sum += e.damage); return; }
+    const spot = at({ ...e.pos, y: e.pos.y + 1.1 });
     if (!spot) return;
-    const same = this.hits.get(key);
-    if (same) same.n++; else this.hits.set(key, { text, burn, spot, n: 1 });
+    const box = make('b', burn ? 'burn' : '', whole(e.damage)), [x, y] = BESIDE[this.shown++ % BESIDE.length];
+    box.style.cssText = `left:${spot.x.toFixed(0)}px;top:${spot.y.toFixed(0)}px;--x:${x}em;--y:${y}em`;
+    box.onanimationend = () => box.remove();
+    $('hits').append(box);
+    this.numbers.set(key, { box, born: now, sum: e.damage });
   }
 
-  /** Call once per picture. Many equal hits at once, as with Scatterbrain, are one number: 8 x9. */
+  /** Call once per picture. */
   update(): void {
-    if (!this.play) return;
-    const text = whole(Math.round(this.play.perSecond)), sum = $('dps').querySelector('b')!, box = $('hits');
-    if (sum.textContent !== text) sum.textContent = text;
-    for (const { text, burn, spot, n } of this.hits.values()) for (let i = 0; i < (n > 3 ? 1 : n); i++) {
-      const b = make('b', burn ? 'burn' : '', text), [x, y] = BESIDE[this.shown++ % BESIDE.length];
-      if (n > 3) b.append(make('small', '', ` x${n}`));
-      b.style.cssText = `left:${spot.x.toFixed(0)}px;top:${spot.y.toFixed(0)}px;--x:${x}em;--y:${y}em`;
-      b.onanimationend = () => b.remove();
-      box.append(b);
-    }
-    this.hits.clear();
-    while (box.children.length > MOST_NUMBERS) box.firstElementChild!.remove();
+    const text = this.play ? whole(Math.round(this.play.perSecond)) : '', box = $('dps').querySelector('b')!;
+    if (box.textContent !== text) box.textContent = text;
   }
 }
