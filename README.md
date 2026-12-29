@@ -167,7 +167,7 @@ An arena can have a small version for teams of up to two and a large one for tea
 
 In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
-- Five presets: Classic, Quick, Sniper (Glass bones and fast bullets, one hit is enough), Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
+- Five presets: Classic, Quick, Sniper (Glass bones and fast bullets, one hit is enough, also for a smaller team), Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
 - The five modes are always visible. The button with the sliders opens all options on one page, in two groups with a line between them:
   - What people change often: rounds to win (1 to 100), fights per round, strength of the bots, arenas, one fun modifier (Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round), how good the cards are, starting cards and who gets cards.
   - Fine tuning: health (50 to 300%), running speed, bullet speed, gravity (60 to 120%), fall damage, time to pick, time limit of a fight, friendly fire and help for the smaller team.

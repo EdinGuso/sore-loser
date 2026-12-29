@@ -42,7 +42,7 @@ const LIST = [...OFTEN, ...FINE];
 const PRESETS: { name: string; text: string; skin: Skin; options: Options }[] = [
   { name: 'Classic', text: 'The normal game', skin: ['#ff8a2b', '#d9600a'], options: {} },
   { name: 'Quick', text: 'Over in two minutes', skin: ['#ffdd1f', '#cf9f00'], options: { rounds: 3, fights: 1 } },
-  { name: 'Sniper', text: 'One hit is enough', skin: ['#5fe07c', '#249a48'], options: { fun: ['glass'], bulletSpeed: 200, fallDamage: 15 } },
+  { name: 'Sniper', text: 'One hit is enough', skin: ['#5fe07c', '#249a48'], options: { fun: ['glass'], bulletSpeed: 200, fallDamage: 15, help: false } },
   { name: 'Hockey', text: 'Ice, and falling off is the end', skin: ['#aef3ff', '#4fafc9'], options: { fun: ['ice'], speed: 130, fallDamage: DEADLY } },
   { name: 'Chaos', text: 'Another surprise every round', skin: ['#ff62c0', '#c01f83'], options: { fun: FUN_IDS, startCards: 3, cardsForAll: true, quality: 3 } },
 ];

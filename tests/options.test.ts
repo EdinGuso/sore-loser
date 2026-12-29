@@ -215,16 +215,17 @@ test('what an older version has saved still works: options that are gone are ign
 });
 
 // The same options as in src/view/options.ts, which only a browser can read. A test in tests/browser/lobby.spec.ts compares them.
-test('in the mode Sniper one normal hit knocks out, and a fall does not', () => {
-  const m = make({ fun: ['glass'], bulletSpeed: 200, fallDamage: 15 }), [p, q] = m.players;
-  until(m, 'fight');
-  Object.assign(p, { pos: v3(0, 20, 0), vel: v3() });
-  Object.assign(q, { pos: v3(8, 20, 0), vel: v3() });
-  let hit = 0;
-  for (let i = 0; i < 40 && !hit; i++) {
-    m.step([{ ...idleCmd(), aim: v3(q.pos.x, q.pos.y + 1, q.pos.z), fire: true }, idleCmd()]);
-    hit = m.events.filter((e) => e.type === 'hit' && e.id === 1).length;
+test('in the mode Sniper one normal hit knocks out, also somebody alone against two, and a fall does not', () => {
+  for (const teams of [teamsOf(1, 1), teamsOf(1, 2)]) {
+    const m = make({ teams, fun: ['glass'], bulletSpeed: 200, fallDamage: 15, help: false }), [p, q] = m.players;
+    until(m, 'fight');
+    m.players.forEach((x, i) => Object.assign(x, { pos: v3(i * 8, 20, 0), vel: v3() }));
+    let hit = 0;
+    for (let i = 0; i < 40 && !hit; i++) {
+      m.step(m.players.map((x) => ({ ...idleCmd(), aim: v3(p.pos.x, p.pos.y + 1, p.pos.z), fire: x === q })));
+      hit = m.events.filter((e) => e.type === 'hit' && e.id === 0).length;
+    }
+    assert.deepEqual([hit, p.alive, GUN.damage], [1, false, 25], `${teams}`);
+    assert.ok(m.rules.fallDamage < q.stats.maxHp);
   }
-  assert.deepEqual([hit, q.alive, GUN.damage], [1, false, 25]);
-  assert.ok(m.rules.fallDamage < p.stats.maxHp);
 });
