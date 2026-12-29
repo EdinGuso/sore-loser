@@ -23,7 +23,7 @@ test('every name of a skin and of an arena in props.ts exists, and every skin is
 
 test('the parts of a box stay close to it, and when they stand for it, they fill it', () => {
   for (const a of ALL) for (const b of a.boxes) {
-    if (!b.skin) continue;
+    if (!b.skin || (b.skin === 'doll' && !partsOf(b).length)) continue; // dolls are drawn with the players, see dolls.ts
     const all = partsOf(b).map(space), half = v3((b.max.x - b.min.x) / 2, (b.max.y - b.min.y) / 2, (b.max.z - b.min.z) / 2);
     for (const k of ['x', 'y', 'z'] as const) {
       const lo = Math.min(...all.map((s) => s.min[k])) + half[k], hi = Math.max(...all.map((s) => s.max[k])) - half[k];
@@ -39,7 +39,8 @@ test('nothing beside the boxes looks like a place to stand or to hide', () => {
     const inside = a.boxes.some((b) => !b.move && min.x > b.min.x - 0.6 && max.x < b.max.x + 0.6 && min.z > b.min.z - 0.6 && max.z < b.max.z + 0.6 && min.y > b.min.y - 0.6 && max.y < b.max.y + 0.12); // at most a rim of it, or paint on it
     const thin = Math.min(p.w, p.d) <= 0.3 && (Math.max(p.w, p.d) <= 0.3 || a.boxes.every((b) => out(b, 0) || min.y > b.max.y + 2.6));
     const far = a.boxes.every((b) => out(b, 4) || max.y < b.min.y - 2);
-    assert.ok(inside || thin || far, `${named(a)}: ${JSON.stringify(p)}`);
+    const pad = (a.pads ?? []).some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.1 && p.w < q.w + 0.7 && max.y < q.y + 0.5); // nobody stands there for long
+    assert.ok(inside || thin || far || pad, `${named(a)}: ${JSON.stringify(p)}`);
     for (const { min: lo, max: hi, move } of a.boxes) {
       if (!move) continue;
       const hit = (['x', 'y', 'z'] as const).every((k) => max[k] > lo[k] + Math.min(0, move[k]) + 0.06 && min[k] < hi[k] + Math.max(0, move[k]) - 0.06);

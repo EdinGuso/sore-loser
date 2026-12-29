@@ -55,6 +55,9 @@ const glass = (b: Box): Box => ({ ...b, glass: 50 });
 
 const ice = (b: Box): Box => ({ ...b, ice: true });
 const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
+const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
+/** Around a closed room. So high that no jump leads over it, see MOVE.ceiling. */
+const wall = (x: number, z: number, w: number, d: number): Box => ({ ...cover(x, -1.4, z, w, 28, d), skin: 'wall' });
 
 const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });
 
@@ -75,6 +78,26 @@ const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
   return { x: cos(a) * 13, z: sin(a) * 13, top: i % 2 ? 2 : 0 };
 });
+
+/**
+ * Occupied: stalls side by side with their backs to z = back, open towards positive z, and the same for the other side. shut: which ones have a door.
+ * The toilets are lift pads. The doors are glass and end above the floor, so that feet show below and can be shot.
+ */
+function stalls(left: number, back: number, n: number, shut: number[]): { boxes: Box[]; pads: Pad[] } {
+  const wide = 3.2, deep = 4.6, all = Array.from({ length: n }, (_, i) => left + (i + 0.5) * wide);
+  return {
+    boxes: all.flatMap((x, i) => [
+      ...pair(skin('cistern', cover(x, 0, back + 0.3, 1.8, 1.5, 0.6))), ...pair(cover(x + wide / 2, 0, back + deep / 2, 0.4, 2.8, deep)),
+      ...(shut.includes(i) ? pair(skin('door', glass(cover(x, 0.7, back + deep - 0.2, wide - 0.5, 1.9, 0.4)))) : []),
+    ]),
+    pads: all.flatMap((x) => pads(x, 0, back + 1.45, 15, 1.3)),
+  };
+}
+/** A wash basin for both sides, with a mirror that stands on it. */
+const basin = (x: number, z: number, w: number): Box[] => [...pair(skin('basin', cover(x, 0, z, w, 1.2, 1.3))), ...pair(skin('mirror', cover(x, 1.2, z, w, 1.3, 0.4)))];
+/** Caution, wet floor. */
+const sign = (x: number, z: number): Box[] => pair(skin('sign', glass(cover(x, 0, z, 0.8, 1.3, 0.5))));
+const [NEAR, FAR, MIDDLE] = [stalls(-13, -8.5, 4, [0, 2]), stalls(-18, -12.5, 5, [1, 3]), stalls(-4.8, 0.2, 3, [1])];
 
 export const ARENAS: Arena[] = [
   {
@@ -339,6 +362,28 @@ export const ARENAS: Arena[] = [
       ...pair(cover(-11, 0, -6, 2.2, 1.4, 2.2)), ...pair(cover(-11, 0, 6, 2.2, 2.4, 2.2)), ...pair(cover(-6, 1.6, -17, 3, 1.3, 1.2)),
     ],
     spawns: spawns([-22.4, 0, 0], [-22.4, 0, 4.5], [-22.4, 0, -4.5], [-22.4, 0, 8]),
+  },
+  {
+    name: 'Occupied', fits: [1, 3],
+    text: 'Doors hide you, but not your feet. The toilets throw you over the walls.',
+    palette: { sky: '#1c1450', low: '#5a4aa8', body: '#4a4468', top: '#b4bf8c', cover: '#6a3fb0', glow: '#f6ffe0', accent: '#ff4a9a', field: '#28c070' },
+    boxes: [
+      ...pair(floor(-8.5, 0, 0, 9, 17)), ...pair(floor(0, 0, -5.5, 8, 6)), ice(floor(0, 0, 0, 8, 5)),
+      ...pair(wall(0, -8.8, 27.2, 0.6)), ...pair(wall(-13.3, 0, 0.6, 17)),
+      ...NEAR.boxes, ...basin(-6.6, 1.4, 4.4), ...sign(-2.4, -1.4), ...pair(skin('cupboard', floor(-11.4, 2.4, 7.3, 3.2, 2.4, 2.4))),
+    ],
+    pads: NEAR.pads, belts: belts(-11.6, 0, 1.4, 2.4, 9, 0, 5),
+    spawns: spawns([-8.2, 0, -5.5], [-1.8, 0, -5.5], [-11.4, 0, -5.5], [-5, 0, -5.5]),
+    large: {
+      boxes: [
+        ...pair(floor(-16.5, 0, 0, 3, 25)), ...pair(floor(-11, 0, -7.75, 8, 9.5)), ...pair(floor(-11, 0, 7.75, 8, 9.5)), floor(0, 0, 0, 14, 25), ...pair(ice(floor(-11, 0, 0, 8, 6))),
+        ...pair(wall(0, -12.8, 37.2, 0.6)), ...pair(wall(-18.3, 0, 0.6, 25)),
+        ...FAR.boxes, ...MIDDLE.boxes, cover(0, 0, 0, 10, 2.8, 0.4), ...pair(cover(-4.8, 0, 2.5, 0.4, 2.8, 4.6)),
+        ...basin(-9.4, 6.4, 5), ...sign(-8, -2.2), ...pair(skin('cupboard', floor(-16.2, 2.4, 10.8, 3.6, 3.4, 2.4))),
+      ],
+      pads: [...FAR.pads, ...MIDDLE.pads], belts: belts(-16.4, 0, 2.4, 2.4, 9, 0, 5),
+      spawns: spawns([-16.4, 0, -9.5], [-10, 0, -9.5], [-3.6, 0, -9.5], [-13.2, 0, -9.5]),
+    },
   },
 ];
 
