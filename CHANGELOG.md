@@ -3,6 +3,24 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Seven new arenas, the second of four waves, all from sketches that the owner approved: Say Aaah, Pop-up Book, The Archive, Cinnamon Roll, Checkout, Overpacked and Bad Neighbours. All but Pop-up Book come in two sizes.
+- Say Aaah is a closed room, the inside of a huge mouth. The throat is only a picture, because nobody should be thrown out there. The roof is so high that the largest players fit on everything.
+- Rooms can have a roof now. It pushes down whoever changes places below it, a wall pushes back to the side somebody came from, and the rising field stops people below the roof. Before, changing places near a corner could loop for ever, and
+  the field pushed people out of the room.
+- Pop-up Book has one clock of 20 seconds: 8 castle, 2 turning, 8 sea, 2 turning. The page is a picture made from the same clock, see-through and gone after about a second, so that it hides opponents as short as possible. No piece of
+  the castle stands where one of the sea comes up, or somebody could be lifted from one onto the other.
+- The aisles of The Archive are never narrower than 3.1 m, which is enough for the largest players. In the sketch it was 1.8 m, and the shelves could have pushed them into each other.
+- Cinnamon Roll has crumbs on the floor that get larger towards the middle and a candle that is higher than all walls, because people could get lost. In the first version somebody who does not know the way still needed 32 seconds in
+  the large one until they saw an opponent. A gap in each arm of the roll made it 7.5. Its walls are pale and its floor dark, so that it looks like a slice of a roll from above although all blocks are straight.
+- The goods of Checkout stand on plates between the belts, where the till reads them, or on the strips beside them. In the sketch they stood still on running belts, which looked wrong. Its belts are slower than those of Night Shift, 4 m
+  a second instead of 5, because they cover nearly the whole floor. The last piece of a lane goes on for 1.6 m beyond the floor, unseen, or people would stop at the edge as soon as their middle is past it.
+- What is left in Overpacked when all glass is gone is meant as cover: steps, angles of foam around the corners and packing peanuts. Fights between bots take about as long there without any glass from the start.
+- In Bad Neighbours inner walls hide the back of the rooms from the other side of the street. So shooting across is not enough and people have to go over: more than half of the bots do. Everybody starts in a garden behind the own
+  house instead of inside it, and its lift pads are the stairs. The sketch had holes in the ceilings, but the largest players did not fit into the rooms and the camera had no way in.
+- Fixed: whoever stood on a block that sinks into the floor, like a gate in Gatehouse or a bumper in Pinball, was put up to 21 m away. Those blocks end a bit below the floor and took people along into it. Now nobody is carried deeper than the ground.
+- What comes down where the floor leaves no room lifts people on top of it now. The ship in Pop-up Book pressed very small players into the page, and they flew up to 28 m away. And whoever jumps in a gap exactly as high as
+  they are keeps the feet on the floor. They used to get 0.1 mm into it, and a step to the side then put them outside of Say Aaah.
+- Fixed: bots below a platform jumped against its underside again and again, because they took a place on it for one they can reach.
 - Six new arenas in two sizes, the first of four waves. The owner approved a sketch of each: Doll Shop, Occupied, Last Bus, Chessboard, Dirty Dishes and Baguette. In the last four nobody sees an opponent at the start, and no place needs a jump card.
 - An arena can now have a small version for up to two players in a team and a large one from three on, as planned with the owner. The larger team decides before the match. Name, text and colours are the same,
   and nothing new is sent, because it follows from the teams.

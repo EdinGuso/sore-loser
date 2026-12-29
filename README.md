@@ -111,7 +111,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 26. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 33. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
@@ -131,10 +131,17 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Chessboard | 1v1 to 4v4, two sizes | Only the dark squares are there, and rooks slide across |
 | Dirty Dishes | 1v1 to 4v4, two sizes | Three layers of plates that break, pads lead back up |
 | Baguette | 1v1 to 4v4, two sizes | One narrow sandwich with bites, or two that cross |
+| The Archive | 1v1 to 4v4, two sizes | Shelves full of books slide to and fro, so your hiding place opens |
+| Cinnamon Roll | 1v1 to 4v4, two sizes | High walls wind around each other. Crumbs on the floor and a tall candle show the way, pads lead over the walls |
+| Checkout | 1v1 to 4v4, two sizes | Belts carry you off the edge, unless you stand on a strip with a till or where the goods are read |
+| Overpacked | 1v1 to 4v4, two sizes | A parcel in a parcel in a parcel with walls of glass. Foam stays as cover when they are gone |
+| Bad Neighbours | 1v1 to 4v4, two sizes | Two houses with open fronts and a narrow street. Everybody starts in the garden behind the own house |
 | Night Shift | 2v2, 3v3 | Two belts carry you along |
 | Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
 | Pinball | 2v2, 3v3 | Bumpers throw you across the table, three of them come and go |
 | Ski Lift | 2v2, 3v3 | Two icy mountains, a valley and two gondolas |
+| Pop-up Book | 2v2, 3v3 | Every ten seconds the page turns, and the castle is a sea, or the other way round |
+| Say Aaah | 2v2 to 4v4, two sizes | Inside a mouth. Teeth are cover, the tongue throws you back, pads lead to the upper gums |
 | Gatehouse | 2v2 to 4v4 | Three gates open in turn |
 | Pistons | 2v2 to 4v4 | Twelve platforms rise and sink |
 | Treehouse | 2v2 to 4v4 | Branches wind up around a huge tree |
@@ -152,6 +159,8 @@ An arena can have a small version for teams of up to two and a large one for tea
   After 4 seconds without moving, all dolls within 8 m slowly turn their heads and look at that person. A doll breaks after two normal bullets. The mark of Highlighter always shows.
   Bots are fooled, too: they look at one of the nearby dolls after the other and sometimes shoot at one.
 - The doors in Occupied are not see-through, end 0.7 m above the floor and break after two normal bullets.
+- Say Aaah has a roof. In overtime the energy field stops below it, so nobody is pushed out of the room.
+- In Pop-up Book the corner of the page lifts and ticks before it turns, and thin lines on the floor show what comes up where. The page itself is only a picture and hides the view for about a second, not at all with calm effects.
 - With less gravity, lift pads and the energy field throw you as high as always, only slower. Your own jumps get higher.
 
 ## Options
@@ -214,6 +223,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sound/mixer.ts`, `music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
 | `src/view/arena.ts`, `surfaces.ts` | Platforms, pads, belts, glass, ice, bouncy walls, gates and how their surfaces look |
 | `src/view/props.ts` | What is only drawn in an arena: how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/props.test.ts` checks that it never looks like a place to stand or to hide |
+| `src/view/leaf.ts` | The page that turns in Pop-up Book |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |

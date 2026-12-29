@@ -13,11 +13,11 @@ const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line | null)> = {
   pads: ['pad', 'Lift pads: step on one and fly'],
   belts: ['belt', 'Belts: stand still and travel anyway'],
   ice: ['ice', 'Ice: hard to start, harder to stop'],
-  bouncy: ['bounces', 'Diamond walls throw you and all bullets back'],
+  bouncy: (boxes) => ['bounces', `${boxes.some((b) => b.skin === 'tongue') ? 'The tongue throws' : 'Diamond walls throw'} you and all bullets back`],
   glass: (boxes) => (boxes.every((b) => NOT_PANES.includes(b.skin!)) ? null : ['pane', 'Glass: two hits, and it is gone']),
   skin: (boxes) => (boxes.some((b) => b.skin === 'doll') ? ['see', 'Dolls: some of them shoot back'] : boxes.some((b) => b.skin === 'door') ? ['door', 'Doors: look for feet, two hits break them'] : null),
   zones: ['float', 'Light air: jump high, come down later'],
-  move: (boxes) => ['lift', boxes.some((b) => b.kind === 'floor') ? 'Platforms move. Mind the gap' : 'Blocks move, and do not say sorry'],
+  move: (boxes) => ['lift', boxes.some((b) => b.skin === 'tower') ? 'Every 10 seconds, the page turns' : boxes.some((b) => b.kind === 'floor') ? 'Platforms move. Mind the gap' : 'Blocks move, and do not say sorry'],
 };
 
 /** What is special about an arena, worked out from its data. Without anything it is its own short text. */
