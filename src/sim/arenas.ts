@@ -85,6 +85,22 @@ const bus = (x: number, z: number, long: number, far: number, period: number, ta
     .flatMap((b) => pair(move(b, 0, 0, far, period, 0, 0.11)));
 };
 
+/** Squares of the chessboard. They are wider than their column, so that neighbours in the next row touch: nobody has to jump. */
+const SQUARE = { w: 4.4, d: 5.4, more: 1 };
+/** The middle of a square of a board with so many columns and rows, both counted from 0. */
+const square = (cols: number, rows: number) => (i: number, k: number): [number, number] => [(i - (cols - 1) / 2) * SQUARE.w, (k - (rows - 1) / 2) * SQUARE.d];
+/** The dark squares. high: the top of one in the first half of the rows. */
+function board(cols: number, rows: number, high: (i: number, k: number) => number = () => 0): Box[] {
+  const at = square(cols, rows), all: Box[] = [];
+  for (let k = 0; k < rows / 2; k++) for (let i = 0; i < cols; i++) if ((i + k) % 2) { const [x, z] = at(i, k), top = high(i, k); all.push(...pair(floor(x, top, z, SQUARE.w + SQUARE.more, SQUARE.d, 1.4 + top))); }
+  return all;
+}
+const pawn = ([x, z]: [number, number], y = 0): Box[] => pair(skin('pawn', cover(x, y, z, 1.7, 2.1, 1.7)));
+const queen = ([x, z]: [number, number], y = 0): Box[] => pair(skin('queen', cover(x, y, z, 2.2, 3.2, 2.2)));
+/** A rook slides straight on, as rooks do, over squares and holes. */
+const rook = ([x, z]: [number, number], wayX: number, wayZ: number, period: number): Box[] => pair(move(skin('rook', cover(x, 0.05, z, 2.6, 2.7, 2.6)), wayX, 0, wayZ, period, 0, 0.15));
+const at8 = square(8, 6), at10 = square(10, 8);
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -358,6 +374,23 @@ export const ARENAS: Arena[] = [
     large: {
       boxes: [floor(0, 0, 0, 46, 40, 1.8), ...bus(-12, -9, 12, 18, 17, true), ...bus(5, -12, 10, 24, 21)],
       spawns: spawns([-17, 0, -7], [-17, 0, -9.5], [-17, 0, -12], [-17, 0, -14.5]),
+    },
+  },
+  {
+    name: 'Chessboard', fits: [1, 4],
+    text: 'Only the dark squares are there. Rooks slide by and hide you for a while.',
+    palette: { sky: '#4a1a2a', low: '#2a6a7a', body: '#1a5a3a', top: '#5ac878', cover: '#fff6dc', glow: '#fffbe0', accent: '#ffe23d', field: '#8a2af0' },
+    boxes: [...board(8, 6), ...rook(at8(1, 2), 8.8, 0, 9), ...queen(at8(2, 3)), ...pawn(at8(2, 1)), ...pawn([-11, 9.5]), ...pawn(at8(3, 0)), ...pawn(at8(2, 5))],
+    pads: pads(-12.4, 0, -14.9, 16),
+    spawns: spawns([-15.4, 0, 4.4], [-15.4, 0, 12.5], [-15.4, 0, -7], [-15.4, 0, 1]),
+    large: {
+      boxes: [
+        ...board(10, 8, (i, k) => (k < 2 || i < 3 || i > 6 ? 0 : k === 3 && (i === 4 || i === 5) ? 2.4 : 1.2)),
+        ...rook(at10(2, 1), 17.6, 0, 17), ...rook(at10(1, 2), 0, 21.6, 20), ...queen(at10(2, 3)), ...queen(at10(2, 5)),
+        ...pawn(at10(3, 0)), ...pawn(at10(5, 0)), ...pawn(at10(3, 4), 1.2), ...pawn(at10(4, 3), 2.4),
+      ],
+      pads: pads(-12.4, 0, 20.3, 16),
+      spawns: spawns([-19.8, 0, -13.5], [-19.8, 0, -2.7], [-19.8, 0, 8.1], [-19.8, 0, 18.9]),
     },
   },
 ];
