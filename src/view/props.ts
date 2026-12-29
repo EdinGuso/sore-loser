@@ -36,8 +36,8 @@ const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 
 function tooth({ w, h, d }: Parameters<Skin['parts']>[0], { min }: Box, color: string): Prop[] {
   const hangs = min.y > 1, chews = Math.min(w, d) > 1.5 && !hangs;
   return [
-    prop('soft', color, 0, 0, 0, w, chews ? h - 0.12 : h, d), prop('soft', '#e0688a', 0, hangs ? 1.35 : -0.05, 0, w + 0.3, 0.5, d + 0.3),
-    ...(chews ? [-1, 1].flatMap((x) => [-1, 1].map((z) => prop('ball', color, x * w * 0.24, h - 0.36, z * d * 0.24, w * 0.46, 0.36, d * 0.46))) : []),
+    prop('soft', color, 0, 0, 0, w, chews ? h - 0.12 : h, d), prop('box', '#e0688a', 0, hangs ? 1.35 : -0.05, 0, w + 0.3, 0.5, d + 0.3),
+    ...(chews ? [-1, 1].flatMap((x) => (d > 2 ? [-1, 1] : [0]).map((z) => prop('ball', color, x * w * 0.24, h - 0.36, z * d * 0.24, w * 0.46, 0.36, d * (z ? 0.46 : 0.85)))) : []),
   ];
 }
 
