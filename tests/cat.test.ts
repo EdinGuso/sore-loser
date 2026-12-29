@@ -41,6 +41,28 @@ test('whoever stands below a paw goes down with the plate and comes back up, unh
   }
 });
 
+test('even somebody too tall for the room under the paw comes back up, and one can ride on the paw', () => {
+  for (const arena of CATS) for (const [size, on] of [[3, 'dish'], [2.5, 'dish'], [3, 'paw'], [1, 'paw']] as const) {
+    const m = new Match(cleanRules({ timeLimit: 0 }), 1), b = on === 'paw' ? pawOf(arena) : plateOf(arena), h = BODY.half * size;
+    m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === 'The Cat'), phase: 'countdown', phaseT: ROUND.countdown });
+    Object.defineProperty(m, 'arena', { value: arena });
+    const [me, foe] = m.players, mid = v3((b.min.x + b.max.x) / 2 - (on === 'paw' ? 1.6 + h : 0), b.max.y + 0.1, (b.min.z + b.max.z) / 2);
+    me.stats = { ...me.stats, size };
+    me.pos = { ...mid };
+    let stuck = 0, back = 0;
+    for (let i = 0; i < 3 * PERIOD; i++) {
+      foe.pos = v3(0, 60, 0);
+      me.hp = 1e9;
+      const { pos } = me, away = i > PERIOD && pos.y < -0.5; // after a while it wants to get out
+      m.step(m.players.map((_, id) => ({ ...idleCmd(), ...(id || !away ? {} : { moveX: -1, jump: i % 20 === 0 }) })));
+      if (m.boxes.some((o) => Math.min(pos.x + h - o.min.x, o.max.x - pos.x + h, pos.z + h - o.min.z, o.max.z - pos.z + h, pos.y + BODY.height * size - o.min.y, o.max.y - pos.y) > 0.01)) stuck++;
+      if (i > PERIOD && pos.y > -0.5) back++;
+    }
+    assert.equal(stuck, 0, `size ${size} on the ${on} for ${arena.fits} is inside a block`);
+    assert.ok(back > 60, `size ${size} on the ${on} for ${arena.fits} never comes back, ends at ${Object.values(me.pos)}`);
+  }
+});
+
 /** The cat on the screen of somebody at x, z after this many steps, drawn for a second before. */
 function catAt(arena: Arena, clock: number, x = 0, z = 0): Cat {
   const cat = new Cat(new THREE.Scene());
