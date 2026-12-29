@@ -374,6 +374,42 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
   Before small parts got sharp edges, The Archive and Bad Neighbours took 1.4 times as long.
 - Overpacked with all glass gone from the start, 30 fights for each size: median 17 to 29 s, longest 46 s.
 
+### The six arenas of the fourth wave (0.22.0)
+
+Measured on 2026-12-29 with 200 fights between equal bots without cards for each size, +- 4 points for the share of one side. Seconds of the shortest tenth, the median, the longest tenth and the longest fight:
+
+| Arena | Teams | Seconds | Longest | First side won |
+| --- | --- | --- | --- | --- |
+| Waffle | 1v1 | 3, 9, 17 | 29 | 44% |
+| Waffle | 2v2 | 9, 15, 24 | 36 | 54% |
+| Waffle | 3v3 | 14, 21, 31 | 49 | 58% |
+| Waffle | 4v4 | 16, 23, 31 | 43 | 55% |
+| Under the Bed | 1v1 | 5, 11, 19 | 32 | 47% |
+| Under the Bed | 2v2 | 8, 13, 19 | 26 | 50% |
+| Under the Bed | 3v3 | 12, 18, 28 | 51 | 48% |
+| Under the Bed | 4v4 | 14, 19, 28 | 41 | 54% |
+| Squeeze Box | 1v1 | 6, 10, 17 | 27 | 47% |
+| Squeeze Box | 2v2 | 8, 12, 18 | 27 | 49% |
+| Squeeze Box | 3v3 | 11, 17, 23 | 40 | 48% |
+| Squeeze Box | 4v4 | 12, 17, 23 | 34 | 48% |
+| Sock Drawer | 1v1 | 7, 16, 28 | 47 | 51% |
+| Sock Drawer | 2v2 | 10, 18, 30 | 46 | 46% |
+| Sock Drawer | 3v3 | 14, 23, 35 | 50 | 54% |
+| Sock Drawer | 4v4 | 17, 23, 36 | 48 | 56% |
+| Snack Machine | 1v1 | 4, 9, 15 | 27 | 47% |
+| Snack Machine | 2v2 | 7, 11, 17 | 27 | 46% |
+| Snack Machine | 3v3 | 10, 14, 18 | 24 | 52% |
+| Snack Machine | 4v4 | 12, 15, 20 | 31 | 54% |
+| Laundry Day | 2v2 | 9, 14, 20 | 31 | 53% |
+| Laundry Day | 3v3 | 12, 17, 24 | 38 | 49% |
+| Laundry Day | 4v4 | 14, 20, 27 | 36 | 48% |
+
+- The first side of Waffle won 58% in 200 fights of 3v3 and 44% of 1v1. In 800 fights each it was 51% and 50%, +- 2 points.
+- Size in 1v1, 40 fights each. Under the Bed: two players of 300% need 6 s in the median, at most 18, and without the pads beside the bed 68 and 165. Two of 35% need 51 s, at most 93. Squeeze Box, 24 fights each: 5 s, at most 6, and 22 s, at most 74.
+- Nobody was inside a block or moved further than the blocks move in Squeeze Box: 6 sizes from 35% to 300%, 60 rounds of 15 s for each size and version, repeated with other random numbers.
+- A step of the rules with 8 players, version 0.20.0 and this one in turn on a busy PC, median of 6: Treehouse 106 and 117 us, Dirty Dishes 204 and 159, Pistons 120 and 156, The Archive 171 and 139. No difference beyond noise.
+- A picture with 8 players on a busy PC, against Treehouse: Squeeze Box 1.1 times as long, Under the Bed 1.2, Waffle between 0.95 and 1.3.
+
 ### Bots that find their way (0.19.0)
 
 Measured on 2026-12-29. A fight between bots in sketches of planned arenas with many walls, 24 fights each, at most 90 s. Median and longest in seconds, and how many were not over:
