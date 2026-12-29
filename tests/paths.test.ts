@@ -72,6 +72,17 @@ test('there is a way between the teams in every arena whose floors stand still, 
   }
 });
 
+// Bug (2026-12-29): with two epic Spring Chickens, bots that walked down an edge jumped again right above the ground, and with so many jumps they were back up, for ever.
+test('bots with many jumps still get down, and meet in every arena', () => {
+  for (const a of ARENAS.slice(0, real)) for (const seed of [1, 2]) {
+    const m = new Match(cleanRules({ arenas: [a.name], timeLimit: 0 }), seed), start = m.save(), bots = m.players.map((p) => new Bot(seed * 2 + p.id));
+    for (const p of start.players) p.cards = ['jump.e', 'jump.e'];
+    m.load({ ...start, phase: 'fight' });
+    assert.ok(m.players[0].stats.airJumps > 5, 'they do not jump more often');
+    while (m.phase === 'fight') { assert.ok(m.clock * DT < 100, `${a.name}, seed ${seed}: no end`); m.step(bots.map((b, id) => b.think(m, id))); m.events = []; }
+  }
+});
+
 test('both sides of an arena have the same ways', () => {
   const r = makeRng(3), turn = ({ x, y, z }: V3): V3 => v3(0 - x, y, 0 - z);
   for (const a of ARENAS.slice(0, real).flatMap(layouts)) {

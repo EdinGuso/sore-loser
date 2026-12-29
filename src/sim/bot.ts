@@ -278,7 +278,7 @@ export class Bot {
       if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
     } else {
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
-      const { floor, pad, how } = this.goal, climbs = floor.max.y > me.pos.y - 0.2 && (how === 'jump' || inside(floor, me.pos.x, me.pos.z, 2.5));
+      const { floor, pad, how } = this.goal, climbs = how !== 'drop' && floor.max.y > me.pos.y - 0.2 && (how === 'jump' || inside(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
       if (!over && me.vel.y < 0 && me.pos.y < this.goal.floor.max.y - 1.2) dir = this.recover(m, me);
       // Thrown up by a pad, it stays above the pad until it is higher than its goal, or it would hit the underside.
