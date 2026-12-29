@@ -6,7 +6,7 @@ import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import { run } from './net-match.ts';
 
 /** Delays of the guests, who are the players from 1 on. Teams take turns, so the last case is a pair with 0 ms against one with 150 and 80. */
-const CASES = [{ pings: [80], matches: 100 }, { pings: [150], matches: 100 }, { pings: [150, 0, 80], matches: 60 }];
+const CASES = [{ pings: [80], matches: 300 }, { pings: [150], matches: 300 }, { pings: [150, 0, 80], matches: 180 }];
 const jobs = CASES.flatMap(({ matches }, k) => Array.from({ length: matches }, (_, i) => ({ k, seed: 101 + i })));
 
 if (isMainThread) {

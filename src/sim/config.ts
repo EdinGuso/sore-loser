@@ -2,11 +2,11 @@
 export const TICK_RATE = 60;
 export const DT = 1 / TICK_RATE;
 /**
- * Online: how far back a delayed player's shots reach, as a share of the delay and in steps (200 ms).
- * With 0 the delayed player loses more rounds against an equal opponent, with 1 they win more, because
- * their bullets then arrive sooner than the opponent's. Measured with npm run check:fair.
+ * Online: how far back a delayed player's shots reach, as a share of the delay and in steps (200 ms). It depends on how far
+ * away the nearest opponent is: near up to from metres, far beyond to metres. Smaller shares make the delayed player lose more
+ * fights against an equal opponent, larger ones win more, and close fights need more. Measured with npm run check:fair.
  */
-export const REWIND = 0.75;
+export const REWIND = { near: 1, far: 0.75, from: 9, to: 16 };
 export const MAX_LAG = 12;
 
 export const MOVE = {
