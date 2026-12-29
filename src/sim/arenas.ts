@@ -158,8 +158,8 @@ const shampoo = (x: number, y: number, z: number, w: number, d: number): Box[] =
 /** A tap on the rim, and its spout to stand on. */
 const tap = (x: number, Z: number): Box[] => [...pair(skin('valves', cover(x, 1.5, -Z - 2, 3, 2, 1))), ...pair(skin('spout', floor(x, 4.1, -Z - 0.6, 1.8, 3.8, 0.6)))];
 
-/** Kitchen Scales: two pans that hang on one beam, so when one goes up the other goes down. They are as deep as the way up from the middle, so nobody walks in below them. */
-const PAN = { high: 5, middle: 2.5, beam: 10.2 };
+/** Kitchen Scales: two pans that hang on one beam, so when one goes up the other goes down. They are as deep as the way up from the middle, so nobody walks in below them. The beam leaves room for the largest player on top of what lies in a pan that is up. */
+const PAN = { high: 5, middle: 2.5, beam: 12 };
 /** The scales at z = -at, and the same for the other side. x: the middle of its pans, w, d: their size. on: what lies in the pan on the side of the first team, which starts high, and in the other one, given from its middle. */
 const scales = (at: number, x: number, w: number, d: number, on: [(y: number) => Box[], (y: number) => Box[]]): Box[] => [
   ...pair(skin('dial', cover(0, PAN.middle, -at, 2, 3.4, 3))), ...pair(skin('beam', cover(0, PAN.middle + 3.4, -at, 0.8, PAN.beam - PAN.middle - 3.4, 0.8))), ...pair(skin('beam', floor(0, PAN.beam + 0.8, -at, 2 * x + w, 0.8, 0.8))),
@@ -186,8 +186,8 @@ const bulbs = (w: number, d: number, nw: number, nd: number): Box[] => [
 /** A piece of the floor of the bowl from corner to corner. Thin spots are glass. */
 const bowl = (x: number, z: number, x2: number, z2: number, thin = false): Box => { const b = floor((x + x2) / 2, SAND.neck, (z + z2) / 2, x2 - x, z2 - z, thin ? 0.4 : 1.4); return thin ? glass(b) : b; };
 
-/** Going Up: the height of a storey, with room for the largest players, and how thick its floor is. */
-const STOREY = 5.4, SLAB = 0.7;
+/** Going Up: the height of a storey, with room for the largest players, and how thick its floor is. The beam of the lift leaves them room on top of its boxes, too. */
+const STOREY = 5.25, SLAB = 0.7;
 /** The wall of one storey between a house and the shaft of the lift, z deep to both sides, with doors 3.4 m wide at these places. The roof has only a low one. */
 function doors(x: number, storey: number, z: number, at: number[]): Box[] {
   const ends = [-z, ...at.flatMap((d) => [d - 1.7, d + 1.7]), z], y = storey * STOREY, h = storey > 1 ? 1.3 : STOREY - SLAB, all: Box[] = [];
@@ -197,7 +197,7 @@ function doors(x: number, storey: number, z: number, at: number[]): Box[] {
 /** The lift of w by d in the middle with two boxes to hide behind, and the beam above it. x: where its posts stand on the roofs. */
 const lift = (w: number, d: number, x: number, period: number): Box[] => [
   ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('parcel', cover(-2, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
-  skin('winch', floor(0, 16, 0, 2 * x + 0.8, 1.2, 0.8)), ...pair(skin('winch', cover(-x, 2 * STOREY, 0, 0.8, 15.2 - 2 * STOREY, 0.8))),
+  skin('winch', floor(0, 16.95, 0, 2 * x + 0.8, 1.2, 0.5)), ...pair(skin('winch', cover(-x, 2 * STOREY, 0, 0.8, 16.45 - 2 * STOREY, 0.8))),
 ];
 /** A floor of both houses, from x to x2. */
 const storey = (n: number, x: number, x2: number, z: number): Box[] => pair(skin('carpet', floor(-(x + x2) / 2, n * STOREY, 0, x2 - x, 2 * z, n ? SLAB : 1.6)));
@@ -205,6 +205,7 @@ const sofa = (...b: Parameters<typeof cover>): Box[] => pair(skin('sofa', cover(
 const fridge = (x: number, y: number, z: number): Box[] => pair(skin('fridge', cover(x, y, z, 1.4, 2.4, 1.4)));
 const bed = (x: number, y: number, z: number): Box[] => pair(skin('bed', cover(x, y, z, 2.6, 1.2, 4)));
 const plant = (x: number, y: number, z: number): Box[] => pair(skin('plant', cover(x, y, z, 1.6, 2.3, 1.6)));
+
 
 export const ARENAS: Arena[] = [
   {

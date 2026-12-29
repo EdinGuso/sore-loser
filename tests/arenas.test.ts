@@ -322,6 +322,30 @@ test('who stands on something that moves goes along, small or large', () => {
   });
 });
 
+// Bug (2026-12-29): in Kitchen Scales the pan pressed large players against the beam above, which pushed them out at its far end, 32 m away.
+test('nobody is thrown away by what is above something that goes up, not even the largest', () => {
+  let tested = 0;
+  movers((arena, b, i) => {
+    const { name, boxes } = arena, over = (o: Box): boolean => o.min.x < b.max.x + 1.5 && o.max.x > b.min.x - 1.5 && o.min.z < b.max.z + 1.5 && o.max.z > b.min.z - 1.5;
+    if (!b.move!.y || b.max.y < 0 || !boxes.some((o) => !o.move && o.min.y >= b.max.y && over(o))) return; // gates have a test of their own
+    for (const size of [2, 2.5, 3]) {
+      const m = fightIn(arena, [], { timeLimit: 0 }), me = m.players[0], at = m.boxes.find((o) => o.src === i)!;
+      me.stats = { ...me.stats, size };
+      Object.assign(me, { pos: v3((at.min.x + at.max.x) / 2, at.max.y, (at.min.z + at.max.z) / 2), vel: v3(), grounded: true });
+      const h = size / 2, tall = BODY.height * size, { pos } = me;
+      if (m.boxes.some((o) => pos.x + h > o.min.x && pos.x - h < o.max.x && pos.z + h > o.min.z && pos.z - h < o.max.z && pos.y + tall > o.min.y && pos.y < o.max.y - 0.01)) continue; // no room there
+      for (let s = 0; s < 60 * b.move!.period; s++) {
+        const { x, z } = me.pos;
+        m.players[1].pos = v3(0, 60, 0);
+        wait(m);
+        assert.ok(hypot(me.pos.x - x, me.pos.z - z) < 1, `${name}, box ${i}, size ${size}: from ${x}, ${z} to ${JSON.stringify(me.pos)}`);
+      }
+      tested++;
+    }
+  });
+  assert.ok(tested > 20, `only ${tested}`);
+});
+
 test('a gate lifts whoever stands where it comes up', () => {
   const m = fightIn('Gatehouse', [v3(0.6, 0, -8)]);
   let top = 0;

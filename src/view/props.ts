@@ -36,7 +36,7 @@ const side = ({ min, max }: Box): string => ((min.x + max.x || min.z + max.z) < 
 const scale = ({ min, max }: Box): string => (min.z + max.z < 0 ? '#d02848' : '#3fb060');
 
 /** The colours of the storeys of Going Up, from below. */
-const storeyOf = (y: number): number => Math.round(y / 5.4), wallpaper = (y: number): string => ['#c83a68', '#58a838', '#8a5ae0'][storeyOf(y)], tapestry = (y: number): string => ['#d88aa0', '#a8cc80', '#b49ae0'][storeyOf(y)];
+const storeyOf = (y: number): number => Math.round(y / 5.25), wallpaper = (y: number): string => ['#c83a68', '#58a838', '#8a5ae0'][storeyOf(y)], tapestry = (y: number): string => ['#d88aa0', '#a8cc80', '#b49ae0'][storeyOf(y)];
 
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
@@ -201,7 +201,7 @@ export const SKINS: Record<string, Skin> = {
       ...(h > 3 ? times(Math.floor(d / 2.6), (i) => { const z = ((i + 0.5) / Math.floor(d / 2.6) - 0.5) * d; return [prop('box', IVORY, 0, 1.4, z, w + 0.06, 1.7, 1.5), prop('box', '#ffe890', 0, 1.52, z, w + 0.1, 1.46, 1.26), prop('box', IVORY, 0, 1.4, z, w + 0.12, 1.7, 0.1)]; }) : []),
     ],
   },
-  winch: { instead: true, parts: ({ w, h, d }) => [prop('box', GOLD, 0, 0, 0, w, h, d), ...(w > 3 ? [prop('tube', INK, 0, -0.35, 0, 1.4, 1.5, 1.5, 'x')] : [])] },
+  winch: { instead: true, parts: ({ w, h, d }) => [prop('box', GOLD, 0, 0, 0, w, h, d), ...(w > 3 ? [prop('tube', INK, 0, -0.38, 0, 1.4, 1.2, 1.2, 'x')] : [])] },
   parcel: { instead: true, parts: ({ w, h, d }) => [prop('box', '#b89a6a', 0, 0, 0, w, h, d), prop('box', RED, 0, 0, 0, 0.3, h + 0.02, d + 0.04), prop('box', IVORY, 0.7, h - 0.01, 0.2, 0.7, 0.04, 0.5)] },
   sofa: {
     instead: true,
@@ -247,7 +247,7 @@ const drain = (x: number, z: number): Prop[] => twice(prop('box', STEEL, -x - 0.
 const stream = (x: number, z: number): Prop[] => twice(prop('tube', '#bff0e2', x, 0, z, 0.3, 3.5, 0.3), prop('ring', '#bff0e2', x, 0, z, 1.6, 0.06, 1.6));
 /** What the pans hang on, given like in scales: a rod at every corner, and a bar from two of them to the beam. */
 const chains = (at: number, x: number, w: number, d: number): Prop[] => twice(...[-at, at].flatMap((z) => [-1, 1].flatMap((s) => [
-  ...[-1, 1].flatMap((k) => [prop('tube', STEEL, -x + s * (w / 2 + 0.12), 0, z + k * (d / 2 + 0.12), 0.09, 10.4, 0.09), prop('box', STEEL, -x + s * (w / 2 + 0.12), 10.3, z + k * (d / 4 + 0.32), 0.26, 0.26, d / 2 - 0.2)]),
+  ...[-1, 1].flatMap((k) => [prop('tube', STEEL, -x + s * (w / 2 + 0.12), 0, z + k * (d / 2 + 0.12), 0.09, 12.2, 0.09), prop('box', STEEL, -x + s * (w / 2 + 0.12), 12.1, z + k * (d / 4 + 0.32), 0.26, 0.26, d / 2 - 0.2)]),
 ])));
 const WOOD = '#6e3440';
 /** The wooden frame of the hourglass, far away from the glass. w, d: half of its rooms. */
@@ -258,7 +258,7 @@ const frame = (w: number, d: number): Prop[] => [
 /** Sand that falls through the hole. */
 const grains = (x: number): Prop[] => [prop('tube', '#dcb0ff', x, 3, 0, 0.12, 11.2, 0.12), ...times(50, (i) => [prop('ball', i % 3 ? '#dcb0ff' : '#fff0ff', x + Math.sin(i * 2.4) * (0.1 + (i % 5) * 0.06), 3 + i * 0.22, Math.cos(i * 4.1) * (0.1 + (i % 4) * 0.07), 0.12 + (i % 3) * 0.06, 0.2, 0.12 + (i % 3) * 0.06)])];
 /** Four cables at the corners of the lift, which has half this size. */
-const cables = (x: number, z: number): Prop[] => twice(...[-1, 1].map((s) => prop('tube', INK, -x - 0.13, 0, s * (z - 0.6), 0.1, 15.4, 0.1)));
+const cables = (x: number, z: number): Prop[] => twice(...[-1, 1].map((s) => prop('tube', INK, -x - 0.13, 0, s * (z - 0.6), 0.1, 16.6, 0.1)));
 
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
