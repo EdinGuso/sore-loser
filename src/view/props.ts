@@ -150,7 +150,7 @@ export const SKINS: Record<string, Skin> = {
   // The first team starts at the throat, the second one behind the front teeth.
   tonsil: {
     instead: true,
-    parts: (size, b) => (b.min.x > 0 ? tooth(size, b, '#f2e6c8') : [prop('soft', '#d84468', 0, 0, 0, size.w, size.h, size.d), ...[[0.3, 0.55, -0.6], [0.3, 0.3, 0.5], [0.3, 0.7, 0.7]].map(([, y, z]) => prop('ball', '#f0a0b0', size.w / 2, size.h * y, z, 0.24, 0.4, 0.4))]),
+    parts: (size, b) => (b.min.x > 0 ? tooth(size, b, '#f2e6c8') : [prop('soft', '#d84468', 0, 0, 0, size.w, size.h, size.d), ...[-0.7, 0.1, 0.8].map((z) => prop('ball', '#a82850', size.w / 2, size.h * (0.2 + Math.abs(z) * 0.15), z, 0.14, size.h * 0.55, 0.22))]),
   },
   tongue: { parts: ({ w, h, d }) => (h > 2 ? [prop('box', '#a82850', 0, h - 0.02, 0, w - 1.2, 0.05, 0.3), ...times(14, (i) => [prop('ball', '#ff86a4', ((i * 0.618) % 1 - 0.5) * (w - 1.6), h - 0.03, (i % 2 ? 1 : -1) * (0.8 + ((i * 0.37) % 1) * (d / 2 - 1.6)), 0.4, 0.08, 0.4)])] : []) },
   pill: { instead: true, parts: ({ w, h }) => [prop('tube', '#48c890', 0, 0, 0, w, h / 2, w), prop('tube', '#fff6e8', 0, h / 2, 0, w, h / 2, w), prop('box', '#c8c0b0', 0, h - 0.02, 0, w * 0.7, 0.05, 0.14)] },
@@ -214,7 +214,7 @@ function cuts(): Prop[] {
 function jaws(long: number, wide: number): Prop[] {
   const back = -long / 2, front = long / 2, teeth = Math.floor(wide / 5.4);
   return [
-    prop('ball', '#e85a7c', back, 1.4, 0, 0.3, 9.4, 15), prop('ball', '#2a0616', back, 1.8, 0, 0.4, 8.4, 13.2), prop('ball', '#0c0208', back, 2.4, 0, 0.5, 6.4, 9),
+    prop('ball', '#e85a7c', back, 1.4, 0, 0.3, 9.4, 15), prop('ball', '#4a0a20', back, 1.8, 0, 0.4, 8.4, 13.2), prop('ball', '#1c0410', back, 2.4, 0, 0.5, 6.4, 9),
     prop('ball', '#ff8fb0', back, 7.4, 0, 1.1, 3.2, 4.4), prop('tube', '#ff8fb0', back, 5.6, 0, 1.1, 3, 1.3), prop('ball', '#ff8fb0', back, 4.2, 0, 1.16, 2.4, 2),
     prop('ball', '#d8204a', front + 0.4, -1, 0, 1.9, 3.2, wide * 0.8), ...[-1, 1].map((s) => prop('ball', '#d8204a', front + 0.4, 8, s * wide * 0.19, 1.9, 3, wide * 0.46)),
     ...times(teeth, (i) => [prop('soft', '#f2e6c8', front, 6.9 + Math.abs(i - (teeth - 1) / 2) * 0.1, (i - (teeth - 1) / 2) * 2.3, 1, 2.6, 2.15)]),
