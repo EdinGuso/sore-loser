@@ -3,6 +3,25 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- Seven new arenas, the third of four waves, all from sketches that the owner approved: Big Numbers, The Cat, Plughole, Kitchen Scales, Hourglass, Going Up and Cheese. All but Big Numbers come in two sizes.
+- In Big Numbers you fight on the score, written once for each side as giant digits. Every round builds the next one, so everybody knows why the place changes. From 10 on only the last digit counts, decided by the owner, because two digits
+  would not fit. Where a digit has gaps there are low dark stones, like the dark parts of a scoreboard. With stones in all gaps and not only at 1 and 7, a third fewer people fell.
+- Your number is green and theirs is pink on every screen, so the same arena looks different to the two teams. Nothing is sent for it, because the arena follows from the score.
+- The Cat is a picture and every screen has its own: her eyes follow whoever sits there. Only her paws are blocks. The plates sink with the paws, so whoever stands there is pushed under the table and not crushed.
+- In Plughole the water runs along both long sides and from both ends into the drain. In the first version it ran in circles and stopped just before the edge, so nobody who stood still ever fell in. Now that happens from at least 7 of 10
+  places, and a test says so. Ducks, soap and bottles stand where the water begins or behind each other, so that they stop only few people.
+- Kitchen Scales has only four pans, and both of a scale hang on one beam of their own colour, because Pistons already has many small platforms. The pans are as deep as the way up, so nobody walks in below a raised one and falls. A plank and
+  the middle always stay.
+- Hourglass has no lift pad at the hole as in the sketch: with light air two jumps from the pile of sand are enough, and whoever comes up is no easy target on a fixed line. The pads below thin glass throw people through the floor of the upper
+  room, so waiting at the hole does not pay off. It has sand and purple blocks and not the other way round, and the camera of the introduction stands further away, because at first nobody saw an hourglass in it.
+- In the sketch of Going Up fights took 28 to 36 seconds, and in the large one people fell 13 to 18 times. A street beside the lift joins the houses on the ground, the large one also has two bridges on the first floor, and three floors
+  are left of four. Now it is 14 to 23 seconds and about one fall.
+- The tunnels of Cheese go along below, on wood, and across above, on cheese, so that people know where they are. They are 4.4 m wide with caves between them, which leaves room for the camera. What one can hide behind are grapes, because
+  yellow blocks looked like walls. Teams start outside on the board, because the camera has to reach them. The large one has 57 boxes instead of the 87 of the sketch.
+- Everywhere in the new arenas there are at least 4.5 m below a ceiling, which is enough for players of 300%.
+- One rule for whoever is inside a block, because something came to them or carried them there: they take the shortest way to a free place, over at most three blocks, and a step below 0.3 m lifts them. Before, several special cases did parts
+  of this, and each new arena found a gap: the lift of Going Up threw people at its edge up to 21 m away. It replaces what was decided for the ship in Pop-up Book: people go aside there and not on top.
+- `check:net` plays first in the arenas that it has not seen yet. With 40 arenas the random order would have needed many more matches to see each one.
 - Seven new arenas, the second of four waves, all from sketches that the owner approved: Say Aaah, Pop-up Book, The Archive, Cinnamon Roll, Checkout, Overpacked and Bad Neighbours. All but Pop-up Book come in two sizes.
 - Say Aaah is a closed room, the inside of a huge mouth. The throat is only a picture, because nobody should be thrown out there. The roof is so high that the largest players fit on everything.
 - Rooms can have a roof now. It pushes down whoever changes places below it, a wall pushes back to the side somebody came from, and the rising field stops people below the roof. Before, changing places near a corner could loop for ever, and
