@@ -3,6 +3,10 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-29
+- The third dummy of Anger Management shoots only while somebody is on a round mat in front of it, decided by the owner after a play test: it shot from the moment one came in, also at people who only wanted to try a card.
+  The first shot comes one second after stepping on, so that one is ready. The mat is 7.4 m away from the dummy, off the straight way from the start to it, and whoever is knocked out comes back beside it and not on it.
+- The mat shows a shield and lights up green while somebody is on it. Nothing on it moves, because light that runs inwards or upwards means a lift pad. A jump on it does not stop the shots, or every jump would start the wait again.
+- That dummy never reloads. Otherwise the first shot was sometimes missing for somebody who left the mat and came back at once.
 - The burst of Vacuum Cleaner does up to 1.5x the damage of the whole shot, decided by the owner after a play test. It counted one bullet, so it was the only one of these cards that got weaker with Scatterbrain. Only the first bullet
   of a shot is the Vacuum Cleaner, so its burst now stands for all of them. Without more bullets nothing changes. A lucky coin or the last bullet of a magazine counts once, as before.
   Adding it to a rare Scatterbrain wins 60% of the fights instead of 56%.

@@ -4,6 +4,7 @@ import { ICE, padHeight } from '../sim/arenas.ts';
 import type { Arena, Belt, Pad, Zone } from '../sim/arenas.ts';
 import { DT, FALL } from '../sim/config.ts';
 import type { Box, V3 } from '../sim/math.ts';
+import { MAT, RANGE } from '../sim/range.ts';
 import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
 import { Leaf } from './leaf.ts';
@@ -209,6 +210,7 @@ export class ArenaView {
     this.join(this.built, [
       ...boxes.flatMap((b, i) => (b.glass || b.move ? [] : parts[i].map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
       ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map((p) => decor(p)),
+      ...(arena === RANGE ? [['mat', disc(MAT.w, 0.06).translate(MAT.x, 0.03, MAT.z)] satisfies Piece] : []),
     ]);
     // What moves in the same way is drawn together, in the group of the first of them.
     const way = boxes.map((b) => JSON.stringify(b.move));
@@ -253,7 +255,7 @@ export class ArenaView {
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
     mats.body.color.set(pal.body);
     mats.belt.color.set(pal.body).multiplyScalar(0.6);
-    mats.pad.color.set(pal.body).multiplyScalar(0.4);
+    for (const m of [mats.pad, mats.mat]) m.color.set(pal.body).multiplyScalar(0.4);
     for (const m of [mats.top, mats.moving]) { m.color.set(pal.top); m.emissive.set(pal.top).multiplyScalar(0.08); }
     mats.ice.color.set(ICE);
     mats.jelly.color.set(pal.cover);

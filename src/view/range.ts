@@ -8,6 +8,7 @@ import { $, draw, fitting, make } from './hud.ts';
 import { cut, fillReceipts, onTicket, reachReceipts, read, receiptAt, unfold } from './pick.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
+import { shared } from './surfaces.ts';
 import { whole } from './values.ts';
 import './range.css';
 
@@ -177,6 +178,7 @@ export class RangeScreen {
 
   /** Call once per picture. */
   update(): void {
+    shared.mat.value = Number(!!this.play?.match.onMat);
     const text = this.play ? whole(Math.round(this.play.perSecond)) : '', box = $('dps').querySelector('b')!;
     if (box.textContent !== text) box.textContent = text;
   }
