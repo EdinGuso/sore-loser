@@ -18,9 +18,10 @@ test('every number of a card is on its ticket, good and bad on the right side', 
     for (const [kind, part] of [['plus', card.plus], ['more', card.more], ['less', card.less]] as const) for (const [key, v] of Object.entries(part ?? {})) {
       const change = kind === 'less' ? v - 1 : v, side = change > 0 === !LESS_IS_BETTER.includes(key) ? 'good' : 'bad';
       if (WORDS_ONLY.includes(key) || (v === 1 && kind === 'plus' && !['bounces', 'airJumps', 'loyal'].includes(key))) continue;
-      const n = String(key === 'pellets' ? 1 + v : kind === 'plus' && !['lifesteal', 'spicy', 'echo'].includes(key) ? Math.abs(v) : Math.round(Math.abs(change) * 100));
+      // A plus of 0.2 can be a length or a share: 0.2 m, 20%.
+      const either = (key === 'pellets' ? [1 + v] : kind === 'plus' ? [Math.abs(v), Math.round(Math.abs(v) * 100)] : [Math.round(Math.abs(change) * 100)]).map(String);
       const have = shown(chips.filter((c) => c.kind === side || c.kind === 'flat'));
-      assert.ok(have.includes(n), `${id}: ${key} ${n} is not on the ${side} side of the ticket: ${have.join(' ')}`);
+      assert.ok(either.some((n) => have.includes(n)), `${id}: ${key} ${either.join(' or ')} is not on the ${side} side of the ticket: ${have.join(' ')}`);
     }
   }
 });
