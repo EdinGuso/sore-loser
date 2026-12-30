@@ -177,17 +177,16 @@ for (const id of SLIDERS) $(id).oninput = () => {
 $('name').onchange = () => { settings.name = cleanName($<HTMLInputElement>('name').value) || settings.name; applySettings(); };
 $('name').onkeydown = (e) => { if (e.key === 'Enter') $('name').blur(); };
 for (const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick = () => togglePanel(b.dataset.panel!, b);
-const ADDRESS = 'You connect directly. The others can see your internet address, so play with people you know.';
-/** In words until somebody has read it once, then a symbol. */
+/** In words until somebody has read it once, then a symbol. Guests are connected only to the host. */
 function showAddress(box: HTMLElement): void {
-  const key = String(settings.knowsAddress);
+  const see = `${lobby?.role === 'host' ? 'The others' : 'The host'} can see your internet address`, text = `You connect directly. ${see}, so play with people you know.`, key = see + settings.knowsAddress;
   if (box.dataset.key === key) return; // the lobby is drawn again and again, and somebody may be about to click
   box.dataset.key = key;
-  if (!settings.knowsAddress) { box.textContent = ADDRESS; return; }
+  if (!settings.knowsAddress) { box.textContent = text; return; }
   const b = draw('button', 'round', symbol('see')) as HTMLButtonElement;
   b.type = 'button';
-  b.setAttribute('aria-label', 'Others can see your internet address');
-  b.onclick = () => hud.toast(ADDRESS);
+  b.setAttribute('aria-label', see);
+  b.onclick = () => hud.toast(text);
   box.replaceChildren(b);
 }
 
@@ -289,7 +288,7 @@ function choose(i: number): void {
 const events: LobbyEvents = {
   changed: () => { if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby'); },
   start: begin,
-  stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); },
+  stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); if (lobby?.role === 'guest') hud.toast('The host has ended the match'); },
   left: (name) => {
     const inMatch = lobby?.play && mode !== 'end' && !attract();
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);

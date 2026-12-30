@@ -263,3 +263,21 @@ test('an open list in the options closes when the Tab key leaves it, and the mou
   expect(await page.evaluate('game.lobby.options')).toEqual({ gravity: 90, fallDamage: 0 });
   for (const n of [1, 0]) { await page.click('#tile-health'); await expect(open).toHaveCount(n); }
 });
+
+// Bugs (2026-12-29): when the host ended the match, guests were in the lobby in the middle of a fight without a word. And they read
+// that "the others" see their internet address, but only the host does.
+test('a guest is told that the host has ended the match, and who can see the internet address', async ({ page, browser }) => {
+  await host(page);
+  await expect(page.locator('#lobbyNote')).toContainText('The others can see your internet address');
+  const mia = await (await browser.newContext()).newPage();
+  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  await expect(mia.locator('.address')).toContainText('The host can see your internet address');
+  await mia.click('#joinGo');
+  await expect(mia.locator('#lobbyNote button')).toHaveAttribute('aria-label', 'The host can see your internet address');
+  await page.click('#go');
+  await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
+  await page.evaluate('game.lobby.stop()');
+  await expect(mia.locator('#ready')).toBeVisible();
+  await expect(mia.locator('#toast')).toHaveText('The host has ended the match');
+  await expect(page.locator('#toast')).not.toContainText('ended');
+});
