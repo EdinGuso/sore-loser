@@ -485,6 +485,7 @@ $('numbers').onclick = () => showNumbers(!!$('tableBox').hidden);
 $('toMenu').onclick = out;
 const backToLobby = (): void => { setPlay(menuPlay(seed)); show('lobby'); };
 $('endLobby').onclick = backToLobby;
+$('rematch').onkeydown = (e) => { if (e.repeat) e.preventDefault(); }; // a key held since the fight presses nothing
 $('rematch').onclick = () => {
   if (!lobby?.online) { asHost((l) => { l.start(); }); return; }
   // Everybody meets in the lobby again, with the same teams.

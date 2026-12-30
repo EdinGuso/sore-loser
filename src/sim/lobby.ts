@@ -401,8 +401,8 @@ export class GuestLobby {
     if (m.t === 'away') { if (Number(m.n) > this.awaySince) { this.awaySince = Number(m.n); this.hostAway = m.v === true; } }
     else if (m.t === 'st') {
       if (m.g === this.game) this.play?.receive(m);
-      // Of many, the first one, because the fight starts in it, and the newest.
-      else if (Number(m.g) > this.game && this.early.push(m) > MOST_EARLY) this.early.splice(1, 1);
+      // Of many, the first one, because the fight starts in it, and the newest. They can overtake each other.
+      else if (Number(m.g) > this.game && this.early.push(m) > MOST_EARLY) this.early.sort((a, b) => Number(a.n) - Number(b.n)).splice(1, 1);
     } else if (m.t === 'start') this.start(m);
     else if (m.t === 'lobby') this.update(m);
     else if ((m.t === 'left' || m.t === 'back') && m.g === this.game && this.names.some((_, i) => i === m.id) && m.id !== this.play?.me) {
