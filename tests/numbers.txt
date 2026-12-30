@@ -1,0 +1,2440 @@
+config BLOCK active: 0.35
+config BLOCK cooldown: 3.5
+config BLOCK reach: 1
+config BLOCK reflectSpeed: 1.15
+config BLOCK fastest: 80
+config BLOCK rest: 0.7
+config BODY half: 0.5
+config BODY height: 1.5
+config BOT reactionTicks: 11
+config BOT aimError: 0.065
+config BOT aimFollow: 9
+config BOT dropGuess: 0.6667
+config BOT blockChance: 0.4
+config BOT fallBlockChance: 0.5
+config BOT dodgeChance: 0.3
+config BOT feetFrom: 9
+config BOT dollChance: 0.4
+config BOT preferredDistance: 12
+config BOT keepTarget: 1
+config BOT elbowRoom: 3
+config BOUNCY least: 15
+config BOUNCY most: 26
+config BOUNCY more: 1.1
+config BOUNCY up: 7.1
+config DOLLS hides: 0.5
+config DOLLS stares: 4
+config DOLLS near: 8
+config DT: 0.0167
+config FALL y: -9
+config FALL damage: 30
+config FALL bounce: 27
+config FALL maxRadius: 34
+config FALL rise: 1
+config FALL noBlock: 30
+config GUN damage: 25
+config GUN bulletSpeed: 46
+config GUN bulletGravity: 12
+config GUN bulletSize: 0.16
+config GUN bulletLife: 3
+config GUN longestLife: 20
+config GUN fireInterval: 0.28
+config GUN ammo: 6
+config GUN reload: 1.3
+config GUN spread: 0.006
+config GUN knockback: 0.16
+config HEALTH: 100
+config MAX_LAG: 12
+config MOVE speed: 9
+config MOVE groundAccel: 95
+config MOVE airAccel: 42
+config MOVE gravity: 28
+config MOVE maxFall: 38
+config MOVE jump: 11
+config MOVE doubleJump: 10.5
+config MOVE ceiling: 25
+config MOVE coyote: 0.1
+config MOVE jumpBuffer: 0.12
+config MOVE iceAccel: 14
+config MOVE thinnest: 0.4
+config POWER pelletsMost: 45
+config POWER pelletsEcho: 27
+config POWER bulletsEach: 140
+config POWER lastMore: 0.4
+config POWER coin: 0.5, 2
+config POWER recoilUp: 14
+config POWER chequeCost: 2
+config POWER chequeStop: 10
+config POWER oneDamage: 3.2
+config POWER oneReload: 1
+config POWER bloomMore: 2
+config POWER pierceDamage: 0.8
+config POWER backAfter: 0.7
+config POWER backDamage: 1.3
+config POWER backCatch: 1.6
+config POWER chillTime: 1.2
+config POWER chillSlow: 0.3
+config POWER markTime: 3
+config POWER markMore: 0.5
+config POWER markTeam: 0.2
+config POWER pepTime: 4
+config POWER pepReach: 10
+config POWER pepMore: 0.35
+config POWER parryTime: 0.15
+config POWER parryDamage: 2
+config POWER parryCooldown: 0.5
+config POWER flyTime: 3
+config POWER flyMore: 0.3
+config POWER stompFrom: 9
+config POWER stompReach: 4.5
+config POWER stompDamage: 0.32, 1.4
+config POWER stompMore: 0.08
+config POWER stompPush: 9
+config POWER wrapFrom: 10
+config POWER wrapDamage: 0.6
+config POWER moodBelow: 0.5
+config POWER moodMore: 0.4
+config POWER lapHeal: 30
+config POWER lapMore: 0.3
+config POWER retreatMore: 0.35
+config POWER ghostTime: 2.5
+config POWER angleEvery: 8
+config POWER rushReach: 6
+config POWER rushSpeed: 0.45
+config POWER moonEvery: 0.9
+config POWER moonDamage: 0.4
+config POWER moonReach: 24
+config POWER moonSpeed: 40
+config POWER hangFall: 4
+config POWER earlyTime: 6
+config POWER earlyMore: 0.4
+config POWER shoveReach: 5
+config POWER shoveUp: 0.5
+config POWER shovePush: 16
+config POWER shoveDamage: 0.5
+config POWER burnTime: 3
+config POWER burnTicks: 3
+config POWER napAfter: 1
+config POWER napHeal: 12
+config POWER packDamage: 0.5
+config POWER packSpread: 0.6
+config POWER clingTime: 4
+config POWER clingNear: 2.2
+config POWER clingBlast: 2.6
+config POWER clingDamage: 1.6
+config POWER echoAfter: 0.5
+config POWER ramFrom: 7
+config POWER ramEvery: 0.8
+config POWER ramPush: 20
+config POWER ramDamage: 1.4
+config POWER vacuumEvery: 6
+config POWER vacuumTime: 1.5
+config POWER vacuumReach: 10
+config POWER vacuumPull: 8
+config POWER vacuumBlast: 4.5
+config POWER vacuumDamage: 2.5
+config POWER vacuumOpens: 2.5
+config POWER splash: 0.6
+config POWER pianoEvery: 4
+config POWER pianoDamage: 2.2
+config POWER pianoHeight: 15
+config POWER pianoSpeed: 13
+config POWER pianoFall: 4
+config POWER pianoSize: 0.9
+config POWER saleEach: 3
+config POWER saleLeast: 9
+config REWIND near: 1
+config REWIND far: 0.75
+config REWIND from: 9
+config REWIND to: 16
+config ROUND intro: 5
+config ROUND countdown: 2.4
+config ROUND overTime: 2.2
+config ROUND reveal: 4
+config ROUND revealMore: 2
+config ROUND revealNext: 2
+config ROUND botPick: 1, 3
+config SHEETS top: 3.2
+config SHEETS hem: 0.5
+config SHEETS every: 12
+config SHEETS up: 2
+config SHEETS first: 7
+config SHEETS sign: 1.4
+config TICK_RATE: 60
+player damage: 25
+player bulletSpeed: 46
+player bulletSize: 0.16
+player rate: 1
+player ammo: 6
+player reload: 1.3
+player pellets: 1
+player spread: 0.006
+player bounces: 0
+player homing: 0
+player blast: 0
+player lifesteal: 0
+player maxHp: 100
+player size: 1
+player blockCooldown: 3.5
+player blockTime: 0.35
+player reach: 1
+player gravity: 1
+player speed: 1
+player jump: 1
+player airJumps: 1
+player knock: 1
+player field: 1
+player last: 0
+player pierce: 0
+player bloom: 0
+player back: 0
+player chill: 0
+player mark: 0
+player snack: 0
+player parry: 0
+player swap: 0
+player pep: 0
+player stomp: 0
+player recoil: 0
+player flyer: 0
+player wrap: 0
+player mood: 0
+player coin: 0
+player lap: 0
+player retreat: 0
+player sore: 0
+player one: 0
+player angle: 0
+player rush: 0
+player moon: 0
+player cheque: 0
+player copy: 0
+player hang: 0
+player early: 0
+player loyal: 0
+player shove: 0
+player spicy: 0
+player nap: 0
+player pack: 0
+player cling: 0
+player change: 0
+player echo: 0
+player ram: 0
+player vacuum: 0
+player piano: 0
+player sale: 0
+player fireInterval: 0.28
+least damage: 0
+least bulletSpeed: 1
+least bulletSize: 0
+least rate: 0
+least ammo: 1
+least reload: 0
+least pellets: 1
+least spread: 0
+least bounces: 0
+least homing: 0
+least blast: 0
+least lifesteal: 0
+least maxHp: 1
+least size: 0.1
+least blockCooldown: 0.7
+least blockTime: 0
+least reach: 0
+least gravity: 0
+least speed: 0
+least jump: 0
+least airJumps: 0
+least knock: 0
+least field: 0
+least last: 0
+least pierce: 0
+least bloom: 0
+least back: 0
+least chill: 0
+least mark: 0
+least snack: 0
+least parry: 0
+least swap: 0
+least pep: 0
+least stomp: 0
+least recoil: 0
+least flyer: 0
+least wrap: 0
+least mood: 0
+least coin: 0
+least lap: 0
+least retreat: 0
+least sore: 0
+least one: 0
+least angle: 0
+least rush: 0
+least moon: 0
+least cheque: 0
+least copy: 0
+least hang: 0
+least early: 0
+least loyal: 0
+least shove: 0
+least spicy: 0
+least nap: 0
+least pack: 0
+least cling: 0
+least change: 0
+least echo: 0
+least ram: 0
+least vacuum: 0
+least piano: 0
+least sale: 0
+least fireInterval: 0.0167
+most damage: 1000000000
+most bulletSpeed: 4000
+most bulletSize: 1000000000
+most rate: 1000000000
+most ammo: 1000000000
+most reload: 1000000000
+most pellets: 45
+most spread: 1000000000
+most bounces: 1000000000
+most homing: 1000000000
+most blast: 1000000000
+most lifesteal: 1000000000
+most maxHp: 1000000000
+most size: 3
+most blockCooldown: 1000000000.7
+most blockTime: 1000000000
+most reach: 1000000000
+most gravity: 1000000000
+most speed: 1000000000
+most jump: 1000000000
+most airJumps: 1000000000
+most knock: 1000000000
+most field: 1000000000
+most last: 1000000000
+most pierce: 1000000000
+most bloom: 1000000000
+most back: 1000000000
+most chill: 1000000000
+most mark: 1000000000
+most snack: 1000000000
+most parry: 1000000000
+most swap: 1000000000
+most pep: 1000000000
+most stomp: 1000000000
+most recoil: 1000000000
+most flyer: 1000000000
+most wrap: 1000000000
+most mood: 1000000000
+most coin: 1000000000
+most lap: 1000000000
+most retreat: 1000000000
+most sore: 1000000000
+most one: 1000000000
+most angle: 1000000000
+most rush: 1000000000
+most moon: 1000000000
+most cheque: 1000000000
+most copy: 1000000000
+most hang: 1000000000
+most early: 1000000000
+most loyal: 1000000000
+most shove: 1000000000
+most spicy: 1000000000
+most nap: 1000000000
+most pack: 140
+most cling: 1000000000
+most change: 1000000000
+most echo: 1000000000
+most ram: 1000000000
+most vacuum: 1000000000
+most piano: 1000000000
+most sale: 1000000000
+most fireInterval: 1000000000
+odds 0: 55, 30, 11, 4
+odds 1: 48, 32, 14, 6
+odds 2: 41, 34, 17, 8
+odds 3: 34, 36, 20, 10
+odds 4: 24, 36, 25, 15
+odds 5: 16, 34, 30, 20
+card big: common, at most Infinity, not with nothing
+card big more damage: 0.35
+card big more bulletSize: 0.2
+card big more reload: 0.08
+card big.r: rare, at most Infinity, not with nothing
+card big.r more damage: 0.6
+card big.r more bulletSize: 0.6
+card big.r more reload: 0.15
+card big.e: epic, at most Infinity, not with nothing
+card big.e more damage: 1
+card big.e more bulletSize: 1.1
+card big.e more reload: 0.27
+card big.e less rate: 0.85
+card rapid: common, at most Infinity, not with one
+card rapid plus ammo: 2
+card rapid more rate: 0.3
+card rapid less damage: 0.93
+card rapid.r: rare, at most Infinity, not with one
+card rapid.r plus ammo: 4
+card rapid.r more rate: 0.65
+card rapid.r less damage: 0.85
+card rapid.e: epic, at most Infinity, not with one
+card rapid.e plus ammo: 7
+card rapid.e more rate: 1.1
+card rapid.e less damage: 0.8
+card reload: common, at most Infinity, not with nothing
+card reload plus ammo: 1
+card reload less reload: 0.75
+card reload.r: rare, at most Infinity, not with nothing
+card reload.r plus ammo: 2
+card reload.r less reload: 0.55
+card mag: common, at most Infinity, not with one
+card mag plus ammo: 4
+card mag.r: rare, at most Infinity, not with one
+card mag.r plus ammo: 8
+card mag.r more damage: 0.1
+card buck: rare, at most Infinity, not with nothing
+card buck plus spread: 0.035
+card buck more pellets: 2
+card buck less damage: 0.55
+card buck.e: epic, at most Infinity, not with nothing
+card buck.e plus spread: 0.05
+card buck.e more pellets: 4
+card buck.e less damage: 0.42
+card sniper: rare, at most Infinity, not with nothing
+card sniper plus ammo: -2
+card sniper more bulletSpeed: 1.6
+card sniper more damage: 0.6
+card sniper less rate: 0.55
+card sniper less gravity: 0
+card last: rare, at most Infinity, not with one, cheque
+card last plus last: 1
+card echo: epic, at most Infinity, not with nothing
+card echo plus echo: 0.5
+card bounce: common, at most Infinity, not with nothing
+card bounce plus bounces: 1
+card bounce more damage: 0.15
+card bounce.r: rare, at most Infinity, not with nothing
+card bounce.r plus bounces: 3
+card bounce.r more damage: 0.35
+card homing: rare, at most Infinity, not with nothing
+card homing plus homing: 1
+card homing less bulletSpeed: 0.75
+card homing less damage: 0.92
+card boom: rare, at most Infinity, not with nothing
+card boom plus blast: 2.4
+card boom less rate: 0.85
+card boom.e: epic, at most Infinity, not with nothing
+card boom.e plus blast: 3.6
+card boom.e more damage: 0.3
+card boom.e less rate: 0.75
+card pierce: rare, at most Infinity, not with nothing
+card pierce plus pierce: 2
+card pierce more damage: 0.15
+card bloom: rare, at most Infinity, not with nothing
+card bloom plus bloom: 1
+card bloom less damage: 0.85
+card orbs: epic, at most Infinity, not with nothing
+card orbs more damage: 1
+card orbs more bulletSize: 1
+card orbs less bulletSpeed: 0.4
+card orbs less gravity: 0
+card back: epic, at most 1, not with nothing
+card back plus back: 1
+card back more damage: 0.1
+card pack: epic, at most Infinity, not with nothing
+card pack plus pack: 3
+card pack more damage: 0.2
+card cling: epic, at most 1, not with nothing
+card cling plus cling: 1
+card vampire: common, at most Infinity, not with nothing
+card vampire plus lifesteal: 0.18
+card vampire.r: rare, at most Infinity, not with nothing
+card vampire.r plus lifesteal: 0.35
+card chill: common, at most Infinity, not with nothing
+card chill plus chill: 1
+card knock: common, at most Infinity, not with nothing
+card knock more knock: 1.2
+card knock more damage: 0.08
+card mark: rare, at most Infinity, not with nothing
+card mark plus mark: 1
+card loyal: common, at most Infinity, not with one
+card loyal plus loyal: 1
+card loyal more damage: 0.1
+card spicy: rare, at most Infinity, not with nothing
+card spicy plus spicy: 0.5
+card guard: common, at most Infinity, not with nothing
+card guard less blockCooldown: 0.75
+card guard.r: rare, at most Infinity, not with nothing
+card guard.r less blockCooldown: 0.6
+card snack: common, at most Infinity, not with nothing
+card snack plus snack: 10
+card snack.r: rare, at most Infinity, not with nothing
+card snack.r plus snack: 18
+card snack.r less blockCooldown: 0.9
+card brolly: common, at most Infinity, not with nothing
+card brolly plus blockTime: 0.15
+card brolly plus reach: 0.2
+card parry: epic, at most 1, not with nothing
+card parry plus parry: 1
+card swap: epic, at most 1, not with nothing
+card swap plus swap: 1
+card swap less blockCooldown: 0.7
+card pep: rare, at most Infinity, not with nothing
+card pep plus pep: 1
+card pep less blockCooldown: 0.85
+card shove: rare, at most Infinity, not with nothing
+card shove plus shove: 1
+card shove less blockCooldown: 0.8
+card change: epic, at most 1, not with nothing
+card change plus change: 1
+card change less blockCooldown: 0.65
+card shoes: common, at most Infinity, not with nothing
+card shoes more speed: 0.12
+card shoes.r: rare, at most Infinity, not with nothing
+card shoes.r more speed: 0.24
+card jump: common, at most Infinity, not with nothing
+card jump plus airJumps: 1
+card jump more jump: 0.1
+card jump.e: epic, at most Infinity, not with nothing
+card jump.e plus airJumps: 3
+card jump.e more jump: 0.2
+card jump.e more speed: 0.15
+card stomp: rare, at most Infinity, not with nothing
+card stomp plus stomp: 1
+card stomp more jump: 0.08
+card recoil: rare, at most Infinity, not with nothing
+card recoil plus recoil: 4.5
+card recoil more damage: 0.35
+card flyer: common, at most Infinity, not with nothing
+card flyer plus flyer: 1
+card flyer less field: 0.3
+card hang: common, at most Infinity, not with nothing
+card hang plus hang: 1
+card hang more jump: 0.12
+card hang more damage: 0.1
+card ram: epic, at most Infinity, not with nothing
+card ram plus ram: 1
+card ram more speed: 0.2
+card tank: common, at most Infinity, not with nothing
+card tank more maxHp: 0.2
+card tank more size: 0.06
+card tank.r: rare, at most Infinity, not with nothing
+card tank.r more maxHp: 0.4
+card tank.r more size: 0.12
+card tank.e: epic, at most Infinity, not with nothing
+card tank.e more maxHp: 0.5
+card tank.e more size: 0.2
+card small: rare, at most Infinity, not with nothing
+card small more speed: 0.08
+card small less size: 0.8
+card small less maxHp: 0.85
+card wrap: common, at most Infinity, not with nothing
+card wrap plus wrap: 2
+card nap: rare, at most Infinity, not with nothing
+card nap plus nap: 50
+card early: common, at most Infinity, not with nothing
+card early plus early: 1
+card mood: rare, at most Infinity, not with nothing
+card mood plus mood: 1
+card glass: rare, at most Infinity, not with nothing
+card glass more damage: 1
+card glass less maxHp: 0.75
+card coin: rare, at most 1, not with nothing
+card coin plus coin: 1
+card lap: rare, at most Infinity, not with nothing
+card lap plus lap: 1
+card retreat: common, at most Infinity, not with cheque
+card retreat plus retreat: 1
+card retreat less reload: 0.9
+card box: rare, at most Infinity, not with nothing
+card sore: legendary, at most 1, not with nothing
+card sore plus sore: 1
+card sore more damage: 0.25
+card one: legendary, at most 1, not with rapid, mag, last, cheque
+card one plus one: 1
+card one less reload: 0.8
+card angle: legendary, at most 1, not with nothing
+card angle plus angle: 1
+card rush: legendary, at most 1, not with nothing
+card rush plus rush: 1
+card moon: legendary, at most 1, not with nothing
+card moon plus moon: 1
+card cheque: legendary, at most 1, not with one, last, retreat
+card cheque plus cheque: 1
+card cheque more damage: 0.35
+card vacuum: legendary, at most 1, not with one
+card vacuum plus vacuum: 1
+card vacuum less reload: 0.8
+card piano: legendary, at most 1, not with nothing
+card piano plus piano: 1
+card sale: legendary, at most 1, not with nothing
+card sale plus sale: 1
+card sale more damage: 0.3
+card sale less reload: 0.75
+card copy: legendary, at most 1, not with nothing
+card copy plus copy: 1
+card copy more damage: 0.1
+card copy more maxHp: 0.1
+Crossing: for teams of 1 to 2
+Crossing: floor 18 x 18 at x 0, z 0, from y -1.8 to 0
+Crossing: 2x cover 2 x 5 at x -4.5, z -3, from y 0 to 2.4
+Crossing: 2x cover 2.4 x 2.4 at x 3.5, z -6, from y 0 to 1.3
+Crossing: floor 5 x 5 at x 0, z 0, from y 4.6 to 5.4
+Crossing: 2x floor 8 x 8 at x -16, z 0, from y 0.1 to 1.5
+Crossing: 2x floor 8 x 7 at x 0, z -15.5, from y 1.6 to 3
+Crossing: 2x cover 1.2 x 3 at x -15, z 0, from y 1.5 to 3
+Crossing: places of team 0 {x: -17.5, y: 1.5, z: 0} {x: -17.5, y: 1.5, z: 2.8} {x: -17.5, y: 1.5, z: -2.8} {x: -12.9, y: 1.5, z: 2.8}
+Crossing: places of team 1 {x: 17.5, y: 1.5, z: 0} {x: 17.5, y: 1.5, z: -2.8} {x: 17.5, y: 1.5, z: 2.8} {x: 12.9, y: 1.5, z: -2.8}
+Ring: for teams of 1 to 2
+Ring: floor 9 x 9 at x 0, z 0, from y -0.8 to 1
+Ring: cover 2.6 x 2.6 at x 0, z 0, from y 1 to 4
+Ring: floor 7.5 x 7.5 at x 13, z 0, from y -1.4 to 0
+Ring: floor 7.5 x 7.5 at x 6.5, z 11.2583, from y 0.6 to 2
+Ring: floor 7.5 x 7.5 at x -6.5, z 11.2583, from y -1.4 to 0
+Ring: floor 7.5 x 7.5 at x -13, z 0, from y 0.6 to 2
+Ring: floor 7.5 x 7.5 at x -6.5, z -11.2583, from y -1.4 to 0
+Ring: floor 7.5 x 7.5 at x 6.5, z -11.2583, from y 0.6 to 2
+Ring: cover 1.8 x 1.8 at x 6.37, z 11.0332, from y 2 to 3.7
+Ring: cover 1.8 x 1.8 at x -6.37, z 11.0332, from y 0 to 1.7
+Ring: cover 1.8 x 1.8 at x -6.37, z -11.0332, from y 0 to 1.7
+Ring: cover 1.8 x 1.8 at x 6.37, z -11.0332, from y 2 to 3.7
+Ring: places of team 0 {x: 13, y: 0, z: 0} {x: 13, y: 0, z: 2.7} {x: 13, y: 0, z: -2.7} {x: 15.8, y: 0, z: 0}
+Ring: places of team 1 {x: -13, y: 2, z: 0} {x: -13, y: 2, z: -2.7} {x: -13, y: 2, z: 2.7} {x: -15.8, y: 2, z: 0}
+Lanes: for teams of 1 to 3
+Lanes: 2x floor 30 x 6.5 at x 0, z -7.5, from y -1.4 to 0
+Lanes: floor 7 x 7 at x 0, z 0, from y 0.8 to 2.2
+Lanes: 2x floor 6 x 6 at x -13, z 0, from y 1.8 to 3.2
+Lanes: 2x cover 1.4 x 4 at x -5.5, z -7.5, from y 0 to 2.2
+Lanes: 2x cover 3 x 2 at x 7, z -8.5, from y 0 to 1.4
+Lanes: cover 1.4 x 3.4 at x 0, z 0, from y 2.2 to 3.8
+Lanes: places of team 0 {x: -12, y: 0, z: -7.5} {x: -12, y: 0, z: -5} {x: -12, y: 0, z: -10} {x: -14.2, y: 0, z: -7.5}
+Lanes: places of team 1 {x: 12, y: 0, z: 7.5} {x: 12, y: 0, z: 5} {x: 12, y: 0, z: 10} {x: 14.2, y: 0, z: 7.5}
+Shoebox: for teams of 1 to 2
+Shoebox: floor 18 x 18 at x 0, z 0, from y -1.8 to 0
+Shoebox: floor 5 x 5 at x 0, z 0, from y 0 to 1.2
+Shoebox: 2x cover 1.2 x 5 at x -5, z -3, from y 0 to 2.6
+Shoebox: 2x cover 4 x 1.2 at x 2.5, z -6.5, from y 0 to 1.3
+Shoebox: 2x floor 5 x 8 at x -13.5, z 4, from y 0.8 to 2.2
+Shoebox: 2x cover 1.2 x 2.4 at x -13.5, z 4, from y 2.2 to 3.6
+Shoebox: places of team 0 {x: -7.5, y: 0, z: -7} {x: -7, y: 0, z: -3} {x: -3, y: 0, z: -7.5} {x: -7.5, y: 0, z: 6}
+Shoebox: places of team 1 {x: 7.5, y: 0, z: 7} {x: 7, y: 0, z: 3} {x: 3, y: 0, z: 7.5} {x: 7.5, y: 0, z: -6}
+Springs: for teams of 1 to 2
+Springs: floor 11 x 11 at x 0, z 0, from y -1.8 to 0
+Springs: floor 6 x 6 at x 0, z 0, from y 5.3 to 6.2
+Springs: cover 1.6 x 1.6 at x 0, z 0, from y 6.2 to 7.5
+Springs: cover 3 x 3 at x 0, z 0, from y 0 to 2.2
+Springs: 2x floor 9 x 13 at x -15, z 0, from y -1.4 to 0
+Springs: 2x floor 12 x 7 at x 0, z -14, from y 1 to 2.4
+Springs: 2x cover 1.4 x 4 at x -14, z -2.5, from y 0 to 2.2
+Springs: 2x cover 1.4 x 3 at x 2.5, z -14, from y 2.4 to 3.9
+Springs: places of team 0 {x: -17.5, y: 0, z: 0} {x: -17.5, y: 0, z: 4.5} {x: -17.5, y: 0, z: -4.5} {x: -14, y: 0, z: 2.5}
+Springs: places of team 1 {x: 17.5, y: 0, z: 0} {x: 17.5, y: 0, z: -4.5} {x: 17.5, y: 0, z: 4.5} {x: 14, y: 0, z: -2.5}
+Springs: pads {x: 4.4, y: 0, z: -4.4, w: 1.8, d: 1.8, up: 20}
+Springs: pads {x: -4.4, y: 0, z: 4.4, w: 1.8, d: 1.8, up: 20}
+Springs: pads {x: -12, y: 0, z: 5, w: 2, d: 2, up: 20}
+Springs: pads {x: 12, y: 0, z: -5, w: 2, d: 2, up: 20}
+Ferry: for teams of 1 to 2
+Ferry: 2x floor 9 x 18 at x -16, z 0, from y -1.4 to 0
+Ferry: floor 9 x 6 at x 0, z 0, from y 0.1 to 1.5
+Ferry: cover 1.4 x 3 at x 0, z 0, from y 1.5 to 3.7
+Ferry: 2x floor 5 x 5 at x -7.2, z -7, from y -1 to 0.4, moves {x: 14.4, y: 0, z: 0, period: 14, phase: 0, rest: 0.1}
+Ferry: 2x floor 6 x 5 at x 0, z -13.2, from y -1.4 to 0, moves {x: 0, y: 4.2, z: 0, period: 9, phase: 0, rest: 0.15}
+Ferry: 2x cover 1.4 x 3.6 at x -14.5, z -4.5, from y 0 to 2.2
+Ferry: 2x cover 2.4 x 2.4 at x -14, z 4.5, from y 0 to 1.3
+Ferry: places of team 0 {x: -18.5, y: 0, z: 0} {x: -18.5, y: 0, z: 4} {x: -18.5, y: 0, z: -4} {x: -18.5, y: 0, z: 7.5}
+Ferry: places of team 1 {x: 18.5, y: 0, z: 0} {x: 18.5, y: 0, z: -4} {x: 18.5, y: 0, z: 4} {x: 18.5, y: 0, z: -7.5}
+Glass House: for teams of 1 to 2
+Glass House: 2x floor 9 x 20 at x -11.5, z 0, from y -1.4 to 0
+Glass House: 2x floor 4.5 x 4.8 at x -4.7, z -7.5, from y -0.4 to 0, {glass: 50}
+Glass House: 2x floor 4.5 x 4.8 at x 0, z -7.5, from y -0.4 to 0, {glass: 50}
+Glass House: 2x floor 4.5 x 4.8 at x 4.7, z -7.5, from y -0.4 to 0, {glass: 50}
+Glass House: 2x floor 4.5 x 4.8 at x -4.7, z -2.5, from y -0.4 to 0, {glass: 50}
+Glass House: 2x floor 4.5 x 4.8 at x 0, z -2.5, from y -0.4 to 0, {glass: 50}
+Glass House: 2x floor 4.5 x 4.8 at x 4.7, z -2.5, from y -0.4 to 0, {glass: 50}
+Glass House: 2x floor 14 x 6 at x 0, z -14.5, from y 1.2 to 2.6
+Glass House: 2x cover 0.5 x 6 at x -8.2, z -5, from y 0 to 2.6, {glass: 50}
+Glass House: 2x cover 0.5 x 4 at x -8.2, z 5, from y 0 to 2.6, {glass: 50}
+Glass House: 2x cover 1.4 x 3 at x -12, z 0, from y 0 to 1.5
+Glass House: 2x cover 5 x 0.5 at x 0, z -13, from y 2.6 to 4.2, {glass: 50}
+Glass House: places of team 0 {x: -14, y: 0, z: 0} {x: -14, y: 0, z: 5} {x: -14, y: 0, z: -5} {x: -11, y: 0, z: 8}
+Glass House: places of team 1 {x: 14, y: 0, z: 0} {x: 14, y: 0, z: -5} {x: 14, y: 0, z: 5} {x: 11, y: 0, z: -8}
+Night Shift: for teams of 2 to 3
+Night Shift: floor 42 x 25 at x 0, z 0, from y -1.8 to 0
+Night Shift: floor 14 x 7 at x 0, z 0, from y 0 to 2.6
+Night Shift: cover 1.4 x 3.4 at x 0, z 0, from y 2.6 to 4.1
+Night Shift: 2x cover 2.4 x 2.4 at x -12, z -4.5, from y 0 to 1.4
+Night Shift: 2x cover 1.4 x 4.5 at x -12.5, z 3.5, from y 0 to 2.4
+Night Shift: 2x cover 3 x 1.2 at x 0, z -5.9, from y 0 to 1.4
+Night Shift: 2x cover 1.2 x 4 at x -17, z 0, from y 0 to 1.5
+Night Shift: 2x cover 1.4 x 2 at x 5, z -9.2, from y 0 to 1.3
+Night Shift: places of team 0 {x: -19, y: 0, z: 0} {x: -19, y: 0, z: 4.5} {x: -19, y: 0, z: -4.5} {x: -19, y: 0, z: 9}
+Night Shift: places of team 1 {x: 19, y: 0, z: 0} {x: 19, y: 0, z: -4.5} {x: 19, y: 0, z: 4.5} {x: 19, y: 0, z: -9}
+Night Shift: belts {x: 0, y: 0, z: -9.2, w: 32, d: 4, vx: 5, vz: 0}
+Night Shift: belts {x: 0, y: 0, z: 9.2, w: 32, d: 4, vx: -5, vz: 0}
+Moon Garden: for teams of 2 to 3
+Moon Garden: floor 14 x 12 at x 0, z 0, from y -1.8 to 0
+Moon Garden: cover 3 x 3 at x 0, z 0, from y 0 to 2.4
+Moon Garden: 2x floor 11 x 17 at x -19.5, z 0, from y -1.4 to 0
+Moon Garden: 2x cover 1.4 x 4.5 at x -17, z -4, from y 0 to 2.4
+Moon Garden: 2x cover 2.4 x 2.4 at x -17, z 4.5, from y 0 to 1.3
+Moon Garden: 2x floor 7 x 6 at x -8, z -10.5, from y 2.8 to 4.2
+Moon Garden: 2x floor 6 x 6 at x 7.5, z -9.5, from y 5.5 to 6.5
+Moon Garden: floor 6 x 6 at x 0, z 0, from y 9 to 10
+Moon Garden: 2x cover 2 x 2 at x 5, z -4, from y 0 to 1.3
+Moon Garden: 2x cover 1.2 x 2.4 at x -8, z -10.5, from y 4.2 to 5.6
+Moon Garden: places of team 0 {x: -23, y: 0, z: 0} {x: -23, y: 0, z: 4} {x: -23, y: 0, z: -4} {x: -23, y: 0, z: 7}
+Moon Garden: places of team 1 {x: 23, y: 0, z: 0} {x: 23, y: 0, z: -4} {x: 23, y: 0, z: 4} {x: 23, y: 0, z: -7}
+Moon Garden: zones {min: {x: -13, y: -2, z: -15}, max: {x: 13, y: 16, z: 15}, gravity: 0.4}
+Gatehouse: for teams of 2 to 4
+Gatehouse: 2x floor 21 x 26 at x -10.5, z 0, from y -3.4 to 0
+Gatehouse: 2x floor 2.4 x 4 at x 0, z -4, from y 0 to 3.2
+Gatehouse: 2x floor 2.4 x 3 at x 0, z -11.5, from y 0 to 3.2
+Gatehouse: cover 1.6 x 4 at x 0, z 0, from y -3.25 to -0.05, moves {x: 0, y: 3.2, z: 0, period: 10, phase: 0.5, rest: 0.4}
+Gatehouse: 2x cover 1.6 x 4 at x 0, z -8, from y -3.25 to -0.05, moves {x: 0, y: 3.2, z: 0, period: 10, phase: 0, rest: 0.4}
+Gatehouse: 2x cover 1.4 x 4 at x -6, z -7, from y 0 to 2.4
+Gatehouse: 2x cover 3 x 1.4 at x -6, z 2, from y 0 to 1.3
+Gatehouse: 2x cover 1.4 x 5 at x -10.2, z 6.5, from y 0 to 2.4
+Gatehouse: 2x cover 2.4 x 2.4 at x -12.5, z -2.5, from y 0 to 1.4
+Gatehouse: 2x floor 7 x 5 at x -16.5, z 10, from y 0 to 2.4
+Gatehouse: places of team 0 {x: -18.5, y: 0, z: 0} {x: -18.5, y: 0, z: 3.5} {x: -18.5, y: 0, z: -3.5} {x: -18.5, y: 0, z: -7}
+Gatehouse: places of team 1 {x: 18.5, y: 0, z: 0} {x: 18.5, y: 0, z: -3.5} {x: 18.5, y: 0, z: 3.5} {x: 18.5, y: 0, z: 7}
+Gatehouse: pads {x: -3.8, y: 0, z: 11, w: 2, d: 2, up: 14}
+Gatehouse: pads {x: 3.8, y: 0, z: -11, w: 2, d: 2, up: 14}
+Pistons: for teams of 2 to 4
+Pistons: 2x floor 10 x 22 at x -24, z 0, from y -0.4 to 1
+Pistons: 2x cover 1.4 x 5 at x -21.5, z -5.5, from y 1 to 3.4
+Pistons: 2x cover 1.4 x 5 at x -21.5, z 5.5, from y 1 to 3.4
+Pistons: 2x cover 2 x 2 at x -22.5, z 0, from y 1 to 2.3
+Pistons: 2x floor 7.2 x 6.4 at x -13, z -8, from y -1.4 to 0, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0, rest: 0.2}
+Pistons: 2x floor 7.2 x 6.4 at x -13, z 0, from y -1.4 to 0, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0.5, rest: 0.2}
+Pistons: 2x floor 7.2 x 6.4 at x -13, z 8, from y -1.4 to 0, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0, rest: 0.2}
+Pistons: 2x floor 7.2 x 6.4 at x -4.4, z -8, from y -1.4 to 0, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0.5, rest: 0.2}
+Pistons: 2x floor 7.2 x 6.4 at x -4.4, z 0, from y -1.4 to 0, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0, rest: 0.2}
+Pistons: 2x floor 7.2 x 6.4 at x -4.4, z 8, from y -1.4 to 0, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0.5, rest: 0.2}
+Pistons: 2x cover 1.4 x 3.4 at x -4.4, z 0, from y 0 to 1.6, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0, rest: 0.2}
+Pistons: 2x cover 2.4 x 2 at x -13, z -8, from y 0 to 1.4, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0, rest: 0.2}
+Pistons: 2x cover 2.4 x 2 at x -13, z 8, from y 0 to 1.4, moves {x: 0, y: 2.4, z: 0, period: 8, phase: 0, rest: 0.2}
+Pistons: places of team 0 {x: -26.5, y: 1, z: 1.8} {x: -26.5, y: 1, z: -1.8} {x: -26.5, y: 1, z: 5.5} {x: -26.5, y: 1, z: -5.5}
+Pistons: places of team 1 {x: 26.5, y: 1, z: -1.8} {x: 26.5, y: 1, z: 1.8} {x: 26.5, y: 1, z: -5.5} {x: 26.5, y: 1, z: 5.5}
+Two Castles: for teams of 3 to 4
+Two Castles: 2x floor 14 x 25 at x -22, z 0, from y -1.4 to 0
+Two Castles: floor 16 x 8 at x 0, z 0, from y -0.8 to 1
+Two Castles: 2x floor 20 x 6 at x 0, z -11, from y -1.4 to 0
+Two Castles: 2x cover 1.4 x 7 at x -16.2, z -5.6, from y 0 to 2.6
+Two Castles: 2x cover 1.4 x 7 at x -16.2, z 5.6, from y 0 to 2.6
+Two Castles: 2x floor 6 x 14 at x -25.5, z 0, from y 3.4 to 4.4
+Two Castles: 2x cover 0.8 x 4 at x -23.2, z -3.5, from y 4.4 to 5.5
+Two Castles: 2x cover 0.8 x 4 at x -23.2, z 3.5, from y 4.4 to 5.5
+Two Castles: 2x cover 2 x 3 at x -20, z 0, from y 0 to 1.4
+Two Castles: cover 2 x 4 at x 0, z 0, from y 1 to 3.4
+Two Castles: 2x cover 1.4 x 2.4 at x -6, z 1.5, from y 1 to 2.3
+Two Castles: 2x cover 1.4 x 3 at x -4, z -11, from y 0 to 2.4
+Two Castles: 2x cover 2.4 x 2 at x 5, z -11.5, from y 0 to 1.3
+Two Castles: places of team 0 {x: -24, y: 0, z: 2} {x: -24, y: 0, z: -2} {x: -24, y: 0, z: 5.5} {x: -24, y: 0, z: -5.5}
+Two Castles: places of team 1 {x: 24, y: 0, z: -2} {x: 24, y: 0, z: 2} {x: 24, y: 0, z: -5.5} {x: 24, y: 0, z: 5.5}
+Two Castles: pads {x: -20.5, y: 0, z: 9.5, w: 2, d: 2, up: 18}
+Two Castles: pads {x: 20.5, y: 0, z: -9.5, w: 2, d: 2, up: 18}
+Two Castles: pads {x: -20.5, y: 0, z: -9.5, w: 2, d: 2, up: 18}
+Two Castles: pads {x: 20.5, y: 0, z: 9.5, w: 2, d: 2, up: 18}
+Market Day: for teams of 3 to 4
+Market Day: floor 52 x 32 at x 0, z 0, from y -1.8 to 0
+Market Day: floor 6 x 6 at x 0, z 0, from y 0 to 1.6
+Market Day: cover 1.6 x 1.6 at x 0, z 0, from y 1.6 to 4.2
+Market Day: 2x floor 10 x 5 at x -10, z -12.5, from y 0 to 3.2
+Market Day: 2x floor 8 x 5 at x 8, z -12.5, from y 2.6 to 3.2
+Market Day: 2x floor 4 x 3 at x -1, z -12.5, from y 2.6 to 3.2
+Market Day: 2x cover 5 x 1.4 at x -9, z -4, from y 0 to 2.4
+Market Day: 2x cover 1.4 x 5 at x -9, z 5, from y 0 to 2.4
+Market Day: 2x cover 1.4 x 6 at x -16, z 0, from y 0 to 2.4
+Market Day: 2x cover 2.4 x 2.4 at x -15, z -8, from y 0 to 1.3
+Market Day: 2x cover 4 x 1.4 at x -4.5, z 10, from y 0 to 1.3
+Market Day: 2x cover 3 x 1.4 at x -20, z 8, from y 0 to 2.4
+Market Day: 2x cover 2.4 x 2.4 at x 3.5, z -7, from y 0 to 1.3
+Market Day: places of team 0 {x: -23.5, y: 0, z: 0} {x: -23.5, y: 0, z: 3.5} {x: -23.5, y: 0, z: -3.5} {x: -23.5, y: 0, z: -7}
+Market Day: places of team 1 {x: 23.5, y: 0, z: 0} {x: 23.5, y: 0, z: -3.5} {x: 23.5, y: 0, z: 3.5} {x: 23.5, y: 0, z: 7}
+Market Day: pads {x: -17.5, y: 0, z: -12.5, w: 2, d: 2, up: 15}
+Market Day: pads {x: 17.5, y: 0, z: 12.5, w: 2, d: 2, up: 15}
+Lemon Jelly: for teams of 1 to 2
+Lemon Jelly: floor 24 x 19 at x 0, z 0, from y -1.8 to 0
+Lemon Jelly: 2x cover 1.2 x 11 at x -11.4, z 0, from y 0 to 4, {bouncy: true}
+Lemon Jelly: 2x cover 14 x 1.2 at x 0, z -8.9, from y 0 to 4, {bouncy: true}
+Lemon Jelly: 2x cover 1.4 x 3.6 at x -3.6, z 0, from y 0 to 2.4, {bouncy: true}
+Lemon Jelly: 2x floor 5 x 4 at x -5.5, z -5, from y 2.9 to 3.6
+Lemon Jelly: floor 6 x 5 at x 0, z 0, from y 5.8 to 6.6
+Lemon Jelly: 2x cover 2.4 x 1.4 at x -6.4, z 4.7, from y 0 to 1.3
+Lemon Jelly: places of team 0 {x: -9, y: 0, z: 0} {x: -9, y: 0, z: 3} {x: -9, y: 0, z: -3} {x: -9, y: 0, z: 6}
+Lemon Jelly: places of team 1 {x: 9, y: 0, z: 0} {x: 9, y: 0, z: -3} {x: 9, y: 0, z: 3} {x: 9, y: 0, z: -6}
+Lemon Jelly: zones {min: {x: -12, y: -2, z: -9.5}, max: {x: 12, y: 14, z: 9.5}, gravity: 0.5}
+Thin Ice: for teams of 1 to 2
+Thin Ice: 2x floor 7 x 6 at x -11, z -10, from y -1.1 to 0.9
+Thin Ice: 2x floor 7 x 6 at x -11, z 10, from y -1.1 to 0.9
+Thin Ice: 2x floor 15 x 5.4 at x 0, z -10.2, from y -1.4 to 0, {ice: true}
+Thin Ice: 2x floor 5.8 x 14 at x -10.4, z 0, from y -1.4 to 0, {ice: true}
+Thin Ice: 2x floor 4.9 x 4.9 at x -5, z -5, from y -0.4 to 0, {ice: true, glass: 50}
+Thin Ice: 2x floor 4.9 x 4.9 at x -5, z 0, from y -0.4 to 0, {ice: true, glass: 50}
+Thin Ice: 2x floor 4.9 x 4.9 at x -5, z 5, from y -0.4 to 0, {ice: true, glass: 50}
+Thin Ice: 2x floor 4.9 x 4.9 at x 0, z -5, from y -0.4 to 0, {ice: true, glass: 50}
+Thin Ice: floor 4.9 x 4.9 at x 0, z 0, from y -2.4 to 0, {ice: true}
+Thin Ice: cover 2 x 2 at x 0, z 0, from y 0 to 2.6
+Thin Ice: 2x cover 2.4 x 1.4 at x -11, z -9.6, from y 0.9 to 2.4
+Thin Ice: 2x cover 1.4 x 3 at x -10.6, z 2.4, from y 0 to 2.2
+Thin Ice: 2x cover 3 x 1.4 at x 2.8, z -10.6, from y 0 to 1.4
+Thin Ice: places of team 0 {x: -13, y: 0.9, z: -11.5} {x: -13, y: 0.9, z: 11.5} {x: -9, y: 0.9, z: -11.6} {x: -9, y: 0.9, z: 11.6}
+Thin Ice: places of team 1 {x: 13, y: 0.9, z: 11.5} {x: 13, y: 0.9, z: -11.5} {x: 9, y: 0.9, z: 11.6} {x: 9, y: 0.9, z: -11.6}
+Pinball: for teams of 2 to 3
+Pinball: floor 34 x 20 at x 0, z 0, from y -3.4 to 0
+Pinball: 2x cover 26 x 1.2 at x 0, z -9.4, from y 0 to 1.7, {bouncy: true}
+Pinball: 2x cover 2 x 2 at x -8, z -4.2, from y 0 to 1.7, {bouncy: true}
+Pinball: 2x cover 2 x 2 at x -8, z 4.2, from y 0 to 1.7, {bouncy: true}
+Pinball: 2x cover 1.4 x 3 at x -12, z 0, from y 0 to 1.7, {bouncy: true}
+Pinball: cover 2.6 x 2.6 at x 0, z 0, from y -2.55 to -0.05, moves {x: 0, y: 2.5, z: 0, period: 9, phase: 0.5, rest: 0.35}, {bouncy: true}
+Pinball: 2x cover 2 x 2 at x -4.6, z 0, from y -2.55 to -0.05, moves {x: 0, y: 2.5, z: 0, period: 9, phase: 0, rest: 0.35}, {bouncy: true}
+Pinball: 2x floor 11 x 3.4 at x -2.5, z -6.4, from y 3.2 to 3.9
+Pinball: places of team 0 {x: -15.4, y: 0, z: 0} {x: -15.4, y: 0, z: 3.4} {x: -15.4, y: 0, z: -3.4} {x: -15.4, y: 0, z: 6.8}
+Pinball: places of team 1 {x: 15.4, y: 0, z: 0} {x: 15.4, y: 0, z: -3.4} {x: 15.4, y: 0, z: 3.4} {x: 15.4, y: 0, z: -6.8}
+Pinball: pads {x: -10.5, y: 0, z: -7, w: 2, d: 2, up: 18}
+Pinball: pads {x: 10.5, y: 0, z: 7, w: 2, d: 2, up: 18}
+Ski Lift: for teams of 2 to 3
+Ski Lift: 2x floor 9 x 16 at x -24.5, z 0, from y 3 to 6
+Ski Lift: 2x floor 6 x 18 at x -17, z 0, from y 1 to 4, {ice: true}
+Ski Lift: 2x floor 5 x 20 at x -11.5, z 0, from y -1 to 2, {ice: true}
+Ski Lift: floor 18 x 22 at x 0, z 0, from y -1.8 to 0
+Ski Lift: 2x floor 5 x 4.4 at x -13.5, z -5, from y 6.9 to 7.7, moves {x: 27, y: 0, z: 0, period: 22, phase: 0, rest: 0.1}
+Ski Lift: 2x cover 1.4 x 5 at x -23, z 0, from y 6 to 7.5
+Ski Lift: 2x cover 2.4 x 1.4 at x -22, z -6, from y 6 to 7.3
+Ski Lift: 2x cover 1.4 x 3 at x -17, z 6, from y 4 to 5.5
+Ski Lift: 2x cover 2 x 2 at x -4, z -4, from y 0 to 2.6
+Ski Lift: 2x cover 4 x 1.4 at x -4.5, z 6, from y 0 to 1.4
+Ski Lift: cover 1.6 x 5 at x 0, z 0, from y 0 to 2.6
+Ski Lift: places of team 0 {x: -26.5, y: 6, z: 0} {x: -26.5, y: 6, z: 3.5} {x: -26.5, y: 6, z: -3.5} {x: -26.5, y: 6, z: 6.5}
+Ski Lift: places of team 1 {x: 26.5, y: 6, z: 0} {x: 26.5, y: 6, z: -3.5} {x: 26.5, y: 6, z: 3.5} {x: 26.5, y: 6, z: -6.5}
+Treehouse: for teams of 2 to 4
+Treehouse: floor 30 x 26 at x 0, z 0, from y -1.8 to 0
+Treehouse: 2x cover 5.2 x 9 at x -2.6, z 0, from y 11.4 to 14.8
+Treehouse: 2x cover 2.5 x 5 at x -1.25, z 0, from y 0 to 11.4
+Treehouse: 2x floor 7 x 6 at x -6.5, z -5, from y 2.2 to 3
+Treehouse: 2x floor 6 x 7 at x -7, z 4, from y 5 to 5.8
+Treehouse: 2x floor 8 x 6 at x 0, z 7, from y 7.8 to 8.6
+Treehouse: 2x floor 8 x 12 at x -21, z 0, from y -1.4 to 3
+Treehouse: 2x floor 6 x 6 at x -14.5, z -9.5, from y 5 to 5.8
+Treehouse: 2x cover 1.4 x 5 at x -21, z 0, from y 3 to 4.5
+Treehouse: 2x cover 2.4 x 2.4 at x -10, z -9, from y 0 to 1.4
+Treehouse: 2x cover 1.4 x 4 at x -10, z 2, from y 0 to 2.4
+Treehouse: 2x cover 4 x 1.4 at x -2, z 9, from y 0 to 1.4
+Treehouse: 2x cover 1.2 x 2 at x -6, z -6, from y 3 to 4.2
+Treehouse: places of team 0 {x: -23.5, y: 3, z: 0} {x: -23.5, y: 3, z: 3.5} {x: -23.5, y: 3, z: -3.5} {x: -19, y: 3, z: 5}
+Treehouse: places of team 1 {x: 23.5, y: 3, z: 0} {x: 23.5, y: 3, z: -3.5} {x: 23.5, y: 3, z: 3.5} {x: 19, y: 3, z: -5}
+Treehouse: pads {x: -4, y: 0, z: 10.5, w: 2, d: 2, up: 20}
+Treehouse: pads {x: 4, y: 0, z: -10.5, w: 2, d: 2, up: 20}
+Pyramid: for teams of 2 to 4
+Pyramid: floor 48 x 34 at x 0, z 0, from y -1.8 to 0
+Pyramid: floor 28 x 22 at x 0, z 0, from y 0 to 1.6
+Pyramid: floor 19 x 15 at x 0, z 0, from y 1.6 to 3.2
+Pyramid: floor 10 x 8 at x 0, z 0, from y 3.2 to 4.8
+Pyramid: 2x cover 1.2 x 1.2 at x -3.6, z 2.6, from y 4.8 to 7.4
+Pyramid: 2x cover 1.2 x 1.2 at x -3.6, z -2.6, from y 4.8 to 7.4
+Pyramid: 2x cover 1.6 x 6 at x -18.5, z 0, from y 0 to 2.4
+Pyramid: 2x cover 2 x 2 at x -17, z -11, from y 0 to 5
+Pyramid: 2x cover 2 x 2 at x -17, z 11, from y 0 to 5
+Pyramid: 2x cover 4 x 1.6 at x -5, z -14, from y 0 to 1.4
+Pyramid: 2x cover 1.4 x 3 at x -11.8, z -5, from y 1.6 to 2.9
+Pyramid: 2x cover 2.4 x 1.4 at x -7, z 5, from y 3.2 to 4.5
+Pyramid: 2x cover 2.4 x 2.4 at x -22, z 7, from y 0 to 1.3
+Pyramid: places of team 0 {x: -22, y: 0, z: 1.8} {x: -22, y: 0, z: -1.8} {x: -22, y: 0, z: 4.6} {x: -22, y: 0, z: -5}
+Pyramid: places of team 1 {x: 22, y: 0, z: -1.8} {x: 22, y: 0, z: 1.8} {x: 22, y: 0, z: -4.6} {x: 22, y: 0, z: 5}
+Pyramid: pads {x: 3, y: 0, z: -12.6, w: 2, d: 2, up: 19}
+Pyramid: pads {x: -3, y: 0, z: 12.6, w: 2, d: 2, up: 19}
+Slap Shot: for teams of 3 to 4
+Slap Shot: floor 50 x 27 at x 0, z 0, from y -1.8 to 0, {ice: true}
+Slap Shot: 2x cover 44 x 1 at x 0, z -13, from y 0 to 1.3, {bouncy: true}
+Slap Shot: 2x cover 1 x 20 at x -24.5, z 0, from y 0 to 1.3, {bouncy: true}
+Slap Shot: 2x floor 26 x 5 at x 0, z -16.5, from y -1.4 to 1.6
+Slap Shot: 2x cover 0.5 x 6 at x -20.5, z 0, from y 0 to 2.4, {glass: 50}
+Slap Shot: 2x cover 2.2 x 0.5 at x -19.2, z 3, from y 0 to 2.4, {glass: 50}
+Slap Shot: 2x cover 2.2 x 0.5 at x -19.2, z -3, from y 0 to 2.4, {glass: 50}
+Slap Shot: 2x cover 2.6 x 4.6 at x -4.5, z -7.15, from y 0 to 2.2, moves {x: 0, y: 0, z: 14.3, period: 12, phase: 0, rest: 0.1}
+Slap Shot: 2x cover 2.2 x 2.2 at x -11, z -6, from y 0 to 1.4
+Slap Shot: 2x cover 2.2 x 2.2 at x -11, z 6, from y 0 to 2.4
+Slap Shot: 2x cover 3 x 1.2 at x -6, z -17, from y 1.6 to 2.9
+Slap Shot: places of team 0 {x: -22.4, y: 0, z: 0} {x: -22.4, y: 0, z: 4.5} {x: -22.4, y: 0, z: -4.5} {x: -22.4, y: 0, z: 8}
+Slap Shot: places of team 1 {x: 22.4, y: 0, z: 0} {x: 22.4, y: 0, z: -4.5} {x: 22.4, y: 0, z: 4.5} {x: 22.4, y: 0, z: -8}
+Occupied: for teams of 1 to 2
+Occupied: 2x floor 9 x 17 at x -8.5, z 0, from y -1.4 to 0
+Occupied: 2x floor 8 x 6 at x 0, z -5.5, from y -1.4 to 0
+Occupied: floor 8 x 5 at x 0, z 0, from y -1.4 to 0, {ice: true}
+Occupied: 2x cover wall 27.2 x 0.6 at x 0, z -8.8, from y -1.4 to 118.6
+Occupied: 2x cover wall 0.6 x 17 at x -13.3, z 0, from y -1.4 to 118.6
+Occupied: 2x cover cistern 1.8 x 0.6 at x -11.4, z -8.2, from y 0 to 1.5
+Occupied: 2x cover 0.4 x 4.6 at x -9.8, z -6.2, from y 0 to 2.8
+Occupied: 2x cover door 2.7 x 0.4 at x -11.4, z -4.1, from y 0.7 to 2.6, {glass: 50}
+Occupied: 2x cover cistern 1.8 x 0.6 at x -8.2, z -8.2, from y 0 to 1.5
+Occupied: 2x cover 0.4 x 4.6 at x -6.6, z -6.2, from y 0 to 2.8
+Occupied: 2x cover cistern 1.8 x 0.6 at x -5, z -8.2, from y 0 to 1.5
+Occupied: 2x cover 0.4 x 4.6 at x -3.4, z -6.2, from y 0 to 2.8
+Occupied: 2x cover door 2.7 x 0.4 at x -5, z -4.1, from y 0.7 to 2.6, {glass: 50}
+Occupied: 2x cover cistern 1.8 x 0.6 at x -1.8, z -8.2, from y 0 to 1.5
+Occupied: 2x cover 0.4 x 4.6 at x -0.2, z -6.2, from y 0 to 2.8
+Occupied: 2x cover basin 4.4 x 1.3 at x -6.6, z 1.4, from y 0 to 1.2
+Occupied: 2x cover mirror 4.4 x 0.4 at x -6.6, z 1.4, from y 1.2 to 2.5
+Occupied: 2x cover sign 0.8 x 0.5 at x -2.4, z -1.4, from y 0 to 1.3, {glass: 50}
+Occupied: 2x floor cupboard 3.2 x 2.4 at x -11.4, z 7.3, from y 0 to 2.4
+Occupied: places of team 0 {x: -8.2, y: 0, z: -5.5} {x: -1.8, y: 0, z: -5.5} {x: -11.4, y: 0, z: -5.5} {x: -5, y: 0, z: -5.5}
+Occupied: places of team 1 {x: 8.2, y: 0, z: 5.5} {x: 1.8, y: 0, z: 5.5} {x: 11.4, y: 0, z: 5.5} {x: 5, y: 0, z: 5.5}
+Occupied: pads {x: -11.4, y: 0, z: -7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: pads {x: 11.4, y: 0, z: 7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: pads {x: -8.2, y: 0, z: -7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: pads {x: 8.2, y: 0, z: 7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: pads {x: -5, y: 0, z: -7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: pads {x: 5, y: 0, z: 7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: pads {x: -1.8, y: 0, z: -7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: pads {x: 1.8, y: 0, z: 7.05, w: 1.3, d: 1.3, up: 15}
+Occupied: belts {x: -11.6, y: 0, z: 1.4, w: 2.4, d: 9, vx: 0, vz: 5}
+Occupied: belts {x: 11.6, y: 0, z: -1.4, w: 2.4, d: 9, vx: 0, vz: -5}
+Occupied large: for teams of 3 to 3
+Occupied large: 2x floor 3 x 25 at x -16.5, z 0, from y -1.4 to 0
+Occupied large: 2x floor 8 x 9.5 at x -11, z -7.75, from y -1.4 to 0
+Occupied large: 2x floor 8 x 9.5 at x -11, z 7.75, from y -1.4 to 0
+Occupied large: floor 14 x 25 at x 0, z 0, from y -1.4 to 0
+Occupied large: 2x floor 8 x 6 at x -11, z 0, from y -1.4 to 0, {ice: true}
+Occupied large: 2x cover wall 37.2 x 0.6 at x 0, z -12.8, from y -1.4 to 118.6
+Occupied large: 2x cover wall 0.6 x 25 at x -18.3, z 0, from y -1.4 to 118.6
+Occupied large: 2x cover cistern 1.8 x 0.6 at x -16.4, z -12.2, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x -14.8, z -10.2, from y 0 to 2.8
+Occupied large: 2x cover cistern 1.8 x 0.6 at x -13.2, z -12.2, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x -11.6, z -10.2, from y 0 to 2.8
+Occupied large: 2x cover door 2.7 x 0.4 at x -13.2, z -8.1, from y 0.7 to 2.6, {glass: 50}
+Occupied large: 2x cover cistern 1.8 x 0.6 at x -10, z -12.2, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x -8.4, z -10.2, from y 0 to 2.8
+Occupied large: 2x cover cistern 1.8 x 0.6 at x -6.8, z -12.2, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x -5.2, z -10.2, from y 0 to 2.8
+Occupied large: 2x cover door 2.7 x 0.4 at x -6.8, z -8.1, from y 0.7 to 2.6, {glass: 50}
+Occupied large: 2x cover cistern 1.8 x 0.6 at x -3.6, z -12.2, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x -2, z -10.2, from y 0 to 2.8
+Occupied large: 2x cover cistern 1.8 x 0.6 at x -3.2, z 0.5, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x -1.6, z 2.5, from y 0 to 2.8
+Occupied large: 2x cover cistern 1.8 x 0.6 at x 0, z 0.5, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x 1.6, z 2.5, from y 0 to 2.8
+Occupied large: 2x cover door 2.7 x 0.4 at x 0, z 4.6, from y 0.7 to 2.6, {glass: 50}
+Occupied large: 2x cover cistern 1.8 x 0.6 at x 3.2, z 0.5, from y 0 to 1.5
+Occupied large: 2x cover 0.4 x 4.6 at x 4.8, z 2.5, from y 0 to 2.8
+Occupied large: cover 10 x 0.4 at x 0, z 0, from y 0 to 2.8
+Occupied large: 2x cover 0.4 x 4.6 at x -4.8, z 2.5, from y 0 to 2.8
+Occupied large: 2x cover basin 5 x 1.3 at x -9.4, z 6.4, from y 0 to 1.2
+Occupied large: 2x cover mirror 5 x 0.4 at x -9.4, z 6.4, from y 1.2 to 2.5
+Occupied large: 2x cover sign 0.8 x 0.5 at x -8, z -2.2, from y 0 to 1.3, {glass: 50}
+Occupied large: 2x floor cupboard 3.6 x 3.4 at x -16.2, z 10.8, from y 0 to 2.4
+Occupied large: places of team 0 {x: -16.4, y: 0, z: -9.5} {x: -10, y: 0, z: -9.5} {x: -3.6, y: 0, z: -9.5} {x: -13.2, y: 0, z: -9.5}
+Occupied large: places of team 1 {x: 16.4, y: 0, z: 9.5} {x: 10, y: 0, z: 9.5} {x: 3.6, y: 0, z: 9.5} {x: 13.2, y: 0, z: 9.5}
+Occupied large: pads {x: -16.4, y: 0, z: -11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 16.4, y: 0, z: 11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: -13.2, y: 0, z: -11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 13.2, y: 0, z: 11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: -10, y: 0, z: -11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 10, y: 0, z: 11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: -6.8, y: 0, z: -11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 6.8, y: 0, z: 11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: -3.6, y: 0, z: -11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 3.6, y: 0, z: 11.05, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: -3.2, y: 0, z: 1.65, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 3.2, y: 0, z: -1.65, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 0, y: 0, z: 1.65, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 0, y: 0, z: -1.65, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: 3.2, y: 0, z: 1.65, w: 1.3, d: 1.3, up: 15}
+Occupied large: pads {x: -3.2, y: 0, z: -1.65, w: 1.3, d: 1.3, up: 15}
+Occupied large: belts {x: -16.4, y: 0, z: 2.4, w: 2.4, d: 9, vx: 0, vz: 5}
+Occupied large: belts {x: 16.4, y: 0, z: -2.4, w: 2.4, d: 9, vx: 0, vz: -5}
+Doll Shop: for teams of 1 to 2
+Doll Shop: floor 32 x 25 at x 0, z 0, from y -1.6 to 0
+Doll Shop: floor stage 5.6 x 5.6 at x 0, z 0, from y 0 to 1
+Doll Shop: 2x floor 9 x 2.2 at x -4.4, z -9.2, from y 0 to 1.2
+Doll Shop: 2x floor 9 x 2.2 at x -4.4, z -11.4, from y 0 to 2.6
+Doll Shop: 2x cover gift 2.2 x 2.2 at x -12, z 0.6, from y 0 to 2.4
+Doll Shop: 2x cover gift 2 x 2 at x -7, z -1.4, from y 0 to 1.4
+Doll Shop: 2x cover gift 2.4 x 2.4 at x 5.6, z -10.4, from y 0 to 2.4
+Doll Shop: 2x cover gift 1.8 x 1.8 at x -9.4, z 7.4, from y 0 to 1.4
+Doll Shop: 2x cover doll 1 x 1 at x -7, z -9.2, from y 1.2 to 2.7, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -4.4, z -9.2, from y 1.2 to 2.7, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -1.8, z -9.2, from y 1.2 to 2.7, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -5.6, z -11.4, from y 2.6 to 4.1, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -1.6, z -11.4, from y 2.6 to 4.1, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -10.6, z -3.4, from y 0 to 1.5, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -7.4, z 4.4, from y 0 to 1.5, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -3.6, z -3.6, from y 0 to 1.5, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -1.6, z 0.8, from y 1 to 2.5, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x 5.4, z -6.6, from y 0 to 1.5, {glass: 50}
+Doll Shop: 2x cover doll 1 x 1 at x -11.6, z 6.8, from y 0 to 1.5, {glass: 50}
+Doll Shop: places of team 0 {x: -14.4, y: 0, z: 0.6} {x: -14.4, y: 0, z: 3.6} {x: -14.4, y: 0, z: -3} {x: -14.4, y: 0, z: 8}
+Doll Shop: places of team 1 {x: 14.4, y: 0, z: -0.6} {x: 14.4, y: 0, z: -3.6} {x: 14.4, y: 0, z: 3} {x: 14.4, y: 0, z: -8}
+Doll Shop: pads {x: 9, y: 0, z: -10.8, w: 2, d: 2, up: 15}
+Doll Shop: pads {x: -9, y: 0, z: 10.8, w: 2, d: 2, up: 15}
+Doll Shop large: for teams of 3 to 4
+Doll Shop large: floor 48 x 34 at x 0, z 0, from y -1.8 to 0
+Doll Shop large: floor stage 7 x 7 at x 0, z 0, from y 0 to 1
+Doll Shop large: 2x floor 13 x 2.4 at x -8.5, z -13.6, from y 0 to 1.2
+Doll Shop large: 2x floor 13 x 2.2 at x -8.5, z -15.9, from y 0 to 2.6
+Doll Shop large: 2x cover gift 2.4 x 2.4 at x -19.4, z -1.2, from y 0 to 2.4
+Doll Shop large: 2x cover gift 2.2 x 2.2 at x -16.4, z 8.6, from y 0 to 2.4
+Doll Shop large: 2x cover gift 2 x 2 at x -8, z -8, from y 0 to 1.4
+Doll Shop large: 2x cover gift 2.6 x 2.6 at x 4.4, z -12, from y 0 to 2.6
+Doll Shop large: 2x cover gift 2 x 2 at x -6.4, z 6.6, from y 0 to 1.4
+Doll Shop large: 2x cover gift 2 x 2 at x -2.4, z 8, from y 0 to 2.4
+Doll Shop large: 2x cover 1.4 x 4.4 at x -12.4, z -0.4, from y 0 to 2.4
+Doll Shop large: 2x cover 5 x 1.4 at x -10.6, z 11.6, from y 0 to 1.3
+Doll Shop large: 2x cover doll 1 x 1 at x -13, z -13.6, from y 1.2 to 2.7, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -10, z -13.6, from y 1.2 to 2.7, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -7, z -13.6, from y 1.2 to 2.7, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -4, z -13.6, from y 1.2 to 2.7, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -11.4, z -15.9, from y 2.6 to 4.1, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -5.6, z -15.9, from y 2.6 to 4.1, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -17, z -6.6, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -14.6, z 3, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -10.4, z -4, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -9, z 8.4, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -5, z -8.6, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -6.4, z 3.4, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -18, z 12, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -1, z 12.8, from y 0 to 1.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -1.8, z -1.8, from y 1 to 2.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x 1.8, z -1.8, from y 1 to 2.5, {glass: 50}
+Doll Shop large: 2x cover doll 1 x 1 at x -19.4, z 6.4, from y 0 to 1.5, {glass: 50}
+Doll Shop large: cover gift 1.6 x 1.6 at x 0, z 0, from y 1 to 3.4
+Doll Shop large: places of team 0 {x: -22.4, y: 0, z: 0} {x: -22.4, y: 0, z: -3} {x: -22.4, y: 0, z: 4.4} {x: -22.4, y: 0, z: -6}
+Doll Shop large: places of team 1 {x: 22.4, y: 0, z: 0} {x: 22.4, y: 0, z: 3} {x: 22.4, y: 0, z: -4.4} {x: 22.4, y: 0, z: 6}
+Doll Shop large: pads {x: 8, y: 0, z: -14.4, w: 2, d: 2, up: 15}
+Doll Shop large: pads {x: -8, y: 0, z: 14.4, w: 2, d: 2, up: 15}
+Last Bus: for teams of 1 to 2
+Last Bus: floor 34 x 32 at x 0, z 0, from y -1.8 to 0
+Last Bus: 2x cover bus 3 x 11 at x -5, z -7.8, from y 0 to 2.4, moves {x: 0, y: 0, z: 15.6, period: 14, phase: 0, rest: 0.11}
+Last Bus: 2x floor 3 x 11 at x -5, z -7.8, from y 2.4 to 3.1, moves {x: 0, y: 0, z: 15.6, period: 14, phase: 0, rest: 0.11}
+Last Bus: places of team 0 {x: -10, y: 0, z: -8} {x: -10, y: 0, z: -10.5} {x: -13, y: 0, z: -9} {x: -13, y: 0, z: -11.5}
+Last Bus: places of team 1 {x: 10, y: 0, z: 8} {x: 10, y: 0, z: 10.5} {x: 13, y: 0, z: 9} {x: 13, y: 0, z: 11.5}
+Last Bus large: for teams of 3 to 4
+Last Bus large: floor 46 x 40 at x 0, z 0, from y -1.8 to 0
+Last Bus large: 2x cover bus 3 x 12 at x -12, z -9, from y 0 to 4.1, moves {x: 0, y: 0, z: 18, period: 17, phase: 0, rest: 0.11}
+Last Bus large: 2x floor 3 x 12 at x -12, z -9, from y 4.1 to 4.8, moves {x: 0, y: 0, z: 18, period: 17, phase: 0, rest: 0.11}
+Last Bus large: 2x floor 3 x 2.5 at x -12, z -16.25, from y 1.8 to 2.4, moves {x: 0, y: 0, z: 18, period: 17, phase: 0, rest: 0.11}
+Last Bus large: 2x cover bus 3 x 10 at x 5, z -12, from y 0 to 2.4, moves {x: 0, y: 0, z: 24, period: 21, phase: 0, rest: 0.11}
+Last Bus large: 2x floor 3 x 10 at x 5, z -12, from y 2.4 to 3.1, moves {x: 0, y: 0, z: 24, period: 21, phase: 0, rest: 0.11}
+Last Bus large: places of team 0 {x: -17, y: 0, z: -7} {x: -17, y: 0, z: -9.5} {x: -17, y: 0, z: -12} {x: -17, y: 0, z: -14.5}
+Last Bus large: places of team 1 {x: 17, y: 0, z: 7} {x: 17, y: 0, z: 9.5} {x: 17, y: 0, z: 12} {x: 17, y: 0, z: 14.5}
+Chessboard: for teams of 1 to 2
+Chessboard: 2x floor 5.4 x 5.4 at x -11, z -13.5, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x -2.2, z -13.5, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x 6.6, z -13.5, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x 15.4, z -13.5, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x -15.4, z -8.1, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x -6.6, z -8.1, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x 2.2, z -8.1, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x 11, z -8.1, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x -11, z -2.7, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x -2.2, z -2.7, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x 6.6, z -2.7, from y -1.4 to 0
+Chessboard: 2x floor 5.4 x 5.4 at x 15.4, z -2.7, from y -1.4 to 0
+Chessboard: 2x cover rook 2.6 x 2.6 at x -11, z -2.7, from y 0.05 to 2.75, moves {x: 8.8, y: 0, z: 0, period: 9, phase: 0, rest: 0.15}
+Chessboard: 2x cover queen 2.2 x 2.2 at x -6.6, z 2.7, from y 0 to 3.2
+Chessboard: 2x cover pawn 1.7 x 1.7 at x -6.6, z -8.1, from y 0 to 2.1
+Chessboard: 2x cover queen 2.2 x 2.2 at x -11, z 9.6, from y 0 to 3.2
+Chessboard: 2x cover pawn 1.7 x 1.7 at x -2.2, z -13.5, from y 0 to 2.1
+Chessboard: 2x cover pawn 1.7 x 1.7 at x -6.6, z 13.5, from y 0 to 2.1
+Chessboard: places of team 0 {x: -15.4, y: 0, z: 4.4} {x: -15.4, y: 0, z: 11.6} {x: -15.4, y: 0, z: -7} {x: -15.4, y: 0, z: 1}
+Chessboard: places of team 1 {x: 15.4, y: 0, z: -4.4} {x: 15.4, y: 0, z: -11.6} {x: 15.4, y: 0, z: 7} {x: 15.4, y: 0, z: -1}
+Chessboard: pads {x: -12.4, y: 0, z: -14.9, w: 2, d: 2, up: 16}
+Chessboard: pads {x: 12.4, y: 0, z: 14.9, w: 2, d: 2, up: 16}
+Chessboard large: for teams of 3 to 4
+Chessboard large: 2x floor 5.4 x 5.4 at x -15.4, z -18.9, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -6.6, z -18.9, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 2.2, z -18.9, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 11, z -18.9, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 19.8, z -18.9, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -19.8, z -13.5, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -11, z -13.5, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -2.2, z -13.5, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 6.6, z -13.5, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 15.4, z -13.5, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -15.4, z -8.1, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -6.6, z -8.1, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 2.2, z -8.1, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 11, z -8.1, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x 19.8, z -8.1, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -19.8, z -2.7, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -11, z -2.7, from y -1.4 to 0
+Chessboard large: 2x floor 5.4 x 5.4 at x -2.2, z -2.7, from y -1.4 to 2.4
+Chessboard large: 2x floor 5.4 x 5.4 at x 6.6, z -2.7, from y -1.4 to 1.2
+Chessboard large: 2x floor 5.4 x 5.4 at x 15.4, z -2.7, from y -1.4 to 0
+Chessboard large: 2x cover rook 2.6 x 2.6 at x -11, z -13.5, from y 0.05 to 2.75, moves {x: 17.6, y: 0, z: 0, period: 17, phase: 0, rest: 0.15}
+Chessboard large: 2x cover rook 2.6 x 2.6 at x -15.4, z -8.1, from y 0.05 to 2.75, moves {x: 0, y: 0, z: 21.6, period: 20, phase: 0, rest: 0.15}
+Chessboard large: 2x cover queen 2.2 x 2.2 at x -10, z -2.7, from y 0 to 3.2
+Chessboard large: 2x cover queen 2.2 x 2.2 at x -10, z 8.1, from y 0 to 3.2
+Chessboard large: 2x cover pawn 1.7 x 1.7 at x -6.6, z -18.9, from y 0 to 2.1
+Chessboard large: 2x cover queen 2.2 x 2.2 at x 11, z -18.9, from y 0 to 3.2
+Chessboard large: 2x cover queen 2.2 x 2.2 at x -6.6, z -8.1, from y 0 to 3.2
+Chessboard large: 2x cover queen 2.2 x 2.2 at x -6.6, z 2.7, from y 1.2 to 4.4
+Chessboard large: 2x cover pawn 1.7 x 1.7 at x -2.2, z -2.7, from y 2.4 to 4.5
+Chessboard large: places of team 0 {x: -19.8, y: 0, z: -13.5} {x: -19.8, y: 0, z: -4.4} {x: -19.8, y: 0, z: 8.8} {x: -19.8, y: 0, z: 18.9}
+Chessboard large: places of team 1 {x: 19.8, y: 0, z: 13.5} {x: 19.8, y: 0, z: 4.4} {x: 19.8, y: 0, z: -8.8} {x: 19.8, y: 0, z: -18.9}
+Chessboard large: pads {x: -0.8, y: 0, z: 20.3, w: 2, d: 2, up: 16}
+Chessboard large: pads {x: 0.8, y: 0, z: -20.3, w: 2, d: 2, up: 16}
+Dirty Dishes: for teams of 1 to 2
+Dirty Dishes: floor 36 x 26 at x 0, z 0, from y -1.8 to 0
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -12.5, z -7.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -7.5, z -7.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 2.5, z -7.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 7.5, z -7.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 12.5, z -7.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -12.5, z -2.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -7.5, z -2.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -2.5, z -2.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 2.5, z -2.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 12.5, z -2.5, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -5, z -5, from y 7 to 7.4, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 0, z -5, from y 7 to 7.4, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 5, z -5, from y 7 to 7.4, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 10, z -5, from y 7 to 7.4, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -10, z 0, from y 7 to 7.4, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -5, z 0, from y 7 to 7.4, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -10, z -2.5, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x -5, z -2.5, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 5, z -2.5, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes: 2x floor plate 4.8 x 4.8 at x 10, z -2.5, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes: 2x floor pot 4.6 x 4.6 at x -2.5, z -7.5, from y 0 to 5
+Dirty Dishes: cover cups 2.8 x 2.8 at x 0, z 0, from y 0 to 14.6
+Dirty Dishes: 2x cover bottle 2 x 2 at x -6.6, z 3.3, from y 0 to 14.6
+Dirty Dishes: 2x cover bottle 2 x 2 at x -6.6, z -3.3, from y 0 to 14.6
+Dirty Dishes: 2x cover sponge 4.5 x 3 at x -10, z 5, from y 0 to 1.4
+Dirty Dishes: 2x cover sponge 1.6 x 3 at x -10, z -6, from y 0 to 2.4
+Dirty Dishes: places of team 0 {x: -11.7, y: 11.1, z: -2.8} {x: -11.7, y: 11.1, z: 2.8} {x: -9.3, y: 11.1, z: -2.8} {x: -9.3, y: 11.1, z: 2.8}
+Dirty Dishes: places of team 1 {x: 11.7, y: 11.1, z: 2.8} {x: 11.7, y: 11.1, z: -2.8} {x: 9.3, y: 11.1, z: 2.8} {x: 9.3, y: 11.1, z: -2.8}
+Dirty Dishes: pads {x: -16.4, y: 0, z: 0, w: 2, d: 2, up: 24.5}
+Dirty Dishes: pads {x: 16.4, y: 0, z: 0, w: 2, d: 2, up: 24.5}
+Dirty Dishes: pads {x: -7.5, y: 0, z: 11.6, w: 2, d: 2, up: 24.5}
+Dirty Dishes: pads {x: 7.5, y: 0, z: -11.6, w: 2, d: 2, up: 24.5}
+Dirty Dishes: pads {x: -16.4, y: 0, z: 10, w: 2, d: 2, up: 16}
+Dirty Dishes: pads {x: 16.4, y: 0, z: -10, w: 2, d: 2, up: 16}
+Dirty Dishes large: for teams of 3 to 4
+Dirty Dishes large: floor 52 x 30 at x 0, z 0, from y -1.8 to 0
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -19.6, z -8.4, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -14, z -8.4, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -2.8, z -8.4, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x 2.8, z -8.4, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x 8.4, z -8.4, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x 19.6, z -8.4, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -19.6, z -2.8, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -8.4, z -2.8, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -2.8, z -2.8, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x 2.8, z -2.8, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x 8.4, z -2.8, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x 14, z -2.8, from y 3.3 to 3.7, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x 0, z -5.6, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -19.6, z -5.6, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -14, z -5.6, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -8.4, z -5.6, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -19.6, z 0, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -8.4, z 0, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -19.6, z 5.6, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -14, z 5.6, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -8.4, z 5.6, from y 7 to 7.4, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -16.8, z -2.8, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -11.2, z -2.8, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -16.8, z 2.8, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes large: 2x floor plate 5.4 x 5.4 at x -11.2, z 2.8, from y 10.7 to 11.1, {glass: 50}
+Dirty Dishes large: 2x floor pot 4.6 x 4.6 at x -8.4, z -8.4, from y 0 to 5
+Dirty Dishes large: 2x floor pot 4.6 x 4.6 at x -19.6, z 2.8, from y 0 to 5
+Dirty Dishes large: cover cups 2.8 x 2.8 at x 0, z 0, from y 0 to 14.6
+Dirty Dishes large: 2x cover cups 2.8 x 2.8 at x -14, z 0, from y 0 to 14.6
+Dirty Dishes large: 2x cover bottle 2 x 2 at x -7.4, z 3.3, from y 0 to 14.6
+Dirty Dishes large: 2x cover bottle 2 x 2 at x -7.4, z -3.3, from y 0 to 14.6
+Dirty Dishes large: 2x cover sponge 5 x 3 at x -6, z 7, from y 0 to 1.4
+Dirty Dishes large: 2x cover sponge 1.6 x 4 at x -16, z -7, from y 0 to 2.4
+Dirty Dishes large: places of team 0 {x: -17.4, y: 11.1, z: -2.8} {x: -17.4, y: 11.1, z: 2.8} {x: -10.8, y: 11.1, z: -2.8} {x: -10.8, y: 11.1, z: 2.8}
+Dirty Dishes large: places of team 1 {x: 17.4, y: 11.1, z: 2.8} {x: 17.4, y: 11.1, z: -2.8} {x: 10.8, y: 11.1, z: 2.8} {x: 10.8, y: 11.1, z: -2.8}
+Dirty Dishes large: pads {x: -24.3, y: 0, z: 7, w: 2, d: 2, up: 24.5}
+Dirty Dishes large: pads {x: 24.3, y: 0, z: -7, w: 2, d: 2, up: 24.5}
+Dirty Dishes large: pads {x: -14, y: 0, z: -13.1, w: 2, d: 2, up: 24.5}
+Dirty Dishes large: pads {x: 14, y: 0, z: 13.1, w: 2, d: 2, up: 24.5}
+Dirty Dishes large: pads {x: 0, y: 0, z: 13.1, w: 2, d: 2, up: 20}
+Dirty Dishes large: pads {x: 0, y: 0, z: -13.1, w: 2, d: 2, up: 20}
+Baguette: for teams of 1 to 2
+Baguette: floor 8 x 6 at x 0, z 0, from y -1.4 to 0.8
+Baguette: 2x floor 3.5 x 5.6 at x -5.75, z 0, from y -3.8 to -1.6
+Baguette: 2x floor 3.5 x 5.8 at x -9.25, z 0, from y -2.2 to 0
+Baguette: 2x floor 2.5 x 3 at x -12.25, z 1.4, from y -2.2 to 0
+Baguette: 2x floor 5.5 x 5.8 at x -16.25, z 0, from y -2.2 to 0
+Baguette: 2x floor 1.5 x 4 at x -19.75, z 0, from y -2.8 to -0.6
+Baguette: 2x cover cheese 0.8 x 3.6 at x -2.6, z 1.2, from y 0.8 to 3.1
+Baguette: 2x cover tomato 2 x 2 at x -9.2, z -1.4, from y 0 to 1.4
+Baguette: 2x cover leaf 0.8 x 3.4 at x -14.6, z -1.1, from y 0 to 2.3
+Baguette: places of team 0 {x: -17.6, y: 0, z: -0.6} {x: -16.2, y: 0, z: 1.6} {x: -18.2, y: 0, z: 1.7} {x: -16.2, y: 0, z: -1.8}
+Baguette: places of team 1 {x: 17.6, y: 0, z: 0.6} {x: 16.2, y: 0, z: -1.6} {x: 18.2, y: 0, z: -1.7} {x: 16.2, y: 0, z: 1.8}
+Baguette: pads {x: -6, y: -1.6, z: -1.6, w: 1.8, d: 1.8, up: 17}
+Baguette: pads {x: 6, y: -1.6, z: 1.6, w: 1.8, d: 1.8, up: 17}
+Baguette large: for teams of 3 to 4
+Baguette large: floor 6.4 x 12 at x 0, z 0, from y 0.4 to 2.6
+Baguette large: 2x floor 3.8 x 6 at x -5.1, z 0, from y -2.2 to 0
+Baguette large: 2x floor 3.5 x 5.8 at x -8.75, z 0, from y -4 to -1.8
+Baguette large: 2x floor 4.5 x 6.4 at x -12.75, z 0, from y -2.2 to 0
+Baguette large: 2x floor 3 x 3.4 at x -16.5, z -1.5, from y -2.2 to 0
+Baguette large: 2x floor 7.5 x 6.4 at x -21.75, z 0, from y -2.2 to 0
+Baguette large: 2x floor 1.5 x 4.4 at x -26.25, z 0, from y -2.8 to -0.6
+Baguette large: 2x floor 5.8 x 3.5 at x 0, z -7.75, from y -2 to 0.2
+Baguette large: 2x floor 6.4 x 6 at x 0, z -12.5, from y 0.4 to 2.6
+Baguette large: 2x floor 4.4 x 1.5 at x 0, z -16.25, from y -0.2 to 2
+Baguette large: 2x floor 5 x 5 at x -9.6, z -8.6, from y 0.6 to 1.3
+Baguette large: 2x floor 5 x 5 at x -9.6, z 8.6, from y 0.6 to 1.3
+Baguette large: 2x cover cheese 0.8 x 3.6 at x -5.4, z -1.1, from y 0 to 2.3
+Baguette large: 2x cover tomato 2 x 2 at x -13, z 1.7, from y 0 to 1.4
+Baguette large: 2x cover leaf 0.8 x 4 at x -18.9, z 1.1, from y 0 to 2.4
+Baguette large: 2x cover cheese 2.8 x 0.8 at x -1.2, z 3.8, from y 2.6 to 4
+Baguette large: 2x cover tomato 2 x 2 at x -11.8, z -2, from y 0 to 1.4
+Baguette large: 2x cover leaf 3 x 0.8 at x 0.8, z -11.4, from y 2.6 to 4.1
+Baguette large: places of team 0 {x: -23.6, y: 0, z: 1} {x: -21.4, y: 0, z: 2.2} {x: -23.6, y: 0, z: -2} {x: -21.4, y: 0, z: -0.6}
+Baguette large: places of team 1 {x: 23.6, y: 0, z: -1} {x: 21.4, y: 0, z: -2.2} {x: 23.6, y: 0, z: 2} {x: 21.4, y: 0, z: 0.6}
+Baguette large: pads {x: -8.8, y: -1.8, z: 1.7, w: 1.8, d: 1.8, up: 18}
+Baguette large: pads {x: 8.8, y: -1.8, z: -1.7, w: 1.8, d: 1.8, up: 18}
+Baguette large: pads {x: 1.7, y: 0.2, z: -7.8, w: 1.8, d: 1.8, up: 16}
+Baguette large: pads {x: -1.7, y: 0.2, z: 7.8, w: 1.8, d: 1.8, up: 16}
+The Archive: for teams of 1 to 2
+The Archive: floor 38 x 28 at x 0, z 0, from y -1.8 to 0
+The Archive: 2x cover shelf 1.4 x 8.2 at x -11.35, z -6.9, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0, rest: 0.16}
+The Archive: 2x cover shelf 1.4 x 8.2 at x -4.55, z -6.9, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0.5, rest: 0.16}
+The Archive: 2x cover shelf 1.4 x 8.2 at x 2.25, z -6.9, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0, rest: 0.16}
+The Archive: 2x cover shelf 1.4 x 8.2 at x 9.05, z -6.9, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0.5, rest: 0.16}
+The Archive: cover desk 3.4 x 1.8 at x 0, z 0, from y 0 to 1.4
+The Archive: 2x cover globe 1.8 x 1.8 at x -8.4, z 0.6, from y 0 to 2.3
+The Archive: 2x cover pile 2 x 1.6 at x -3.4, z -13, from y 0 to 1.4
+The Archive: 2x cover pile 2 x 1.6 at x 8, z -13, from y 0 to 2.4
+The Archive: places of team 0 {x: -16.6, y: 0, z: -8.4} {x: -16.6, y: 0, z: 8.4} {x: -16.6, y: 0, z: -5} {x: -16.6, y: 0, z: 5}
+The Archive: places of team 1 {x: 16.6, y: 0, z: 8.4} {x: 16.6, y: 0, z: -8.4} {x: 16.6, y: 0, z: 5} {x: 16.6, y: 0, z: -5}
+The Archive large: for teams of 3 to 4
+The Archive large: floor 52 x 34 at x 0, z 0, from y -1.8 to 0
+The Archive large: 2x cover shelf 1.4 x 11 at x -18.95, z -8.5, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0, rest: 0.16}
+The Archive large: 2x cover shelf 1.4 x 11 at x -18.95, z 8.5, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0.5, rest: 0.16}
+The Archive large: 2x cover shelf 1.4 x 11 at x -12.15, z -8.5, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0.5, rest: 0.16}
+The Archive large: 2x cover shelf 1.4 x 11 at x -12.15, z 8.5, from y 0 to 3.5, moves {x: 2.3, y: 0, z: 0, period: 8, phase: 0, rest: 0.16}
+The Archive large: 2x cover shelf 4.4 x 1.4 at x -3.9, z -13.95, from y 0 to 3.5, moves {x: 0, y: 0, z: 2.3, period: 8, phase: 0, rest: 0.16}
+The Archive large: 2x cover shelf 4.4 x 1.4 at x -3.9, z -7.15, from y 0 to 3.5, moves {x: 0, y: 0, z: 2.3, period: 8, phase: 0.5, rest: 0.16}
+The Archive large: 2x cover shelf 4.4 x 1.4 at x 3.9, z -13.95, from y 0 to 3.5, moves {x: 0, y: 0, z: 2.3, period: 8, phase: 0, rest: 0.16}
+The Archive large: 2x cover shelf 4.4 x 1.4 at x 3.9, z -7.15, from y 0 to 3.5, moves {x: 0, y: 0, z: 2.3, period: 8, phase: 0.5, rest: 0.16}
+The Archive large: cover desk 4.4 x 1.8 at x 0, z 0, from y 0 to 1.4
+The Archive large: 2x cover desk 3.4 x 1.8 at x -15, z 0, from y 0 to 1.4
+The Archive large: 2x cover globe 1.8 x 1.8 at x -7.4, z 0, from y 0 to 2.3
+The Archive large: 2x cover pile 2 x 1.6 at x -21.8, z 0, from y 0 to 2.4
+The Archive large: 2x cover pile 2 x 1.6 at x -11, z -16, from y 0 to 1.4
+The Archive large: 2x cover pile 2 x 1.6 at x 8, z -16, from y 0 to 2.4
+The Archive large: places of team 0 {x: -23.4, y: 0, z: -11.5} {x: -23.4, y: 0, z: -7.5} {x: -23.4, y: 0, z: 7.5} {x: -23.4, y: 0, z: 11.5}
+The Archive large: places of team 1 {x: 23.4, y: 0, z: 11.5} {x: 23.4, y: 0, z: 7.5} {x: 23.4, y: 0, z: -7.5} {x: 23.4, y: 0, z: -11.5}
+Cinnamon Roll: for teams of 1 to 2
+Cinnamon Roll: floor 33 x 21 at x 0, z 0, from y -1.8 to 0
+Cinnamon Roll: 2x cover dough 0.8 x 6 at x 7, z 2.6, from y 0 to 4.8
+Cinnamon Roll: 2x cover dough 4.4 x 0.8 at x -9.6, z 5.2, from y 0 to 4.8
+Cinnamon Roll: 2x cover dough 9.6 x 0.8 at x 1.8, z 5.2, from y 0 to 4.8
+Cinnamon Roll: 2x cover dough 0.8 x 14.8 at x -11.4, z -2.6, from y 0 to 4.8
+Cinnamon Roll: 2x cover dough 27.2 x 0.8 at x 2.6, z -9.6, from y 0 to 4.8
+Cinnamon Roll: floor 5 x 3.4 at x 0, z 0, from y 0 to 1
+Cinnamon Roll: cover candle 1.5 x 1.5 at x 0, z 0, from y 1 to 8.5
+Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x -6, z 6.4, from y 0 to 1.4
+Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x 5, z 8.2, from y 0 to 1.4
+Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x 9.9, z 0, from y 0 to 2.4
+Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x -13.8, z -4, from y 0 to 1.4
+Cinnamon Roll: places of team 0 {x: -13.4, y: 0, z: -8.5} {x: -13.4, y: 0, z: -6.4} {x: -13.4, y: 0, z: -1.2} {x: -13.4, y: 0, z: 1.2}
+Cinnamon Roll: places of team 1 {x: 13.4, y: 0, z: 8.5} {x: 13.4, y: 0, z: 6.4} {x: 13.4, y: 0, z: 1.2} {x: 13.4, y: 0, z: -1.2}
+Cinnamon Roll: pads {x: -0.5, y: 0, z: 7.4, w: 2, d: 2, up: 19}
+Cinnamon Roll: pads {x: 0.5, y: 0, z: -7.4, w: 2, d: 2, up: 19}
+Cinnamon Roll: pads {x: 9.2, y: 0, z: 4.6, w: 2, d: 2, up: 19}
+Cinnamon Roll: pads {x: -9.2, y: 0, z: -4.6, w: 2, d: 2, up: 19}
+Cinnamon Roll large: for teams of 3 to 4
+Cinnamon Roll large: floor 56 x 26 at x 0, z 0, from y -1.8 to 0
+Cinnamon Roll large: 2x cover dough 0.8 x 6.4 at x -9.4, z 2.7, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 0.8 x 6.4 at x -18.6, z -2.7, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 13.8 x 0.8 at x -16.7, z 5.5, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 13.8 x 0.8 at x -11.3, z -5.5, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 0.8 x 3.1 at x -23.2, z -8.95, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 0.8 x 3.1 at x -4.8, z 8.95, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 0.8 x 6.7 at x -23.2, z 1.75, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 0.8 x 6.7 at x -4.8, z -1.75, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 23 x 0.8 at x -11.3, z -10.1, from y 0 to 4.8
+Cinnamon Roll large: 2x cover dough 23 x 0.8 at x -16.7, z 10.1, from y 0 to 4.8
+Cinnamon Roll large: floor 5 x 7 at x 0, z 0, from y 0 to 1.6
+Cinnamon Roll large: cover candle 1.6 x 1.6 at x 0, z 0, from y 1.6 to 9.1
+Cinnamon Roll large: 2x cover raisin 1.8 x 1.8 at x -2.4, z -8.5, from y 0 to 2.4
+Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x 3, z -10.5, from y 0 to 1.4
+Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -14, z 8.4, from y 0 to 1.4
+Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -14, z -8.4, from y 0 to 1.4
+Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -6.4, z -4, from y 0 to 1.4
+Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -24.6, z 4, from y 0 to 1.4
+Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -23, z -11.6, from y 0 to 1.4
+Cinnamon Roll large: places of team 0 {x: -16.4, y: 0, z: -1.6} {x: -16.4, y: 0, z: 1.6} {x: -11.6, y: 0, z: -1.6} {x: -11.6, y: 0, z: 1.6}
+Cinnamon Roll large: places of team 1 {x: 16.4, y: 0, z: 1.6} {x: 16.4, y: 0, z: -1.6} {x: 11.6, y: 0, z: 1.6} {x: 11.6, y: 0, z: -1.6}
+Cinnamon Roll large: pads {x: -17, y: 0, z: 7.8, w: 2, d: 2, up: 19}
+Cinnamon Roll large: pads {x: 17, y: 0, z: -7.8, w: 2, d: 2, up: 19}
+Cinnamon Roll large: pads {x: -11, y: 0, z: -7.8, w: 2, d: 2, up: 19}
+Cinnamon Roll large: pads {x: 11, y: 0, z: 7.8, w: 2, d: 2, up: 19}
+Cinnamon Roll large: pads {x: -25.2, y: 0, z: 0, w: 2, d: 2, up: 19}
+Cinnamon Roll large: pads {x: 25.2, y: 0, z: 0, w: 2, d: 2, up: 19}
+Cinnamon Roll large: pads {x: 0.5, y: 0, z: 11.6, w: 2, d: 2, up: 19}
+Cinnamon Roll large: pads {x: -0.5, y: 0, z: -11.6, w: 2, d: 2, up: 19}
+Checkout: for teams of 1 to 2
+Checkout: floor 34 x 24.6 at x 0, z 0, from y -1.8 to 0
+Checkout: 2x cover counter 3 x 1.4 at x -8.5, z 0, from y 0 to 1.2
+Checkout: 2x cover screen 1.2 x 0.5 at x -7.9, z 0, from y 1.2 to 2.4
+Checkout: 2x cover counter 3 x 1.4 at x -7, z -6.9, from y 0 to 1.2
+Checkout: 2x cover screen 1.2 x 0.5 at x -6.4, z -6.9, from y 1.2 to 2.4
+Checkout: 2x cover counter 3 x 1.4 at x -7, z 6.9, from y 0 to 1.2
+Checkout: 2x cover screen 1.2 x 0.5 at x -6.4, z 6.9, from y 1.2 to 2.4
+Checkout: 2x cover sweets 0.9 x 2.2 at x -11.6, z -6.9, from y 0 to 2.5
+Checkout: 2x cover sweets 0.9 x 2.2 at x -11.6, z 6.9, from y 0 to 2.5
+Checkout: cover pineapple 1.9 x 1.9 at x 0, z 0, from y 0 to 3
+Checkout: 2x cover milk 1.7 x 1.7 at x -1.6, z -3.5, from y 0 to 2.7
+Checkout: 2x cover flakes 2.6 x 0.9 at x 5.6, z -10.3, from y 0 to 2.6
+Checkout: 2x cover tin 1.8 x 1.8 at x 1.6, z -6.9, from y 0 to 1.4
+Checkout: places of team 0 {x: -14.6, y: 0, z: 0} {x: -14.6, y: 0, z: -6.9} {x: -14.6, y: 0, z: 6.9} {x: -12.2, y: 0, z: 0}
+Checkout: places of team 1 {x: 14.6, y: 0, z: 0} {x: 14.6, y: 0, z: 6.9} {x: 14.6, y: 0, z: -6.9} {x: 12.2, y: 0, z: 0}
+Checkout: belts {x: -11.4, y: 0, z: -3.5, w: 14.4, d: 4, vx: -4, vz: 0}
+Checkout: belts {x: 11.4, y: 0, z: 3.5, w: 14.4, d: 4, vx: 4, vz: 0}
+Checkout: belts {x: 9, y: 0, z: -3.5, w: 16, d: 4, vx: -4, vz: 0}
+Checkout: belts {x: -9, y: 0, z: 3.5, w: 16, d: 4, vx: 4, vz: 0}
+Checkout: belts {x: -7, y: 0, z: -10.3, w: 20, d: 4, vx: 4, vz: 0}
+Checkout: belts {x: 7, y: 0, z: 10.3, w: 20, d: 4, vx: -4, vz: 0}
+Checkout: belts {x: 13.4, y: 0, z: -10.3, w: 10.4, d: 4, vx: 4, vz: 0}
+Checkout: belts {x: -13.4, y: 0, z: 10.3, w: 10.4, d: 4, vx: -4, vz: 0}
+Checkout large: for teams of 3 to 4
+Checkout large: floor 46 x 33.4 at x 0, z 0, from y -1.8 to 0
+Checkout large: floor 5 x 27 at x 0, z 0, from y 3 to 3.8
+Checkout large: 2x cover offer 0.8 x 6 at x -2.1, z -7, from y 3.8 to 5.1
+Checkout large: cover offer 0.8 x 3 at x 0, z 0, from y 3.8 to 5.3
+Checkout large: 2x cover 1.6 x 1.6 at x 0, z -12, from y 0 to 3
+Checkout large: 2x cover counter 3 x 1.4 at x -15, z -6, from y 0 to 1.2
+Checkout large: 2x cover screen 1.2 x 0.5 at x -14.4, z -6, from y 1.2 to 2.4
+Checkout large: 2x cover counter 3 x 1.4 at x -15, z 0, from y 0 to 1.2
+Checkout large: 2x cover screen 1.2 x 0.5 at x -14.4, z 0, from y 1.2 to 2.4
+Checkout large: 2x cover counter 3 x 1.4 at x -15, z 6, from y 0 to 1.2
+Checkout large: 2x cover screen 1.2 x 0.5 at x -14.4, z 6, from y 1.2 to 2.4
+Checkout large: 2x cover counter 3 x 1.4 at x -13, z 12, from y 0 to 1.2
+Checkout large: 2x cover screen 1.2 x 0.5 at x -12.4, z 12, from y 1.2 to 2.4
+Checkout large: 2x cover sweets 0.9 x 2.2 at x -19, z -6, from y 0 to 2.5
+Checkout large: 2x cover sweets 0.9 x 2.2 at x -19, z 6, from y 0 to 2.5
+Checkout large: cover pineapple 1.9 x 1.9 at x 0, z 0, from y 0 to 3
+Checkout large: 2x cover flakes 2.6 x 0.9 at x 0, z -6, from y 0 to 2.6
+Checkout large: 2x cover milk 1.7 x 1.7 at x -8.4, z -3, from y 0 to 2.7
+Checkout large: 2x cover tin 1.8 x 1.8 at x 9.6, z -3, from y 0 to 1.4
+Checkout large: 2x cover flakes 2.6 x 0.9 at x -11.4, z -9, from y 0 to 2.6
+Checkout large: 2x cover milk 1.7 x 1.7 at x 9.6, z -9, from y 0 to 2.7
+Checkout large: 2x cover tin 1.8 x 1.8 at x -4.6, z -15, from y 0 to 1.4
+Checkout large: 2x cover pineapple 1.9 x 1.9 at x -8, z 0, from y 0 to 3
+Checkout large: places of team 0 {x: -21, y: 0, z: 0} {x: -21, y: 0, z: -6} {x: -21, y: 0, z: 6} {x: -20, y: 0, z: 12}
+Checkout large: places of team 1 {x: 21, y: 0, z: 0} {x: 21, y: 0, z: 6} {x: 21, y: 0, z: -6} {x: 20, y: 0, z: -12}
+Checkout large: pads {x: -4.6, y: 0, z: 6, w: 2, d: 2, up: 17}
+Checkout large: pads {x: 4.6, y: 0, z: -6, w: 2, d: 2, up: 17}
+Checkout large: belts {x: -17.8, y: 0, z: -3, w: 13.6, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: 17.8, y: 0, z: 3, w: 13.6, d: 3.4, vx: 4, vz: 0}
+Checkout large: belts {x: 0.5, y: 0, z: -3, w: 13, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: -0.5, y: 0, z: 3, w: 13, d: 3.4, vx: 4, vz: 0}
+Checkout large: belts {x: 17.5, y: 0, z: -3, w: 11, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: -17.5, y: 0, z: 3, w: 11, d: 3.4, vx: 4, vz: 0}
+Checkout large: belts {x: -18.5, y: 0, z: -9, w: 9, d: 3.4, vx: 4, vz: 0}
+Checkout large: belts {x: 18.5, y: 0, z: 9, w: 9, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: -1, y: 0, z: -9, w: 16, d: 3.4, vx: 4, vz: 0}
+Checkout large: belts {x: 1, y: 0, z: 9, w: 16, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: 18.3, y: 0, z: -9, w: 12.6, d: 3.4, vx: 4, vz: 0}
+Checkout large: belts {x: -18.3, y: 0, z: 9, w: 12.6, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: -15.8, y: 0, z: -15, w: 17.6, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: 15.8, y: 0, z: 15, w: 17.6, d: 3.4, vx: 4, vz: 0}
+Checkout large: belts {x: 10.5, y: 0, z: -15, w: 25, d: 3.4, vx: -4, vz: 0}
+Checkout large: belts {x: -10.5, y: 0, z: 15, w: 25, d: 3.4, vx: 4, vz: 0}
+Overpacked: for teams of 1 to 2
+Overpacked: floor 26 x 21 at x 0, z 0, from y -1.8 to 0
+Overpacked: floor paper 14 x 12 at x 0, z 0, from y 0 to 1.2
+Overpacked: floor paper 6.6 x 6 at x 0, z 0, from y 1.2 to 2.4
+Overpacked: 2x floor flap 6 x 17 at x -16, z 0, from y -0.8 to 0
+Overpacked: 2x floor flap 21 x 5 at x 0, z -13, from y -0.8 to 0
+Overpacked: 2x cover parcel 6.25 x 0.4 at x 9.525, z -10.2, from y 0 to 2.8, {glass: 50}
+Overpacked: 2x cover parcel 6.25 x 0.4 at x -3.175, z -10.2, from y 0 to 2.8, {glass: 50}
+Overpacked: 2x cover parcel 6.25 x 0.4 at x -9.525, z -10.2, from y 0 to 2.8, {glass: 50}
+Overpacked: 2x cover parcel 0.4 x 6.3 at x -12.7, z 6.8, from y 0 to 2.8, {glass: 50}
+Overpacked: 2x cover parcel 0.4 x 6.3 at x -12.7, z -6.8, from y 0 to 2.8, {glass: 50}
+Overpacked: 2x cover parcel 4.3667 x 0.4 at x 4.4667, z -5.7, from y 1.2 to 4, {glass: 50}
+Overpacked: 2x cover parcel 4.3667 x 0.4 at x 0, z -5.7, from y 1.2 to 4, {glass: 50}
+Overpacked: 2x cover parcel 0.4 x 5.2 at x -6.7, z -2.85, from y 1.2 to 4, {glass: 50}
+Overpacked: 2x cover parcel 5.9 x 0.4 at x 0, z -2.7, from y 2.4 to 5.2, {glass: 50}
+Overpacked: 2x cover parcel 0.4 x 4.9 at x -3, z 0, from y 2.4 to 5.2, {glass: 50}
+Overpacked: 2x cover box 1.2 x 4.4 at x -15.4, z 0, from y 0 to 2.4
+Overpacked: cover duck 2 x 1.5 at x 0, z 0, from y 2.4 to 4.1
+Overpacked: 2x cover foam 0.8 x 0.8 at x -6, z 5, from y 1.2 to 3.7
+Overpacked: 2x cover foam 2 x 0.8 at x -4.6, z 5, from y 1.2 to 3.7
+Overpacked: 2x cover foam 0.8 x 2 at x -6, z 3.6, from y 1.2 to 3.7
+Overpacked: 2x cover peanut 1.4 x 2.8 at x -9.6, z -4, from y 0 to 1.4
+Overpacked: 2x cover peanut 2.8 x 1.4 at x 3, z -8, from y 0 to 1.4
+Overpacked: 2x cover peanut 2.8 x 1.4 at x -9, z 7.4, from y 0 to 1.4
+Overpacked: 2x cover peanut 1.4 x 2.8 at x -4.8, z -1.2, from y 1.2 to 2.6
+Overpacked: places of team 0 {x: -17.4, y: 0, z: 0} {x: -17.4, y: 0, z: 3} {x: -17.4, y: 0, z: -3} {x: -17.4, y: 0, z: 6}
+Overpacked: places of team 1 {x: 17.4, y: 0, z: 0} {x: 17.4, y: 0, z: -3} {x: 17.4, y: 0, z: 3} {x: 17.4, y: 0, z: -6}
+Overpacked large: for teams of 3 to 4
+Overpacked large: floor 44 x 28 at x 0, z 0, from y -1.8 to 0
+Overpacked large: 2x floor flap 6 x 22 at x -25, z 0, from y -0.8 to 0
+Overpacked large: 2x floor flap 34 x 4.8 at x 0, z -16.4, from y -0.8 to 0
+Overpacked large: 2x cover parcel 8.58 x 0.4 at x 17.36, z -13.7, from y 0 to 2.8, {glass: 50}
+Overpacked large: 2x cover parcel 8.58 x 0.4 at x 0, z -13.7, from y 0 to 2.8, {glass: 50}
+Overpacked large: 2x cover parcel 8.58 x 0.4 at x -17.36, z -13.7, from y 0 to 2.8, {glass: 50}
+Overpacked large: 2x cover parcel 0.4 x 8.6333 at x -21.7, z 9.1333, from y 0 to 2.8, {glass: 50}
+Overpacked large: 2x cover parcel 0.4 x 8.6333 at x -21.7, z -9.1333, from y 0 to 2.8, {glass: 50}
+Overpacked large: 2x floor paper 11 x 10 at x -13, z -6, from y 0 to 1.2
+Overpacked large: 2x cover parcel 5.15 x 0.4 at x -10.375, z -10.75, from y 1.2 to 4, {glass: 50}
+Overpacked large: 2x cover parcel 0.4 x 4.25 at x -18.25, z -8.375, from y 1.2 to 4, {glass: 50}
+Overpacked large: 2x cover parcel 5.15 x 0.4 at x -15.625, z -1.25, from y 1.2 to 4, {glass: 50}
+Overpacked large: 2x cover parcel 0.4 x 4.25 at x -7.75, z -3.625, from y 1.2 to 4, {glass: 50}
+Overpacked large: floor paper 12 x 14 at x 0, z 0, from y 0 to 1.2
+Overpacked large: 2x cover parcel 5.65 x 0.4 at x -2.875, z -6.75, from y 1.2 to 4, {glass: 50}
+Overpacked large: 2x cover parcel 0.4 x 6.25 at x -5.75, z 3.375, from y 1.2 to 4, {glass: 50}
+Overpacked large: floor paper 5 x 5.4 at x 0, z 0, from y 1.2 to 2.4
+Overpacked large: 2x cover parcel 4.4 x 0.4 at x 0, z -2.4, from y 2.4 to 5.2, {glass: 50}
+Overpacked large: 2x cover parcel 0.4 x 4.3 at x -2.25, z 0, from y 2.4 to 5.2, {glass: 50}
+Overpacked large: cover duck 2 x 1.5 at x 0, z 0, from y 2.4 to 4.1
+Overpacked large: 2x floor paper 9 x 8 at x -13, z 7.5, from y 0 to 0.8
+Overpacked large: 2x cover foam 0.8 x 0.8 at x -16.4, z 10.4, from y 0.8 to 3.3
+Overpacked large: 2x cover foam 2 x 0.8 at x -15, z 10.4, from y 0.8 to 3.3
+Overpacked large: 2x cover foam 0.8 x 2 at x -16.4, z 9, from y 0.8 to 3.3
+Overpacked large: 2x cover foam 0.8 x 0.8 at x -16.8, z -9.4, from y 1.2 to 3.7
+Overpacked large: 2x cover foam 2 x 0.8 at x -15.4, z -9.4, from y 1.2 to 3.7
+Overpacked large: 2x cover foam 0.8 x 2 at x -16.8, z -8, from y 1.2 to 3.7
+Overpacked large: 2x cover foam 0.8 x 0.8 at x 4.8, z 5.6, from y 1.2 to 3.7
+Overpacked large: 2x cover foam 2 x 0.8 at x 3.4, z 5.6, from y 1.2 to 3.7
+Overpacked large: 2x cover foam 0.8 x 2 at x 4.8, z 4.2, from y 1.2 to 3.7
+Overpacked large: 2x cover peanut 2.8 x 1.4 at x -12, z -3.4, from y 1.2 to 2.6
+Overpacked large: 2x cover peanut 1.4 x 2.8 at x -7, z 1.4, from y 0 to 1.4
+Overpacked large: 2x cover peanut 2.8 x 1.4 at x -3, z -10, from y 0 to 1.4
+Overpacked large: 2x cover peanut 2.8 x 1.4 at x -10.6, z 6, from y 0.8 to 2.2
+Overpacked large: 2x cover peanut 1.4 x 2.8 at x -20, z 3, from y 0 to 1.4
+Overpacked large: 2x cover peanut 1.4 x 2.8 at x -4.4, z 3.6, from y 1.2 to 2.6
+Overpacked large: 2x cover box 1.2 x 5 at x -24, z 0, from y 0 to 2.4
+Overpacked large: 2x cover box 1.2 x 4 at x -24, z 7.4, from y 0 to 2.4
+Overpacked large: 2x cover box 1.2 x 4 at x -24, z -7.4, from y 0 to 2.4
+Overpacked large: places of team 0 {x: -26, y: 0, z: 1.6} {x: -26, y: 0, z: -1.6} {x: -26, y: 0, z: 7.4} {x: -26, y: 0, z: -7.4}
+Overpacked large: places of team 1 {x: 26, y: 0, z: -1.6} {x: 26, y: 0, z: 1.6} {x: 26, y: 0, z: -7.4} {x: 26, y: 0, z: 7.4}
+Bad Neighbours: for teams of 1 to 2
+Bad Neighbours: 2x floor lawn 10.4 x 15 at x -8.4, z 0, from y -1.2 to 0
+Bad Neighbours: 2x floor 6.4 x 15 at x -6.4, z 0, from y 3.4 to 4
+Bad Neighbours: 2x floor tiles 6.4 x 15 at x -6.4, z 0, from y 7.4 to 8
+Bad Neighbours: 2x cover fence 0.5 x 16 at x -13.85, z 0, from y -1.2 to 3
+Bad Neighbours: 2x cover house 6.4 x 0.5 at x -6.4, z -7.75, from y -1.2 to 8
+Bad Neighbours: 2x cover fence 4 x 0.5 at x -11.6, z -7.75, from y -1.2 to 3
+Bad Neighbours: 2x cover house 6.4 x 0.5 at x -6.4, z 7.75, from y -1.2 to 8
+Bad Neighbours: 2x cover fence 4 x 0.5 at x -11.6, z 7.75, from y -1.2 to 3
+Bad Neighbours: floor 3 x 6 at x 0, z 0, from y -1.2 to 0
+Bad Neighbours: 2x cover house 0.4 x 7.4 at x -9.4, z 0, from y 0 to 3.4
+Bad Neighbours: 2x cover house 0.4 x 7 at x -9.4, z 1.6, from y 4 to 7.4
+Bad Neighbours: 2x cover window 0.4 x 4.6 at x -3.4, z -4.8, from y 0 to 3, {glass: 50}
+Bad Neighbours: 2x cover window 0.4 x 3.6 at x -3.4, z 5.4, from y 0 to 3, {glass: 50}
+Bad Neighbours: 2x cover window 0.4 x 5.4 at x -3.4, z 0, from y 4 to 7, {glass: 50}
+Bad Neighbours: 2x cover sofa 1.7 x 3.4 at x -5.4, z 0.8, from y 0 to 1.4
+Bad Neighbours: 2x cover fridge 1.5 x 1.5 at x -6.6, z -5.4, from y 0 to 2.6
+Bad Neighbours: 2x cover bath 1.7 x 3.2 at x -5.6, z -1.4, from y 4 to 5.3
+Bad Neighbours: 2x cover wardrobe 1 x 2.4 at x -6.8, z 2.8, from y 4 to 6.6
+Bad Neighbours: 2x cover chimney 1.8 x 1.8 at x -8, z -4.6, from y 8 to 10.4
+Bad Neighbours: 2x cover speaker 1.5 x 1.9 at x -4.6, z 3.4, from y 8 to 10.5
+Bad Neighbours: 2x cover sofa 1.7 x 3.4 at x -5, z -2.4, from y 8 to 9.4
+Bad Neighbours: 2x cover gnome 1.2 x 1.2 at x -12.8, z 6.6, from y 0 to 1.9
+Bad Neighbours: 2x floor plank 6.4 x 1.6 at x 0, z -5.6, from y 3.6 to 4
+Bad Neighbours: places of team 0 {x: -11.8, y: 0, z: -1.4} {x: -11.8, y: 0, z: 1.4} {x: -11.8, y: 0, z: -3.3} {x: -11.8, y: 0, z: 3.3}
+Bad Neighbours: places of team 1 {x: 11.8, y: 0, z: 1.4} {x: 11.8, y: 0, z: -1.4} {x: 11.8, y: 0, z: 3.3} {x: 11.8, y: 0, z: -3.3}
+Bad Neighbours: pads {x: -11.6, y: 0, z: -6, w: 2, d: 2, up: 18}
+Bad Neighbours: pads {x: 11.6, y: 0, z: 6, w: 2, d: 2, up: 18}
+Bad Neighbours: pads {x: -11.2, y: 0, z: 5.8, w: 2, d: 2, up: 22.5}
+Bad Neighbours: pads {x: 11.2, y: 0, z: -5.8, w: 2, d: 2, up: 22.5}
+Bad Neighbours large: for teams of 3 to 4
+Bad Neighbours large: 2x floor lawn 11.6 x 34 at x -9.8, z 0, from y -1.2 to 0
+Bad Neighbours large: 2x floor 7 x 34 at x -7.5, z 0, from y 3.4 to 4
+Bad Neighbours large: 2x floor tiles 7 x 34 at x -7.5, z 0, from y 7.4 to 8
+Bad Neighbours large: 2x cover fence 0.5 x 35 at x -15.85, z 0, from y -1.2 to 3
+Bad Neighbours large: 2x cover house 7 x 0.5 at x -7.5, z -17.25, from y -1.2 to 8
+Bad Neighbours large: 2x cover fence 4.6 x 0.5 at x -13.3, z -17.25, from y -1.2 to 3
+Bad Neighbours large: 2x cover house 7 x 0.5 at x -7.5, z 17.25, from y -1.2 to 8
+Bad Neighbours large: 2x cover fence 4.6 x 0.5 at x -13.3, z 17.25, from y -1.2 to 3
+Bad Neighbours large: floor 4 x 9 at x 0, z 0, from y -1.2 to 0
+Bad Neighbours large: 2x cover house 0.4 x 10 at x -10.8, z -8, from y 0 to 3.4
+Bad Neighbours large: 2x cover house 0.4 x 10 at x -10.8, z 8, from y 0 to 3.4
+Bad Neighbours large: 2x cover house 0.4 x 9 at x -10.8, z -6.4, from y 4 to 7.4
+Bad Neighbours large: 2x cover house 0.4 x 9 at x -10.8, z 6.4, from y 4 to 7.4
+Bad Neighbours large: 2x cover window 0.4 x 5 at x -4.2, z -14, from y 0 to 3, {glass: 50}
+Bad Neighbours large: 2x cover window 0.4 x 5 at x -4.2, z 7, from y 0 to 3, {glass: 50}
+Bad Neighbours large: 2x cover window 0.4 x 5 at x -4.2, z -4.6, from y 4 to 7, {glass: 50}
+Bad Neighbours large: 2x cover window 0.4 x 5 at x -4.2, z 14, from y 4 to 7, {glass: 50}
+Bad Neighbours large: 2x cover sofa 1.7 x 3.4 at x -6.4, z -8, from y 0 to 1.4
+Bad Neighbours large: 2x cover fridge 1.5 x 1.5 at x -7.4, z -1.8, from y 0 to 2.6
+Bad Neighbours large: 2x cover wardrobe 1 x 2.4 at x -7.6, z 5.6, from y 0 to 2.6
+Bad Neighbours large: 2x cover sofa 1.7 x 3.4 at x -6.4, z 12.6, from y 0 to 1.4
+Bad Neighbours large: 2x cover bath 1.7 x 3.2 at x -6.4, z -13.4, from y 4 to 5.3
+Bad Neighbours large: 2x cover wardrobe 1 x 2.4 at x -7.4, z -4.6, from y 4 to 6.6
+Bad Neighbours large: 2x cover sofa 1.7 x 3.4 at x -6.4, z 1.6, from y 4 to 5.4
+Bad Neighbours large: 2x cover fridge 1.5 x 1.5 at x -7.4, z 13.4, from y 4 to 6.6
+Bad Neighbours large: 2x cover chimney 1.8 x 1.8 at x -9.4, z -9, from y 8 to 10.4
+Bad Neighbours large: 2x cover speaker 1.5 x 1.9 at x -5.6, z -7, from y 8 to 10.5
+Bad Neighbours large: 2x cover speaker 1.5 x 1.9 at x -5.6, z 5, from y 8 to 10.5
+Bad Neighbours large: 2x cover sofa 1.7 x 3.4 at x -6.6, z 11, from y 8 to 9.4
+Bad Neighbours large: 2x cover bath 1.7 x 3.2 at x -7.4, z -1, from y 8 to 9.3
+Bad Neighbours large: 2x cover gnome 1.2 x 1.2 at x -14.6, z -5, from y 0 to 1.9
+Bad Neighbours large: 2x cover gnome 1.2 x 1.2 at x -14.6, z 8.4, from y 0 to 1.9
+Bad Neighbours large: 2x cover hedge 1 x 3 at x -0.9, z -2.7, from y 0 to 1.4
+Bad Neighbours large: 2x floor plank 8 x 1.6 at x 0, z -9, from y 3.6 to 4
+Bad Neighbours large: 2x floor plank 8 x 1.6 at x 0, z -14, from y 7.6 to 8
+Bad Neighbours large: places of team 0 {x: -13.2, y: 0, z: -11} {x: -13.2, y: 0, z: -7} {x: -13.2, y: 0, z: 5.4} {x: -13.2, y: 0, z: 11}
+Bad Neighbours large: places of team 1 {x: 13.2, y: 0, z: 11} {x: 13.2, y: 0, z: 7} {x: 13.2, y: 0, z: -5.4} {x: 13.2, y: 0, z: -11}
+Bad Neighbours large: pads {x: -13.4, y: 0, z: -15, w: 2, d: 2, up: 18}
+Bad Neighbours large: pads {x: 13.4, y: 0, z: 15, w: 2, d: 2, up: 18}
+Bad Neighbours large: pads {x: -13, y: 0, z: 0, w: 2, d: 2, up: 22.5}
+Bad Neighbours large: pads {x: 13, y: 0, z: 0, w: 2, d: 2, up: 22.5}
+Bad Neighbours large: pads {x: -13.4, y: 0, z: 15, w: 2, d: 2, up: 18}
+Bad Neighbours large: pads {x: 13.4, y: 0, z: -15, w: 2, d: 2, up: 18}
+Say Aaah: for teams of 2 to 2
+Say Aaah: floor 34 x 24 at x 0, z 0, from y -1.8 to 0
+Say Aaah: cover palate 36 x 26 at x 0, z 0, from y 11 to 118.6
+Say Aaah: 2x cover flesh 36 x 1 at x 0, z -12.5, from y -1.4 to 118.6
+Say Aaah: 2x cover flesh 1 x 24 at x -17.5, z 0, from y -1.4 to 118.6
+Say Aaah: 2x cover cheek 3.4 x 3.4 at x 15.3, z -10.3, from y -1.4 to 118.6
+Say Aaah: 2x cover cheek 3.4 x 3.4 at x -15.3, z -10.3, from y -1.4 to 118.6
+Say Aaah: 2x floor 17 x 3.4 at x 0, z -10.3, from y 3.6 to 4.6
+Say Aaah: 2x cover tooth 2.3 x 1.1 at x -7.2, z -8.1, from y 3 to 5.9
+Say Aaah: 2x cover tooth 2.3 x 1.1 at x -3.6, z -8.1, from y 3 to 5.9
+Say Aaah: 2x cover tooth 2.3 x 1.1 at x 0, z -8.1, from y 3 to 5.9
+Say Aaah: 2x cover tooth 2.3 x 1.1 at x 3.6, z -8.1, from y 3 to 5.9
+Say Aaah: 2x cover tooth 2.3 x 1.1 at x 7.2, z -8.1, from y 3 to 5.9
+Say Aaah: 2x cover tooth 2.2 x 1.7 at x -6.4, z -6.9, from y 0 to 2.2
+Say Aaah: 2x cover rotten 2.2 x 1.7 at x -2.8, z -6.9, from y 0 to 2.2
+Say Aaah: 2x cover gold 2.2 x 1.7 at x 4.4, z -6.9, from y 0 to 2.2
+Say Aaah: 2x cover tooth 2.2 x 1.7 at x 8.2, z -6.9, from y 0 to 1.4
+Say Aaah: 2x cover tonsil 2.3 x 2.9 at x -11.8, z -3.2, from y 0 to 2.5
+Say Aaah: 2x cover tonsil 2.3 x 2.9 at x -11.8, z 0, from y 0 to 2.5
+Say Aaah: 2x cover tonsil 2.3 x 2.9 at x -11.8, z 3.2, from y 0 to 2.5
+Say Aaah: floor tongue 11 x 9 at x 0, z 0, from y 0 to 1.2, {bouncy: true}
+Say Aaah: floor tongue 7.6 x 6 at x 0, z 0, from y 0 to 2.3, {bouncy: true}
+Say Aaah: places of team 0 {x: -14.4, y: 0, z: -1.2} {x: -14.4, y: 0, z: 1.2} {x: -14.4, y: 0, z: 3.4} {x: -14.4, y: 0, z: -3.4}
+Say Aaah: places of team 1 {x: 14.4, y: 0, z: 1.2} {x: 14.4, y: 0, z: -1.2} {x: 14.4, y: 0, z: -3.4} {x: 14.4, y: 0, z: 3.4}
+Say Aaah: pads {x: -10.8, y: 0, z: -9, w: 2.2, d: 2.2, up: 18.5}
+Say Aaah: pads {x: 10.8, y: 0, z: 9, w: 2.2, d: 2.2, up: 18.5}
+Say Aaah: pads {x: -10.8, y: 0, z: 9, w: 2.2, d: 2.2, up: 18.5}
+Say Aaah: pads {x: 10.8, y: 0, z: -9, w: 2.2, d: 2.2, up: 18.5}
+Say Aaah large: for teams of 3 to 4
+Say Aaah large: floor 48 x 32 at x 0, z 0, from y -1.8 to 0
+Say Aaah large: cover palate 50 x 34 at x 0, z 0, from y 11 to 118.6
+Say Aaah large: 2x cover flesh 50 x 1 at x 0, z -16.5, from y -1.4 to 118.6
+Say Aaah large: 2x cover flesh 1 x 32 at x -24.5, z 0, from y -1.4 to 118.6
+Say Aaah large: 2x cover cheek 5 x 5 at x 21.5, z -13.5, from y -1.4 to 118.6
+Say Aaah large: 2x cover cheek 5 x 5 at x -21.5, z -13.5, from y -1.4 to 118.6
+Say Aaah large: 2x floor 27 x 4.4 at x 0, z -13.8, from y 3.6 to 4.6
+Say Aaah large: 2x cover tooth 2.3 x 1.1 at x -12, z -11.1, from y 3 to 5.9
+Say Aaah large: 2x cover tooth 2.3 x 1.1 at x -8.4, z -11.1, from y 3 to 5.9
+Say Aaah large: 2x cover tooth 2.3 x 1.1 at x -4.8, z -11.1, from y 3 to 5.9
+Say Aaah large: 2x cover tooth 2.3 x 1.1 at x 4.8, z -11.1, from y 3 to 5.9
+Say Aaah large: 2x cover tooth 2.3 x 1.1 at x 8.4, z -11.1, from y 3 to 5.9
+Say Aaah large: 2x cover tooth 2.3 x 1.1 at x 12, z -11.1, from y 3 to 5.9
+Say Aaah large: 2x cover tooth 2.2 x 1.7 at x -12.6, z -9.8, from y 0 to 2.2
+Say Aaah large: 2x cover tooth 2.2 x 1.7 at x -1.8, z -9.8, from y 0 to 2.2
+Say Aaah large: 2x cover tooth 2.2 x 1.7 at x 5.4, z -9.8, from y 0 to 2.2
+Say Aaah large: 2x cover tooth 2.2 x 1.7 at x 9, z -9.8, from y 0 to 2.2
+Say Aaah large: 2x cover rotten 2.2 x 1.7 at x -9, z -9.8, from y 0 to 2.2
+Say Aaah large: 2x cover gold 2.2 x 1.7 at x 1.8, z -9.8, from y 0 to 2.2
+Say Aaah large: 2x cover tooth 2.2 x 1.7 at x 12.6, z -9.8, from y 0 to 1.4
+Say Aaah large: 2x cover tonsil 2.3 x 2.9 at x -18.6, z -3.4, from y 0 to 2.5
+Say Aaah large: 2x cover tonsil 2.3 x 2.9 at x -18.6, z 0, from y 0 to 2.5
+Say Aaah large: 2x cover tonsil 2.3 x 2.9 at x -18.6, z 3.4, from y 0 to 2.5
+Say Aaah large: 2x cover tooth 2.2 x 1.7 at x -12.6, z -3.6, from y 0 to 2.4
+Say Aaah large: 2x cover tooth 2.2 x 1.7 at x -12.6, z 2.4, from y 0 to 2.4
+Say Aaah large: floor tongue 16 x 12 at x 0, z 0, from y 0 to 1.2, {bouncy: true}
+Say Aaah large: floor tongue 12 x 8 at x 0, z 0, from y 0 to 2.3, {bouncy: true}
+Say Aaah large: 2x cover pill 2.2 x 2.2 at x -4, z 1.6, from y 2.3 to 3.7
+Say Aaah large: floor stick 3 x 24 at x 0, z 0, from y 5.5 to 6
+Say Aaah large: places of team 0 {x: -21.4, y: 0, z: -1.2} {x: -21.4, y: 0, z: 1.2} {x: -21.4, y: 0, z: 3.7} {x: -21.4, y: 0, z: -3.7}
+Say Aaah large: places of team 1 {x: 21.4, y: 0, z: 1.2} {x: 21.4, y: 0, z: -1.2} {x: 21.4, y: 0, z: -3.7} {x: 21.4, y: 0, z: 3.7}
+Say Aaah large: pads {x: -15.8, y: 0, z: -11.6, w: 2.4, d: 2.4, up: 18.5}
+Say Aaah large: pads {x: 15.8, y: 0, z: 11.6, w: 2.4, d: 2.4, up: 18.5}
+Say Aaah large: pads {x: -15.8, y: 0, z: 11.6, w: 2.4, d: 2.4, up: 18.5}
+Say Aaah large: pads {x: 15.8, y: 0, z: -11.6, w: 2.4, d: 2.4, up: 18.5}
+Pop-up Book: for teams of 2 to 3
+Pop-up Book: floor book 44 x 27 at x 0, z 0, from y -7.8 to 0
+Pop-up Book: 2x cover tower 4.4 x 4.4 at x -9, z -8, from y 0 to 4.8, moves {x: 0, y: -5.7, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -10.65, z -9.65, from y 4.8 to 5.6, moves {x: 0, y: -5.7, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -10.65, z -6.35, from y 4.8 to 5.6, moves {x: 0, y: -5.7, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -7.35, z -9.65, from y 4.8 to 5.6, moves {x: 0, y: -5.7, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -7.35, z -6.35, from y 4.8 to 5.6, moves {x: 0, y: -5.7, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover rampart 2 x 6.6 at x -9, z -2.5, from y 0 to 2.8, moves {x: 0, y: -2.9, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover tower 4 x 4 at x -9, z 7.2, from y 0 to 3.6, moves {x: 0, y: -4.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -10.45, z 5.75, from y 3.6 to 4.4, moves {x: 0, y: -4.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -10.45, z 8.65, from y 3.6 to 4.4, moves {x: 0, y: -4.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -7.55, z 5.75, from y 3.6 to 4.4, moves {x: 0, y: -4.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover stone 1.1 x 1.1 at x -7.55, z 8.65, from y 3.6 to 4.4, moves {x: 0, y: -4.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover rampart 7 x 1.8 at x -3.2, z 10, from y 0 to 1.4, moves {x: 0, y: -1.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover rampart 1.4 x 4.4 at x -3, z -5, from y 0 to 2.4, moves {x: 0, y: -2.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover rampart 1.6 x 4 at x -14.6, z 2.2, from y 0 to 2.4, moves {x: 0, y: -2.5, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover hull 6 x 4 at x -3, z 0, from y -6.1 to -4.5, moves {x: 0, y: 6.1, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover bow 2 x 2.6 at x -7, z 0, from y -6.1 to -4.1, moves {x: 0, y: 6.1, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover sail 3.2 x 0.5 at x -1.6, z 0, from y -3.3 to -0.1, moves {x: 0, y: 6.1, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover wave 1.2 x 7.5 at x -13, z -6.5, from y -1.8 to -0.1, moves {x: 0, y: 1.8, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover wave 1.2 x 5 at x -4.9, z 6.3, from y -1.8 to -0.1, moves {x: 0, y: 1.8, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover wave 1.2 x 4.6 at x -5, z -9.7, from y -1.8 to -0.1, moves {x: 0, y: 1.8, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover whale 3.6 x 2.6 at x -14.4, z 6.9, from y -2.9 to -1.1, moves {x: 0, y: 2.9, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: 2x cover tail 1.2 x 1.4 at x -16.8, z 6.9, from y -2.9 to -0.1, moves {x: 0, y: 2.9, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: cover mast 0.6 x 0.6 at x 0, z 0, from y -4.5 to -3.3, moves {x: 0, y: 6.1, z: 0, period: 20, phase: 0, rest: 0.4}
+Pop-up Book: places of team 0 {x: -19.4, y: 0, z: -1.2} {x: -19.4, y: 0, z: 1.2} {x: -19.4, y: 0, z: 3.6} {x: -19.4, y: 0, z: -3.6}
+Pop-up Book: places of team 1 {x: 19.4, y: 0, z: 1.2} {x: 19.4, y: 0, z: -1.2} {x: 19.4, y: 0, z: -3.6} {x: 19.4, y: 0, z: 3.6}
+Plughole: for teams of 1 to 2
+Plughole: 2x floor 34 x 8.3 at x 0, z -7.35, from y -1.8 to 0
+Plughole: 2x floor 14.2 x 6.4 at x -9.9, z 0, from y -1.8 to 0
+Plughole: 2x floor enamel 3 x 23 at x -18.5, z 0, from y -1.8 to 1.5
+Plughole: 2x floor enamel 40 x 3 at x 0, z -13, from y -1.8 to 1.5
+Plughole: 2x cover valves 3 x 1 at x 0, z -13.5, from y 1.5 to 3.5
+Plughole: 2x floor spout 1.8 x 3.8 at x 0, z -12.1, from y 3.5 to 4.1
+Plughole: 2x cover shampoo 1 x 11 at x -17.6, z 0, from y 1.5 to 3.7
+Plughole: 2x floor floater 4.6 x 3 at x -14.5, z -9.9, from y 0 to 1.1
+Plughole: 2x cover beak 1.8 x 1.8 at x -13.2, z -9.9, from y 1.1 to 3
+Plughole: 2x floor soap 3.2 x 2.6 at x 15.3, z 1.8, from y 0 to 1.1
+Plughole: 2x cover shampoo 4 x 1 at x -6.6, z -3.2, from y 0 to 2.2
+Plughole: places of team 0 {x: -19.1, y: 1.5, z: -1.4} {x: -19.1, y: 1.5, z: 1.4} {x: -19.1, y: 1.5, z: -4.2} {x: -19.1, y: 1.5, z: 4.2}
+Plughole: places of team 1 {x: 19.1, y: 1.5, z: 1.4} {x: 19.1, y: 1.5, z: -1.4} {x: 19.1, y: 1.5, z: 4.2} {x: 19.1, y: 1.5, z: -4.2}
+Plughole: belts {x: -2.5, y: 0, z: -7.35, w: 29, d: 8.3, vx: 5, vz: 0}
+Plughole: belts {x: 2.5, y: 0, z: 7.35, w: 29, d: 8.3, vx: -5, vz: 0}
+Plughole: belts {x: 14.5, y: 0, z: -6.25, w: 5, d: 10.5, vx: 0, vz: 5}
+Plughole: belts {x: -14.5, y: 0, z: 6.25, w: 5, d: 10.5, vx: 0, vz: -5}
+Plughole: belts {x: -9.2, y: 0, z: 0, w: 15.6, d: 6.4, vx: 5, vz: 0}
+Plughole: belts {x: 9.2, y: 0, z: 0, w: 15.6, d: 6.4, vx: -5, vz: 0}
+Plughole large: for teams of 3 to 4
+Plughole large: 2x floor 46 x 9.5 at x 0, z -9.25, from y -1.8 to 0
+Plughole large: 2x floor 19.4 x 9 at x -13.3, z 0, from y -1.8 to 0
+Plughole large: 2x floor enamel 3 x 28 at x -24.5, z 0, from y -1.8 to 1.5
+Plughole large: 2x floor enamel 52 x 3 at x 0, z -15.5, from y -1.8 to 1.5
+Plughole large: 2x cover valves 3 x 1 at x -8, z -16, from y 1.5 to 3.5
+Plughole large: 2x floor spout 1.8 x 3.8 at x -8, z -14.6, from y 3.5 to 4.1
+Plughole large: 2x cover shampoo 1 x 14 at x -23.6, z 0, from y 1.5 to 3.7
+Plughole large: 2x floor floater 4.6 x 3 at x -20.5, z -12.3, from y 0 to 1.1
+Plughole large: 2x cover beak 1.8 x 1.8 at x -19.2, z -12.3, from y 1.1 to 3
+Plughole large: 2x floor soap 3.4 x 3.6 at x 21.2, z 2.6, from y 0 to 1.1
+Plughole large: 2x floor soap 5 x 3.2 at x -11, z -6.5, from y 0 to 1.1
+Plughole large: 2x floor floater 4.6 x 3 at x 1.4, z -6.5, from y 0 to 1.1
+Plughole large: 2x cover beak 1.8 x 1.8 at x 0.1, z -6.5, from y 1.1 to 3
+Plughole large: 2x cover shampoo 4 x 1 at x -6.4, z -4.4, from y 0 to 2.2
+Plughole large: 2x cover shampoo 3 x 1 at x -4, z -11.4, from y 0 to 2.2
+Plughole large: places of team 0 {x: -25.1, y: 1.5, z: -1.4} {x: -25.1, y: 1.5, z: 1.4} {x: -25.1, y: 1.5, z: -4.2} {x: -25.1, y: 1.5, z: 4.2}
+Plughole large: places of team 1 {x: 25.1, y: 1.5, z: 1.4} {x: 25.1, y: 1.5, z: -1.4} {x: 25.1, y: 1.5, z: 4.2} {x: 25.1, y: 1.5, z: -4.2}
+Plughole large: belts {x: -2.7, y: 0, z: -9.25, w: 40.6, d: 9.5, vx: 5, vz: 0}
+Plughole large: belts {x: 2.7, y: 0, z: 9.25, w: 40.6, d: 9.5, vx: -5, vz: 0}
+Plughole large: belts {x: 20.3, y: 0, z: -7.5, w: 5.4, d: 13, vx: 0, vz: 5}
+Plughole large: belts {x: -20.3, y: 0, z: 7.5, w: 5.4, d: 13, vx: 0, vz: -5}
+Plughole large: belts {x: -12.6, y: 0, z: 0, w: 20.8, d: 9, vx: 5, vz: 0}
+Plughole large: belts {x: 12.6, y: 0, z: 0, w: 20.8, d: 9, vx: -5, vz: 0}
+Kitchen Scales: for teams of 1 to 2
+Kitchen Scales: 2x floor 6 x 23 at x -16.9, z 0, from y 0.9 to 2.5
+Kitchen Scales: 2x cover 1.2 x 8 at x -15.2, z 0, from y 2.5 to 4.9
+Kitchen Scales: floor 6 x 24 at x 0, z 0, from y 0.9 to 2.5
+Kitchen Scales: cover 2.4 x 1.4 at x 0, z 0, from y 2.5 to 3.9
+Kitchen Scales: 2x floor 10.9 x 2 at x -8.45, z 0, from y 1.7 to 2.5
+Kitchen Scales: 2x cover dial 2 x 3 at x 0, z -6.1, from y 2.5 to 5.9
+Kitchen Scales: 2x cover beam 0.8 x 0.8 at x 0, z -6.1, from y 5.9 to 12
+Kitchen Scales: 2x floor beam 27.4 x 0.8 at x 0, z -6.1, from y 12 to 12.8
+Kitchen Scales: 2x floor pan 10.4 x 9.8 at x -8.5, z -6.1, from y 2.4 to 5, moves {x: 0, y: -5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales: 2x cover weight 2 x 2 at x -7.5, z -7.7, from y 5 to 7.3, moves {x: 0, y: -5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales: 2x floor pan 10.4 x 9.8 at x -8.5, z 6.1, from y -2.6 to 0, moves {x: 0, y: 5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales: 2x cover apple 1.8 x 1.8 at x -9.9, z 7.3, from y 0 to 1.6, moves {x: 0, y: 5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales: places of team 0 {x: -18, y: 2.5, z: -1.2} {x: -18, y: 2.5, z: 1.2} {x: -18, y: 2.5, z: 3.4} {x: -18, y: 2.5, z: -3.4}
+Kitchen Scales: places of team 1 {x: 18, y: 2.5, z: 1.2} {x: 18, y: 2.5, z: -1.2} {x: 18, y: 2.5, z: -3.4} {x: 18, y: 2.5, z: 3.4}
+Kitchen Scales large: for teams of 3 to 4
+Kitchen Scales large: 2x floor 5.4 x 26 at x -21.6, z 0, from y 0.9 to 2.5
+Kitchen Scales large: 2x cover 1.2 x 5.6 at x -20.2, z -3.6, from y 2.5 to 4.9
+Kitchen Scales large: 2x cover 1.2 x 5.6 at x -20.2, z 3.6, from y 2.5 to 4.9
+Kitchen Scales large: floor 9 x 34 at x 0, z 0, from y 0.9 to 2.5
+Kitchen Scales large: 2x cover 1.4 x 3 at x -2.6, z -2, from y 2.5 to 4.8
+Kitchen Scales large: 2x cover 2 x 2 at x 2.4, z -13, from y 2.5 to 3.9
+Kitchen Scales large: 2x floor 14.4 x 2 at x -11.7, z 0, from y 1.7 to 2.5
+Kitchen Scales large: 2x cover dial 2 x 3 at x 0, z -8.8, from y 2.5 to 5.9
+Kitchen Scales large: 2x cover beam 0.8 x 0.8 at x 0, z -8.8, from y 5.9 to 12
+Kitchen Scales large: 2x floor beam 37 x 0.8 at x 0, z -8.8, from y 12 to 12.8
+Kitchen Scales large: 2x floor pan 13.8 x 15.2 at x -11.6, z -8.8, from y 2.4 to 5, moves {x: 0, y: -5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales large: 2x cover weight 2.4 x 2.4 at x -13.6, z -11.8, from y 5 to 7.3, moves {x: 0, y: -5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales large: 2x cover apple 1.8 x 1.8 at x -8.2, z -4.8, from y 5 to 6.6, moves {x: 0, y: -5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales large: 2x floor pan 13.8 x 15.2 at x -11.6, z 8.8, from y -2.6 to 0, moves {x: 0, y: 5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales large: 2x cover weight 2 x 2 at x -9.2, z 11.4, from y 0 to 1.4, moves {x: 0, y: 5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales large: 2x cover weight 2.2 x 2.2 at x -11.4, z 11.4, from y 0 to 2.3, moves {x: 0, y: 5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales large: 2x cover apple 1.8 x 1.8 at x -15.2, z 4.8, from y 0 to 1.6, moves {x: 0, y: 5, z: 0, period: 13, phase: 0, rest: 0.24}
+Kitchen Scales large: places of team 0 {x: -22.4, y: 2.5, z: -1.4} {x: -22.4, y: 2.5, z: 1.4} {x: -22.4, y: 2.5, z: 4.4} {x: -22.4, y: 2.5, z: -4.4}
+Kitchen Scales large: places of team 1 {x: 22.4, y: 2.5, z: 1.4} {x: 22.4, y: 2.5, z: -1.4} {x: 22.4, y: 2.5, z: -4.4} {x: 22.4, y: 2.5, z: 4.4}
+Hourglass: for teams of 1 to 2
+Hourglass: floor 30 x 24 at x 0, z 0, from y -1.4 to 0
+Hourglass: 2x floor 7 x 24 at x -11.5, z 0, from y 10.4 to 11.6
+Hourglass: 2x cover waist 7 x 24 at x -11.5, z 0, from y 4.7 to 10.4
+Hourglass: 2x floor 16 x 5.5 at x 0, z -9.25, from y 10.4 to 11.6
+Hourglass: 2x cover waist 16 x 5.5 at x 0, z -9.25, from y 4.7 to 10.4
+Hourglass: 2x cover bulb 31.2 x 0.6 at x 0, z -12.3, from y -1.4 to 118.6
+Hourglass: 2x cover bulb 0.6 x 24 at x -15.3, z 0, from y -1.4 to 118.6
+Hourglass: floor 11 x 9.2 at x 0, z 0, from y 0 to 1
+Hourglass: floor 8.4 x 7 at x 0, z 0, from y 1 to 2
+Hourglass: floor 5.8 x 4.8 at x 0, z 0, from y 2 to 3
+Hourglass: 2x floor 5 x 6.2 at x -5.5, z 0, from y 7.8 to 9.2
+Hourglass: 2x floor 9.2 x 3.4 at x 0, z -4.8, from y 7.8 to 9.2
+Hourglass: 2x floor 3.4 x 3.4 at x -6.3, z -4.8, from y 8.8 to 9.2, {glass: 50}
+Hourglass: 2x floor 3.4 x 3.4 at x 6.3, z -4.8, from y 8.8 to 9.2, {glass: 50}
+Hourglass: 2x cover 1.4 x 5 at x -9.6, z 1.6, from y 0 to 2.4
+Hourglass: 2x cover 3 x 1.4 at x -6.4, z 9, from y 0 to 1.4
+Hourglass: 2x cover 2.4 x 2.4 at x 8, z 8.4, from y 0 to 2.4
+Hourglass: 2x cover 1.2 x 7 at x -11, z -1, from y 11.6 to 13.9
+Hourglass: 2x cover 3 x 1.4 at x -3, z -9.6, from y 11.6 to 13
+Hourglass: 2x cover 1.4 x 1.4 at x -5.4, z 1.2, from y 9.2 to 10.6
+Hourglass: places of team 0 {x: -12.6, y: 0, z: 3} {x: -13.2, y: 11.6, z: 0.8} {x: -12.6, y: 0, z: -0.6} {x: -13.2, y: 11.6, z: -2.8}
+Hourglass: places of team 1 {x: 12.6, y: 0, z: -3} {x: 13.2, y: 11.6, z: -0.8} {x: 12.6, y: 0, z: 0.6} {x: 13.2, y: 11.6, z: 2.8}
+Hourglass: pads {x: -6.7, y: 0, z: -5.4, w: 1.8, d: 1.8, up: 26}
+Hourglass: pads {x: 6.7, y: 0, z: 5.4, w: 1.8, d: 1.8, up: 26}
+Hourglass: zones {min: {x: -3, y: 1.5, z: -3.1}, max: {x: 3, y: 14.5, z: 3.1}, gravity: 0.5}
+Hourglass large: for teams of 3 to 4
+Hourglass large: floor 44 x 30 at x 0, z 0, from y -1.4 to 0
+Hourglass large: 2x floor 8 x 30 at x -18, z 0, from y 10.4 to 11.6
+Hourglass large: 2x cover waist 8 x 30 at x -18, z 0, from y 4.7 to 10.4
+Hourglass large: 2x floor 28 x 6 at x 0, z -12, from y 10.4 to 11.6
+Hourglass large: 2x cover waist 28 x 6 at x 0, z -12, from y 4.7 to 10.4
+Hourglass large: 2x cover bulb 45.2 x 0.6 at x 0, z -15.3, from y -1.4 to 118.6
+Hourglass large: 2x cover bulb 0.6 x 30 at x -22.3, z 0, from y -1.4 to 118.6
+Hourglass large: floor 20 x 10 at x 0, z 0, from y 0 to 1
+Hourglass large: floor 17 x 7.6 at x 0, z 0, from y 1 to 2
+Hourglass large: floor 14 x 5.2 at x 0, z 0, from y 2 to 3
+Hourglass large: floor 3 x 6 at x 0, z 0, from y 7.8 to 9.2
+Hourglass large: 2x floor 7 x 6 at x -10.5, z 0, from y 7.8 to 9.2
+Hourglass large: 2x floor 28 x 2.4 at x 0, z -4.2, from y 7.8 to 9.2
+Hourglass large: 2x floor 8.6 x 3.6 at x -6.1, z -7.2, from y 7.8 to 9.2
+Hourglass large: 2x floor 8.6 x 3.6 at x 6.1, z -7.2, from y 7.8 to 9.2
+Hourglass large: 2x floor 3.6 x 3.6 at x -12.2, z -7.2, from y 8.8 to 9.2, {glass: 50}
+Hourglass large: 2x floor 3.6 x 3.6 at x 0, z -7.2, from y 8.8 to 9.2, {glass: 50}
+Hourglass large: 2x floor 3.6 x 3.6 at x 12.2, z -7.2, from y 8.8 to 9.2, {glass: 50}
+Hourglass large: 2x cover 1.4 x 6 at x -14.4, z 2, from y 0 to 2.4
+Hourglass large: 2x cover 2.8 x 2.8 at x -13, z -7, from y 0 to 2.4
+Hourglass large: 2x cover 4 x 1.4 at x -5, z 11, from y 0 to 2.4
+Hourglass large: 2x cover 2.4 x 2.4 at x 6, z 11.4, from y 0 to 1.4
+Hourglass large: cover 1.4 x 3 at x 0, z 0, from y 3 to 5.4
+Hourglass large: 2x cover 1.2 x 6.4 at x -17, z 7, from y 11.6 to 13.9
+Hourglass large: 2x cover 1.2 x 6.4 at x -17, z -4, from y 11.6 to 13.9
+Hourglass large: 2x cover 4 x 1.4 at x -8, z 12, from y 11.6 to 13
+Hourglass large: 2x cover 2.4 x 2.4 at x 5, z 12, from y 11.6 to 13.9
+Hourglass large: 2x cover 1.4 x 3 at x -9.4, z 0.6, from y 9.2 to 10.6
+Hourglass large: places of team 0 {x: -19.6, y: 0, z: 3.6} {x: -19.8, y: 11.6, z: 7.6} {x: -19.6, y: 0, z: 0} {x: -19.8, y: 11.6, z: -4.4}
+Hourglass large: places of team 1 {x: 19.6, y: 0, z: -3.6} {x: 19.8, y: 11.6, z: -7.6} {x: 19.6, y: 0, z: 0} {x: 19.8, y: 11.6, z: 4.4}
+Hourglass large: pads {x: -12.2, y: 0, z: 7.2, w: 1.8, d: 1.8, up: 26}
+Hourglass large: pads {x: 12.2, y: 0, z: -7.2, w: 1.8, d: 1.8, up: 26}
+Hourglass large: zones {min: {x: -7, y: 1.5, z: -3}, max: {x: 7, y: 14.5, z: 3}, gravity: 0.5}
+Going Up: for teams of 1 to 2
+Going Up: 2x floor carpet 13.8 x 21 at x -11.1, z 0, from y -1.6 to 0
+Going Up: 2x floor 8.4 x 6 at x 0, z -7.5, from y -1.6 to 0
+Going Up: 2x floor carpet 9.8 x 18 at x -9.1, z 0, from y 4.55 to 5.25
+Going Up: 2x floor carpet 6.8 x 18 at x -7.6, z 0, from y 9.8 to 10.5
+Going Up: 2x cover storey 0.5 x 1.4 at x -4.5, z -9.8, from y 0 to 4.55
+Going Up: 2x cover storey 0.5 x 6.4 at x -4.5, z -2.5, from y 0 to 4.55
+Going Up: 2x cover storey 0.5 x 1.6 at x -4.5, z 4.9, from y 0 to 4.55
+Going Up: 2x cover storey 0.5 x 1.4 at x -4.5, z 9.8, from y 0 to 4.55
+Going Up: 2x cover storey 0.5 x 4.9 at x -4.5, z -6.55, from y 5.25 to 9.8
+Going Up: 2x cover storey 0.5 x 9.7 at x -4.5, z 4.15, from y 5.25 to 9.8
+Going Up: 2x cover storey 0.5 x 10.3 at x -4.5, z -3.85, from y 10.5 to 11.8
+Going Up: 2x cover storey 0.5 x 4.3 at x -4.5, z 6.85, from y 10.5 to 11.8
+Going Up: floor 8 x 8.6 at x 0, z 0, from y -0.8 to 0, moves {x: 0, y: 10.5, z: 0, period: 13, phase: 0, rest: 0.16}
+Going Up: 2x cover crate 2.4 x 1.4 at x -1.6, z 2.4, from y 0 to 1.4, moves {x: 0, y: 10.5, z: 0, period: 13, phase: 0, rest: 0.16}
+Going Up: floor winch 11.2 x 1.2 at x 0, z 0, from y 16.45 to 16.95
+Going Up: 2x cover winch 0.8 x 0.8 at x -5.2, z 0, from y 10.5 to 16.45
+Going Up: 2x cover 5 x 0.4 at x 0, z -4.8, from y 0 to 1.1
+Going Up: 2x cover sofa 1.7 x 3.4 at x -9, z -1.6, from y 0 to 1.4
+Going Up: 2x cover fridge 1.5 x 1.5 at x -12.6, z 6, from y 0 to 2.6
+Going Up: 2x cover bed 2.6 x 4 at x -9, z 3, from y 5.25 to 6.45
+Going Up: 2x cover plant 1.6 x 1.6 at x -7.4, z -7, from y 5.25 to 7.55
+Going Up: 2x cover plant 1.6 x 1.6 at x -8.4, z -3, from y 10.5 to 12.8
+Going Up: places of team 0 {x: -13, y: 0, z: -4} {x: -13, y: 0, z: 0} {x: -16, y: 0, z: -7} {x: -9, y: 0, z: -7}
+Going Up: places of team 1 {x: 13, y: 0, z: 4} {x: 13, y: 0, z: 0} {x: 16, y: 0, z: 7} {x: 9, y: 0, z: 7}
+Going Up: pads {x: -16, y: 0, z: 4, w: 2, d: 2, up: 20}
+Going Up: pads {x: 16, y: 0, z: -4, w: 2, d: 2, up: 20}
+Going Up: pads {x: -12.6, y: 5.25, z: -4, w: 2, d: 2, up: 20}
+Going Up: pads {x: 12.6, y: 5.25, z: 4, w: 2, d: 2, up: 20}
+Going Up large: for teams of 3 to 4
+Going Up large: 2x floor carpet 20.8 x 28 at x -15.6, z 0, from y -1.6 to 0
+Going Up large: 2x floor 10.4 x 8.3 at x 0, z -9.85, from y -1.6 to 0
+Going Up large: 2x floor carpet 16.8 x 25 at x -13.6, z 0, from y 4.55 to 5.25
+Going Up large: 2x floor carpet 10.8 x 25 at x -10.6, z 0, from y 9.8 to 10.5
+Going Up large: 2x floor 10.4 x 3.4 at x 0, z -9, from y 4.55 to 5.25
+Going Up large: 2x cover storey 0.5 x 3.3 at x -5.5, z -12.35, from y 0 to 4.55
+Going Up large: 2x cover storey 0.5 x 8.2 at x -5.5, z -3.2, from y 0 to 4.55
+Going Up large: 2x cover storey 0.5 x 3 at x -5.5, z 5.8, from y 0 to 4.55
+Going Up large: 2x cover storey 0.5 x 3.3 at x -5.5, z 12.35, from y 0 to 4.55
+Going Up large: 2x cover storey 0.5 x 1.8 at x -5.5, z -11.6, from y 5.25 to 9.8
+Going Up large: 2x cover storey 0.5 x 3 at x -5.5, z -5.8, from y 5.25 to 9.8
+Going Up large: 2x cover storey 0.5 x 8.2 at x -5.5, z 3.2, from y 5.25 to 9.8
+Going Up large: 2x cover storey 0.5 x 1.8 at x -5.5, z 11.6, from y 5.25 to 9.8
+Going Up large: 2x cover storey 0.5 x 4.8 at x -5.5, z -10.1, from y 10.5 to 11.8
+Going Up large: 2x cover storey 0.5 x 8.6 at x -5.5, z 0, from y 10.5 to 11.8
+Going Up large: 2x cover storey 0.5 x 4.8 at x -5.5, z 10.1, from y 10.5 to 11.8
+Going Up large: floor 10 x 11 at x 0, z 0, from y -0.8 to 0, moves {x: 0, y: 10.5, z: 0, period: 13, phase: 0, rest: 0.16}
+Going Up large: 2x cover crate 2.4 x 1.4 at x -1.6, z 2.4, from y 0 to 1.4, moves {x: 0, y: 10.5, z: 0, period: 13, phase: 0, rest: 0.16}
+Going Up large: floor winch 13.2 x 1.2 at x 0, z 0, from y 16.45 to 16.95
+Going Up large: 2x cover winch 0.8 x 0.8 at x -6.2, z 0, from y 10.5 to 16.45
+Going Up large: 2x cover 6 x 0.4 at x 0, z -6, from y 0 to 1.1
+Going Up large: 2x cover 3 x 1.4 at x 0, z -11.6, from y 0 to 1.4
+Going Up large: 2x cover sofa 1.7 x 3.4 at x -10.6, z 2.4, from y 0 to 1.4
+Going Up large: 2x cover sofa 1.7 x 3.4 at x -12, z -9, from y 0 to 1.4
+Going Up large: 2x cover fridge 1.5 x 1.5 at x -17.4, z 4.4, from y 0 to 2.6
+Going Up large: 2x cover fridge 1.5 x 1.5 at x -10, z 10.6, from y 0 to 2.6
+Going Up large: 2x cover plant 1.6 x 1.6 at x -17.4, z -5, from y 0 to 2.3
+Going Up large: 2x cover bed 2.6 x 4 at x -11, z -4.4, from y 5.25 to 6.45
+Going Up large: 2x cover bed 2.6 x 4 at x -14.4, z 6.4, from y 5.25 to 6.45
+Going Up large: 2x cover fridge 1.5 x 1.5 at x -9.2, z 5, from y 5.25 to 7.85
+Going Up large: 2x cover plant 1.6 x 1.6 at x -9, z 0, from y 10.5 to 12.8
+Going Up large: 2x cover plant 1.6 x 1.6 at x -12.4, z 6.6, from y 10.5 to 12.8
+Going Up large: 2x cover sofa 1.7 x 3.4 at x -12, z -6, from y 10.5 to 11.9
+Going Up large: places of team 0 {x: -20, y: 0, z: 1.4} {x: -20, y: 0, z: -2.2} {x: -20, y: 0, z: 5} {x: -20, y: 0, z: -5.8}
+Going Up large: places of team 1 {x: 20, y: 0, z: -1.4} {x: 20, y: 0, z: 2.2} {x: 20, y: 0, z: -5} {x: 20, y: 0, z: 5.8}
+Going Up large: pads {x: -24, y: 0, z: 6, w: 2, d: 2, up: 20}
+Going Up large: pads {x: 24, y: 0, z: -6, w: 2, d: 2, up: 20}
+Going Up large: pads {x: -24, y: 0, z: -8, w: 2, d: 2, up: 20}
+Going Up large: pads {x: 24, y: 0, z: 8, w: 2, d: 2, up: 20}
+Going Up large: pads {x: -18.6, y: 5.25, z: -2, w: 2, d: 2, up: 20}
+Going Up large: pads {x: 18.6, y: 5.25, z: 2, w: 2, d: 2, up: 20}
+Cheese: for teams of 1 to 2
+Cheese: floor board 41 x 33 at x 0, z 0, from y -1.2 to 0
+Cheese: 2x cover gouda 8 x 2.6 at x -13, z -11.7, from y 0 to 4.6
+Cheese: 2x cover gouda 21.6 x 2.6 at x 6.2, z -11.7, from y 0 to 4.6
+Cheese: 2x cover gouda 2.6 x 8.2 at x -15.7, z -6.3, from y 0 to 4.6
+Cheese: 2x cover gouda 2.6 x 8.2 at x -15.7, z 6.3, from y 0 to 4.6
+Cheese: 2x cover gouda 7.8 x 3.8 at x -6.1, z -4.1, from y 0 to 4.6
+Cheese: 2x cover gouda 7.8 x 3.8 at x 6.1, z -4.1, from y 0 to 4.6
+Cheese: 2x cover grapes 1.6 x 2.6 at x -5.4, z -0.9, from y 0 to 2.3
+Cheese: 2x cover mouse 1.2 x 1.8 at x -18.8, z 8, from y 0 to 1.1
+Cheese: 2x floor slice 34 x 3 at x 0, z -11.5, from y 4.6 to 5.4
+Cheese: 2x floor slice 4 x 3.6 at x -15, z -8.2, from y 4.6 to 5.4
+Cheese: 2x floor slice 25.6 x 3.6 at x 4.2, z -8.2, from y 4.6 to 5.4
+Cheese: 2x floor slice 34 x 4.6 at x 0, z -4.1, from y 4.6 to 5.4
+Cheese: 2x floor slice 15.2 x 3.6 at x -9.4, z 0, from y 4.6 to 5.4
+Cheese: 2x cover gouda 4 x 26 at x -15, z 0, from y 5.4 to 10
+Cheese: 2x cover gouda 21.6 x 2.6 at x 2.2, z -11.7, from y 5.4 to 10
+Cheese: 2x cover gouda 6.4 x 6.8 at x -5.4, z -7, from y 5.4 to 10
+Cheese: 2x cover gouda 6.4 x 6.8 at x -5.4, z 7, from y 5.4 to 10
+Cheese: 2x cover grapes 1.5 x 2.4 at x -5, z 1.2, from y 5.4 to 7.7
+Cheese: 2x floor slice 34 x 6 at x 0, z -10, from y 10 to 10.8
+Cheese: 2x floor slice 25.6 x 4.6 at x -4.2, z -4.7, from y 10 to 10.8
+Cheese: 2x floor slice 4 x 4.6 at x 15, z -4.7, from y 10 to 10.8
+Cheese: 2x floor slice 14.6 x 4.8 at x -9.7, z 0, from y 10 to 10.8
+Cheese: places of team 0 {x: -18.8, y: 0, z: 3.4} {x: -18.8, y: 0, z: -0.2} {x: -18.8, y: 0, z: -3.8} {x: -18.8, y: 0, z: -7.4}
+Cheese: places of team 1 {x: 18.8, y: 0, z: -3.4} {x: 18.8, y: 0, z: 0.2} {x: 18.8, y: 0, z: 3.8} {x: 18.8, y: 0, z: 7.4}
+Cheese: pads {x: -10.8, y: 0, z: -8.2, w: 2, d: 2, up: 19.8}
+Cheese: pads {x: 10.8, y: 0, z: 8.2, w: 2, d: 2, up: 19.8}
+Cheese large: for teams of 3 to 4
+Cheese large: floor board 53 x 34.8 at x 0, z 0, from y -1.2 to 0
+Cheese large: 2x floor board 3.5 x 16 at x -28.25, z 0, from y -1.2 to 0
+Cheese large: 2x cover gouda 11 x 2.6 at x -19.5, z -14.7, from y 0 to 4.6
+Cheese large: 2x cover gouda 34.6 x 2.6 at x 7.7, z -14.7, from y 0 to 4.6
+Cheese large: 2x cover gouda 2.6 x 11 at x -23.7, z -7.9, from y 0 to 4.6
+Cheese large: 2x cover gouda 2.6 x 11 at x -23.7, z 7.9, from y 0 to 4.6
+Cheese large: 2x cover gouda 5.6 x 6.6 at x -15.2, z -5.7, from y 0 to 4.6
+Cheese large: 2x cover gouda 16 x 4 at x 0, z -7, from y 0 to 4.6
+Cheese large: 2x cover gouda 5.6 x 6.6 at x 15.2, z -5.7, from y 0 to 4.6
+Cheese large: 2x cover grapes 1.6 x 5 at x -6, z -1.4, from y 0 to 2.3
+Cheese large: 2x cover grapes 3 x 1.6 at x -15.2, z 1.4, from y 0 to 2.3
+Cheese large: 2x cover mouse 1.2 x 1.8 at x -25.7, z 8.6, from y 0 to 1.1
+Cheese large: 2x floor slice 50 x 3 at x 0, z -14.5, from y 4.6 to 5.4
+Cheese large: 2x floor slice 13 x 3.6 at x -18.5, z -11.2, from y 4.6 to 5.4
+Cheese large: 2x floor slice 24.2 x 3.6 at x 4.5, z -11.2, from y 4.6 to 5.4
+Cheese large: 2x floor slice 4 x 3.6 at x 23, z -11.2, from y 4.6 to 5.4
+Cheese large: 2x floor slice 50 x 6.9 at x 0, z -5.95, from y 4.6 to 5.4
+Cheese large: 2x floor slice 22 x 5 at x -14, z 0, from y 4.6 to 5.4
+Cheese large: 2x cover gouda 4 x 32 at x -23, z 0, from y 5.4 to 10
+Cheese large: 2x cover gouda 37.6 x 2.6 at x 2.2, z -14.7, from y 5.4 to 10
+Cheese large: 2x cover gouda 4.6 x 11 at x -14.3, z -7.9, from y 5.4 to 10
+Cheese large: 2x cover gouda 4.6 x 6.6 at x -14.3, z 5.7, from y 5.4 to 10
+Cheese large: 2x cover gouda 15.2 x 8.6 at x 0, z -9.1, from y 5.4 to 10
+Cheese large: 2x cover grapes 1.5 x 3 at x -5.6, z 2.4, from y 5.4 to 7.7
+Cheese large: 2x floor slice 50 x 9 at x 0, z -11.5, from y 10 to 10.8
+Cheese large: 2x floor slice 4 x 4.4 at x -23, z -4.8, from y 10 to 10.8
+Cheese large: 2x floor slice 24.2 x 4.4 at x -4.5, z -4.8, from y 10 to 10.8
+Cheese large: 2x floor slice 13 x 4.4 at x 18.5, z -4.8, from y 10 to 10.8
+Cheese large: 2x floor slice 21 x 5.2 at x -14.5, z 0, from y 10 to 10.8
+Cheese large: places of team 0 {x: -28, y: 0, z: 1.8} {x: -28, y: 0, z: -1.8} {x: -28, y: 0, z: 5.4} {x: -28, y: 0, z: -5.4}
+Cheese large: places of team 1 {x: 28, y: 0, z: -1.8} {x: 28, y: 0, z: 1.8} {x: 28, y: 0, z: -5.4} {x: 28, y: 0, z: 5.4}
+Cheese large: pads {x: -9.8, y: 0, z: -11.2, w: 2, d: 2, up: 19.8}
+Cheese large: pads {x: 9.8, y: 0, z: 11.2, w: 2, d: 2, up: 19.8}
+Cheese large: pads {x: -18.8, y: 0, z: 11.2, w: 2, d: 2, up: 19.8}
+Cheese large: pads {x: 18.8, y: 0, z: -11.2, w: 2, d: 2, up: 19.8}
+Big Numbers 0:0: for teams of 2 to 4
+Big Numbers 0:0: 2x floor first 12 x 3.8 at x -12.6, z 3.5, from y -1.8 to 0
+Big Numbers 0:0: 2x floor first 3.8 x 12.4 at x -16.7, z 11.6, from y -1.8 to 0
+Big Numbers 0:0: 2x floor first 3.8 x 12.4 at x -8.5, z 11.6, from y -1.8 to 0
+Big Numbers 0:0: 2x floor first 12 x 3.8 at x -12.6, z 19.7, from y -1.8 to 0
+Big Numbers 0:0: 2x floor 3.8 x 3.2 at x -12.6, z 11.6, from y -1.8 to -0.8
+Big Numbers 0:0: 2x floor second 12 x 3.8 at x 12.6, z 3.5, from y -1.8 to 0
+Big Numbers 0:0: 2x floor second 3.8 x 12.4 at x 8.5, z 11.6, from y -1.8 to 0
+Big Numbers 0:0: 2x floor second 3.8 x 12.4 at x 16.7, z 11.6, from y -1.8 to 0
+Big Numbers 0:0: 2x floor second 12 x 3.8 at x 12.6, z 19.7, from y -1.8 to 0
+Big Numbers 0:0: 2x floor 3.8 x 3.2 at x 12.6, z 11.6, from y -1.8 to -0.8
+Big Numbers 0:0: 2x cover 2.9 x 0.9 at x -8.5, z 18.4, from y 0 to 1.5
+Big Numbers 0:0: 2x cover 1.4 x 1.6 at x -9.4, z 10.9, from y 0 to 1.5
+Big Numbers 0:0: 2x cover 1.4 x 1.6 at x -7.6, z 2.7, from y 0 to 2.2
+Big Numbers 0:0: 2x cover 2.9 x 0.9 at x 16.7, z 18.4, from y 0 to 1.5
+Big Numbers 0:0: 2x cover 1.4 x 1.6 at x 15.8, z 10.9, from y 0 to 1.5
+Big Numbers 0:0: 2x cover 1.4 x 1.6 at x 17.6, z 2.7, from y 0 to 2.2
+Big Numbers 0:0: 2x floor dot 4 x 4 at x 0, z 7.6, from y -0.8 to 1
+Big Numbers 0:0: 2x floor dot 4 x 4 at x 0, z 15.6, from y -0.8 to 1
+Big Numbers 0:0: 2x cover 1.6 x 1.6 at x 0, z 15.6, from y 1 to 2.5
+Big Numbers 0:0: floor 6 x 4.4 at x 0, z 0, from y -0.2 to 2.4
+Big Numbers 0:0: cover trophy 1.5 x 1.5 at x 0, z 0, from y 2.4 to 4.6
+Big Numbers 0:0: places of team 0 {x: -8.5, y: 0, z: 20.4} {x: -9.4, y: 0, z: 12.7} {x: 16.7, y: 0, z: 20.4} {x: 15.8, y: 0, z: 12.7}
+Big Numbers 0:0: places of team 1 {x: 8.5, y: 0, z: -20.4} {x: 9.4, y: 0, z: -12.7} {x: -16.7, y: 0, z: -20.4} {x: -15.8, y: 0, z: -12.7}
+Big Numbers 0:0: pads {x: 0, y: 1, z: 7.6, w: 2, d: 2, up: 15}
+Big Numbers 0:0: pads {x: 0, y: 1, z: -7.6, w: 2, d: 2, up: 15}
+Big Numbers 1:1: for teams of 2 to 4
+Big Numbers 1:1: 2x floor first 3.8 x 20 at x -8.5, z 11.6, from y -1.8 to 0
+Big Numbers 1:1: 2x floor 7.6 x 3.2 at x -14.5, z 3.5, from y -1.8 to -0.8
+Big Numbers 1:1: 2x floor 7.6 x 3.2 at x -14.5, z 11.6, from y -1.8 to -0.8
+Big Numbers 1:1: 2x floor 7.6 x 3.2 at x -14.5, z 19.7, from y -1.8 to -0.8
+Big Numbers 1:1: 2x floor second 3.8 x 20 at x 16.7, z 11.6, from y -1.8 to 0
+Big Numbers 1:1: 2x floor 7.6 x 3.2 at x 10.7, z 3.5, from y -1.8 to -0.8
+Big Numbers 1:1: 2x floor 7.6 x 3.2 at x 10.7, z 11.6, from y -1.8 to -0.8
+Big Numbers 1:1: 2x floor 7.6 x 3.2 at x 10.7, z 19.7, from y -1.8 to -0.8
+Big Numbers 1:1: 2x cover 2.9 x 0.9 at x -8.5, z 18.4, from y 0 to 1.5
+Big Numbers 1:1: 2x cover 1.4 x 1.6 at x -9.4, z 10.9, from y 0 to 1.5
+Big Numbers 1:1: 2x cover 1.4 x 1.6 at x -7.6, z 2.7, from y 0 to 2.2
+Big Numbers 1:1: 2x cover 2.9 x 0.9 at x 16.7, z 18.4, from y 0 to 1.5
+Big Numbers 1:1: 2x cover 1.4 x 1.6 at x 15.8, z 10.9, from y 0 to 1.5
+Big Numbers 1:1: 2x cover 1.4 x 1.6 at x 17.6, z 2.7, from y 0 to 2.2
+Big Numbers 1:1: 2x floor dot 4 x 4 at x 0, z 7.6, from y -0.8 to 1
+Big Numbers 1:1: 2x floor dot 4 x 4 at x 0, z 15.6, from y -0.8 to 1
+Big Numbers 1:1: 2x cover 1.6 x 1.6 at x 0, z 15.6, from y 1 to 2.5
+Big Numbers 1:1: floor 6 x 4.4 at x 0, z 0, from y -0.2 to 2.4
+Big Numbers 1:1: cover trophy 1.5 x 1.5 at x 0, z 0, from y 2.4 to 4.6
+Big Numbers 1:1: places of team 0 {x: -8.5, y: 0, z: 20.4} {x: -9.4, y: 0, z: 12.7} {x: 16.7, y: 0, z: 20.4} {x: 15.8, y: 0, z: 12.7}
+Big Numbers 1:1: places of team 1 {x: 8.5, y: 0, z: -20.4} {x: 9.4, y: 0, z: -12.7} {x: -16.7, y: 0, z: -20.4} {x: -15.8, y: 0, z: -12.7}
+Big Numbers 1:1: pads {x: 0, y: 1, z: 7.6, w: 2, d: 2, up: 15}
+Big Numbers 1:1: pads {x: 0, y: 1, z: -7.6, w: 2, d: 2, up: 15}
+Big Numbers 2:1: for teams of 2 to 4
+Big Numbers 2:1: 2x floor first 12 x 3.8 at x -12.6, z 3.5, from y -1.8 to 0
+Big Numbers 2:1: 2x floor first 3.8 x 4.3 at x -8.5, z 7.55, from y -1.8 to 0
+Big Numbers 2:1: 2x floor first 12 x 3.8 at x -12.6, z 11.6, from y -1.8 to 0
+Big Numbers 2:1: 2x floor first 3.8 x 4.3 at x -16.7, z 15.65, from y -1.8 to 0
+Big Numbers 2:1: 2x floor first 12 x 3.8 at x -12.6, z 19.7, from y -1.8 to 0
+Big Numbers 2:1: 2x floor second 3.8 x 20 at x 16.7, z 11.6, from y -1.8 to 0
+Big Numbers 2:1: 2x floor 7.6 x 3.2 at x 10.7, z 3.5, from y -1.8 to -0.8
+Big Numbers 2:1: 2x floor 7.6 x 3.2 at x 10.7, z 11.6, from y -1.8 to -0.8
+Big Numbers 2:1: 2x floor 7.6 x 3.2 at x 10.7, z 19.7, from y -1.8 to -0.8
+Big Numbers 2:1: 2x cover 2.9 x 0.9 at x -8.5, z 18.4, from y 0 to 1.5
+Big Numbers 2:1: 2x cover 1.4 x 1.6 at x -9.4, z 10.9, from y 0 to 1.5
+Big Numbers 2:1: 2x cover 1.4 x 1.6 at x -7.6, z 2.7, from y 0 to 2.2
+Big Numbers 2:1: 2x cover 2.9 x 0.9 at x 16.7, z 18.4, from y 0 to 1.5
+Big Numbers 2:1: 2x cover 1.4 x 1.6 at x 15.8, z 10.9, from y 0 to 1.5
+Big Numbers 2:1: 2x cover 1.4 x 1.6 at x 17.6, z 2.7, from y 0 to 2.2
+Big Numbers 2:1: 2x floor dot 4 x 4 at x 0, z 7.6, from y -0.8 to 1
+Big Numbers 2:1: 2x floor dot 4 x 4 at x 0, z 15.6, from y -0.8 to 1
+Big Numbers 2:1: 2x cover 1.6 x 1.6 at x 0, z 15.6, from y 1 to 2.5
+Big Numbers 2:1: floor 6 x 4.4 at x 0, z 0, from y -0.2 to 2.4
+Big Numbers 2:1: cover trophy 1.5 x 1.5 at x 0, z 0, from y 2.4 to 4.6
+Big Numbers 2:1: places of team 0 {x: -8.5, y: 0, z: 20.4} {x: -9.4, y: 0, z: 12.7} {x: 16.7, y: 0, z: 20.4} {x: 15.8, y: 0, z: 12.7}
+Big Numbers 2:1: places of team 1 {x: 8.5, y: 0, z: -20.4} {x: 9.4, y: 0, z: -12.7} {x: -16.7, y: 0, z: -20.4} {x: -15.8, y: 0, z: -12.7}
+Big Numbers 2:1: pads {x: 0, y: 1, z: 7.6, w: 2, d: 2, up: 15}
+Big Numbers 2:1: pads {x: 0, y: 1, z: -7.6, w: 2, d: 2, up: 15}
+Big Numbers 4:7: for teams of 2 to 4
+Big Numbers 4:7: 2x floor first 3.8 x 8.1 at x -16.7, z 5.65, from y -1.8 to 0
+Big Numbers 4:7: 2x floor first 3.8 x 8.1 at x -8.5, z 5.65, from y -1.8 to 0
+Big Numbers 4:7: 2x floor first 12 x 3.8 at x -12.6, z 11.6, from y -1.8 to 0
+Big Numbers 4:7: 2x floor first 3.8 x 8.1 at x -8.5, z 17.55, from y -1.8 to 0
+Big Numbers 4:7: 2x floor 3.8 x 3.2 at x -12.6, z 3.5, from y -1.8 to -0.8
+Big Numbers 4:7: 2x floor 7.6 x 3.2 at x -14.5, z 19.7, from y -1.8 to -0.8
+Big Numbers 4:7: 2x floor second 12 x 3.8 at x 12.6, z 3.5, from y -1.8 to 0
+Big Numbers 4:7: 2x floor second 3.8 x 16.2 at x 16.7, z 13.5, from y -1.8 to 0
+Big Numbers 4:7: 2x floor 7.6 x 3.2 at x 10.7, z 11.6, from y -1.8 to -0.8
+Big Numbers 4:7: 2x floor 7.6 x 3.2 at x 10.7, z 19.7, from y -1.8 to -0.8
+Big Numbers 4:7: 2x cover 2.9 x 0.9 at x -8.5, z 18.4, from y 0 to 1.5
+Big Numbers 4:7: 2x cover 1.4 x 1.6 at x -9.4, z 10.9, from y 0 to 1.5
+Big Numbers 4:7: 2x cover 1.4 x 1.6 at x -7.6, z 2.7, from y 0 to 2.2
+Big Numbers 4:7: 2x cover 2.9 x 0.9 at x 16.7, z 18.4, from y 0 to 1.5
+Big Numbers 4:7: 2x cover 1.4 x 1.6 at x 15.8, z 10.9, from y 0 to 1.5
+Big Numbers 4:7: 2x cover 1.4 x 1.6 at x 17.6, z 2.7, from y 0 to 2.2
+Big Numbers 4:7: 2x floor dot 4 x 4 at x 0, z 7.6, from y -0.8 to 1
+Big Numbers 4:7: 2x floor dot 4 x 4 at x 0, z 15.6, from y -0.8 to 1
+Big Numbers 4:7: 2x cover 1.6 x 1.6 at x 0, z 15.6, from y 1 to 2.5
+Big Numbers 4:7: floor 6 x 4.4 at x 0, z 0, from y -0.2 to 2.4
+Big Numbers 4:7: cover trophy 1.5 x 1.5 at x 0, z 0, from y 2.4 to 4.6
+Big Numbers 4:7: places of team 0 {x: -8.5, y: 0, z: 20.4} {x: -9.4, y: 0, z: 12.7} {x: 16.7, y: 0, z: 20.4} {x: 15.8, y: 0, z: 12.7}
+Big Numbers 4:7: places of team 1 {x: 8.5, y: 0, z: -20.4} {x: 9.4, y: 0, z: -12.7} {x: -16.7, y: 0, z: -20.4} {x: -15.8, y: 0, z: -12.7}
+Big Numbers 4:7: pads {x: 0, y: 1, z: 7.6, w: 2, d: 2, up: 15}
+Big Numbers 4:7: pads {x: 0, y: 1, z: -7.6, w: 2, d: 2, up: 15}
+Big Numbers 8:8: for teams of 2 to 4
+Big Numbers 8:8: 2x floor first 12 x 3.8 at x -12.6, z 3.5, from y -1.8 to 0
+Big Numbers 8:8: 2x floor first 3.8 x 4.3 at x -16.7, z 7.55, from y -1.8 to 0
+Big Numbers 8:8: 2x floor first 3.8 x 4.3 at x -8.5, z 7.55, from y -1.8 to 0
+Big Numbers 8:8: 2x floor first 12 x 3.8 at x -12.6, z 11.6, from y -1.8 to 0
+Big Numbers 8:8: 2x floor first 3.8 x 4.3 at x -16.7, z 15.65, from y -1.8 to 0
+Big Numbers 8:8: 2x floor first 3.8 x 4.3 at x -8.5, z 15.65, from y -1.8 to 0
+Big Numbers 8:8: 2x floor first 12 x 3.8 at x -12.6, z 19.7, from y -1.8 to 0
+Big Numbers 8:8: 2x floor second 12 x 3.8 at x 12.6, z 3.5, from y -1.8 to 0
+Big Numbers 8:8: 2x floor second 3.8 x 4.3 at x 8.5, z 7.55, from y -1.8 to 0
+Big Numbers 8:8: 2x floor second 3.8 x 4.3 at x 16.7, z 7.55, from y -1.8 to 0
+Big Numbers 8:8: 2x floor second 12 x 3.8 at x 12.6, z 11.6, from y -1.8 to 0
+Big Numbers 8:8: 2x floor second 3.8 x 4.3 at x 8.5, z 15.65, from y -1.8 to 0
+Big Numbers 8:8: 2x floor second 3.8 x 4.3 at x 16.7, z 15.65, from y -1.8 to 0
+Big Numbers 8:8: 2x floor second 12 x 3.8 at x 12.6, z 19.7, from y -1.8 to 0
+Big Numbers 8:8: 2x cover 2.9 x 0.9 at x -8.5, z 18.4, from y 0 to 1.5
+Big Numbers 8:8: 2x cover 1.4 x 1.6 at x -9.4, z 10.9, from y 0 to 1.5
+Big Numbers 8:8: 2x cover 1.4 x 1.6 at x -7.6, z 2.7, from y 0 to 2.2
+Big Numbers 8:8: 2x cover 2.9 x 0.9 at x 16.7, z 18.4, from y 0 to 1.5
+Big Numbers 8:8: 2x cover 1.4 x 1.6 at x 15.8, z 10.9, from y 0 to 1.5
+Big Numbers 8:8: 2x cover 1.4 x 1.6 at x 17.6, z 2.7, from y 0 to 2.2
+Big Numbers 8:8: 2x floor dot 4 x 4 at x 0, z 7.6, from y -0.8 to 1
+Big Numbers 8:8: 2x floor dot 4 x 4 at x 0, z 15.6, from y -0.8 to 1
+Big Numbers 8:8: 2x cover 1.6 x 1.6 at x 0, z 15.6, from y 1 to 2.5
+Big Numbers 8:8: floor 6 x 4.4 at x 0, z 0, from y -0.2 to 2.4
+Big Numbers 8:8: cover trophy 1.5 x 1.5 at x 0, z 0, from y 2.4 to 4.6
+Big Numbers 8:8: places of team 0 {x: -8.5, y: 0, z: 20.4} {x: -9.4, y: 0, z: 12.7} {x: 16.7, y: 0, z: 20.4} {x: 15.8, y: 0, z: 12.7}
+Big Numbers 8:8: places of team 1 {x: 8.5, y: 0, z: -20.4} {x: 9.4, y: 0, z: -12.7} {x: -16.7, y: 0, z: -20.4} {x: -15.8, y: 0, z: -12.7}
+Big Numbers 8:8: pads {x: 0, y: 1, z: 7.6, w: 2, d: 2, up: 15}
+Big Numbers 8:8: pads {x: 0, y: 1, z: -7.6, w: 2, d: 2, up: 15}
+Big Numbers 9:9: for teams of 2 to 4
+Big Numbers 9:9: 2x floor first 12 x 3.8 at x -12.6, z 3.5, from y -1.8 to 0
+Big Numbers 9:9: 2x floor first 3.8 x 4.3 at x -16.7, z 7.55, from y -1.8 to 0
+Big Numbers 9:9: 2x floor first 3.8 x 4.3 at x -8.5, z 7.55, from y -1.8 to 0
+Big Numbers 9:9: 2x floor first 12 x 3.8 at x -12.6, z 11.6, from y -1.8 to 0
+Big Numbers 9:9: 2x floor first 3.8 x 4.3 at x -8.5, z 15.65, from y -1.8 to 0
+Big Numbers 9:9: 2x floor first 12 x 3.8 at x -12.6, z 19.7, from y -1.8 to 0
+Big Numbers 9:9: 2x floor second 12 x 3.8 at x 12.6, z 3.5, from y -1.8 to 0
+Big Numbers 9:9: 2x floor second 3.8 x 4.3 at x 8.5, z 7.55, from y -1.8 to 0
+Big Numbers 9:9: 2x floor second 3.8 x 4.3 at x 16.7, z 7.55, from y -1.8 to 0
+Big Numbers 9:9: 2x floor second 12 x 3.8 at x 12.6, z 11.6, from y -1.8 to 0
+Big Numbers 9:9: 2x floor second 3.8 x 4.3 at x 16.7, z 15.65, from y -1.8 to 0
+Big Numbers 9:9: 2x floor second 12 x 3.8 at x 12.6, z 19.7, from y -1.8 to 0
+Big Numbers 9:9: 2x cover 2.9 x 0.9 at x -8.5, z 18.4, from y 0 to 1.5
+Big Numbers 9:9: 2x cover 1.4 x 1.6 at x -9.4, z 10.9, from y 0 to 1.5
+Big Numbers 9:9: 2x cover 1.4 x 1.6 at x -7.6, z 2.7, from y 0 to 2.2
+Big Numbers 9:9: 2x cover 2.9 x 0.9 at x 16.7, z 18.4, from y 0 to 1.5
+Big Numbers 9:9: 2x cover 1.4 x 1.6 at x 15.8, z 10.9, from y 0 to 1.5
+Big Numbers 9:9: 2x cover 1.4 x 1.6 at x 17.6, z 2.7, from y 0 to 2.2
+Big Numbers 9:9: 2x floor dot 4 x 4 at x 0, z 7.6, from y -0.8 to 1
+Big Numbers 9:9: 2x floor dot 4 x 4 at x 0, z 15.6, from y -0.8 to 1
+Big Numbers 9:9: 2x cover 1.6 x 1.6 at x 0, z 15.6, from y 1 to 2.5
+Big Numbers 9:9: floor 6 x 4.4 at x 0, z 0, from y -0.2 to 2.4
+Big Numbers 9:9: cover trophy 1.5 x 1.5 at x 0, z 0, from y 2.4 to 4.6
+Big Numbers 9:9: places of team 0 {x: -8.5, y: 0, z: 20.4} {x: -9.4, y: 0, z: 12.7} {x: 16.7, y: 0, z: 20.4} {x: 15.8, y: 0, z: 12.7}
+Big Numbers 9:9: places of team 1 {x: 8.5, y: 0, z: -20.4} {x: 9.4, y: 0, z: -12.7} {x: -16.7, y: 0, z: -20.4} {x: -15.8, y: 0, z: -12.7}
+Big Numbers 9:9: pads {x: 0, y: 1, z: 7.6, w: 2, d: 2, up: 15}
+Big Numbers 9:9: pads {x: 0, y: 1, z: -7.6, w: 2, d: 2, up: 15}
+Big Numbers 10:12: for teams of 2 to 4
+Big Numbers 10:12: 2x floor first 12 x 3.8 at x -12.6, z 3.5, from y -1.8 to 0
+Big Numbers 10:12: 2x floor first 3.8 x 12.4 at x -16.7, z 11.6, from y -1.8 to 0
+Big Numbers 10:12: 2x floor first 3.8 x 12.4 at x -8.5, z 11.6, from y -1.8 to 0
+Big Numbers 10:12: 2x floor first 12 x 3.8 at x -12.6, z 19.7, from y -1.8 to 0
+Big Numbers 10:12: 2x floor 3.8 x 3.2 at x -12.6, z 11.6, from y -1.8 to -0.8
+Big Numbers 10:12: 2x floor second 12 x 3.8 at x 12.6, z 3.5, from y -1.8 to 0
+Big Numbers 10:12: 2x floor second 3.8 x 4.3 at x 16.7, z 7.55, from y -1.8 to 0
+Big Numbers 10:12: 2x floor second 12 x 3.8 at x 12.6, z 11.6, from y -1.8 to 0
+Big Numbers 10:12: 2x floor second 3.8 x 4.3 at x 8.5, z 15.65, from y -1.8 to 0
+Big Numbers 10:12: 2x floor second 12 x 3.8 at x 12.6, z 19.7, from y -1.8 to 0
+Big Numbers 10:12: 2x cover 2.9 x 0.9 at x -8.5, z 18.4, from y 0 to 1.5
+Big Numbers 10:12: 2x cover 1.4 x 1.6 at x -9.4, z 10.9, from y 0 to 1.5
+Big Numbers 10:12: 2x cover 1.4 x 1.6 at x -7.6, z 2.7, from y 0 to 2.2
+Big Numbers 10:12: 2x cover 2.9 x 0.9 at x 16.7, z 18.4, from y 0 to 1.5
+Big Numbers 10:12: 2x cover 1.4 x 1.6 at x 15.8, z 10.9, from y 0 to 1.5
+Big Numbers 10:12: 2x cover 1.4 x 1.6 at x 17.6, z 2.7, from y 0 to 2.2
+Big Numbers 10:12: 2x floor dot 4 x 4 at x 0, z 7.6, from y -0.8 to 1
+Big Numbers 10:12: 2x floor dot 4 x 4 at x 0, z 15.6, from y -0.8 to 1
+Big Numbers 10:12: 2x cover 1.6 x 1.6 at x 0, z 15.6, from y 1 to 2.5
+Big Numbers 10:12: floor 6 x 4.4 at x 0, z 0, from y -0.2 to 2.4
+Big Numbers 10:12: cover trophy 1.5 x 1.5 at x 0, z 0, from y 2.4 to 4.6
+Big Numbers 10:12: places of team 0 {x: -8.5, y: 0, z: 20.4} {x: -9.4, y: 0, z: 12.7} {x: 16.7, y: 0, z: 20.4} {x: 15.8, y: 0, z: 12.7}
+Big Numbers 10:12: places of team 1 {x: 8.5, y: 0, z: -20.4} {x: 9.4, y: 0, z: -12.7} {x: -16.7, y: 0, z: -20.4} {x: -15.8, y: 0, z: -12.7}
+Big Numbers 10:12: pads {x: 0, y: 1, z: 7.6, w: 2, d: 2, up: 15}
+Big Numbers 10:12: pads {x: 0, y: 1, z: -7.6, w: 2, d: 2, up: 15}
+The Cat: for teams of 2 to 2
+The Cat: floor cloth 9 x 24 at x 0, z 0, from y -4.2 to 0
+The Cat: 2x floor cloth 6.5 x 24 at x -14.75, z 0, from y -4.2 to 0
+The Cat: 2x floor cloth 7 x 8.2 at x -8, z -7.9, from y -4.2 to 0
+The Cat: 2x floor cloth 7 x 8.2 at x -8, z 7.9, from y -4.2 to 0
+The Cat: 2x cover paw 3.8 x 4.4 at x -8, z 0, from y 5.5 to 8.3, moves {x: 0, y: -4.7, z: 0, period: 10, phase: 0, rest: 0.34}
+The Cat: 2x cover paw 2.4 x 2.4 at x -8, z 0, from y 8.3 to 12.7, moves {x: 0, y: -4.7, z: 0, period: 10, phase: 0, rest: 0.34}
+The Cat: 2x floor dish 6.9 x 7.5 at x -8, z 0, from y -1 to -0.4, moves {x: 0, y: -3.4, z: 0, period: 10, phase: 0, rest: 0.34}
+The Cat: floor cake 5.4 x 5.4 at x 0, z 0, from y 0 to 1.5
+The Cat: cover cherry 1.9 x 1.9 at x 0, z 0, from y 1.5 to 3.4
+The Cat: 2x cover carton 1.6 x 4 at x -14, z 0, from y 0 to 2.6
+The Cat: 2x cover mug 2.4 x 2.4 at x -13.4, z 7.6, from y 0 to 2.3
+The Cat: 2x cover mug 2.4 x 2.4 at x -6.5, z -8, from y 0 to 2.3
+The Cat: 2x cover shaker 1.5 x 1.5 at x -13.4, z -6.6, from y 0 to 1.9
+The Cat: 2x cover shaker 1.5 x 1.5 at x -3.4, z 7, from y 0 to 1.9
+The Cat: 2x cover carton 4 x 1.4 at x -6.6, z 9.6, from y 0 to 2.6
+The Cat: 2x floor napkin 5 x 4 at x 2, z -9.4, from y 0 to 1
+The Cat: places of team 0 {x: -16.6, y: 0, z: 1.2} {x: -16.6, y: 0, z: -1.2} {x: -16.6, y: 0, z: 4.4} {x: -16.6, y: 0, z: -4.4}
+The Cat: places of team 1 {x: 16.6, y: 0, z: -1.2} {x: 16.6, y: 0, z: 1.2} {x: 16.6, y: 0, z: -4.4} {x: 16.6, y: 0, z: 4.4}
+The Cat large: for teams of 3 to 4
+The Cat large: floor cloth 12 x 32 at x 0, z 0, from y -4.2 to 0
+The Cat large: 2x floor cloth 12 x 32 at x -20, z 0, from y -4.2 to 0
+The Cat large: 2x floor cloth 8 x 6.7 at x -10, z -12.65, from y -4.2 to 0
+The Cat large: 2x floor cloth 8 x 16.7 at x -10, z 7.65, from y -4.2 to 0
+The Cat large: 2x cover paw 4.8 x 5.4 at x -10, z -5, from y 5.5 to 8.3, moves {x: 0, y: -4.7, z: 0, period: 10, phase: 0, rest: 0.34}
+The Cat large: 2x cover paw 2.4 x 2.4 at x -10, z -5, from y 8.3 to 12.7, moves {x: 0, y: -4.7, z: 0, period: 10, phase: 0, rest: 0.34}
+The Cat large: 2x floor dish 7.9 x 8.5 at x -10, z -5, from y -1 to -0.4, moves {x: 0, y: -3.4, z: 0, period: 10, phase: 0, rest: 0.34}
+The Cat large: floor cake 9 x 9 at x 0, z 0, from y 0 to 1.5
+The Cat large: floor cake 5.4 x 5.4 at x 0, z 0, from y 1.5 to 3.2
+The Cat large: cover cherry 1.9 x 1.9 at x 0, z 0, from y 3.2 to 5.1
+The Cat large: 2x floor knife 11 x 1.8 at x -8.2, z 3.4, from y 2.9 to 3.4
+The Cat large: 2x floor napkin 6 x 5 at x -16, z 4, from y 0 to 1.6
+The Cat large: 2x cover carton 1.6 x 6 at x -20, z 0, from y 0 to 2.6
+The Cat large: 2x cover mug 2.4 x 2.4 at x -20.4, z -7.6, from y 0 to 2.3
+The Cat large: 2x cover mug 2.4 x 2.4 at x -16, z -10.4, from y 0 to 2.3
+The Cat large: 2x cover shaker 1.5 x 1.5 at x -16.4, z -3, from y 0 to 1.9
+The Cat large: 2x cover carton 5 x 1.4 at x -10, z 12.5, from y 0 to 2.6
+The Cat large: 2x cover mug 2.4 x 2.4 at x -3.4, z -11, from y 0 to 2.3
+The Cat large: 2x cover shaker 1.5 x 1.5 at x -20.6, z 9, from y 0 to 1.9
+The Cat large: 2x cover shaker 1.5 x 1.5 at x -6, z 9, from y 0 to 1.9
+The Cat large: 2x cover carton 1.4 x 3 at x -20.8, z 13, from y 0 to 2.6
+The Cat large: places of team 0 {x: -23.4, y: 0, z: 1.4} {x: -23.4, y: 0, z: -1.4} {x: -23.4, y: 0, z: 9} {x: -23.4, y: 0, z: -7.6}
+The Cat large: places of team 1 {x: 23.4, y: 0, z: -1.4} {x: 23.4, y: 0, z: 1.4} {x: 23.4, y: 0, z: -9} {x: 23.4, y: 0, z: 7.6}
+The Cat large: pads {x: -3, y: 0, z: 8.4, w: 2, d: 2, up: 15}
+The Cat large: pads {x: 3, y: 0, z: -8.4, w: 2, d: 2, up: 15}
+Waffle: for teams of 1 to 2
+Waffle: 2x floor crumb 6 x 6 at x -12, z -9, from y -1.6 to 0
+Waffle: 2x floor crumb 12 x 6 at x 9, z -9, from y -1.6 to 0
+Waffle: 2x floor 6 x 6 at x 0, z -9, from y -1.6 to 0, {ice: true}
+Waffle: 2x floor crumb 30 x 6 at x 0, z -3, from y -1.6 to 0
+Waffle: 2x floor 31.6 x 1.6 at x 0, z -12, from y -1.6 to 2.4
+Waffle: 2x floor 7.6 x 1.6 at x -6, z -6, from y -1.6 to 2.4
+Waffle: 2x floor 7.6 x 1.6 at x 6, z -6, from y -1.6 to 2.4
+Waffle: 2x floor 7.6 x 1.6 at x -6, z 0, from y -1.6 to 2.4
+Waffle: 2x floor 1.6 x 25.6 at x -15, z 0, from y -1.6 to 2.4
+Waffle: 2x floor 1.6 x 7.6 at x -9, z -9, from y -1.6 to 2.4
+Waffle: 2x floor 1.6 x 7.6 at x -9, z 9, from y -1.6 to 2.4
+Waffle: 2x floor 1.6 x 13.6 at x -3, z -6, from y -1.6 to 2.4
+Waffle: floor butter 6.6 x 5.4 at x 0, z 0, from y 2.4 to 3.5
+Waffle: 2x cover blueberry 1.7 x 1.7 at x -10.9, z -1.8, from y 0 to 1.3
+Waffle: 2x cover raspberry 1.7 x 1.7 at x 4.6, z -1.6, from y 0 to 1.3
+Waffle: 2x cover blueberry 1.7 x 1.7 at x 1.4, z -10.6, from y 0 to 1.3
+Waffle: 2x cover cream 2.2 x 2.2 at x -6, z -6, from y 2.4 to 4.1
+Waffle: places of team 0 {x: -12, y: 0, z: -3.6} {x: -13, y: 0, z: 3.4} {x: -12, y: 0, z: -9} {x: -12, y: 0, z: 9}
+Waffle: places of team 1 {x: 12, y: 0, z: 3.6} {x: 13, y: 0, z: -3.4} {x: 12, y: 0, z: 9} {x: 12, y: 0, z: -9}
+Waffle: pads {x: -6, y: 0, z: -3, w: 1.8, d: 1.8, up: 16}
+Waffle: pads {x: 6, y: 0, z: 3, w: 1.8, d: 1.8, up: 16}
+Waffle large: for teams of 3 to 4
+Waffle large: 2x floor crumb 12 x 6 at x -12, z -15, from y -1.6 to 0
+Waffle large: 2x floor crumb 12 x 6 at x 6, z -15, from y -1.6 to 0
+Waffle large: 2x floor 6 x 6 at x -3, z -15, from y -1.6 to 0, {ice: true}
+Waffle large: 2x floor crumb 48 x 6 at x 0, z -9, from y -1.6 to 0
+Waffle large: 2x floor crumb 36 x 6 at x -6, z -3, from y -1.6 to 0
+Waffle large: 2x floor crumb 6 x 6 at x 21, z -3, from y -1.6 to 0
+Waffle large: 2x floor 6 x 6 at x 15, z -3, from y -1.6 to 0, {ice: true}
+Waffle large: 2x floor 37.6 x 1.6 at x 0, z -18, from y -1.6 to 2.4
+Waffle large: 2x floor 7.6 x 1.6 at x -21, z -12, from y -1.6 to 2.4
+Waffle large: 2x floor 7.6 x 1.6 at x -9, z -12, from y -1.6 to 2.4
+Waffle large: 2x floor 7.6 x 1.6 at x 3, z -12, from y -1.6 to 2.4
+Waffle large: 2x floor 13.6 x 1.6 at x 18, z -12, from y -1.6 to 2.4
+Waffle large: 2x floor 13.6 x 1.6 at x -12, z -6, from y -1.6 to 2.4
+Waffle large: 2x floor 7.6 x 1.6 at x 21, z -6, from y -1.6 to 2.4
+Waffle large: floor 13.6 x 1.6 at x 0, z 0, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 25.6 at x -24, z 0, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 7.6 at x -18, z -15, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 7.6 at x -18, z -3, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 7.6 at x -18, z 15, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 19.6 at x -12, z -3, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 7.6 at x -12, z 15, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 7.6 at x -6, z -15, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 13.6 at x -6, z 12, from y -1.6 to 2.4
+Waffle large: 2x floor 1.6 x 7.6 at x 0, z -9, from y -1.6 to 2.4
+Waffle large: floor butter 8.4 x 5.6 at x 0, z 0, from y 2.4 to 3.5
+Waffle large: 2x cover blueberry 1.7 x 1.7 at x -14, z -7.6, from y 0 to 1.3
+Waffle large: 2x cover raspberry 1.7 x 1.7 at x -7.6, z -4.6, from y 0 to 1.3
+Waffle large: 2x cover blueberry 1.7 x 1.7 at x 4.4, z -1.8, from y 0 to 1.3
+Waffle large: 2x cover blueberry 1.7 x 1.7 at x -13.4, z 7.4, from y 0 to 1.3
+Waffle large: 2x cover raspberry 1.7 x 1.7 at x 10.4, z -10.4, from y 0 to 1.3
+Waffle large: 2x cover cream 2.2 x 2.2 at x -12, z -6, from y 2.4 to 4.1
+Waffle large: 2x cover cream 2.2 x 2.2 at x 6, z -12, from y 2.4 to 4.1
+Waffle large: places of team 0 {x: -21.4, y: 0, z: -9.4} {x: -21.4, y: 0, z: -3} {x: -21.4, y: 0, z: 3} {x: -21.4, y: 0, z: 9}
+Waffle large: places of team 1 {x: 21.4, y: 0, z: 9.4} {x: 21.4, y: 0, z: 3} {x: 21.4, y: 0, z: -3} {x: 21.4, y: 0, z: -9}
+Waffle large: pads {x: -9, y: 0, z: -15, w: 1.8, d: 1.8, up: 16}
+Waffle large: pads {x: 9, y: 0, z: 15, w: 1.8, d: 1.8, up: 16}
+Waffle large: pads {x: -15, y: 0, z: 3, w: 1.8, d: 1.8, up: 16}
+Waffle large: pads {x: 15, y: 0, z: -3, w: 1.8, d: 1.8, up: 16}
+Under the Bed: for teams of 1 to 2
+Under the Bed: floor rug 37 x 29 at x 0, z 0, from y -1.8 to 0
+Under the Bed: 2x floor mattress 23 x 7.6 at x 0, z -5.4, from y 3.05 to 3.75
+Under the Bed: floor mattress 7 x 3.2 at x 0, z 0, from y 3.05 to 3.75
+Under the Bed: 2x cover bedboard 0.8 x 18.4 at x -11.9, z 0, from y 3.05 to 5.65
+Under the Bed: 2x cover leg 1.2 x 1.2 at x -11.9, z -8.6, from y 0 to 3.05
+Under the Bed: 2x cover leg 1.2 x 1.2 at x -11.9, z 8.6, from y 0 to 3.05
+Under the Bed: 2x cover 2.4 x 5.4 at x -10, z -5.4, from y 3.75 to 5.15, {bouncy: true}
+Under the Bed: 2x cover 2.4 x 5.4 at x -10, z 5.4, from y 3.75 to 5.15, {bouncy: true}
+Under the Bed: 2x cover toys 1.6 x 8 at x -13.8, z 0, from y 0 to 2.3
+Under the Bed: 2x cover sole 5 x 2.1 at x -6.2, z 4.6, from y 0 to 0.5
+Under the Bed: 2x cover toes 2.4 x 2.1 at x -4.9, z 4.6, from y 0.5 to 1.5
+Under the Bed: 2x cover sole 5 x 2.1 at x -8.2, z 8.6, from y 0 to 0.5
+Under the Bed: 2x cover toes 2.4 x 2.1 at x -6.9, z 8.6, from y 0.5 to 1.5
+Under the Bed: 2x cover bunny 1.9 x 1.9 at x -4.4, z -3.4, from y 0 to 1.6
+Under the Bed: 2x cover bunny 1.9 x 1.9 at x -8.6, z -7, from y 0 to 1.6
+Under the Bed: 2x cover toys 3 x 1.6 at x 3.4, z -8.4, from y 0 to 2.3
+Under the Bed: places of team 0 {x: -16.2, y: 0, z: -1.2} {x: -16.2, y: 0, z: 1.2} {x: -16.2, y: 0, z: 3.4} {x: -16.2, y: 0, z: -3.4}
+Under the Bed: places of team 1 {x: 16.2, y: 0, z: 1.2} {x: 16.2, y: 0, z: -1.2} {x: 16.2, y: 0, z: -3.4} {x: 16.2, y: 0, z: 3.4}
+Under the Bed: pads {x: -7.2, y: 0, z: 0, w: 2.4, d: 2.4, up: 16.5}
+Under the Bed: pads {x: 7.2, y: 0, z: 0, w: 2.4, d: 2.4, up: 16.5}
+Under the Bed: pads {x: 2.6, y: 0, z: -11.8, w: 2.4, d: 2.4, up: 17}
+Under the Bed: pads {x: -2.6, y: 0, z: 11.8, w: 2.4, d: 2.4, up: 17}
+Under the Bed: pads {x: -3, y: 3.75, z: 6, w: 2.4, d: 2.4, up: 15}
+Under the Bed: pads {x: 3, y: 3.75, z: -6, w: 2.4, d: 2.4, up: 15}
+Under the Bed: pads {x: 4, y: 3.75, z: 4, w: 2.4, d: 2.4, up: 15}
+Under the Bed: pads {x: -4, y: 3.75, z: -4, w: 2.4, d: 2.4, up: 15}
+Under the Bed large: for teams of 3 to 4
+Under the Bed large: floor rug 47 x 42.6 at x 0, z 0, from y -1.8 to 0
+Under the Bed large: 2x floor mattress 34 x 4.2 at x 0, z -14.4, from y 3.05 to 3.75
+Under the Bed large: 2x floor mattress 34 x 5.2 at x 0, z -6.1, from y 3.05 to 3.75
+Under the Bed large: 2x floor mattress 6.4 x 3.6 at x -13.8, z -10.5, from y 3.05 to 3.75
+Under the Bed large: 2x floor mattress 14 x 3.6 at x 0, z -10.5, from y 3.05 to 3.75
+Under the Bed large: 2x floor mattress 6.4 x 3.6 at x 13.8, z -10.5, from y 3.05 to 3.75
+Under the Bed large: 2x cover bedboard 0.8 x 13.4 at x -17.4, z -10, from y 3.05 to 6.05
+Under the Bed large: 2x cover leg 1.2 x 1.2 at x -17.4, z -16.1, from y 0 to 3.05
+Under the Bed large: 2x cover leg 1.2 x 1.2 at x -17.4, z -3.9, from y 0 to 3.05
+Under the Bed large: 2x cover bedboard 0.8 x 13.4 at x 17.4, z -10, from y 3.05 to 4.45
+Under the Bed large: 2x cover leg 1.2 x 1.2 at x 17.4, z -16.1, from y 0 to 3.05
+Under the Bed large: 2x cover leg 1.2 x 1.2 at x 17.4, z -3.9, from y 0 to 3.05
+Under the Bed large: 2x cover 2.4 x 5 at x -15.4, z -13.4, from y 3.75 to 5.15, {bouncy: true}
+Under the Bed large: 2x cover 2.4 x 5 at x -15.4, z -6.6, from y 3.75 to 5.15, {bouncy: true}
+Under the Bed large: floor nightstand 4.4 x 4 at x 0, z 0, from y 0 to 3.75
+Under the Bed large: cover lamp 1.6 x 1.6 at x 0, z 0, from y 3.75 to 6.15
+Under the Bed large: 2x cover toys 1.6 x 6.4 at x -18.6, z 0, from y 0 to 2.3
+Under the Bed large: 2x cover toys 1.6 x 6 at x -15, z -9, from y 0 to 2.3
+Under the Bed large: 2x cover sole 5 x 2.1 at x -9.4, z -13.4, from y 0 to 0.5
+Under the Bed large: 2x cover toes 2.4 x 2.1 at x -8.1, z -13.4, from y 0.5 to 1.5
+Under the Bed large: 2x cover sole 5 x 2.1 at x -9, z -5.4, from y 0 to 0.5
+Under the Bed large: 2x cover toes 2.4 x 2.1 at x -7.7, z -5.4, from y 0.5 to 1.5
+Under the Bed large: 2x cover sole 5 x 2.1 at x -8, z 7, from y 0 to 0.5
+Under the Bed large: 2x cover toes 2.4 x 2.1 at x -6.7, z 7, from y 0.5 to 1.5
+Under the Bed large: 2x cover sole 5 x 2.1 at x -9, z 15.6, from y 0 to 0.5
+Under the Bed large: 2x cover toes 2.4 x 2.1 at x -7.7, z 15.6, from y 0.5 to 1.5
+Under the Bed large: 2x cover bunny 1.9 x 1.9 at x -3, z -10.5, from y 0 to 1.6
+Under the Bed large: 2x cover bunny 1.9 x 1.9 at x 4, z -13, from y 0 to 1.6
+Under the Bed large: 2x cover bunny 1.9 x 1.9 at x 3, z -5.6, from y 0 to 1.6
+Under the Bed large: 2x cover toys 1.6 x 3 at x -9, z 0, from y 0 to 2.3
+Under the Bed large: 2x cover bunny 1.9 x 1.9 at x -13.5, z 10, from y 0 to 1.6
+Under the Bed large: 2x cover toys 1.6 x 5 at x 15, z -9, from y 0 to 2.3
+Under the Bed large: places of team 0 {x: -21.4, y: 0, z: -1.2} {x: -21.4, y: 0, z: 1.2} {x: -21.4, y: 0, z: 3.6} {x: -21.4, y: 0, z: -3.6}
+Under the Bed large: places of team 1 {x: 21.4, y: 0, z: 1.2} {x: 21.4, y: 0, z: -1.2} {x: 21.4, y: 0, z: -3.6} {x: 21.4, y: 0, z: 3.6}
+Under the Bed large: pads {x: -8.8, y: 0, z: -10.5, w: 2.4, d: 2.4, up: 16.5}
+Under the Bed large: pads {x: 8.8, y: 0, z: 10.5, w: 2.4, d: 2.4, up: 16.5}
+Under the Bed large: pads {x: 8.8, y: 0, z: -10.5, w: 2.4, d: 2.4, up: 16.5}
+Under the Bed large: pads {x: -8.8, y: 0, z: 10.5, w: 2.4, d: 2.4, up: 16.5}
+Under the Bed large: pads {x: 0, y: 0, z: -19, w: 2.4, d: 2.4, up: 17}
+Under the Bed large: pads {x: 0, y: 0, z: 19, w: 2.4, d: 2.4, up: 17}
+Under the Bed large: pads {x: 0, y: 3.75, z: -10.5, w: 2.4, d: 2.4, up: 15}
+Under the Bed large: pads {x: 0, y: 3.75, z: 10.5, w: 2.4, d: 2.4, up: 15}
+Under the Bed large: pads {x: -7.5, y: 3.75, z: -6, w: 2.4, d: 2.4, up: 15}
+Under the Bed large: pads {x: 7.5, y: 3.75, z: 6, w: 2.4, d: 2.4, up: 15}
+Under the Bed large: pads {x: 7.5, y: 3.75, z: -14.3, w: 2.4, d: 2.4, up: 15}
+Under the Bed large: pads {x: -7.5, y: 3.75, z: 14.3, w: 2.4, d: 2.4, up: 15}
+Squeeze Box: for teams of 1 to 2
+Squeeze Box: floor 41 x 23.6 at x 0, z 0, from y -1.4 to 0
+Squeeze Box: 2x floor keys 4.6 x 12 at x -14.9, z 0, from y 0 to 2, moves {x: 7.844, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor ridge 1.3 x 12 at x -2.1, z 0, from y 0 to 1.55, moves {x: 1.325, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 1.7 x 12 at x -2.1, z 0, from y 0 to 1.27, moves {x: 1.325, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 2.1 x 12 at x -2.1, z 0, from y 0 to 0.99, moves {x: 1.325, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 2.5 x 12 at x -2.1, z 0, from y 0 to 0.71, moves {x: 1.325, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 4.2 x 12 at x -2.1, z 0, from y 0 to 0.43, moves {x: 1.325, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor ridge 1.3 x 12 at x -6.3, z 0, from y 0 to 1.55, moves {x: 3.975, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 1.7 x 12 at x -6.3, z 0, from y 0 to 1.27, moves {x: 3.975, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 2.1 x 12 at x -6.3, z 0, from y 0 to 0.99, moves {x: 3.975, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 2.5 x 12 at x -6.3, z 0, from y 0 to 0.71, moves {x: 3.975, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 4.2 x 12 at x -6.3, z 0, from y 0 to 0.43, moves {x: 3.975, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor ridge 1.3 x 12 at x -10.5, z 0, from y 0 to 1.55, moves {x: 6.625, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 1.7 x 12 at x -10.5, z 0, from y 0 to 1.27, moves {x: 6.625, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 2.1 x 12 at x -10.5, z 0, from y 0 to 0.99, moves {x: 6.625, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 2.5 x 12 at x -10.5, z 0, from y 0 to 0.71, moves {x: 6.625, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x floor fold 4.2 x 12 at x -10.5, z 0, from y 0 to 0.43, moves {x: 6.625, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x cover knob 0.9 x 2.6 at x -2.1, z -3.4, from y 1.55 to 3.05, moves {x: 1.325, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x cover grille 0.7 x 4.4 at x -13.1, z 0, from y 2 to 3.5, moves {x: 7.844, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x cover sharp 3 x 1.1 at x -15.6, z -4, from y 2 to 3, moves {x: 7.844, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x cover sharp 3 x 1.1 at x -15.6, z 3, from y 2 to 3, moves {x: 7.844, y: 0, z: 0, period: 11, phase: 0, rest: 0.16}
+Squeeze Box: 2x cover metronome 1.8 x 1.8 at x 0.6, z -10.2, from y 0 to 3.4
+Squeeze Box: places of team 0 {x: -19, y: 0, z: 0} {x: -19, y: 0, z: 3} {x: -19, y: 0, z: -3} {x: -19, y: 0, z: 6}
+Squeeze Box: places of team 1 {x: 19, y: 0, z: 0} {x: 19, y: 0, z: -3} {x: 19, y: 0, z: 3} {x: 19, y: 0, z: -6}
+Squeeze Box: pads {x: -9, y: 0, z: 8.6, w: 2, d: 2, up: 17}
+Squeeze Box: pads {x: 9, y: 0, z: -8.6, w: 2, d: 2, up: 17}
+Squeeze Box large: for teams of 3 to 4
+Squeeze Box large: floor 53 x 27.2 at x 0, z 0, from y -1.4 to 0
+Squeeze Box large: 2x floor keys 5.4 x 16 at x -19.5, z 0, from y 0 to 2, moves {x: 10.494, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor ridge 1.3 x 16 at x -2.1, z 0, from y 0 to 1.55, moves {x: 1.325, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 1.7 x 16 at x -2.1, z 0, from y 0 to 1.27, moves {x: 1.325, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.1 x 16 at x -2.1, z 0, from y 0 to 0.99, moves {x: 1.325, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.5 x 16 at x -2.1, z 0, from y 0 to 0.71, moves {x: 1.325, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 4.2 x 16 at x -2.1, z 0, from y 0 to 0.43, moves {x: 1.325, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor ridge 1.3 x 16 at x -6.3, z 0, from y 0 to 1.55, moves {x: 3.975, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 1.7 x 16 at x -6.3, z 0, from y 0 to 1.27, moves {x: 3.975, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.1 x 16 at x -6.3, z 0, from y 0 to 0.99, moves {x: 3.975, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.5 x 16 at x -6.3, z 0, from y 0 to 0.71, moves {x: 3.975, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 4.2 x 16 at x -6.3, z 0, from y 0 to 0.43, moves {x: 3.975, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor ridge 1.3 x 16 at x -10.5, z 0, from y 0 to 1.55, moves {x: 6.625, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 1.7 x 16 at x -10.5, z 0, from y 0 to 1.27, moves {x: 6.625, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.1 x 16 at x -10.5, z 0, from y 0 to 0.99, moves {x: 6.625, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.5 x 16 at x -10.5, z 0, from y 0 to 0.71, moves {x: 6.625, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 4.2 x 16 at x -10.5, z 0, from y 0 to 0.43, moves {x: 6.625, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor ridge 1.3 x 16 at x -14.7, z 0, from y 0 to 1.55, moves {x: 9.275, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 1.7 x 16 at x -14.7, z 0, from y 0 to 1.27, moves {x: 9.275, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.1 x 16 at x -14.7, z 0, from y 0 to 0.99, moves {x: 9.275, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 2.5 x 16 at x -14.7, z 0, from y 0 to 0.71, moves {x: 9.275, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x floor fold 4.2 x 16 at x -14.7, z 0, from y 0 to 0.43, moves {x: 9.275, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover knob 0.9 x 3 at x -6.3, z -5, from y 1.55 to 3.05, moves {x: 3.975, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover knob 0.9 x 3 at x -6.3, z 2.6, from y 1.55 to 3.85, moves {x: 3.975, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover grille 0.7 x 4 at x -17.3, z -5, from y 2 to 3.5, moves {x: 10.494, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover grille 0.7 x 4 at x -17.3, z 5, from y 2 to 3.5, moves {x: 10.494, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover sharp 3 x 1.1 at x -20.4, z -6, from y 2 to 3, moves {x: 10.494, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover sharp 3 x 1.1 at x -20.4, z -2.6, from y 2 to 3, moves {x: 10.494, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover sharp 3 x 1.1 at x -20.4, z 0.8, from y 2 to 3, moves {x: 10.494, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover sharp 3 x 1.1 at x -20.4, z 4.2, from y 2 to 3, moves {x: 10.494, y: 0, z: 0, period: 13, phase: 0, rest: 0.16}
+Squeeze Box large: 2x cover metronome 2 x 2 at x 1, z -12.2, from y 0 to 3.8
+Squeeze Box large: places of team 0 {x: -24.6, y: 0, z: -1.6} {x: -24.6, y: 0, z: 1.6} {x: -24.6, y: 0, z: 4.8} {x: -24.6, y: 0, z: -4.8}
+Squeeze Box large: places of team 1 {x: 24.6, y: 0, z: 1.6} {x: 24.6, y: 0, z: -1.6} {x: 24.6, y: 0, z: -4.8} {x: 24.6, y: 0, z: 4.8}
+Squeeze Box large: pads {x: -9, y: 0, z: 10.6, w: 2, d: 2, up: 17}
+Squeeze Box large: pads {x: 9, y: 0, z: -10.6, w: 2, d: 2, up: 17}
+Squeeze Box large: pads {x: -15, y: 0, z: -10.6, w: 2, d: 2, up: 17}
+Squeeze Box large: pads {x: 15, y: 0, z: 10.6, w: 2, d: 2, up: 17}
+Sock Drawer: for teams of 1 to 2
+Sock Drawer: floor 36 x 30 at x 0, z 0, from y -1.6 to 0
+Sock Drawer: floor chest 5.4 x 21.6 at x 0, z 0, from y 8.05 to 10.1
+Sock Drawer: floor 4 x 6 at x 0, z 0, from y 2.8 to 3.4
+Sock Drawer: 2x cover post 4.6 x 0.7 at x 0, z -10.05, from y 0 to 8.05
+Sock Drawer: 2x cover post 4.6 x 0.7 at x 0, z -3.35, from y 0 to 8.05
+Sock Drawer: 2x cover shut 4 x 6 at x 0, z -6.7, from y 3.77 to 4.37
+Sock Drawer: 2x floor drawer 7.2 x 5.7 at x -5, z -6.7, from y 0.1 to 1.1, moves {x: 10, y: 0, z: 0, period: 12, phase: 0, rest: 0.2}
+Sock Drawer: 2x floor drawer 7.2 x 5.7 at x 5, z -6.7, from y 4.4 to 5.4, moves {x: -10, y: 0, z: 0, period: 12, phase: 0.25, rest: 0.2}
+Sock Drawer: 2x cover folded 1.6 x 4.6 at x -13.2, z 0, from y 0 to 2.4
+Sock Drawer: 2x cover socks 2.2 x 2.2 at x -13, z -7.4, from y 0 to 1.5
+Sock Drawer: 2x cover socks 1.5 x 1.5 at x -6, z 0, from y 0 to 1.5
+Sock Drawer: 2x cover folded 3.4 x 1.6 at x -13.4, z 12.4, from y 0 to 2.4
+Sock Drawer: places of team 0 {x: -16.2, y: 0, z: 0} {x: -16.2, y: 0, z: 2.8} {x: -16.2, y: 0, z: -2.8} {x: -16.2, y: 0, z: 5.6}
+Sock Drawer: places of team 1 {x: 16.2, y: 0, z: 0} {x: 16.2, y: 0, z: -2.8} {x: 16.2, y: 0, z: 2.8} {x: 16.2, y: 0, z: -5.6}
+Sock Drawer: pads {x: -4.6, y: 0, z: -12.6, w: 2, d: 2, up: 25}
+Sock Drawer: pads {x: 4.6, y: 0, z: 12.6, w: 2, d: 2, up: 25}
+Sock Drawer large: for teams of 3 to 4
+Sock Drawer large: floor 42 x 47 at x 0, z 0, from y -1.8 to 0
+Sock Drawer large: cover folded 4.4 x 0.6 at x 0, z 0, from y 0 to 2.4
+Sock Drawer large: 2x floor chest 5.4 x 21.6 at x -5, z -12.9, from y 8.05 to 10.1
+Sock Drawer large: 2x floor 4 x 6 at x -5, z -12.9, from y 2.8 to 3.4
+Sock Drawer large: 2x cover post 4.6 x 0.7 at x -5, z -22.95, from y 0 to 8.05
+Sock Drawer large: 2x cover post 4.6 x 0.7 at x -5, z -16.25, from y 0 to 8.05
+Sock Drawer large: 2x cover post 4.6 x 0.7 at x -5, z -9.55, from y 0 to 8.05
+Sock Drawer large: 2x cover post 4.6 x 0.7 at x -5, z -2.85, from y 0 to 8.05
+Sock Drawer large: 2x cover shut 4 x 6 at x -5, z -19.6, from y 3.77 to 4.37
+Sock Drawer large: 2x cover shut 4 x 6 at x -5, z -6.2, from y 3.77 to 4.37
+Sock Drawer large: 2x floor drawer 7.2 x 5.7 at x -10, z -6.2, from y 0.1 to 1.1, moves {x: 10, y: 0, z: 0, period: 12, phase: 0, rest: 0.2}
+Sock Drawer large: 2x floor drawer 7.2 x 5.7 at x 0, z -6.2, from y 4.4 to 5.4, moves {x: -10, y: 0, z: 0, period: 12, phase: 0.25, rest: 0.2}
+Sock Drawer large: 2x floor drawer 7.2 x 5.7 at x 0, z -19.6, from y 0.1 to 1.1, moves {x: -10, y: 0, z: 0, period: 12, phase: 0, rest: 0.2}
+Sock Drawer large: 2x floor drawer 7.2 x 5.7 at x -10, z -19.6, from y 4.4 to 5.4, moves {x: 10, y: 0, z: 0, period: 12, phase: 0.25, rest: 0.2}
+Sock Drawer large: 2x cover folded 1.6 x 6.6 at x -17.5, z 0, from y 0 to 2.4
+Sock Drawer large: 2x cover folded 1.6 x 4 at x -7.6, z 5.6, from y 0 to 2.4
+Sock Drawer large: 2x cover socks 2.2 x 2.2 at x -11.6, z 3, from y 0 to 1.5
+Sock Drawer large: 2x cover socks 2.2 x 2.2 at x -9.6, z 13.6, from y 0 to 1.5
+Sock Drawer large: 2x cover folded 3.6 x 1.6 at x -15, z 10, from y 0 to 2.4
+Sock Drawer large: 2x cover socks 2.2 x 2.2 at x -8, z 18.4, from y 0 to 1.5
+Sock Drawer large: places of team 0 {x: -19.6, y: 0, z: 0} {x: -19.6, y: 0, z: 3.2} {x: -19.6, y: 0, z: -3.2} {x: -19.6, y: 0, z: 6.4}
+Sock Drawer large: places of team 1 {x: 19.6, y: 0, z: 0} {x: 19.6, y: 0, z: -3.2} {x: 19.6, y: 0, z: 3.2} {x: 19.6, y: 0, z: -6.4}
+Sock Drawer large: pads {x: -9.8, y: 0, z: -12.9, w: 2, d: 2, up: 17}
+Sock Drawer large: pads {x: 9.8, y: 0, z: 12.9, w: 2, d: 2, up: 17}
+Sock Drawer large: pads {x: -5, y: 0, z: 1, w: 2, d: 2, up: 25}
+Sock Drawer large: pads {x: 5, y: 0, z: -1, w: 2, d: 2, up: 25}
+Snack Machine: for teams of 1 to 2
+Snack Machine: 2x cover side 1 x 7 at x -16, z 0, from y -3.4 to 13.6
+Snack Machine: 2x cover lintel 33 x 0.6 at x 0, z 3.4, from y 11.9 to 13.6
+Snack Machine: floor foot 31 x 6.6 at x 0, z 0, from y -3.4 to 0
+Snack Machine: 2x cover pane 7.65 x 0.4 at x -11.625, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine: 2x cover pane 7.65 x 0.4 at x -3.875, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine: 2x cover pane 7.65 x 0.4 at x 3.875, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine: 2x cover pane 7.65 x 0.4 at x 11.625, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine: floor rack 12 x 6.6 at x 0, z 0, from y 4.7 to 5.26
+Snack Machine: 2x cover pane 5.9 x 0.4 at x -3, z 3.1, from y 5.26 to 7.96, {glass: 50}
+Snack Machine: 2x cover pane 5.9 x 0.4 at x 3, z 3.1, from y 5.26 to 7.96, {glass: 50}
+Snack Machine: 2x floor rack 8 x 6.6 at x -7, z 0, from y 8 to 8.56
+Snack Machine: 2x cover pane 7.9 x 0.4 at x -7, z 3.1, from y 8.56 to 11.26, {glass: 50}
+Snack Machine: 2x cover pane 7.9 x 0.4 at x -7, z -3.1, from y 8.56 to 11.26, {glass: 50}
+Snack Machine: cover bar 1.1 x 2.6 at x 0, z 0, from y 5.26 to 7.56
+Snack Machine: 2x cover bar 1.1 x 2.6 at x -3, z 1.6, from y 0 to 2.3
+Snack Machine: 2x cover can 1.7 x 1.7 at x -7.8, z -1.7, from y 0 to 2.1
+Snack Machine: 2x cover crisps 1 x 2.4 at x -9.8, z 1.6, from y 0 to 1.4
+Snack Machine: 2x cover can 1.7 x 1.7 at x -3.4, z 1.2, from y 5.26 to 7.36
+Snack Machine: 2x cover bar 1.1 x 2.6 at x -5.4, z 0.4, from y 8.56 to 10.86
+Snack Machine: 2x cover can 1.7 x 1.7 at x -8, z -1.9, from y 8.56 to 10.66
+Snack Machine: places of team 0 {x: -11.4, y: 0, z: -2} {x: -7.6, y: 8.56, z: 0.8} {x: -11.6, y: 0, z: 2} {x: -9.8, y: 8.56, z: 0.6}
+Snack Machine: places of team 1 {x: 11.4, y: 0, z: 2} {x: 7.6, y: 8.56, z: -0.8} {x: 11.6, y: 0, z: -2} {x: 9.8, y: 8.56, z: -0.6}
+Snack Machine: pads {x: -14, y: 0, z: 0, w: 2, d: 2, up: 25}
+Snack Machine: pads {x: 14, y: 0, z: 0, w: 2, d: 2, up: 25}
+Snack Machine: pads {x: -7.6, y: 0, z: 1.6, w: 2, d: 2, up: 18.5}
+Snack Machine: pads {x: 7.6, y: 0, z: -1.6, w: 2, d: 2, up: 18.5}
+Snack Machine large: for teams of 3 to 4
+Snack Machine large: 2x cover side 1 x 7 at x -22, z 0, from y -3.4 to 13.6
+Snack Machine large: 2x cover lintel 45 x 0.6 at x 0, z 3.4, from y 11.9 to 13.6
+Snack Machine large: floor foot 43 x 6.6 at x 0, z 0, from y -3.4 to 0
+Snack Machine large: 2x cover pane 7.0667 x 0.4 at x -17.9167, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine large: 2x cover pane 7.0667 x 0.4 at x -10.75, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine large: 2x cover pane 7.0667 x 0.4 at x -3.5833, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine large: 2x cover pane 7.0667 x 0.4 at x 3.5833, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine large: 2x cover pane 7.0667 x 0.4 at x 10.75, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine large: 2x cover pane 7.0667 x 0.4 at x 17.9167, z 3.1, from y 0 to 4.6, {glass: 50}
+Snack Machine large: floor rack 10 x 6.6 at x 0, z 0, from y 4.7 to 5.26
+Snack Machine large: 2x cover pane 4.9 x 0.4 at x -2.5, z 3.1, from y 5.26 to 7.96, {glass: 50}
+Snack Machine large: 2x cover pane 4.9 x 0.4 at x 2.5, z 3.1, from y 5.26 to 7.96, {glass: 50}
+Snack Machine large: 2x floor rack 8 x 6.6 at x -13, z 0, from y 4.7 to 5.26
+Snack Machine large: 2x cover pane 7.9 x 0.4 at x -13, z 3.1, from y 5.26 to 7.96, {glass: 50}
+Snack Machine large: 2x cover pane 7.9 x 0.4 at x -13, z -3.1, from y 5.26 to 7.96, {glass: 50}
+Snack Machine large: 2x floor rack 11 x 6.6 at x -7.5, z 0, from y 8 to 8.56
+Snack Machine large: 2x cover pane 5.4 x 0.4 at x -10.25, z 3.1, from y 8.56 to 11.26, {glass: 50}
+Snack Machine large: 2x cover pane 5.4 x 0.4 at x -10.25, z -3.1, from y 8.56 to 11.26, {glass: 50}
+Snack Machine large: 2x cover pane 5.4 x 0.4 at x -4.75, z 3.1, from y 8.56 to 11.26, {glass: 50}
+Snack Machine large: 2x cover pane 5.4 x 0.4 at x -4.75, z -3.1, from y 8.56 to 11.26, {glass: 50}
+Snack Machine large: cover bar 1.1 x 2.6 at x 0, z 0, from y 5.26 to 7.56
+Snack Machine large: 2x cover bar 1.1 x 2.6 at x -2.2, z 1.6, from y 0 to 2.3
+Snack Machine large: 2x cover can 1.7 x 1.7 at x -6.8, z -1.7, from y 0 to 2.1
+Snack Machine large: 2x cover crisps 2.4 x 1 at x -12, z 1.4, from y 0 to 1.4
+Snack Machine large: 2x cover can 1.7 x 1.7 at x -17.2, z -1.9, from y 0 to 2.1
+Snack Machine large: 2x cover can 1.7 x 1.7 at x -2.6, z -1.6, from y 5.26 to 7.36
+Snack Machine large: 2x cover can 1.7 x 1.7 at x -11.4, z 1.4, from y 5.26 to 7.36
+Snack Machine large: 2x cover crisps 2.4 x 1 at x -10.2, z 1.2, from y 8.56 to 9.96
+Snack Machine large: 2x cover bar 1.1 x 2.6 at x -6.6, z -0.8, from y 8.56 to 10.86
+Snack Machine large: 2x cover can 1.7 x 1.7 at x -4.4, z 1.6, from y 8.56 to 10.66
+Snack Machine large: places of team 0 {x: -17.6, y: 0, z: 2} {x: -12, y: 8.56, z: -1.2} {x: -14.4, y: 0, z: 1.2} {x: -8.4, y: 8.56, z: -1.4}
+Snack Machine large: places of team 1 {x: 17.6, y: 0, z: -2} {x: 12, y: 8.56, z: 1.2} {x: 14.4, y: 0, z: -1.2} {x: 8.4, y: 8.56, z: 1.4}
+Snack Machine large: pads {x: -19.9, y: 0, z: 0, w: 2, d: 2, up: 19}
+Snack Machine large: pads {x: 19.9, y: 0, z: 0, w: 2, d: 2, up: 19}
+Snack Machine large: pads {x: -7, y: 0, z: 1.6, w: 2, d: 2, up: 18.5}
+Snack Machine large: pads {x: 7, y: 0, z: -1.6, w: 2, d: 2, up: 18.5}
+Laundry Day: for teams of 2 to 2
+Laundry Day: floor 38 x 27 at x 0, z 0, from y -1.8 to 0
+Laundry Day: cover washer 2.4 x 2.4 at x 0, z 0, from y 0 to 2.4
+Laundry Day: 2x cover basket 2.4 x 2.4 at x -9.6, z -0.6, from y 0 to 1.4
+Laundry Day: 2x cover basket 2.4 x 2.4 at x -4.8, z 10.4, from y 0 to 1.4
+Laundry Day: 2x cover washer 2.4 x 2.4 at x -13.6, z -9, from y 0 to 2.4
+Laundry Day: 2x cover powder 3 x 1.4 at x 4.4, z -6.4, from y 0 to 2.4
+Laundry Day: places of team 0 {x: -17, y: 0, z: 0} {x: -17, y: 0, z: 3.4} {x: -17, y: 0, z: -3.2} {x: -17, y: 0, z: 6.2}
+Laundry Day: places of team 1 {x: 17, y: 0, z: 0} {x: 17, y: 0, z: -3.4} {x: 17, y: 0, z: 3.2} {x: 17, y: 0, z: -6.2}
+Laundry Day: sheets {x: -13.4, z: -1.15, w: 5, along: z}
+Laundry Day: sheets {x: 13.4, z: 1.15, w: 5, along: z}
+Laundry Day: sheets {x: -13.4, z: 4.35, w: 5, along: z}
+Laundry Day: sheets {x: 13.4, z: -4.35, w: 5, along: z}
+Laundry Day: sheets {x: -7.6, z: -8.6, w: 5, along: x}
+Laundry Day: sheets {x: 7.6, z: 8.6, w: 5, along: x}
+Laundry Day: sheets {x: -6, z: 4, w: 5, along: x}
+Laundry Day: sheets {x: 6, z: -4, w: 5, along: x}
+Laundry Day: sheets {x: -3.8, z: -4.6, w: 5, along: z}
+Laundry Day: sheets {x: 3.8, z: 4.6, w: 5, along: z}
+Laundry Day: sheets {x: -10.4, z: 8.4, w: 5, along: z}
+Laundry Day: sheets {x: 10.4, z: -8.4, w: 5, along: z}
+Laundry Day large: for teams of 3 to 4
+Laundry Day large: floor 52 x 35 at x 0, z 0, from y -1.8 to 0
+Laundry Day large: floor 6 x 5 at x 0, z 0, from y 0 to 1.4
+Laundry Day large: cover washer 2.2 x 2.2 at x 0, z 0, from y 1.4 to 3.6
+Laundry Day large: 2x cover basket 2.4 x 2.4 at x -16.4, z -4.6, from y 0 to 1.4
+Laundry Day large: 2x cover basket 2.4 x 2.4 at x -9, z 5.6, from y 0 to 1.4
+Laundry Day large: 2x cover basket 2.4 x 2.4 at x -4, z -13.6, from y 0 to 1.4
+Laundry Day large: 2x cover basket 2.4 x 2.4 at x -14.6, z 13.6, from y 0 to 1.4
+Laundry Day large: 2x cover washer 2.4 x 2.4 at x -20, z 9.4, from y 0 to 2.4
+Laundry Day large: 2x cover powder 3.2 x 1.4 at x -8, z -5.8, from y 0 to 2.4
+Laundry Day large: 2x cover powder 1.4 x 3.2 at x 3.6, z -7, from y 0 to 2.4
+Laundry Day large: places of team 0 {x: -23.8, y: 0, z: 0} {x: -23.8, y: 0, z: 3.4} {x: -23.8, y: 0, z: -3.4} {x: -23.8, y: 0, z: -6}
+Laundry Day large: places of team 1 {x: 23.8, y: 0, z: 0} {x: 23.8, y: 0, z: -3.4} {x: 23.8, y: 0, z: 3.4} {x: 23.8, y: 0, z: 6}
+Laundry Day large: sheets {x: -20, z: -3.15, w: 5, along: z}
+Laundry Day large: sheets {x: 20, z: 3.15, w: 5, along: z}
+Laundry Day large: sheets {x: -20, z: 2.35, w: 5, along: z}
+Laundry Day large: sheets {x: 20, z: -2.35, w: 5, along: z}
+Laundry Day large: sheets {x: -16.75, z: -11, w: 5, along: x}
+Laundry Day large: sheets {x: 16.75, z: 11, w: 5, along: x}
+Laundry Day large: sheets {x: -11.25, z: -11, w: 5, along: x}
+Laundry Day large: sheets {x: 11.25, z: 11, w: 5, along: x}
+Laundry Day large: sheets {x: -12.8, z: 1.6, w: 5, along: z}
+Laundry Day large: sheets {x: 12.8, z: -1.6, w: 5, along: z}
+Laundry Day large: sheets {x: -12.15, z: 10, w: 5, along: x}
+Laundry Day large: sheets {x: 12.15, z: -10, w: 5, along: x}
+Laundry Day large: sheets {x: -6.65, z: 10, w: 5, along: x}
+Laundry Day large: sheets {x: 6.65, z: -10, w: 5, along: x}
+Laundry Day large: sheets {x: -5.4, z: -0.6, w: 5, along: z}
+Laundry Day large: sheets {x: 5.4, z: 0.6, w: 5, along: z}
+Laundry Day large: sheets {x: 1.4, z: -13, w: 5, along: z}
+Laundry Day large: sheets {x: -1.4, z: 13, w: 5, along: z}
