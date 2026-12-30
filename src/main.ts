@@ -357,6 +357,7 @@ function showLobby(): void {
     : !host ? (me!.ready ? 'Waiting for the host.' : '')
     : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
     : missing ? `${missing} not ready` : 'Everybody is ready';
+  $('lobbyText').classList.toggle('beside', host && guests.length > 0 && !empty); // what it says about GO, not below it
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
   if (!host && changed.length) hud.toast(`The host changed: ${changed.join(', ')}`);
   lastOptions = s.options;
