@@ -278,6 +278,13 @@ test('everybody sees whose connection stutters', async ({ page, browser }) => {
     await expect(other.locator('#them .stutter')).toHaveCount(1);
     await expect(own.locator('#them .stutter')).toHaveCount(0);
   }
+  // Whoever is out looks like it on this head too.
+  expect(await page.evaluate(`{
+    const m = game.match, face = () => document.querySelector('#them .extra svg').outerHTML, alive = face();
+    m.players[1].alive = false; game.hud.update(m, 0, 0, 0);
+    const out = face(); m.players[1].alive = true; game.hud.update(m, 0, 0, 0);
+    [out === alive, face() === alive];
+  }`)).toEqual([false, true]);
   await page.evaluate('game.lobby.play.stutter.until = []');
   for (const p of [page, mia]) await expect(p.locator('.heads .who')).toHaveCount(0);
 });
@@ -322,8 +329,15 @@ test('everybody can change their name in the lobby, also who came by a link', as
   await mia.click('#joinGo');
   await expect(mia.locator('#ready')).toBeVisible();
   await mia.evaluate('game.view.composer.render = () => {}');
-  await mia.fill('#myName', '');
-  await mia.locator('#myName').pressSequentially('Zo');
+  const before = await mia.inputValue('#myName');
+  await mia.click('#myName');
+  await mia.keyboard.type('Oops'); // replaces the old name, and Escape brings it back
+  await expect(mia.locator('#myName')).toHaveValue('Oops');
+  await mia.keyboard.press('Escape');
+  await expect(mia.locator('#myName')).toHaveValue(before);
+  expect(await mia.evaluate('[game.mode, game.lobby.state.seats[game.lobby.state.me].name]')).toEqual(['lobby', before]);
+  await mia.click('#myName');
+  await mia.keyboard.type('Zo');
   await page.click('#fill-2'); // a new list with other teeth in the middle of typing
   await expect(mia.locator('.jaw li')).toHaveCount(4);
   await mia.keyboard.type('e 1');
@@ -392,7 +406,7 @@ test('the keys 1 2 3 take a card by their place, and the number block by its dig
   await page.click('#play');
   await page.evaluate('game.view.composer.render = () => {}; game.lobby.setOptions({ startCards: 3 }); game.lobby.start()');
   const press = async (key: string, code: string, before: number): Promise<unknown> => {
-    await page.waitForFunction(`game.match.phase === "pick" && game.match.players[0].cards.length === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`);
+    await page.waitForFunction(`game.match.phase === "pick" && game.match.opened === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`);
     return page.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${code}' })); game.match.picks[0].chosen`);
   };
   expect(await press('ArrowDown', 'Numpad2', 0), 'without Num Lock').toBe(null);
