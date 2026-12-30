@@ -238,3 +238,28 @@ test('the keys 1 2 3 take a card by their place, and the number block by its dig
   expect(await press('3', 'Numpad3', 1)).toBe(2);
   expect(await press('1', 'Digit1', 2)).toBe(0);
 });
+
+// Bug (2026-12-29): the Tab key went on to buttons that were under the open list, after the arenas to nearly all of them.
+test('an open list in the options closes when the Tab key leaves it, and the mouse still works', async ({ page }) => {
+  await page.goto('/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  const open = page.locator('.pop:visible');
+  await page.focus('#tile-gravity');
+  await page.keyboard.press('Enter');
+  await expect(open).toHaveCount(1);
+  await page.keyboard.press('ArrowLeft');
+  await expect(open).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#tile-fallDamage')).toBeFocused();
+  await expect(open).toHaveCount(0);
+  await expect(page.locator('#tile-gravity')).toHaveAttribute('aria-expanded', 'false');
+  // From one list to the next, a choice, and the same button twice.
+  await page.click('#tile-health');
+  await page.click('#tile-fallDamage');
+  await expect(open).toHaveAttribute('aria-label', 'falling costs');
+  await page.click('label:has(#opt-fallDamage-0)');
+  await expect(open).toHaveCount(0);
+  expect(await page.evaluate('game.lobby.options')).toEqual({ gravity: 90, fallDamage: 0 });
+  for (const n of [1, 0]) { await page.click('#tile-health'); await expect(open).toHaveCount(n); }
+});
