@@ -318,7 +318,8 @@ const events: LobbyEvents = {
     if (inMatch) rename();
   },
   back: (back, fresh) => {
-    const say = (who: string[], one: string, more: string): string[] => (who.length ? [`${who.join(' and ')} ${who.length > 1 ? more : one}`] : []);
+    const many = back.length + fresh.length > 2; // so many names would not fit
+    const say = (who: string[], one: string, more: string): string[] => (who.length ? [`${many && who.length > 1 ? `${who.length} friends` : who.join(' and ')} ${who.length > 1 ? more : one}`] : []);
     hud.toast([...say(back, 'is back', 'are back'), ...say(fresh, 'plays now', 'play now')].join('. '));
     rename();
   },
