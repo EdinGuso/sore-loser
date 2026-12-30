@@ -37,7 +37,8 @@ const REASONS: Record<Why, string> = {
   removed: 'The host has removed you from the game.',
   version: 'You and the host have different versions of the game open. Both reload the page, then try again.',
   flood: 'The connection was closed, because it sent too much.',
-  lost: 'The connection to the host was lost.',
+  lost: 'The connection to the host was lost. Join again to get your place back.',
+  elsewhere: 'You have opened this game in another tab.',
 };
 
 export interface LinkEvents { open: () => void; message: (m: Message) => void; closed: (reason: string) => void }

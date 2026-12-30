@@ -46,8 +46,9 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code. To prevent that, leave and invite again: that makes a new code.
 - The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
+- Whoever drops out of a match and joins again in the same tab gets the place back from the bot before the next fight, with the cards it has by then. One against one, too. This works after a reload, after a lost connection (JOIN still has the code) and when the tab was closed and is opened again.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
-- Whoever reloads the page comes back to the same game. During a match they wait for the next one.
+- Whoever reloads the page comes back to the same game. When the same game is open in two copies of a tab, the newest one counts and the other one is sent away.
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.
@@ -60,7 +61,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 
 - GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
 - When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
-- The host and each guest see each other's address. The host also gets your name, a random number for this browser tab, so that somebody can be removed, and whether you look at another window. The other guests see your name.
+- The host and each guest see each other's address. The host also gets your name, a random number for this browser tab and this game, and whether you look at another window. The number tells the host who is back and who was removed. The other guests see your name, but never the number.
 
 ## Rules
 

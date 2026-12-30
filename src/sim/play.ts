@@ -108,6 +108,8 @@ export interface Guest { link: Connection; away: boolean }
 export class HostPlay extends LocalPlay {
   /** Called when the match is decided. */
   over = (): void => {};
+  /** Called before every step in which the next fight has not really begun. Then somebody can take over from a bot. */
+  open = (): void => {};
   private game: number;
   private guests: { id: number; guest: Guest; sync: HostSync }[] = [];
   private seed: Seed;
@@ -117,21 +119,27 @@ export class HostPlay extends LocalPlay {
     super(new Recorder(rules, seed()), bots(rules, seed));
     this.game = game;
     this.seed = seed;
-    others.forEach((guest, i) => {
-      if (!guest) return;
-      const bot = this.seats[i], sync = new HostSync(game);
-      this.guests.push({ id: i + 1, guest, sync });
-      // A bot helps out while the guest cannot play. The commands are used up all the same.
-      const gone = (): boolean => guest.away || guest.link.silence > 3;
-      this.seats[i] = {
-        next: (m) => { const cmd = sync.next(m); return gone() ? bot.next(m) : cmd; },
-        // With a time limit, nobody waits for long anyway.
-        pick: (m) => (gone() && !m.rules.pickTime && m.phaseT > PATIENCE ? bot.pick!(m) : null),
-      };
-    });
+    others.forEach((guest, i) => { if (guest) this.seat(i + 1, guest); });
   }
 
+  private seat(id: number, guest: Guest, missed: GameEvent[] = []): void {
+    const bot = this.seats[id - 1], sync = new HostSync(this.game, missed);
+    this.guests.push({ id, guest, sync });
+    // A bot helps out while the guest cannot play. The commands are used up all the same.
+    const gone = (): boolean => guest.away || guest.link.silence > 3;
+    this.seats[id - 1] = {
+      next: (m) => { const cmd = sync.next(m); return gone() ? bot.next(m) : cmd; },
+      // With a time limit, nobody waits for long anyway.
+      pick: (m) => (gone() && !m.rules.pickTime && m.phaseT > PATIENCE ? bot.pick!(m) : null),
+    };
+  }
+
+  /** A guest takes over from the bot, and gets to see the fight from its start. */
+  join(id: number, guest: Guest): void { this.seat(id, guest, [{ type: 'fightStart' }]); }
+
   override step(mine: (m: Match) => Cmd): GameEvent[] {
+    const { phase, phaseT } = this.match;
+    if (phase === 'intro' || (phase === 'countdown' && !phaseT)) this.open();
     const events = super.step(mine);
     let state: MatchState | null = null; // the same object for all guests, so it is packed only once
     for (const { guest: { link }, sync } of this.guests) {

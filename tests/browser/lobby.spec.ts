@@ -142,6 +142,38 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   expect(await mia.evaluate('location.hash')).toBe('');
 });
 
+test('a guest who reloads the page during a match gets the place back from the bot at the next fight', async ({ page, browser }) => {
+  const mia = await (await browser.newContext()).newPage(), fast = 'game.view.composer.render = () => {}';
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ fights: 9, timeLimit: 0, arenas: ["Crossing"] })');
+  await mia.goto('/?intro=0&peer=9199&lag=80');
+  await mia.evaluate(fast);
+  await mia.fill('#name', 'Mia');
+  await mia.click('#toJoin');
+  await mia.fill('#code', (await page.locator('#roomCode').textContent())!);
+  await mia.press('#code', 'Enter');
+  await expect(page.locator('#team1')).toContainText('Mia');
+  await page.click('#go');
+  await mia.waitForFunction('game.mode === "play" && game.match.phase === "fight"');
+  // The card is what the place has by then. With so much health the fight cannot end before the test wants it.
+  await page.evaluate('game.match.players[1].cards = ["big"]; for (const p of game.match.players) p.hp = 1e6;');
+  await mia.reload();
+  await mia.evaluate(fast);
+  await expect(mia.locator('#lobbyText')).toHaveText('It stands 0 : 0. You play again in the next fight.');
+  await expect(mia.locator('#ready')).toBeHidden();
+  expect(await page.evaluate('[game.lobby.names[1], game.match.fight, game.match.phase]')).toEqual(['Bot (Mia)', 1, 'fight']);
+  await page.evaluate('game.match.hurt(game.match.players[0], 1e9, { x: 0, y: 1, z: 0 }, game.match.players[1])');
+  await mia.waitForFunction('game.mode === "play" && game.match.phase === "fight" && game.match.fight === 2');
+  expect(await mia.evaluate('[game.lobby.play.me, game.match.players[1].cards]')).toEqual([1, ['big']]);
+  expect(await page.evaluate('game.lobby.names[1]')).toBe('Mia');
+  // Nobody else moves this player now, and nothing in this arena does.
+  const at = 'game.match.players[1].pos', { x, z } = await page.evaluate<{ x: number; z: number }>(`({ ...${at} })`);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(`Math.hypot(${at}.x - ${x}, ${at}.z - ${z})`)).toBeLessThan(0.1);
+  await mia.keyboard.down('KeyW');
+  await page.waitForFunction(`Math.hypot(${at}.x - ${x}, ${at}.z - ${z}) > 1`);
+});
+
 // Bug (2026-12-28): until the first message of a match, a guest has a made-up match. Its cards and the name of its arena
 // stayed on the screen, so the guest chose from cards that were not there.
 test('a guest sees the real cards from the start', async ({ page, browser }) => {

@@ -5,13 +5,12 @@ What is planned and which bugs are known, in order. One line each where possible
 ## Next
 Middle priority:
 
-1. Who loses the connection during a match gets their place back from the bot at the next fight, instead of waiting in the lobby until the match is over. One against one also waits up to a minute for them, with a button to play on with a bot. Today it waits 12 seconds.
-2. Free-for-all with up to 4 players.
-3. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
+1. Free-for-all with up to 4 players.
+2. The host can remove somebody during a match, today only end it for everybody. And players can change their name in the lobby, also who came by link for the first time.
 
 Low priority:
 
-4. The known bugs below, from the top.
+3. The known bugs below, from the top.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 

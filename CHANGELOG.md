@@ -2,6 +2,15 @@
 
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
+## 2026-12-30
+- Whoever drops out of a running match gets the place back from the bot before the next fight, with the cards that place has by then, decided by the owner. A friend had dropped out and had to wait for the end of the match. It works after a reload, after a lost
+  connection and in a tab that was closed and opened again, and in every team size. One against one still waits up to 12 seconds for a silent connection, then the bot plays on there, too. No longer waiting and no button.
+- The place is given back while nobody can fight yet: at the start of the next fight, or at once when the introduction of the current one still runs. So there are always at least the 3, 2, 1 to look around.
+- A random number tells the host who is back, not the name, because everybody could type that. It belongs to one tab and one game, is never sent to other guests, and is another one in every game, so that a host cannot use it elsewhere.
+- When the same number comes twice, the newest connection counts and the old one is closed. After a crash or a lost line the host would otherwise keep the old one for 12 seconds. So a copied tab takes over instead of being a second player.
+- Whoever comes back keeps the name from before for the rest of the match. A name that a bot stands in for is not given to somebody else.
+- A guest whose connection was given up reads that it was lost, and not that the host has left the game.
+
 ## 2026-12-29
 - Tidier options, approved by the owner. The rule: numbers are for fine tuning, fun modifiers are for extremes, and nothing exists twice. The page has two groups with a line between them, and everything stays visible.
 - Gravity goes from 60 to 120% instead of from 40%, because 40% was the same as Moon. Moon stays as strong as it was. The option for damage is gone: 200% damage did nearly the same as 50% health. So is the setting for a dash, which nothing used.

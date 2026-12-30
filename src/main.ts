@@ -294,6 +294,7 @@ const events: LobbyEvents = {
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
     if (inMatch) rename();
   },
+  back: (name) => { hud.toast(`${name} is back`); rename(); },
   rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows, hud); },
 };
 const options = new OptionsPanel($('options'), $('presets'), (o) => {
@@ -347,7 +348,7 @@ function showLobby(): void {
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('lobbyText').textContent = waits ? `It stands ${s.score.join(' : ')}. You play in the next match.`
+  $('lobbyText').textContent = waits ? `It stands ${s.score.join(' : ')}. You play ${s.back ? 'again in the next fight' : 'in the next match'}.`
     : empty ? 'Each team needs somebody.'
     : !host ? (me!.ready ? 'Waiting for the host.' : '')
     : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
@@ -389,6 +390,7 @@ const JOINED = 'sore-loser-game'; // the last game this tab was in
 function join(c: string): void {
   leave();
   code = c;
+  $<HTMLInputElement>('code').value = c; // for whoever loses the connection
   // Whoever reloads the page comes back to the same game.
   try { sessionStorage.setItem(JOINED, c); } catch { /* then the page asks again */ }
   history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
@@ -404,11 +406,11 @@ function join(c: string): void {
     closed: (reason) => { if (line === mine) { toMenu(); message('Not connected', reason); } },
   });
 }
-/** The same for this tab until it is closed, so that a host can send somebody away for good. */
+/** The same for this tab and this game until the tab is closed. It tells the host who is back, and whom to send away for good. Another host must not learn it. */
 function token(): string {
   try {
-    const old = sessionStorage.getItem('sore-loser-tab') ?? crypto.randomUUID();
-    sessionStorage.setItem('sore-loser-tab', old);
+    const key = `sore-loser-tab-${code}`, old = sessionStorage.getItem(key) ?? crypto.randomUUID();
+    sessionStorage.setItem(key, old);
     return old;
   } catch { return ''; }
 }
