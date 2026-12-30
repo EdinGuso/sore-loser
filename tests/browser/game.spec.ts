@@ -606,8 +606,16 @@ test('AGAIN sleeps for a second on the end screen', async ({ page }) => {
   await page.keyboard.press('Space');
   expect(await page.evaluate('game.mode')).toBe('end');
   await expect(again).toBeDisabled();
+  // Bug (2026-12-30): a key held since the fight pressed AGAIN as soon as it woke up.
+  await page.keyboard.down('Space');
+  await page.keyboard.down('Enter');
   await page.clock.runFor(1000);
   await expect(again).toBeFocused();
+  for (const key of ['Space', 'Enter']) {
+    await page.keyboard.down(key); // once more without letting go: a repeat
+    await page.keyboard.up(key);
+    expect(await page.evaluate('game.mode'), key).toBe('end');
+  }
   await page.keyboard.press('Space');
   expect(await page.evaluate('game.mode')).toBe('play');
 });
