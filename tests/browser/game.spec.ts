@@ -177,6 +177,32 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await page.clock.runFor(200);
   await leave();
   await Promise.all([page.waitForEvent('download'), page.keyboard.press('F8')]);
+
+  // Bugs (2026-12-30): the word of a countdown that somebody left lay over the next introduction, and in the range there was no crosshair.
+  const counting = (): Promise<void> => until(page, 'game.match.phase === "countdown" && document.querySelector("#banner").childElementCount > 0', 8);
+  await play(page);
+  await counting();
+  await leave();
+  await play(page);
+  await page.clock.runFor(200);
+  expect(await page.evaluate('game.match.phase')).toBe('intro');
+  await expect(page.locator('#banner')).toBeEmpty();
+  await counting();
+  await expect(page.locator('#cross')).toHaveCSS('visibility', 'hidden');
+  await leave();
+  await page.click('#toRange');
+  await page.clock.runFor(200);
+  await expect(page.locator('#cross')).toHaveCSS('visibility', 'visible');
+  await expect(page.locator('#ammo')).toHaveCSS('visibility', 'visible');
+  await leave();
+  // Bug (2026-12-30): every note went away after two seconds, also this one with 18 words.
+  await page.click('#toJoin');
+  await page.fill('#code', 'aaa');
+  await page.press('#code', 'Enter');
+  await page.clock.runFor(3500);
+  await expect(page.locator('#toast')).toHaveClass('on');
+  await page.clock.runFor(1000);
+  await expect(page.locator('#toast')).not.toHaveClass('on');
   expect(errors).toEqual([]);
 });
 
