@@ -11,7 +11,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The seconds of the card pick and the counter of the starting cards are no longer behind the mouth when three or more people pick. The counter does not say 4 / 3 after a Mystery Box any more.
 - The opened cards in the overview have more room below them.
 - AGAIN sleeps for one second on the end screen, and the mouse waits one second before it can take a card. Whoever still jumped or shot at the end of a fight closed the result or took a card without reading it.
-- Limits for what a guest accepts from a host: events, places and early states. They leave clear room above what 8 players with 30 random cards each reach.
+- Limits for what a guest accepts from a host: events, places and early states. On a normal line, matches of 8 players with 30 random cards each lose nothing by them.
 - Unpaid Intern, Loyal Rounds and other things that aim by themselves find people behind the sheets of Laundry Day on purpose, decided by the owner.
 - Perfect Timing may double a bullet again and again between two shields, up to 32 times the damage was seen. It stays, decided by the owner, because it is rare and funny.
 - The next pull requests are chosen from the play test and a review of the whole game, see ROADMAP.md.

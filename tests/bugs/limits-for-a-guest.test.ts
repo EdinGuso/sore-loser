@@ -54,7 +54,8 @@ test('places far outside of the arena are ignored', () => {
 test('of too many early states only the first and the newest are kept', () => {
   const none = (): void => {}, lobby = new GuestLobby({ busy: false, silence: 0, ping: 0, close: none, send: none }, { changed: none, start: none, stopped: none, left: none, rows: none });
   const s = online(0).host.save();
-  for (let n = 1; n <= 90; n++) lobby.receive({ t: 'st', g: 1, n, ack: 0, s: { ...s, phaseT: n }, e: [n === 1 ? { type: 'fightStart' } : { type: 'land', id: 0, pos: v3() }] } satisfies Message);
+  // The very first one is late, as it happens online.
+  for (const n of [2, 3, 1, ...Array.from({ length: 87 }, (_, i) => i + 4)]) lobby.receive({ t: 'st', g: 1, n, ack: 0, s: { ...s, phaseT: n }, e: [n === 1 ? { type: 'fightStart' } : { type: 'land', id: 0, pos: v3() }] } satisfies Message);
   lobby.receive({ t: 'start', n: 1, g: 1, you: 1, rules: cleanRules({}), names: ['A', 'B'] });
   const { play } = lobby, e = play!.refresh(DT);
   assert.equal(play!.match.phaseT, 90);
