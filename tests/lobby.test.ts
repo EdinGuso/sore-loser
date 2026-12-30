@@ -183,7 +183,7 @@ test('a bot plays on for a guest who leaves, and somebody new takes over another
   for (const s of [g.host, tom.s]) assert.equal(s.log.at(-1), 'new Mia 2');
   assert.ok(replay(JSON.parse(JSON.stringify(g.host.play!.recorder!.save()))).exact, 'the recording is not exact');
   g.deliver();
-  assert.deepEqual(g.seats(), ['Kim0', 'Rusty1*', 'Tom1', 'Mia 20']);
+  assert.deepEqual(g.seats(), ['Kim0', 'Rusty1*', 'Tom1', 'Mia0'], 'a number stays although the name is free');
 });
 
 test('somebody new gets everything the bot has, also when the host has started alone', () => {

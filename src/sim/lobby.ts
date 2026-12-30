@@ -418,6 +418,7 @@ export class HostLobby {
       if (p.gone) Object.assign(p, { name: this.botName(), gone: undefined });
       if (p.person) p.name = p.person.name;
     }
+    for (const p of [...this.people, ...this.waiting]) this.rename(p.wish, p); // a number is only needed while the name is taken
     for (const p of this.waiting.splice(0).sort((a, b) => first.get(b)! - first.get(a)!)) if (!this.seat(p)) p.link.close('full');
     this.changed();
   }
