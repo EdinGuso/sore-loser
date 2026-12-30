@@ -48,7 +48,7 @@ export function cleanRows(x: unknown, players: number): Row[] {
 /** Share of the fired bullets that hit, directly or with their blast. Rows from the network can claim more than all. */
 export const hitRate = (r: Row): number => (r.shots ? Math.min(1, r.hits / r.shots) : 0);
 
-export interface Award { title: string; id: number; text: string }
+interface Award { title: string; id: number; text: string }
 
 /** Up to three awards, at most one per player. The first ones in the list win, the last one always goes to the most cards. */
 export function awards(rows: Row[], cards: number[]): Award[] {

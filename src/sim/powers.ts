@@ -223,7 +223,7 @@ const kin = (id: number, k: number): number => Math.imul(id * 1024 + k + 1, 0x9e
 /** The little moon of Unpaid Intern shoots by itself, on the host only. Its bullets trigger no other card. */
 export function moonShot(m: Match, p: Player): void {
   if (!p.stats.moon || p.fx.moon > 0 || m.predict || m.phase !== 'fight' || !p.alive) return;
-  const from = moonOf(p);
+  const from = v3(p.pos.x, p.pos.y + 2.4 * p.stats.size, p.pos.z);
   const walls = m.boxes.filter((b) => !b.glass); // it shoots at whoever it sees, and glass breaks
   let best = POWER.moonReach, to = null;
   for (const q of m.enemies(p)) {
@@ -238,7 +238,6 @@ export function moonShot(m: Match, p: Player): void {
   m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(lob(sub(to, from), speed, GUN.bulletGravity)), speed), POWER.moonDamage * shotDamage(p), 0.12));
   m.effect('moon', p, from, to);
 }
-export const moonOf = (p: Player): { x: number; y: number; z: number } => v3(p.pos.x, p.pos.y + 2.4 * p.stats.size, p.pos.z);
 
 /** How fast a bullet falls. Neither the option for gravity nor light air changes it, and what is steered does not fall. */
 export function fallOf(m: Match, b: Bullet): number {

@@ -3,7 +3,7 @@ import { cos, sin, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 
 /** glow, accent and field should be three clearly different colours. None may be close to the players' orange or blue. */
-export interface Palette {
+interface Palette {
   sky: string; low: string; body: string; top: string; cover: string; glow: string; accent: string; field: string;
   /** For arenas with blocks in several colours, which take turns. */
   covers?: string[];

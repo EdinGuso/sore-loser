@@ -43,7 +43,7 @@ const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 const SHOT_DAMAGE = 10;
 
 /** No rounds: whoever is knocked out is full again at once, and nobody ever wins. */
-export class RangeMatch extends Match {
+class RangeMatch extends Match {
   private homes: V3[];
 
   constructor(seed: number) {

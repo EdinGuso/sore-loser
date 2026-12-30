@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
-import { CARD_IDS, CARDS, FAMILIES, isCardId, LAST_WORD, statsFor } from '../src/sim/cards.ts';
+import { CARD_IDS, CARDS, isCardId, LAST_WORD, statsFor } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, GUN, MOVE, POWER, ROUND } from '../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
@@ -60,12 +60,13 @@ function caught(cards: CardId[], late = false): Match {
 
 // ---------- Numbers and words ----------
 test('every card has a name, and excludes only cards that exist', () => {
-  assert.equal(FAMILIES.length, 59);
+  const families = new Set<string>(CARD_IDS.map((id) => CARDS[id].family));
+  assert.equal(families.size, 59);
   for (const id of CARD_IDS) {
     const c = CARDS[id];
     assert.ok(c.name && c.text, `${id} has no words`);
     assert.ok(isCardId(c.family), 'the first tier has the name of the family');
-    for (const n of c.not) assert.ok((FAMILIES as string[]).includes(n), `${id} excludes ${n}, which does not exist`);
+    for (const n of c.not) assert.ok(families.has(n), `${id} excludes ${n}, which does not exist`);
   }
 });
 

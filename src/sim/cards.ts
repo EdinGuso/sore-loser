@@ -342,7 +342,6 @@ for (const [family, k] of Object.entries(KINDS) as [Family, Kind][]) {
   }
 }
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
-export const FAMILIES = Object.keys(KINDS) as Family[];
 /** For everything that comes from outside. */
 export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Object.hasOwn(CARDS, x);
 

@@ -1,5 +1,5 @@
 import { isCardId } from './cards.ts';
-import { DT, MAX_LAG, REWIND } from './config.ts';
+import { MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, dist, hypot, len, lerp, scale, segBoxes, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
 import { centre, inReach } from './match.ts';
@@ -308,7 +308,4 @@ export class GuestSync {
     this.quiet++;
     return { msg: { t: 'in', g: this.game, n: tail[0].n, c: tail.map((p) => p.w), ...(late >= SHORT && { late }) }, events };
   }
-
-  /** Delay between pressing a key and the host using it, in seconds. */
-  get delay(): number { return this.pending.length * DT; }
 }
