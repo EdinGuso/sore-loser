@@ -117,7 +117,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'vacuum': fx.pop(e.pos, color, 2, true); fx.sweep(e.pos, 9, '#c8b0ff', 0.6); break;
     case 'piano':
       if (dist(e.pos, e.to) > 0.1) { fx.pop(e.to.y > e.pos.y ? e.to : e.pos, '#d8b08a', 0.8); break; } // it hangs up there, or lets go
-      view.shots.crash(e.pos);
+      view.shots.crash(match, e.pos);
       // Nobody sees what falls on their own head. A meter more than it reaches, because a guest is already a little further.
       if (!quiet && p.team !== my.team && dist(e.pos, centre(my)) < POWER.pianoSize * 0.6 + my.stats.size + 1) hud.callout('SPECIAL DELIVERY', `from ${names[e.id]}`, color);
       fx.pop(e.pos, '#ffe0a8', 2.2, true);
