@@ -278,7 +278,7 @@ function leave(): void {
 }
 function toMenu(): void { leave(); show('menu'); }
 /** Whether a friend is in the game of the host who sits here. */
-const hasFriends = (): boolean => lobby?.role === 'host' && lobby.people.length + lobby.state.waiting.length > 0;
+const hasFriends = (): boolean => lobby?.role === 'host' && lobby.hasGuests;
 /** For the buttons that take the host out of the game, and with them everybody else. */
 function out(): void { if (hasFriends()) ask('Close the game for everybody?', 'CLOSE IT', toMenu); else toMenu(); }
 function pause(): void {

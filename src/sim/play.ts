@@ -108,7 +108,7 @@ export interface Guest { link: Connection; away: boolean }
 export class HostPlay extends LocalPlay {
   /** Called when the match is decided. */
   over = (): void => {};
-  /** Called before every step in which the next fight has not really begun. Then somebody can take over from a bot. */
+  /** Called before every step during the introduction of a fight, or before the first step of the 3, 2, 1. Then somebody can take over from a bot. */
   open = (): void => {};
   private game: number;
   private guests: { id: number; guest: Guest; sync: HostSync }[] = [];

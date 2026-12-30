@@ -39,7 +39,7 @@ export interface LobbyState {
   playing: boolean;
   /** Whether this person was in the match before and is in it again from the next fight on. */
   back: boolean;
-  /** Who came during the match. */
+  /** Who came during the match and plays in the next one. Whoever is coming back is not among them, see back. */
   waiting: string[];
   /** Rounds won so far, while a match is running. */
   score: number[];
@@ -88,7 +88,7 @@ export class HostLobby {
   private banned = new Set<string>();
   private teamOf = new Map<string, number>(); // where somebody was who has left, by their token
   private game = 0; // number of the current match, so that late messages from the one before are ignored
-  private sent = 0; // counts lists and starts, because messages can overtake each other
+  private sent = 0; // counts lists, starts and who left or is back, because messages can overtake each other
   private rulesSince = 0; // the first list with the current options
   private stoppedGame = 0; // the last match that ended before anybody won
   private seed: Seed;
@@ -107,6 +107,8 @@ export class HostLobby {
 
   get state(): LobbyState { return this.stateFor(null); }
   get people(): Person[] { return this.places.flatMap((p) => p.person ?? []); }
+  /** Whether anybody else is here, also somebody who waits. */
+  get hasGuests(): boolean { return this.people.length + this.waiting.length > 0; }
   size(team: number): number { return this.places.filter((p) => p.team === team).length; }
   get sizes(): [number, number] { return [this.size(0), this.size(1)]; }
   get canStart(): boolean { return !this.playing && this.sizes.every((n) => n > 0); }

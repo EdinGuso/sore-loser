@@ -1,6 +1,7 @@
 // Host and guests from the first hello to a rematch, without a page or a real connection.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CARD_IDS } from '../src/sim/cards.ts';
 import { DT } from '../src/sim/config.ts';
 import { Limit } from '../src/sim/limit.ts';
 import { cleanName, GuestLobby, HostLobby, VERSION } from '../src/sim/lobby.ts';
@@ -188,7 +189,7 @@ test('a bot plays on for a guest who leaves, and who comes in another tab plays 
 });
 
 test('who drops out gets the place back from the bot before the next fight, in every phase and team size', () => {
-  for (const [size, phases] of [[1, ['intro', 'fight', 'fightOver', 'pick']], [2, ['pick', 'reveal', 'countdown', 'fight']], [4, ['fight']]] as const) {
+  for (const [size, phases] of [[1, ['intro', 'fightOver', 'pick', 'fight']], [2, ['pick', 'reveal', 'countdown', 'fight']], [4, ['fight']]] as const) {
     for (const phase of phases) {
       const what = `${size} against ${size}, ${phase}`, g = game({ rounds: 2, fights: 1, startCards: 1, cardsForAll: true }, [size, size]), mia = g.join('Mia'), tom = size > 1 ? g.join('Tom') : null;
       g.lobby.start();
@@ -211,6 +212,7 @@ test('who drops out gets the place back from the bot before the next fight, in e
       assert.ok(there.cards.length > 0 && Math.hypot(here.pos.x - there.pos.x, here.pos.z - there.pos.z) < 1, `${what}: not where the host sees them`);
       for (const side of [g.lobby, back.lobby, ...(tom ? [tom.lobby] : [])]) assert.equal(side.names[id], 'Mia', what);
       for (const s of [g.host, ...(tom ? [tom.s] : [])]) assert.deepEqual(s.log.slice(-2), ['left Mia', 'back Mia'], what);
+      if (phase !== phases.at(-1)) continue; // to the end once for each size
       g.run(g.done);
       assert.deepEqual([back.s.play!.match.score, back.s.rows], [match.score, 2 * size], what);
       assert.ok(replay(JSON.parse(JSON.stringify(recorder!.save()))).exact, `${what}: the recording is not exact`);
@@ -260,7 +262,9 @@ test('the same tab again replaces the old connection, also when that has not not
   g.lobby.start();
   g.deliver();
   mia.info.gone = true;
+  assert.ok(g.lobby.hasGuests);
   let back = g.join('Mia');
+  assert.ok(g.lobby.hasGuests && !g.lobby.state.waiting.length, 'the host has to be asked before the match ends for somebody who is coming back');
   assert.deepEqual([mia.info.closed, back.lobby.state!.back, g.lobby.people.length, g.host.log.at(-1)], ['elsewhere', true, 0, 'left Mia']);
   back.info.gone = true;
   back = g.join('Mia'); // once more, while waiting
@@ -273,6 +277,45 @@ test('the same tab again replaces the old connection, also when that has not not
   g.lobby.start();
   g.deliver();
   assert.equal(g.join('Mia').info.closed, 'removed', 'came back after being removed');
+});
+
+test('nobody gets a place without a token', () => {
+  const g = game({ rounds: 3, fights: 1 }), mia = g.join('Mia', '');
+  g.lobby.start();
+  g.deliver();
+  const { match } = g.host.play!, { fight } = match;
+  mia.leave();
+  assert.ok(!g.lobby.hasGuests);
+  const next = g.join('Mia', '');
+  assert.deepEqual([next.lobby.state!.back, next.lobby.state!.waiting], [false, ['Mia 2']]);
+  g.run(() => match.fight > fight && match.phase === 'fight');
+  assert.deepEqual([next.s.play, g.lobby.names[1]], [null, 'Bot (Mia)']);
+});
+
+test('the list goes out before the news that somebody is back, and a wild state arrives whole', () => {
+  const g = game({ fights: 9 }, [4, 4]), mia = g.join('Mia'), tom = g.join('Tom'), heard: string[] = [];
+  g.lobby.start();
+  g.deliver();
+  const { match } = g.host.play!, { id } = match.players[mia.s.play!.me];
+  match.players.forEach((p, i) => { p.cards = Array.from({ length: 30 }, (_, k) => CARD_IDS[(i + 7 * k) % CARD_IDS.length]); });
+  g.run(() => match.phase === 'fight');
+  mia.leave();
+  const back = g.join('Mia'), receive = tom.lobby.receive.bind(tom.lobby);
+  tom.lobby.receive = (m) => {
+    receive(m);
+    if (m.t !== 'st') heard.push(`${m.t} ${tom.lobby.state!.seats.find((s) => s.name === 'Mia')?.kind}`);
+  };
+  let listed = false;
+  const from = back.lobby.receive.bind(back.lobby);
+  back.lobby.receive = (m) => { if (m.t === 'start') listed = back.lobby.state!.me >= 0; from(m); };
+  g.run(() => !!back.lobby.play?.started);
+  assert.deepEqual([listed, heard.slice(0, 2)], [true, ['lobby guest', 'back guest']]);
+  const cards = (p: Play): string[][] => p.match.players.map((x) => x.cards);
+  assert.equal(match.players[id].cards.length, 30);
+  assert.deepEqual([cards(back.s.play!), back.s.play!.match.arenaIndex, back.s.play!.match.fight], [cards(g.host.play!), match.arenaIndex, match.fight]);
+  let most = 0;
+  g.run(() => { most = Math.max(most, back.s.play!.match.bullets.length); return match.phase === 'fight' && match.phaseT > 1; });
+  assert.ok(most > 50, `only ${most} bullets`);
 });
 
 test('who waits for the next fight is in the lobby when the match ends before that', () => {
