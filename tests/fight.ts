@@ -13,7 +13,7 @@ import './no-intro.ts';
 
 /** The first step of a fight without a time limit, in the arena with this name or in just this version of one. cards: those of each player. */
 export function fight(where: string | Arena, cards: CardId[][] = [], rules: Partial<Rules> = {}): Match {
-  const m = new Match(cleanRules({ timeLimit: 0, arenas: [typeof where === 'string' ? where : where.name], ...rules }), 1), s = m.save();
+  const name = typeof where === 'string' ? where : where.name, m = new Match(cleanRules({ timeLimit: 0, arenas: [name], ...rules }), 1), s = m.save();
   if (typeof where !== 'string') Object.defineProperty(m, 'arena', { value: where });
   s.players.forEach((p, i) => { p.cards = cards[i] ?? []; });
   m.load({ ...s, phase: 'reveal', phaseT: 99 });
@@ -21,6 +21,7 @@ export function fight(where: string | Arena, cards: CardId[][] = [], rules: Part
   m.phaseT = ROUND.countdown;
   step(m);
   if (m.phase !== 'fight') throw new Error('the fight has not begun');
+  if (m.arena.name !== name) throw new Error(`the fight is in ${m.arena.name}, not in ${name}`); // the rules drop a name that they do not know
   m.events = [];
   return m;
 }
