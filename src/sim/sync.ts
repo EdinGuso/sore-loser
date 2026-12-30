@@ -1,7 +1,8 @@
 import { isCardId } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
-import { add, clamp, copy, cos, dist, hypot, len, lerp, scale, sin, sub, v3 } from './math.ts';
+import { add, clamp, copy, cos, dist, hypot, len, lerp, scale, segBoxes, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
+import { centre } from './match.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
 import { standsOn } from './mechanics.ts';
 import { pace, wind } from './powers.ts';
@@ -37,6 +38,7 @@ export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: Match
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
 const SNAPSHOT_EVERY = 2;
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
+const GLIDE = 12, CORNER = 4; // metres. Whoever is corrected by more than the first is there at once, by more than the second only through a wall
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 export const flags = (c: Cmd): number => Number(c.fire) | (Number(c.jump) << 1) | (Number(c.block) << 2) | (Number(c.reload) << 3);
@@ -144,8 +146,9 @@ export class HostSync {
 
 export class GuestSync {
   readonly me: number;
-  /** Leftover corrections per player, faded out over a few frames so they are not visible as jumps. */
+  /** Leftover corrections per player. They glide to nothing within a third of a second, so they are not visible as jumps. */
   offset: V3[];
+  private drift: V3[]; // how fast they change
   started = false;
   private pending: { n: number; w: Wire }[] = [];
   private n = 0;
@@ -163,6 +166,7 @@ export class GuestSync {
     this.game = game;
     this.me = me;
     this.offset = Array.from({ length: players }, () => v3());
+    this.drift = this.offset.map(() => v3());
     this.guess = this.offset.map(idleCmd);
   }
 
@@ -224,16 +228,24 @@ export class GuestSync {
     this.spare = 99;
   }
 
+  /** A spring that starts and ends gently and never swings back. Weaker for large corrections, so that one sees the way. */
+  private glide(dt: number): void {
+    this.offset.forEach((o, i) => {
+      const w = lerp(28, 16, clamp((len(o) - 0.5) / 3, 0, 1)), fade = Math.exp(-w * dt), c = add(this.drift[i], o, w);
+      this.offset[i] = scale(add(o, c, dt), fade);
+      this.drift[i] = scale(add(this.drift[i], c, -w * dt), fade);
+    });
+  }
+
   /** Takes over the newest state, if any, and replays own commands the host has not used yet. */
   apply(match: Match, dt: number): GameEvent[] {
-    const fade = Math.exp(-14 * dt);
-    this.offset = this.offset.map((o) => scale(o, fade));
+    this.glide(dt);
     const m = this.state;
     const e = this.remote.filter((x) => this.fromHost(x));
     this.remote = [];
     this.state = null;
     if (m) {
-      const before = match.players.map((p) => copy(p.pos)), fight0 = match.fight;
+      const before = match.players.map((p) => copy(p.pos)), fight0 = this.started ? match.fight : -1;
       try { match.load(m.s); } catch { return e; } // broken state: wait for the next one
       this.started = true;
       // Best guess for the others: they keep going the way they are going.
@@ -254,9 +266,12 @@ export class GuestSync {
       }
       this.follow(m.n, match);
       e.push(...this.own(match, true));
+      const swapped = e.some((x) => x.type === 'effect' && x.card === 'swap');
       match.players.forEach((p, i) => {
-        const d = add(this.offset[i], sub(before[i], p.pos));
-        this.offset[i] = fight0 !== match.fight || len(d) > 4 ? v3() : d;
+        const d = sub(before[i], p.pos), far = len(d);
+        const cut = fight0 !== match.fight || far > GLIDE || (swapped && far > 1) || (far > CORNER && !!segBoxes(centre(p), d, match.boxes));
+        this.offset[i] = cut ? v3() : add(this.offset[i], d);
+        if (cut) this.drift[i] = v3();
       });
     }
     return e;
