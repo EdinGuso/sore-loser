@@ -145,7 +145,8 @@ export class HostLobby {
     const old = token && here.find((p) => p.token === token) || other && here.find((p) => p.browser === browser && p.link.silence > 3);
     if (old) { this.left(old.link); old.link.close('elsewhere'); }
     if (token && browser && !this.wasIn.has(token)) this.follow(token, browser);
-    if (this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
+    // Whoever has a place in the match gets it in any case. When it ends, there may be one person too many, see finish.
+    if (!this.placeOf({ token }) && this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
     const person: Person = { link, away: m.away === true, name: '', token, browser, ready: false, asked: 0, awaySince: 0 };
     person.name = this.placeOf(person)?.gone!.name ?? this.free(cleanName(m.name) || 'Friend');
     if (this.playing) this.waiting.push(person); else this.seat(person);
@@ -241,11 +242,14 @@ export class HostLobby {
     return [1, 0].sort((a, b) => Number(b === before) - Number(a === before) || humans(a) - humans(b) || this.size(a) - this.size(b));
   }
 
-  /** In the place of a bot if there is one. */
-  private seat(person: Person): void {
-    const team = this.teamsFor(person).find((t) => this.botsIn(t).length || this.size(t) < TEAM_SIZE) ?? 1, [place] = this.botsIn(team);
+  /** In the place of a bot if there is one. False when both teams are full of people. */
+  private seat(person: Person): boolean {
+    const team = this.teamsFor(person).find((t) => this.botsIn(t).length || this.size(t) < TEAM_SIZE);
+    if (team === undefined) return false;
+    const [place] = this.botsIn(team);
     if (place) Object.assign(place, { person, name: person.name }); else this.places.push({ team, name: person.name, person });
     if (this.even) this.level();
+    return true;
   }
 
   // ---------- What the host can change ----------
@@ -371,7 +375,7 @@ export class HostLobby {
     }
     // Whoever was in the match goes first, or somebody new could take the place in their team.
     const known = ({ token }: Person): number => Number(this.wasIn.has(token));
-    for (const p of this.waiting.splice(0).sort((a, b) => known(b) - known(a))) this.seat(p);
+    for (const p of this.waiting.splice(0).sort((a, b) => known(b) - known(a))) if (!this.seat(p)) p.link.close('full');
     this.changed();
   }
 
