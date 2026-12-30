@@ -54,7 +54,7 @@ export const FUN = {
   ice: { name: 'Ice floor', text: 'Nobody can stop' },
   rubber: { name: 'Rubber world', text: 'All bullets bounce' },
   boom: { name: 'Boom party', text: 'All bullets explode' },
-  glass: { name: 'Glass bones', text: 'A quarter of the health' },
+  glass: { name: 'Glass bones', text: '25% of the health. Do not fall' },
   tiny: { name: 'Tiny', text: 'Everybody is small' },
   vampires: { name: 'Vampires', text: 'Damage heals you' },
 };

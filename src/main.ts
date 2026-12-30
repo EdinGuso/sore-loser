@@ -152,13 +152,14 @@ async function saveRecording(): Promise<void> {
 }
 
 // ---------- Personal settings ----------
-const SLIDERS = ['volume', 'effects', 'music', 'mouse'] as const;
+const SLIDERS = ['volume', 'effects', 'music', 'mouse', 'crosshair'] as const;
 function applySettings(): void {
-  const { calm, muted, volume, effects, music, mouse, name } = settings;
+  const { calm, muted, volume, effects, music, mouse, crosshair, name } = settings;
   view.world.calm = view.fx.calm = hud.calm = calm;
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
+  document.body.style.setProperty('--crosshair', String(crosshair / 100));
   $<HTMLInputElement>('name').value = $<HTMLInputElement>('myName').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
   for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
@@ -384,10 +385,11 @@ function showLobby(): void {
   $('lobbyText').textContent = waits ? `It stands ${s.score[s.back ?? 0]} : ${s.score[1 - (s.back ?? 0)]}. You play ${s.back === null ? 'in the next match' : 'again in the next fight'}.`
     : empty ? 'Each team needs somebody.'
     : !host ? (me!.ready ? 'Waiting for the host.' : '')
-    : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
+    : !online ? '' : !guests.length ? 'Send friends the code. Keep this page open.'
     : missing ? `${missing} not ready` : 'Everybody is ready';
   if (waited && !waits && !s.playing) hud.toast('The match is over');
   waited = waits;
+  $('lobbyText').classList.toggle('beside', host && !empty); // not below GO
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
   if (!host && changed.length) hud.toast(`The host changed: ${changed.join(', ')}`);
   lastOptions = s.options;

@@ -41,13 +41,13 @@ const LIST = [...OFTEN, ...FINE];
 
 const PRESETS: { name: string; text: string; skin: Skin; options: Options }[] = [
   { name: 'Classic', text: 'The normal game', skin: ['#ff8a2b', '#d9600a'], options: {} },
-  { name: 'Quick', text: 'Over in two minutes', skin: ['#ffdd1f', '#cf9f00'], options: { rounds: 3, fights: 1 } },
+  { name: 'Quick', text: 'Over in a few minutes', skin: ['#ffdd1f', '#cf9f00'], options: { rounds: 3, fights: 1 } },
   { name: 'Sniper', text: 'One hit is enough', skin: ['#5fe07c', '#249a48'], options: { fun: ['glass'], bulletSpeed: 200, fallDamage: 15, help: false } },
   { name: 'Hockey', text: 'Ice, and falling off is the end', skin: ['#aef3ff', '#4fafc9'], options: { fun: ['ice'], speed: 130, fallDamage: DEADLY } },
   { name: 'Chaos', text: 'Another surprise every round', skin: ['#ff62c0', '#c01f83'], options: { fun: FUN_IDS, startCards: 3, cardsForAll: true, quality: 3 } },
 ];
 
-const calm = (a: Arena): boolean => layouts(a).every((l) => !l.belts && !l.zones && !l.boxes.some((b) => b.move || b.glass || b.ice || b.bouncy));
+const calm = (a: Arena): boolean => layouts(a).every((l) => !l.belts && !l.zones && !l.sheets && !l.boxes.some((b) => b.move || b.glass || b.ice || b.bouncy));
 const namesOf = (test: (a: Arena) => boolean): string[] => ARENAS.filter(test).map((a) => a.name);
 /** Groups of arenas to choose with one click. */
 const ARENA_SETS: { name: string; text: string; arenas?: string[] }[] = [
@@ -55,7 +55,7 @@ const ARENA_SETS: { name: string; text: string; arenas?: string[] }[] = [
   { name: 'Small', text: 'Made for one or two players a side', arenas: namesOf((a) => a.fits[1] <= 2 || !!a.large) },
   { name: 'Large', text: 'Made for up to four players a side', arenas: namesOf((a) => a.fits[1] === 4) },
   { name: 'Calm', text: 'Nothing moves, breaks, slips or throws you back', arenas: namesOf(calm) },
-  { name: 'Wild', text: 'Belts, glass, ice, jelly, light air and platforms that move', arenas: namesOf((a) => !calm(a)) },
+  { name: 'Wild', text: 'Belts, glass, ice, jelly, light air, sheets and platforms that move', arenas: namesOf((a) => !calm(a)) },
 ];
 
 /** Arenas side by side in the list. */

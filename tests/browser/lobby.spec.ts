@@ -76,6 +76,20 @@ test('the list of arenas leaves room for the OK button, also with 46 of them', a
   }
 });
 
+// Bug (2026-12-29): the group Calm says that nothing moves, but Laundry Day was in it, where a gust lifts the sheets again and again.
+test('Laundry Day is not calm but wild', async ({ page }) => {
+  await page.goto('/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  await page.click('#tile-arenas');
+  const chosen = async (group: string): Promise<string[]> => { await page.click(`.sets label:has-text("${group}")`); return page.locator('.arenaList label:has(input:checked)').allTextContents(); };
+  const calm = await chosen('Calm'), wild = await chosen('Wild');
+  expect(calm).toContain('Crossing');
+  expect(calm).not.toContain('Laundry Day');
+  expect(wild).toContain('Laundry Day');
+  expect(calm.length + wild.length).toBe(await page.locator('.arenaList label').count());
+});
+
 // Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
 test('a new list of players does not swallow a click', async ({ page }) => {
   await host(page);
@@ -121,6 +135,16 @@ test('very wide names stay in their place', async ({ page }) => {
 // Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
 test('a guest who reloads the page is back in the same game', async ({ page, browser }) => {
   await host(page);
+  // Bug (2026-12-30): GO covered what the host reads, before and after somebody has joined. And it must not push the note beside it into two lines.
+  const besideGo = async (): Promise<void> => {
+    await page.hover('#go');
+    await page.waitForTimeout(300); // it grows
+    const [text, go] = await page.evaluate<number[]>(`[document.querySelector('#lobbyText').getBoundingClientRect().right, document.querySelector('#go').getBoundingClientRect().left]`);
+    expect(text).toBeLessThan(go);
+  };
+  await expect(page.locator('#lobbyText')).toContainText('Keep this page open');
+  await besideGo();
+  expect(await page.evaluate(`document.querySelector('#lobbyNote').getBoundingClientRect().height / document.querySelector('#lobbyText').getBoundingClientRect().height`)).toBeLessThan(0.6);
   await page.click('button:has-text("Sniper")');
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
   await mia.goto('/?intro=0&peer=9199');
@@ -138,6 +162,20 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   await expect(mia.locator('#ready')).toBeVisible().catch(async (e: Error) => { throw new Error(`${await mia.evaluate('[game.mode, messageTitle.textContent, messageText.textContent].join(" | ")')}\n${e.message}`); });
   await expect(page.locator('#team1')).toContainText('Mia');
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
+  // Bugs (2026-12-30): GO covered "1 not ready", and with more than four changes a long name of an arena ran into the "+3".
+  await expect(page.locator('#lobbyText')).toHaveText('1 not ready');
+  await besideGo();
+  await page.evaluate(`game.lobby.setOptions({ rounds: 1, fights: 1, health: 150, arenas: ['Bad Neighbours'], quality: 1, gravity: 60 })`);
+  await expect(mia.locator('.change.more')).toHaveText('+3');
+  await expect(mia.locator('.change b').last()).toHaveText('Bad Neighbours');
+  const [name, more] = await mia.evaluate<number[]>(`[[...document.querySelectorAll('.change b')].at(-1).getBoundingClientRect().right, document.querySelector('.change.more').getBoundingClientRect().left]`);
+  expect(name).toBeLessThan(more);
+  // Four wide ones: the button for all options went below READY.
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Bad Neighbours'], fun: ['rubber'], health: 150, bulletSpeed: 200 })`);
+  await expect(mia.locator('.change')).toHaveCount(4);
+  await expect(mia.locator('.change.more')).toHaveCount(0);
+  const [button, ready] = await mia.evaluate<number[]>(`[document.querySelector('#openOptions').getBoundingClientRect().right, document.querySelector('#ready').getBoundingClientRect().left]`);
+  expect(button).toBeLessThan(ready);
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
 });
