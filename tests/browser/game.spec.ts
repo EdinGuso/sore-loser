@@ -6,6 +6,8 @@ import { replay } from '../../src/sim/recording.ts';
 import type { Recording } from '../../src/sim/recording.ts';
 import { ARENAS, arenasFor } from '../../src/sim/arenas.ts';
 import { VERSION } from '../../src/sim/lobby.ts';
+import { hitRate } from '../../src/sim/tally.ts';
+import type { Row } from '../../src/sim/tally.ts';
 import { JOBS } from '../../src/sound/bank.ts';
 import { fight, open, openFrozen, play, still, until, watch } from './page.ts';
 
@@ -18,12 +20,20 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   await play(page);
   // Every step is compared, because each fight starts fresh and would hide a difference in the one before.
   await page.evaluate(`{
-    const m = game.match, step = m.step.bind(m);
+    const m = game.match, step = m.step.bind(m), me = m.players[0], { position } = game.view.camera;
+    let far = 0;
     window.steps = [];
-    m.step = (cmds) => { step(cmds); steps.push(JSON.stringify(m.save())); };
+    window.alone = 0; // the most steps in a row that the camera was far away. For a moment it may be, after changing places
+    m.step = (cmds) => {
+      step(cmds);
+      steps.push(JSON.stringify(m.save()));
+      far = m.phase === 'fight' && me.alive && position.distanceTo(me.pos) > 10 ? far + 1 : 0;
+      alone = Math.max(alone, far);
+    };
   }`);
   await until(page, 'game.mode === "end"', 600, 1);
   expect(Math.max(...await page.evaluate<number[]>('game.match.score'))).toBe(2);
+  expect(await page.evaluate('alone'), 'the camera stays with the player').toBeLessThan(30);
   await expect(page.locator('#endScore')).toHaveText(/^Final score (2 : [01]|[01] : 2)$/);
 
   // Node plays the recording, so this also notices when the browser calculates differently.
@@ -107,6 +117,7 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   // Fast clicks on the same card all count, also when it is drawn anew.
   await page.dblclick('#shelf [data-card="big"]');
   await page.click('#shelf [data-card="big"]');
+  expect((await cards()).length).toBe(3);
   await page.dblclick('#rangeOwn [data-card="big"]');
   expect(await cards()).toEqual(['big']);
 
@@ -944,11 +955,12 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');
   await host.click('#go');
   for (const page of [host, mia, tom]) await mode(page, 'end');
-  const score = await host.evaluate<number[]>('game.match.score'), cells = (page: Page): Promise<string[]> => page.locator('#table td:not(:first-child, :last-child)').allTextContents();
+  const score = await host.evaluate<number[]>('game.match.score'), cells = (page: Page): Promise<string[]> => page.locator('#table tr:has(td)').evaluateAll((lines) => lines.map((tr) => [...tr.children].slice(1, 4).map((td) => td.textContent).join(' ')));
   expect(score[0] + score[1]).toBe(1);
   await expect(tom.locator('#endScore')).toHaveText(`Final score ${score[0]} : ${score[1]}`);
   await expect(mia.locator('#endScore')).toHaveText(`Final score ${score[1]} : ${score[0]}`);
-  expect(await cells(host)).toEqual(Array(12).fill(expect.stringMatching(/^\d+%?$/))); // knock-outs, damage and hits of four players
+  const rows = await host.evaluate<Row[]>('game.lobby.play.tally.rows');
+  expect((await cells(host)).sort()).toEqual(rows.map((r) => `${r.outs} ${Math.round(r.damage)} ${Math.round(hitRate(r) * 100)}%`).sort());
   await expect.poll(() => cells(mia)).toEqual(await cells(host));
 
   for (const page of [host, mia, tom]) await page.click('#rematch');
