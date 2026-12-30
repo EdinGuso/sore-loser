@@ -171,8 +171,9 @@ test('the host is asked before something ends for friends, and only then', async
   await join();
   await page.click('#go');
   await page.waitForFunction('game.mode === "play" && game.match.phase === "fight"');
-  await page.evaluate('document.pointerLockElement ? document.exitPointerLock() : 0');
-  if (await mode() === 'play') await page.keyboard.press('Escape');
+  // Letting go of the mouse pauses by itself, a moment later.
+  if (!await page.evaluate('!!document.pointerLockElement && (document.exitPointerLock(), true)')) await page.keyboard.press('Escape');
+  await page.waitForFunction('game.mode === "paused"');
   await page.click('#quit');
   await expect(sure).toContainText('Close the game for everybody?');
   await page.keyboard.press('Escape');

@@ -259,7 +259,7 @@ test('first person still has a gun after the first match', async ({ page }) => {
   expect(before, 'no gun in the first match either').toBeGreaterThan(0);
   await page.evaluate('Object.assign(game.match.players[1], { hp: 1 }).pos.y = -40');
   await until(page, 'game.mode === "end"', 10);
-  await page.clock.runFor(500);
+  await page.clock.runFor(1000); // so long it sleeps
   await page.click('#rematch');
   await until(page, 'game.match.phase === "fight"', 5);
   await page.clock.runFor(1000);
