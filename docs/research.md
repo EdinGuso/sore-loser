@@ -355,6 +355,8 @@ everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good
 - While the sounds are made, 99% of the pictures come within 17 ms, the same as with the sound off.
 - The browser's compressor makes everything 1.65 times louder with these settings, and 3.03 times with those for calm effects. That cannot be turned off, so it is taken back afterwards.
 - All instruments are in tune within 12 cents.
+- The silence at the end of a sound is cut off below -68 dB. All sounds together are 30.9 MB, without the cut 32.4 MB.
+- The base tone of a real meow lies at about 400 to 1200 Hz (Nicastro and Owren 2003). The house cat in the game goes from about 400 to 750 Hz, the tomcat from 240 to 490 Hz, because she is as big as a house.
 - Creating the audio context takes 0.1 s. It happens while the page loads, because at the first click it was seen as a hitch.
 
 ## Very long matches

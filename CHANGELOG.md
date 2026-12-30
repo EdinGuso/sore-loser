@@ -3,6 +3,15 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- 20 sounds are new (0.27.2). The owner listened to all 76, found 20 of them annoying, too loud or not quite right, and chose each new one out of three. Everything is still made by code.
+- The normal shot is a little quieter and clearer, because it is heard most and sounded damp. Large bullets are quieter, explosions scratch less, and the fanfare for a yellow card is softer and shorter. The last bullet of Last Word and the loaded One and Done have more punch.
+- Straight Answer has a rifle of its own instead of a small crack on top of the normal shot. Up to six of them sound at once, as with the shot that it replaces.
+- The hit marker is always the same two dry clicks, as in other shooters. Before, quick hits climbed a scale, and that did not feel like having hit somebody. Hits of 45 damage or more get a heavy blow instead of a rubber duck.
+- Heads or Tails is only heard when a shot is lucky, and only shortly. The sound for bad luck came too often and is gone.
+- Whoever is knocked out gets a bonk on the head and little birds. The bicycle bell of Excuse Me is a thud with an "oof", Free Lunch bites and swallows, Switcheroo sucks somebody away and pops, Spicy Rounds sizzle, and Power Nap snores.
+- The Cat sounds like a real cat, made by code and not recorded. Her two meows, of a house cat and of an old tomcat, take turns. After a purr as large as a house comes a small happy "mrrr?", which is the joke.
+- The piano of Special Delivery jingles with its keys while it hangs, and they run down when it falls. It is heard from below it, so for whoever stands there the fall is not quieter than the hanging.
+- The silence at the end of every sound is cut off. It took 1.5 MB and one of the 24 places for sounds.
 - The size of the crosshair can be set from 50 to 150%. Only the size, no shapes and colours, decided by the owner.
 - Small faults on the screen are gone: the crosshair that was missing in Anger Management after leaving a countdown, old words over the next introduction, GO over the words beside it, long notes that disappeared too soon (now 60 ms for each letter, 2 to 6 seconds), "better cards" behind
   the eyes, award papers that did not fall, a long arena name over the "+3" beside it, names of opponents that were missing up close or stood above dolls, and patterns that flickered in Hourglass, Going Up, Pop-up Book and Sock Drawer.
