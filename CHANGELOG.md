@@ -4,7 +4,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 
 ## 2026-12-30
 - Whoever drops out of a running match gets the place back from the bot before the next fight, with the cards that place has by then, decided by the owner. A friend had dropped out and had to wait for the end of the match. It works after a reload, after a lost
-  connection and in a tab that was closed and opened again, and in every team size. One against one still waits up to 12 seconds for a silent connection, then the bot plays on there, too. No longer waiting and no button.
+  connection and in a closed tab that is brought back with Ctrl+Shift+T, but not in a new tab, and in every team size. One against one still waits up to 12 seconds for a silent connection, then the bot plays on there, too. No longer waiting and no button.
 - The place is given back while nobody can fight yet: at the start of the next fight, or at once when the introduction of the current one still runs. So there are always at least the 3, 2, 1 to look around.
 - A random number tells the host who is back, not the name, because everybody could type that. It belongs to one tab and one game, is never sent to other guests, and is another one in every game, so that a host cannot use it elsewhere.
 - When the same number comes twice, the newest connection counts and the old one is closed. After a crash or a lost line the host would otherwise keep the old one for 12 seconds. So a copied tab takes over instead of being a second player.
