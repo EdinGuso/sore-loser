@@ -1,12 +1,13 @@
 // Plays eight fixed matches, the last two in teams, and compares a fingerprint of every fight with the saved ones. Any change to the rules,
-// cards, arenas, tuning values or the bot shows up here. If the change was meant: npm run fingerprints:update
+// cards, arenas, tuning values or the bot shows up here. Also compares the list of all numbers, see numbers.ts. If the change was meant: npm run fingerprints:update
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Bot } from '../src/sim/bot.ts';
 import { Match } from '../src/sim/match.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
+import { numbers } from './numbers.ts';
 
-const FILE = 'tests/fingerprints.json';
+const FILE = 'tests/fingerprints.json', NUMBERS = 'tests/numbers.txt';
 const now: Record<string, string[]> = {};
 for (let seed = 1; seed <= 8; seed++) {
   const rules = cleanRules(seed <= 6 ? {} : { rounds: 2, teams: seed === 7 ? teamsOf(4, 4) : teamsOf(2, 3), friendlyFire: seed === 8 });
@@ -23,11 +24,19 @@ for (let seed = 1; seed <= 8; seed++) {
 }
 if (process.argv.includes('--update')) {
   writeFileSync(FILE, `${JSON.stringify(now, null, 2)}\n`);
-  console.log(`saved ${FILE}`);
+  writeFileSync(NUMBERS, numbers());
+  console.log(`saved ${FILE} and ${NUMBERS}`);
 } else {
   const saved = JSON.parse(readFileSync(FILE, 'utf8')) as typeof now;
   const changed = Object.keys(now).filter((s) => now[s].join() !== saved[s]?.join());
   for (const s of changed) console.error(`match ${s} differs from fight ${now[s].findIndex((h, i) => h !== saved[s]?.[i]) + 1} on`);
   if (changed.length) { console.error('The rules play differently now. If that was meant, run: npm run fingerprints:update'); process.exitCode = 1; }
   else console.log('eight matches play exactly as before');
+  const old = readFileSync(NUMBERS, 'utf8').replaceAll('\r\n', '\n'), list = numbers();
+  if (old !== list) {
+    const [was, is] = [old, list].map((x) => x.split('\n'));
+    for (const [sign, some, others] of [['-', was, is], ['+', is, was]] as const) for (const l of some.filter((x) => !others.includes(x)).slice(0, 20)) console.error(`${sign} ${l}`);
+    console.error(`These numbers differ from ${NUMBERS} (at most 20 of each are shown). If that was meant, run: npm run fingerprints:update`);
+    process.exitCode = 1;
+  }
 }
