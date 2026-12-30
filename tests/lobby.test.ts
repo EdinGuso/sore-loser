@@ -405,16 +405,17 @@ test('everybody can change their own name in the lobby, and everybody sees it', 
   assert.equal(call(mia, ' Zo\u202ee '), 'Zoe');
   assert.deepEqual([g.seats(), tom.lobby.state!.seats.map((s) => s.name)], [['Kim0', 'Zoe1', 'Tom1', 'Rusty0*'], ['Kim', 'Zoe', 'Tom', 'Rusty']]);
   assert.deepEqual([call(tom, 'Zoe'), call(tom, 'Zoe'), call(mia, 'Zoe'), call(mia, ' \u200b')], ['Zoe 2', 'Zoe 2', 'Zoe', 'Zoe'], 'the same name twice, the own one again, and none');
-  mia.lobby.ready(true); // a later wish of another kind
+  mia.up.send({ t: 'set', k: 50 }); // a later wish of another kind, which overtakes the name
+  mia.up.send({ t: 'name', name: 'Pia', k: 49 });
   mia.up.send({ t: 'name', name: 'Old', k: 1 });
   for (const m of [{ k: 99 }, { k: 100, name: {} }, { name: 'x' }]) mia.up.send({ t: 'name', ...m });
-  assert.deepEqual([call(tom, 'Tom'), g.seats()[1], g.lobby.allReady], ['Tom', 'Zoe1', false], 'an old or a broken message counts');
-  g.lobby.rename('Zoe');
-  assert.equal(g.seats()[0], 'Zoe 20', 'the host');
+  assert.deepEqual([call(tom, 'Tom'), g.seats()[1], g.lobby.allReady], ['Tom', 'Pia1', false], 'an old or a broken message counts');
+  g.lobby.rename('Pia');
+  assert.equal(g.seats()[0], 'Pia 20', 'the host');
 });
 
 test('a match keeps the names it has started with, also for whoever comes back, and the new ones count after it', () => {
-  const g = game({}, [3, 3]), [mia, tom, ann] = ['Mia', 'Tom', 'Ann'].map((n) => g.join(n));
+  const g = game({}, [3, 3]), [mia, tom, bob, ann] = ['Mia', 'Tom', 'Bob', 'Ann'].map((n) => g.join(n));
   g.lobby.start();
   g.deliver();
   const { match } = g.host.play!, ids = [mia, tom].map((x) => x.s.play!.me), names = [...g.lobby.names], bot = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit'].find((n) => !names.includes(n))!;
@@ -428,15 +429,16 @@ test('a match keeps the names it has started with, also for whoever comes back, 
   mia.leave();
   tom.leave();
   assert.deepEqual(ids.map((id) => ann.lobby.names[id]), ['Bot (Mia)', 'Bot (Tom)']);
-  const zoe = g.join('Zoe', 'Mia'), tim = g.join('Tom');
-  tim.lobby.rename('Tim');
+  const zoe = g.join('Zoe', 'Mia'), tim = g.join('Tim', 'Tom');
+  tim.lobby.rename('Tom'); // the own old name is free for them
   g.run(() => !!zoe.s.play && !!tim.s.play);
   same('after coming back');
   assert.deepEqual([zoe.lobby.names, g.host.log.at(-1)], [names, 'back Mia,Tom']);
+  bob.leave(); // so that a bot needs a name
   g.lobby.stop();
   g.deliver();
   const now = zoe.lobby.state!.seats.map((s) => s.name);
-  assert.ok(['Zoe', 'Tim', bot].every((n) => now.includes(n)) && new Set(now).size === now.length, now.join());
+  assert.ok(['Zoe', 'Tom', bot].every((n) => now.includes(n)) && new Set(now).size === now.length, now.join());
 });
 
 test('messages that overtake each other do no harm', () => {
