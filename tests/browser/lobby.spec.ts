@@ -18,6 +18,9 @@ const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((o
   lobby.changed = () => { changed(); lobby.changed = changed; ok(true); };
 })`);
 
+// A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
+test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
+
 test('a lobby is only on this PC until somebody is invited, and stays when that does not work', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (r) => { if (new URL(r.url()).port !== '5199') asked.push(r.url()); });

@@ -53,6 +53,9 @@ async function until(page: Page, condition: string, seconds: number): Promise<vo
   expect(await page.evaluate(condition), `${condition} within ${seconds} game seconds`).toBe(true);
 }
 
+// A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
+test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
+
 test('a solo match runs to the end, replays exactly from its F8 file and can be played again', async ({ page }) => {
   const errors = watch(page);
   await openFrozen(page, '/?intro=0&auto&rounds=2');
