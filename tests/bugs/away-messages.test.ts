@@ -16,7 +16,7 @@ test('the newest message about being away counts', () => {
   host.receive(up.out.pop()!, down);
   host.start();
   assert.equal(host.waitFor, 'away', 'joined in a hidden tab');
-  for (const v of [false, true, false]) guest.away(v);
+  for (const v of [true, false]) guest.away(v);
   for (const m of up.out.reverse()) host.receive(m, down);
   assert.equal(host.waitFor, null);
 

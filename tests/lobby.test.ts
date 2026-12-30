@@ -216,7 +216,9 @@ test('while a guest is away a bot helps out, but one against one waits', () => {
   assert.equal(g.lobby.waitFor, null);
   g.run(() => g.host.play!.match.phase === 'fight');
   mia.info.gone = true; // sends nothing any more, but is still connected
-  const { match } = g.host.play!, start = { ...match.players[1].pos };
+  const { match } = g.host.play!;
+  g.run(() => match.phaseT > 0.5); // until then a player without a bot only slides on
+  const start = { ...match.players[1].pos };
   g.run(() => match.phaseT > 1 || match.phase !== 'fight');
   assert.ok(Math.hypot(match.players[1].pos.x - start.x, match.players[1].pos.z - start.z) > 0.5, 'nobody helps out');
 });
