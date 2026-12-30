@@ -10,6 +10,10 @@ const [file, from = '0', to = 'Infinity'] = process.argv.slice(2);
 if (!file) throw new Error('usage: npm run replay -- <file> [from second] [to second]');
 const r = JSON.parse(gunzipSync(readFileSync(file)).toString()) as Recording;
 console.log(`saved ${r.date}, seed ${r.seed}, ${JSON.stringify(r.rules)}, ${(r.cmds.length / TICK_RATE).toFixed(1)} s`);
+if (!r.prints) { // the first files had none
+  console.error(`This file is too old for this version. Check out the version of ${r.date} to replay it.`);
+  process.exit(1);
+}
 let broken: (() => string[]) | null = null, last = '';
 const { exact, fight } = replay(r, (m, i) => {
   const at = i / TICK_RATE, show = (text: string): void => { if (at >= Number(from) && at <= Number(to)) console.log(`${at.toFixed(2).padStart(7)} s  step ${i}  fight ${m.fight}  ${text}`); };
