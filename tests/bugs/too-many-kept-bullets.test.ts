@@ -3,7 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { POWER } from '../../src/sim/config.ts';
+import { v3 } from '../../src/sim/math.ts';
 import { LOOK } from '../../src/sim/match.ts';
+import type { Bullet, Match } from '../../src/sim/match.ts';
+import { throwKept } from '../../src/sim/powers.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 import { online } from '../online.ts';
 
@@ -12,6 +15,10 @@ test('nobody throws more kept bullets than one can hold, whatever the host says'
   state.phase = 'fight';
   state.players[1].fx.kept = 1e5;
   o.guest.load(state);
+  // All that are made, before the oldest make room for the others.
+  const made: Bullet[] = [];
+  throwKept({ players: o.guest.players, bullets: made, predict: true } as unknown as Match, structuredClone(o.guest.players[1]), v3(), v3(0, 0, 1), v3(1));
+  assert.equal(made.length, POWER.bulletsEach);
   o.guest.events = [];
   o.guest.step([idleCmd(), { ...idleCmd(), fire: true }]);
   assert.ok(o.guest.events.some((e) => e.type === 'shoot'), 'nobody shot');
