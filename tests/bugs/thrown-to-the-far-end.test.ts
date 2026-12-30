@@ -5,36 +5,28 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS, layoutOf } from '../../src/sim/arenas.ts';
 import type { Arena } from '../../src/sim/arenas.ts';
-import { BODY, DT, ROUND } from '../../src/sim/config.ts';
+import { BODY, DT } from '../../src/sim/config.ts';
 import { v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
 import { Match } from '../../src/sim/match.ts';
-import { cleanRules } from '../../src/sim/rules.ts';
-import { idleCmd } from '../../src/sim/sync.ts';
-import '../no-intro.ts';
+import { fight, inside, put, step } from '../fight.ts';
 
 const box = (x: number, y: number, z: number, w: number, h: number, d: number, kind: Box['kind'] = 'floor'): Box => ({ kind, min: v3(x - w / 2, y, z - d / 2), max: v3(x + w / 2, y + h, z + d / 2) });
-const inside = (m: Match, { x, y, z }: V3, size: number): Box | undefined => {
-  const h = BODY.half * size;
-  return m.boxes.find((b) => x + h > b.min.x && x - h < b.max.x && z + h > b.min.z && z - h < b.max.z && y + BODY.height * size > b.min.y && y < b.max.y);
-};
 /** Player 0 stands at a place in this arena, the other one is high above. Fails when they ever get further in one step than they and all around them move. */
 function watch(arena: Arena, size: number, at: V3, steps: number, what: string, jumps = false, clock = 0): Match {
-  const m = new Match(cleanRules({ timeLimit: 0 }), 1), [me, other] = m.players;
-  Object.defineProperty(m, 'arena', { value: arena });
-  m.load({ ...m.save(), phase: 'countdown', phaseT: ROUND.countdown });
-  m.step(m.players.map(idleCmd));
+  const m = fight(arena), [me, other] = m.players;
   me.stats = { ...me.stats, size };
   m.clock = clock;
-  Object.assign(me, { pos: { ...at }, prev: { ...at }, vel: v3(), grounded: true });
-  assert.ok(!inside(m, at, size), `${what}: starts inside a box`);
+  put(m, at);
+  me.grounded = true;
+  assert.ok(!inside(m, me), `${what}: starts inside a box`);
   for (let i = 0; i < steps; i++) {
     const was = { ...me.pos };
     other.pos = v3(0, 60, 0);
-    m.step([{ ...idleCmd(), moveX: jumps ? 0.1 : 0, jump: jumps && i % 40 === 5 }, idleCmd()]);
+    step(m, { moveX: jumps ? 0.1 : 0, jump: jumps && i % 40 === 5 });
     assert.ok(Math.hypot(me.pos.x - was.x, me.pos.z - was.z) < 10 * DT, `${what}, step ${i}: from ${JSON.stringify(was)} to ${JSON.stringify(me.pos)}`);
     assert.ok(me.pos.y > was.y - 0.7 && me.pos.y < was.y + 0.5, `${what}, step ${i}: from ${JSON.stringify(was)} to ${JSON.stringify(me.pos)}`);
-    assert.ok(!inside(m, me.pos, size), `${what}, step ${i}: inside a box at ${JSON.stringify(me.pos)}`);
+    assert.ok(!inside(m, me), `${what}, step ${i}: inside a box at ${JSON.stringify(me.pos)}`);
   }
   return m;
 }
