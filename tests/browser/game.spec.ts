@@ -950,7 +950,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
 test('a host and two guests: join by link and by code, play with a bot to the end, meet again, leave', async ({ browser }) => {
   const [host, mia, tom] = await Promise.all([0, 1, 2].map(async () => (await browser.newContext()).newPage()));
   const errors = watch(host, mia, tom), mode = (page: Page, m: string): Promise<unknown> => page.waitForFunction(`game.mode === "${m}"`);
-  await open(host, '/?intro=0&auto&peer=9199&rounds=1&fights=1');
+  await open(host, '/?intro=0&auto&peer=9199&rounds=1&fights=2', 600);
   await host.click('#play');
   await host.click('#invite');
   await expect(host.locator('#link')).toHaveValue(/#join=/);
@@ -960,14 +960,14 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await host.fill('#opt-rounds', '1');
   await host.press('#opt-rounds', 'Tab');
   await host.click('#options > .mouth');
-  await open(mia, '/?intro=0&auto&peer=9199' + new URL(await host.inputValue('#link')).hash);
+  await open(mia, '/?intro=0&auto&peer=9199' + new URL(await host.inputValue('#link')).hash, 600);
   // A link only fills in the code. Nobody connects before the note about the internet address was on screen.
   await expect(mia.locator('.address')).toContainText('internet address');
   await expect(mia.locator('#letters')).toHaveText((await host.locator('#roomCode').textContent())!.replace(' ', ''));
   expect(await host.locator('.jaw li.guest').count()).toBe(0);
   await mia.click('#joinGo');
   await expect(mia.locator('#ready')).toBeVisible();
-  await open(tom, '/?intro=0&auto&peer=9199');
+  await open(tom, '/?intro=0&auto&peer=9199', 600);
   await tom.fill('#name', 'Tom');
   await tom.click('#toJoin');
   await tom.fill('#code', (await host.locator('#roomCode').textContent())!.toLowerCase());
@@ -1004,7 +1004,7 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');
   await host.click('#go');
   await tom.waitForFunction('game.match.phase === "fight"');
-  await host.evaluate('for (const p of game.match.players) p.hp = 1e6'); // so that the only fight is not over before Tom is gone
+  await host.evaluate('for (const p of game.match.players) p.hp = 1e6'); // so that the match is not over before Tom is gone
   await tom.close();
   await expect.poll(() => host.evaluate('game.lobby.names')).toContain('Bot (Tom)');
   await expect.poll(() => mia.evaluate('game.lobby.names')).toContain('Bot (Tom)');
