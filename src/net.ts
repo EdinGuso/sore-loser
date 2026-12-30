@@ -174,20 +174,20 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
   };
 }
 
-/** Connects to a game. closed is called once, when that did not work or when the connection is over. */
-export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: string) => void }): Line {
+/** Connects to a game. closed is called once, when that did not work or when the connection is over. again: whether another try can help. */
+export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: string, again: boolean) => void }): Line {
   let peer: Peer | null = null, link: Link | null = null, over = false, again = 0;
   const tries: Link[] = []; // the first one that opens becomes the link
-  const end = (reason?: string): void => {
+  const end = (reason?: string, retry = false): void => {
     if (over) return;
     over = true;
     clearTimeout(limit);
     clearInterval(again);
     for (const l of tries) l.close();
     setTimeout(() => peer?.destroy(), 300);
-    if (reason) on.closed(reason);
+    if (reason) on.closed(reason, retry);
   };
-  const limit = setTimeout(() => end('No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.'), CONNECT_TIMEOUT);
+  const limit = setTimeout(() => end('No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.', true), CONNECT_TIMEOUT);
   void (async () => {
     try {
       const p = await register();
@@ -203,14 +203,14 @@ export function joinRoom(code: string, on: { open: (link: Link) => void; message
             for (const other of tries) if (other !== l) other.close();
             on.open(l);
           },
-          message: (m) => { if (!over) on.message(m); }, closed: (reason) => { if (l === link) end(reason); },
+          message: (m) => { if (!over) on.message(m); }, closed: (reason) => { if (l === link) end(reason, reason === REASONS.lost); },
         });
         tries.push(l);
       };
       connect();
       // Now and then a connection never opens although nothing blocks it. A slow one goes on beside the new one.
       again = window.setInterval(connect, TRY_AGAIN);
-    } catch (e) { end(problem(e)); }
+    } catch (e) { end(problem(e), (e as PeerError<string> | null)?.type !== 'browser-incompatible'); }
   })();
   return { close: () => end() };
 }

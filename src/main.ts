@@ -238,11 +238,14 @@ function show(m: Mode): void {
 /** All numbers of the match, on the end screen. */
 function showNumbers(on: boolean): void { $('tableBox').hidden = !on; $('numbers').setAttribute('aria-expanded', String(on)); }
 const lobbyOptions = (): Options => (lobby?.role === 'guest' ? lobby.state?.options : lobby?.options) ?? {};
-function message(title: string, text: string): void {
+/** again: the code of a game that another try can lead to. */
+function message(title: string, text: string, again = ''): void {
   $('messageTitle').textContent = title;
   $('messageText').textContent = text;
+  $('joinAgain').hidden = !again;
+  $('joinAgain').onclick = () => join(again);
   show('message');
-  $('messageBack').focus();
+  $(again ? 'joinAgain' : 'messageBack').focus();
 }
 
 function setPlay(p: Play): void {
@@ -445,7 +448,7 @@ function join(c: string): void {
       l.hello(settings.name, token(), document.hidden);
     },
     message: (m) => { if (line === mine && lobby?.role === 'guest') lobby.receive(m); },
-    closed: (reason) => { if (line === mine) { toMenu(); message('Not connected', reason); } },
+    closed: (reason, again) => { if (line === mine) { toMenu(); message('Not connected', reason, again ? c : ''); } },
   });
 }
 /** The same for this tab and this game until the tab is closed. It tells the host who is back, and whom to send away for good. Another host must not learn it. */

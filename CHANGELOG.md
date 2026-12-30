@@ -10,13 +10,14 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The mode Quick no longer promises two minutes: bots need about 111 seconds one against one and 164 seconds with 4 against 4.
 - Everybody can change their name in the lobby, because who came by a link never saw the start screen where it is set. A match keeps the names it has started with, so that nobody turns into somebody else in the middle of it. Whoever comes back does so under the name from before.
 - Corrections of up to 12 metres glide in about 0.3 seconds, because people felt thrown back after a stutter. Before, everything over 4 metres was a jump. A new fight, swapped places, and longer or walled ways are still there at once. Only the picture glides, the rules do not know of it.
-- A sign shows whose connection stutters. The host decides, because only it can compare its guests: when all wait at the same time, it is the host itself. In a match of two nobody can compare, so both get the sign when both directions fail.
+- A sign shows whose connection stutters. The host decides, because only it can compare its guests: when all wait at the same time, it is the host itself. With only one guest nobody can compare, so both get the sign when both directions fail.
 - Guests read that the host has ended the match, and that only the host sees their internet address. Open lists in the options close with the Tab key. The keys 1 2 3 go by their place, so they work on French keyboards.
 - Sore Loser is about revenge, decided by the owner: 3.5 seconds as a ghost instead of 2.5, and whoever knocks somebody out in that time is back with 25% health. Before, a ghost could at best make a draw, and 10 to 14% of the fights ended in one. Now it is less than 1%.
 - Special Delivery is one large, fast piano for an opponent who drops below half health, once for each opponent and fight, decided by the owner. The rain of pianos every 4 seconds hit only 10% of the time and was annoying more than strong. Below a roof the piano starts
   right under it. It comes for whoever drops below half, however that happened. Numbers are in docs/research.md.
 - Cinnamon Roll is taken out, 45 arenas are left. In real matches it was annoying to find one's way in it.
 - The hit rate at the end counts every fired bullet once at most, directly or with its blast. Fire, helpers and blocked bullets counted before, so it showed up to twice the truth. An echo is a shot of its own.
+- The award Sharp Eye needs a hit rate of 10% instead of 35%, decided by the owner. With the right rates nobody reached 25%: four people had 3 to 11% on the first evening with friends, and the best of two bots 10 to 18%.
 - The papers of the card pick count gravity, Moon and the option for falling. "Better cards" is not shown when only simple cards are allowed, because then nothing gets better.
 - All numbers of the cards, the arenas and `src/sim/config.ts` are saved as a readable list in `tests/numbers.txt`, next to the fingerprints and updated with the same command. The eight fixed matches meet 33 of 75 cards and 36 of 46 arenas, and Blank Cheque
   with ten times its bonus passed every check. A fingerprint also only says that something changed, not what. Names, texts and colours are not in the list, or every change of looks would need an update.
@@ -28,7 +29,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - When the same number comes twice, the newest connection counts and the old one is closed. After a crash or a lost line the host would otherwise keep the old one for 12 seconds. So a copied tab takes over instead of being a second player.
 - Whoever comes back keeps the name from before for the rest of the match. A name that a bot stands in for is not given to somebody else.
 - When a match ends, whoever was in it gets a seat before somebody new. Otherwise a stranger could take the place in the team of a friend who was just coming back.
-- Whoever is coming back sees their own team on the left and its points first, as in the match, and reads it when the match ends before that. After a lost connection the code is still there, also when the page was loaded again.
+- Whoever is coming back sees their own team on the left and its points first, as in the match, and reads it when the match ends before that. After a lost connection one button joins the same game again. The code is still there, too, even after loading the page again.
 - Whoever reloads in the lobby is in the same team again. A guest who played with the host against bots came back as an opponent.
 - A guest whose connection was given up reads that it was lost, and not that the host has left the game.
 - The faults that hurt most in the first evening with friends (0.24.1). The rules and the online messages stay as they were.
