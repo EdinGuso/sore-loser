@@ -16,10 +16,10 @@ const ROOM: Record<Shape, number> = { orb: 64, ball: 2600, half: 200, cone: 1400
 /** Room for the copies that are far away, times as much. */
 const FAR_ROOM = 4;
 
-/** How a piece shines. tier: 0 dull, 1 shiny, 2 pulses, 3 golden with a slow rainbow. fade: 1 solid, 0 gone. */
-export interface Finish { glow: number; tier: number; fade: number }
-
-/** One part of a character. It has no picture of its own: Crowd draws everything of the same shape in one go. */
+/**
+ * One part of a character. It has no picture of its own: Crowd draws everything of the same shape in one go.
+ * tier: 0 dull, 1 shiny, 2 pulses, 3 golden with a slow rainbow. fade: 1 solid, 0 gone.
+ */
 export class Piece extends THREE.Object3D {
   readonly shape: Shape;
   color: THREE.Color;

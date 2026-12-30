@@ -10,16 +10,10 @@ import type { Panes } from '../sim/mechanics.ts';
 import { Leaf } from './leaf.ts';
 import { partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
-import { additive, block, disc, KINDS, SHARED, shared, sized, surface } from './surfaces.ts';
+import { additive, block, disc, KINDS, SHARED, shared, sized, surface, tinted } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
-
-function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.BufferGeometry {
-  const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) rgb.set([r, g, b], i * 3);
-  return geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-}
 
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];

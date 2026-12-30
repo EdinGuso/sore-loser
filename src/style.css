@@ -38,7 +38,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 /* The words of a symbol. */
 .round { position: relative; flex: none; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--ink); --k: var(--ink); transition: transform .12s; }
 .round .sym { width: 36px; height: 36px; } .round:hover { transform: scale(1.12); } .round:active { transform: scale(.92); }
-.round.out { background: var(--bad); --k: var(--bad); } .round[aria-pressed=true], .round[aria-expanded=true] { color: var(--ink); background: var(--gold); --k: var(--gold); }
+.round.out { background: var(--bad); --k: var(--bad); } .round[aria-expanded=true] { color: var(--ink); background: var(--gold); --k: var(--gold); }
 .round[aria-label]::after { content: attr(aria-label); position: absolute; z-index: 5; top: calc(100% + 10px); left: 50%; translate: -50% 0; padding: 5px 14px 7px; font: 400 25px/1 var(--small); white-space: nowrap; color: #fff; background: var(--ink); opacity: 0; pointer-events: none; transition: opacity .1s; }
 .round[aria-label]:is(:hover, :focus-visible):not([aria-expanded=true])::after { opacity: 1; }
 .corner { position: absolute; right: 34px; top: 30px; display: flex; gap: 14px; } .corner .round:last-child::after { left: auto; right: 0; translate: none; }

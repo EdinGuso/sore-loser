@@ -95,7 +95,7 @@ const SNACKS = ['#7a35c8', '#2fa04a', '#e0408a', '#1f8a7a'], BODYWORK = '#b01230
 /** What is next to each other has different colours. */
 const snack = ({ min }: Box): string => SNACKS[Math.round(Math.abs(min.x) * 0.9 + Math.abs(min.y) * 0.7 + (min.x > 0 ? 1 : 0)) % SNACKS.length];
 /** The spring that pushes the snacks out. */
-const coil = (w: number, _h: number, d: number): Prop[] => [-0.24, 0.24].map((k) => prop('ring', STEEL, 0, -0.2, k * d, w + 0.5, w * 0.7, 0.14, 'z'));
+const coil = (w: number, d: number): Prop[] => [-0.24, 0.24].map((k) => prop('ring', STEEL, 0, -0.2, k * d, w + 0.5, w * 0.7, 0.14, 'z'));
 const priceTag = (x: number, y: number, z: number, i: number, s: number): Prop[] => [prop('box', '#f4f4e0', x, y, z, 0.9, 0.4, 0.1), prop('box', INK, x - 0.08, y + 0.1, z + s * 0.04, i % 2 ? 0.42 : 0.26, 0.2, 0.06)];
 
 export const SKINS: Record<string, Skin> = {
@@ -192,7 +192,7 @@ export const SKINS: Record<string, Skin> = {
   },
   // The Archive: books on both sides and a wheel at each end
   shelf: {
-    parts: ({ w, h, d }) => {
+    parts: ({ w, d }) => {
       const thin = w < d, long = Math.max(w, d), put = (shape: Prop['shape'], color: string, at: number, y: number, high: number, wide: number, deep: number): Prop =>
         prop(shape, color, thin ? 0 : at, y, thin ? at : 0, thin ? deep : wide, high, thin ? wide : deep, shape === 'tube' ? (thin ? 'z' : 'x') : undefined);
       return [
@@ -254,7 +254,7 @@ export const SKINS: Record<string, Skin> = {
     },
   },
   foam: { instead: true, parts: ({ w, h, d }) => [prop('box', '#e4dcc4', 0, 0, 0, w, h, d), ...[0.5, 1.2, 1.9].map((y) => prop('box', '#b8dcc0', 0, y, 0, w + 0.04, 0.24, d + 0.04))] },
-  box: { parts: ({ w, h, d }) => [prop('box', '#e0d0a0', 0, 0.02, 0, w + 0.05, h + 0.02, 0.6)] },
+  box: { parts: ({ w, h }) => [prop('box', '#e0d0a0', 0, 0.02, 0, w + 0.05, h + 0.02, 0.6)] },
   duck: {
     instead: true,
     parts: ({ w, h, d }) => [
@@ -627,7 +627,7 @@ export const SKINS: Record<string, Skin> = {
     instead: true,
     parts: ({ w, h }, b) => {
       const c = snack(b);
-      return [prop('tube', c, 0, 0.12, 0, w * 1.08, h - 0.24, w * 1.08), prop('tube', STEEL, 0, 0, 0, w * 0.96, 0.14, w * 0.96), prop('tube', STEEL, 0, h - 0.14, 0, w * 0.96, 0.14, w * 0.96), prop('tube', CERAMIC, 0, h * 0.3, 0, w * 1.1, h * 0.3, w * 1.1), prop('ball', GOLD, 0, h * 0.34, 0, w * 1.14, 0.5, 0.6), prop('ball', INK, 0.2, h - 0.02, 0, 0.5, 0.05, 0.3), ...coil(w, h, w)];
+      return [prop('tube', c, 0, 0.12, 0, w * 1.08, h - 0.24, w * 1.08), prop('tube', STEEL, 0, 0, 0, w * 0.96, 0.14, w * 0.96), prop('tube', STEEL, 0, h - 0.14, 0, w * 0.96, 0.14, w * 0.96), prop('tube', CERAMIC, 0, h * 0.3, 0, w * 1.1, h * 0.3, w * 1.1), prop('ball', GOLD, 0, h * 0.34, 0, w * 1.14, 0.5, 0.6), prop('ball', INK, 0.2, h - 0.02, 0, 0.5, 0.05, 0.3), ...coil(w, w)];
     },
   },
   crisps: {
@@ -678,6 +678,9 @@ export const SKINS: Record<string, Skin> = {
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
 
+/** version: 0 the small one or the only one, 1 the large one. */
+const arena = (name: string, version = 0): Arena => layouts(ARENAS.find((a) => a.name === name)!)[version];
+
 const stop = (x: number, z: number): Prop[] => twice(prop('tube', DARK, x, 0, z, 0.25, 3.4, 0.25), prop('box', SIGN, x, 3.2, z, 0.2, 1.1, 1.5), prop('box', DARK, x, 3.6, z, 0.24, 0.3, 1.1));
 /** White lines on the road from z to -z. */
 const dashes = (x: number, z: number, many: number): Prop[] => times(many, (i) => [prop('box', WHITE, x, 0, (i / (many - 1) - 0.5) * 2 * z, 0.3, 0.05, (0.9 * z) / many)]);
@@ -699,7 +702,7 @@ const filling = (x: number, y: number, z: number, long: number, across = false):
 }));
 
 /** Each lift pad becomes the bowl of a toilet, with a seat around the glowing water. */
-const toilets = (name: string, version: number): Prop[] => layouts(ARENAS.find((a) => a.name === name)!)[version].pads!.flatMap(({ x, z, w }) => [
+const toilets = (name: string, version: number): Prop[] => arena(name, version).pads!.flatMap(({ x, z, w }) => [
   prop('tube', CERAMIC, x, 0, z, w + 0.24, 0.16, w + 0.24), prop('ring', CERAMIC, x, 0.12, z, w + 0.5, 0.24, w + 0.5), prop('ring', '#ffffff', x, 0.3, z, w + 0.6, 0.12, w + 0.6),
 ]);
 /** Blows people along the belt below it. */
@@ -729,7 +732,7 @@ const rug = (color: string, x: number, y: number, z: number, w: number, d: numbe
 
 /** Pop-up Book: along the edges of everything that folds, so that one sees where the next thing comes up. */
 function cuts(): Prop[] {
-  const folds = ARENAS.find((a) => a.name === 'Pop-up Book')!.boxes.filter((b) => b.move), feet = folds.filter((b) => Math.abs(Math.max(b.min.y, b.min.y + b.move!.y)) < 0.01);
+  const folds = arena('Pop-up Book').boxes.filter((b) => b.move), feet = folds.filter((b) => Math.abs(Math.max(b.min.y, b.min.y + b.move!.y)) < 0.01);
   return feet.flatMap(({ min, max }) => {
     const x = (min.x + max.x) / 2, z = (min.z + max.z) / 2, w = max.x - min.x, d = max.z - min.z;
     return [-1, 1].flatMap((s) => [prop('box', PAPER, x + s * (w / 2 + 0.08), 0, z, 0.1, 0.03, d + 0.26), prop('box', PAPER, x, 0, z + s * (d / 2 + 0.08), w + 0.26, 0.03, 0.1)]);
@@ -774,7 +777,7 @@ const syrup = (x: number, z: number, along: 'x' | 'z'): Prop[] => {
 };
 /** A square where two edges of the waffle cross. */
 const crossings = (version: number): Prop[] => {
-  const edges = layouts(ARENAS.find((a) => a.name === 'Waffle')!)[version].boxes.filter((b) => b.kind === 'floor' && b.max.y === 2.4), wide = ({ min, max }: Box): boolean => max.x - min.x > max.z - min.z;
+  const edges = arena('Waffle', version).boxes.filter((b) => b.kind === 'floor' && b.max.y === 2.4), wide = ({ min, max }: Box): boolean => max.x - min.x > max.z - min.z;
   return edges.filter(wide).flatMap((a) => edges.flatMap((b) => {
     const x = (b.min.x + b.max.x) / 2, z = (a.min.z + a.max.z) / 2;
     return !wide(b) && x > a.min.x && x < a.max.x && z > b.min.z && z < b.max.z ? [prop('box', '#86683c', x, 2.38, z, 1.56, 0.05, 1.56)] : [];
@@ -782,14 +785,14 @@ const crossings = (version: number): Prop[] => {
 };
 
 /** Each lift pad is a spring of the mattress. */
-const springs = (version: number): Prop[] => layouts(ARENAS.find((a) => a.name === 'Under the Bed')!)[version].pads!.flatMap(({ x, y, z, w }) => [0.06, 0.32].map((up) => prop('ring', STEEL, x, y + up, z, w + 0.1, 0.12, w + 0.1)));
+const springs = (version: number): Prop[] => arena('Under the Bed', version).pads!.flatMap(({ x, y, z, w }) => [0.06, 0.32].map((up) => prop('ring', STEEL, x, y + up, z, w + 0.1, 0.12, w + 0.1)));
 
 /** Music in the air. s: how large. */
 const note = (color: string, x: number, y: number, z: number, s: number): Prop[] => twice(prop('ball', color, x, y, z, 1.6 * s, 1.1 * s, 1.1 * s), prop('box', color, x + 0.7 * s, y + 0.5 * s, z, 0.25 * s, 3.4 * s, 0.25 * s), prop('box', color, x + 1.2 * s, y + 3.3 * s, z, 1.2 * s, 0.6 * s, 0.25 * s));
 
 /** The poles, the lines and the pegs that hold the sheets, see sheets.ts. */
 const lines = (name: string, version: number): Prop[] => {
-  const all = layouts(ARENAS.find((a) => a.name === name)!)[version].sheets!, { top } = SHEETS, poles = new Map<string, Prop[]>();
+  const all = arena(name, version).sheets!, { top } = SHEETS, poles = new Map<string, Prop[]>();
   return [...all.flatMap(({ x, z, w, along }, i) => {
     const at = (t: number): [number, number] => (along === 'x' ? [x + t, z] : [x, z + t]);
     for (const s of [-1, 1]) { const [px, pz] = at(s * (w / 2 + 0.25)); poles.set(`${px.toFixed(1)}/${pz.toFixed(1)}`, [prop('tube', '#c8bfa4', px, 0, pz, 0.26, top + 0.35, 0.26), prop('ball', '#e8307a', px, top + 0.25, pz, 0.3, 0.3, 0.3)]); }

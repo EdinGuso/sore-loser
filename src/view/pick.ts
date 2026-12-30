@@ -296,7 +296,7 @@ export class PickScreen {
       box.dataset.id = String(p.id);
       if (ids.length) this.lookable(box, p);
       box.append(this.face(p.id), make('b', '', this.names[p.id]));
-      box.append(...(ids.length ? ids.map((id) => draw('span', `mini ${CARDS[id].tier}`, picture(CARDS[id].family), make('small', '', CARDS[id].name))) : [make('span', 'mini wait', '...')]));
+      box.append(...(ids.length ? ids.map((id) => draw('span', `mini ${CARDS[id].tier}`, picture(CARDS[id].family))) : [make('span', 'mini wait', '...')]));
       return box;
     }));
     if (done) return;

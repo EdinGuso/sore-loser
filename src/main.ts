@@ -475,7 +475,7 @@ $('toRange').onclick = () => {
   // Nothing of the match before stays, wherever it was left.
   $('hud').classList.remove('touring');
   hud.banner(null);
-  hud.setHeat(0);
+  hud.heat = 0;
   begin(new RangePlay(seed()));
 };
 $('invite').onclick = invite;
@@ -545,7 +545,7 @@ function updatePhase(): void {
   if (scene !== lastScene) {
     lastScene = scene;
     lastCount = 0;
-    hud.setHeat(heatOf(match, false)); // without the calmer start, because it only changes here
+    hud.heat = heatOf(match, false); // without the calmer start, because it only changes here
     if (p === 'pick' || p === 'intro') hud.banner(null);
     showIntro(p === 'intro' ? match : null);
     $('hud').classList.toggle('touring', p === 'intro');

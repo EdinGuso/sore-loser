@@ -72,7 +72,7 @@ export class Hud {
   /** For people who are sensitive to flashes and motion. The page's code for it is the class calm on the body. */
   calm = false;
   /** How wild the match is, from 0 to 1. */
-  private heat = 0;
+  heat = 0;
   private last: Record<string, string> = {};
   private toastTimer = 0;
   private names: string[] = [];
@@ -172,7 +172,7 @@ export class Hud {
       const eye = (x: number): string => `<ellipse cx="${x + dir * 2}" cy="-2" rx="6" ry="8" fill="#fff"/><circle cx="${x + dir * 5}" r="3.2" fill="${INK}"/>`;
       const ball = (what: string, cls = ''): string => `<svg class="${cls}" viewBox="-26 -26 52 52">${what}</svg>`;
       const full = (cls = ''): string => ball(`<circle r="24" fill="${INK}"/><circle r="19" fill="${skin}"/>${eye(-7)}${eye(7)}`, cls);
-      const next = part ? ball(`<circle r="24" fill="${INK}"/><clipPath id="part${side}"><rect x="-20" y="${19 - 38 * part}" width="40" height="40"/></clipPath><circle r="19" fill="${GREY}"/><circle r="19" fill="${skin}" clip-path="url(#part${side})"/>${eye(-7)}<path d="M2 0q6 5 11 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`, 'next')
+      const next = part ? ball(`<circle r="24" fill="${INK}"/><clipPath id="part${side}"><rect x="-20" y="${19 - 38 * part}" width="40" height="40"/></clipPath><circle r="19" fill="${GREY}"/><circle r="19" fill="${skin}" clip-path="url(#part${side})"/>${eye(-7)}<path d="M2 0q6 5 11 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`)
         : ball(`<circle r="10" fill="#fff" stroke="${INK}" stroke-width="6"/>`, 'open');
       this.set(`score${side}`, `${won} ${part} ${rounds}`, rounds > MOST_BALLS ? `${full(grown ? 'new' : '')}<b>${won}</b>${won < rounds ? next : ''}`
         : Array.from({ length: rounds }, (_, i) => (i < won ? full(grown && i === won - 1 ? 'new' : '') : i === won ? next : ball(`<circle r="10" fill="#fff" stroke="${INK}" stroke-width="6"/>`, 'open'))).join(''));
@@ -236,9 +236,8 @@ export class Hud {
     const drawn = this.set('shield', state, state === 'active' ? `${rays(20, INK)}${rays(10, GOLD)}<path d="${d}" fill="${GOLD}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`
       : state === 'ready' ? `<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>`
         : `<clipPath id="shieldForm"><path d="${d}"/></clipPath><path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/><g clip-path="url(#shieldForm)"><rect x="-50" y="52" width="100" height="104" fill="#a99e94"/></g><text y="24" font-size="70" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="13" paint-order="stroke"></text>`);
-    if (drawn && state !== 'charging') $('shield').setAttribute('class', state);
-    if (state !== 'charging') return;
     if (drawn) $('shield').setAttribute('class', state);
+    if (state !== 'charging') return;
     // In steps, so that it is not drawn again for every picture.
     const step = Math.round(40 * (1 - blockCd / stats.blockCooldown)), seconds = String(Math.ceil(blockCd));
     if (this.last.charge === `${step} ${seconds}` && !drawn) return;
@@ -276,8 +275,6 @@ export class Hud {
   }
 
   // ---------- Words on the screen ----------
-  setHeat(heat: number): void { this.heat = heat; }
-
   /** null: nothing to say. */
   banner(b: Banner | null): void {
     const key = b ? `${b.word} ${b.size} ${b.gold ?? ''} ${b.lines ?? ''}` : '';
@@ -322,7 +319,6 @@ export class Hud {
     box.hidden = !show;
     if (!show) return;
     const duel = m.players.length === 2;
-    box.className = duel ? 'few' : '';
     box.replaceChildren(...[m.players[me].team, 1 - m.players[me].team].map((t, side) => {
       const list = make('div', side ? 'foe' : 'me');
       for (const p of m.players) {
@@ -345,7 +341,7 @@ export class Hud {
     const line = make('div', large ? 'large' : '', title);
     line.style.setProperty('--c', color);
     if (small) line.append(make('small', '', small));
-    const box = this.box('callouts');
+    const box = $('callouts');
     box.append(line);
     while (box.children.length > MOST_CALLOUTS) box.firstElementChild!.remove();
     setTimeout(() => line.remove(), large ? 1400 : 2900);
@@ -354,7 +350,7 @@ export class Hud {
   /** Someone else took a legendary card, while you still choose. Afterwards the ticket itself is there. */
   legend(name: string, id: CardId, color: string): void {
     if (!document.querySelector('.ticket:enabled:not(.chosen, .lost)')) return; // a guest has chosen, but the host does not know yet
-    const box = this.box('legend'), who = make('b', '', name);
+    const box = $('legend'), who = make('b', '', name);
     who.style.background = color;
     box.replaceChildren(draw('div', '', picture(CARDS[id].family)), make('strong', '', CARDS[id].name), who);
     box.classList.remove('on');
@@ -362,17 +358,11 @@ export class Hud {
     box.classList.add('on');
     box.onanimationend = () => this.legendOver(); // so that nothing can play it a second time
   }
-  legendOver(): void { $('legend')?.classList.remove('on'); }
-
-  private box(id: string): HTMLElement {
-    const e = $(id) ?? make('div');
-    if (!e.id) { e.id = id; document.body.append(e); }
-    return e;
-  }
+  legendOver(): void { $('legend').classList.remove('on'); }
 
   /** A word in the air, like in a comic. at: from View.onScreen. */
   word(text: string, at: { x: number; y: number } | null, color: string): void {
-    const box = this.box('words');
+    const box = $('words');
     if (!at || this.calm || box.children.length >= MOST_WORDS) return;
     const e = make('b', '', text);
     e.style.cssText = `left:${at.x.toFixed(0)}px;top:${at.y.toFixed(0)}px;--c:${color};--r:${(Math.random() * 30 - 15).toFixed(0)}deg`;

@@ -87,7 +87,7 @@ export const describe = (o: Options): string[] => changed(o).map((e) => `${e.lab
 export const changes = (a: Options, b: Options): string[] => LIST.filter((e) => !same(a[e.key], b[e.key])).map((e) => e.label);
 
 /** The mode as a face with its name. Own mixes have none, so they get the symbol for options. */
-export function modeTitle(o: Options): HTMLElement {
+function modeTitle(o: Options): HTMLElement {
   const p = presetOf(o);
   return draw('div', 'mode', p ? headshot({ skin: p.skin, look: [0.5, 0.2] }) : symbol('sliders'), make('b', '', p?.name ?? 'Own rules'));
 }

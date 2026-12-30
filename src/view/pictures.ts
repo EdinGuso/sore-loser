@@ -7,7 +7,7 @@ import type { Face } from './draw.ts';
 const LINE = `var(--line, ${INK})`, GOLD = '#ffdd1f', AMBER = '#d99a00', PINK = '#ff5dc8', RED = '#ff4a4a', WINE = '#b3001e', GREEN = '#2fb457';
 
 const put = (x: number, y: number, scale: number, what: string, turn = 0): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})">${what}</g>`;
-const me = (x: number, y: number, scale: number, f: Face = {}, turn = 0): string => put(x, y, scale, face(f), turn);
+const me = (x: number, y: number, scale: number, f: Face = {}): string => put(x, y, scale, face(f));
 const foe = (x: number, y: number, scale: number, f: Face = {}, turn = 0): string => put(x, y, scale, face({ skin: FOE, ...f }), turn);
 /** Only eyes and brows, to give a thing a face. */
 const eyes = (x: number, y: number, scale: number, brow: string, f: Face = {}): string => put(x, y, scale, face({ skin: ['none', brow], mouth: false, ...f }));
@@ -16,7 +16,7 @@ const fill = (d: string, color = LINE): string => `<path d="${d}" fill="${color}
 /** A shape with a dark edge, for things in white or yellow. */
 const edged = (d: string, color: string, width = 9): string => `<path d="${d}" fill="${color}" stroke="${INK}" stroke-width="${width}" stroke-linejoin="round"/>`;
 const ball = (x: number, y: number, r: number, color = ME[0]): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
-const dots = (d: string, color = LINE): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-dasharray=".1 21"/>`;
+const dots = (d: string): string => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="11" stroke-linecap="round" stroke-dasharray=".1 21"/>`;
 /** A cartridge that stands up, about 40 by 90. */
 const shell = (x: number, y: number, scale = 1, turn = 0): string => put(x, y, scale, `${fill('M-19 34V-12q0-22 19-36 19 14 19 36v46z', GOLD)}${fill('M-19-6v-6q0-22 19-36 19 14 19 36v6z', ME[1])}${fill('M-23 30h46v15h-46z', INK)}`, turn);
 const hand = (x: number, y: number, r = 17): string => ball(x, y, r);
@@ -106,5 +106,4 @@ export const PICTURES: Record<Family, string> = {
   copy: put(100, 46, 1, edged('M-48-42h96v62h-96z', '#fff', 8) + put(0, -8, 0.26, face({ skin: FOE }))) + edged('M20 76h160q8 0 8 8v52H12V84q0-8 8-8z', '#fff') + fill('M34 88h132v13H34z', '#7dff9a') + ball(164, 118, 7, RED) + ball(142, 118, 7, INK) + fill('M40 128h120v14H40z', INK) + edged('M52 136h96v56H52z', '#fff', 8) + put(100, 164, 0.22, face({ skin: FOE })),
 };
 
-/** className: for the size. */
-export const picture = (family: Family, className = 'picture'): string => `<svg class="${className}" viewBox="0 0 200 200" aria-hidden="true">${PICTURES[family]}</svg>`;
+export const picture = (family: Family): string => `<svg class="picture" viewBox="0 0 200 200" aria-hidden="true">${PICTURES[family]}</svg>`;
