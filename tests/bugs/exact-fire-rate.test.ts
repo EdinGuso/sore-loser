@@ -3,27 +3,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CardId, Stats } from '../../src/sim/cards.ts';
-import { DT, ROUND } from '../../src/sim/config.ts';
-import { Match } from '../../src/sim/match.ts';
+import { DT } from '../../src/sim/config.ts';
 import { v3 } from '../../src/sim/math.ts';
-import { cleanRules } from '../../src/sim/rules.ts';
-import { idleCmd } from '../../src/sim/sync.ts';
-import '../no-intro.ts';
+import { fight, step } from '../fight.ts';
 
 /** The steps in which player 0 shoots. holds: whether the button is down in this step. */
 function shots(cards: CardId[], seconds: number, endless: boolean, holds: (step: number) => boolean = () => true): { at: number[]; stats: Stats } {
-  const m = new Match(cleanRules({ arenas: ['Crossing'], timeLimit: 0 }), 1), start = m.save(), at: number[] = [];
-  start.players[0].cards = cards;
-  m.load({ ...start, phase: 'reveal', phaseT: 99 });
-  for (let i = 0; i < ROUND.countdown / DT + 2; i++) m.step(m.players.map(idleCmd));
-  assert.equal(m.phase, 'fight');
-  m.events = [];
-  const [p] = m.players;
+  const m = fight('Crossing', [cards]), at: number[] = [], [p] = m.players;
   for (let i = 0; i < seconds / DT; i++) {
     if (endless) p.ammo = p.stats.ammo;
-    m.step([{ ...idleCmd(), aim: v3(0, 90, 0), fire: holds(i) }, idleCmd()]);
-    at.push(...m.events.filter((e) => e.type === 'shoot').map(() => i));
-    m.events = [];
+    at.push(...step(m, { aim: v3(0, 90, 0), fire: holds(i) }).filter((e) => e.type === 'shoot').map(() => i));
   }
   return { at, stats: p.stats };
 }
@@ -64,15 +53,12 @@ test('nobody saves up shots by waiting', () => {
 
 // Bug (2026-12-29): with Blank Cheque, the time since the last shot counted for the reload, although the player had held the button and not reloaded.
 test('a reload takes its whole time also after holding the button with Blank Cheque', () => {
-  const m = new Match(cleanRules({ arenas: ['Crossing'], timeLimit: 0 }), 1), start = m.save(), [p] = m.players;
-  start.players[0].cards = ['cheque', 'sniper', 'sniper'];
-  m.load({ ...start, phase: 'reveal', phaseT: 99 });
-  while (m.phase !== 'fight') m.step(m.players.map(idleCmd));
+  const m = fight('Crossing', [['cheque', 'sniper', 'sniper']]), [p] = m.players;
   p.ammo = 0;
   assert.ok(p.stats.fireInterval > 0.8);
   let took = 0;
   for (let i = 0; i < 200; i++) {
-    m.step([{ ...idleCmd(), aim: v3(0, 90, 0), fire: i < 40 }, idleCmd()]);
+    step(m, { aim: v3(0, 90, 0), fire: i < 40 });
     if (i >= 40 && p.ammo === 0) took++;
   }
   assert.ok(Math.abs(took * DT - p.stats.reload) < 1.01 * DT, `${took * DT} s instead of ${p.stats.reload}`);

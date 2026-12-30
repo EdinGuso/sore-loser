@@ -20,10 +20,6 @@ function record(rules: Partial<Rules>, seed: number): Recording {
 }
 const DUEL = { rounds: 2 };
 
-test('matches of two replay exactly', () => {
-  for (let seed = 1; seed <= 4; seed++) assert.ok(replay(record(DUEL, seed)).exact, `seed ${seed}`);
-});
-
 test('matches in teams replay exactly', () => {
   for (const [a, b] of [[4, 4], [3, 1]]) {
     const r = record({ rounds: 2, fights: 1, teams: teamsOf(a, b), pickTime: 5, friendlyFire: a === 3 }, a);

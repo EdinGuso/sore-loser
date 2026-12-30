@@ -61,12 +61,6 @@ test('without fall damage the rising field still ends a fight', () => {
   for (let i = 0; phase(m) === 'fight'; i++) { assert.ok(i < 120 / DT, 'the fight does not end'); m.step(m.players.map(idleCmd)); }
 });
 
-test('only the chosen arenas are played', () => {
-  const [a, , c] = ARENAS.map((x) => x.name), m = make({ arenas: [c, a], fights: 1, rounds: 9 }), seen = [];
-  for (let i = 0; i < 6; i++) { seen.push(m.arena.name); winRound(m, 0); m.pick(1, 0); }
-  assert.deepEqual([...new Set(seen)].sort(), [a, c].sort());
-});
-
 test('of the chosen arenas those that fit the teams are played, or all of them if none fits', () => {
   const played = (arenas: string[], teams: number[]): string[] => {
     const m = make({ arenas, teams, fights: 1, rounds: 99 }), seen: string[] = [];

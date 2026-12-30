@@ -2,30 +2,21 @@
 // through two people counted twice, and echoes were hits but no shots.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../../src/sim/arenas.ts';
 import type { CardId } from '../../src/sim/cards.ts';
-import { ROUND } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match.ts';
 import type { GameEvent } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 import { Tally } from '../../src/sim/tally.ts';
-import '../no-intro.ts';
+import { fight, put } from '../fight.ts';
 
 /** Player 0 fires once at the others, who stand behind each other, and then nothing for 4 s. Returns how it was counted, and all hits on enemies. */
 function shoot(cards: CardId[], { foes = 1, block = false, miss = false } = {}): { shots: number; hits: number; hurt: number } {
-  const m = new Match(cleanRules({ teams: [0, ...Array<number>(foes).fill(1)], health: 300, help: false }), 1), t = new Tally(m.players.length), seen: GameEvent[] = [], s = m.save();
-  s.players[0].cards = cards;
-  m.load({ ...s, arenaIndex: ARENAS.findIndex((a) => a.name === 'Crossing'), phase: 'countdown', phaseT: ROUND.countdown });
-  m.step(m.players.map(idleCmd));
-  assert.equal(m.phase, 'fight');
-  // High up, where nothing is in the way.
-  m.players.forEach((p, i) => { p.pos = v3(3 * i, 20, 0); p.vel = v3(); });
-  const aim = v3(miss ? -9 : 9, m.players[0].pos.y + 1, 0);
-  m.events = [];
+  const m = fight('Crossing', [cards], { teams: [0, ...Array<number>(foes).fill(1)], health: 300, help: false }), t = new Tally(m.players.length), seen: GameEvent[] = [];
+  const aim = v3(miss ? -9 : 9, 21, 0);
   for (let i = 0; i < 240; i++) {
-    m.players.forEach((p, k) => { p.pos = v3(3 * k, 20, 0); p.vel = v3(); });
+    put(m, ...m.players.map((_, k) => v3(3 * k, 20, 0))); // high up, where nothing is in the way
     m.step(m.players.map((_, k) => ({ ...idleCmd(), aim, fire: !k && !i, block: !!k && block && !i })));
     seen.push(...m.events);
     t.add(m, m.events);
