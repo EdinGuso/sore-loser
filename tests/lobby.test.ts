@@ -344,6 +344,24 @@ test('who was in the match gets the place after it before somebody new', () => {
   assert.deepEqual(g.seats(), ['Kim0', 'Ann0', 'Mia1', 'Tom1']);
 });
 
+// Bug (2026-12-30): whoever loaded the page again during the introduction lost the place at once to somebody new who waited.
+test('a place that is kept goes to somebody new only when a fight begins', () => {
+  const g = game({ rounds: 9, fights: 1 }), mia = g.join('Mia');
+  g.lobby.start();
+  g.deliver();
+  const { match } = g.host.play!;
+  g.run(() => match.phase === 'intro' && match.phaseT > 1);
+  const ann = g.join('Ann');
+  mia.leave();
+  g.run(() => match.phase === 'countdown' && match.phaseT > 0.1);
+  assert.deepEqual([g.lobby.names[1], ann.s.play, ann.lobby.state!.joins, match.fight], ['Bot (Mia)', null, 1, 1]);
+  const back = g.join('Mia');
+  assert.deepEqual([back.lobby.state!.back, ann.lobby.state!.joins], [1, null]);
+  back.leave();
+  g.run(() => !!ann.s.play);
+  assert.deepEqual([g.lobby.names[1], match.fight, match.phase], ['Ann', 2, 'intro']);
+});
+
 test('nobody gets a place without a token', () => {
   const g = game({ rounds: 3, fights: 1 }), mia = g.join('Mia', '');
   g.lobby.start();

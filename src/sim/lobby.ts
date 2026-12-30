@@ -1,3 +1,4 @@
+import { ROUND } from './config.ts';
 import { makeRng } from './math.ts';
 import { GuestPlay, HostPlay } from './play.ts';
 import type { Guest, Play, Seed } from './play.ts';
@@ -192,15 +193,15 @@ export class HostLobby {
   /** The place in the match that is kept for this person. Only the token tells, so it never goes to other guests. */
   private placeOf({ token }: { token: string }): Place | undefined { return token ? this.places.find((p) => p.gone?.token === token) : undefined; }
 
-  /** Who of those who wait takes over which bot at the next fight: first whoever was in the match, then new people in the order they came. */
-  private next(): Map<Person, Place> {
+  /** Who of those who wait takes over which bot at the next fight: first whoever was in the match, then new people in the order they came. kept: whether they may get places that are kept. */
+  private next(kept = true): Map<Person, Place> {
     const next = new Map<Person, Place>();
     for (const p of this.waiting) { const own = this.placeOf(p); if (own) next.set(p, own); }
     for (const p of this.waiting) {
       if (next.has(p)) continue;
       const taken = [...next.values()], bots = this.teamsFor(p, taken).flatMap((t) => this.botsIn(t, taken));
       // A place that is kept for somebody only when there is no other bot.
-      const bot = bots.find((b) => !b.gone) ?? bots[0];
+      const bot = bots.find((b) => !b.gone) ?? (kept ? bots[0] : undefined);
       if (bot) next.set(p, bot);
     }
     return next;
@@ -208,7 +209,8 @@ export class HostLobby {
 
   /** People who wait take over from bots, with everything that these players have by now. */
   private giveBack(): void {
-    const here = this.people, next = this.next();
+    // Later in the introduction a kept place stays kept, so that whoever loads the page again has at least until the next fight.
+    const { phase, phaseT } = this.play!.match, begins = !phaseT && (phase === 'intro' || ROUND.intro <= 0), here = this.people, next = this.next(begins);
     if (!next.size) return;
     this.waiting = this.waiting.filter((p) => !next.has(p));
     const all = [...next].map(([person, place]) => {
