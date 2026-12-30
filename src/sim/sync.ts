@@ -39,7 +39,7 @@ export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: Match
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
 const SNAPSHOT_EVERY = 2;
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
-const GLIDE = 12, CORNER = 4; // metres. Whoever is corrected by more than the first is there at once, by more than the second only through a wall
+const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 export const flags = (c: Cmd): number => Number(c.fire) | (Number(c.jump) << 1) | (Number(c.block) << 2) | (Number(c.reload) << 3);
@@ -248,6 +248,9 @@ export class GuestSync {
     });
   }
 
+  /** Draws this player where they are. */
+  private settle(i: number): void { this.offset[i] = v3(); this.drift[i] = v3(); }
+
   /** Takes over the newest state, if any, and replays own commands the host has not used yet. */
   apply(match: Match, dt: number): GameEvent[] {
     this.glide(dt);
@@ -277,14 +280,15 @@ export class GuestSync {
       }
       this.follow(m.n, match);
       e.push(...this.own(match, true));
-      const swapped = e.some((x) => x.type === 'effect' && x.card === 'swap');
       match.players.forEach((p, i) => {
-        const d = sub(before[i], p.pos), far = len(d);
-        const cut = fight0 !== match.fight || far > GLIDE || (swapped && far > 1) || (far > CORNER && !!segBoxes(centre(p), d, match.boxes));
-        this.offset[i] = cut ? v3() : add(this.offset[i], d);
-        if (cut) this.drift[i] = v3();
+        const d = sub(before[i], p.pos), sum = add(this.offset[i], d), far = len(sum);
+        this.offset[i] = sum;
+        // Who already glides is not stopped by a wall that only comes between on the way.
+        if (fight0 !== match.fight || far > GLIDE || (far > CORNER && len(d) > 1 && segBoxes(centre(p), sum, match.boxes))) this.settle(i);
       });
     }
+    // Nobody glides where a card puts them. A newer state can be here before the message that tells of it.
+    if (e.some((x) => x.type === 'effect' && x.card === 'swap')) this.offset.forEach((o, i) => { if (len(o) > 1) this.settle(i); });
     return e;
   }
 
