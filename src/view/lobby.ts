@@ -33,10 +33,10 @@ let known: string[] = []; // whose teeth are there already, so that only new one
 /** Every team is a mouth and every player a tooth. Your own team is on the left, as in the match. */
 export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
   // The delays change all the time. New teeth each time would swallow a click that is just happening.
-  const now = JSON.stringify([s.me, s.back, s.playing, host, s.seats.map(({ ping: _, stutters: _s, ...rest }) => rest)]);
+  const now = JSON.stringify([s.me, s.back, s.joins, s.playing, host, s.seats.map(({ ping: _, stutters: _s, ...rest }) => rest)]);
   if (now === drawn) { s.seats.forEach((seat, i) => { $(`ping-${i}`).textContent = delay(seat); }); return; }
   drawn = now;
-  const own = s.seats[s.me]?.team ?? s.back ?? 0, focused = document.activeElement?.id, duel = s.seats.length === 2;
+  const own = s.seats[s.me]?.team ?? s.back ?? s.joins ?? 0, focused = document.activeElement?.id, duel = s.seats.length === 2;
   // The same order as at the start of the match, so that everybody already wears the hat from the fight.
   const [hosts, rest] = [true, false].map((x) => s.seats.filter((seat) => (seat.team === s.seats[0].team) === x));
   const numbers = Array.from({ length: TEAM_SIZE }, (_, i) => [hosts[i], rest[i]]).flat().filter((x) => x);

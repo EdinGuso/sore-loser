@@ -29,6 +29,9 @@ export class Stutter {
   /** Call when somebody has gone to another window or is back: for a moment, everybody waits for that. */
   pause(): void { this.from = this.step + PAUSE; }
 
+  /** Call when somebody takes over a player: what was before belongs to another connection. */
+  begin(id: number): void { this.waits[id] = this.until[id] = 0; this.gaps.delete(id); }
+
   /** Call after every step, with all guests who play. True when a sign comes or goes. */
   update(guests: Heard[]): boolean {
     if (++this.step < this.from) guests = [];

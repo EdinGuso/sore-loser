@@ -331,7 +331,12 @@ const events: LobbyEvents = {
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
     if (inMatch) rename();
   },
-  back: (who) => { hud.toast(`${who.join(' and ')} ${who.length > 1 ? 'are' : 'is'} back`); rename(); },
+  back: (back, fresh) => {
+    const many = back.length + fresh.length > 2; // so many names would not fit
+    const say = (who: string[], one: string, more: string): string[] => (who.length ? [`${many && who.length > 1 ? `${who.length} friends` : who.join(' and ')} ${who.length > 1 ? more : one}`] : []);
+    hud.toast([...say(back, 'is back', 'are back'), ...say(fresh, 'plays now', 'play now')].join('. '));
+    rename();
+  },
   rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows, hud); },
 };
 const options = new OptionsPanel($('options'), $('presets'), (o) => {
@@ -362,7 +367,7 @@ function showLobby(): void {
   if (!lobby || !s) return;
   // New teeth would swallow a click that is just happening on one, for example the click that ends typing a name.
   if (document.querySelector('.jaw button:active')) { addEventListener('mouseup', () => setTimeout(events.changed), { once: true }); return; }
-  const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me];
+  const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me], team = s.back ?? s.joins ?? 0;
   $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;
   $('invite').hidden = online;
@@ -388,7 +393,7 @@ function showLobby(): void {
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('lobbyText').textContent = waits ? `It stands ${s.score[s.back ?? 0]} : ${s.score[1 - (s.back ?? 0)]}. You play ${s.back === null ? 'in the next match' : 'again in the next fight'}.`
+  $('lobbyText').textContent = waits ? `It stands ${s.score[team]} : ${s.score[1 - team]}. You play ${s.back !== null ? 'again in the next fight' : s.joins !== null ? 'in the next fight' : 'in the next match'}.`
     : empty ? 'Each team needs somebody.'
     : !host ? (me!.ready ? 'Waiting for the host.' : '')
     : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
@@ -428,7 +433,7 @@ function invite(): void {
   showLobby();
   $('copy').focus();
 }
-const JOINED = 'sore-loser-game'; // the last game this tab was in
+const JOINED = 'sore-loser-game'; // the last game this tab was in, and this browser
 function join(c: string): void {
   leave();
   code = c;
@@ -443,7 +448,7 @@ function join(c: string): void {
     open: (to) => {
       link = to;
       const l = lobby = new GuestLobby(to, events);
-      l.hello(settings.name, token(), document.hidden);
+      l.hello(settings.name, token(), document.hidden, browserToken());
     },
     message: (m) => { if (line === mine && lobby?.role === 'guest') lobby.receive(m); },
     closed: (reason, again) => { if (line === mine) { toMenu(); message('Not connected', reason, again ? c : ''); } },
@@ -455,6 +460,14 @@ function token(): string {
     const key = `sore-loser-tab-${code}`, old = sessionStorage.getItem(key) ?? crypto.randomUUID();
     sessionStorage.setItem(key, old);
     return old;
+  } catch { return ''; }
+}
+/** The same for every tab of this browser, for whoever comes back in another one. Only of the last game, so that nothing piles up. */
+function browserToken(): string {
+  try {
+    const [game, old] = (localStorage.getItem(JOINED) ?? '').split(' '), mine = game === code && old ? old : crypto.randomUUID();
+    localStorage.setItem(JOINED, `${code} ${mine}`);
+    return mine;
   } catch { return ''; }
 }
 

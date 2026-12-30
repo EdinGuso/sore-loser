@@ -136,9 +136,9 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
   let peer: Peer | null = null, closed = false;
   const accept = (c: DataConnection): void => {
     for (const l of links) if (l.done) links.delete(l); // the lobby ends connections too
-    // A few more than there are places, so that the lobby can say that it is full. Other kinds of connections than
-    // ours put messages together before their size can be checked.
-    if (closed || links.size >= MOST_PEOPLE + 4 || c.serialization !== 'raw') { c.close(); return; }
+    // Room for as many again as can play, because whoever has a place in the match gets in beside those who wait, and a few more, so that
+    // the lobby can say that it is full. Other kinds of connections than ours put messages together before their size can be checked.
+    if (closed || links.size >= 2 * MOST_PEOPLE + 4 || c.serialization !== 'raw') { c.close(); return; }
     let greeted = false;
     const link = new Link(c, true, {
       open: () => {}, closed: () => { links.delete(link); on.left(link); },
