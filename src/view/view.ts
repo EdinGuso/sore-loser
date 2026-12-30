@@ -329,7 +329,12 @@ export class View {
     pivot.addScaledVector(right, reach(pivot, right, 0.95 * size * tp * (1 - close)));
     back.multiplyScalar((4.4 + size * 0.6 + 0.35 * this.chars[p.id].rise) * tp - close);
     const roof = segBoxes(plain(pivot), plain(back), boxes, gap);
-    if (roof && roof.n.y < 0) back.y *= roof.t * 0.98; // along below the ceiling, instead of close to the head
+    if (roof && roof.n.y < 0) {
+      // Along below the ceiling, instead of close to the head. But not far below the line of the aim, or the crosshair is on the ground beside the feet.
+      const low = back.y * roof.t * 0.98, high = BODY.height * size * 0.68 + 0.55;
+      const k = Math.min(1, Math.max((low + high * 0.5) / back.y, (high * 1.2) / back.length()));
+      back.set(back.x * k, low, back.z * k);
+    }
     const full = back.length(), want = reach(pivot, back.normalize(), full);
     // Snap in when something is in the way, ease back out.
     this.camDist = want < this.camDist ? want : this.camDist + (want - this.camDist) * (1 - Math.exp(-7 * dt));
