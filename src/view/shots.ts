@@ -210,7 +210,7 @@ export class Shots {
       a.needsUpdate = true;
     }
     this.wrecks = this.wrecks.filter((x) => (x.t += dt / WRECK) < 1);
-    for (const { at: where, t } of this.wrecks) this.piano(pos.copy(where).setY(where.y - t * 0.3), where.x, 0, 1 - t * 0.85);
+    for (const { at: where, t } of this.wrecks) this.piano(pos.copy(where).setY(where.y - t * 1.9), where.x, 0, 1 - t * 0.85);
     this.beams = this.beams.filter((x) => (x.t += dt) < x.dur);
     for (const x of this.beams) {
       const f = 1 - x.t / x.dur, w = x.wide * f;

@@ -1,4 +1,5 @@
 import { CARDS } from '../sim/cards.ts';
+import { POWER } from '../sim/config.ts';
 import { dist } from '../sim/math.ts';
 import { gravityAt } from '../sim/mechanics.ts';
 import type { V3 } from '../sim/math.ts';
@@ -51,8 +52,8 @@ export function announce(match: Match, { view, hud }: Screen, names: string[]): 
 }
 
 /** A special card has done its work. */
-function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud }: Screen, quiet: boolean): void {
-  const { fx, me } = view, p = match.players[e.id], { color } = CARDS[e.card], char = view.chars[e.id], mine = e.id === me && !quiet, body = centre(p);
+function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud }: Screen, quiet: boolean, names: string[]): void {
+  const { fx, me } = view, p = match.players[e.id], my = match.players[me], { color } = CARDS[e.card], char = view.chars[e.id], mine = e.id === me && !quiet, body = centre(p);
   const pairs = view.shots.styles[e.id].pairs;
   switch (e.card) {
     case 'snack': fx.pop(e.pos, '#ffd08a', 0.7); fx.rain(e.pos, 12, '#c8843c', 4); hud.word(`+${p.stats.snack}`, view.onScreen(body), '#7dffa6'); char.bounce(6); break;
@@ -90,7 +91,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
       }
       fx.pop(e.pos, '#b8c4ff', 2.6, true);
       fx.burst(e.pos, 30, 6, 0.2, '#cfd8ff', { glow: 1.2, life: 1.2, g: -4, drag: 2 });
-      if (!quiet) { hud.callout(mine ? 'YOU ARE A GHOST' : 'A GHOST', mine ? 'Knock somebody out to come back' : 'Run', '#b8c4ff', true); view.punch(0.7); }
+      if (!quiet) { hud.callout(mine ? 'YOU ARE A GHOST' : 'A GHOST', mine ? 'Knock somebody out to come back' : p.team === my.team ? 'On your side' : 'Run', '#b8c4ff', true); view.punch(0.7); }
       break;
     case 'moon': fx.pop(e.pos, pairs.has('redMoon') ? '#ff3d5a' : '#fff2a0', 0.4); break;
     case 'lap': fx.pop(e.pos, '#ffd83d', 1.5, true); fx.rain(e.pos, 26, '#ffe03d', 8); break;
@@ -117,6 +118,8 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'piano':
       if (dist(e.pos, e.to) > 0.1) { fx.pop(e.pos, '#d8b08a', 0.8); break; }
       view.shots.crash(e.pos);
+      // Nobody sees what falls on their own head. A meter more than it reaches, because a guest is already a little further.
+      if (!quiet && p.team !== my.team && dist(e.pos, centre(my)) < POWER.pianoSize * 0.6 + my.stats.size + 1) hud.callout('SPECIAL DELIVERY', `from ${names[e.id]}`, color);
       fx.pop(e.pos, '#ffe0a8', 2.2, true);
       fx.sweep(e.pos, 4, '#ffffff', 0.45);
       fx.burst(e.pos, 26, 11, 0.24, '#5a3a8a', { dir: { x: 0, y: 1, z: 0 }, glow: 0.6, life: 1.3, g: 18, shape: 'confetti' });
@@ -242,7 +245,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       // Everybody else has the ticket in front of them.
       if (!quiet && CARDS[e.card].tier === 'legendary' && match.picks.some((p) => p.id === me && p.chosen === null)) hud.legend(names[e.id], e.card, color(e.id));
       break;
-    case 'effect': showEffect(e, match, screen, quiet); break;
+    case 'effect': showEffect(e, match, screen, quiet, names); break;
     default: break;
   }
 }

@@ -181,7 +181,11 @@ for (const id of SLIDERS) $(id).oninput = () => {
 // On the start screen, and in the lobby for whoever came by a link.
 for (const id of ['name', 'myName']) {
   $(id).onchange = () => { settings.name = cleanName($<HTMLInputElement>(id).value) || settings.name; applySettings(); lobby?.rename(settings.name); };
-  $(id).onkeydown = (e) => { if (e.key === 'Enter') $(id).blur(); };
+  $(id).onfocus = () => $<HTMLInputElement>(id).select(); // typing replaces the old name
+  $(id).onkeydown = (e) => {
+    if (e.key === 'Escape') { $<HTMLInputElement>(id).value = settings.name; e.stopPropagation(); }
+    if (e.key === 'Escape' || e.key === 'Enter') $(id).blur();
+  };
 }
 for (const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick = () => togglePanel(b.dataset.panel!, b);
 /** In words until somebody has read it once, then a symbol. Guests are connected only to the host. */
