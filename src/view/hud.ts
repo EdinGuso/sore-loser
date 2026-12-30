@@ -106,9 +106,10 @@ export class Hud {
     if (ids.join() === this.stutters.join()) return;
     this.stutters = ids;
     for (const e of document.querySelectorAll('.heads .stutter, .heads .extra')) e.remove();
+    this.heads = this.heads.filter((h) => !h.box.classList.contains('extra'));
     for (const id of ids) {
       let box = this.heads.find((h) => h.id === id)?.box;
-      if (!box) { box = this.head(id); box.classList.add('extra'); $(this.skin(id) === ME ? 'us' : 'them').append(box); }
+      if (!box) { box = this.head(id); box.classList.add('extra'); $(this.skin(id) === ME ? 'us' : 'them').append(box); this.heads.push({ id, box, bar: null, alive: true }); }
       box.append(stutterSign());
     }
     $('players').hidden = true; // while the key is held, the next picture shows it again with the signs
