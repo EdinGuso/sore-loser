@@ -419,7 +419,7 @@ export const SKINS: Record<string, Skin> = {
   bulb: { parts: () => [] }, // see clear in arena.ts
   waist: { // from outside one sees that the glass is narrow in the middle
     instead: true,
-    parts: ({ w, h, d }) => [prop('box', '#c8b888', 0, 0, 0, w, 0.8, d), w < d ? prop('box', '#e8dca8', w / 2 - 0.3, 0, 0, 0.6, h, d) : prop('box', '#e8dca8', 0, 0, d / 2 - 0.3, w, h, 0.6)],
+    parts: ({ w, h, d }) => [prop('box', '#c8b888', 0, 0, 0, w, 0.8, d), w < d ? prop('box', '#e8dca8', w / 2 - 0.34, 0, 0, 0.6, h, d) : prop('box', '#e8dca8', 0, 0, d / 2 - 0.34, w, h, 0.6)],
   },
   // Going Up
   carpet: { parts: ({ w, h, d }, b) => [prop('box', tapestry(b.max.y), 0, h - 0.03, 0, w - 1.6, 0.05, d - 1.6)] },
@@ -427,7 +427,7 @@ export const SKINS: Record<string, Skin> = {
   storey: {
     instead: true,
     parts: ({ w, h, d }, b) => [
-      prop('box', wallpaper(b.min.y), 0, 0, 0, w, h, d), prop('box', IVORY, 0, 0, 0, w + 0.08, 0.3, d), prop('box', IVORY, 0, h - 0.24, 0, w + 0.08, 0.24, d),
+      prop('box', wallpaper(b.min.y), 0, 0, 0, w, h, d), prop('box', IVORY, 0, 0, 0, w + 0.08, 0.3, d + 0.06), prop('box', IVORY, 0, h - 0.24, 0, w + 0.08, 0.24, d + 0.06),
       ...(h > 3 ? times(Math.floor(d / 2.6), (i) => { const z = ((i + 0.5) / Math.floor(d / 2.6) - 0.5) * d; return [prop('box', IVORY, 0, 1.4, z, w + 0.06, 1.7, 1.5), prop('box', '#ffe890', 0, 1.52, z, w + 0.1, 1.46, 1.26), prop('box', IVORY, 0, 1.4, z, w + 0.12, 1.7, 0.1)]; }) : []),
     ],
   },
