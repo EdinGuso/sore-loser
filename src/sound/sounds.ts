@@ -1,11 +1,11 @@
-import { empty, fall, Filter, finish, hiss, hump, hz, join, layer, paste, ring, rise, sat, saw, sine, SR, tumble } from './dsp.ts';
+import { clamp, empty, fall, Filter, finish, hiss, hump, hz, join, layer, paste, ring, rise, sat, saw, sine, SR, tumble } from './dsp.ts';
 import type { Random, Samples, Sides } from './dsp.ts';
 import { bits } from './instruments.ts';
 import type { DrumName, ToneName } from './instruments.ts';
 
 type Play = (name: ToneName, note: number) => Sides;
 /** versions: so that a sound that comes often is not always the same. rate: samples per second, 44100 when not given. */
-interface Recipe { versions: number; rate?: number; make: (r: Random, play: Play, drum: (name: DrumName) => Sides) => Sides }
+interface Recipe { versions: number; rate?: number; make: (r: Random, play: Play, drum: (name: DrumName) => Sides, version: number) => Sides }
 
 const HALF = 22050, MOST = 32000;
 const stereo = (sec: number): Sides => [empty(sec), empty(sec)];
@@ -30,6 +30,65 @@ const thump = (out: Samples, at: number, sec: number, gain: number, low: number,
   layer(out, at, sec, gain, (t) => sat(o(low + high * fall(t, quick)) * 1.5, 1.6) * fall(t, tau) * rise(t, 0.001));
 };
 
+/** A line through points [when, how much], soft at each point. */
+const line = (points: number[][]) => (u: number): number => {
+  const i = points.findIndex(([at]) => at > u);
+  if (i < 1) return points[i ? points.length - 1 : 0][1];
+  const [a, x] = points[i - 1], [b, y] = points[i];
+  return x + (y - x) * join(u, a, b);
+};
+/** Slow and quick trembling of everything alive, about -1 to 1. */
+const shaky = (r: Random, speed: number): (() => number) => { const f = new Filter(); return () => f.run(r() * 2 - 1, speed, 0.6).lp * Math.sqrt(SR / speed) * 0.6; };
+/** What a throat says. All lines go from 0 to 1. pitch in Hz, one, two: the first two tones of the mouth in Hz, loud, trill: how much the tongue rolls, breath, rough. */
+interface Throat { pitch: number[][]; one: number[][]; two: number[][]; loud: number[][]; trill?: number[][]; breath?: number; rough?: number[][]; size?: number; beat?: number }
+/**
+ * The mouth filters one after the other, as in a real head: a pitch as high as that of a cat has few overtones, and they swell when a tone of the
+ * mouth passes them.
+ */
+function voice(out: Samples, at: number, sec: number, gain: number, r: Random, v: Throat): void {
+  const [pitch, one, two, loud, trill, rough] = [v.pitch, v.one, v.two, v.loud, v.trill ?? [[0, 0]], v.rough ?? [[0, 0]]].map(line), size = v.size ?? 1, beat = v.beat ?? 27;
+  const z = saw(), half = sine(), roll = sine(), soft = new Filter(), edge = new Filter(), air = new Filter(), f = [0, 1, 2, 3].map(() => new Filter()), slow = shaky(r, 7), quick = shaky(r, 60), late = shaky(r, 5);
+  layer(out, at, sec, gain, (t) => {
+    const u = t / sec, l = loud(u), k = pitch(u) * (1 + 0.012 * slow() + 0.006 * quick() + 0.05 * trill(u) * roll(beat)), tongue = 1 - trill(u) * (0.5 + 0.5 * roll(0));
+    // The louder, the brighter. Rough: every second beat of the vocal folds is weaker.
+    let x = soft.run(z(k) * (1 + rough(u) * half(k / 2)), k * (2 + 9 * l), 0.6).lp;
+    x += 3.2 * edge.run(x, 2200, 0.5).hp + air.run(r() * 2 - 1, 1500, 0.5).hp * (v.breath ?? 0.05) * (0.4 + l);
+    const a = one(u) * size, b = two(u) * size;
+    x = f[0].run(x, a, clamp(a / 300, 1.5, 5)).lp;
+    x = f[1].run(x, b, clamp(b / 380, 2, 9)).lp;
+    x = f[2].run(x, 5300 * size, 8).lp;
+    return f[3].run(x, 7900 * size, 7).lp * l * (1 + 0.1 * late()) * tongue;
+  });
+}
+/** One breath of a purr: the throat closes and opens about 25 times a second, and each time a small puff rings in chest and head. */
+function purring(out: Samples, at: number, sec: number, gain: number, r: Random, beat: number, body: number[][], breath: number, bright: number): void {
+  const list = body.map(([hz, q, g]) => ({ hz, q, g, f: new Filter() })), wind = new Filter(), late = shaky(r, 4);
+  let next = 0, since = 9, push = 0, second = 0;
+  layer(out, at, sec, gain, (t) => {
+    since += 1 / SR;
+    if (t >= next) { next = t + (1 + (r() - 0.5) * 0.09) / beat; since = 0; push = 0.8 + r() * 0.4; second = 0.3 + r() * 0.25; }
+    // Soft at both ends: a hard start sounds like an engine.
+    const n = r() * 2 - 1, two = Math.max(0, since - 0.4 / beat), soft = (s: number, a: number): number => (s / a) * Math.exp(1 - s / a);
+    const puff = push * (soft(since, 0.0016) + 0.8 * n * soft(since, 0.006)) + second * (soft(two, 0.0018) + 0.9 * n * soft(two, 0.006));
+    let y = wind.run(n, bright, 0.7).bp * breath * (0.25 + push * soft(since, 0.008));
+    for (const b of list) y += b.f.run(puff, b.hz, b.q).bp * b.g;
+    return y * hump(t, sec) ** 0.45 * (1 + 0.12 * late());
+  });
+}
+/** Something crisp breaks: many tiny cracks close together. pitch: 1 is crisp, less is with the mouth closed. */
+function crunch(out: Samples, at: number, sec: number, gain: number, r: Random, count: number, pitch: number): void {
+  for (let i = 0; i < count; i++) {
+    const u = i / count, k = pitch * (900 + 2300 * r() * r() + 500 * r()), f = new Filter(), g = gain * (0.35 + r() * 0.65) * (1 - 0.55 * u), tau = 0.0025 + r() * 0.004;
+    layer(out, at + sec * u ** 1.2 + r() * 0.006, tau * 7, g, (t) => f.run(r() * 2 - 1, k, 2.2).bp * 2 * fall(t, tau));
+  }
+  hiss(out, at, sec + 0.05, gain * 0.5, r, 'bp', () => 420 * pitch ** 0.5, 1.2, (t) => hump(t, sec + 0.05) * (0.5 + r() * 0.5)); // the jaw
+}
+/** Fat that cracks in the pan. */
+function crackle(out: Samples, at: number, gain: number, r: Random, k: number): void {
+  const f = new Filter(), tau = 0.0012 + r() * 0.002;
+  layer(out, at, 0.03, gain, (t) => f.run((r() * 2 - 1) + (t < 0.0004 ? 2 : 0), k, 2.5).bp * 2.4 * fall(t, tau));
+}
+
 const clatter = (count: number) => (r: Random): Sides => {
   const sides = stereo(1.7), box = bits(r);
   for (let i = 0; i < count; i++) tumble(sides, box[i % box.length], r, 0.02 + r() * 0.65, 0.3 + r() * 0.5, r() * 2 - 1, 0.75 + r() * 0.7);
@@ -37,22 +96,22 @@ const clatter = (count: number) => (r: Random): Sides => {
 };
 const blast = (size: number) => (r: Random): Sides => {
   const sec = 0.9 + size * 0.7, sides = stereo(sec), low = empty(sec), o = sine(), o2 = sine(), box = bits(r);
-  layer(low, 0, sec, 0.75, (t) => sat(o(43 + (95 - size * 12) * fall(t, 0.05 + size * 0.03) + 700 * fall(t, 0.004)) * 1.5, 1.8) * fall(t, 0.13 + size * 0.14) * rise(t, 0.001));
-  layer(low, 0, 0.3, 0.9, (t) => sat(o2(118 + 300 * fall(t, 0.03)) * 2, 2) * fall(t, 0.05));
+  layer(low, 0, sec, 0.8, (t) => sat(o(43 + (95 - size * 12) * fall(t, 0.05 + size * 0.03) + 500 * fall(t, 0.004)) * 1.5, 1.8) * fall(t, 0.13 + size * 0.14) * rise(t, 0.001));
+  layer(low, 0, 0.3, 0.9, (t) => sat(o2(118 + 300 * fall(t, 0.03)) * 2, 2) * fall(t, 0.05) * rise(t, 0.001));
   for (const s of sides) {
     paste([s], [low], 0, 1);
-    hiss(s, 0, 0.02, 2, r, 'hp', () => 2800, 0.6, (t) => fall(t, 0.003)); // the crack
-    const f = new Filter(), f2 = new Filter(), g = new Filter();
+    hiss(s, 0, 0.02, 0.9, r, 'bp', () => 2200, 0.7, (t) => fall(t, 0.004)); // the crack
+    const f = new Filter(), f2 = new Filter(), f3 = new Filter(), g = new Filter();
     layer(s, 0, sec, 2.4, (t) => { // the fire ball, in several pushes
       const push = fall(t, 0.05) + (t > 0.035 ? 0.7 * fall(t - 0.035, 0.09) : 0) + (t > 0.09 ? 0.4 * fall(t - 0.09, 0.13 + size * 0.12) : 0);
-      const x = f2.run(f.run(r() * 2 - 1, 180 + 5200 * fall(t, 0.055 + size * 0.03) + 700 * fall(t, 0.3), 0.8).lp, 9000, 0.7).lp;
-      return sat(x * 2.2, 1.6) * push * 0.62;
+      const x = sat(f.run(r() * 2 - 1, 180 + 3400 * fall(t, 0.055 + size * 0.03) + 600 * fall(t, 0.3), 0.8).lp * 2.2, 1.6);
+      return f3.run(f2.run(x, 4600, 0.7).lp, 4600, 0.7).lp * push * 0.62 * rise(t, 0.001); // cut after the distortion, because that makes new high tones, and they scratch the ear
     });
     let spark = 0;
-    layer(s, 0.08, sec - 0.1, 0.5, (t) => { if (r() < 0.0016 * fall(t, 0.25 + size * 0.2)) spark = 0.5 + r(); spark *= 0.982; return g.run((r() * 2 - 1) * spark, 3400, 1).bp; }); // crackle
+    layer(s, 0.08, sec - 0.1, 0.4, (t) => { if (r() < 0.0016 * fall(t, 0.25 + size * 0.2)) spark = 0.5 + r(); spark *= 0.982; return g.run((r() * 2 - 1) * spark, 2100, 1).bp; }); // crackle
   }
-  for (let i = 0; i < 3 + size * 5; i++) tumble(sides, box[i % 6], r, 0.16 + r() * 0.4, 0.05 + r() * 0.07, r() * 2 - 1, 0.7 + r());
-  return finish(sides, { drive: 2.1, end: 0.2 });
+  for (let i = 0; i < 3 + size * 5; i++) tumble(sides, box[[0, 1, 3, 4][i % 4]], r, 0.16 + r() * 0.4, 0.05 + r() * 0.06, r() * 2 - 1, 0.55 + r() * 0.7); // wood and plastic, no tin
+  return finish(sides, { drive: 1.8, end: 0.2 });
 };
 
 /** "Na-na na-na boo boo", as a fanfare: [note, when, how long]. */
@@ -60,16 +119,15 @@ const TEASE = [[72, 0, 0.13], [72, 0.15, 0.13], [69, 0.3, 0.25], [74, 0.52, 0.09
 
 /** Each one is built from layers: click, body, weight below, noise, and what makes it silly. */
 export const SOUNDS = {
-  /** Snap, "pyoo" with a thump under it, and a small clack of the gun. */
+  /** Snap, a clear "pyoo" with a short thump under it, and a small clack of the gun. */
   shot: { versions: 5, make(r) {
-    const out = empty(0.3), p = 1 + (r() - 0.5) * 0.07, o = sine(), m = sine(), s = sine(), z = saw(), v = new Filter(), n = new Filter();
-    hiss(out, 0, 0.012, 1.2, r, 'hp', () => 3400, 0.7, (t) => fall(t, 0.0022));
-    layer(out, 0, 0.16, 1.25, (t) => sat(n.run(r() * 2 - 1, 600 + 6500 * fall(t, 0.02), 0.9).lp * 2.4, 1.4) * fall(t, 0.026));
-    layer(out, 0, 0.26, 0.8, (t) => { const f = p * (150 + 1700 * fall(t, 0.008) + 420 * fall(t, 0.04)); return sat(o(f, 2.4 * fall(t, 0.03) * m(f * 1.5)) * 1.5, 1.5) * fall(t, 0.05) * rise(t, 0.0006); });
-    layer(out, 0, 0.2, 0.4, (t) => v.run(z(p * (105 + 240 * fall(t, 0.03))), p * (500 + 2300 * fall(t, 0.035)), 5).bp * 2 * fall(t, 0.055));
-    layer(out, 0, 0.28, 0.6, (t) => s(p * (74 + 170 * fall(t, 0.022))) * fall(t, 0.055) * rise(t, 0.001));
-    ring(out, 0.045 + r() * 0.008, 0.09, [[1850, 0.012, 1], [3120, 0.009, 0.7], [4700, 0.006, 0.5]], r, 0.04);
-    return finish([out], { drive: 2.2 });
+    const out = empty(0.26), p = 1 + (r() - 0.5) * 0.07, o = sine(), m = sine(), s = sine();
+    hiss(out, 0, 0.02, 0.6, r, 'bp', () => 3800, 0.6, (t) => fall(t, 0.003));
+    hiss(out, 0, 0.2, 1.5, r, 'bp', (t) => 2100 + 1700 * fall(t, 0.03), 0.8, (t) => 0.6 * fall(t, 0.012) + 0.5 * fall(t, 0.042));
+    layer(out, 0, 0.24, 0.62, (t) => { const f = p * (300 + 1900 * fall(t, 0.011) + 1000 * fall(t, 0.045)); return o(f, 1.3 * fall(t, 0.03) * m(f * 2)) * fall(t, 0.036) * rise(t, 0.0006); });
+    layer(out, 0, 0.2, 0.55, (t) => s(p * (74 + 190 * fall(t, 0.016))) * fall(t, 0.036) * rise(t, 0.001));
+    ring(out, 0.05 + r() * 0.008, 0.1, [[1850, 0.014, 1], [3120, 0.011, 0.7]], r, 0.04);
+    return finish([out], { drive: 1.3 });
   } },
   /** What many cards add: the shot sings, in the key of the music. */
   shotWild: { versions: 2, rate: MOST, make(r) {
@@ -105,20 +163,20 @@ export const SOUNDS = {
     paste(sides, box[5], 0.3, 0.07, -0.2, 0.7); // the empty shell lands
     return finish(sides, { drive: 2.2, end: 0.15 });
   } },
-  /** Special bullets, together with the shot. Two bells. */
-  lucky: { versions: 1, rate: MOST, make: (_, play) => { const out = [empty(0.8)]; tune(out, play, 'bell', [[81, 0, 0.3], [86, 0.07, 0.7]], 0.6); return finish(out, { end: 0.2 }); } },
-  /** The coin fell on the wrong side: a damp thud and a sour note. */
-  unlucky: { versions: 2, rate: HALF, make(r) {
-    const out = empty(0.4), o = sine();
-    hiss(out, 0, 0.3, 1, r, 'lp', (t) => 180 + 700 * fall(t, 0.04), 1, (t) => fall(t, 0.06));
-    layer(out, 0.02, 0.36, 0.5, (t) => sat(o(196 * (1 - 0.35 * t / 0.36)) * 2, 1.5) * fall(t, 0.1));
-    return finish([out]);
+  /** Heads or Tails, only with luck: two tiny quick notes. They wait until the snap of the shot is over. */
+  lucky: { versions: 1, rate: MOST, make() {
+    const out = empty(0.26);
+    ring(out, 0.03, 0.7, [[hz(93), 0.022, 1], [hz(93) * 2.76, 0.008, 0.3]]);
+    ring(out, 0.08, 1, [[hz(98), 0.045, 1], [hz(98) * 2.76, 0.012, 0.25]]);
+    return finish([out], { cut: 500, end: 0.04 });
   } },
-  /** Last Word: a church bell for the last bullet. */
+  /** Last Word: the biggest bell of the church. It says "end of discussion". */
   last: { versions: 1, rate: HALF, make(r) {
-    const out = empty(2);
-    ring(out, 0, 1, [[196, 0.5, 0.7], [392, 0.42, 1], [466, 0.3, 0.6], [587, 0.26, 0.5], [784, 0.24, 0.6], [1180, 0.12, 0.35], [1980, 0.06, 0.25]], r, 0.003);
-    return finish([out], { drive: 1.3, end: 0.4 });
+    const out = empty(2.2);
+    for (const [w, h] of [[0.998, 0.65], [1.003, 0.35]]) ring(out, 0, h, [[146.8, 0.6, 1], [293.7, 0.5, 1], [352, 0.34, 0.7], [440, 0.3, 0.45], [587.3, 0.3, 0.9], [880, 0.16, 0.6], [1175, 0.1, 0.5], [1640, 0.06, 0.4], [2350, 0.035, 0.35]].map(([f, t, g]) => [f * w, t, g])); // two of each, so it beats like a real one
+    hiss(out, 0, 0.05, 1.6, r, 'bp', () => 1700, 0.8, (t) => fall(t, 0.007));
+    thump(out, 0, 0.6, 1.7, 49, 170, 0.028, 0.14);
+    return finish([out], { drive: 2, end: 0.5 });
   } },
   /** Blank Cheque: a till opens. */
   paid: { versions: 2, rate: MOST, make(r) {
@@ -127,13 +185,18 @@ export const SOUNDS = {
     ring(out, 0.05, 0.8, [[2637, 0.07, 1], [3520, 0.08, 0.8], [5274, 0.03, 0.4]], r, 0.004);
     return finish([out]);
   } },
-  /** Straight Answer: a whip, and its echo from far away. */
+  /** Straight Answer: a big rifle. The bullet is faster than sound, so it cracks first, then comes the bang, then the hills answer. */
   crack: { versions: 2, make(r) {
-    const out = empty(0.7), o = sine();
-    hiss(out, 0, 0.05, 2, r, 'hp', () => 2600, 0.7, (t) => fall(t, 0.006));
-    layer(out, 0, 0.12, 0.6, (t) => o(600 + 3800 * fall(t, 0.01)) * fall(t, 0.02));
-    for (const [at, g] of [[0.12, 0.3], [0.21, 0.18], [0.34, 0.1]]) hiss(out, at, 0.3, g, r, 'bp', (t) => 700 + 1500 * fall(t, 0.05), 0.8, (t) => fall(t, 0.07) * rise(t, 0.01));
-    return finish([out], { drive: 1.6, end: 0.1 });
+    const sides = stereo(1.1), low = empty(1.1), o = sine();
+    layer(low, 0.003, 0.5, 0.8, (t) => sat(o(56 + 260 * fall(t, 0.016)) * 1.5, 1.6) * fall(t, 0.085) * rise(t, 0.001));
+    for (const [i, s] of sides.entries()) {
+      paste([s], [low], 0, 1);
+      hiss(s, 0, 0.02, 1.5, r, 'bp', () => 3600, 0.5, (t) => fall(t, 0.0028));
+      const f = new Filter();
+      layer(s, 0.003, 0.5, 2, (t) => sat(f.run(r() * 2 - 1, 350 + 5200 * fall(t, 0.045), 0.7).lp * 2, 1.4) * (0.75 * fall(t, 0.02) + 0.35 * fall(t, 0.075)));
+      for (const [at, g] of [[0.13, 0.6], [0.22, 0.42], [0.36, 0.27], [0.52, 0.16]]) hiss(s, at + i * 0.011, 0.55, g, r, 'bp', (t) => 480 + 1700 * fall(t, 0.07), 0.6, (t) => fall(t, 0.11) * rise(t, 0.012));
+    }
+    return finish(sides, { drive: 1.8, end: 0.2 });
   } },
   /** Slow, growing bullets. */
   bubble: { versions: 3, rate: HALF, make(r) { const out = empty(0.3), k = 0.9 + r() * 0.2; drop(out, 0, 0.16, 1, 170 * k, 420 * k); drop(out, 0.13, 0.1, 0.5, 420 * k, 900 * k); return finish([out]); } },
@@ -146,14 +209,23 @@ export const SOUNDS = {
     ring(out, 0.001, 0.5, [[430 * p, 0.03, 1], [1060 * p, 0.018, 0.7], [1790 * p, 0.012, 0.5]], r);
     return finish([out], { drive: 1.9 });
   } },
-  /** Only for a really hard hit: somebody stepped on a rubber duck. */
-  squeak: { versions: 2, rate: HALF, make(r) { const out = empty(0.28), k = 0.92 + r() * 0.16; drop(out, 0.02, 0.12, 1, 700 * k, 1350 * k); drop(out, 0.13, 0.13, 0.8, 1300 * k, 620 * k); return finish([out], { drive: 1.6 }); } },
-  /** Only for the shooter: "you got them". */
-  confirm: { versions: 1, make(r) {
-    const out = empty(0.24);
-    ring(out, 0, 1, [[hz(86), 0.035, 1], [hz(86) * 2.76, 0.014, 0.4], [hz(98), 0.02, 0.35]], r, 0.002);
-    hiss(out, 0, 0.006, 0.5, r, 'bp', () => 5000, 0.8, (t) => fall(t, 0.0015));
-    return finish([out]);
+  /** On top of the hit when it was a really hard one. A sledgehammer: a dry crack and a deep, hard thud. */
+  heavy: { versions: 2, make(r) {
+    const out = empty(0.5), p = 0.95 + r() * 0.1;
+    thump(out, 0, 0.45, 0.8, 50 * p, 190, 0.022, 0.085);
+    thump(out, 0.004, 0.4, 1.2, 148 * p, 420, 0.016, 0.085);
+    hiss(out, 0, 0.3, 2.4, r, 'lp', (t) => 500 + 3400 * fall(t, 0.014), 0.9, (t) => fall(t, 0.022) + 0.22 * fall(t, 0.07));
+    ring(out, 0.002, 0.5, [[236 * p, 0.09, 1], [571 * p, 0.06, 0.8], [1010 * p, 0.03, 0.6]], r);
+    return finish([out], { drive: 2.2, end: 0.06 });
+  } },
+  /** Only for the shooter: "you got them". Two dry clicks, as in other shooters. The second comes after the slap of the hit, so that both are heard. */
+  confirm: { versions: 1, rate: MOST, make(r) {
+    const out = empty(0.13);
+    for (const [at, g, k] of [[0, 0.7, 1.12], [0.034, 1, 1]]) {
+      ring(out, at, g, [[1480 * k, 0.01, 1], [2350 * k, 0.009, 1], [3150 * k, 0.005, 0.4], [620 * k, 0.012, 0.6]]);
+      hiss(out, at, 0.05, g * 2, r, 'bp', () => 2200 * k, 1.4, (t) => fall(t, 0.006));
+    }
+    return finish([out], { drive: 2.6, cut: 200 });
   } },
   /** A bubble of energy opens: "vwomm". */
   block: { versions: 2, rate: HALF, make(r) {
@@ -186,18 +258,21 @@ export const SOUNDS = {
   } },
   boom: { versions: 3, make: blast(0.35) },
   boomBig: { versions: 2, make: blast(1) },
-  /** Smack, and a hole in the ground. */
-  ko: { versions: 2, make(r) {
-    const sides = stereo(1.4), low = empty(1.4), o = sine();
-    layer(low, 0, 1.4, 0.85, (t) => sat(o(42 + 120 * fall(t, 0.09) + 1000 * fall(t, 0.005)) * 1.6, 2) * fall(t, 0.28) * rise(t, 0.0008));
-    ring(low, 0, 0.8, [[392, 0.04, 1], [980, 0.024, 0.8], [1690, 0.016, 0.6]], r);
-    for (const s of sides) {
-      paste([s], [low], 0, 1);
-      hiss(s, 0, 0.02, 2, r, 'hp', () => 2600, 0.7, (t) => fall(t, 0.004));
-      const f = new Filter();
-      layer(s, 0, 0.9, 2, (t) => sat(f.run(r() * 2 - 1, 160 + 6500 * fall(t, 0.03) + 900 * fall(t, 0.16), 0.8).lp * 2.4, 1.6) * (0.8 * fall(t, 0.04) + 0.3 * fall(t, 0.2)));
+  /** A bonk on the head, and little birds fly round it. */
+  ko: { versions: 2, rate: MOST, make(r) {
+    const sides = stereo(1.6), low = empty(1.6), o = sine(), o2 = sine(), p = 0.96 + r() * 0.08;
+    layer(low, 0, 0.5, 1.1, (t) => (o(p * (365 + 260 * fall(t, 0.012))) + 0.55 * o2(p * (931 + 300 * fall(t, 0.01))) * fall(t, 0.05)) * fall(t, 0.085) * rise(t, 0.0008)); // a hollow head
+    thump(low, 0, 0.4, 0.9, 58, 190, 0.02, 0.09);
+    hiss(low, 0, 0.05, 1.5, r, 'bp', () => 1500, 0.9, (t) => fall(t, 0.007));
+    for (const s of sides) paste([s], [low], 0, 1);
+    for (let i = 0, at = 0.36; i < 6; i++, at += 0.165) { // once round the head
+      const bird = empty(0.14), side = Math.sin((i / 6) * Math.PI * 2 + 0.6), f = [2500, 2900, 2350, 2750, 2450, 2850][i] * (0.98 + r() * 0.04), v = sine(), c = sine();
+      layer(bird, 0, 0.055, 1, (t) => c(f * (1 + 6 * t + 0.03 * v(38))) * hump(t, 0.055));
+      const d = sine();
+      layer(bird, 0.06, 0.07, 0.9, (t) => d(f * (1.36 - 5 * t)) * hump(t, 0.07));
+      paste(sides, [bird], at, 0.32 * (1 - i * 0.12), side * 0.75);
     }
-    return finish(sides, { drive: 2, end: 0.2 });
+    return finish(sides, { drive: 1.6, end: 0.15 });
   } },
   /** Only for the knock-out that decides a round: a slide whistle all the way down, and the landing. */
   slide: { versions: 2, rate: HALF, make(r) {
@@ -341,14 +416,24 @@ export const SOUNDS = {
   // What the special cards do.
   /** Perfect Timing: a clear bell on top of the frying pan. */
   parry: { versions: 1, rate: MOST, make: (_, play) => { const out = [empty(1.1)]; tune(out, play, 'bell', [[93, 0, 1], [86, 0.03, 1], [81, 0.06, 1]], 0.5); return finish(out, { end: 0.3 }); } },
-  /** Free Lunch: three bites. */
+  /** Free Lunch: one big bite, two quick chews, and gone. Gulp. */
   snack: { versions: 2, rate: MOST, make(r) {
-    const out = empty(0.5);
-    [0, 0.13, 0.27].forEach((at, i) => { for (let k = 0; k < 5; k++) hiss(out, at + k * 0.011 + r() * 0.006, 0.05, 0.6 + r() * 0.5, r, 'bp', () => 900 + r() * 900 - i * 150, 1.4, (t) => fall(t, 0.007)); });
-    return finish([out], { drive: 1.7 });
+    const out = empty(0.74);
+    crunch(out, 0, 0.12, 1, r, 24, 1); crunch(out, 0.21, 0.05, 0.8, r, 10, 0.6); crunch(out, 0.33, 0.05, 0.7, r, 10, 0.5);
+    drop(out, 0.49, 0.06, 0.3, 560, 280); drop(out, 0.55, 0.09, 0.42, 230, 520); // gu-lp
+    hiss(out, 0.485, 0.05, 0.35, r, 'bp', () => 800, 2, (t) => fall(t, 0.012));
+    return finish([out], { drive: 1.5, end: 0.05 });
   } },
-  /** Switcheroo: up on one side, down on the other. */
-  swap: { versions: 1, rate: HALF, make() { const out = empty(0.42); drop(out, 0, 0.2, 1, 420, 1700); drop(out, 0.18, 0.2, 1, 1700, 420); return finish([out], { drive: 1.3 }); } },
+  /** Switcheroo: sucked away, nothing for a blink, and back with a pop. */
+  swap: { versions: 1, rate: MOST, make(r) {
+    const out = empty(0.62), o = sine(), at = 0.33;
+    hiss(out, 0, 0.27, 1.3, r, 'bp', (t) => 350 * 9 ** (t / 0.27), 2, (t) => (t / 0.27) ** 2.2);
+    layer(out, 0, 0.27, 0.5, (t) => o(170 * 7 ** ((t / 0.27) ** 1.6)) * (t / 0.27) ** 1.6);
+    thump(out, at, 0.22, 0.9, 95, 260, 0.018, 0.05); drop(out, at, 0.05, 0.8, 420, 1500); // the cork
+    hiss(out, at, 0.16, 0.6, r, 'bp', (t) => 700 + 1500 * fall(t, 0.03), 0.9, (t) => fall(t, 0.03));
+    ring(out, at + 0.02, 0.16, [[1760, 0.07, 1], [2637, 0.05, 0.6]]);
+    return finish([out], { drive: 1.4, end: 0.06 });
+  } },
   /** Pep Talk: a cheer on the kazoo. */
   pep: { versions: 1, rate: HALF, make: (_, play) => { const out = [empty(0.8)]; tune(out, play, 'kazoo', [[69, 0, 0.1], [74, 0.1, 0.1], [77, 0.2, 0.1], [81, 0.3, 0.4]], 0.5); tune(out, play, 'marimba', [[69, 0, 0.3], [74, 0.1, 0.3], [77, 0.2, 0.3], [81, 0.3, 0.45]], 0.5); return finish(out, { end: 0.1 }); } },
   /** Guardian Angle: heaven opens for a moment. */
@@ -368,12 +453,13 @@ export const SOUNDS = {
   mark: { versions: 1, rate: MOST, make(r) { const out = empty(0.25); hiss(out, 0, 0.06, 1, r, 'bp', (t) => 2200 + 20000 * t, 3, (t) => hump(t, 0.05)); hiss(out, 0.07, 0.09, 1, r, 'bp', (t) => 3600 - 14000 * t, 3, (t) => hump(t, 0.08)); ring(out, 0.15, 0.5, [[1760, 0.02, 1]]); return finish([out]); } },
   /** One and Done is loaded again: a heavy lock closes. */
   one: { versions: 1, rate: MOST, make(r, play) {
-    const out = empty(0.7), box = bits(r);
-    hiss(out, 0, 0.06, 1, r, 'bp', () => 1500, 1, (t) => fall(t, 0.01));
-    thump(out, 0, 0.3, 0.9, 70, 150, 0.012, 0.06);
-    paste([out], box[2], 0, 0.6, 0, 0.55);
-    tune([out], play, 'marimba', [[74, 0.09, 0.3], [81, 0.17, 0.5]], 0.6);
-    return finish([out], { drive: 1.5, end: 0.1 });
+    const out = empty(0.8), box = bits(r);
+    hiss(out, 0, 0.09, 1.6, r, 'bp', () => 1700, 0.8, (t) => fall(t, 0.012));
+    thump(out, 0, 0.45, 1.5, 58, 190, 0.018, 0.1);
+    paste([out], box[2], 0, 0.8, 0, 0.55);
+    paste([out], box[4], 0.004, 0.7, 0, 0.8);
+    tune([out], play, 'marimba', [[74, 0.09, 0.3], [81, 0.17, 0.6], [62, 0.17, 0.5]], 0.7);
+    return finish([out], { drive: 1.8, end: 0.1 });
   } },
   /** Bubble Wrap. */
   wrap: { versions: 3, rate: HALF, make(r) { const out = empty(0.3); for (let i = 0; i < 6; i++) { const k = 500 + r() * 700; drop(out, i * 0.035 + r() * 0.02, 0.025, 1, k, k * 2); } return finish([out], { drive: 1.4 }); } },
@@ -404,33 +490,55 @@ export const SOUNDS = {
 
   /** Loyalty Card: a stamp. */
   loyal: { versions: 2, rate: HALF, make(r) { const out = empty(0.16); thump(out, 0, 0.12, 0.8, 120, 160, 0.01, 0.02); ring(out, 0.05, 0.4, [[1320 + r() * 60, 0.02, 1], [2640, 0.01, 0.4]]); return finish([out], { drive: 1.4 }); } },
-  /** Spicy Rounds: a drop on a hot plate. */
-  spicy: { versions: 2, rate: HALF, make(r) { const out = empty(0.4); hiss(out, 0, 0.4, 1, r, 'bp', (t) => 4200 - 2600 * t, 1, (t) => rise(t, 0.01) * fall(t, 0.09) * (0.6 + 0.4 * r())); drop(out, 0, 0.07, 0.4, 500, 1100); return finish([out], { drive: 1.4 }); } },
-  /** Power Nap: one snore, and the whistle at its end. */
+  /** Spicy Rounds: it sizzles like something in a hot pan. */
+  spicy: { versions: 2, rate: MOST, make(r) {
+    const out = empty(0.7), f = new Filter(), g = new Filter(), spit = shaky(r, 45);
+    layer(out, 0, 0.7, 0.8, (t) => { const n = r() * 2 - 1; return (f.run(n, 2800, 1.1).bp + 0.5 * g.run(n, 1500, 1).bp) * clamp(0.5 + 0.5 * spit(), 0.05, 1.6) * rise(t, 0.012) * (0.7 * fall(t, 0.09) + 0.45 * fall(t, 0.3)); });
+    for (let i = 0; i < 16; i++) crackle(out, 0.65 * r() ** 1.3, 0.25 + 0.5 * r() * r(), r, 1400 + 2200 * r());
+    return finish([out], { drive: 2, end: 0.12 });
+  } },
+  /** Power Nap: a snore through the nose, breathing in, "chhhrrrk", and the whistle at its end. */
   nap: { versions: 1, rate: HALF, make(r) {
-    const out = empty(1.7), z = saw(), f = new Filter(), w = sine(), v = sine();
-    layer(out, 0, 0.75, 1, (t) => f.run(z(62 + 14 * hump(t, 0.75)) * (0.5 + 0.5 * Math.sin(t * 170)) + (r() - 0.5) * 0.5, 320 + 260 * hump(t, 0.75), 3).bp * hump(t, 0.75));
-    layer(out, 0.85, 0.75, 0.3, (t) => w(1250 - 520 * join(t, 0, 0.75) + 25 * v(6)) * hump(t, 0.75));
+    const out = empty(1.7), f = [[330, 3, 1], [950, 4, 0.8], [2300, 4, 0.5]].map(([k, q, g]) => ({ k, q, g, f: new Filter() })), j = shaky(r, 30), w = sine(), v = sine();
+    let p = 0, wide = 1;
+    layer(out, 0, 0.78, 1, (t) => {
+      const u = t / 0.78, n = r() * 2 - 1;
+      p += (62 + 46 * u * u) * (1 + 0.1 * j()) / SR; // the soft palate flaps, faster and faster
+      if (p > 1) { p -= 1; wide = 0.6 + 0.8 * r(); }
+      const flap = wide * fall(p, 0.16) * join(u, 0.12, 0.45), x = flap * (0.7 + 1.1 * n) + n * 0.28;
+      let y = 0;
+      for (const b of f) y += b.f.run(x, b.k * (1 + 0.35 * u), b.q).bp * b.g;
+      return sat(y * 0.7, 2.2) * join(u, 0, 0.5) * (1 - join(u, 0.9, 1));
+    });
+    layer(out, 0.85, 0.75, 0.52, (t) => w(1250 - 520 * join(t, 0, 0.75) + 25 * v(6)) * hump(t, 0.75));
     return finish([out], { drive: 1.4, end: 0.1 });
   } },
-  /** The Cat wants to play: "mrrau", from a throat as big as a barrel. */
-  meow: { versions: 2, rate: HALF, make(r) {
-    const long = 0.75 + r() * 0.2, out = empty(long + 0.1), z = saw(), z2 = saw(), v = sine(), f1 = new Filter(), f2 = new Filter(), k = 0.94 + r() * 0.12;
-    layer(out, 0, long, 1, (t) => {
-      const u = t / long, trill = u < 0.22 ? 0.55 + 0.45 * Math.sin(t * 190) : 1, f = k * (215 + 175 * join(u, 0.05, 0.38) - 150 * join(u, 0.5, 1)) * (1 + 0.018 * v(6.5) * u);
-      const x = z(f) + 0.5 * z2(f * 1.006), mouth = join(u, 0.15, 0.45) * (1 - join(u, 0.6, 0.98)); // it opens and closes: m-ee-ow
-      return (f1.run(x, 380 + 650 * mouth, 5).bp + 0.6 * f2.run(x, 1150 + 1100 * mouth - 300 * u, 7).bp) * trill * hump(u, 1) ** 0.5;
-    });
-    return finish([out], { drive: 1.6, end: 0.08 });
+  /** The Cat wants to play, in turn as a plain house cat, "miaow", and as a big, old, hungry tomcat, "mraaaooow". */
+  meow: { versions: 2, rate: MOST, make(r, _, __, version) {
+    const old = version === 1, long = old ? 1.25 + r() * 0.15 : 0.8 + r() * 0.12, k = old ? 0.95 + r() * 0.1 : 0.96 + r() * 0.1, out = empty(long + 0.06);
+    if (old) {
+      voice(out, 0, long, 1, r, {
+        pitch: [[0, 270 * k], [0.25, 430 * k], [0.55, 465 * k], [0.75, 400 * k], [1, 250 * k]], size: 0.82,
+        one: [[0, 420], [0.1, 760], [0.3, 1450], [0.58, 1500], [0.8, 1000], [1, 560]], two: [[0, 1700], [0.1, 3000], [0.3, 3000], [0.58, 2700], [0.8, 1900], [1, 1200]],
+        loud: [[0, 0], [0.06, 0.4], [0.28, 0.9], [0.55, 1], [0.78, 0.6], [0.93, 0.2], [1, 0]], trill: [[0, 0.5], [0.14, 0.3], [0.24, 0]], rough: [[0, 0.5], [0.25, 0.22], [0.6, 0.16], [1, 0.6]], breath: 0.14,
+      });
+    } else {
+      voice(out, 0, long, 1, r, {
+        pitch: [[0, 470 * k], [0.34, 720 * k], [0.55, 690 * k], [1, 400 * k]],
+        one: [[0, 420], [0.13, 760], [0.42, 1500], [0.6, 1420], [1, 560]], two: [[0, 1900], [0.14, 3500], [0.45, 3000], [0.65, 2500], [1, 1300]],
+        loud: [[0, 0], [0.07, 0.4], [0.18, 0.5], [0.4, 1], [0.62, 0.9], [0.86, 0.4], [1, 0]], rough: [[0, 0.25], [0.2, 0.05], [0.7, 0.04], [1, 0.3]], breath: 0.06,
+      });
+    }
+    return finish([out], { drive: old ? 1.4 : 1.2, end: 0.05, cut: old ? 110 : 120 });
   } },
-  /** Her paw has caught somebody, and that makes her happy: two breaths of a purr. */
+  /** Her paw has caught somebody: two breaths of a purr as large as a house, and then she is only a small cat with a happy "mrrr?". */
   purr: { versions: 1, rate: HALF, make(r) {
-    const out = empty(2.6), f = new Filter(), g = new Filter(), o = sine();
-    for (const [at, sec, beat, deep] of [[0, 1.15, 24, 1], [1.25, 1.2, 21, 0.75]]) layer(out, at, sec, deep, (t) => {
-      const p = fall((t * beat) % 1, 0.3), x = r() * 2 - 1;
-      return (f.run(x, 210, 2).bp * 2.2 + g.run(x, 620, 1.5).bp * 0.5 + 0.35 * o(54)) * p * hump(t, sec) ** 0.6;
-    });
-    return finish([out], { drive: 1.7, end: 0.1 });
+    const out = empty(3.45), nose = (at: number, sec: number, from: number, to: number): void => hiss(out, at, sec, 0.12, r, 'bp', (t) => from + (to - from) * (t / sec), 1.6, (t) => hump(t, sec) ** 1.5);
+    purring(out, 0, 1.45, 1, r, 20, [[165, 3, 1.5], [330, 3, 1.1], [760, 3, 0.7]], 0.05, 1000);
+    purring(out, 1.5, 1.5, 0.85, r, 21.5, [[200, 3, 1.1], [500, 3, 1.1], [1250, 3, 0.8]], 0.09, 1500);
+    nose(0.1, 1.3, 1500, 900); nose(1.5, 1.4, 1300, 2400);
+    voice(out, 2.9, 0.52, 0.14, r, { pitch: [[0, 340], [0.5, 430], [1, 680]], one: [[0, 420], [0.7, 560], [1, 820]], two: [[0, 1700], [1, 2600]], loud: [[0, 0], [0.2, 0.6], [0.75, 0.9], [1, 0]], trill: [[0, 0.8], [0.65, 0.65], [1, 0]], beat: 26, breath: 0.08 });
+    return finish([out], { drive: 1.7, end: 0.05, cut: 60 });
   } },
   /** Do Not Disturb: a door slams. */
   shove: { versions: 2, rate: HALF, make(r) {
@@ -442,12 +550,17 @@ export const SOUNDS = {
   } },
   /** Keep the Change: a handful of coins. */
   change: { versions: 2, rate: MOST, make(r) { const out = empty(0.5); for (let i = 0; i < 7; i++) { const k = 2100 + r() * 1900; ring(out, i * 0.03 + r() * 0.03, 0.5 + r() * 0.5, [[k, 0.04, 1], [k * 1.62, 0.03, 0.6], [k * 2.4, 0.015, 0.3]]); } return finish([out], { end: 0.05 }); } },
-  /** Excuse Me: a bicycle bell, too late. */
-  ram: { versions: 1, rate: MOST, make(r) {
-    const out = empty(0.75);
-    for (const at of [0, 0.045, 0.09, 0.22, 0.265, 0.31]) ring(out, at, 0.5, [[2350, 0.09, 1], [3140, 0.07, 0.6], [5600, 0.03, 0.3]], r, 0.004);
-    thump(out, 0, 0.3, 0.9, 62, 220, 0.015, 0.06);
-    return finish([out], { drive: 1.6, end: 0.1 });
+  /** Excuse Me: a shoulder in the belly, a full thud, and "oof". */
+  ram: { versions: 2, rate: HALF, make(r) {
+    const out = empty(0.6), z = saw(), f1 = new Filter(), f2 = new Filter(), f3 = new Filter(), p = 0.92 + r() * 0.16;
+    thump(out, 0, 0.4, 1.1, 56, 140, 0.03, 0.09);
+    hiss(out, 0, 0.16, 2, r, 'lp', (t) => 300 + 1700 * fall(t, 0.02), 0.9, (t) => fall(t, 0.03));
+    layer(out, 0.055, 0.27, 2.6, (t) => { // the mouth closes from "o" to "oo"
+      const x = z(p * (185 - 260 * t)) * 0.8 + (r() * 2 - 1) * 0.35, k = join(t, 0.02, 0.2);
+      return (f1.run(x, 520 - 210 * k, 5).bp + 0.6 * f2.run(x, 960 - 210 * k, 6).bp + 0.15 * f3.run(x, 2300, 6).bp) * rise(t, 0.012) * (1 - join(t, 0.1, 0.27));
+    });
+    hiss(out, 0.25, 0.16, 0.3, r, 'bp', () => 2700, 0.7, (t) => hump(t, 0.15)); // f
+    return finish([out], { drive: 1.7, end: 0.08 });
   } },
   /** Vacuum Cleaner: it starts, runs, and swallows. The burst has its own sound. */
   vacuum: { versions: 1, rate: HALF, make(r) {
@@ -457,15 +570,19 @@ export const SOUNDS = {
     for (const at of [0.7, 1.0, 1.25]) drop(out, at, 0.09, 0.6, 300, 1100);
     return finish([out], { drive: 1.4, end: 0.05 });
   } },
-  /** Special Delivery hangs above somebody: a rope creaks, and a slide whistle asks "up there?". It ends where the next one begins. */
-  pianoHangs: { versions: 1, rate: HALF, make() {
-    const out = empty(0.65), w = sine(), v = sine(), z = saw(), f = new Filter(), g = new Filter();
-    for (const [at, sec, low] of [[0, 0.2, 34], [0.33, 0.24, 42]]) layer(out, at, sec, 0.9, (t) => { const x = z(low + 90 * t); return (f.run(x, 760 + 1500 * t, 9).bp + 0.6 * g.run(x, 1900 + 1200 * t, 9).bp) * hump(t, sec); });
-    layer(out, 0.07, 0.58, 0.42, (t) => w((950 + 1150 * join(t, 0, 0.56)) * (1 + 0.02 * v(8))) * rise(t, 0.05) * (0.5 + 0.8 * t) * (1 - join(t, 0.54, 0.58)));
-    return finish([out], { end: 0.03 });
+  /** Special Delivery swings above somebody, and its keys jingle to the left and to the right: "who, me?" It ends where the next one begins. */
+  pianoHangs: { versions: 1, rate: HALF, make(r) {
+    const out = empty(0.65);
+    for (const [m, at, g] of [[81, 0, 0.8], [87, 0.02, 0.7], [82, 0.16, 0.8], [88, 0.18, 0.7], [83, 0.32, 0.9], [89, 0.34, 0.8], [84, 0.48, 0.9], [90, 0.5, 0.8]]) { const f = hz(m); ring(out, at, g, [[f, 0.12, 1], [f * 1.004, 0.1, 0.6], [f * 2.006, 0.06, 0.5], [f * 3.02, 0.03, 0.3]]); hiss(out, at, 0.02, 0.4 * g, r, 'bp', () => 2100, 1, (t) => fall(t, 0.004)); }
+    return finish([out], { drive: 1.3, end: 0.05 });
   } },
-  /** It falls: the slide whistle goes down. */
-  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(0.16), w = sine(), v = sine(); layer(out, 0, 0.16, 1, (t) => w((2100 - 9000 * t) * (1 + 0.02 * v(8))) * rise(t, 0.01) * (0.7 + 1.7 * t) * (1 - join(t, 0.13, 0.16))); return finish([out], { end: 0.04 }); } },
+  /** It falls: a hand that is not there runs down all the keys, with a whistle over it. The last keys still ring when it lands after 0.13 s. */
+  pianoFalls: { versions: 1, rate: HALF, make(r) {
+    const out = empty(0.2), w = sine();
+    for (let i = 0; i < 7; i++) { const f = hz(93 - i * 6.5) * (1 + (r() - 0.5) * 0.01); ring(out, i * 0.018, 0.5 + i * 0.06, [[f, 0.025, 1], [f * 2.004, 0.018, 0.5], [f * 3.01, 0.01, 0.3]]); }
+    layer(out, 0, 0.135, 0.35, (t) => w(2300 * 0.13 ** (t / 0.135)) * rise(t, 0.005));
+    return finish([out], { drive: 1.4, end: 0.05 });
+  } },
   /** And its arrival: wood, and every key at once. */
   piano: { versions: 2, rate: HALF, make(r) {
     const out = empty(1.8), box = bits(r);
@@ -492,24 +609,24 @@ export const SOUNDS = {
     for (const [i, m] of [62, 65, 69, 74].entries()) { paste(out, cut(play('choir', m), 1.4, 0.8), i * 0.05, 0.3); paste(out, play('marimba', m + 12), i * 0.05, 0.3); }
     return finish(out, { end: 0.3 });
   } },
-  /** 0.75 s of silence being sucked in, then the sky opens. The hit is at 0.75 s, when the card turns. */
+  /** 0.6 s of silence being sucked in, then the sky opens. The hit is at 0.6 s. */
   legendary: { versions: 1, rate: MOST, make(r, play, drum) {
-    const sides = stereo(4), at = 0.75, low = empty(4);
-    paste(sides, drum('riser').map((d) => d.subarray(d.length - Math.round(0.72 * SR))), 0, 0.42);
-    for (let i = 0; i < 11; i++) paste(sides, drum('tom'), (0.72 * (1 - 0.8 ** i)) / (1 - 0.8 ** 11), 0.03 + 0.022 * i, 0, 1 + i * 0.03);
-    thump(low, at, 2, 0.8, 40, 95, 0.11, 0.45);
+    const sides = stereo(3.4), at = 0.6, low = empty(3.4);
+    paste(sides, drum('riser').map((d) => d.subarray(d.length - Math.round(0.58 * SR))), 0, 0.25);
+    thump(low, at, 1.2, 0.48, 40, 95, 0.11, 0.3);
     paste(sides, [low], 0, 0.75);
     // Three chords, each one step up. Every hero in every game got something this way.
-    const chords: [number[], number, number][] = [[[37, 49, 56, 61, 65], at, 0.23], [[39, 51, 58, 63, 67], at + 0.25, 0.23], [[41, 53, 60, 65, 69, 72, 77], at + 0.5, 1.5]];
+    const chords: [number[], number, number][] = [[[37, 49, 56, 61, 65], at, 0.23], [[39, 51, 58, 63, 67], at + 0.25, 0.23], [[41, 53, 60, 65, 69, 72, 77], at + 0.5, 1.25]];
     chords.forEach(([notes, t, len], k) => {
-      paste(sides, drum('crash'), t, k === 2 ? 0.34 : 0.14);
-      paste(sides, drum('tom'), t, 0.6, 0, 0.9 + k * 0.1);
-      paste(sides, drum('kick'), t, 0.5);
-      notes.forEach((m, i) => { paste(sides, cut(play('brass', m), len), t, 0.26, i % 2 ? 0.5 : -0.5); if (m > 50) paste(sides, cut(play('choir', m), k === 2 ? 2.5 : len), t, 0.2, i % 2 ? -0.5 : 0.5); });
+      const last = k === 2;
+      if (last) paste(sides, drum('crash'), t, 0.2);
+      paste(sides, drum('tom'), t, 0.36, 0, 0.9 + k * 0.1);
+      paste(sides, drum('kick'), t, 0.3);
+      notes.forEach((m, i) => { paste(sides, cut(play('brass', m), len, last ? 0.4 : 0.035), t, 0.24, i % 2 ? 0.5 : -0.5); if (m > 50) paste(sides, cut(play('choir', m), last ? 2.1 : len, last ? 1 : 0.035), t, 0.22, i % 2 ? -0.5 : 0.5); });
     });
-    for (let i = 0; i < 16; i++) paste(sides, play('bell', 65 + [0, 4, 7, 9][i % 4] + 12 * (i >> 2)), at + 0.5 + i * 0.045, 0.13 - i * 0.004, Math.sin(i));
-    for (let i = 0; i < 14; i++) paste(sides, play('bell', 81 + [0, 3, 8, 12, 15][Math.floor(r() * 5)]), at + 1.3 + r() * 1.3, 0.045 * r(), r() * 2 - 1);
-    return finish(sides, { drive: 1.7, end: 0.8 });
+    for (let i = 0; i < 16; i++) paste(sides, play('bell', 65 + [0, 4, 7, 9][i % 4] + 12 * (i >> 2)), at + 0.5 + i * 0.045, 0.12 - i * 0.004, Math.sin(i));
+    for (let i = 0; i < 8; i++) paste(sides, play('bell', 81 + [0, 3, 8, 12, 15][Math.floor(r() * 5)]), at + 1.2 + r() * 0.9, 0.04 * r(), r() * 2 - 1);
+    return finish(sides, { drive: 1.1, end: 0.8 });
   } },
   /** Won a round: the teasing tune, only this time it is yours. */
   roundWon: { versions: 1, rate: HALF, make(_, play, drum) {

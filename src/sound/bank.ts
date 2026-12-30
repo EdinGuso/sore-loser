@@ -52,8 +52,8 @@ export class Workshop {
     const [kind, name, n] = id.split(':'), i = Number(n);
     const of = (rate: number, sides: () => Sides): Made => ({ id, rate, sides: atRate(rate, sides) });
     if (kind === 'sound') {
-      const { make, versions: _, ...rest } = SOUNDS[name as SoundName] as { versions: number; rate?: number; make: (r: Random, play: (name: ToneName, note: number) => Sides, drum: (name: DrumName) => Sides) => Sides };
-      return of(rest.rate ?? 44100, () => trim(make(dice(1 + i * 97 + name.length * 13), (tone, note) => { const { id: t, speed } = toneId(tone, note); return this.played(t, speed); }, (drum) => this.played(drumId(drum, 0), 1))));
+      const { make, versions: _, ...rest } = SOUNDS[name as SoundName] as { versions: number; rate?: number; make: (r: Random, play: (name: ToneName, note: number) => Sides, drum: (name: DrumName) => Sides, version: number) => Sides };
+      return of(rest.rate ?? 44100, () => trim(make(dice(1 + i * 97 + name.length * 13), (tone, note) => { const { id: t, speed } = toneId(tone, note); return this.played(t, speed); }, (drum) => this.played(drumId(drum, 0), 1), i)));
     }
     const made = kind === 'tone' ? of(TONES[name as ToneName].rate, () => TONES[name as ToneName].make(i)) : of(DRUMS[name as DrumName].rate, () => DRUMS[name as DrumName].make(dice(100 + i * 31 + name.length * 7)));
     this.kept.set(id, made);
