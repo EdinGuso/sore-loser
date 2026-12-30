@@ -89,8 +89,8 @@ test('each event plays the sounds that belong to it', async () => {
   // Not by name, because the type-check for the tests knows no browser.
   const { Sound } = await import(String(new URL('../src/view/audio.ts', import.meta.url))), { LOOK } = await import('../src/sim/match.ts');
   const sound = new Sound(), at = (y: number) => ({ x: 0, y, z: 0 });
-  let heard: [string, number][] = [];
-  const play = (name: string, how: { gain: number }): void => { heard.push([name, how.gain]); };
+  let heard: [string, number, number][] = [];
+  const play = (name: string, how: { gain: number; rank: number }): void => { heard.push([name, how.gain, how.rank]); };
   Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: { band: { key: 0 } }, mixer: { play } });
   const match = { players: [0, 1].map(() => ({ pos: at(0), stats: { bulletSize: 0.16 } })) };
   const view = { me: 1, watch: 1, chars: [{ power: 0 }, { power: 0 }], shots: { styles: [{ form: 'needle' }, { form: 'ball' }] }, camera: { matrixWorld: { elements: [1, 0, 0] } } };
@@ -101,6 +101,14 @@ test('each event plays the sounds that belong to it', async () => {
   assert.deepEqual(hear({ type: 'shoot', id: 1, pos: at(0), look: LOOK.lucky }), ['shot', 'lucky']);
   assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'confirm']);
   assert.deepEqual(hear({ type: 'hit', id: 1, by: 0, pos: at(0), damage: 45 }), ['hit', 'heavy']);
+  // Pellets that hit together are one click, and one's own heavy hit goes before those of others.
+  sound.ctx.currentTime = 1;
+  assert.deepEqual([1, 2, 3].flatMap(() => hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 50 })), ['hit', 'heavy', 'confirm', 'hit', 'heavy', 'hit', 'heavy']);
+  const [, [, , mine]] = heard;
+  hear({ type: 'hit', id: 0, by: 0, pos: at(0), damage: 50 });
+  assert.ok(mine > heard[1][2]);
+  sound.ctx.currentTime = 1.1;
+  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'confirm']);
   // A piano is as loud for whoever is below when it falls as when it hangs, although it falls from 6 m.
   assert.deepEqual(hear({ type: 'effect', card: 'piano', id: 0, pos: at(0), to: at(6) }), ['pianoHangs']);
   const [[, hangs]] = heard;

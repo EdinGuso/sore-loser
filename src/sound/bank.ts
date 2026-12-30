@@ -23,8 +23,8 @@ const tones = (name: ToneName, low = 0, high = 999): string[] => {
 };
 const drums = (name: DrumName): string[] => Array.from({ length: DRUMS[name].versions }, (_, i) => drumId(name, i));
 
-/** Every fight has these. */
-const FIRST: SoundName[] = ['shot', 'hit', 'confirm', 'impact', 'jump', 'jumpAir', 'land', 'block', 'reflect', 'boom', 'ko', 'tick', 'go', 'magOut', 'magIn', 'bitsFew', 'bounce', 'flip', 'slap'];
+/** Every fight has these, or would have a silent gun without them. */
+const FIRST: SoundName[] = ['shot', 'crack', 'hit', 'confirm', 'impact', 'jump', 'jumpAir', 'land', 'block', 'reflect', 'boom', 'ko', 'tick', 'go', 'magOut', 'magIn', 'bitsFew', 'bounce', 'flip', 'slap'];
 /** Instruments of the menu: the first music. */
 const MENU = [...tones('pizz'), ...tones('marimba'), ...drums('snap'), ...drums('shaker'), ...tones('choir', 60, 72)];
 /** Everything that is made, the most important things first: one version of each sound of a fight, then the menu music. */

@@ -39,6 +39,7 @@ export class Sound {
   private engine: GainNode | null = null;
   private heat = 0;
   private lastShot: number[] = [];
+  private lastMark = -9;
 
   /** muted, and all from 0 to 1. Nothing is prepared or worked out while the sound is off. */
   set(muted: boolean, all: number, effects: number, music: number, calm: boolean): void {
@@ -145,8 +146,11 @@ export class Sound {
     hit: (e, m, view) => {
       const mine = e.by === view.me && e.id !== view.me, at = this.place(e.pos, e.id === view.watch, m, view), gain = mine ? 1 : at.gain;
       this.play('hit', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * gain, rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
-      if (e.damage >= 45) this.play('heavy', { ...at, own: true, gain: 0.6 * gain });
-      if (mine) this.play('confirm', { gain: 0.55, room: 0, rank: 3, vary: 0, ui: true });
+      if (e.damage >= 45) this.play('heavy', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.6 * gain });
+      const now = this.ctx!.currentTime;
+      if (!mine || now - this.lastMark < 0.03) return; // pellets that hit together are one click, or they add up
+      this.lastMark = now;
+      this.play('confirm', { gain: 0.55, room: 0, rank: 3, vary: 0, ui: true });
     },
     impact: (e, m, view) => { const at = this.place(e.pos, false, m, view); this.play('impact', { ...at, gain: 0.32 * at.gain, rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }); },
     bounce: (e, m, view) => {
