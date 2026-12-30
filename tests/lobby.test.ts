@@ -12,6 +12,7 @@ import { replay } from '../src/sim/recording.ts';
 import type { Options } from '../src/sim/rules.ts';
 import type { Message } from '../src/sim/sync.ts';
 import { decode, encode } from '../src/sim/wire.ts';
+import { FakeConnection, FakePeer, openRoom } from './net.ts';
 
 interface Screen { play: Play | null; log: string[]; rows: number }
 interface GuestSide { lobby: GuestLobby; s: Screen; info: { closed: string; gone: boolean }; down: LobbyLink; up: LobbyLink; leave: () => void }
@@ -399,6 +400,45 @@ test('pages of different age do not play together', () => {
   assert.deepEqual([log.length, g.lobby.people.length], [others.length, 2]);
 });
 
+test('everybody can change their own name in the lobby, and everybody sees it', () => {
+  const g = game(), mia = g.join('Mia'), tom = g.join('Tom'), call = (who: GuestSide, name: string): string => { who.lobby.rename(name); g.deliver(); return who.lobby.state!.seats[who.lobby.state!.me].name; };
+  assert.equal(call(mia, ' Zo\u202ee '), 'Zoe');
+  assert.deepEqual([g.seats(), tom.lobby.state!.seats.map((s) => s.name)], [['Kim0', 'Zoe1', 'Tom1', 'Rusty0*'], ['Kim', 'Zoe', 'Tom', 'Rusty']]);
+  assert.deepEqual([call(tom, 'Zoe'), call(tom, 'Zoe'), call(mia, 'Zoe'), call(mia, ' \u200b')], ['Zoe 2', 'Zoe 2', 'Zoe', 'Zoe'], 'the same name twice, the own one again, and none');
+  mia.lobby.ready(true); // a later wish of another kind
+  mia.up.send({ t: 'name', name: 'Old', k: 1 });
+  for (const m of [{ k: 99 }, { k: 100, name: {} }, { name: 'x' }]) mia.up.send({ t: 'name', ...m });
+  assert.deepEqual([call(tom, 'Tom'), g.seats()[1], g.lobby.allReady], ['Tom', 'Zoe1', false], 'an old or a broken message counts');
+  g.lobby.rename('Zoe');
+  assert.equal(g.seats()[0], 'Zoe 20', 'the host');
+});
+
+test('a match keeps the names it has started with, also for whoever comes back, and the new ones count after it', () => {
+  const g = game({}, [3, 3]), [mia, tom, ann] = ['Mia', 'Tom', 'Ann'].map((n) => g.join(n));
+  g.lobby.start();
+  g.deliver();
+  const { match } = g.host.play!, ids = [mia, tom].map((x) => x.s.play!.me), names = [...g.lobby.names], bot = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit'].find((n) => !names.includes(n))!;
+  const same = (when: string): void => { for (const l of [g.lobby, ann.lobby]) assert.deepEqual(l.names, names, when); };
+  g.run(() => match.phase === 'fight');
+  mia.lobby.rename('Zoe');
+  ann.lobby.rename(bot); // the next name for a bot
+  g.deliver();
+  same('during the fight');
+  assert.ok(g.seats().some((s) => s.startsWith('Mia')) && !g.seats().some((s) => s.startsWith('Zoe')), 'the list and the match do not fit together');
+  mia.leave();
+  tom.leave();
+  assert.deepEqual(ids.map((id) => ann.lobby.names[id]), ['Bot (Mia)', 'Bot (Tom)']);
+  const zoe = g.join('Zoe', 'Mia'), tim = g.join('Tom');
+  tim.lobby.rename('Tim');
+  g.run(() => !!zoe.s.play && !!tim.s.play);
+  same('after coming back');
+  assert.deepEqual([zoe.lobby.names, g.host.log.at(-1)], [names, 'back Mia,Tom']);
+  g.lobby.stop();
+  g.deliver();
+  const now = zoe.lobby.state!.seats.map((s) => s.name);
+  assert.ok(['Zoe', 'Tim', bot].every((n) => now.includes(n)) && new Set(now).size === now.length, now.join());
+});
+
 test('messages that overtake each other do no harm', () => {
   const on = screen(), g = new GuestLobby({ busy: false, silence: 0, ping: 0, send: () => {}, close: () => {} }, on.on);
   const list = (n: number, more: object = {}): Message => ({ t: 'lobby', n, seats: [{ name: 'Kim', team: 0, kind: 'host' }, { name: 'Mia', team: 1 }], me: 1, playing: false, ...more });
@@ -456,4 +496,16 @@ test('who sends too much is noticed', () => {
   while (l.allows(100)) n++;
   assert.ok(n >= 98 && n <= 100, `${n} at once`);
   assert.ok(l.allows(101) && !new Limit(5, 0).allows(0));
+});
+
+test('a guest who changes the name without end is sent away, because everybody hears of each one', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let heard = 0;
+  const room = openRoom({ code: () => {}, failed: assert.fail, left: () => {}, message: () => { heard++; } }), c = new FakeConnection();
+  await new Promise((ok) => { setImmediate(() => setImmediate(ok)); });
+  FakePeer.all.at(-1)!.emit('connection', c);
+  c.opens();
+  for (let k = 0; k < 100; k++) c.says({ t: 'name', name: `Mia ${k}`, k });
+  room.close();
+  assert.ok(heard >= 30 && heard < 40 && c.bye === 'flood', `${heard} names, ${c.bye}`);
 });
