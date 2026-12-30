@@ -225,6 +225,7 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   await expect(mia.locator('#messageText')).toContainText('The connection to the host was lost');
   // The only way back was over the start screen, and nothing said that the code was still there.
   await mia.click('#joinAgain');
+  await expect(mia.locator('#lobbyText')).toBeVisible(); // while it connects, the words from before still stand there unseen
   await expect(mia.locator('#lobbyText')).toContainText('You play again in the next fight.');
   await mia.evaluate('game.lobby.link.conn.close()');
   await expect(mia.locator('#joinAgain')).toBeFocused();
