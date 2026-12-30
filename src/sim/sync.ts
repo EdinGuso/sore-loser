@@ -6,6 +6,7 @@ import { centre } from './match.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
 import { standsOn } from './mechanics.ts';
 import { pace, wind } from './powers.ts';
+import { SHORT } from './stutter.ts';
 
 /*
  * How online play stays in sync:
@@ -32,7 +33,7 @@ export interface Connection {
 }
 
 export type Wire = [number, number, number, number, number, number, number]; // the last one is the step of the host that was on screen
-export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[] }
+export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[]; late?: number } // late: how many steps no state had come, see stutter.ts
 export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: MatchState; e: GameEvent[] }
 
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
@@ -89,6 +90,7 @@ export class HostSync {
 
   receive(m: InputMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Array.isArray(m.c)) return;
+    if (Number.isInteger(m.late)) this.late = Math.max(this.late, m.late!);
     m.c.slice(0, 20).forEach((w, i) => {
       const n = m.n + i;
       if (n <= this.last || n > this.last + 600 || !Array.isArray(w) || w.length !== 7 || !w.every((x) => Number.isFinite(x))) return;
@@ -133,6 +135,11 @@ export class HostSync {
     return { ...idleCmd(), aim: l.aim, lag: l.lag, fire: l.fire && this.empty <= 3, moveX: moving ? l.moveX : 0, moveZ: moving ? l.moveZ : 0 };
   }
 
+  /** The longest time without a state that the guest has told of, in steps. Whoever reads it sets it back to 0. */
+  late = 0;
+  /** Whether the last step had to do without a command, although some had come before. */
+  get missing(): boolean { return this.empty > 0 && !!this.lastCmd; }
+
   /** Call after every step. Returns a message to send, or null when it is not time yet. */
   after(state: () => MatchState, events: GameEvent[], busy = false): StateMsg | null {
     this.events.push(...events);
@@ -153,6 +160,8 @@ export class GuestSync {
   private pending: { n: number; w: Wire }[] = [];
   private n = 0;
   private newest = 0;
+  private quiet = 0; // steps since then
+  private late = 0; // the same before the newest state, for the host
   private seen = 0; // step of the host at which the others are shown
   private spare = 99; // smallest lead of seen over the states that arrived lately
   private loads = 0;
@@ -183,6 +192,8 @@ export class GuestSync {
     if (this.remote.length > 9000) this.remote = [...this.remote.filter((e) => e.type === 'fightStart').slice(-1), ...this.remote.slice(-1000)];
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
+    this.late = Math.max(this.late, this.quiet);
+    this.quiet = 0;
     this.state = m;
   }
 
@@ -286,8 +297,10 @@ export class GuestSync {
     this.pending.push({ n: ++this.n, w });
     match.step(this.cmds(unpack(w)));
     const events = this.own(match, false);
-    const tail = this.pending.slice(-REPEAT);
-    return { msg: { t: 'in', g: this.game, n: tail[0].n, c: tail.map((p) => p.w) }, events };
+    const tail = this.pending.slice(-REPEAT), { late } = this;
+    this.late = 0;
+    this.quiet++;
+    return { msg: { t: 'in', g: this.game, n: tail[0].n, c: tail.map((p) => p.w), ...(late >= SHORT && { late }) }, events };
   }
 
   /** Delay between pressing a key and the host using it, in seconds. */

@@ -6,6 +6,7 @@ import type { V3 } from './math.ts';
 import { Recorder } from './recording.ts';
 import { cleanRules } from './rules.ts';
 import type { Rules } from './rules.ts';
+import { Stutter } from './stutter.ts';
 import { Tally } from './tally.ts';
 import { GuestSync, HostSync } from './sync.ts';
 import type { Connection, InputMsg, Message, StateMsg } from './sync.ts';
@@ -111,6 +112,9 @@ export class HostPlay extends LocalPlay {
   private game: number;
   private guests: { id: number; guest: Guest; sync: HostSync }[] = [];
   private seed: Seed;
+  /** Called when the sign for a bad connection comes or goes, see stutter.has. */
+  stutters = (): void => {};
+  readonly stutter = new Stutter();
 
   /** others: who plays from player 1 on, null for a bot. */
   constructor(rules: Rules, game: number, seed: Seed, others: (Guest | null)[]) {
@@ -138,6 +142,10 @@ export class HostPlay extends LocalPlay {
       const msg = sync.after(() => state ??= this.match.save(), events, link.busy && this.match.phase !== 'matchOver');
       if (msg) link.send(msg);
     }
+    // Only in a fight: before it, some computers need a moment for the new arena.
+    const heard = this.guests.filter((g) => !g.guest.away).map(({ id, sync }) => ({ id, missing: sync.missing, late: sync.late }));
+    for (const { sync } of this.guests) sync.late = 0;
+    if (this.stutter.update(this.match.phase === 'fight' ? heard : [])) this.stutters();
     if (events.some((e) => e.type === 'matchOver')) this.over();
     return events;
   }

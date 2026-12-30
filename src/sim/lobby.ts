@@ -28,8 +28,8 @@ export function cleanName(x: unknown, length = NAME_LENGTH): string {
   return [...s].slice(0, length).join('').trim();
 }
 
-/** One line of a team, as everybody sees it. */
-export interface Seat { name: string; team: number; kind: 'host' | 'guest' | 'bot'; ready: boolean; ping: number }
+/** One line of a team, as everybody sees it. stutters: this person's connection had gaps just now, only during a match. */
+export interface Seat { name: string; team: number; kind: 'host' | 'guest' | 'bot'; ready: boolean; ping: number; stutters: boolean }
 export interface LobbyState {
   seats: Seat[];
   /** The seat of the person at this screen, -1 while they wait for the end of a match. */
@@ -273,6 +273,7 @@ export class HostLobby {
       this.finish();
       this.on.rows(play.tally.rows);
     };
+    play.stutters = () => this.changed();
     this.play = play;
     this.on.start(play);
     this.changed();
@@ -313,7 +314,8 @@ export class HostLobby {
   }
 
   private stateFor(to: Person | null): LobbyState {
-    const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0 }));
+    const bad = (i: number): boolean => this.playing && !this.isBot(i) && !!this.play?.stutter.has(this.inMatch.indexOf(this.places[i]));
+    const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0, stutters: bad(i) }));
     return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, even: this.even, playing: this.playing, waiting: this.waiting.map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
   }
 
@@ -380,7 +382,7 @@ export class GuestLobby {
     this.seen = m.n as number;
     const kinds = ['host', 'guest', 'bot'] as const;
     const seats = (m.seats as Partial<Seat>[]).slice(0, MOST_PEOPLE).map((s): Seat => ({
-      name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)),
+      name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)), stutters: s?.stutters === true,
     }));
     this.state = {
       seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), even: m.even !== false, playing: m.playing === true,

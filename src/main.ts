@@ -248,6 +248,13 @@ function rename(): void {
   hud.setup(play.match, play.me, names, names.map((n, id) => id !== play.me && !people.includes(n)));
   view.tags.setup(play.match, play.me, names);
   pick.rename(names);
+  showStutters();
+}
+/** The sign at whose connection stutters. */
+function showStutters(): void {
+  const bad = names.flatMap((n, id) => (lobby?.state?.seats.some((s) => s.stutters && s.name === n) ? [id] : []));
+  hud.setStutters(bad);
+  view.tags.setStutters(bad);
 }
 /** Puts a new match on screen. */
 function begin(p: Play): void {
@@ -286,7 +293,7 @@ function choose(i: number): void {
 
 // ---------- Lobby ----------
 const events: LobbyEvents = {
-  changed: () => { if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby'); },
+  changed: () => { showStutters(); if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby'); },
   start: begin,
   stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); },
   left: (name) => {

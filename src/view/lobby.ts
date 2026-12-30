@@ -25,7 +25,7 @@ function button(id: string, sign: SymbolId, name: string, run: () => void): HTML
   b.setAttribute('aria-label', name);
   return b;
 }
-const delay = ({ kind, ping }: Seat): string => (kind === 'guest' && ping > SLOW ? `${ping} ms` : '');
+const delay = ({ kind, ping, stutters }: Seat): string => (stutters ? 'stutters' : kind === 'guest' && ping > SLOW ? `${ping} ms` : '');
 
 let drawn = ''; // what the teeth show now, without the delays
 let known: string[] = []; // whose teeth are there already, so that only new ones grow
@@ -33,7 +33,7 @@ let known: string[] = []; // whose teeth are there already, so that only new one
 /** Every team is a mouth and every player a tooth. Your own team is on the left, as in the match. */
 export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
   // The delays change all the time. New teeth each time would swallow a click that is just happening.
-  const now = JSON.stringify([s.me, s.playing, host, s.seats.map(({ ping: _, ...rest }) => rest)]);
+  const now = JSON.stringify([s.me, s.playing, host, s.seats.map(({ ping: _, stutters: _s, ...rest }) => rest)]);
   if (now === drawn) { s.seats.forEach((seat, i) => { $(`ping-${i}`).textContent = delay(seat); }); return; }
   drawn = now;
   const own = s.seats[s.me]?.team ?? 0, focused = document.activeElement?.id, duel = s.seats.length === 2;
