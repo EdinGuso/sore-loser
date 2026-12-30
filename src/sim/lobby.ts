@@ -35,8 +35,6 @@ export interface LobbyState {
   /** The seat of the person at this screen, -1 while they wait for the end of a match. */
   me: number;
   options: Options;
-  /** Whether bots keep the teams equal. */
-  even: boolean;
   playing: boolean;
   /** Who came during the match. */
   waiting: string[];
@@ -182,8 +180,6 @@ export class HostLobby {
     this.changed();
   }
 
-  setEven(even: boolean): void { this.even = even; if (even) this.level(); this.changed(); }
-
   /** Moves a player to the other team, if there is room. */
   switchTeam(i: number): boolean {
     const p = this.places[i], team = 1 - p.team;
@@ -314,7 +310,7 @@ export class HostLobby {
 
   private stateFor(to: Person | null): LobbyState {
     const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0 }));
-    return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, even: this.even, playing: this.playing, waiting: this.waiting.map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
+    return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, playing: this.playing, waiting: this.waiting.map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
   }
 
   /** Sends the list to everybody. Call now and then, so that the delays on it are fresh. */
@@ -383,7 +379,7 @@ export class GuestLobby {
       name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)),
     }));
     this.state = {
-      seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), even: m.even !== false, playing: m.playing === true,
+      seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), playing: m.playing === true,
       waiting: (Array.isArray(m.waiting) ? m.waiting : []).slice(0, MOST_PEOPLE).map((n) => cleanName(n) || 'Player'),
       score: [0, 1].map((i) => (Array.isArray(m.score) && Number.isInteger(m.score[i]) ? m.score[i] as number : 0)),
     };

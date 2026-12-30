@@ -500,6 +500,4 @@ export class View {
     const at = new THREE.Vector3(p.x, p.y, p.z).project(this.camera);
     return at.z > 1 ? null : { x: ((at.x + 1) * innerWidth) / 2, y: ((1 - at.y) * innerHeight) / 2 };
   }
-
-  get drawCalls(): number { return this.renderer.info.render.calls; }
 }
