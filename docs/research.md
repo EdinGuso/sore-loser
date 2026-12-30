@@ -181,11 +181,19 @@ One of the players has the card and three random ones, the others four random on
 | Card | One against one, weak / normal / strong bots | 2 against 2, weak / normal bots | Draws |
 | --- | --- | --- | --- |
 | Sore Loser | 67.8% / 67.5% / 73.5% | 63.1% / 64.1% | 0.1 to 0.9% |
-| Special Delivery | 61.6% / 60.4% / 61.8% | 63.4% / 61.2% | up to 0.2% |
+| Special Delivery | 64.1% / 61.7% / 63.2% | 65.2% / 63.1% | up to 0.2% |
 
-- The new piano hits 59 to 71% of the time, and bots block 23 to 30%. The old one hit 10%. It hangs for 0.5 s, then it falls in the open for about 0.33 s. The enemy is out before it falls 2 to 12% of the time.
-- When it fell at once, it won 62.2% (normal bots), 65.2% (strong bots) and 64.3% (2 against 2, normal bots) with the same seeds, and hit 75 to 78%.
-- A guest with 167 ms there and back sees the piano for 0.62 s when it comes for the guest, and for 0.75 s when it comes for the host. With 300 ms it is 0.48 and 0.68 s.
+- The new piano hits 66 to 79% of the time, and bots block 23 to 32%. The old one hit 10%. It hangs 6 m above the head for 0.65 s, then it falls in the open for about 0.1 s. The enemy is out before it falls 3 to 14% of the time.
+- Tried before, with the same seeds: falling at once from 15 m won 62.2% (normal bots), 65.2% (strong bots) and 64.3% (2 against 2, normal bots). Hanging at 15 m for 0.5 s won 60.4%, 61.8% and 61.2%, but there it was above the screen of both players.
+- When a press of block sends it back, in seconds after it appears on the screen of the player below, who stands still in the open. Below a roof of 3 m the end is 0.08 s earlier.
+
+  | Player below | Seen | A press works |
+  | --- | --- | --- |
+  | Host | 0.70 s | 0.33 to 0.73 s |
+  | Guest, 100 ms there and back | 0.63 s | 0.23 to 0.63 s |
+  | Guest, 167 ms | 0.57 s | 0.17 to 0.57 s |
+  | Guest, 300 ms | 0.43 s | 0.03 to 0.43 s |
+
 - Sore Loser without its +25% damage won 62% one against one in the trial.
 
 ### The 16 cards from 60 to 75
