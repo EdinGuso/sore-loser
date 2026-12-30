@@ -41,13 +41,14 @@ ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, 
 
 ## Play with friends
 
-PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
+PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. In the lobby it stands on the tongue of your own team, there everybody can change it too. During a match it counts from the next lobby on, and for somebody new who still waits at once. Keep the page open. Up to 8 people fit in one game.
 
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code in a new tab. To prevent that, leave and invite again: that makes a new code.
 - The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match takes over a bot at the start of the next fight, with everything it has: cards, points and team. New people go to the team with fewer people. Without a bot they wait in the lobby for the next match. In a match of two they come in only when they are not looking at another window, because the match would wait for them. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody. So the game asks the host first, also before ending a match for everybody.
-- Whoever drops out of a match and joins again gets the place back from the bot before the next fight, with the cards it has by then. One against one, too, and also when 8 people are there by now. This works after a reload, after a lost connection (press JOIN AGAIN) and in a new tab of the same browser. The place is only given to somebody new when a fight begins and there is no other bot. Then whoever comes back later counts as new, too.
+- Whoever drops out of a match and joins again gets the place back from the bot before the next fight, with the cards it has by then and the name from before. One against one, too, and also when 8 people are there by now. This works after a reload, after a lost connection (press JOIN AGAIN) and in a new tab of the same browser. The place is only given to somebody new when a fight begins and there is no other bot. Then whoever comes back later counts as new, too.
 - When there are more than 8 people at the end of a match, those who were in it stay, and whoever came last reads that the game is full.
+- A sign with an exclamation mark at a head and at a name shows whose connection stutters, for the host and all guests. With only one guest in the match nobody can tell, then both get it.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
 - Whoever reloads the page comes back to the same game, in the lobby also to the same team. When the same game is open in two copies of a tab, the newest one counts and the other one is sent away. Whoever opens the link in another tab while the first one is still in the game is a second player. When that one still waits and the first tab is closed, it gets the place of the first one at the next fight, unless the first one is back by then.
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
@@ -238,6 +239,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sim/recording.ts` | Saves a match and replays it exactly |
 | `src/sim/sync.ts` | Keeps host and guests in sync and hides the delay |
 | `src/sim/wire.ts` | How messages are packed |
+| `src/sim/stutter.ts` | Finds out whose connection stutters |
 | `src/sim/limit.ts` | Counts how much somebody may send |
 | `src/sim/math.ts` | Vectors, random numbers, and `sin` and the like that give the same in every browser |
 | `src/net.ts` | Codes and connections between the browsers, and how much a guest may send |

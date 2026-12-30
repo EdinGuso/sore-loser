@@ -127,6 +127,8 @@ export const SYMBOLS = {
   gravity: head(16, 8.5, 6.5) + l('M16 17v7', 4) + f('M7.5 21h17L16 30z'),
   robot: f('M4 9h24v19H4z') + '<rect x="7.5" y="13" width="7" height="6.5" fill="var(--k)"/><rect x="17.5" y="13" width="7" height="6.5" fill="var(--k)"/>' + k('M10 24h12', 2.4) + l('M16 9V4', 2.6) + o(16, 3.5, 2.4),
   mouse: f('M16 2.5c6 0 9.5 4 9.5 10v7c0 6-3.5 10-9.5 10s-9.5-4-9.5-10v-7c0-6 3.5-10 9.5-10z') + k('M16 3v10M7 13.5h18', 2.4),
+  // The arcs of a wireless connection, torn apart by an exclamation mark.
+  stutter: l('M2 11.5Q5 8.2 9.5 6.4M30 11.5Q27 8.2 22.5 6.4M7 19.5q1.4-1.6 3.4-2.6M25 19.5q-1.4-1.6-3.4-2.6', 3.8) + l('M16 4v13.5', 5.4) + o(16, 26.5, 3.8),
   star: f('m16 1.5 4.4 9.2 10.1 1.3-7.4 7 1.9 10L16 24.1 7 29l1.9-10-7.4-7 10.1-1.3z'),
   dice: f('M4 4h24v24H4z') + [[10, 10], [22, 10], [16, 16], [10, 22], [22, 22]].map(([x, y]) => e(x, y, 2.6)).join(''),
   table: l('M3 7h26M3 16h26M3 25h26', 3.6) + l('M12 3v26', 3),

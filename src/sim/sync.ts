@@ -1,11 +1,12 @@
 import { isCardId } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
-import { add, clamp, copy, cos, dist, hypot, len, lerp, scale, sin, sub, v3 } from './math.ts';
+import { add, clamp, copy, cos, dist, hypot, len, lerp, scale, segBoxes, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
-import { inReach } from './match.ts';
+import { centre, inReach } from './match.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
 import { standsOn } from './mechanics.ts';
 import { pace, wind } from './powers.ts';
+import { SHORT } from './stutter.ts';
 
 /*
  * How online play stays in sync:
@@ -32,7 +33,7 @@ export interface Connection {
 }
 
 export type Wire = [number, number, number, number, number, number, number]; // the last one is the step of the host that was on screen
-export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[] }
+export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[]; late?: number } // late: how many steps no state had come, see stutter.ts
 export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: MatchState; e: GameEvent[] }
 
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
@@ -41,6 +42,7 @@ const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the h
 /** Limits for what a guest accepts from a host: events that wait, and events in one picture. 8 players with 30 random cards each reach 500 in a step and 4500 in their wildest second. */
 export const MOST_EVENTS = 2000;
 export const EVENTS_PER_PICTURE = 200;
+const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 export const flags = (c: Cmd): number => Number(c.fire) | (Number(c.jump) << 1) | (Number(c.block) << 2) | (Number(c.reload) << 3);
@@ -99,6 +101,7 @@ export class HostSync {
 
   receive(m: InputMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Array.isArray(m.c)) return;
+    if (Number.isInteger(m.late)) this.late = Math.max(this.late, m.late!);
     m.c.slice(0, 20).forEach((w, i) => {
       const n = m.n + i;
       if (n <= this.last || n > this.last + 600 || !Array.isArray(w) || w.length !== 7 || !w.every((x) => Number.isFinite(x))) return;
@@ -143,6 +146,11 @@ export class HostSync {
     return { ...idleCmd(), aim: l.aim, lag: l.lag, fire: l.fire && this.empty <= 3, moveX: moving ? l.moveX : 0, moveZ: moving ? l.moveZ : 0 };
   }
 
+  /** The longest time without a state that the guest has told of, in steps. Whoever reads it sets it back to 0. */
+  late = 0;
+  /** Whether the last step had to do without a command, although some had come before. */
+  get missing(): boolean { return this.empty > 0 && !!this.lastCmd; }
+
   /** Call after every step. Returns a message to send, or null when it is not time yet. */
   after(state: () => MatchState, events: GameEvent[], busy = false): StateMsg | null {
     this.events = newest([...this.events, ...events]);
@@ -156,12 +164,15 @@ export class HostSync {
 
 export class GuestSync {
   readonly me: number;
-  /** Leftover corrections per player, faded out over a few frames so they are not visible as jumps. */
+  /** Leftover corrections per player. They glide to nothing within a third of a second, so they are not visible as jumps. */
   offset: V3[];
+  private drift: V3[]; // how fast they change
   started = false;
   private pending: { n: number; w: Wire }[] = [];
   private n = 0;
   private newest = 0;
+  private quiet = 0; // steps since then
+  private late = 0; // the same before the newest state, for the host
   private seen = 0; // step of the host at which the others are shown
   private spare = 99; // smallest lead of seen over the states that arrived lately
   private loads = 0;
@@ -175,6 +186,7 @@ export class GuestSync {
     this.game = game;
     this.me = me;
     this.offset = Array.from({ length: players }, () => v3());
+    this.drift = this.offset.map(() => v3());
     this.guess = this.offset.map(idleCmd);
   }
 
@@ -190,6 +202,8 @@ export class GuestSync {
     if (Array.isArray(m.e)) this.remote = newest([...this.remote, ...m.e.filter((e) => validEvent(e, this.offset.length))]);
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
+    this.late = Math.max(this.late, this.quiet);
+    this.quiet = 0;
     this.state = m;
   }
 
@@ -235,15 +249,26 @@ export class GuestSync {
     this.spare = 99;
   }
 
+  /** A spring that starts and ends gently and never swings back. Weaker for large corrections, so that one sees the way. */
+  private glide(dt: number): void {
+    this.offset.forEach((o, i) => {
+      const w = lerp(28, 16, clamp((len(o) - 0.5) / 3, 0, 1)), fade = Math.exp(-w * dt), c = add(this.drift[i], o, w);
+      this.offset[i] = scale(add(o, c, dt), fade);
+      this.drift[i] = scale(add(this.drift[i], c, -w * dt), fade);
+    });
+  }
+
+  /** Draws this player where they are. */
+  private settle(i: number): void { this.offset[i] = v3(); this.drift[i] = v3(); }
+
   /** Takes over the newest state, if any, and replays own commands the host has not used yet. */
   apply(match: Match, dt: number): GameEvent[] {
-    const fade = Math.exp(-14 * dt);
-    this.offset = this.offset.map((o) => scale(o, fade));
+    this.glide(dt);
     const m = this.state;
     const e = this.remote.splice(0, EVENTS_PER_PICTURE).filter((x) => this.fromHost(x)); // the rest comes in the next pictures
     this.state = null;
     if (m) {
-      const before = match.players.map((p) => copy(p.pos)), fight0 = match.fight;
+      const before = match.players.map((p) => copy(p.pos)), fight0 = this.started ? match.fight : -1;
       try { match.load(m.s); } catch { return e; } // broken state: wait for the next one
       this.started = true;
       // Best guess for the others: they keep going the way they are going.
@@ -265,10 +290,14 @@ export class GuestSync {
       this.follow(m.n, match);
       e.push(...this.own(match, true));
       match.players.forEach((p, i) => {
-        const d = add(this.offset[i], sub(before[i], p.pos));
-        this.offset[i] = fight0 !== match.fight || len(d) > 4 ? v3() : d;
+        const d = sub(before[i], p.pos), sum = add(this.offset[i], d), far = len(sum);
+        this.offset[i] = sum;
+        // Who already glides is not stopped by a wall that only comes between on the way.
+        if (fight0 !== match.fight || far > GLIDE || (far > CORNER && len(d) > 1 && segBoxes(centre(p), sum, match.boxes))) this.settle(i);
       });
     }
+    // Nobody glides where a card puts them. A newer state can be here before the message that tells of it.
+    if (e.some((x) => x.type === 'effect' && x.card === 'swap')) this.offset.forEach((o, i) => { if (len(o) > 1) this.settle(i); });
     return e;
   }
 
@@ -281,8 +310,10 @@ export class GuestSync {
     this.pending.push({ n: ++this.n, w });
     match.step(this.cmds(unpack(w)));
     const events = this.own(match, false);
-    const tail = this.pending.slice(-REPEAT);
-    return { msg: { t: 'in', g: this.game, n: tail[0].n, c: tail.map((p) => p.w) }, events };
+    const tail = this.pending.slice(-REPEAT), { late } = this;
+    this.late = 0;
+    this.quiet++;
+    return { msg: { t: 'in', g: this.game, n: tail[0].n, c: tail.map((p) => p.w), ...(late >= SHORT && { late }) }, events };
   }
 
   /** Delay between pressing a key and the host using it, in seconds. */

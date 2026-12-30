@@ -12,6 +12,7 @@ import { replay } from '../src/sim/recording.ts';
 import type { Options } from '../src/sim/rules.ts';
 import type { Message } from '../src/sim/sync.ts';
 import { decode, encode } from '../src/sim/wire.ts';
+import { FakeConnection, FakePeer, openRoom } from './net.ts';
 
 interface Screen { play: Play | null; log: string[]; rows: number }
 interface GuestSide { lobby: GuestLobby; s: Screen; info: { closed: string; gone: boolean }; down: LobbyLink; up: LobbyLink; leave: () => void }
@@ -27,13 +28,13 @@ function game(options: Options = {}, sizes: [number, number] = [1, 1]) {
   const wire: (() => void)[] = [];
   const pass = (m: object, to: (m: Message) => void): void => { const data = encode(m); wire.push(() => to(decode(typeof data === 'string' ? data : data.buffer)!)); };
   const guests: GuestSide[] = [];
-  function join(name: string, token = name): GuestSide {
+  function join(name: string, token = name, browser = ''): GuestSide {
     const side = screen(), info = { closed: '', gone: false };
     const down: LobbyLink = { busy: false, silence: 0, ping: 40, send: (m) => pass(m, (x) => { if (!info.gone) guest.receive(x); }), close: (why = 'left') => { wire.push(() => { info.closed ||= why; }); } };
     const up: LobbyLink = { busy: false, silence: 0, ping: 40, send: (m) => pass(m, (x) => { if (!info.closed) lobby.receive(x, down); }), close: () => {} };
     const guest = new GuestLobby(up, side.on), g = { lobby: guest, s: side.s, info, down, up, leave: () => { info.gone = true; lobby.left(down); deliver(); } };
     guests.push(g);
-    guest.hello(name, token);
+    guest.hello(name, token, false, browser);
     deliver();
     return g;
   }
@@ -182,7 +183,7 @@ test('a bot plays on for a guest who leaves, and somebody new takes over another
   for (const s of [g.host, tom.s]) assert.equal(s.log.at(-1), 'new Mia 2');
   assert.ok(replay(JSON.parse(JSON.stringify(g.host.play!.recorder!.save()))).exact, 'the recording is not exact');
   g.deliver();
-  assert.deepEqual(g.seats(), ['Kim0', 'Rusty1*', 'Tom1', 'Mia 20']);
+  assert.deepEqual(g.seats(), ['Kim0', 'Rusty1*', 'Tom1', 'Mia0'], 'a number stays although the name is free');
 });
 
 test('somebody new gets everything the bot has, also when the host has started alone', () => {
@@ -500,6 +501,99 @@ test('pages of different age do not play together', () => {
   assert.deepEqual([log.length, g.lobby.people.length], [others.length, 2]);
 });
 
+test('everybody can change their own name in the lobby, and everybody sees it', () => {
+  const g = game(), mia = g.join('Mia'), tom = g.join('Tom'), call = (who: GuestSide, name: string): string => { who.lobby.rename(name); g.deliver(); return who.lobby.state!.seats[who.lobby.state!.me].name; };
+  assert.equal(call(mia, ' Zo\u202ee '), 'Zoe');
+  assert.deepEqual([g.seats(), tom.lobby.state!.seats.map((s) => s.name)], [['Kim0', 'Zoe1', 'Tom1', 'Rusty0*'], ['Kim', 'Zoe', 'Tom', 'Rusty']]);
+  assert.deepEqual([call(tom, 'Zoe'), call(tom, 'Zoe'), call(mia, 'Zoe'), call(mia, ' \u200b')], ['Zoe 2', 'Zoe 2', 'Zoe', 'Zoe'], 'the same name twice, the own one again, and none');
+  mia.up.send({ t: 'set', k: 50 }); // a later wish of another kind, which overtakes the name
+  mia.up.send({ t: 'name', name: 'Pia', k: 49 });
+  mia.up.send({ t: 'name', name: 'Old', k: 1 });
+  for (const m of [{ k: 99 }, { k: 100, name: {} }, { name: 'x' }]) mia.up.send({ t: 'name', ...m });
+  assert.deepEqual([call(tom, 'Tom'), g.seats()[1], g.lobby.allReady], ['Tom', 'Pia1', false], 'an old or a broken message counts');
+  g.lobby.rename('Pia');
+  assert.equal(g.seats()[0], 'Pia 20', 'the host');
+});
+
+test('a match keeps the names it has started with, also for whoever comes back, and the new ones count after it', () => {
+  const g = game({}, [3, 3]), [mia, tom, bob, ann] = ['Mia', 'Tom', 'Bob', 'Ann'].map((n) => g.join(n));
+  g.lobby.start();
+  g.deliver();
+  const { match } = g.host.play!, ids = [mia, tom].map((x) => x.s.play!.me), names = [...g.lobby.names], bot = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit'].find((n) => !names.includes(n))!;
+  const same = (when: string): void => { for (const l of [g.lobby, ann.lobby]) assert.deepEqual(l.names, names, when); };
+  g.run(() => match.phase === 'fight');
+  mia.lobby.rename('Zoe');
+  ann.lobby.rename(bot); // the next name for a bot
+  g.deliver();
+  same('during the fight');
+  assert.ok(g.seats().some((s) => s.startsWith('Mia')) && !g.seats().some((s) => s.startsWith('Zoe')), 'the list and the match do not fit together');
+  mia.leave();
+  tom.leave();
+  assert.deepEqual(ids.map((id) => ann.lobby.names[id]), ['Bot (Mia)', 'Bot (Tom)']);
+  const zoe = g.join('Zoe', 'Mia'), tim = g.join('Tim', 'Tom');
+  tim.lobby.rename('Tom'); // the own old name is free for them
+  g.run(() => !!zoe.s.play && !!tim.s.play);
+  same('after coming back');
+  assert.deepEqual([zoe.lobby.names, ...g.host.log.slice(-2)], [names, 'back Mia', 'back Tom']);
+  bob.leave(); // so that a bot needs a name
+  g.lobby.stop();
+  g.deliver();
+  const now = zoe.lobby.state!.seats.map((s) => s.name);
+  assert.ok(['Zoe', 'Tom', bot].every((n) => now.includes(n)) && new Set(now).size === now.length, now.join());
+});
+
+test('coming back, somebody new and changed names fit together', () => {
+  const g = game({}, [3, 3]), [mia, tom, ann] = ['Mia', 'Tom', 'Ann'].map((n) => g.join(n, `tab of ${n}`, `pc of ${n}`));
+  g.lobby.start();
+  g.deliver();
+  const { match } = g.host.play!, [mias, toms] = [mia, tom].map((x) => x.s.play!.me), sees = (): string[] => { assert.deepEqual(ann.lobby.names, g.lobby.names); return ann.lobby.names; };
+  g.run(() => match.phase === 'fight');
+  mia.lobby.rename('Max'); // counts only after the match
+  g.deliver();
+  const early = g.join('Mia', 'new tab', 'pc of Mia'), zoe = g.join('Zoe'), told = (x: GuestSide): unknown[] => [x.lobby.state!.back !== null, x.lobby.state!.joins !== null];
+  mia.leave();
+  tom.leave();
+  const tim = g.join('Tim', 'tab of Tom'); // another name in the same tab
+  zoe.lobby.rename('Tom'); // taken by the bot that keeps the place
+  g.deliver();
+  assert.deepEqual([told(early), told(zoe), told(tim)], [[true, false], [false, true], [true, false]]);
+  zoe.lobby.rename('Max');
+  g.deliver();
+  g.run(() => [early, zoe, tim].every((x) => x.s.play));
+  assert.deepEqual([early.s.play!.me, tim.s.play!.me, sees()[mias], sees()[toms], sees()[zoe.s.play!.me]], [mias, toms, 'Mia', 'Tom', 'Max']);
+  assert.deepEqual(ann.s.log.slice(-3), ['back Tom', 'back Mia', 'new Max']);
+  assert.equal(new Set(sees()).size, 6);
+  zoe.lobby.rename('Zoe');
+  g.deliver();
+  assert.equal(sees()[zoe.s.play!.me], 'Max', 'a running match keeps the names');
+  g.lobby.stop();
+  g.deliver();
+  const seat = (x: GuestSide): string => x.lobby.state!.seats[x.lobby.state!.me].name;
+  assert.deepEqual([early, tim, zoe, ann].map(seat), ['Mia', 'Tim', 'Zoe', 'Ann'], 'the names after the match');
+});
+
+test('whoever takes over a player does not get the sign for the bad connection from before', () => {
+  const g = game({ rounds: 9, fights: 1 }, [2, 2]), tom = g.join('Tom');
+  g.join('Ann');
+  g.lobby.start();
+  g.deliver();
+  const { match, stutter } = g.host.play as unknown as { match: Play['match']; stutter: { until: number[]; waits: number[] } }, id = tom.s.play!.me, sign = (): boolean => g.lobby.state.seats.some((s) => s.stutters);
+  g.run(() => match.phase === 'fight' && match.phaseT > 1);
+  stutter.until[id] = 1e9;
+  assert.ok(sign());
+  stutter.waits[id] = 99;
+  tom.leave();
+  assert.ok(!sign(), 'a bot has no connection');
+  const back = g.join('Tom');
+  g.run(() => !!back.s.play);
+  assert.ok(!sign());
+  g.run(() => match.phase === 'fight' && match.phaseT > 1);
+  assert.ok(!sign(), 'the steps from before count');
+  back.info.gone = true; // silent now
+  g.run(() => sign());
+  assert.ok(g.lobby.state.seats.find((s) => s.name === 'Tom')!.stutters);
+});
+
 test('messages that overtake each other do no harm', () => {
   const on = screen(), g = new GuestLobby({ busy: false, silence: 0, ping: 0, send: () => {}, close: () => {} }, on.on);
   const list = (n: number, more: object = {}): Message => ({ t: 'lobby', n, seats: [{ name: 'Kim', team: 0, kind: 'host' }, { name: 'Mia', team: 1 }], me: 1, playing: false, ...more });
@@ -535,7 +629,7 @@ test('rubbish from guests and hosts', () => {
   for (const m of [{}, { n: 'x' }, { n: 1e9, seats: 'x' }, { n: null, seats: [] }]) lobby.receive({ t: 'lobby', ...m });
   assert.equal(JSON.stringify(lobby.state), before);
   lobby.receive({ t: 'lobby', n: 1e6, seats: Array(500).fill({ name: 'a'.repeat(9999), ping: -5, team: 'x' }), me: 499, waiting: [{}, 5], options: { health: 1e9, arenas: ['<b>'] } });
-  assert.deepEqual([lobby.state!.seats.length, lobby.state!.seats[0], lobby.state!.me, lobby.state!.options], [8, { name: 'a'.repeat(22), team: 0, kind: 'guest', ready: false, ping: 0 }, -1, { health: 300 }]);
+  assert.deepEqual([lobby.state!.seats.length, lobby.state!.seats[0], lobby.state!.me, lobby.state!.options], [8, { name: 'a'.repeat(22), team: 0, kind: 'guest', ready: false, ping: 0, stutters: false }, -1, { health: 300 }]);
   for (const m of [{}, { g: 1, n: 1e7, you: 9, rules: {} }, { g: 'x', n: 1, you: 0 }]) lobby.receive({ t: 'start', ...m });
   assert.equal(mia.s.play, null);
   lobby.receive({ t: 'left', g: 0, id: '__proto__' });
@@ -557,4 +651,16 @@ test('who sends too much is noticed', () => {
   while (l.allows(100)) n++;
   assert.ok(n >= 98 && n <= 100, `${n} at once`);
   assert.ok(l.allows(101) && !new Limit(5, 0).allows(0));
+});
+
+test('a guest who changes the name without end is sent away, because everybody hears of each one', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let heard = 0;
+  const room = openRoom({ code: () => {}, failed: assert.fail, left: () => {}, message: () => { heard++; } }), c = new FakeConnection();
+  await new Promise((ok) => { setImmediate(() => setImmediate(ok)); });
+  FakePeer.all.at(-1)!.emit('connection', c);
+  c.opens();
+  for (let k = 0; k < 100; k++) c.says({ t: 'name', name: `Mia ${k}`, k });
+  room.close();
+  assert.ok(heard >= 30 && heard < 40 && c.bye === 'flood', `${heard} names, ${c.bye}`);
 });

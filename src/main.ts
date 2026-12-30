@@ -98,7 +98,8 @@ const input = new Input($<HTMLCanvasElement>('view'), {
     // Not to the next button of the page: that is none, so the focus would leave the window, and the match would pause.
     if (key === 'Tab' && picking()) { e.preventDefault(); pick.next(e.shiftKey ? -1 : 1); return true; }
     if (play.match.phase === 'pick') {
-      const i = ['1', '2', '3'].indexOf(e.key);
+      // By the place of the key: on French keyboards the digits need Shift. The number block has other signs without Num Lock.
+      const i = ['1', '2', '3'].indexOf(key.startsWith('Digit') ? key.slice(5) : e.key);
       if (i >= 0) choose(i);
       if (key !== 'Escape') return true;
     }
@@ -158,7 +159,7 @@ function applySettings(): void {
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
-  $<HTMLInputElement>('name').value = $('bandName').textContent = name;
+  $<HTMLInputElement>('name').value = $<HTMLInputElement>('myName').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
   for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
   for (const id of SLIDERS) { const e = $<HTMLInputElement>(id); e.value = String(settings[id]); showSlider(e); }
@@ -176,20 +177,26 @@ for (const id of SLIDERS) $(id).oninput = () => {
   applySettings();
   if (id === 'volume' || id === 'effects') { sound.unlock(); sound.tick(); }
 };
-$('name').onchange = () => { settings.name = cleanName($<HTMLInputElement>('name').value) || settings.name; applySettings(); };
-$('name').onkeydown = (e) => { if (e.key === 'Enter') $('name').blur(); };
+// On the start screen, and in the lobby for whoever came by a link.
+for (const id of ['name', 'myName']) {
+  $(id).onchange = () => { settings.name = cleanName($<HTMLInputElement>(id).value) || settings.name; applySettings(); lobby?.rename(settings.name); };
+  $(id).onfocus = () => $<HTMLInputElement>(id).select(); // typing replaces the old name
+  $(id).onkeydown = (e) => {
+    if (e.key === 'Escape') { $<HTMLInputElement>(id).value = settings.name; e.stopPropagation(); }
+    if (e.key === 'Escape' || e.key === 'Enter') $(id).blur();
+  };
+}
 for (const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick = () => togglePanel(b.dataset.panel!, b);
-const ADDRESS = 'You connect directly. The others can see your internet address, so play with people you know.';
-/** In words until somebody has read it once, then a symbol. */
+/** In words until somebody has read it once, then a symbol. Guests are connected only to the host. */
 function showAddress(box: HTMLElement): void {
-  const key = String(settings.knowsAddress);
+  const see = `${lobby?.role === 'host' ? 'The others' : 'The host'} can see your internet address`, text = `You connect directly. ${see}, so play with people you know.`, key = see + settings.knowsAddress;
   if (box.dataset.key === key) return; // the lobby is drawn again and again, and somebody may be about to click
   box.dataset.key = key;
-  if (!settings.knowsAddress) { box.textContent = ADDRESS; return; }
+  if (!settings.knowsAddress) { box.textContent = text; return; }
   const b = draw('button', 'round', symbol('see')) as HTMLButtonElement;
   b.type = 'button';
-  b.setAttribute('aria-label', 'Others can see your internet address');
-  b.onclick = () => hud.toast(ADDRESS);
+  b.setAttribute('aria-label', see);
+  b.onclick = () => hud.toast(text);
   box.replaceChildren(b);
 }
 
@@ -262,6 +269,13 @@ function rename(): void {
   hud.setup(play.match, play.me, names, names.map((_, id) => bots.includes(String(id))));
   view.tags.setup(play.match, play.me, names);
   pick.rename(names);
+  showStutters();
+}
+/** The sign at whose connection stutters. */
+function showStutters(): void {
+  const bad = names.flatMap((n, id) => (lobby?.state?.seats.some((s) => s.stutters && s.name === n) ? [id] : []));
+  hud.setStutters(bad);
+  view.tags.setStutters(bad);
 }
 /** Puts a new match on screen. */
 function begin(p: Play): void {
@@ -307,11 +321,11 @@ const events: LobbyEvents = {
   changed: () => {
     if (!hasFriends()) stopAsking();
     // The news that somebody is back can arrive before the list that shows them as a person.
-    if ((mode === 'play' || mode === 'paused') && lobby?.play && botsNow() !== bots) rename();
+    if ((mode === 'play' || mode === 'paused') && lobby?.play && botsNow() !== bots) rename(); else showStutters();
     if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby');
   },
   start: begin,
-  stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); },
+  stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); if (lobby?.role === 'guest') hud.toast('The host has ended the match'); },
   left: (name) => {
     const inMatch = lobby?.play && mode !== 'end' && !attract();
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
@@ -351,6 +365,8 @@ let lastOptions: Options | null = null; // null until a guest has seen them for 
 function showLobby(): void {
   const s = lobby?.state;
   if (!lobby || !s) return;
+  // New teeth would swallow a click that is just happening on one, for example the click that ends typing a name.
+  if (document.querySelector('.jaw button:active')) { addEventListener('mouseup', () => setTimeout(events.changed), { once: true }); return; }
   const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me], team = s.back ?? s.joins ?? 0;
   $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;

@@ -5,7 +5,7 @@ import type { Match } from '../sim/match.ts';
 import { segBoxes, sub, v3 } from '../sim/math.ts';
 import type { Box } from '../sim/math.ts';
 import { hidden } from './dolls.ts';
-import { $, make } from './hud.ts';
+import { $, make, stutterSign } from './hud.ts';
 
 const NEAR_AIM = Math.cos((6 * Math.PI) / 180), SHOW_HIT = 2, FADE = 40;
 const at = new THREE.Vector3(), ahead = new THREE.Vector3();
@@ -28,6 +28,11 @@ export class Tags {
       $('tags').append(box);
       return box;
     });
+  }
+
+  /** Beside the names of those whose connection stutters. */
+  setStutters(ids: number[]): void {
+    this.tags.forEach((box, id) => { box.querySelector('.stutter')?.remove(); if (ids.includes(id)) box.append(stutterSign()); });
   }
 
   /** The player who sits here has hit this one. */

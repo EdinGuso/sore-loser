@@ -207,6 +207,8 @@ export class OptionsPanel {
     pop.setAttribute('aria-label', label);
     if (hint) pop.append(make('p', '', hint));
     box.append(tile, pop);
+    // The Tab key goes on to buttons that would be under the list. Only this list: with the mouse, the next one can be open already.
+    box.addEventListener('focusout', (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget as Node)) { pop.hidden = true; tile.setAttribute('aria-expanded', 'false'); } });
     this.rows.push({ entry, tile, pop, show });
     return box;
   }
