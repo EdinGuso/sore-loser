@@ -28,6 +28,7 @@ import { openPanel, startLooking, togglePanel } from './view/look.ts';
 import { changes, describe, OptionsPanel, showChanges } from './view/options.ts';
 import { PickScreen } from './view/pick.ts';
 import { RangeScreen } from './view/range.ts';
+import { ask, stopAsking } from './view/sure.ts';
 import { symbol } from './view/symbols.ts';
 import type { SymbolId } from './view/symbols.ts';
 import { COLORS, View } from './view/view.ts';
@@ -112,6 +113,7 @@ addEventListener('blur', () => { if (lobby?.online) input.clear(); else if (mode
 
 /** Escape closes what is open, one thing after the other. False when there is nothing to close. */
 function goBack(): boolean {
+  if (stopAsking()) return true;
   if (openPanel()) togglePanel(null);
   else if (mode === 'lobby' && !$('options').hidden) { if (!options.closeChoices()) showOptions(false); }
   else if (mode === 'end' && !$('tableBox').hidden) showNumbers(false);
@@ -198,6 +200,7 @@ function show(m: Mode): void {
   $('pause').hidden = m !== 'paused';
   $('hud').hidden = m !== 'play' && m !== 'paused';
   if (openPanel()) togglePanel(null);
+  stopAsking();
   if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') {
@@ -207,7 +210,6 @@ function show(m: Mode): void {
     $('toLobby').hidden = lobby?.role !== 'host';
     $('toLobby').setAttribute('aria-label', stop);
     $('quit').setAttribute('aria-label', online ? 'Leave the game' : 'Back to start');
-    endsAt = 0;
   }
   if (m === 'end') {
     $('endLobby').hidden = !!lobby?.online;
@@ -217,9 +219,13 @@ function show(m: Mode): void {
   // So that the keyboard works right away.
   if (m === 'lobby' && lobby?.role === 'host') $('go').focus();
   if (m === 'paused') $('resume').focus();
-  if (m === 'end') $('rematch').focus();
+  if (m === 'end') {
+    // Who still jumps or clicks from the fight would leave this screen before seeing it.
+    const again = $<HTMLButtonElement>('rematch');
+    again.disabled = true;
+    setTimeout(() => { again.disabled = false; if (mode === 'end' && document.activeElement === document.body) again.focus(); }, 1000);
+  }
 }
-let endsAt = 0; // until then, a second click ends the match for everybody
 /** All numbers of the match, on the end screen. */
 function showNumbers(on: boolean): void { $('tableBox').hidden = !on; $('numbers').setAttribute('aria-expanded', String(on)); }
 const lobbyOptions = (): Options => (lobby?.role === 'guest' ? lobby.state?.options : lobby?.options) ?? {};
@@ -271,6 +277,10 @@ function leave(): void {
   if (!attract()) setPlay(menuPlay(seed));
 }
 function toMenu(): void { leave(); show('menu'); }
+/** Whether a friend is in the game of the host who sits here. */
+const hasFriends = (): boolean => lobby?.role === 'host' && lobby.people.length + lobby.state.waiting.length > 0;
+/** For the buttons that take the host out of the game, and with them everybody else. */
+function out(): void { if (hasFriends()) ask('Close the game for everybody?', 'CLOSE IT', toMenu); else toMenu(); }
 function pause(): void {
   input.clear();
   if (range.open) range.toggle(false);
@@ -286,7 +296,7 @@ function choose(i: number): void {
 
 // ---------- Lobby ----------
 const events: LobbyEvents = {
-  changed: () => { if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby'); },
+  changed: () => { if (!hasFriends()) stopAsking(); if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby'); },
   start: begin,
   stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); },
   left: (name) => {
@@ -442,7 +452,7 @@ $('joinForm').addEventListener('submit', (e) => {
   if (c) { settings.knowsAddress = true; saveSettings(settings); join(c); } /* the note is on this page */ else hud.toast('That is not a code. A code never has A, E, I, O, U, L, 0 or 1');
 });
 $('messageBack').onclick = toMenu;
-$('leave').onclick = toMenu;
+$('leave').onclick = out;
 $('ready').onclick = () => { sound.unlock(); if (lobby?.role === 'guest') lobby.ready(!lobby.state?.seats[lobby.state.me]?.ready); };
 $('go').onclick = () => asHost((l) => { l.start(); });
 $('copy').onclick = async () => {
@@ -450,15 +460,16 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(f.value); hud.toast('Link copied. Send it to your friends'); } catch { f.hidden = false; f.select(); hud.toast('Press Ctrl+C to copy'); }
 };
 $('resume').onclick = resume;
-$('quit').onclick = toMenu;
+$('quit').onclick = out;
 $('toLobby').onclick = () => {
-  if (lobby?.online && performance.now() > endsAt) { endsAt = performance.now() + 4000; hud.toast('Click again to end the match for everybody'); return; }
-  asHost((l) => l.stop());
+  const stop = (): void => asHost((l) => l.stop());
+  if (hasFriends()) ask('End the match for everybody?', 'END IT', stop); else stop();
 };
 $('numbers').onclick = () => showNumbers(!!$('tableBox').hidden);
-$('toMenu').onclick = toMenu;
+$('toMenu').onclick = out;
 const backToLobby = (): void => { setPlay(menuPlay(seed)); show('lobby'); };
 $('endLobby').onclick = backToLobby;
+$('rematch').onkeydown = (e) => { if (e.repeat) e.preventDefault(); }; // a key held since the fight presses nothing
 $('rematch').onclick = () => {
   if (!lobby?.online) { asHost((l) => { l.start(); }); return; }
   // Everybody meets in the lobby again, with the same teams.

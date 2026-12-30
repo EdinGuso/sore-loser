@@ -65,6 +65,12 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 
 #menu:has([aria-expanded=true]) #flashNote { display: none; }
 
+/* ---------- Are you sure ---------- */
+#sure { width: auto; height: auto; max-width: none; max-height: none; border: 0; padding: 0; background: #1b120ccc; color: inherit; } #sure::backdrop { background: none; }
+#sure .ball { left: 50%; top: 250px; translate: -50% 0; width: 1500px; height: 1500px; background: var(--gold); } #sure .look { left: 50%; top: 24px; width: 330px; translate: -50% 0; }
+#sureText { position: absolute; left: 0; top: 104px; width: 100%; text-align: center; font-size: 92px; line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 18px var(--ink); paint-order: stroke fill; }
+#sure .mouth { --w: 420px; bottom: 64px; font-size: 82px; } #sureNo { left: calc(50% - 450px); } #sureYes { right: calc(50% - 450px); background: var(--bad); }
+
 /* ---------- Friends, and what goes wrong ---------- */
 #join, #message { background: var(--foe); }
 #join > .look { left: 50%; top: -14px; width: 415px; translate: -50% 0; }
