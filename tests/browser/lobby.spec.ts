@@ -142,6 +142,21 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   expect(await mia.evaluate('location.hash')).toBe('');
 });
 
+// Jitter: the news that somebody is back can arrive before the list with that person, and the face of the bot stayed for the whole match.
+test('whoever is back has no face of a bot, whatever arrives first', async ({ page }) => {
+  await page.goto('/?intro=0&teams=2');
+  await page.evaluate('game.view.composer.render = () => {}');
+  await page.click('#play');
+  await page.click('#go');
+  const face = (): Promise<string> => page.locator('#us .who').first().innerHTML();
+  await expect(page.locator('#us .who')).toHaveCount(1);
+  const bot = await face();
+  await page.evaluate(`{ const { lobby } = game; lobby.names[2] = 'Mia'; lobby.on.back('Mia'); }`);
+  expect(await face()).toBe(bot);
+  await page.evaluate(`{ const { lobby } = game; Object.assign(lobby.inMatch[2], { name: 'Mia', person: { name: 'Mia', link: { send() {}, silence: 0, ping: 0 } } }); lobby.changed(); }`);
+  expect(await face()).not.toBe(bot);
+});
+
 test('a guest who reloads the page during a match gets the place back from the bot at the next fight', async ({ page, browser }) => {
   const mia = await (await browser.newContext()).newPage(), fast = 'game.view.composer.render = () => {}';
   await host(page);
