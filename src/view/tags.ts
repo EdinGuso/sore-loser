@@ -6,6 +6,7 @@ import { segBoxes, sub, v3 } from '../sim/math.ts';
 import type { Box } from '../sim/math.ts';
 import { hidden } from './dolls.ts';
 import { $, make } from './hud.ts';
+import { NOT_PANES } from './lines.ts';
 
 const NEAR_AIM = Math.cos((6 * Math.PI) / 180), SHOW_HIT = 2, FADE = 40;
 const at = new THREE.Vector3(), ahead = new THREE.Vector3();
@@ -40,10 +41,11 @@ export class Tags {
     this.tags.forEach((box, id) => {
       const p = m.players[id], mate = p.team === m.players[me].team;
       this.hitT[id] = Math.max(0, this.hitT[id] - dt);
-      at.copy(spots[id]).sub(camera.position);
-      const far = at.length(), dir = at.dot(ahead) / far, near = dir > NEAR_AIM || this.hitT[id] > 0;
+      const half = (BODY.height * p.stats.size) / 2;
+      at.copy(spots[id]).sub(camera.position).y += half;
+      const far = at.length(), dir = at.dot(ahead) / far, near = dir > Math.min(NEAR_AIM, Math.cos(Math.atan(half / far))) || this.hitT[id] > 0; // up close the whole body counts
       const show = p.alive && id !== watch && id !== me && dir > 0.2 &&
-        (mate || (near && !hidden(m, p, me) && !segBoxes(from, sub(centre(p), from), [...m.boxes.filter((b) => !b.glass || b.skin === 'door'), ...sheets])));
+        (mate || (near && !hidden(m, p, me) && !segBoxes(from, sub(centre(p), from), [...m.boxes.filter((b) => !b.glass || NOT_PANES.includes(b.skin!)), ...sheets])));
       box.hidden = !show;
       if (!show) return;
       box.classList.toggle('near', near);

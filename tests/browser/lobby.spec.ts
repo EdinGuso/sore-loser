@@ -152,6 +152,17 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   await expect(mia.locator('#ready')).toBeVisible().catch(async (e: Error) => { throw new Error(`${await mia.evaluate('[game.mode, messageTitle.textContent, messageText.textContent].join(" | ")')}\n${e.message}`); });
   await expect(page.locator('#team1')).toContainText('Mia');
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
+  // Bugs (2026-12-30): GO covered "1 not ready", and with more than four changes a long name of an arena ran into the "+3".
+  await expect(page.locator('#lobbyText')).toHaveText('1 not ready');
+  await page.hover('#go');
+  await page.waitForTimeout(300); // it grows
+  const [text, go] = await page.evaluate<number[]>(`[document.querySelector('#lobbyText').getBoundingClientRect().right, document.querySelector('#go').getBoundingClientRect().left]`);
+  expect(text).toBeLessThan(go);
+  await page.evaluate(`game.lobby.setOptions({ rounds: 1, fights: 1, health: 150, arenas: ['Bad Neighbours'], quality: 1, gravity: 60 })`);
+  await expect(mia.locator('.change.more')).toHaveText('+3');
+  await expect(mia.locator('.change b').last()).toHaveText('Bad Neighbours');
+  const [name, more] = await mia.evaluate<number[]>(`[[...document.querySelectorAll('.change b')].at(-1).getBoundingClientRect().right, document.querySelector('.change.more').getBoundingClientRect().left]`);
+  expect(name).toBeLessThan(more);
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
 });

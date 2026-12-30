@@ -7,7 +7,7 @@ type Extra<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T
 type Mechanic = Exclude<Extra<Arena>, 'large' | 'score'> | Exclude<Extra<Box>, 'src'>;
 export type Line = [SymbolId, string];
 /** Glass that does not look like it. */
-const NOT_PANES = ['doll', 'door', 'sign'];
+export const NOT_PANES = ['doll', 'door', 'sign'];
 /** Every line is shorter than 45 letters. */
 const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line | null)> = {
   pads: (boxes) => ['pad', boxes.some((b) => b.skin === 'gouda') ? 'Lift pads: they lead to the tunnels above' : 'Lift pads: step on one and fly'],

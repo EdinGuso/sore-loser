@@ -177,6 +177,32 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await page.clock.runFor(200);
   await leave();
   await Promise.all([page.waitForEvent('download'), page.keyboard.press('F8')]);
+
+  // Bugs (2026-12-30): the word of a countdown that somebody left lay over the next introduction, and in the range there was no crosshair.
+  const counting = (): Promise<void> => until(page, 'game.match.phase === "countdown" && document.querySelector("#banner").childElementCount > 0', 8);
+  await play(page);
+  await counting();
+  await leave();
+  await play(page);
+  await page.clock.runFor(200);
+  expect(await page.evaluate('game.match.phase')).toBe('intro');
+  await expect(page.locator('#banner')).toBeEmpty();
+  await counting();
+  await expect(page.locator('#cross')).toHaveCSS('visibility', 'hidden');
+  await leave();
+  await page.click('#toRange');
+  await page.clock.runFor(200);
+  await expect(page.locator('#cross')).toHaveCSS('visibility', 'visible');
+  await expect(page.locator('#ammo')).toHaveCSS('visibility', 'visible');
+  await leave();
+  // Bug (2026-12-30): every note went away after two seconds, also this one with 18 words.
+  await page.click('#toJoin');
+  await page.fill('#code', 'aaa');
+  await page.press('#code', 'Enter');
+  await page.clock.runFor(3500);
+  await expect(page.locator('#toast')).toHaveClass('on');
+  await page.clock.runFor(1000);
+  await expect(page.locator('#toast')).not.toHaveClass('on');
   expect(errors).toEqual([]);
 });
 
@@ -438,6 +464,58 @@ test('the time and the count of the card pick are readable with every number of 
     })`);
     expect(hidden, `${n} people, own card ${mine}`).toEqual([]);
   }
+
+  // Bug (2026-12-30): beside a long name, "better cards" was behind the eyes.
+  await page.evaluate(`{
+    const m = game.match;
+    m.load({ ...m.save(), phase: 'pick', phaseT: 0.5, score: [3, 1], fight: m.fight + 1, picks: [{ id: 1, offer: ['pierce', 'last', 'moon'], box: [], fallback: 0, chosen: null }] });
+  }`);
+  await page.clock.runFor(100);
+  await expect(page.locator('#pickInfo b')).toHaveText([/./, 'better cards']);
+  const [name, eyes, eyesEnd, better, betterEnd, time] = await page.evaluate<number[]>(`{
+    const rect = (e) => e.getBoundingClientRect(), [name, better] = document.querySelectorAll('#pickInfo b'), eyes = rect(document.querySelector('.snout'));
+    name.textContent = 'M'.repeat(16);
+    [rect(name).right, eyes.left, eyes.right, rect(better.parentElement).left, rect(better).right, rect(document.querySelector('#pickTime')).left];
+  }`);
+  expect(name).toBeLessThan(eyes);
+  expect(better).toBeGreaterThan(eyesEnd);
+  expect(betterEnd).toBeLessThan(time);
+});
+
+// Bugs (2026-12-30): in first person nobody nearer than 7 m had a name, because only the feet counted. And a doll did not hide the name of who was behind it.
+test('the name of an opponent: there up close, but not behind a doll', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=2');
+  await page.click('#play');
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Doll Shop'] })`);
+  await page.click('#go');
+  await until(page, 'game.match.phase === "fight"', 5);
+  // Both on a line along z. high: which part of the body the crosshair is on.
+  await page.evaluate(`{
+    const { match: m, view } = game, put = (p, x, y, z) => Object.assign(p, { pos: { x, y, z }, prev: { x, y, z }, vel: { x: 0, y: 0, z: 0 } });
+    view.firstPerson = true;
+    window.stand = (x, z, high) => {
+      m.step = () => {
+        m.players.forEach((p) => put(p, 0, 60 + 5 * p.id, 0));
+        put(m.players[0], x, 0, 10.4);
+        put(m.players[1], x, 0, z);
+        const { position: c } = view.camera;
+        view.yaw = Math.atan2(c.x - x, c.z - z);
+        view.pitch = Math.atan2(high - c.y, Math.hypot(c.x - x, c.z - z));
+      };
+    };
+  }`);
+  const tag = page.locator('.tag:not(.mate)').first();
+  for (const high of [0.75, 1.3]) {
+    await page.evaluate(`stand(-3.6, 5.4, ${high})`);
+    await page.clock.runFor(1000);
+    await expect(tag, `5 m away, aimed at ${high} m`).toBeVisible();
+  }
+  await page.evaluate('stand(-7.4, 3, 0.3)');
+  await page.clock.runFor(1000);
+  await expect(tag, 'behind a doll').toBeHidden();
+  await page.evaluate(`game.match.panes = game.match.arena.boxes.flatMap((b, i) => (b.skin === 'doll' ? [[i, 0]] : []))`);
+  await page.clock.runFor(100);
+  await expect(tag, 'the same place without dolls').toBeVisible();
 });
 
 // Bug (2026-12-30): both cards of a Mystery Box counted, so it said 4 / 3.

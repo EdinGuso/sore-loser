@@ -33,6 +33,20 @@ test('the parts of a box stay close to it, and when they stand for it, they fill
   }
 });
 
+// Bug (2026-12-30): two sides of the walls in Hourglass were in the same place, so the picture changed between them all the time.
+test('no two large sides of different colours are in the same place', () => {
+  for (const a of ALL) for (const b of a.boxes) {
+    if (!b.skin) continue;
+    const parts = partsOf(b).filter((p) => p.shape === 'box');
+    parts.forEach((p, i) => parts.slice(0, i).filter((q) => q.color !== p.color).forEach((q) => {
+      const s = space(p), t = space(q), both = (k: 'x' | 'y' | 'z'): number => Math.max(0, Math.min(s.max[k], t.max[k]) - Math.max(s.min[k], t.min[k]));
+      for (const [k, other] of [['x', 'z'], ['z', 'x']] as const) for (const side of ['min', 'max'] as const) {
+        assert.ok(Math.abs(s[side][k] - t[side][k]) > 0.005 || both('y') * both(other) < 1, `${named(a)}, ${b.skin}: ${p.color} and ${q.color}`);
+      }
+    }));
+  }
+});
+
 test('nothing beside the boxes looks like a place to stand or to hide', () => {
   for (const a of ALL) for (const p of propsOf(a)) {
     const { min, max } = space(p), out = (b: Box, room: number): boolean => max.x <= b.min.x - room || min.x >= b.max.x + room || max.z <= b.min.z - room || min.z >= b.max.z + room;
