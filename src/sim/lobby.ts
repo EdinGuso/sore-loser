@@ -522,7 +522,7 @@ export class GuestLobby {
     if (begins) {
       this.game = g as number;
       this.play = new GuestPlay(rules, you as number, this.game, this.link);
-      for (const s of this.early.splice(0)) if (s.g === this.game) this.play.receive(s);
+      if (this.early[0]?.g === this.game) for (const s of this.early.splice(0)) this.play.receive(s);
       this.on.start(this.play);
       return;
     }

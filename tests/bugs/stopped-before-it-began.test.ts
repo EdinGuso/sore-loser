@@ -42,6 +42,15 @@ test('a guest leaves a stopped match, also when the news comes only after the ne
   host.play!.over();
   guest.receive(wire.at(-1)!); // it has overtaken all others
   assert.equal(guest.play, null);
+
+  host.start();
+  guest.receive(wire.at(-1)!);
+  assert.ok(guest.play);
+  host.stop();
+  host.start();
+  host.stop();
+  guest.receive(wire.at(-1)!);
+  assert.equal(guest.play, null, 'the next match was stopped, too');
 });
 
 test('early states of a match that never began do not push out the start of the next one', () => {
@@ -58,6 +67,20 @@ test('early states of a match that never began do not push out the start of the 
   play();
   assert.ok(states().length >= 10, 'too few states for this');
   states().forEach((m) => guest.receive(m));
+  guest.receive(begins);
+  assert.ok(guest.play!.refresh(DT).some((e) => e.type === 'fightStart'), 'the start of the fight is lost');
+});
+
+test('the late start of a stopped match does not throw away the early states of the next one', () => {
+  const { host, guest, wire } = pair();
+  host.start();
+  const old = wire.at(-1)!;
+  host.stop();
+  host.start();
+  const begins = wire.at(-1)!;
+  for (let i = 0; i < 6; i++) host.play!.step(idleCmd);
+  wire.filter((m) => m.t === 'st').forEach((m) => guest.receive(m));
+  guest.receive(old);
   guest.receive(begins);
   assert.ok(guest.play!.refresh(DT).some((e) => e.type === 'fightStart'), 'the start of the fight is lost');
 });
