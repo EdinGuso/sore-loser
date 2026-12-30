@@ -12,7 +12,8 @@ const [n = '12', ...names] = process.argv.slice(2), fights = Number(n), LONGEST 
 for (const [index, arena, title] of ARENAS.flatMap((a, i) => layouts(a).map((l, k) => [i, l, a.score ? `${a.name} ${SCORES[k].join(':')}` : a.name] as const))) {
   if (names.length && !names.includes(arena.name)) continue;
   for (const size of new Set(arena.fits)) {
-    const rules = cleanRules({ teams: teamsOf(size, size) }), seconds: number[] = [], used = new Set<string>(), count: Record<string, number> = {};
+    // Without a time limit. Otherwise the energy field would end the fights of teams that never meet or stand still.
+    const rules = cleanRules({ teams: teamsOf(size, size), timeLimit: 0 }), seconds: number[] = [], used = new Set<string>(), count: Record<string, number> = {};
     let first = 0, draws = 0, falls = 0, worked = 0, steps = 0, still = 0;
     for (let i = 0; i < fights; i++) {
       const m = new Match(rules, i + 1), bots = m.players.map((p) => new Bot(i * 16 + p.id));
