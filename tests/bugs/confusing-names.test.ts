@@ -11,7 +11,7 @@ test('a name that shows nothing is no name', () => {
 
 test('no bot is called like somebody who waits', () => {
   const none = (): void => {}, link = (): LobbyLink => ({ busy: false, silence: 0, ping: 0, send: none, close: none });
-  const l = new HostLobby('Kim', {}, [1, 1], true, () => 1, { changed: none, start: none, stopped: none, left: none, rows: none });
+  const l = new HostLobby('Kim', {}, [1, 1], true, () => 1, { changed: none, start: none, stopped: none, left: none, back: none, rows: none });
   const hello = (name: string): LobbyLink => { const to = link(); l.receive({ t: 'hello', v: VERSION, name }, to); return to; };
   const mia = hello('Mia');
   hello('Tom');

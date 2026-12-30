@@ -60,6 +60,7 @@ let line: Line | null = null; // the way to the others
 let link: LobbyLink | null = null; // as guest: the connection to the host
 let code = '';
 let names: string[] = [];
+let bots = ''; // the numbers of the players that are drawn as bots
 let rows: Row[] | null = null; // what everybody did, for the end screen
 let bot = new Bot(seed()); // plays for you behind the menu
 
@@ -201,7 +202,7 @@ function show(m: Mode): void {
   $('hud').hidden = m !== 'play' && m !== 'paused';
   if (openPanel()) togglePanel(null);
   stopAsking();
-  if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); }
+  if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
   if (m === 'lobby') showLobby();
   if (m === 'paused') {
     const online = !!lobby?.online, stop = online ? 'End the match for everybody' : 'Teams and options';
@@ -229,11 +230,14 @@ function show(m: Mode): void {
 /** All numbers of the match, on the end screen. */
 function showNumbers(on: boolean): void { $('tableBox').hidden = !on; $('numbers').setAttribute('aria-expanded', String(on)); }
 const lobbyOptions = (): Options => (lobby?.role === 'guest' ? lobby.state?.options : lobby?.options) ?? {};
-function message(title: string, text: string): void {
+/** again: the code of a game that another try can lead to. */
+function message(title: string, text: string, again = ''): void {
   $('messageTitle').textContent = title;
   $('messageText').textContent = text;
+  $('joinAgain').hidden = !again;
+  $('joinAgain').onclick = () => join(again);
   show('message');
-  $('messageBack').focus();
+  $(again ? 'joinAgain' : 'messageBack').focus();
 }
 
 function setPlay(p: Play): void {
@@ -247,11 +251,15 @@ function setPlay(p: Play): void {
   $('pick').hidden = true;
   showIntro(null);
 }
+function botsNow(): string {
+  const people = lobby?.state?.seats.filter((s) => s.kind !== 'bot').map((s) => s.name) ?? [];
+  return play.match.players.filter(({ id }) => id !== play.me && !people.includes(lobby?.names[id] ?? '')).map((p) => p.id).join('');
+}
 /** Takes over the names of the match, at its start and when a bot plays on for somebody. */
 function rename(): void {
   names = play.match.players.map(({ id }) => lobby?.names[id] ?? '');
-  const people = lobby?.state?.seats.filter((s) => s.kind !== 'bot').map((s) => s.name) ?? [];
-  hud.setup(play.match, play.me, names, names.map((n, id) => id !== play.me && !people.includes(n)));
+  bots = botsNow();
+  hud.setup(play.match, play.me, names, names.map((_, id) => bots.includes(String(id))));
   view.tags.setup(play.match, play.me, names);
   pick.rename(names);
 }
@@ -278,7 +286,7 @@ function leave(): void {
 }
 function toMenu(): void { leave(); show('menu'); }
 /** Whether a friend is in the game of the host who sits here. */
-const hasFriends = (): boolean => lobby?.role === 'host' && lobby.people.length + lobby.state.waiting.length > 0;
+const hasFriends = (): boolean => lobby?.role === 'host' && lobby.hasGuests;
 /** For the buttons that take the host out of the game, and with them everybody else. */
 function out(): void { if (hasFriends()) ask('Close the game for everybody?', 'CLOSE IT', toMenu); else toMenu(); }
 function pause(): void {
@@ -296,13 +304,24 @@ function choose(i: number): void {
 
 // ---------- Lobby ----------
 const events: LobbyEvents = {
-  changed: () => { if (!hasFriends()) stopAsking(); if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby'); },
+  changed: () => {
+    if (!hasFriends()) stopAsking();
+    // The news that somebody is back can arrive before the list that shows them as a person.
+    if ((mode === 'play' || mode === 'paused') && lobby?.play && botsNow() !== bots) rename();
+    if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby');
+  },
   start: begin,
   stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); },
   left: (name) => {
     const inMatch = lobby?.play && mode !== 'end' && !attract();
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
     if (inMatch) rename();
+  },
+  back: (back, fresh) => {
+    const many = back.length + fresh.length > 2; // so many names would not fit
+    const say = (who: string[], one: string, more: string): string[] => (who.length ? [`${many && who.length > 1 ? `${who.length} friends` : who.join(' and ')} ${who.length > 1 ? more : one}`] : []);
+    hud.toast([...say(back, 'is back', 'are back'), ...say(fresh, 'plays now', 'play now')].join('. '));
+    rename();
   },
   rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows, hud); },
 };
@@ -326,12 +345,13 @@ const asHost = (run: (l: HostLobby) => void): void => {
   run(lobby);
   if (!lobby.online) { const { sizes, state } = lobby, own = state.seats[0].team; settings.sizes = [sizes[own], sizes[1 - own]]; saveSettings(settings); }
 };
+let waited = false; // whether this guest was waiting for the match when the list was drawn last
 let lastOptions: Options | null = null; // null until a guest has seen them for the first time
 
 function showLobby(): void {
   const s = lobby?.state;
   if (!lobby || !s) return;
-  const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me];
+  const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me], team = s.back ?? s.joins ?? 0;
   $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;
   $('invite').hidden = online;
@@ -357,11 +377,13 @@ function showLobby(): void {
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('lobbyText').textContent = waits ? `It stands ${s.score.join(' : ')}. You play in the next match.`
+  $('lobbyText').textContent = waits ? `It stands ${s.score[team]} : ${s.score[1 - team]}. You play ${s.back !== null ? 'again in the next fight' : s.joins !== null ? 'in the next fight' : 'in the next match'}.`
     : empty ? 'Each team needs somebody.'
     : !host ? (me!.ready ? 'Waiting for the host.' : '')
     : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
     : missing ? `${missing} not ready` : 'Everybody is ready';
+  if (waited && !waits && !s.playing) hud.toast('The match is over');
+  waited = waits;
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
   if (!host && changed.length) hud.toast(`The host changed: ${changed.join(', ')}`);
   lastOptions = s.options;
@@ -395,31 +417,41 @@ function invite(): void {
   showLobby();
   $('copy').focus();
 }
-const JOINED = 'sore-loser-game'; // the last game this tab was in
+const JOINED = 'sore-loser-game'; // the last game this tab was in, and this browser
 function join(c: string): void {
   leave();
   code = c;
+  $<HTMLInputElement>('code').value = c; // for whoever loses the connection
   // Whoever reloads the page comes back to the same game.
   try { sessionStorage.setItem(JOINED, c); } catch { /* then the page asks again */ }
   history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
   lastOptions = null;
+  waited = false;
   message('Joining', 'Looking for the game...');
   const mine: Line = line = joinRoom(c, {
     open: (to) => {
       link = to;
       const l = lobby = new GuestLobby(to, events);
-      l.hello(settings.name, token(), document.hidden);
+      l.hello(settings.name, token(), document.hidden, browserToken());
     },
     message: (m) => { if (line === mine && lobby?.role === 'guest') lobby.receive(m); },
-    closed: (reason) => { if (line === mine) { toMenu(); message('Not connected', reason); } },
+    closed: (reason, again) => { if (line === mine) { toMenu(); message('Not connected', reason, again ? c : ''); } },
   });
 }
-/** The same for this tab until it is closed, so that a host can send somebody away for good. */
+/** The same for this tab and this game until the tab is closed. It tells the host who is back, and whom to send away for good. Another host must not learn it. */
 function token(): string {
   try {
-    const old = sessionStorage.getItem('sore-loser-tab') ?? crypto.randomUUID();
-    sessionStorage.setItem('sore-loser-tab', old);
+    const key = `sore-loser-tab-${code}`, old = sessionStorage.getItem(key) ?? crypto.randomUUID();
+    sessionStorage.setItem(key, old);
     return old;
+  } catch { return ''; }
+}
+/** The same for every tab of this browser, for whoever comes back in another one. Only of the last game, so that nothing piles up. */
+function browserToken(): string {
+  try {
+    const [game, old] = (localStorage.getItem(JOINED) ?? '').split(' '), mine = game === code && old ? old : crypto.randomUUID();
+    localStorage.setItem(JOINED, `${code} ${mine}`);
+    return mine;
   } catch { return ''; }
 }
 
@@ -625,3 +657,4 @@ let joined: string | null = null;
 try { joined = sessionStorage.getItem(JOINED); } catch { /* not available */ }
 if (first && first === joined) join(first);
 else if (first) { $<HTMLInputElement>('code').value = first; show('join'); }
+else if (joined) $<HTMLInputElement>('code').value = joined; // for whoever has lost the connection and then loads the page again

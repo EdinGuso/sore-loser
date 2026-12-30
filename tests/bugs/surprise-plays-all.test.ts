@@ -8,7 +8,7 @@ test('a surprise plays every fun modifier once before one comes again', () => {
   const orders = new Set<string>();
   for (let seed = 1; seed <= 10; seed++) {
     let fun: string[] = [];
-    const on = { changed: () => {}, start: (p: { match: { rules: { fun: string[] } } }) => { ({ fun } = p.match.rules); }, stopped: () => {}, left: () => {}, rows: () => {} };
+    const on = { changed: () => {}, start: (p: { match: { rules: { fun: string[] } } }) => { ({ fun } = p.match.rules); }, stopped: () => {}, left: () => {}, back: () => {}, rows: () => {} };
     new HostLobby('Kim', { fun: FUN_IDS }, [1, 1], false, () => seed, on).start();
     assert.deepEqual([...fun].sort(), [...FUN_IDS].sort());
     orders.add(fun.join());

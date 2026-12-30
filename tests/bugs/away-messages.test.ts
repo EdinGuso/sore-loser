@@ -6,7 +6,7 @@ import { GuestLobby, HostLobby } from '../../src/sim/lobby.ts';
 import type { LobbyEvents, LobbyLink } from '../../src/sim/lobby.ts';
 import type { Message } from '../../src/sim/sync.ts';
 
-const none = (): void => {}, on: LobbyEvents = { changed: none, start: none, stopped: none, left: none, rows: none };
+const none = (): void => {}, on: LobbyEvents = { changed: none, start: none, stopped: none, left: none, back: none, rows: none };
 /** Keeps what is sent, so that the test can deliver it in any order. */
 const link = (): LobbyLink & { out: Message[] } => { const out: Message[] = []; return { out, busy: false, silence: 0, ping: 0, close: none, send: (m) => out.push(structuredClone(m) as Message) }; };
 

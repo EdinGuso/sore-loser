@@ -3,6 +3,23 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- Whoever drops out of a running match gets the place back from the bot before the next fight, with the cards that place has by then, decided by the owner. A friend had dropped out and had to wait for the end of the match. It works after a reload, after a lost
+  connection and in another tab of the same browser, and in every team size. One against one still waits up to 12 seconds for a silent connection, then the bot plays on there, too. No longer waiting and no button.
+- The place is given back while nobody can fight yet: at the start of the next fight, or at once when the introduction of the current one still runs. So there are always at least the 3, 2, 1 to look around.
+- Random numbers tell the host who is back, not the name, because everybody could type that. One belongs to the tab and one to the browser. They are never sent to other guests, and are others in every game, so that a host cannot use them elsewhere.
+- The number of the browser is there because people close a tab and open the link again, decided by the owner. It counts only when the tab is unknown and the one before is gone or has been silent for 3 seconds, as after a crash. So a second tab beside an open one is still a player
+  of its own, for two people on one PC or for testing alone. When it still waits and the first one is closed or its crash is noticed, it gets that place and name, because many open the new tab first.
+  That is decided when the next fight begins, and the same tab goes first: loading a page again also looks like closing it, and coming back matters most. The browser keeps it only for the last game. Whoever was removed is somebody new in a new tab, as before.
+- Somebody new takes over a bot at the start of the next fight, with everything it has, decided by the owner. Before, they waited for the end of the match. It is the same moment and the same way as for whoever comes back, and those go first. New people go to the team with fewer people. In a match of two, somebody new who looks at another window is passed over, or the match would stand still for the host.
+- The place of somebody who has dropped out is given to somebody new only when there is no other bot, decided by the owner, and only at the first moment of a fight. So whoever loads the page again during the introduction does not lose the place to somebody who waits. After that, whoever dropped out is somebody new, also for their team after the match.
+- Whoever has a place in the match gets in when 8 people are there, too. Before, the game was full as soon as somebody else had come. After the match those who were in it have the places, and whoever came last reads that the game is full.
+- The time to pick is limited as soon as friends are invited, not only when some are there at the start. The rules of a match cannot change while it runs, and a friend can now join a match that the host has started alone.
+- When the same number comes twice, the newest connection counts and the old one is closed. After a crash or a lost line the host would otherwise keep the old one for 12 seconds. So a copied tab takes over instead of being a second player.
+- Whoever comes back keeps the name from before for the rest of the match. A name that a bot stands in for is not given to somebody else.
+- When a match ends, whoever still has a place in it gets a seat first, then who was there before, then somebody new. Otherwise a stranger could take the place in the team of a friend who was just coming back.
+- Whoever is coming back sees their own team on the left and its points first, as in the match, and reads it when the match ends before that. After a lost connection one button joins the same game again. The code is still there, too, even after loading the page again.
+- Whoever reloads in the lobby is in the same team again. A guest who played with the host against bots came back as an opponent.
+- A guest whose connection was given up reads that it was lost, and not that the host has left the game.
 - The faults that hurt most in the first evening with friends (0.24.1). The rules and the online messages stay as they were.
 - The host is asked before something ends for friends: with the door in the pause, the door on the end screen, the arrow in the lobby and the button that ends the match. One click on a door closed the game for everybody, and it only said "Leave the game". It is a
   pop-up with the safe answer chosen first, decided by the owner. The second click within four seconds that ended a match before is gone, so there is one way of asking and not two. Nobody is asked while no friend is there, and guests who leave are not asked either.

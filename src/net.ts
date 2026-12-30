@@ -31,13 +31,14 @@ const LAG = Number(dev.get('lag') ?? 0), LATE = Number(dev.get('late') ?? 0) / 1
 const PEER = import.meta.env.DEV && Number(dev.get('peer'));
 
 /** Texts for the player when a connection is over. */
-const REASONS: Record<Why | 'lost', string> = {
+const REASONS: Record<Why, string> = {
   left: 'The host has left the game.',
   full: 'This game is full. It has room for 8 people.',
   removed: 'The host has removed you from the game.',
   version: 'You and the host have different versions of the game open. Both reload the page, then try again.',
   flood: 'The connection was closed, because it sent too much.',
-  lost: 'The connection to the host was lost.',
+  lost: 'The connection to the host was lost. Join again to get your place back.',
+  elsewhere: 'You have opened this game in another tab.',
 };
 
 export interface LinkEvents { open: () => void; message: (m: Message) => void; closed: (reason: string) => void }
@@ -54,14 +55,14 @@ export class Link implements LobbyLink {
   /** guest: whether the other side is a guest, who may send only little. */
   constructor(conn: DataConnection, guest: boolean, on: LinkEvents) {
     this.conn = conn;
-    const end = (reason: string): void => { if (!this.done) { this.close(); on.closed(reason); } };
+    const end = (reason: string, why?: Why): void => { if (!this.done) { this.close(why); on.closed(reason); } };
     const most = guest ? FROM_GUEST : FROM_HOST, all = new Limit(most.rate, most.burst), wants = new Limit(WANTS_RATE, WANTS_BURST);
     conn.on('open', () => {
       if (this.done) return; // given up while it was still opening
       this.heard = performance.now();
       this.timer = window.setInterval(() => {
         this.send({ t: 'ping', at: performance.now() });
-        if (performance.now() - this.heard > SILENCE_TIMEOUT) end(REASONS.lost);
+        if (performance.now() - this.heard > SILENCE_TIMEOUT) end(REASONS.lost, 'lost');
       }, 1000);
       on.open();
     });
@@ -135,9 +136,9 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
   let peer: Peer | null = null, closed = false;
   const accept = (c: DataConnection): void => {
     for (const l of links) if (l.done) links.delete(l); // the lobby ends connections too
-    // A few more than there are places, so that the lobby can say that it is full. Other kinds of connections than
-    // ours put messages together before their size can be checked.
-    if (closed || links.size >= MOST_PEOPLE + 4 || c.serialization !== 'raw') { c.close(); return; }
+    // Room for as many again as can play, because whoever has a place in the match gets in beside those who wait, and a few more, so that
+    // the lobby can say that it is full. Other kinds of connections than ours put messages together before their size can be checked.
+    if (closed || links.size >= 2 * MOST_PEOPLE + 4 || c.serialization !== 'raw') { c.close(); return; }
     let greeted = false;
     const link = new Link(c, true, {
       open: () => {}, closed: () => { links.delete(link); on.left(link); },
@@ -173,20 +174,20 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
   };
 }
 
-/** Connects to a game. closed is called once, when that did not work or when the connection is over. */
-export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: string) => void }): Line {
+/** Connects to a game. closed is called once, when that did not work or when the connection is over. again: whether another try can help. */
+export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: string, again: boolean) => void }): Line {
   let peer: Peer | null = null, link: Link | null = null, over = false, again = 0;
   const tries: Link[] = []; // the first one that opens becomes the link
-  const end = (reason?: string): void => {
+  const end = (reason?: string, retry = false): void => {
     if (over) return;
     over = true;
     clearTimeout(limit);
     clearInterval(again);
     for (const l of tries) l.close();
     setTimeout(() => peer?.destroy(), 300);
-    if (reason) on.closed(reason);
+    if (reason) on.closed(reason, retry);
   };
-  const limit = setTimeout(() => end('No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.'), CONNECT_TIMEOUT);
+  const limit = setTimeout(() => end('No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.', true), CONNECT_TIMEOUT);
   void (async () => {
     try {
       const p = await register();
@@ -202,14 +203,14 @@ export function joinRoom(code: string, on: { open: (link: Link) => void; message
             for (const other of tries) if (other !== l) other.close();
             on.open(l);
           },
-          message: (m) => { if (!over) on.message(m); }, closed: (reason) => { if (l === link) end(reason); },
+          message: (m) => { if (!over) on.message(m); }, closed: (reason) => { if (l === link) end(reason, reason === REASONS.lost); },
         });
         tries.push(l);
       };
       connect();
       // Now and then a connection never opens although nothing blocks it. A slow one goes on beside the new one.
       again = window.setInterval(connect, TRY_AGAIN);
-    } catch (e) { end(problem(e)); }
+    } catch (e) { end(problem(e), (e as PeerError<string> | null)?.type !== 'browser-incompatible'); }
   })();
   return { close: () => end() };
 }

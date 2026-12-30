@@ -91,10 +91,11 @@ export class HostSync {
   private lowest = 99;
   private empty = 0; // steps in a row without a command
   private ticks = 0;
-  private events: GameEvent[] = [];
+  private events: GameEvent[];
   private game: number;
 
-  constructor(game: number) { this.game = game; }
+  /** events: what has happened already and the guest has to hear of. */
+  constructor(game: number, events: GameEvent[] = []) { this.game = game; this.events = events; }
 
   receive(m: InputMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Array.isArray(m.c)) return;
