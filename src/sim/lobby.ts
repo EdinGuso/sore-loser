@@ -391,7 +391,7 @@ export class HostLobby {
     this.stoppedGame = stopped;
     // Whoever still has a place goes first, then who was here before, or somebody new could take the place in their team.
     this.settle(this.next());
-    const first = new Map(this.waiting.map((p) => [p, Number(this.wasIn.has(p.token))]));
+    const first = new Map(this.waiting.map((p) => [p, this.placeOf(p) ? 2 : Number(this.wasIn.has(p.token))]));
     // Bots that played on for somebody are normal bots again, and who has waited gets a place.
     for (const p of this.places) {
       if (p.gone) Object.assign(p, { name: this.botName(), gone: undefined });

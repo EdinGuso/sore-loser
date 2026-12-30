@@ -43,3 +43,14 @@ test('the last one who came has no place, also when the match ends before the ne
   l.stop();
   assert.deepEqual([zoe.closed, back.closed, l.sizes, l.people.length], ['full', '', [4, 4], 7]);
 });
+
+test('whoever has a place goes before somebody who was only in the lobby', () => {
+  const { l, join } = lobby(4), yan = join('Yan', 'tab of Yan', '');
+  l.left(yan);
+  const all = Array.from({ length: 7 }, (_, i) => join(`P${i}`, `tab ${i}`, ''));
+  l.start();
+  l.left(all[2]);
+  const early = join('Yan', 'tab of Yan', ''), back = join('P2', 'tab 2', '');
+  l.stop();
+  assert.deepEqual([early.closed, back.closed], ['full', '']);
+});
