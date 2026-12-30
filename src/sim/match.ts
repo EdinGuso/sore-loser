@@ -53,8 +53,8 @@ export type Phase = 'intro' | 'countdown' | 'fight' | 'fightOver' | 'pick' | 're
 export type GameEvent =
   | { type: 'shoot'; id: number; pos: V3; look: number; key: string }
   | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
-  // by: the player who did it, null for the energy field
-  | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number }
+  // by: the player who did it, null for the energy field. shot: the number of the bullet if that player fired it, only for the tally and not sent
+  | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number; shot?: number }
   // key: the same for the same happening on host and guest, so it is shown only once
   | { type: 'reflect'; id: number; pos: V3; key: string }
   | { type: 'impact' | 'bounce'; owner: number; pos: V3; n: V3; size: number; key: string }
@@ -732,14 +732,14 @@ export class Match {
     this.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
   }
 
-  /** heals: whether the lifesteal of the one who did it counts. */
-  hurt(p: Player, damage: number, dir: V3, from: Player | null, heals = false): void {
+  /** shot: the bullet that did it. The lifesteal of whoever sent it counts, unless a card made it. */
+  hurt(p: Player, damage: number, dir: V3, from: Player | null, shot?: Bullet): void {
     if (!p.alive || p.fx.ghost || this.phase !== 'fight' || this.predict) return;
     damage = soften(this, p, damage, from);
     p.hp -= damage;
     if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
-    if (heals && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
-    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage });
+    if (shot && !shot.child && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
+    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage, ...(shot && !shot.child && shot.by === shot.owner ? { shot: shot.id } : {}) });
     if (p.hp > 0) return;
     p.hp = 0;
     if (!onDown(this, p, from)) this.die(p, from);
@@ -893,7 +893,7 @@ export class Match {
         const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, whole - b.life), maker.bloom);
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
-        this.hurt(foe, damage, dir, this.players[b.owner], !b.child);
+        this.hurt(foe, damage, dir, this.players[b.owner], b);
         onHit(this, foe, b, damage);
         if (b.blast > 0) this.explode(b, damage, foe);
         if (b.pierce <= 0) return false;
@@ -954,7 +954,7 @@ export class Match {
       const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
       this.push(p, dir, (5 + damage * 0.15) * f);
       if (p === direct) continue;
-      this.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, this.players[b.owner], !b.child);
+      this.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, this.players[b.owner], b);
     }
   }
 }
