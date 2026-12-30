@@ -8,7 +8,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - A guest who joins or comes back while the host looks at another window hears of it, too.
 - More limits for what a guest accepts from a host.
 - Ice Sculpture (Cold Feet and Glass Jaw) and Bullet Ballet (Rush Hour and Fun Size) have a surprise at last, both chosen by the owner out of three. Until now they only had a name. The first one carries a swan of ice, as on a cold buffet, which melts with the health. It stands where its owner aims, so they look through it. With the second one,
-  enemy bullets that are slowed down dance in a tutu. They keep their bright middle and the colour of whoever shot them. Only the picture changes.
+  enemy bullets that are slowed down dance in a tutu. They keep their bright middle and the colour of whoever shot them. In first person they fly at the eye and hid the shooter, so there only a skirt is left, to look through. Only the picture changes.
 - Sore Loser has its surprise with every legendary card. Vacuum Cleaner, Special Delivery and Clearance Sale were missing in a list by hand, now the tier decides.
 - What Plagiarism copies is worked out for the picture only when somebody has a new card, no longer in every picture.
 - The signs for a bad connection stay at the start of a team match, and the podium is freed from the memory of the graphics card after a match.

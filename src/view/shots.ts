@@ -170,13 +170,13 @@ export class Shots {
     }
   }
 
-  /** Bullet Ballet: a slowed bullet dances, in the colour of its owner and around its bright middle. */
-  private dance({ id, size: r }: Bullet, team: THREE.Color, time: number): void {
+  /** Bullet Ballet: a slowed bullet dances, in the colour of its owner and around its bright middle. In first person it flies at the eye and would hide who has fired it, so there it has only a skirt to look through. */
+  private dance({ id, size: r }: Bullet, team: THREE.Color, time: number, inside: boolean): void {
     const { calm } = this.crowd, fit = Math.round(r * 20);
     let parts = this.dancers.get(fit);
     if (!parts) this.dancers.set(fit, parts = dancer(fit / 20));
     base.compose(at.copy(pos).setY(pos.y + (calm ? 0 : Math.sin(time * 6 + id) * 0.08)), q2.setFromEuler(e.set(0.35, time * (calm ? 1 : 5) + id, 0)), size.set(1, 1, 1));
-    for (const { shape, m, color } of parts) this.crowd.put(shape, m4.multiplyMatrices(base, m), color ?? team, color ? 0.2 : 1);
+    for (const { shape, m, color } of parts) if (color || !inside) this.crowd.put(shape, m4.multiplyMatrices(base, m), color ?? team, color ? 0.2 : 1, 0, inside ? 0.5 : 1);
   }
 
   /** part: of its whole size. tall: the part of its height that is left while it breaks. */
@@ -206,7 +206,8 @@ export class Shots {
     this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, (0.75 - 0.4 * far) * (hits ? 1 : 0.4));
   }
 
-  update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number): void {
+  /** inside: whether the camera is in first person. */
+  update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number, inside = false): void {
     const colors = chars.map((c) => new THREE.Color(c.color)), team = m.players[me].team;
     // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
     const bright = colors.map((c, id) => c.clone().lerp(WHITE, 0.45).multiplyScalar(id !== me && m.players[id].team === team ? 1.2 : 2));
@@ -243,7 +244,7 @@ export class Shots {
         base.compose(pos, q, size.set(1, 1, 1));
         this.dress(b, style, chars[b.owner].color, time, age, m);
       }
-      if (stage.length && near && dancers < DANCERS && b.mode === MODE.fly && b.look !== LOOK.piano && stage.some((p) => slows(m, p, b))) { dancers++; this.dance(b, colors[b.owner], time); }
+      if (stage.length && near && dancers < DANCERS && b.mode === MODE.fly && b.look !== LOOK.piano && stage.some((p) => slows(m, p, b))) { dancers++; this.dance(b, colors[b.owner], time, inside); }
       if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun, piano: piano ? pos.clone() : undefined, hangs }); continue; }
       Object.assign(seen, { gun, hangs });
       seen.piano?.copy(pos);

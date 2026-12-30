@@ -449,7 +449,7 @@ export class View {
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.updateFpGun(m, mine, menu, dt, time, mineNow!);
     for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);
-    this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt);
+    this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.viewMix > 0.75);
     this.crowd.end(dt);
     this.world.update(time, this.fx.detail);
     this.fx.update(dt, realDt);

@@ -61,15 +61,17 @@ test('Bullet Ballet: enemy bullets near this player dance in the colour of their
   const shots = new Shots(scene, { calm: false, put: (_shape: string, _m: object, color: THREE.Color) => put.push(color.getHexString()) } as never, { trail: () => {} } as never);
   const wear = (cards: CardId[]): void => { m.players[0].cards = cards; m.players[0].stats = statsFor(cards); shots.styles = [styleOf(cards, '#ff8a3c'), styleOf([], '#3cc4ff')]; };
   const chars = ['#ff8a3c', '#3cc4ff'].map((color) => ({ color, muzzle: new THREE.Vector3() })) as never;
-  const drawn = (owner: number, away: number): string[] => {
+  const drawn = (owner: number, away: number, inside = false): string[] => {
     const { x, y, z } = centre(m.players[0]), pos = v3(x + away, y, z);
     m.bullets = [{ id: 1, owner, by: owner, pos, prev: pos, vel: v3(1), size: 0.12, life: 0.1, look: 0, mode: 0, back: 0 } as Bullet];
     put.length = 0;
-    shots.update(m, 1, chars, 0, new THREE.Vector3(x, y, z), 0, 0.01);
+    shots.update(m, 1, chars, 0, new THREE.Vector3(x, y, z), 0, 0.01, inside);
     return [...put];
   };
   wear(['rush', 'small']);
-  assert.ok(drawn(1, 3).includes(new THREE.Color('#3cc4ff').getHexString()));
+  const team = new THREE.Color('#3cc4ff').getHexString();
+  assert.ok(drawn(1, 3).includes(team));
+  assert.deepEqual([drawn(1, 3, true).length > 0, drawn(1, 3, true).includes(team)], [true, false], 'in first person, head and arms hide who has fired');
   assert.equal(shots.count, 1, 'the bright middle is gone');
   assert.deepEqual([drawn(1, POWER.rushReach + 0.1), drawn(0, 3)], [[], []], 'far away, and an own one');
   wear(['rush']);
