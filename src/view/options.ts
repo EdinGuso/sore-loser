@@ -4,7 +4,7 @@ import { cleanRules, DEADLY, FUN, FUN_IDS } from '../sim/rules.ts';
 import type { Options } from '../sim/rules.ts';
 import { headshot, scrap } from './draw.ts';
 import type { Skin } from './draw.ts';
-import { draw, make } from './hud.ts';
+import { button, draw, make } from './hud.ts';
 import { symbol } from './symbols.ts';
 import type { SymbolId } from './symbols.ts';
 
@@ -86,14 +86,13 @@ export const changes = (a: Options, b: Options): string[] => LIST.filter((e) => 
 
 /** The mode as a face with its name. Own mixes have none, so they get the symbol for options. */
 export function modeTitle(o: Options): HTMLElement {
-  const p = presetOf(o), box = draw('div', 'mode', p ? headshot({ skin: p.skin, look: [0.5, 0.2] }) : symbol('sliders'));
-  box.append(make('b', '', p?.name ?? 'Own rules'));
-  return box;
+  const p = presetOf(o);
+  return draw('div', 'mode', p ? headshot({ skin: p.skin, look: [0.5, 0.2] }) : symbol('sliders'), make('b', '', p?.name ?? 'Own rules'));
 }
 /** What a guest sees of the options: the mode, and the first things that are different. */
 export function showChanges(box: HTMLElement, o: Options): void {
   const all = changed(o), most = all.length > 4 ? 3 : 4;
-  box.replaceChildren(modeTitle(o), ...all.slice(0, most).map((e) => { const s = draw('span', 'change', symbol(e.sign)); s.append(make('b', '', valueOf(e, o[e.key])), make('small', '', e.label)); return s; }),
+  box.replaceChildren(modeTitle(o), ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', e.label))),
     ...(all.length > most ? [make('span', 'change more', `+${all.length - most}`)] : []));
 }
 
@@ -119,23 +118,14 @@ export class OptionsPanel {
   constructor(box: HTMLElement, modes: HTMLElement, change: (o: Options) => void) {
     this.change = change;
     for (const p of PRESETS) {
-      const b = make('button', 'mode') as HTMLButtonElement;
-      b.type = 'button';
+      const b = button('mode', `<b>${p.name}</b>`, () => this.change(p.options));
       b.title = p.text;
-      b.append(make('b', '', p.name));
-      b.onclick = () => this.change(p.options);
       modes.append(b);
       this.presets.push(b);
     }
     this.fields.append(...OFTEN.map((e, i) => this.option(e, i)), make('hr'), ...FINE.map((e, i) => this.option(e, i)));
-    const close = (className: string, html: string, name: string): HTMLElement => {
-      const b = draw('button', className, html) as HTMLButtonElement;
-      b.type = 'button';
-      b.setAttribute('aria-label', name);
-      b.onclick = () => box.dispatchEvent(new Event('close'));
-      return b;
-    };
-    box.replaceChildren(this.title, this.fields, close('round', symbol('cross'), 'Close the options'), close('mouth', '<span>OK</span>', 'Done with the options'));
+    const close = (): boolean => box.dispatchEvent(new Event('close'));
+    box.replaceChildren(this.title, this.fields, button('round', symbol('cross'), close, 'Close the options'), button('mouth', '<span>OK</span>', close, 'Done with the options'));
     // A click beside the open choices closes them.
     box.addEventListener('click', (e) => { if (!(e.target as Element).closest('.option')) this.open(null); });
   }
@@ -193,14 +183,11 @@ export class OptionsPanel {
   }
 
   private option(entry: Entry, i: number): HTMLElement {
-    const { key, sign, label, hint } = entry, box = make('div', `option col${i % 5}`), tile = draw('button', 'tile', symbol(sign)) as HTMLButtonElement, words = make('span');
-    tile.type = 'button';
+    const { key, sign, label, hint } = entry, box = make('div', `option col${i % 5}`), tile = button('tile', symbol(sign), () => this.open(key));
     tile.id = `tile-${key}`;
     tile.setAttribute('aria-expanded', 'false');
     tile.style.clipPath = scrap(i * 31 + 7);
-    words.append(make('b'), make('i', '', label));
-    tile.append(words);
-    tile.onclick = () => this.open(key);
+    tile.append(make('span', '', '', make('b'), make('i', '', label)));
     const { pop, show } = entry.count ? this.counter(entry, entry.count) : key === 'arenas' ? this.arenas() : this.buttons(entry);
     pop.classList.add('pop');
     pop.hidden = true;
@@ -218,15 +205,9 @@ export class OptionsPanel {
     Object.assign(input, { type: 'number', min, max, step: 1, id: `opt-${key}` });
     input.setAttribute('aria-label', label);
     const go = (v: number): void => this.set(key, Math.max(min, Math.min(max, Math.floor(v) || min)));
-    const button = (sign: string, name: string, by: number): HTMLElement => {
-      const b = make('button', '', sign) as HTMLButtonElement;
-      b.type = 'button';
-      b.setAttribute('aria-label', name);
-      b.onclick = () => go(Number(input.value) + by);
-      return b;
-    };
+    const step = (sign: string, name: string, by: number): HTMLElement => button('', sign, () => go(Number(input.value) + by), name);
     input.onchange = () => go(Number(input.value));
-    pop.append(button('-', 'Fewer', -1), input, button('+', 'More', 1));
+    pop.append(step('-', 'Fewer', -1), input, step('+', 'More', 1));
     return { pop, show: (v) => { input.value = String(v ?? NORMAL[key]); } };
   }
 
@@ -248,13 +229,12 @@ export class OptionsPanel {
   }
 
   private buttons(entry: Entry): { pop: HTMLFieldSetElement; show: (v: Value) => void } {
-    const { box, inputs } = this.radios(`opt-${entry.key}`, choicesOf(entry).map(([value, text, hint]) => ({ text, hint, run: () => this.set(entry.key, value) }))), pop = make('fieldset') as HTMLFieldSetElement;
-    pop.append(box);
+    const { box, inputs } = this.radios(`opt-${entry.key}`, choicesOf(entry).map(([value, text, hint]) => ({ text, hint, run: () => this.set(entry.key, value) }))), pop = make('fieldset', '', '', box) as HTMLFieldSetElement;
     return { pop, show: (v) => { const at = chosen(entry, v); inputs.forEach((input, i) => { input.checked = i === at; }); } };
   }
 
   private arenas(): { pop: HTMLFieldSetElement; show: (v: Value) => void } {
-    const pop = make('fieldset', 'arenas') as HTMLFieldSetElement, list = make('div', 'arenaList'), note = make('p', 'note'), words = make('p', 'words');
+    const list = make('div', 'arenaList'), note = make('p', 'note'), words = make('p', 'words');
     const sets = this.radios('opt-arenas', ARENA_SETS.map(({ name, text, arenas }) => ({ text: name, hint: text, run: () => this.set('arenas', arenas) })), true);
     const cards = ARENAS.map(({ name, text, fits: [least, most] }, i) => {
       const card = make('label'), input = document.createElement('input');
@@ -275,9 +255,7 @@ export class OptionsPanel {
       const next = inputs[inputs.indexOf(e.target as HTMLInputElement) + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[e.key] ?? NaN)];
       if (next) { e.preventDefault(); next.focus(); }
     };
-    const top = make('div', 'sets');
-    top.append(sets.box, note);
-    pop.append(top, list, words);
+    const pop = make('fieldset', 'arenas', '', make('div', 'sets', '', sets.box, note), list, words) as HTMLFieldSetElement;
     return { pop, show: (v) => {
       const names = (v ?? []) as string[], plays = arenasFor(this.size, names);
       sets.inputs.forEach((input, i) => { input.checked = same(ARENA_SETS[i].arenas ?? [], names); });

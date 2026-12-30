@@ -4,7 +4,7 @@ import type { GameEvent } from '../sim/match.ts';
 import type { V3 } from '../sim/math.ts';
 import { RANGE_CARDS } from '../sim/range.ts';
 import type { RangePlay } from '../sim/range.ts';
-import { $, draw, fitting, make } from './hud.ts';
+import { $, button, draw, fitting, make } from './hud.ts';
 import { cut, fillReceipts, onTicket, reachReceipts, read, receiptAt, unfold } from './pick.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
@@ -31,11 +31,7 @@ export class RangeScreen {
   private shown = 0;
 
   constructor() {
-    $('shelf').append(...TIERS.map((tier) => {
-      const block = make('div', tier);
-      block.append(...RANGE_CARDS.filter((id) => CARDS[id].tier === tier).map((id) => this.card(id, () => this.change(() => this.play!.take(id)))));
-      return block;
-    }));
+    $('shelf').append(...TIERS.map((tier) => make('div', tier, '', ...RANGE_CARDS.filter((id) => CARDS[id].tier === tier).map((id) => this.card(id, () => this.change(() => this.play!.take(id)))))));
     reachReceipts($('range'));
     $('range').addEventListener('mousemove', (e) => {
       const at = e.target as Element;
@@ -71,10 +67,8 @@ export class RangeScreen {
   }
 
   private card(id: CardId, onClick: () => void): HTMLElement {
-    const b = draw('button', `mini ${CARDS[id].tier}`, picture(CARDS[id].family)) as HTMLButtonElement;
-    b.type = 'button';
+    const b = button(`mini ${CARDS[id].tier}`, picture(CARDS[id].family), onClick);
     b.dataset.card = id;
-    b.onclick = onClick;
     return b;
   }
 
@@ -92,10 +86,7 @@ export class RangeScreen {
       b.ariaDisabled = String(full);
       b.ariaLabel = `${read(id)}. You have ${n}${full ? ', no more' : ''}`;
     }
-    const kinds = [...new Set(cards)], clear = draw('button', 'round out', symbol('cross')) as HTMLButtonElement;
-    clear.type = 'button';
-    clear.ariaLabel = 'Take all off';
-    clear.onclick = () => this.change(() => this.play!.drop());
+    const kinds = [...new Set(cards)], clear = button('round out', symbol('cross'), () => this.change(() => this.play!.drop()), 'Take all off');
     own.style.setProperty('--size', fitting(kinds.length, this.open ? 100_000 : 48_000, 62));
     own.replaceChildren(...kinds.map((id) => {
       const b = this.card(id, () => this.change(() => this.play!.drop(id)));

@@ -20,7 +20,7 @@ import { bigEyes, FOE, ME, shutEyes } from './view/draw.ts';
 import { showResults } from './view/end.ts';
 import { announce, showEvent, surround } from './view/events.ts';
 import { heatOf } from './view/heat.ts';
-import { $, draw, Hud } from './view/hud.ts';
+import { $, button, Hud } from './view/hud.ts';
 import type { Banner } from './view/hud.ts';
 import { countIntro, showIntro } from './view/intro.ts';
 import { showTeams } from './view/lobby.ts';
@@ -194,11 +194,7 @@ function showAddress(box: HTMLElement): void {
   if (box.dataset.key === key) return; // the lobby is drawn again and again, and somebody may be about to click
   box.dataset.key = key;
   if (!settings.knowsAddress) { box.textContent = text; return; }
-  const b = draw('button', 'round', symbol('see')) as HTMLButtonElement;
-  b.type = 'button';
-  b.setAttribute('aria-label', see);
-  b.onclick = () => hud.toast(text);
-  box.replaceChildren(b);
+  box.replaceChildren(button('round', symbol('see'), () => hud.toast(text), see));
 }
 
 // ---------- Screens ----------

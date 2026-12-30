@@ -10,7 +10,7 @@ import './intro.css';
 export function showIntro(m: Match | null): void {
   $('intro').hidden = !m;
   if (!m) return;
-  const box = make('div', 'about'), row = ([sign, text]: Line, cls = ''): HTMLElement => { const e = make('p', cls); e.append(draw('span', '', symbol(sign)), text); return e; };
+  const box = make('div', 'about'), row = ([sign, text]: Line, cls = ''): HTMLElement => make('p', cls, '', draw('span', '', symbol(sign)), text);
   box.role = 'status';
   box.append(make('h2', '', m.arena.name), ...linesOf(m.arena).map((l) => row(l)));
   if (m.fun) box.append(row(['dice', `${FUN[m.fun].name}: ${FUN[m.fun].text}`], 'fun'));

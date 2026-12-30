@@ -10,21 +10,31 @@ import { symbol, SYMBOLS } from './symbols.ts';
 import './hud.css';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-/** For names and other text that comes from people. It never becomes part of the page's code. */
-export function make(tag: string, className = '', text = ''): HTMLElement {
+/** For names and other text that comes from people. It never becomes part of the page's code. inside: what comes after the text. */
+export function make(tag: string, className = '', text = '', ...inside: (Node | string)[]): HTMLElement {
   const e = document.createElement(tag);
   e.className = className;
   e.textContent = text;
+  e.append(...inside);
   return e;
 }
 /** html: only from this program, never from outside. */
-export function draw(tag: string, className: string, html: string): HTMLElement {
+export function draw(tag: string, className: string, html: string, ...inside: (Node | string)[]): HTMLElement {
   const e = make(tag, className);
   e.innerHTML = html;
+  e.append(...inside);
   return e;
 }
+/** html: as in draw. name: what a button without words is called. */
+export function button(className: string, html: string, run: (() => void) | null, name = ''): HTMLButtonElement {
+  const b = draw('button', className, html) as HTMLButtonElement;
+  b.type = 'button';
+  b.onclick = run;
+  if (name) b.ariaLabel = name;
+  return b;
+}
 /** The sign at whose connection stutters. */
-export const stutterSign = (): HTMLElement => { const e = draw('span', 'stutter', symbol('stutter')); e.append(make('span', 'hush', 'Connection stutters')); return e; };
+export const stutterSign = (): HTMLElement => draw('span', 'stutter', symbol('stutter'), make('span', 'hush', 'Connection stutters'));
 const MOST_BALLS = 7, MOST_BULLETS = 16, MOST_WORDS = 14, MOST_CALLOUTS = 2;
 const LOW = 25; // health from which the whole mouth turns red
 const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
@@ -83,7 +93,7 @@ export class Hud {
     // Nobody needs a list of two.
     this.heads = duel ? [] : m.players.filter((p) => p.id !== me).map(({ id, team: t }) => {
       const box = this.head(id), bar = t === team ? make('i') : null;
-      if (bar) { const edge = make('span', 'bar'); edge.append(bar); box.append(edge); }
+      if (bar) box.append(make('span', 'bar', '', bar));
       return { id, box, bar, alive: true };
     });
     $('us').replaceChildren(...this.heads.filter((h) => h.bar).map((h) => h.box));
@@ -298,9 +308,8 @@ export class Hud {
 
   /** Who has knocked out whom. by: null when somebody fell or hit themselves. */
   knockOut(by: number | null, who: number): void {
-    const line = make('div'), feed = $('feed');
-    const name = (id: number): HTMLElement => make('b', `${this.skin(id) === ME ? 'me' : 'foe'}${id === this.me ? ' own' : ''}`, this.names[id]);
-    line.append(...(by === null ? [] : [name(by)]), draw('span', '', symbol(by === null ? 'fall' : 'damage')), make('span', 'hush', by === null ? 'Out:' : 'knocks out'), name(who));
+    const name = (id: number): HTMLElement => make('b', `${this.skin(id) === ME ? 'me' : 'foe'}${id === this.me ? ' own' : ''}`, this.names[id]), feed = $('feed');
+    const line = make('div', '', '', ...(by === null ? [] : [name(by)]), draw('span', '', symbol(by === null ? 'fall' : 'damage')), make('span', 'hush', by === null ? 'Out:' : 'knocks out'), name(who));
     feed.append(line);
     while (feed.children.length > 3) feed.firstElementChild!.remove();
     setTimeout(() => line.remove(), 4000);
@@ -318,11 +327,9 @@ export class Hud {
       const list = make('div', side ? 'foe' : 'me');
       for (const p of m.players) {
         if (p.team !== t) continue;
-        const row = make('section'), cards = make('div', 'cards'), head = this.head(p.id, p.alive ? 'ready' : 'out');
+        const head = this.head(p.id, p.alive ? 'ready' : 'out');
         if (this.stutters.includes(p.id)) head.append(stutterSign());
-        cards.append(...miniCards(p, duel));
-        row.append(head, make('b', p.id === me ? 'own' : '', this.names[p.id]), cards);
-        list.append(row);
+        list.append(make('section', '', '', head, make('b', p.id === me ? 'own' : '', this.names[p.id]), make('div', 'cards', '', ...miniCards(p, duel))));
       }
       return list;
     }));
