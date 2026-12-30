@@ -474,7 +474,7 @@ test('rubbish from guests and hosts', () => {
   for (const m of [{}, { n: 'x' }, { n: 1e9, seats: 'x' }, { n: null, seats: [] }]) lobby.receive({ t: 'lobby', ...m });
   assert.equal(JSON.stringify(lobby.state), before);
   lobby.receive({ t: 'lobby', n: 1e6, seats: Array(500).fill({ name: 'a'.repeat(9999), ping: -5, team: 'x' }), me: 499, waiting: [{}, 5], options: { health: 1e9, arenas: ['<b>'] } });
-  assert.deepEqual([lobby.state!.seats.length, lobby.state!.seats[0], lobby.state!.me, lobby.state!.options], [8, { name: 'a'.repeat(22), team: 0, kind: 'guest', ready: false, ping: 0 }, -1, { health: 300 }]);
+  assert.deepEqual([lobby.state!.seats.length, lobby.state!.seats[0], lobby.state!.me, lobby.state!.options], [8, { name: 'a'.repeat(22), team: 0, kind: 'guest', ready: false, ping: 0, stutters: false }, -1, { health: 300 }]);
   for (const m of [{}, { g: 1, n: 1e7, you: 9, rules: {} }, { g: 'x', n: 1, you: 0 }]) lobby.receive({ t: 'start', ...m });
   assert.equal(mia.s.play, null);
   lobby.receive({ t: 'left', g: 0, id: '__proto__' });

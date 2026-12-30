@@ -262,6 +262,26 @@ test('a guest sees the real cards from the start', async ({ page, browser }) => 
   expect(names).toEqual(offer.map((id) => CARDS[id as CardId].name));
 });
 
+test('everybody sees whose connection stutters', async ({ page, browser }) => {
+  const mia = await (await browser.newContext()).newPage();
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ startCards: 1, pickTime: 0 })'); // while cards are chosen, slow computers get no sign
+  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  await mia.evaluate('game.view.composer.render = () => {}');
+  await mia.click('#joinGo');
+  await mia.click('#ready');
+  await page.click('#go');
+  await mia.waitForFunction('game.match.phase === "pick" && game.lobby.play?.started');
+  for (const [id, own, other] of [[0, page, mia], [1, mia, page]] as const) {
+    await page.evaluate(`game.lobby.play.stutter.until = []; game.lobby.play.stutter.until[${id}] = 1e9`);
+    await expect(own.locator('#us .stutter')).toHaveCount(1);
+    await expect(other.locator('#them .stutter')).toHaveCount(1);
+    await expect(own.locator('#them .stutter')).toHaveCount(0);
+  }
+  await page.evaluate('game.lobby.play.stutter.until = []');
+  for (const p of [page, mia]) await expect(p.locator('.heads .who')).toHaveCount(0);
+});
+
 // Bug (2026-12-28): a connection that never opened was the only try, and after 20 seconds the guest was sent away.
 test('a guest gets in although the first try to connect is lost', async ({ page, browser }) => {
   await host(page);

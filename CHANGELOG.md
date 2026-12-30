@@ -3,6 +3,10 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- Everybody can change their name in the lobby, because who came by a link never saw the start screen where it is set. A match keeps the names it has started with, so that nobody turns into somebody else in the middle of it. Whoever comes back does so under the name from before.
+- Corrections of up to 12 metres glide in about 0.3 seconds, because people felt thrown back after a stutter. Before, everything over 4 metres was a jump. A new fight, swapped places, and longer or walled ways are still there at once. Only the picture glides, the rules do not know of it.
+- A sign shows whose connection stutters. The host decides, because only it can compare its guests: when all wait at the same time, it is the host itself. In a match of two nobody can compare, so both get the sign when both directions fail.
+- Guests read that the host has ended the match, and that only the host sees their internet address. Open lists in the options close with the Tab key. The keys 1 2 3 go by their place, so they work on French keyboards.
 - Sore Loser is about revenge, decided by the owner: 3.5 seconds as a ghost instead of 2.5, and whoever knocks somebody out in that time is back with 25% health. Before, a ghost could at best make a draw, and 10 to 14% of the fights ended in one. Now it is less than 1%.
 - Special Delivery is one large, fast piano for an opponent who drops below half health, once for each opponent and fight, decided by the owner. The rain of pianos every 4 seconds hit only 10% of the time and was annoying more than strong. Below a roof the piano starts
   right under it. It comes for whoever drops below half, however that happened. Numbers are in docs/research.md.

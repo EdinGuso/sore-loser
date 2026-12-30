@@ -23,6 +23,8 @@ export function draw(tag: string, className: string, html: string): HTMLElement 
   e.innerHTML = html;
   return e;
 }
+/** The sign at whose connection stutters. */
+export const stutterSign = (): HTMLElement => { const e = draw('span', 'stutter', symbol('stutter')); e.append(make('span', 'hush', 'Connection stutters')); return e; };
 const MOST_BALLS = 7, MOST_BULLETS = 16, MOST_WORDS = 14, MOST_CALLOUTS = 2;
 const LOW = 25; // health from which the whole mouth turns red
 const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
@@ -67,6 +69,7 @@ export class Hud {
   private me = 0;
   private faces: Face[] = []; // by the number of the player
   private heads: { id: number; box: HTMLElement; bar: HTMLElement | null; alive: boolean }[] = [];
+  private stutters: number[] = []; // whose connection does
   private watched = -1;
   private hp = 0;
 
@@ -85,6 +88,7 @@ export class Hud {
     });
     $('us').replaceChildren(...this.heads.filter((h) => h.bar).map((h) => h.box));
     $('them').replaceChildren(...this.heads.filter((h) => !h.bar).map((h) => h.box));
+    this.stutters = [];
     this.last = {};
     this.watched = -1;
   }
@@ -95,6 +99,19 @@ export class Hud {
     const f = this.faces[id], e = draw('div', 'who', headshot({ ...f, mood, skin: mood === 'out' ? OUT : f.skin, mouth: false, look: [f.skin === ME ? 0.5 : -0.5, 0] }, true));
     e.title = this.names[id];
     return e;
+  }
+
+  /** Whose connection stutters now. Who has no head at the top gets one for that time: oneself, and in a duel the other one. */
+  setStutters(ids: number[]): void {
+    if (ids.join() === this.stutters.join()) return;
+    this.stutters = ids;
+    for (const e of document.querySelectorAll('.heads .stutter, .heads .extra')) e.remove();
+    for (const id of ids) {
+      let box = this.heads.find((h) => h.id === id)?.box;
+      if (!box) { box = this.head(id); box.classList.add('extra'); $(this.skin(id) === ME ? 'us' : 'them').append(box); }
+      box.append(stutterSign());
+    }
+    $('players').hidden = true; // while the key is held, the next picture shows it again with the signs
   }
 
   /** Draws something again only when its key has changed. */
@@ -300,9 +317,10 @@ export class Hud {
       const list = make('div', side ? 'foe' : 'me');
       for (const p of m.players) {
         if (p.team !== t) continue;
-        const row = make('section'), cards = make('div', 'cards');
+        const row = make('section'), cards = make('div', 'cards'), head = this.head(p.id, p.alive ? 'ready' : 'out');
+        if (this.stutters.includes(p.id)) head.append(stutterSign());
         cards.append(...miniCards(p, duel));
-        row.append(this.head(p.id, p.alive ? 'ready' : 'out'), make('b', p.id === me ? 'own' : '', this.names[p.id]), cards);
+        row.append(head, make('b', p.id === me ? 'own' : '', this.names[p.id]), cards);
         list.append(row);
       }
       return list;

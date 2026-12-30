@@ -13,7 +13,7 @@ import type { Row } from './tally.ts';
  */
 
 /** Shown on the start screen. Which number to raise is in CLAUDE.md, under Version. */
-export const VERSION = '0.26.0';
+export const VERSION = '0.27.0';
 /** Pages of different age can play together while the first two numbers are the same. */
 const fits = (v: unknown): boolean => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v) && v.replace(/\d+$/, '') === VERSION.replace(/\d+$/, '');
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
@@ -29,8 +29,8 @@ export function cleanName(x: unknown, length = NAME_LENGTH): string {
   return [...s].slice(0, length).join('').trim();
 }
 
-/** One line of a team, as everybody sees it. */
-export interface Seat { name: string; team: number; kind: 'host' | 'guest' | 'bot'; ready: boolean; ping: number }
+/** One line of a team, as everybody sees it. stutters: this person's connection had gaps just now, only during a match. */
+export interface Seat { name: string; team: number; kind: 'host' | 'guest' | 'bot'; ready: boolean; ping: number; stutters: boolean }
 export interface LobbyState {
   seats: Seat[];
   /** The seat of the person at this screen, -1 while they wait. */
@@ -120,7 +120,7 @@ export class HostLobby {
     const person = [...this.people, ...this.waiting].find((p) => p.link === link);
     if (m.t === 'hello') { if (!person) this.welcome(m, link); return; }
     if (!person) return;
-    if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; } }
+    if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; this.play?.stutter.pause(); } }
     else if (m.t === 'name') { if (Number(m.k) > person.namedSince) { person.namedSince = Number(m.k); this.rename(m.name, person); } }
     else if (m.t !== 'set') this.play?.receive(m, link);
     else if (Number.isInteger(m.k) && (m.k as number) > person.asked) {
@@ -325,6 +325,7 @@ export class HostLobby {
       this.finish();
       this.on.rows(play.tally.rows);
     };
+    play.stutters = () => this.changed();
     this.play = play;
     this.inMatch.forEach(({ person }, you) => { if (person) this.sendStart(person, you); });
     this.on.start(play);
@@ -363,12 +364,14 @@ export class HostLobby {
 
   /** Tells the guests that the host looks at another window, or is back. */
   away(v: boolean): void {
+    this.play?.stutter.pause();
     this.sent++;
     for (const p of this.people) p.link.send({ t: 'away', v, n: this.sent });
   }
 
   private stateFor(to: Person | null): LobbyState {
-    const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0 }));
+    const bad = (i: number): boolean => this.playing && !this.isBot(i) && !!this.play?.stutter.has(this.inMatch.indexOf(this.places[i]));
+    const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0, stutters: bad(i) }));
     return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, playing: this.playing, back: (to && this.placeOf(to)?.team) ?? null, waiting: this.waiting.filter((p) => !this.placeOf(p)).map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
   }
 
@@ -438,7 +441,7 @@ export class GuestLobby {
     this.seen = m.n as number;
     const kinds = ['host', 'guest', 'bot'] as const;
     const seats = (m.seats as Partial<Seat>[]).slice(0, MOST_PEOPLE).map((s): Seat => ({
-      name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)),
+      name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)), stutters: s?.stutters === true,
     }));
     this.state = {
       seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), playing: m.playing === true, back: m.back === 0 || m.back === 1 ? m.back : null,
