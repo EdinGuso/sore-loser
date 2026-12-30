@@ -79,7 +79,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 - Every bullet flies up to 138 m, however slow or fast it is. Only very slow ones, slower than 7 m a second, end earlier, after 20 seconds.
 - Nobody gets larger than 300%. Who has no room at a starting place begins at the nearest free one.
 - Falling off costs 30 health and throws you back up. A block at the right moment prevents the damage.
-- From 25 m up, nobody can jump again in the air. The highest platform is at 15 m.
+- From 25 m up, nobody can jump again in the air. The highest platform is at 17 m.
 - After 180 seconds, in teams after 90, the energy field rises until the fight is over. Nobody heals then, and after 30 more seconds a block no longer helps.
 - If the last players of both teams go down at the same moment, the fight is a draw: no point and no card.
 
