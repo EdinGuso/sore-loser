@@ -9,6 +9,7 @@ import { Wearer, wornBy } from './looks.ts';
 import type { Now, Vec } from './looks.ts';
 import { styleOf } from './shots.ts';
 import type { Style } from './shots.ts';
+import { additive } from './surfaces.ts';
 
 const METAL = '#4a4364', WHITE = '#f4efff', BLACK = '#15101f', ANGRY = new THREE.Color('#ff2a1c'), ICY = new THREE.Color('#dffaff'), COLD = new THREE.Color('#9fe8ff'), HOT = new THREE.Color('#ff6a1f');
 const FLASH = new THREE.Color('#ffffff'), GHOST = new THREE.Color('#cfd8ff');
@@ -83,7 +84,7 @@ export class Character {
     this.foe = foe;
     this.place = place;
     this.shield = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      ...additive, side: THREE.DoubleSide,
       uniforms: { power: { value: 0 }, tint: { value: new THREE.Color(color).lerp(new THREE.Color('#a9c0ff'), 0.6) } },
       vertexShader: 'varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
       fragmentShader: 'uniform float power; uniform vec3 tint; varying vec3 n; varying vec3 v; void main(){ float f = pow(1. - abs(dot(n, v)), 2.); gl_FragColor = vec4(tint * (.12 + f * 1.9) * power, 1.); }',

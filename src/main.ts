@@ -569,7 +569,7 @@ function updatePhase(): void {
       $('endScore').textContent = `Final score ${score[mine]} : ${score[other]}`;
       showResults(match, me, names, rows, hud);
       hud.showScore(match, me);
-      view.showPodium(match, won ? mine : other);
+      view.showPodium(won ? mine : other);
       hud.banner(null);
       show('end');
       input.release();

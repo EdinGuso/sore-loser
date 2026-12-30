@@ -160,7 +160,7 @@ export class View {
   }
 
   /** Shows everybody side by side with all their cards, the winners in front. Until the next match. */
-  showPodium(m: Match, winner: number): void {
+  showPodium(winner: number): void {
     const mesh = new THREE.Group(), most = this.mostInTeam;
     for (const c of this.chars) c.bar.visible = false;
     this.shots.clear();
