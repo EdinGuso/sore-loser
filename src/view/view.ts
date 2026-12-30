@@ -5,6 +5,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Arena } from '../sim/arenas.ts';
+import type { CardId } from '../sim/cards.ts';
 import { BODY, DT, POWER, ROUND } from '../sim/config.ts';
 import { segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
@@ -55,6 +56,8 @@ export class View {
   private sheets = new Sheets(this.scene);
   readonly cat: Cat;
   private worn: string[] = []; // the cards that are on the characters now
+  private dealt = ''; // the cards of everybody when these were worked out
+  private cards: CardId[][] = [];
   private paradeT = 0; // while the camera flies around a character with a new card
   private lastSpot = new THREE.Vector3();
   private jumped = new THREE.Vector3(); // what is left of a sudden change of place
@@ -166,6 +169,7 @@ export class View {
     this.shots.clear();
     this.shots.styles = [];
     this.worn = [];
+    this.dealt = '';
     this.crowd.clear();
     this.fpKey = '-';
     this.paradeT = 0;
@@ -175,12 +179,19 @@ export class View {
     return new Character(this.scene, this.color(id), COLORS[this.color(id) === COLORS[0] ? 1 : 0], bar, this.teams.length === 2 ? null : id);
   }
 
+  /** The cards that count for everybody. Worked out only when somebody has other cards, because that takes long with Plagiarism. */
+  private cardsOf(m: Match): CardId[][] {
+    const dealt = m.players.map((p) => p.cards).join('|');
+    if (dealt !== this.dealt) { this.dealt = dealt; this.cards = m.players.map((p) => m.cardsOf(p)); }
+    return this.cards;
+  }
+
   /** Puts new cards on the characters. */
   private dress(m: Match, time: number): void {
     for (const p of m.players) {
       const { styles } = this.shots;
       if (styles[p.id] && (m.phase === 'pick' || m.phase === 'reveal' || m.phase === 'intro')) continue; // new cards are shown in the countdown
-      const cards = m.cardsOf(p), key = cards.join();
+      const cards = this.cardsOf(m)[p.id], key = cards.join();
       if (this.worn[p.id] === key) continue;
       this.worn[p.id] = key;
       const added = this.chars[p.id].dress(p, cards, time);
@@ -419,7 +430,7 @@ export class View {
       if (p.alive && !hide && !posing && dt > 0) this.decorate(p, char, spot, dt);
     }
     const behind = !menu && !this.air;
-    this.dolls.draw(m, this.crowd, this.spots, menu ? null : this.me, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), this.camera, time, dt, (id) => this.character(id));
+    this.dolls.draw(m, this.cardsOf(m), this.crowd, this.spots, menu ? null : this.me, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), this.camera, time, dt, (id) => this.character(id));
     this.ring.visible = teams && !menu && mine.alive && this.viewMix < 0.5;
     this.ring.position.copy(this.spots[this.me]);
     this.ring.position.y += 0.04;
@@ -467,7 +478,7 @@ export class View {
 
   private updateFpGun(m: Match, p: Player, menu: boolean, dt: number, time: number, now: Now): void {
     if (menu || !p.alive || this.viewMix <= 0.75 || this.paradeT > 0 || this.air) return;
-    const cards = m.cardsOf(p), key = cards.join();
+    const cards = this.cardsOf(m)[p.id], key = cards.join();
     if (key !== this.fpKey) {
       this.fpKey = key;
       this.fpWear = outfit(cards, p.stats, COLORS[0]);
