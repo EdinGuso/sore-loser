@@ -143,7 +143,7 @@ export class HostLobby {
     // Another tab of the same browser is another player, unless the one before has crashed: that says no goodbye, but is silent.
     const here = [...this.people, ...this.waiting], other = token && browser && !this.wasIn.has(token);
     const old = token && here.find((p) => p.token === token) || other && here.find((p) => p.browser === browser && p.link.silence > 3);
-    if (old) { this.left(old.link); old.link.close('elsewhere'); }
+    if (old) { this.left(old.link, old.token === token); old.link.close('elsewhere'); }
     if (token && browser && !this.wasIn.has(token)) this.follow(token, browser);
     // Whoever has a place in the match gets it in any case. When it ends, there may be one person too many, see finish.
     if (!this.placeOf({ token }) && this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
@@ -165,12 +165,16 @@ export class HostLobby {
     this.wasIn.set(token, was);
   }
 
-  /** Call when a connection has ended. */
-  left(link: LobbyLink): void {
+  /** Call when a connection has ended. again: the same tab is already back. */
+  left(link: LobbyLink, again = false): void {
     const place = this.places.find((p) => p.person?.link === link);
     this.waiting = this.waiting.filter((p) => p.link !== link);
     if (place) {
       const id = this.playing ? this.inMatch.indexOf(place) : -1, { name, team } = place, person = place.person!;
+      this.wasIn.delete(person.token); // so that the newest is always the last
+      // Whoever has opened another tab before this one was gone waits there, and gets the place now.
+      const heir = !again && person.browser && this.waiting.find((p) => p.token && p.browser === person.browser && !this.placeOf(p));
+      if (heir) { person.token = heir.token; heir.name = name; }
       if (person.token) this.wasIn.set(person.token, { team, browser: person.browser });
       place.person = null;
       if (id >= 0) {

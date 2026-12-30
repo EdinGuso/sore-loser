@@ -48,7 +48,27 @@ test('a second tab beside an open one is another player, but not when the first 
   assert.deepEqual([mia.closed, second.list.back, second.list.joins], ['', null, 1]);
   mia.silence = 4;
   const third = join('Mia', 'tab 3', 'pc');
-  assert.deepEqual([mia.closed, second.closed, third.list.back], ['elsewhere', '', 1]);
+  assert.deepEqual([mia.closed, second.closed, second.list.back, third.list.back], ['elsewhere', '', 1, null], 'the second tab waits longer');
+});
+
+test('whoever opens the new tab before the old one is gone gets the place when it is', () => {
+  const { l, join, seat, step } = lobby(2), mia = join('Mia', 'tab 1', 'pc');
+  l.start();
+  step();
+  const second = join('Mia', 'tab 2', 'pc'), other = join('Mia', 'tab 3', 'another pc');
+  // The first tab is loaded again without a goodbye: it keeps its place.
+  const again = join('Mia', 'tab 1', 'pc');
+  assert.deepEqual([mia.closed, again.list.back, second.list.back], ['elsewhere', 1, null]);
+  step(); // the others take over bots
+  l.stop();
+  for (const x of [second, other]) l.left(x);
+  l.start();
+  step();
+  const late = join('Mia', 'tab 4', 'pc');
+  l.left(again);
+  assert.deepEqual([late.list.back, late.list.joins], [1, null]);
+  step();
+  assert.equal(seat(late), 'Mia1', 'the name from before');
 });
 
 test('two tabs of one browser that both drop out both get a place back', () => {
