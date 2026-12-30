@@ -508,7 +508,9 @@ test('the time and the count of the card pick are readable with every number of 
   await openFrozen(page, '/?intro=0&teams=4');
   await play(page);
   await page.evaluate('game.match.step = () => {}; game.match.rules.pickTime = 20; game.match.rules.startCards = 3');
-  for (let n = 1; n <= 8; n++) for (const mine of ['open', 'taken']) {
+  // Bug (2026-12-30): in wide windows the count lay on the eyelid while choosing.
+  for (const size of [{ width: 640, height: 360 }, { width: 1366, height: 650 }]) for (let n = 1; n <= 8; n++) for (const mine of ['open', 'taken']) {
+    await page.setViewportSize(size);
     await deal(page, EIGHT.slice(0, n), mine === 'open' ? [0] : [n - 1]);
     await page.clock.runFor(800);
     expect(await page.locator('#pick').evaluate((e) => [e.classList.contains('done'), e.classList.contains('crowded')])).toEqual(n > 1 && mine === 'taken' ? [true, n > 2] : [false, false]);
@@ -518,7 +520,9 @@ test('the time and the count of the card pick are readable with every number of 
       const { x, y, width, height } = document.querySelector(s).getBoundingClientRect();
       return [0.1, 0.3, 0.5, 0.7, 0.9].some((k) => !document.elementFromPoint(x + width / 2, y + height * k)?.closest('#pickTime, #pickInfo'));
     })`);
-    expect(hidden, `${n} people, own card ${mine}`).toEqual([]);
+    expect(hidden, `${n} people, own card ${mine}, ${size.width} wide`).toEqual([]);
+    const [info, eyes] = await page.evaluate<{ left: number; right: number }[]>(`['#pickInfo', '.snout'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON())`);
+    expect(info.left > eyes.right || info.right < eyes.left, `${n} people, own card ${mine}, ${size.width} wide: the count is beside the eyes`).toBe(true);
   }
 });
 
