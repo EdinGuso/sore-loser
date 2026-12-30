@@ -1,6 +1,7 @@
 // Bugs (2026-12-29): whoever reached a little into a box was put to its far end, because the side was taken from the direction of
 // their speed, and who stands still has none. Three ways into it: a ceiling with 0 to 0.1 mm of room above the head (the feet went
-// into the floor), a platform that carries somebody against a wall, and a sliding block that presses a giant against the board of Slap Shot.
+// into the floor), a platform that carries somebody against a wall (the drawers of Sock Drawer threw people 6 to 8 m through the chest), and
+// a sliding block that presses a giant against the board of Slap Shot.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS, layoutOf } from '../../src/sim/arenas.ts';
@@ -40,7 +41,7 @@ test('who jumps where the ceiling is just as high as they are stays there', () =
 });
 
 test('who is carried against a wall stays on their side of it', () => {
-  for (const size of [0.35, 1, 3]) for (const k of ['x', 'z'] as const) for (const way of [1, -1]) for (const thick of [0.4, 6]) {
+  for (const size of [0.35, 0.5, 1, 1.5, 3]) for (const k of ['x', 'z'] as const) for (const way of [1, -1]) for (const thick of [0.4, 4, 6]) {
     const far = way * 9, on = box(0, -1, 0, 8, 1, 8), wall = way * (8 + thick / 2), what = `size ${size}, ${way > 0 ? '+' : '-'}${k}, wall of ${thick} m`;
     const boxes = [{ ...on, move: { x: 0, y: 0, z: 0, [k]: far, period: 8, phase: 0, rest: 0.1 } }, k === 'x' ? box(wall, 0.01, 0, thick, 6, 20, 'cover') : box(0, 0.01, wall, 20, 6, thick, 'cover')];
     const m = watch({ ...ARENAS[0], boxes }, size, v3(), 260, what), at = m.players[0].pos[k] * way; // the platform has arrived and waits there

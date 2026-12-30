@@ -1,6 +1,6 @@
-// Bugs (2026-12-29, never published): in Pop-up Book the bow of the ship hung 0.6 m over the page, and when it folded down, it pressed tiny players
-// into the floor, which threw them up to 28 m away. And a jump in a gap exactly as high as the player left them 0.1 mm inside the floor: in Say Aaah
-// the next step to the side put them outside of the closed room for good.
+// Bugs (2026-12-29, never published): what came down pressed people into the floor, which threw them up to 28 m away: a paw in The Cat, and in Pop-up
+// Book the bow of the ship, which hung 0.6 m over the page, did it to tiny players. And a jump in a gap exactly as high as the player left them 0.1 mm
+// inside the floor: in Say Aaah the next step to the side put them outside of the closed room for good.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS, layouts } from '../../src/sim/arenas.ts';
@@ -45,10 +45,11 @@ test('nobody of any size is thrown away when the ship folds down', () => {
 });
 
 test('what comes down pushes whoever has no room below it aside, no further than needed, and presses nobody into the floor', () => {
-  for (const size of SIZES) for (const [x, z] of [[0, 0], [0.4, 0.1], [-0.2, 0.7], [0.9, -0.9]]) {
+  for (const size of SIZES) for (const [x, z, wall] of [[0, 0], [0.4, 0.1], [-0.2, 0.7], [0.9, -0.9], [-0.7, 0.3, 1]]) {
     // A block of 2 x 2 m comes down and leaves 5 cm above the floor.
     const h = BODY.half * size, tall = BODY.height * size, high = tall + 3, press = box('cover', high, high + 1.4, 1, { move: { x: 0, y: 0.05 - high, z: 0, period: 8, phase: 0, rest: 0.1 } });
-    const arena = { ...ARENAS[0], pads: undefined, boxes: [box('floor', -1, 0, 9), press] }, what = `size ${size} at ${x}, ${z}`;
+    const beside: Box = { kind: 'cover', min: v3(-9, 0, -9), max: v3(x - h - 0.1, high, 9) }; // the shortest way is not free
+    const arena = { ...ARENAS[0], pads: undefined, boxes: [box('floor', -1, 0, 9), press, ...(wall ? [beside] : [])] }, what = `size ${size} at ${x}, ${z}${wall ? ', beside a wall' : ''}`;
     let aside = 0, down = 0;
     const { m, go } = place(arena, size, v3(x, 0, z)), [me] = m.players;
     for (let i = 0; i < 240; i++) {
@@ -56,7 +57,7 @@ test('what comes down pushes whoever has no room below it aside, no further than
       go();
       const far = hypot(me.pos.x - from.x, me.pos.z - from.z);
       if (far) aside++;
-      assert.ok(far < 1 + h - Math.max(Math.abs(x), Math.abs(z)) + 0.001, `${what}: ${far} m aside`);
+      assert.ok(far < 1 + h - Math.max(wall ? 0 : Math.abs(x), Math.abs(z)) + 0.001, `${what}: ${far} m aside`);
       assert.ok(me.pos.y === 0 && !inside(m, me), `${what}: ${JSON.stringify(me.pos)}`);
     }
     assert.equal(aside, 1, `${what}: pushed ${aside} times`);
