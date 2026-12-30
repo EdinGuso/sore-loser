@@ -12,32 +12,34 @@ type Key = keyof Options;
 type Value = Options[Key];
 /** A choice without a value gives the setting back to the game, which then picks what fits. hint: words for whoever points at it. */
 type Choice = [Value, string, string?];
-interface Entry { key: Key; sign: SymbolId; label: string; hint?: string; choices?: Choice[]; range?: [min: number, max: number, step: number]; count?: [min: number, max: number] }
+interface Setting { sign: SymbolId; label: string; hint?: string; choices?: Choice[]; range?: [min: number, max: number, step: number]; count?: [min: number, max: number] }
 
 /** What people change often, in the order it is shown. choices: buttons, range: buttons in percent, count: a number with - and +. */
-const OFTEN: Entry[] = [
-  { key: 'rounds', sign: 'cup', label: 'rounds', hint: 'To win the match', count: [1, 100] },
-  { key: 'fights', sign: 'onKnockOut', label: 'fights a round', choices: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
-  { key: 'bots', sign: 'robot', label: 'bots', choices: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']] },
-  { key: 'arenas', sign: 'arena', label: 'arenas' },
-  { key: 'fun', sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },
-  { key: 'quality', sign: 'star', label: 'cards', hint: 'How good the cards are', choices: [[0, 'Simple', 'Only common cards'], [1, 'No yellow', 'No legendary cards'], [2, 'Normal', 'All cards'], [3, 'Better', 'Epic and legendary cards more often'], [4, 'The best', 'Only epic and legendary cards']] },
-  { key: 'startCards', sign: 'cards', label: 'starting cards', hint: 'Picked before the first fight', choices: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
-  { key: 'cardsForAll', sign: 'team', label: 'who gets cards', choices: [[undefined, 'Losers'], [true, 'All']] },
-];
-/** Below the line. Extremes belong to the fun modifiers. */
-const FINE: Entry[] = [
-  { key: 'health', sign: 'health', label: 'health', range: [50, 300, 25] },
-  { key: 'speed', sign: 'speed', label: 'running', range: [70, 150, 10] },
-  { key: 'bulletSpeed', sign: 'bulletSpeed', label: 'bullet speed', range: [50, 200, 25] },
-  { key: 'gravity', sign: 'gravity', label: 'gravity', range: [60, 120, 10] },
-  { key: 'fallDamage', sign: 'fall', label: 'falling costs', choices: [[0, '0'], [15, '15'], [30, '30'], [50, '50'], [DEADLY, 'All']] },
-  { key: 'pickTime', sign: 'clock', label: 'time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
-  { key: 'timeLimit', sign: 'clock', label: 'time for a fight', hint: 'Then the field rises. Auto: 180 s, in teams 90 s', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [180, '180 s']] },
-  { key: 'friendlyFire', sign: 'ownHit', label: 'friendly fire', hint: 'Shots hurt teammates too', choices: [[undefined, 'Off'], [true, 'On']] },
-  { key: 'help', sign: 'helper', label: 'help small team', hint: 'The smaller team gets more health', choices: [[false, 'Off'], [undefined, 'On']] },
-];
-const LIST = [...OFTEN, ...FINE];
+const OFTEN = {
+  rounds: { sign: 'cup', label: 'rounds', hint: 'To win the match', count: [1, 100] },
+  fights: { sign: 'onKnockOut', label: 'fights a round', choices: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
+  bots: { sign: 'robot', label: 'bots', choices: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']] },
+  arenas: { sign: 'arena', label: 'arenas' },
+  fun: { sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },
+  quality: { sign: 'star', label: 'cards', hint: 'How good the cards are', choices: [[0, 'Simple', 'Only common cards'], [1, 'No yellow', 'No legendary cards'], [2, 'Normal', 'All cards'], [3, 'Better', 'Epic and legendary cards more often'], [4, 'The best', 'Only epic and legendary cards']] },
+  startCards: { sign: 'cards', label: 'starting cards', hint: 'Picked before the first fight', choices: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
+  cardsForAll: { sign: 'team', label: 'who gets cards', choices: [[undefined, 'Losers'], [true, 'All']] },
+} satisfies Partial<Record<Key, Setting>>;
+/** Below the line. Extremes belong to the fun modifiers. The type-check names a setting that is in neither of the two. */
+const FINE: Record<Exclude<Key, keyof typeof OFTEN>, Setting> = {
+  health: { sign: 'health', label: 'health', range: [50, 300, 25] },
+  speed: { sign: 'speed', label: 'running', range: [70, 150, 10] },
+  bulletSpeed: { sign: 'bulletSpeed', label: 'bullet speed', range: [50, 200, 25] },
+  gravity: { sign: 'gravity', label: 'gravity', range: [60, 120, 10] },
+  fallDamage: { sign: 'fall', label: 'falling costs', choices: [[0, '0'], [15, '15'], [30, '30'], [50, '50'], [DEADLY, 'All']] },
+  pickTime: { sign: 'clock', label: 'time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
+  timeLimit: { sign: 'clock', label: 'time for a fight', hint: 'Then the field rises. Auto: 180 s, in teams 90 s', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [180, '180 s']] },
+  friendlyFire: { sign: 'ownHit', label: 'friendly fire', hint: 'Shots hurt teammates too', choices: [[undefined, 'Off'], [true, 'On']] },
+  help: { sign: 'helper', label: 'help small team', hint: 'The smaller team gets more health', choices: [[false, 'Off'], [undefined, 'On']] },
+};
+type Entry = Setting & { key: Key };
+const listed = (all: object): Entry[] => Object.entries(all).map(([key, setting]) => ({ key, ...setting }));
+const LIST = listed({ ...OFTEN, ...FINE });
 
 const PRESETS: { name: string; text: string; skin: Skin; options: Options }[] = [
   { name: 'Classic', text: 'The normal game', skin: ['#ff8a2b', '#d9600a'], options: {} },
@@ -123,7 +125,7 @@ export class OptionsPanel {
       modes.append(b);
       this.presets.push(b);
     }
-    this.fields.append(...OFTEN.map((e, i) => this.option(e, i)), make('hr'), ...FINE.map((e, i) => this.option(e, i)));
+    this.fields.append(...listed(OFTEN).map((e, i) => this.option(e, i)), make('hr'), ...listed(FINE).map((e, i) => this.option(e, i)));
     const close = (): boolean => box.dispatchEvent(new Event('close'));
     box.replaceChildren(this.title, this.fields, button('round', symbol('cross'), close, 'Close the options'), button('mouth', '<span>OK</span>', close, 'Done with the options'));
     // A click beside the open choices closes them.
