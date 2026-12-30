@@ -367,22 +367,44 @@ export function wind(m: Match, p: Player): V3 | null {
   return sum && l > POWER.vacuumPull ? scale(sum, POWER.vacuumPull / l) : sum;
 }
 
-/** Special Delivery: one fast piano for each opponent below half health, on the host only. Below a roof it starts right under it. */
+const pianoSpeed = (m: Match): number => (POWER.pianoSpeed * m.rules.bulletSpeed) / 100;
+/**
+ * Where a piano for this player belongs, and the place below that it falls on: as high as there is room, right under a roof, and glass is one too.
+ * run: how they move while it falls. It comes down where they will be then, but always 0.4 m less far: it is so wide that it would land on top of a wall.
+ */
+function above(m: Match, boxes: Box[], q: Player, run = v3()): [V3, V3] {
+  const c = centre(q);
+  /** The free way from here, at most this far. */
+  const free = (from: V3, way: V3): number => segBoxes(from, way, boxes)?.t ?? 1;
+  const room = (at: V3): number => { const up = POWER.pianoHeight * free(at, v3(0, POWER.pianoHeight, 0)); return up < POWER.pianoHeight ? Math.max(up - 1, up / 2) : up; };
+  const lead = scale(v3(run.x, 0, run.z), (room(c) / pianoSpeed(m)) * 0.8), at = add(c, lead, Math.max(0, free(c, lead) - 0.4 / (len(lead) || 1)));
+  return [add(at, v3(0, room(at), 0)), at];
+}
+
+/** Special Delivery: one piano for each opponent below half health, on the host only. It hangs above them first. */
 export function pianoDrop(m: Match, p: Player): void {
   if (!p.stats.piano || m.predict || m.phase !== 'fight' || !p.alive) return;
-  const { boxes } = m, speed = (POWER.pianoSpeed * m.rules.bulletSpeed) / 100;
   for (const q of m.enemies(p)) {
     const c = centre(q);
     if (!q.alive || q.fx.ghost || q.fx.piano & (1 << p.id) || q.hp >= q.stats.maxHp * POWER.pianoBelow || c.y < FALL.y + 2) continue;
     q.fx.piano |= 1 << p.id;
-    // 0.4 m before a wall: a piano is so wide that it would land on top of it.
-    /** The free way from here, at most this far. */
-    const free = (from: V3, way: V3): number => segBoxes(from, way, boxes)?.t ?? 1;
-    const room = (at: V3): number => { const up = POWER.pianoHeight * free(at, v3(0, POWER.pianoHeight, 0)); return up < POWER.pianoHeight ? Math.max(up - 1, up / 2) : up; };
-    const lead = scale(v3(q.vel.x, 0, q.vel.z), (room(c) / speed) * 0.8), at = add(c, lead, Math.max(0, free(c, lead) - 0.4 / (len(lead) || 1))), from = add(at, v3(0, room(at), 0));
-    m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, q.id), from, v3(0, -speed, 0), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano }));
-    m.effect('piano', p, from, at);
+    const [from] = above(m, m.boxes, q);
+    m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, q.id), from, v3(), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano, mode: MODE.hang, skip: q.id, life: POWER.pianoHang }));
+    m.effect('piano', p, c, from); // up to where it hangs. When it falls, the way goes down
   }
+}
+
+/** One step of a piano that hangs: it follows whoever is below, and falls when its time is over. False when there is nobody left. */
+export function hang(m: Match, b: Bullet, boxes: Box[]): boolean {
+  const q = m.players[b.skip];
+  if (m.phase !== 'fight' || !q?.alive || q.fx.ghost) return false;
+  b.life -= DT;
+  const falls = b.life < DT / 2, [from, at] = above(m, boxes, q, falls ? q.vel : undefined);
+  b.pos = from;
+  if (!falls) return true;
+  Object.assign(b, { mode: MODE.fly, skip: -1, life: GUN.bulletLife, vel: v3(0, -pianoSpeed(m), 0) });
+  if (!m.predict) m.effect('piano', m.players[b.by], from, at);
+  return true;
 }
 
 /** Excuse Me: whoever is in the way gets hurt and flies, on the host only. */

@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, poses, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, hang, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -36,14 +36,14 @@ export interface Bullet {
   by: number; // who fired it. owner changes when it is blocked
   child: boolean; // made by a card, and triggers no other card
   look: number; // what kind of shot it was, only for the picture
-  pierce: number; skip: number; // things it can still go through, and the player it went through last or -1
+  pierce: number; skip: number; // things it can still go through, and the player it went through last or -1. Of a piano that hangs: the player below it
   back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
   mode: number; // whether it flies at all, see MODE
 }
 /** Values of Bullet.look. */
 export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4, kept: 5, kid: 6, piano: 7, sale: 8 };
-/** Values of Bullet.mode. stuck: on a wall, Clingy. hole and hoover: Vacuum Cleaner, open and on the way. wait: Echo Chamber. */
-export const MODE = { fly: 0, stuck: 1, hole: 2, wait: 3, hoover: 4 };
+/** Values of Bullet.mode. stuck: on a wall, Clingy. hole and hoover: Vacuum Cleaner, open and on the way. wait: Echo Chamber. hang: Special Delivery, before it falls. */
+export const MODE = { fly: 0, stuck: 1, hole: 2, wait: 3, hoover: 4, hang: 5 };
 
 /** A player who lost the round and what they may choose from. box: what is in the Mystery Box. chosen is a place in offer. */
 export interface CardPick { id: number; offer: CardId[]; box: CardId[]; fallback: number; chosen: number | null }
@@ -813,10 +813,10 @@ export class Match {
     }
     this.bullets = [...this.born, ...keep];
     this.born = [];
-    // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner stays, because it waits for its burst.
+    // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner and a piano that hangs stay, because they wait for their moment.
     if (this.bullets.length <= POWER.bulletsEach) return;
     const spare = this.players.map((p) => this.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
-    this.bullets = this.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || spare[b.by]-- <= 0);
+    this.bullets = this.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.mode === MODE.hang || spare[b.by]-- <= 0);
   }
 
   /**
@@ -840,6 +840,7 @@ export class Match {
   private stepBullet(b: Bullet, clock = this.clock): boolean {
     const maker = this.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = this.boxesAt(clock), part = flow(this, b);
     b.prev = copy(b.pos);
+    if (b.mode === MODE.hang) return hang(this, b, boxes);
     b.life -= DT * part;
     if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(this, b, this.boxesAt(clock - 1), boxes);
     if (b.mode === MODE.wait) {
