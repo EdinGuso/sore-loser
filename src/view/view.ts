@@ -372,7 +372,7 @@ export class View {
   render(m: Match, alpha: number, dt: number, realDt: number, time: number, menu: boolean): void {
     if (this.podium) {
       this.renderPodium(m, this.podium.winner, realDt, performance.now() / 1000);
-      this.ring.visible = this.fpGun.visible = false;
+      this.ring.visible = false;
       this.world.update(performance.now() / 1000, this.fx.detail);
       this.fx.update(realDt, realDt);
       this.composer.render(realDt);

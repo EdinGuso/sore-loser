@@ -195,6 +195,33 @@ test('screen shake does not move the aim', async ({ page }) => {
   shaken.aim.forEach((x, i) => expect(x).toBeCloseTo(calm.aim[i], 6));
 });
 
+// Bug (2026-12-29): the end screen hid the gun of the first person, and nothing showed it again.
+test('first person still has a gun after the first match', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&rounds=1&fights=1');
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  await page.keyboard.press('v');
+  await page.clock.runFor(1000);
+  /** How many parts of the gun the next picture shows. */
+  const parts = (): Promise<number> => page.evaluate(`{
+    const { view, match } = game, { crowd } = view, draw = crowd.draw;
+    let n = 0;
+    crowd.draw = function (root, ...rest) { if (root === view.fpGun) root.traverseVisible((o) => { if (o.shape) n++; }); return draw.call(this, root, ...rest); };
+    view.render(match, 1, 0, 0, 0, false);
+    delete crowd.draw;
+    n;
+  }`);
+  const before = await parts();
+  expect(before, 'no gun in the first match either').toBeGreaterThan(0);
+  await page.evaluate('Object.assign(game.match.players[1], { hp: 1 }).pos.y = -40');
+  await until(page, 'game.mode === "end"', 10);
+  await page.clock.runFor(500);
+  await page.click('#rematch');
+  await until(page, 'game.match.phase === "fight"', 5);
+  await page.clock.runFor(1000);
+  expect(await parts()).toBe(before);
+});
+
 // Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/invisible-bullets.test.ts counts how many can fly.
 test('every bullet is drawn', async ({ page }) => {
   await openFrozen(page, '/?intro=0');
