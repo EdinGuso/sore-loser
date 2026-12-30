@@ -172,6 +172,7 @@ export class Match {
 
   /** The fun modifier of this round, if any. */
   get fun(): FunId | null { return this.funOf(this.round); }
+  private get funNext(): FunId | null { return this.funOf(this.score[0] + this.score[1]); }
   private funOf(round: number): FunId | null { return this.rules.fun[round % this.rules.fun.length] ?? null; }
 
   /** Everybody picks cards before the first fight. */
@@ -179,7 +180,10 @@ export class Match {
 
   /** Running speed, and gravity as a share of the normal one. */
   get speed(): number { return (MOVE.speed * this.rules.speed) / 100; }
-  get gravity(): number { return this.fun === 'moon' ? 0.4 : this.rules.gravity / 100; }
+  get gravity(): number { return this.gravityOf(this.fun); }
+  /** In the next fight, like statsNext. */
+  get gravityNext(): number { return this.gravityOf(this.funNext); }
+  private gravityOf(fun: FunId | null): number { return fun === 'moon' ? 0.4 : this.rules.gravity / 100; }
   /** The same for a player at this place, also with the light air of an arena. */
   gravityAt(pos: V3): number { return this.gravity * gravityAt(this.arena, pos); }
 
@@ -215,7 +219,7 @@ export class Match {
 
   /** What a player will have in the next fight, also with one more card. */
   statsNext(p: Player, card?: CardId): Stats {
-    return this.statsOf(card ? { ...p, cards: [...p.cards, card] } : p, this.funOf(this.score[0] + this.score[1]));
+    return this.statsOf(card ? { ...p, cards: [...p.cards, card] } : p, this.funNext);
   }
 
   /** The values of a player. The smaller team can get more health. */
