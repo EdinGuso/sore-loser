@@ -16,7 +16,7 @@ start of every task: it has the next steps in order and the known bugs.
 - A bug fix starts with a test in tests/bugs/ that fails without the fix. Test the rule that was broken, not
   a whole match, and make sure the test notices when its situation did not happen. Never delete these tests.
 - A bug report with a `.json.gz` file is a recording: `npm run replay -- <file>`.
-- `check:fingerprints` fails on any rule change. Run `npm run fingerprints:update` only if the change was
+- `check:fingerprints` fails on any rule change and on any change of a ticket. Run `npm run fingerprints:update` only if the change was
   meant, and say so in the pull request.
 - Suggest balance changes (damage, speed, card effects, bot strength), but change numbers only when the
   owner has approved them.
@@ -52,10 +52,11 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - The host decides damage, deaths and match flow. The guest only predicts.
 - Pages play together while the first two numbers of `VERSION` are the same. See Version.
 - States travel as packed numbers (src/sim/wire.ts), one description for both directions. The type-check names
-  a new field or event that is missing there.
+  what is missing there, in `ONLY_HOST` (src/sim/sync.ts: which events only the host decides) and in `Match.load`, but not optional fields.
 - These fail without an error when forgotten:
-  - new `Player` field: add it to `Match.load`
-  - new event type: add it to `validEvent` and `fromHost` in src/sim/sync.ts
+  - new `Player` field: set it back at the start of a fight in src/sim/match.ts, if it should not stay
+  - new event type: what it looks like goes to src/view/events.ts, the type-check names only its sound. If only the host decides it, add it to
+    `TOLD` in scripts/net-match.ts, or `check:net` does not notice when a guest never hears of it
   - new setting in `Rules`: add it to `cleanRules` (src/sim/rules.ts) and to `OFTEN` or `FINE` in src/view/options.ts. The host's
     choice is `Options`: only what was changed, so that a new normal value reaches everybody
   - new `Cmd` field: add it to `pack` and `unpack`
@@ -69,12 +70,13 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 
 ## Content
 - Cards are data in src/sim/cards.ts. `plus` adds up, `more` and `less` multiply, so the order never matters. A value gets
-  either whole amounts or percentages, never both, or a card cannot give exactly what it says. The words come from the numbers through `SAY`. Write into `good` and `bad` only what the numbers do not say.
+  either whole amounts or percentages, never both, or a card cannot give exactly what it says. The words
+  of a ticket come from the numbers through `VALUES` in src/view/chips.ts.
 - Cards stack: check many copies. Values have no limit, except in `LIMITS` (src/sim/cards.ts) where the computer needs one. `max: 1` is for cards that
   are only switched on. A card that gives a percentage for a while counts its copies, see `times` in src/sim/powers.ts. Host options and fun modifiers
   come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
 - A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and a drawing in src/view/pictures.ts. A
-  new kind of value also needs its symbol in src/view/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
+  new kind of value also needs an entry in `VALUES` in src/view/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
   src/sim/config.ts.
 - What a card leaves in the world (slime, an open vacuum cleaner, a waiting echo, a piano) is a bullet with a `mode` or a `look`.
   So it is saved, sent, limited and removed without extra code.
@@ -82,8 +84,9 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
   plain values of the arena and config.ts. tests/together.test.ts has examples.
 - No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/powers.ts), where the other cards are in.
 - New effects need a weaker version for `calm`.
-- A new mechanic of an arena needs a line in src/view/lines.ts, a new value of a player a row in src/view/values.ts. The type-check names
-  what is missing. The card pick shows a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
+- A new mechanic of an arena needs a line in src/view/lines.ts. The type-check names it when it is missing.
+- The papers beside the card pick show a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
+  Then its entry in `VALUES` also gets `part`, `words` and `say`. Nothing names it when they are missing.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.
