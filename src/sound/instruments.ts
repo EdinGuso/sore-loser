@@ -46,7 +46,7 @@ export const TONES = {
     const f = hz(m), a = sine(), b = sine(), c = sine(), d = sine();
     layer(out, 0, 1.8, 1, (t) => a(f, 1.8 * fall(t, 0.18) * b(f * 3.5)) * fall(t, 0.42) + 0.35 * c(f * 2.003, 1.2 * fall(t, 0.09) * d(f * 7)) * fall(t, 0.28));
   } },
-  whistle: { rate: DARK, notes: [81, 93], sec: 1, end: 0.05, peak: 0.8, make([out], m) {
+  whistle: { rate: DARK, notes: [78, 93], sec: 1, end: 0.05, peak: 0.8, make([out], m) {
     const f = hz(m), o = sine(), o2 = sine(), v = sine(), n = new Filter(), r = dice(m + 11);
     layer(out, 0, 1, 1, (t) => {
       const k = f * (1 - 0.06 * fall(t, 0.022) + 0.011 * v(5.6) * join(t, 0.12, 0.35));
