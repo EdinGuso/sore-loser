@@ -267,7 +267,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 
 ## Checks
 
-`npm run check` runs all checks without a browser, most of them at the same time, `npm run check:browser` the browser tests. Both must pass on every pull request.
+`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request.
 
 | Command | Fails when |
 | --- | --- |
@@ -310,6 +310,6 @@ The version stands in the corner of the start screen, for example 0.9.0. Two peo
 
 ## Publishing
 
-Each push to `main` runs all checks and then publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
+Each push to `main` publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Before that all checks run, except when the files are exactly those that have passed them on the pull request (`.github/tested.sh`). Starting the workflow by hand always runs them. The rule on GitHub that a branch has to be up to date before a merge must stay on for this. Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
 
 The build writes the license notices of the used packages and fonts to `licenses.md`, which is published with the game. The fonts are Bagel Fat One and Londrina Solid, both under the SIL Open Font License.
