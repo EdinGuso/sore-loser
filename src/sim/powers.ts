@@ -33,7 +33,8 @@ export const FX = [
   'vacs', // Vacuum Cleaner: shots since the last one that opened
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
-export const noFx = (): Fx => Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
+const NO_FX = Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
+export const noFx = (): Fx => ({ ...NO_FX });
 const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon', 'early', 'burnT', 'ram'] as const;
 
 const low = (p: Player): boolean => p.hp < p.stats.maxHp * POWER.moodBelow;

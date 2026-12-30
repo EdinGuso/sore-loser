@@ -648,15 +648,22 @@ export class Match {
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
-    const smash = SMASH * Math.sqrt(this.gravity), within = boxes.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
+    const reach = top * DT + 0.01; // nobody gets further in one step, so most boxes do not matter
+    const nearby = (): Box[] => boxes.filter(({ min, max }) => p.pos.x + h + reach > min.x && p.pos.x - h - reach < max.x &&
+      p.pos.z + h + reach > min.z && p.pos.z - h - reach < max.z && p.pos.y + tall + reach > min.y && p.pos.y - reach < max.y);
+    let near = nearby();
+    const smash = SMASH * Math.sqrt(this.gravity), within = near.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
     // Below, the direction of the speed decides the side of a box. That is right only for boxes they were not in before.
-    if (within.length > broken.length) this.getOut(p, boxes.filter((b) => !broken.includes(b)));
+    if (within.length > broken.length) {
+      this.getOut(p, boxes.filter((b) => !broken.includes(b)));
+      near = nearby();
+    }
     for (const k of ['x', 'z', 'y'] as const) {
       const speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
       let bouncy = false;
       const was = p.pos[k];
       p.pos[k] += speed * DT;
-      for (const b of boxes) {
+      for (const b of near) {
         if (!this.isIn(p, b)) continue;
         if (broken.includes(b)) continue;
         if (b.glass && k === 'y' && p.vel.y > smash) { this.chip(b, b.glass, p.pos); continue; }

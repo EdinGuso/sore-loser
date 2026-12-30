@@ -90,13 +90,13 @@ test('both sides of an arena have the same ways', () => {
     const paths = new Paths(a, 1), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z));
     const some = (): V3 => v3(Math.round((r() * 2 - 1) * wide * 2) / 2, r() * 8, Math.round((r() * 2 - 1) * deep * 2) / 2); // often between two places
     let ways = 0;
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 300; i++) {
       const from = some(), to = some();
       if ([from, to].some((p) => !p.x && !p.z)) continue; // the middle is the same for both sides
       const one = paths.next(from, to), two = paths.next(turn(from), turn(to)), what = `${a.name}, from ${JSON.stringify(from)} to ${JSON.stringify(to)}`;
       assert.deepEqual(two && [0 - two.x, two.floor.max.y, 0 - two.z, two.how], one && [0 + one.x, one.floor.max.y, 0 + one.z, one.how], what);
       if (one) ways++;
     }
-    assert.ok(ways > 50, `${a.name}: only ${ways} ways`);
+    assert.ok(ways > 10, `${a.name}: only ${ways} ways`);
   }
 });

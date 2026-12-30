@@ -40,7 +40,7 @@ test('all arenas that fit are played in turn, never one twice in a row', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const m = new Match(cleanRules({ rounds: 999, fights: 5, teams: teamsOf(a, b) }), seed), played: number[] = [];
       while (played.length < 3 * fit.length) {
-        while (m.phase !== 'fight') { wait(m); for (const p of m.picks) m.pick(p.id, 0); }
+        while (m.phase !== 'fight') { m.phaseT = 99; wait(m); for (const p of m.picks) m.pick(p.id, 0); } // 99: no waiting between the fights
         played.push(m.arenaIndex);
         for (const p of m.players) if (p.team) Object.assign(p, { alive: false, hp: 0 });
         wait(m);
@@ -90,7 +90,7 @@ test('nobody can get stuck anywhere, small or large', () => each((arena) => {
       const free = (p: V3): boolean => m.boxes.every((b) => p.x + size / 2 <= b.min.x || p.x - size / 2 >= b.max.x || p.z + size / 2 <= b.min.z || p.z - size / 2 >= b.max.z || p.y + BODY.height * size <= b.min.y || p.y >= b.max.y);
       if (!free(at)) continue;
       reset(at);
-      wait(m, 90);
+      for (let s = 0; s < 90 && (!s || !me.grounded); s++) wait(m);
       const rest = { ...me.pos }, clock = m.clock;
       const away = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => {
         reset(rest);
@@ -98,8 +98,9 @@ test('nobody can get stuck anywhere, small or large', () => each((arena) => {
         for (let s = 0; s < 90; s++) {
           m.players[1].pos = v3(0, 60, 0);
           wait(m, 1, { moveX: cos(k * 0.7854), moveZ: sin(k * 0.7854), jump: s % 25 === 10 });
+          if (hypot(me.pos.x - rest.x, me.pos.z - rest.z) > 2.5) return true;
         }
-        return hypot(me.pos.x - rest.x, me.pos.z - rest.z) > 2.5;
+        return false;
       });
       assert.ok(away, `${name}: size ${size} is stuck at ${JSON.stringify(rest)}`);
     }

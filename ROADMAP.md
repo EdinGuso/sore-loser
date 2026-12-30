@@ -3,7 +3,7 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. A large clean-up of the code and the tests: less of both, and easier to find one's way. First, because everything after it gets easier.
+1. The rest of the large clean-up: less code in the rules, the tests, the picture and the sound. First, because everything after it gets easier.
 2. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first. With it: the chosen word in the options that disappears (yellow on yellow), and whether the arena groups Small and Large still help, since most arenas have two sizes.
 3. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
 4. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
@@ -39,6 +39,16 @@ Whenever there is time: play online with friends on different networks, each hos
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
+- Left over from the clean-up, to be taken when it helps:
+  - Two browser tests at the same time on GitHub, and a new push stops the older run of the same pull request.
+  - Replay every arena with 3 instead of 7 fun modifiers. Only if the tests are still too slow, because some pairs are then never played.
+  - Describe only one side of an arena and turn it for the other.
+  - Names for questions that the rules ask again and again, such as whether a place is above a block.
+  - One place that decides who holds the mouse.
+  - Take out three rules of the bots that change nothing: braking on ice, waiting for a steady aim, and leaving by the nearest side below a platform.
+  - README in two parts, one for players and one for whoever changes the code.
+  - The menus in their own folder. As the very last one.
+  - The tests on several machines at GitHub. Hardly needed once they are faster.
 
 ## Known bugs
 The most noticeable first.
