@@ -154,7 +154,7 @@ test('whoever is back has no face of a bot, whatever arrives first', async ({ pa
   const face = (): Promise<string> => page.locator('#us .who svg').first().innerHTML();
   await expect(page.locator('#us .who')).toHaveCount(1);
   const bot = await face();
-  await page.evaluate(`{ const { lobby } = game; lobby.names[2] = 'Mia'; lobby.on.back(['Mia']); }`);
+  await page.evaluate(`{ const { lobby } = game; lobby.names[2] = 'Mia'; lobby.on.back(['Mia'], []); }`);
   expect(await face()).toBe(bot);
   await page.evaluate(`{ const { lobby } = game; Object.assign(lobby.inMatch[2], { name: 'Mia', person: { name: 'Mia', link: { send() {}, silence: 0, ping: 0 } } }); lobby.changed(); }`);
   expect(await face()).not.toBe(bot);

@@ -17,7 +17,7 @@ interface Screen { play: Play | null; log: string[]; rows: number }
 interface GuestSide { lobby: GuestLobby; s: Screen; info: { closed: string; gone: boolean }; down: LobbyLink; up: LobbyLink; leave: () => void }
 const screen = (): { s: Screen; on: LobbyEvents } => {
   const s: Screen = { play: null, log: [], rows: 0 };
-  return { s, on: { changed: () => {}, start: (p) => { s.play = p; s.log.push('start'); }, stopped: () => s.log.push('stopped'), left: (n) => s.log.push(`left ${n}`), back: (n) => s.log.push(`back ${n}`), rows: (r) => { s.rows = r.length; } } };
+  return { s, on: { changed: () => {}, start: (p) => { s.play = p; s.log.push('start'); }, stopped: () => s.log.push('stopped'), left: (n) => s.log.push(`left ${n}`), back: (n, fresh) => s.log.push(...n.map((x) => `back ${x}`), ...fresh.map((x) => `new ${x}`)), rows: (r) => { s.rows = r.length; } } };
 };
 
 /** A game with real messages between host and guests. They wait until deliver is called. */
@@ -163,7 +163,7 @@ test('a host and two guests play a match to the end and start a rematch', () => 
   for (const s of [g.host, mia.s, tom.s]) assert.deepEqual([s.log, s.play!.match.fight, ...s.play!.match.score], [['start', 'start'], 1, 0, 0]);
 });
 
-test('a bot plays on for a guest who leaves, and who comes in another tab plays from the next match on', () => {
+test('a bot plays on for a guest who leaves, and somebody new takes over another bot at the next fight', () => {
   const g = game({ rounds: 2, fights: 1 }), mia = g.join('Mia'), tom = g.join('Tom');
   g.lobby.start();
   g.deliver();
@@ -175,17 +175,66 @@ test('a bot plays on for a guest who leaves, and who comes in another tab plays 
   const now = g.host.play!.match.players[1];
   assert.ok(now.team === before.team && Math.hypot(now.pos.x - before.pos.x, now.pos.z - before.pos.z) > 0.5, 'the bot stands still');
 
-  const back = g.join('Mia', 'another tab');
-  assert.deepEqual([back.lobby.state!.playing, back.lobby.state!.me, back.lobby.state!.back, back.lobby.state!.waiting, back.s.play], [true, -1, null, ['Mia 2'], null]);
-  assert.equal(g.lobby.state.seats.length, 4);
+  const next = g.join('Mia', 'another person'), { state } = next.lobby;
+  assert.deepEqual([state!.playing, state!.me, state!.back, state!.joins, state!.waiting, next.s.play], [true, -1, null, 0, [], null]);
   g.run(g.done);
+  assert.deepEqual([g.host.play!.match.score.includes(2), next.s.play!.me, g.lobby.names], [true, 2, ['Kim', 'Bot (Mia)', 'Mia 2', 'Tom']]);
+  for (const s of [g.host, tom.s]) assert.equal(s.log.at(-1), 'new Mia 2');
   assert.ok(replay(JSON.parse(JSON.stringify(g.host.play!.recorder!.save()))).exact, 'the recording is not exact');
   g.deliver();
-  assert.deepEqual(g.seats(), ['Kim0', 'Mia 21', 'Tom1', 'Rusty0*'], 'takes the place of the bot again');
-  assert.ok(back.lobby.state!.me > 0);
+  assert.deepEqual(g.seats(), ['Kim0', 'Rusty1*', 'Tom1', 'Mia 20']);
+});
+
+test('somebody new gets everything the bot has, also when the host has started alone', () => {
+  for (const size of [1, 2]) {
+    const what = `${size} against ${size}`, g = game({ rounds: 9, fights: 1, startCards: 1, cardsForAll: true }, [size, size]);
+    g.lobby.start();
+    const { match, recorder } = g.host.play!;
+    assert.equal(match.rules.pickTime, 20, 'whoever joins would wait without an end');
+    g.run(() => match.phase === 'fight' && match.score.includes(1));
+    const zoe = g.join('Zoe'), { fight } = match, had = match.players[1].cards.length;
+    assert.deepEqual([zoe.lobby.state!.joins, zoe.lobby.state!.waiting, zoe.s.play], [1, [], null], what);
+    g.run(() => !!zoe.s.play && match.phase === 'fight' && match.fight > fight);
+    const { me, match: seen } = zoe.s.play!;
+    assert.deepEqual([me, match.players[me].team, g.lobby.names[me], g.host.log.at(-1)], [1, 1, 'Zoe', 'new Zoe'], what);
+    assert.ok(had > 0 && match.players[me].cards.length >= had, what);
+    assert.deepEqual([seen.players.map((p) => p.cards), seen.score], [match.players.map((p) => p.cards), match.score], what);
+    zoe.leave();
+    assert.deepEqual([g.lobby.names[me], g.host.log.at(-1)], ['Bot (Zoe)', 'left Zoe'], what);
+    g.run(() => match.phase === 'fightOver');
+    assert.ok(replay(JSON.parse(JSON.stringify(recorder!.save()))).exact, `${what}: the recording is not exact`);
+  }
+});
+
+test('whoever comes back goes first, and a place that is kept is only taken when there is no other bot', () => {
+  const g = game({ rounds: 9, fights: 1 }, [2, 2]), mia = g.join('Mia'), tom = g.join('Tom');
   g.lobby.start();
   g.deliver();
-  assert.equal(back.s.play!.match.players.length, 4);
+  const { match } = g.host.play!, id = (name: string): number => g.lobby.names.indexOf(name), next = (): void => { const { fight } = match; g.run(() => match.fight > fight && match.phase === 'countdown'); };
+  const [mias, toms] = [id('Mia'), id('Tom')], bots = [0, 1, 2, 3].filter((i) => i && i !== mias && i !== toms);
+  g.run(() => match.phase === 'fight');
+  mia.leave();
+  tom.leave();
+  const ann = g.join('Ann'), zoe = g.join('Zoe'), told = (x: GuestSide): unknown[] => [x.lobby.state!.back, x.lobby.state!.joins, x.lobby.state!.waiting];
+  assert.deepEqual([told(ann), told(zoe)], [[null, match.players[bots[0]].team, []], [null, 1, []]]);
+  // Both come back before the next fight. Then one bot is left for the two who are new.
+  const both = [g.join('Tom'), g.join('Mia')];
+  assert.deepEqual([told(ann), told(zoe), told(both[0])], [[null, 0, ['Zoe']], [null, null, ['Zoe']], [1, null, ['Zoe']]]);
+  next();
+  assert.deepEqual([both[0].s.play!.me, both[1].s.play!.me, ann.s.play!.me, zoe.s.play], [toms, mias, bots[0], null]);
+  assert.deepEqual(g.host.log.slice(-3), ['back Tom', 'back Mia', 'new Ann']);
+  g.run(() => match.phase === 'fight');
+  both[0].leave();
+  assert.deepEqual(told(zoe), [null, 1, []], 'the only bot now');
+  next();
+  assert.equal(zoe.s.play!.me, toms);
+  const late = g.join('Tom');
+  assert.deepEqual([told(late), g.lobby.hasGuests], [[null, null, ['Tom']], true], 'is somebody new now');
+  ann.leave();
+  assert.deepEqual(told(late), [null, 0, []]);
+  g.lobby.stop();
+  g.deliver();
+  assert.deepEqual(new Set(g.seats()), new Set(['Kim0', 'Zoe1', 'Mia1', 'Tom0']));
 });
 
 test('who drops out gets the place back from the bot before the next fight, in every phase and team size', () => {
@@ -303,9 +352,9 @@ test('nobody gets a place without a token', () => {
   mia.leave();
   assert.ok(!g.lobby.hasGuests);
   const next = g.join('Mia', '');
-  assert.deepEqual([next.lobby.state!.back, next.lobby.state!.waiting], [null, ['Mia 2']]);
+  assert.deepEqual([next.lobby.state!.back, next.lobby.state!.joins], [null, 1]);
   g.run(() => match.fight > fight && match.phase === 'fight');
-  assert.deepEqual([next.s.play, g.lobby.names[1]], [null, 'Bot (Mia)']);
+  assert.deepEqual([next.s.play!.me, g.lobby.names[1]], [1, 'Mia 2'], 'somebody new, although the name is the same');
 });
 
 test('the list goes out before the news that somebody is back, and a wild state arrives whole', () => {

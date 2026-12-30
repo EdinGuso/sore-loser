@@ -317,7 +317,11 @@ const events: LobbyEvents = {
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
     if (inMatch) rename();
   },
-  back: (who) => { hud.toast(`${who.join(' and ')} ${who.length > 1 ? 'are' : 'is'} back`); rename(); },
+  back: (back, fresh) => {
+    const say = (who: string[], one: string, more: string): string[] => (who.length ? [`${who.join(' and ')} ${who.length > 1 ? more : one}`] : []);
+    hud.toast([...say(back, 'is back', 'are back'), ...say(fresh, 'plays now', 'play now')].join('. '));
+    rename();
+  },
   rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows, hud); },
 };
 const options = new OptionsPanel($('options'), $('presets'), (o) => {
@@ -346,7 +350,7 @@ let lastOptions: Options | null = null; // null until a guest has seen them for 
 function showLobby(): void {
   const s = lobby?.state;
   if (!lobby || !s) return;
-  const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me];
+  const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me], team = s.back ?? s.joins ?? 0;
   $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;
   $('invite').hidden = online;
@@ -372,7 +376,7 @@ function showLobby(): void {
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('lobbyText').textContent = waits ? `It stands ${s.score[s.back ?? 0]} : ${s.score[1 - (s.back ?? 0)]}. You play ${s.back === null ? 'in the next match' : 'again in the next fight'}.`
+  $('lobbyText').textContent = waits ? `It stands ${s.score[team]} : ${s.score[1 - team]}. You play ${s.back !== null ? 'again in the next fight' : s.joins !== null ? 'in the next fight' : 'in the next match'}.`
     : empty ? 'Each team needs somebody.'
     : !host ? (me!.ready ? 'Waiting for the host.' : '')
     : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
