@@ -745,6 +745,11 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.click('[data-panel=settings]');
   await page.click('#calm');
   await page.fill('#music', '40');
+  // The crosshair beside the slider is as large as the one in the fight.
+  const arm = (where: string): Promise<number> => page.evaluate(`document.querySelector('${where} i').getBoundingClientRect().height`), normal = await arm('.setting .cross');
+  await page.fill('#crosshair', '150');
+  const big = await arm('.setting .cross');
+  expect(big / normal).toBeCloseTo(1.5, 1);
   await page.click('#play');
   await expect(page.locator('#team0 li').first()).toHaveAttribute('title', '<b>Kim</b>');
   await page.click('#fill-2');
@@ -798,12 +803,14 @@ test('options, teams and personal settings take effect and are remembered', asyn
   const [rules, gravity, arena, damage, cards] = await page.evaluate<[object, number, string, number, number[]]>('[game.match.rules, game.match.gravity, game.match.arena.name, game.match.bullets.length, game.match.players.map((p) => p.cards.length)]');
   expect(rules).toMatchObject({ rounds: 4, fights: 3, teams: [0, 1, 0, 1], friendlyFire: true, quality: 1, bulletSpeed: 200, gravity: 90, fallDamage: 15, pickTime: 0 });
   expect([gravity, arena, damage, cards]).toEqual([0.4, 'Ring', 0, [1, 1, 1, 1]]);
+  expect(await arm('#cross')).toBeCloseTo(big, 1);
+  expect(await page.evaluate("document.getElementById('ammo').getBoundingClientRect().width / 220 / innerWidth * 1536")).toBeCloseTo(1.5, 1);
   expect(await page.evaluate('[game.view.fx.shake(1), game.view.fx.trauma, document.body.className]')).toEqual([undefined, 0, 'calm']);
 
   await page.reload();
   await expect(page.locator('#name')).toHaveValue('<b>Kim</b>');
   await expect(page.locator('#calm')).toBeChecked();
-  expect(await page.evaluate("['volume', 'effects', 'music'].map((id) => document.getElementById(id).value)")).toEqual(['50', '100', '40']);
+  expect(await page.evaluate("['volume', 'effects', 'music', 'crosshair'].map((id) => document.getElementById(id).value)")).toEqual(['50', '100', '40', '150']);
   await page.click('#play');
   await expect(page.locator('.jaw li:not(.free)')).toHaveCount(4);
   await expect(page.locator('#tile-rounds')).toContainText('4');

@@ -148,13 +148,14 @@ async function saveRecording(): Promise<void> {
 }
 
 // ---------- Personal settings ----------
-const SLIDERS = ['volume', 'effects', 'music', 'mouse'] as const;
+const SLIDERS = ['volume', 'effects', 'music', 'mouse', 'crosshair'] as const;
 function applySettings(): void {
-  const { calm, muted, volume, effects, music, mouse, name } = settings;
+  const { calm, muted, volume, effects, music, mouse, crosshair, name } = settings;
   view.world.calm = view.fx.calm = hud.calm = calm;
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
+  document.body.style.setProperty('--crosshair', String(crosshair / 100));
   $<HTMLInputElement>('name').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
   for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
