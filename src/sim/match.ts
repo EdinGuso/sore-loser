@@ -415,9 +415,7 @@ export class Match {
       this.players[id].cards.push(card);
       this.events.push({ type: 'picked', id, card });
     }
-    if (this.picks.every((x) => x.chosen !== null)) {
-      if (ROUND.reveal > 0) this.setPhase('reveal'); else this.afterPicks();
-    }
+    if (this.picks.every((x) => x.chosen !== null)) this.setPhase('reveal');
     return true;
   }
 
