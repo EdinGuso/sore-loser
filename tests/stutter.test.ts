@@ -7,19 +7,23 @@ import type { LobbyEvents, LobbyLink } from '../src/sim/lobby.ts';
 import type { Message } from '../src/sim/sync.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import { decode, encode } from '../src/sim/wire.ts';
+import { Stutter } from '../src/sim/stutter.ts';
 import './no-intro.ts';
 
 const none = (): void => {}, on: LobbyEvents = { changed: none, start: none, stopped: none, left: none, rows: none };
 
-/** Host Kim and guests in the middle of a fight. Every message takes 3 steps, and some take 12. */
-function fight(names: string[], late = 0) {
-  const host = new HostLobby('Kim', { startCards: 0, timeLimit: 0 }, [2, 2], true, () => 1, on), held = new Set<string>();
+/**
+ * Host Kim and guests in the middle of a fight. late: every how many messages one takes 9 steps longer. delay: steps that a message
+ * takes for the first guest, 2 more for each one after.
+ */
+function fight(names: string[], { late = 0, delay = 2, size = 2, seconds = 5 } = {}) {
+  const host = new HostLobby('Kim', { startCards: 0, timeLimit: 0 }, [size, size], true, () => 1, on), held = new Set<string>();
   let now = 0, n = 0, frozen = false;
-  const guests = names.map((name) => {
+  const guests = names.map((name, k) => {
     const wires: { at: number; run: () => void }[] = [];
     const link = (to: (m: Message) => void): LobbyLink => ({ busy: false, silence: 0, ping: 40, close: none, send: (m) => {
       const data = encode(m);
-      wires.push({ at: now + (late && ++n % late === 0 ? 12 : 3), run: () => to(decode(typeof data === 'string' ? data : data.buffer)!) });
+      wires.push({ at: now + delay + 2 * k + (late && ++n % late === 0 ? 9 : 0), run: () => to(decode(typeof data === 'string' ? data : data.buffer)!) });
     } });
     const down = link((m) => guest.receive(m)), up = link((m) => host.receive(m, down)), guest = new GuestLobby(up, on);
     return { name, guest, wires, down, hidden: false };
@@ -37,8 +41,8 @@ function fight(names: string[], late = 0) {
     const seen: string[] = [];
     for (let i = 0; i < seconds / DT; i++) {
       now++;
-      if (!frozen) { deliver(); host.play?.step(idleCmd); }
-      for (const g of guests) if (g.guest.play && !g.hidden) { g.guest.play.refresh(DT); g.guest.play.step(idleCmd); }
+      if (!frozen) { deliver(); if (!host.waitFor) host.play?.step(idleCmd); }
+      for (const g of guests) if (g.guest.play && !g.hidden && !g.guest.waitFor) { g.guest.play.refresh(DT); g.guest.play.step(idleCmd); }
       const all = guests.at(-1)!.guest.state?.seats.filter((s) => s.stutters).map((s) => s.name).join() ?? '';
       if (all !== (seen.at(-1) ?? '')) seen.push(all);
     }
@@ -47,14 +51,14 @@ function fight(names: string[], late = 0) {
   for (const g of guests) g.guest.hello(g.name, g.name);
   run(0.2);
   host.start();
-  assert.deepEqual(run(5), []);
-  assert.equal(host.play!.match.phase, 'fight');
+  assert.deepEqual(run(seconds), []);
+  assert.equal(host.play!.match.phase, seconds < 3 ? 'countdown' : 'fight');
   const signs = (): string[][] => [host, ...guests.map((g) => g.guest)].map((l) => l.state!.seats.filter((s) => s.stutters).map((s) => s.name));
   return { host, guests, run, signs, freeze: (on: boolean) => { frozen = on; }, hold: (name: string, on: boolean) => { if (on) held.add(name); else held.delete(name); } };
 }
 
 test('nobody gets a sign for single late messages', () => {
-  assert.deepEqual(fight(['Ana', 'Bo', 'Cy'], 20).run(20), []);
+  assert.deepEqual(fight(['Ana', 'Bo', 'Cy'], { late: 20 }).run(20), []);
 });
 
 test('when the page of the host stands still, everybody sees that it is the host, also with one guest', () => {
@@ -70,24 +74,50 @@ test('when the page of the host stands still, everybody sees that it is the host
 });
 
 test('when the connection of the host stutters, it is the host and not all the guests', () => {
+  for (const seconds of [0.4, 0.5, 0.6, 0.7, 1, 1.5, 2.2]) {
+    const f = fight(['Ana', 'Bo', 'Cy']), seen: string[] = [];
+    for (const g of f.guests) f.hold(g.name, true);
+    f.run(seconds);
+    // They never come back in the same moment, and whoever is last must not get the blame.
+    for (const g of f.guests) { f.hold(g.name, false); f.run(4 * DT); seen.push(...f.signs()[0]); }
+    assert.deepEqual([...new Set([...seen, ...f.run(8)])], ['Kim', ''], `${seconds} s`);
+  }
+});
+
+test('a guest whose gap goes on after the one of the host gets the sign too', () => {
   const f = fight(['Ana', 'Bo', 'Cy']);
   for (const g of f.guests) f.hold(g.name, true);
-  f.run(0.6);
-  for (const g of f.guests) f.hold(g.name, false);
-  assert.deepEqual(f.run(8), ['Kim', '']);
+  f.run(0.5);
+  for (const g of f.guests) f.hold(g.name, g.name === 'Bo');
+  f.run(3);
+  assert.ok(f.signs()[0].includes('Bo'));
 });
 
 test('when one guest stutters, everybody sees that it is this guest', () => {
-  for (const names of [['Ana', 'Bo', 'Cy'], ['Bo']]) {
-    const f = fight(names);
+  const f = fight(['Ana', 'Bo', 'Cy']);
+  f.hold('Bo', true);
+  f.run(0.8);
+  assert.deepEqual(f.signs()[0], ['Bo'], 'already during a long gap');
+  f.hold('Bo', false);
+  f.run(0.5);
+  assert.deepEqual(f.signs(), [f.host, ...f.guests].map(() => ['Bo']));
+  assert.deepEqual(f.run(8), ['Bo', '']);
+});
+
+test('with a single guest, a gap in both directions gives both the sign, and one in one direction only one of them', () => {
+  for (const [seconds, delay] of [[0.4, 2], [0.8, 2], [2, 2], [0.8, 8]]) {
+    const f = fight(['Bo'], { size: 1, delay });
     f.hold('Bo', true);
-    f.run(0.8);
-    assert.deepEqual(f.host.state.seats.filter((s) => s.stutters).map((s) => s.name), ['Bo'], 'already during a long gap');
+    f.run(seconds);
+    assert.deepEqual(f.signs()[0], [], 'too early to tell');
     f.hold('Bo', false);
-    f.run(0.5);
-    assert.deepEqual(f.signs(), [f.host, ...f.guests].map(() => ['Bo']));
-    assert.deepEqual(f.run(8), ['Bo', '']);
+    assert.deepEqual(f.run(8), ['Kim,Bo', ''], `${seconds} s with a delay of ${delay} steps`);
   }
+  const f = fight(['Bo'], { size: 1 }), [bo] = f.guests;
+  bo.hidden = true; // the page of the guest stands still
+  f.run(0.6);
+  bo.hidden = false;
+  assert.deepEqual(f.run(8), ['Bo', '']);
 });
 
 test('no sign for a short gap, and none for somebody who looked at another window', () => {
@@ -102,6 +132,39 @@ test('no sign for a short gap, and none for somebody who looked at another windo
   ana.hidden = false;
   ana.guest.away(false);
   assert.deepEqual(f.run(3), []);
+  // In a duel the match waits, and with a long delay both hear late that it goes on.
+  for (const side of ['guest', 'host']) {
+    const d = fight(['Bo'], { size: 1, delay: 9 }), [bo] = d.guests, away = (v: boolean): void => { if (side === 'host') { d.freeze(v); d.host.away(v); } else { bo.hidden = v; bo.guest.away(v); } };
+    away(true);
+    d.run(2);
+    away(false);
+    assert.deepEqual(d.run(4), [], side);
+  }
+});
+
+test('the gap of one guest does not make the next ones be judged too early', () => {
+  const s = new Stutter();
+  for (let i = 0; i < 160; i++) s.update([[1, 0], [2, 65], [3, 73]].map(([id, from]) => ({ id, missing: i >= from && i < 120, late: 0 })));
+  assert.deepEqual([0, 1, 2, 3].filter((id) => s.has(id)), [0, 1], 'first a guest alone, then the line of the host');
+});
+
+test('only gaps during a fight count', () => {
+  const f = fight(['Ana', 'Bo', 'Cy'], { seconds: 1 });
+  f.hold('Bo', true);
+  f.run(0.8);
+  f.hold('Bo', false);
+  assert.deepEqual(f.run(4), []);
+  assert.equal(f.host.play!.match.phase, 'fight');
+  // A gap at the end of one fight is not added to a short one at the start of the next.
+  const s = new Stutter(), play = (steps: number, missing: boolean): void => { for (let i = 0; i < steps; i++) s.update([{ id: 1, missing, late: 0 }, { id: 2, missing: false, late: 0 }]); };
+  play(9, true);
+  s.update([]);
+  play(8, true);
+  play(60, false);
+  assert.equal(s.has(1), false);
+  play(20, true);
+  play(60, false);
+  assert.equal(s.has(1), true, 'the test cannot see a sign at all');
 });
 
 test('a guest who tells nonsense accuses nobody else', () => {

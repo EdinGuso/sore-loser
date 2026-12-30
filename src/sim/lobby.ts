@@ -114,7 +114,7 @@ export class HostLobby {
     const person = [...this.people, ...this.waiting].find((p) => p.link === link);
     if (m.t === 'hello') { if (!person) this.welcome(m, link); return; }
     if (!person) return;
-    if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; } }
+    if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; this.play?.stutter.pause(); } }
     else if (m.t !== 'set') this.play?.receive(m, link);
     else if (Number.isInteger(m.k) && (m.k as number) > person.asked) {
       person.asked = m.k as number;
@@ -309,6 +309,7 @@ export class HostLobby {
 
   /** Tells the guests that the host looks at another window, or is back. */
   away(v: boolean): void {
+    this.play?.stutter.pause();
     this.sent++;
     for (const p of this.people) p.link.send({ t: 'away', v, n: this.sent });
   }
