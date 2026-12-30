@@ -57,9 +57,9 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
   - new `Player` field: set it back at the start of a fight in src/sim/match.ts, if it should not stay
   - new event type: what it looks like goes to src/view/events.ts, the type-check names only its sound. If only the host decides it, add it to
     `TOLD` in scripts/net-match.ts, or `check:net` does not notice when a guest never hears of it
-  - new setting in `Rules`: add it to `cleanRules` (src/sim/rules.ts) and to `OFTEN` or `FINE` in src/view/options.ts. The host's
-    choice is `Options`: only what was changed, so that a new normal value reaches everybody
-  - new `Cmd` field: add it to `pack` and `unpack`
+  - new switch in `Cmd`: add its bit to `flags` in src/sim/sync.ts
+- The type-check names a new setting in `Rules` that is missing in `cleanRules` or on the options screen. The host's choice is `Options`:
+  only what was changed, so that a new normal value reaches everybody.
 - Everything from the other browser is untrusted. Validate it. Names go through `cleanName` and are written only with
   `textContent` or `make`, never with `innerHTML`.
 - A guest can leave in every phase, and a bot takes the place. Nothing may wait for a certain person.
