@@ -35,6 +35,7 @@ if (process.argv.includes('--update')) {
   const old = readFileSync(NUMBERS, 'utf8').replaceAll('\r\n', '\n'), list = numbers();
   if (old !== list) {
     const [was, is] = [old, list].map((x) => x.split('\n'));
+    if ([...was].sort().join() === [...is].sort().join()) console.error('Only the order of the lines is different.');
     for (const [sign, some, others] of [['-', was, is], ['+', is, was]] as const) for (const l of some.filter((x) => !others.includes(x)).slice(0, 20)) console.error(`${sign} ${l}`);
     console.error(`These numbers differ from ${NUMBERS} (at most 20 of each are shown). If that was meant, run: npm run fingerprints:update`);
     process.exitCode = 1;

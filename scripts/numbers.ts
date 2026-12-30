@@ -17,13 +17,18 @@ const line = (x: object): string => JSON.stringify(x, (_, v: unknown) => (typeof
 /** side: -1 for the same box after half a turn. */
 function box({ min, max, kind, skin, move, ...rest }: Box, side = 1): string {
   const middle = (a: number, b: number): string => num((side * (a + b)) / 2);
-  return `${skin ?? kind} ${num(max.x - min.x)} x ${num(max.z - min.z)} at x ${middle(min.x, max.x)}, z ${middle(min.z, max.z)}, from y ${num(min.y)} to ${num(max.y)}` +
+  return `${kind}${skin ? ` ${skin}` : ''} ${num(max.x - min.x)} x ${num(max.z - min.z)} at x ${middle(min.x, max.x)}, z ${middle(min.z, max.z)}, from y ${num(min.y)} to ${num(max.y)}` +
     `${move ? `, moves ${line({ ...move, x: side * move.x, z: side * move.z })}` : ''}${Object.keys(rest).length ? `, ${line(rest)}` : ''}`;
 }
 /** Most boxes stand there twice, the same after half a turn. They get one line. */
 function boxes(all: Box[]): string[] {
-  const here = all.map((b) => box(b)), there = all.map((b) => here.indexOf(box(b, -1)));
-  return here.flatMap((text, i) => (there[i] < 0 || there[i] === i ? [text] : there[i] > i ? [`2x ${text}`] : []));
+  const here = all.map((b) => box(b)), done = new Set<number>();
+  return all.flatMap((b, i) => {
+    if (done.has(i)) return [];
+    const turned = box(b, -1), twin = here.findIndex((text, k) => k > i && !done.has(k) && text === turned);
+    done.add(twin);
+    return [twin < 0 ? here[i] : `2x ${here[i]}`];
+  });
 }
 /** The least or the most of every value of a player. */
 const limits = (x: number): Stats => { const s = Object.fromEntries(Object.keys(statsFor([])).map((k) => [k, x])) as Stats; limit(s); return s; };
