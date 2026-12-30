@@ -20,7 +20,7 @@ test('a lobby is only on this PC until somebody is invited, and stays when that 
   await open(page, '/?peer=9');
   await page.click('#play');
   await page.click('#fill-3');
-  // Fast clicks on the same button all count, also when it is drawn anew. But not on the next bot, who moves to the place of the first.
+  // Bug (2026-12-30): a double click also removed the next bot, who moves to the place of the first.
   await page.dblclick('#team0 [aria-label^="Remove"]');
   await expect(page.locator('.jaw li:not(.free)')).toHaveCount(5);
   await page.click('#fill-3');

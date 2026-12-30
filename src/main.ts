@@ -199,14 +199,16 @@ function showAddress(box: HTMLElement): void {
 // ---------- Screens ----------
 /** What a click hits. Words beside a field belong to the field. */
 const hitBy = (e: Event): HTMLElement => { const at = e.target as HTMLElement; return at.closest('label')?.control ?? at.closest('button') ?? at; };
-/** Some buttons are drawn anew after every click, and stay the same card or have the same name. */
-const sameButton = (a: HTMLElement, b: HTMLElement): boolean => a === b || (!!b.ariaLabel && a.ariaLabel === b.ariaLabel) || (!!b.dataset.card && a.dataset.card === b.dataset.card);
+/** The own cards in Anger Management are drawn anew after every click. */
+const sameButton = (a: HTMLElement, b: HTMLElement): boolean => a === b || (!!b.dataset.card && a.dataset.card === b.dataset.card);
 let pressed = document.body, before = pressed; // what the last two presses of the mouse or a finger hit
+let counted = 0; // when a click last counted, in milliseconds
 addEventListener('pointerdown', (e) => { before = pressed; pressed = hitBy(e); }, true);
 // The second click of a double click hits whatever the first one has brought to this place. It counts only on the same button. Keys and screen readers click with detail 0 or 1.
 addEventListener('click', (e) => {
-  if (e.detail < 2 || sameButton(before, hitBy(e))) return;
-  pressed = before; // a third click is no better
+  // Whoever goes on clicking gets through after half a second, although the browser still counts on.
+  if (e.detail < 2 || sameButton(before, hitBy(e)) || e.timeStamp - counted > 500) { counted = e.timeStamp; return; }
+  pressed = before; // a fast third click is no better
   e.preventDefault();
   e.stopPropagation();
 }, true);

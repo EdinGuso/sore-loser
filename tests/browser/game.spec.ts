@@ -866,7 +866,11 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.dblclick('#options > .mouth');
   await expect(page.locator('#options')).toBeHidden();
   expect(await page.evaluate('game.mode')).toBe('lobby');
-  await page.click('#go');
+  // Whoever simply goes on clicking there gets through: the browser counts on, but it is no double click any more.
+  await page.clock.runFor(600);
+  await page.mouse.down({ clickCount: 3 });
+  await page.mouse.up({ clickCount: 3 });
+  expect(await page.evaluate('game.mode')).toBe('play');
   await page.clock.runFor(500);
   await expect(page.locator('#pickInfo')).toContainText('1 / 1');
   // The words of a card come when somebody points at it, also with the keyboard.
