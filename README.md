@@ -267,7 +267,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 
 ## Checks
 
-`npm run check` runs all checks without a browser, `npm run check:browser` the browser tests. Both must pass on every pull request.
+`npm run check` runs all checks without a browser, most of them at the same time, `npm run check:browser` the browser tests. Both must pass on every pull request.
 
 | Command | Fails when |
 | --- | --- |
