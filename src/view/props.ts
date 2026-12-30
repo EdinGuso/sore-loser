@@ -29,7 +29,7 @@ interface Skin {
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30';
-const CREAM = '#efe0b8', WOOD = '#8a5236', ICING = '#dcd0b4', DOUGH = '#cbb692', CINNAMON = '#7c3f34', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'];
+const CREAM = '#efe0b8', WOOD = '#8a5236', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'];
 const SYRUP = '#2c62a0';
 const times = <T>(n: number, one: (i: number) => T[]): T[] => Array.from({ length: n }, (_, i) => one(i)).flat();
 /** Ivory on the side of the first team, black on the other. */
@@ -210,29 +210,6 @@ export const SKINS: Record<string, Skin> = {
     ],
   },
   pile: { instead: true, parts: ({ w, h, d }) => { const n = Math.round(h / 0.35); return times(n, (i) => { const out = [0, 0.16, -0.1, 0.05][i % 4]; return [prop('box', BOOKS[(i * 3) % BOOKS.length], out / 2, (i * h) / n, 0, w - Math.abs(out), h / n - 0.02, d - Math.abs(out)), prop('box', CREAM, out / 2, (i * h) / n + 0.06, d * 0.04, w - 0.3, h / n - 0.14, d)]; }); } },
-  // Cinnamon Roll
-  // Pale walls on a floor as dark as cinnamon, so from above it is a slice of a roll. A line of cinnamon on top winds along to the middle
-  dough: {
-    instead: true,
-    parts: ({ w, h, d }) => {
-      const thin = w < d, long = Math.max(w, d), n = Math.max(2, Math.round(long / 1.7));
-      const put = (shape: Prop['shape'], color: string, at: number, y: number, wide: number, high: number, deep: number): Prop => prop(shape, color, thin ? 0 : at, y, thin ? at : 0, thin ? deep : wide, high, thin ? wide : deep);
-      return [
-        put('plain', DOUGH, 0, 0, long, h - 0.1, 0.8), ...[1.3, 2.4].map((y) => put('plain', CINNAMON, 0, y, long, 0.16, 0.84)),
-        ...[-1, 1].flatMap((s) => [put('tube', DOUGH, s * (long / 2 - 0.4), 0, 1.4, h - 0.1, 1.4), put('tube', ICING, s * (long / 2 - 0.4), h - 0.5, 1.54, 0.52, 1.54)]), // round corners
-        put('plain', ICING, 0, h - 0.5, long - 0.6, 0.52, 1.1), put('plain', CINNAMON, 0, h, long - 0.4, 0.05, 0.3),
-        ...times(n, (i) => { const drop = i % 4 === 2, low = drop ? 1.5 + (i % 3) * 0.3 : 0.75; return [put('ball', ICING, ((i + 0.5) / n - 0.5) * (long - 1), h - low - 0.4, drop ? 0.55 : 2.5, low + 0.3, 1.08)]; }),
-      ];
-    },
-  },
-  raisin: { instead: true, parts: ({ w, h }) => [prop('ball', '#4a2060', 0, -0.1, 0, w * 1.12, h + 0.12, w * 1.12), ...times(2, (i) => [prop('ball', '#6a3a80', (i - 0.5) * w * 0.5, h * 0.55, (0.5 - i) * w * 0.3, w * 0.5, h * 0.42, w * 0.5)])] },
-  candle: {
-    instead: true,
-    parts: ({ w, h }) => [
-      prop('tube', ICING, 0, 0, 0, w, h - 1.5, w), ...times(6, (i) => [prop('tube', '#ff4f9a', 0, 0.35 + i * ((h - 1.7) / 6), 0, w * 1.04, 0.5, w * 1.04)]),
-      prop('tube', INK, 0, h - 1.55, 0, 0.14, 0.5, 0.14), prop('ball', GOLD, 0, h - 1.2, 0, 0.8, 1.2, 0.8), prop('ball', '#fffbe0', 0, h - 1.05, 0, 0.45, 0.7, 0.45),
-    ],
-  },
   // Checkout
   counter: { instead: true, parts: ({ w, h, d }) => [prop('box', '#d8263c', 0, 0, 0, w - 0.1, h - 0.16, d - 0.1), prop('box', '#e8dcc0', 0, h - 0.16, 0, w, 0.16, d), prop('box', GOLD, 0, 0.4, 0, w - 0.06, 0.2, d - 0.06), prop('box', INK, -w * 0.28, h - 0.01, 0, 1, 0.05, d - 0.3), prop('box', GREY, -w * 0.05, h, 0.35, 0.3, 0.22, 0.4)] },
   screen: { instead: true, parts: ({ w, h, d }) => [prop('box', GREY, 0, 0, 0, 0.3, 0.4, 0.3), prop('box', INK, 0, 0.3, 0, w, h - 0.3, d), ...[0.45, 0.65, 0.85].map((y, i) => prop('box', i ? '#5fe08a' : GOLD, 0.05 * i, y, 0, w - 0.4 - i * 0.12, 0.1, d + 0.04))] },
@@ -732,17 +709,6 @@ const dryer = (x: number, z: number): Prop[] => twice(prop('box', GREY, x + 0.25
 const track = (x: number, z: number, long: number, along: 'x' | 'z'): Prop[] => twice(...[-1, 1].map((s) => (along === 'x' ? prop('box', STEEL, x, 0, z + s * (long / 2 - 0.8), 4.4, 0.04, 0.16) : prop('box', STEEL, x + s * (long / 2 - 0.8), 0, z, 0.16, 0.04, 4.4))));
 const carpet = (x: number, z: number, w: number, d: number): Prop[] => [prop('box', GOLD, x, -0.02, z, w, 0.035, d), prop('box', '#8a2038', x, -0.01, z, w - 0.4, 0.04, d - 0.4)];
 
-/** Crumbs of sugar on the floor along a way. They get closer and larger towards its end, so everybody sees where the middle is. */
-const trail = (...way: [number, number][]): Prop[] => {
-  const legs = way.slice(1).map(([x, z], i) => ({ x: way[i][0], z: way[i][1], dx: x - way[i][0], dz: z - way[i][1], long: Math.hypot(x - way[i][0], z - way[i][1]) })), all = legs.reduce((s, l) => s + l.long, 0), out: Prop[] = [];
-  for (let gone = 0, before = 0, k = 0; gone < all; gone += 2 - gone / all) {
-    while (gone - before > legs[k].long) before += legs[k++].long;
-    const { x, z, dx, dz, long } = legs[k], f = (gone - before) / long, w = 0.35 + (0.6 * gone) / all;
-    out.push(prop('tube', '#d2b488', x + dx * f, -0.02, z + dz * f, w, 0.05, w));
-  }
-  return twice(...out);
-};
-
 /** A plate between two belts where the till reads the goods, with a red line of light. */
 const scanner = (x: number, z: number, w: number, d: number): Prop[] => twice(prop('box', STEEL, x, -0.03, z, w - 0.1, 0.06, d - 0.1), prop('box', INK, x, -0.02, z, 1.5, 0.07, d - 1), prop('box', '#ff3048', x, -0.01, z, 0.14, 0.08, d - 1.2));
 /** The rollers at both ends of a lane. */
@@ -863,10 +829,6 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   'The Archive': [
     [...carpet(0, 0, 37, 3.4), ...[-10.2, -3.4, 3.4, 10.2].flatMap((x) => track(x, -6.9, 8.2, 'x'))],
     [...carpet(0, 0, 51, 3.4), ...[-17.8, -11].flatMap((x) => [...track(x, -8.5, 11, 'x'), ...track(x, 8.5, 11, 'x')]), ...[-12.8, -6].flatMap((z) => [-3.9, 3.9].flatMap((x) => track(x, z, 4.4, 'z')))],
-  ],
-  'Cinnamon Roll': [
-    [...trail([-13.8, -9], [-13.8, 7.4], [-5.2, 7.4], [-5.2, 0], [-3, 0])],
-    [...trail([-12.4, -2.8], [-7.1, -2.8], [-7.1, 4.3], [-2.9, 4.3])],
   ],
   Checkout: [
     [

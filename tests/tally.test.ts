@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Bot } from '../src/sim/bot.ts';
 import { Match } from '../src/sim/match.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
-import { awards, cleanRows, hitRate, Tally } from '../src/sim/tally.ts';
+import { awards, cleanRows, Tally } from '../src/sim/tally.ts';
 
 test('counting a match of bots adds up', () => {
   const m = new Match(cleanRules({ arenas: ['Springs'], rounds: 2, teams: teamsOf(2, 2) }), 4), bots = m.players.map((p) => new Bot(p.id)), t = new Tally(4);
@@ -21,7 +21,7 @@ test('counting a match of bots adds up', () => {
   assert.ok(deaths > 0 && falls > 0);
   assert.deepEqual([sum('outs'), sum('falls')], [deaths, falls]);
   assert.ok(sum('damage') > 0 && sum('taken') >= sum('damage'), 'more damage dealt than taken');
-  assert.ok(t.rows.every((r) => r.hits <= r.shots * 2 && hitRate(r) <= 1));
+  assert.ok(t.rows.every((r) => r.hits > 0 && r.hits <= r.shots));
   assert.deepEqual(cleanRows(JSON.parse(JSON.stringify(t.rows)), 4), t.rows);
 });
 
