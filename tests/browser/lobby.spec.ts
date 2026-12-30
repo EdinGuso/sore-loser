@@ -151,7 +151,7 @@ test('whoever is back has no face of a bot, whatever arrives first', async ({ pa
   await page.evaluate('game.view.composer.render = () => {}');
   await page.click('#play');
   await page.click('#go');
-  const face = (): Promise<string> => page.locator('#us .who').first().innerHTML();
+  const face = (): Promise<string> => page.locator('#us .who svg').first().innerHTML();
   await expect(page.locator('#us .who')).toHaveCount(1);
   const bot = await face();
   await page.evaluate(`{ const { lobby } = game; lobby.names[2] = 'Mia'; lobby.on.back(['Mia']); }`);
