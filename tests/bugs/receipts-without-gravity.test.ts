@@ -39,6 +39,16 @@ test('jump height and damage of a fall are what the options make of them', () =>
   }
 });
 
+// Bug (2026-12-30): when a fall costs everything, the share was always the one for 100 health.
+test('a fall that costs everything costs the health of the player', () => {
+  for (const [health, share] of [[50, '167%'], [300, '10x']] as const) {
+    const m = new Match(cleanRules({ fallDamage: 100, health }), 1), [p] = m.players;
+    assert.equal(shown(m, 'field'), share);
+    const more = valuesOf(m, 0, 'tank').find((v) => v.key === 'field')!;
+    assert.ok(m.statsNext(p, 'tank').maxHp > p.stats.maxHp && more.then && more.better === undefined, 'more health is no worse');
+  }
+});
+
 test('while choosing it is the gravity of the coming round', () => {
   const m = new Match(cleanRules({ pickTime: 0, fun: ['moon', 'ice'], fights: 1 }), 1);
   assert.equal(shown(m, 'jump'), '250%');

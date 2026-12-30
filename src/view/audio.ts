@@ -192,6 +192,7 @@ export class Sound {
     effect: (e, m, view) => {
       const far = dist(e.pos, e.to) > 0.1, falls = far && e.card === 'piano', known: [SoundName, number, number] | undefined = falls ? ['pianoFalls', 0.3, 0.2] : far && e.card === 'sore' ? ['angle', 0.45, 0.4] : EFFECTS[e.card], own = e.id === view.watch, at = this.place(e.pos, own, m, view);
       if (falls) at.gain = Math.max(0.5, at.gain); // whoever is below has to hear it
+      if (far && e.card === 'sore') this.mixer.hush('sore'); // its heart beats like all others again
       if (known) this.play(known[0], { ...at, gain: known[1] * at.gain * (own ? 1 : 0.8), room: known[2] });
     },
   };

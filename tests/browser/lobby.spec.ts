@@ -18,6 +18,9 @@ const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((o
   lobby.changed = () => { changed(); lobby.changed = changed; ok(true); };
 })`);
 
+// A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
+test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
+
 test('a lobby is only on this PC until somebody is invited, and stays when that does not work', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', (r) => { if (new URL(r.url()).port !== '5199') asked.push(r.url()); });
@@ -148,7 +151,7 @@ test('whoever is back has no face of a bot, whatever arrives first', async ({ pa
   await page.evaluate('game.view.composer.render = () => {}');
   await page.click('#play');
   await page.click('#go');
-  const face = (): Promise<string> => page.locator('#us .who').first().innerHTML();
+  const face = (): Promise<string> => page.locator('#us .who svg').first().innerHTML();
   await expect(page.locator('#us .who')).toHaveCount(1);
   const bot = await face();
   await page.evaluate(`{ const { lobby } = game; lobby.names[2] = 'Mia'; lobby.on.back(['Mia']); }`);

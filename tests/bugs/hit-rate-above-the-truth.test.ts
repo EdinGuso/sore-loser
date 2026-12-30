@@ -32,7 +32,10 @@ function shoot(cards: CardId[], { foes = 1, block = false, miss = false } = {}):
     m.events = [];
   }
   const { shots, hits } = t.rows[0];
-  if (block) assert.ok(seen.some((e) => e.type === 'reflect'), 'nothing was blocked');
+  if (block) {
+    assert.ok(seen.some((e) => e.type === 'reflect') && seen.some((e) => e.type === 'hit' && e.id === 0 && e.by === 1), 'nothing was blocked, or it hit nobody');
+    assert.equal(t.rows[1].hits, 0, 'the one who blocked did not fire it');
+  }
   return { shots, hits, hurt: seen.filter((e) => e.type === 'hit' && e.by === 0 && e.id > 0).length };
 }
 

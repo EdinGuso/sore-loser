@@ -375,10 +375,11 @@ export function pianoDrop(m: Match, p: Player): void {
     const c = centre(q);
     if (!q.alive || q.fx.ghost || q.fx.piano & (1 << p.id) || q.hp >= q.stats.maxHp * POWER.pianoBelow || c.y < FALL.y + 2) continue;
     q.fx.piano |= 1 << p.id;
+    // 0.4 m before a wall: a piano is so wide that it would land on top of it.
     /** The free way from here, at most this far. */
     const free = (from: V3, way: V3): number => segBoxes(from, way, boxes)?.t ?? 1;
     const room = (at: V3): number => { const up = POWER.pianoHeight * free(at, v3(0, POWER.pianoHeight, 0)); return up < POWER.pianoHeight ? Math.max(up - 1, up / 2) : up; };
-    const lead = scale(v3(q.vel.x, 0, q.vel.z), (room(c) / speed) * 0.8), at = add(c, lead, free(c, lead)), from = add(at, v3(0, room(at), 0));
+    const lead = scale(v3(q.vel.x, 0, q.vel.z), (room(c) / speed) * 0.8), at = add(c, lead, Math.max(0, free(c, lead) - 0.4 / (len(lead) || 1))), from = add(at, v3(0, room(at), 0));
     m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, q.id), from, v3(0, -speed, 0), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano }));
     m.effect('piano', p, from, at);
   }
