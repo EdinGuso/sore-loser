@@ -176,14 +176,16 @@ Strong shots: two rare Big Shots and Glass Jaw. Scatterbrain: epic and rare. One
 
 ### Two legendary cards (0.26.0)
 
-One of the players has the card and three random ones, the others four random ones, equal bots, at least 2208 fights for each number. Special Delivery above and below in this file is the older card, a piano every 4 seconds.
+One of the players has the card and three random ones, the others four random ones, equal bots, at least 2088 fights for each number. Special Delivery above and below in this file is the older card, a piano every 4 seconds.
 
 | Card | One against one, weak / normal / strong bots | 2 against 2, weak / normal bots | Draws |
 | --- | --- | --- | --- |
 | Sore Loser | 67.8% / 67.5% / 73.5% | 63.1% / 64.1% | 0.1 to 0.9% |
-| Special Delivery | 62.8% / 60.9% / 63.6% | 63.3% / 62.8% | up to 0.2% |
+| Special Delivery | 61.6% / 60.4% / 61.8% | 63.4% / 61.2% | up to 0.2% |
 
-- The new piano hits 73 to 77% of the time, the old one hit 10%. In the open it needs about 0.33 s from the first sight to the hit.
+- The new piano hits 59 to 71% of the time, and bots block 23 to 30%. The old one hit 10%. It hangs for 0.5 s, then it falls in the open for about 0.33 s. The enemy is out before it falls 2 to 12% of the time.
+- When it fell at once, it won 62.2% (normal bots), 65.2% (strong bots) and 64.3% (2 against 2, normal bots) with the same seeds, and hit 75 to 78%.
+- A guest with 167 ms there and back sees the piano for 0.62 s when it comes for the guest, and for 0.75 s when it comes for the host. With 300 ms it is 0.48 and 0.68 s.
 - Sore Loser without its +25% damage won 62% one against one in the trial.
 
 ### The 16 cards from 60 to 75
