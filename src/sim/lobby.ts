@@ -17,6 +17,7 @@ export const VERSION = '0.25.0';
 /** Pages of different age can play together while the first two numbers are the same. */
 const fits = (v: unknown): boolean => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v) && v.replace(/\d+$/, '') === VERSION.replace(/\d+$/, '');
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
+const MOST_EARLY = 10; // a limit for what a guest accepts from a host
 const NAME_LENGTH = 16, STAND_IN = NAME_LENGTH + 'Bot ()'.length;
 const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
 
@@ -396,7 +397,8 @@ export class GuestLobby {
     if (m.t === 'away') { if (Number(m.n) > this.awaySince) { this.awaySince = Number(m.n); this.hostAway = m.v === true; } }
     else if (m.t === 'st') {
       if (m.g === this.game) this.play?.receive(m);
-      else if (Number(m.g) > this.game && this.early.length < 100) this.early.push(m);
+      // Of many, the first one, because the fight starts in it, and the newest.
+      else if (Number(m.g) > this.game && this.early.push(m) > MOST_EARLY) this.early.splice(1, 1);
     } else if (m.t === 'start') this.start(m);
     else if (m.t === 'lobby') this.update(m);
     else if ((m.t === 'left' || m.t === 'back') && m.g === this.game && this.names.some((_, i) => i === m.id) && m.id !== this.play?.me) {

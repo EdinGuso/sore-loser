@@ -2,6 +2,7 @@ import { isCardId } from './cards.ts';
 import { DT, MAX_LAG, REWIND } from './config.ts';
 import { add, clamp, copy, cos, dist, hypot, len, lerp, scale, sin, sub, v3 } from './math.ts';
 import type { V3 } from './math.ts';
+import { inReach } from './match.ts';
 import type { Cmd, GameEvent, Match, MatchState } from './match.ts';
 import { standsOn } from './mechanics.ts';
 import { pace, wind } from './powers.ts';
@@ -37,6 +38,9 @@ export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: Match
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
 const SNAPSHOT_EVERY = 2;
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
+/** Limits for what a guest accepts from a host: events that wait, and events in one picture. 8 players with 30 random cards each reach 120 in a step and 2400 in their wildest second. */
+export const MOST_EVENTS = 2000;
+export const EVENTS_PER_PICTURE = 200;
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 export const flags = (c: Cmd): number => Number(c.fire) | (Number(c.jump) << 1) | (Number(c.block) << 2) | (Number(c.reload) << 3);
@@ -50,7 +54,7 @@ export const unpack = (w: Wire): Cmd => ({
 export const idleCmd = (): Cmd => ({ moveX: 0, moveZ: 0, aim: v3(0, 1, 0), fire: false, jump: false, block: false, reload: false });
 
 const finite = (...x: unknown[]): boolean => x.every((n) => typeof n === 'number' && Number.isFinite(n));
-const isVec = (v: unknown): boolean => { const a = v as V3 | null; return !!a && finite(a.x, a.y, a.z); };
+const isVec = (v: unknown): boolean => { const a = v as V3 | null; return !!a && finite(a.x, a.y, a.z) && inReach(a); };
 /** Events come from the network, so their content is checked before anything is drawn from them. */
 function validEvent(x: unknown, players: number): x is GameEvent {
   const isId = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < players;
@@ -70,6 +74,13 @@ function validEvent(x: unknown, players: number): x is GameEvent {
     case 'fightStart': case 'go': case 'fightOver': case 'matchOver': return true;
     default: return false;
   }
+}
+
+/** The newest ones, if there are too many. The last start of a fight stays, because the picture of the whole fight begins with it. */
+function newest(events: GameEvent[]): GameEvent[] {
+  if (events.length <= MOST_EVENTS) return events;
+  const from = events.length - MOST_EVENTS + 1;
+  return [...events.slice(0, from).filter((e) => e.type === 'fightStart').slice(-1), ...events.slice(from)];
 }
 
 /** The host's side of one guest. */
@@ -134,7 +145,7 @@ export class HostSync {
 
   /** Call after every step. Returns a message to send, or null when it is not time yet. */
   after(state: () => MatchState, events: GameEvent[], busy = false): StateMsg | null {
-    this.events.push(...events);
+    this.events = newest([...this.events, ...events]);
     if (busy) return null; // events are kept for the next message
     if (!this.events.length && this.ticks % SNAPSHOT_EVERY) return null;
     const e = this.events;
@@ -175,9 +186,8 @@ export class GuestSync {
 
   receive(m: StateMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Number.isInteger(m.ack) || m.n > this.newest + 3600) return;
-    if (Array.isArray(m.e)) this.remote.push(...m.e.slice(0, 4000).filter((e) => validEvent(e, this.offset.length)));
-    // Nobody takes them while the page is in the background. Then only the start of the fight still matters.
-    if (this.remote.length > 9000) this.remote = [...this.remote.filter((e) => e.type === 'fightStart').slice(-1), ...this.remote.slice(-1000)];
+    // Nobody takes them while the page is in the background.
+    if (Array.isArray(m.e)) this.remote = newest([...this.remote, ...m.e.filter((e) => validEvent(e, this.offset.length))]);
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
     this.state = m;
@@ -230,8 +240,7 @@ export class GuestSync {
     const fade = Math.exp(-14 * dt);
     this.offset = this.offset.map((o) => scale(o, fade));
     const m = this.state;
-    const e = this.remote.filter((x) => this.fromHost(x));
-    this.remote = [];
+    const e = this.remote.splice(0, EVENTS_PER_PICTURE).filter((x) => this.fromHost(x)); // the rest comes in the next pictures
     this.state = null;
     if (m) {
       const before = match.players.map((p) => copy(p.pos)), fight0 = match.fight;

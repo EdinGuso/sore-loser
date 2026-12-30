@@ -168,6 +168,13 @@
       <dt>Esc</dt><dd>Pause</dd>
     </dl>
   </div>
+  <!-- See src/view/sure.ts. -->
+  <dialog id="sure" class="screen" aria-labelledby="sureText">
+    <div class="ball"><div class="look" data-eyes="third"></div></div>
+    <h2 id="sureText"></h2>
+    <button type="button" class="mouth" id="sureNo"><span>NO</span></button>
+    <button type="button" class="mouth" id="sureYes"><span></span></button>
+  </dialog>
   <div id="toast" role="status"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

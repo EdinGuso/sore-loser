@@ -1,0 +1,63 @@
+// Limits for what a guest accepts from a host (2026-12-30): too many events, far places and too many early states are ignored.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DT } from '../../src/sim/config.ts';
+import { GuestLobby } from '../../src/sim/lobby.ts';
+import type { GameEvent } from '../../src/sim/match.ts';
+import { v3 } from '../../src/sim/math.ts';
+import { cleanRules } from '../../src/sim/rules.ts';
+import { EVENTS_PER_PICTURE, MOST_EVENTS } from '../../src/sim/sync.ts';
+import type { Message } from '../../src/sim/sync.ts';
+import { online, sent } from '../online.ts';
+
+const lands = (n: number, pos = v3()): GameEvent[] => Array.from({ length: n }, () => ({ type: 'land', id: 0, pos }));
+
+test('too many events are ignored, but not the start of a fight', () => {
+  const o = online(0);
+  o.step();
+  const got = (n: number, e: GameEvent[]): GameEvent[] => { o.gs.receive({ t: 'st', g: 1, n, ack: 0, s: o.host.save(), e }); return o.gs.apply(o.guest, DT); };
+  const pictures = (n: number, e: GameEvent[]): GameEvent[][] => [got(n, e), ...Array.from({ length: 20 }, (_, i) => got(n + 1 + i, []))];
+  assert.equal(pictures(50, lands(900)).flat().length, 900, 'all events of a wild step must arrive');
+  const shown = pictures(100, [{ type: 'fightStart' }, ...lands(2 * MOST_EVENTS)]);
+  assert.equal(shown[0][0].type, 'fightStart');
+  assert.equal(shown.flat().length, MOST_EVENTS);
+  assert.equal(Math.max(...shown.map((e) => e.length)), EVENTS_PER_PICTURE);
+});
+
+test('a host keeps no more events than a guest takes, and its message arrives', () => {
+  const o = online(0), state = (): ReturnType<typeof o.host.save> => o.host.save();
+  o.hs.after(state, [{ type: 'fightStart' }], true);
+  for (let i = 0; i < 5; i++) assert.equal(o.hs.after(state, lands(MOST_EVENTS / 2), true), null, 'the connection was not busy');
+  const { e } = sent(o.hs.after(state, [])!);
+  assert.deepEqual([e.length, e[0].type, e[1].type], [MOST_EVENTS, 'fightStart', 'land']);
+});
+
+test('places far outside of the arena are ignored', () => {
+  const o = online(0), good = o.host.save(), from = { ...good.players[0].pos };
+  const bullet = { id: 1, owner: 0, by: 0, pos: v3(0, 3999), vel: v3(), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0 };
+  let n = 50;
+  const load = (s: object, e: GameEvent[] = []): GameEvent[] => { o.gs.receive({ t: 'st', g: 1, n: ++n, ack: 0, s: { ...good, ...s }, e }); return o.gs.apply(o.guest, DT); };
+  load({});
+  for (const x of [1e5, -1e5, 1e300]) {
+    for (const pos of [v3(x), v3(0, x), v3(0, 0, x)]) {
+      load({ players: good.players.map((p) => ({ ...p, pos })) });
+      assert.deepEqual(o.guest.players[0].pos, from);
+      load({ bullets: [{ ...bullet, pos }] });
+      assert.equal(o.guest.bullets.length, 0);
+      assert.equal(load({}, lands(1, pos)).length, 0);
+    }
+  }
+  load({ bullets: [bullet] });
+  assert.equal(o.guest.bullets.length, 1, 'the farthest real bullet must arrive');
+});
+
+test('of too many early states only the first and the newest are kept', () => {
+  const none = (): void => {}, lobby = new GuestLobby({ busy: false, silence: 0, ping: 0, close: none, send: none }, { changed: none, start: none, stopped: none, left: none, back: none, rows: none });
+  const s = online(0).host.save();
+  for (let n = 1; n <= 90; n++) lobby.receive({ t: 'st', g: 1, n, ack: 0, s: { ...s, phaseT: n }, e: [n === 1 ? { type: 'fightStart' } : { type: 'land', id: 0, pos: v3() }] } satisfies Message);
+  lobby.receive({ t: 'start', n: 1, g: 1, you: 1, rules: cleanRules({}), names: ['A', 'B'] });
+  const { play } = lobby, e = play!.refresh(DT);
+  assert.equal(play!.match.phaseT, 90);
+  assert.equal(e[0].type, 'fightStart');
+  assert.ok(e.length > 1 && e.length <= 10, `${e.length} were kept`);
+});
