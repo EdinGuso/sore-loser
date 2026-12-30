@@ -6,6 +6,8 @@ import { replay } from '../../src/sim/recording.ts';
 import type { Recording } from '../../src/sim/recording.ts';
 import { ARENAS, arenasFor } from '../../src/sim/arenas.ts';
 import { VERSION } from '../../src/sim/lobby.ts';
+import { segBoxes, v3 } from '../../src/sim/math.ts';
+import type { Box, V3 } from '../../src/sim/math.ts';
 import { JOBS } from '../../src/sound/bank.ts';
 
 /** Collects what the browser reports as an error. */
@@ -75,6 +77,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   expect(wrong, 'first step that Node plays differently').toBe(-1);
   expect(exact).toBe(true);
 
+  await page.clock.runFor(1000); // AGAIN sleeps for a moment
   await page.click('#rematch');
   await until(page, 'game.match.phase === "fight"', 5);
   expect(await page.evaluate('[game.mode, game.match.fight, ...game.match.score]')).toEqual(['play', 1, 0, 0]);
@@ -193,6 +196,74 @@ test('screen shake does not move the aim', async ({ page }) => {
   const calm = await look(0), shaken = await look(1);
   expect(Math.abs(shaken.turn - calm.turn), 'the test did not shake the camera').toBeGreaterThan(0.01);
   shaken.aim.forEach((x, i) => expect(x).toBeCloseTo(calm.aim[i], 6));
+});
+
+/** Puts the player there in this arena. `blocked(d)`: what solid thing is on the way d from the middle of the body. */
+async function stand(page: Page, arena: string, size: number, at: V3, yaw: number, pitch: number): Promise<{ away: V3; blocked: (d: V3) => boolean }> {
+  const { boxes, camera } = await page.evaluate<{ boxes: Box[]; camera: V3 }>(`{
+    const { view, match: m } = game, p = m.players[0], at = ${JSON.stringify(at)};
+    if (m.arena.name !== '${arena}') { m.arenas = [${ARENAS.findIndex((a) => a.name === arena)}]; m.startFight(); view.startFight(m); m.phase = 'fight'; }
+    p.stats = { ...p.stats, size: ${size} };
+    Object.assign(p, { pos: { ...at }, prev: { ...at } });
+    Object.assign(view, { yaw: ${yaw}, pitch: ${pitch} });
+    for (let i = 0; i < 9; i++) view.render(m, 1, 0, 1, 0, false); // whole seconds, so the camera has arrived
+    const { x, y, z } = view.camera.position;
+    ({ boxes: m.boxes, camera: { x, y, z } });
+  }`);
+  const middle = v3(at.x, at.y + 0.75 * size, at.z), solid = boxes.filter((b) => !b.glass);
+  return { away: v3(camera.x - middle.x, camera.y - middle.y, camera.z - middle.z), blocked: (d) => !!segBoxes(middle, d, solid) };
+}
+
+// Bug (2026-12-29): with every jump in a low room the camera was in the ceiling or above it for up to 0.2 s.
+test('the camera stays below the ceiling during a jump, and keeps its distance', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  for (const [arena, at] of [['Bad Neighbours', v3(-8, 1.85, 3)], ['Under the Bed', v3(0, 1.5, -5.4)]] as const) for (const pitch of [0, -0.25, -0.45]) {
+    const { away, blocked } = await stand(page, arena, 1, at, 0.4, pitch);
+    expect(blocked(v3(0, 1.2, 0)), `no low ceiling here in ${arena}`).toBe(true);
+    expect(blocked(away), `${arena}, looking ${pitch}: something is between the player and the camera`).toBe(false);
+    expect(Math.hypot(away.x, away.y, away.z), `${arena}, looking ${pitch}: the camera is in the head`).toBeGreaterThan(3);
+  }
+});
+
+// Bug (2026-12-29): the camera kept 25 cm from walls, but somebody of less than half the size stands nearer, and then the wall did not count.
+test('a very small player at a wall does not see through it', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  for (const size of [0.48, 0.3]) for (let yaw = 0; yaw < 6; yaw += 0.785) {
+    const { away, blocked } = await stand(page, 'Bad Neighbours', size, v3(size / 2 - 13.6, 0, 3), yaw, -0.1);
+    expect(blocked(v3(-0.25, 0, 0)), 'no wall here').toBe(true);
+    expect(blocked(away), `size ${size}, looking ${yaw}: the wall is between the player and the camera`).toBe(false);
+  }
+});
+
+// Bug (2026-12-29): the end screen hid the gun of the first person, and nothing showed it again.
+test('first person still has a gun after the first match', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&rounds=1&fights=1');
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  await page.keyboard.press('v');
+  await page.clock.runFor(1000);
+  /** How many parts of the gun the next picture shows. */
+  const parts = (): Promise<number> => page.evaluate(`{
+    const { view, match } = game, { crowd } = view, draw = crowd.draw;
+    let n = 0;
+    crowd.draw = function (root, ...rest) { if (root === view.fpGun) root.traverseVisible((o) => { if (o.shape) n++; }); return draw.call(this, root, ...rest); };
+    view.render(match, 1, 0, 0, 0, false);
+    delete crowd.draw;
+    n;
+  }`);
+  const before = await parts();
+  expect(before, 'no gun in the first match either').toBeGreaterThan(0);
+  await page.evaluate('Object.assign(game.match.players[1], { hp: 1 }).pos.y = -40');
+  await until(page, 'game.mode === "end"', 10);
+  await page.clock.runFor(500);
+  await page.click('#rematch');
+  await until(page, 'game.match.phase === "fight"', 5);
+  await page.clock.runFor(1000);
+  expect(await parts()).toBe(before);
 });
 
 // Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/invisible-bullets.test.ts counts how many can fly.
@@ -418,6 +489,111 @@ test('up to four cards on the board always have their words', async ({ page }) =
   await expect(page.locator('#board .chips:visible')).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(page.locator('#look')).toBeEmpty();
+});
+
+// Bug (2026-12-30): with three or more people the lower part of the mouth lay over the time that is left and over the count of the starting cards.
+test('the time and the count of the card pick are readable with every number of people', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await page.evaluate('game.match.step = () => {}; game.match.rules.pickTime = 20; game.match.rules.startCards = 3');
+  for (let n = 1; n <= 8; n++) for (const mine of ['open', 'taken']) {
+    await deal(page, EIGHT.slice(0, n), mine === 'open' ? [0] : [n - 1]);
+    await page.clock.runFor(800);
+    expect(await page.locator('#pick').evaluate((e) => [e.classList.contains('done'), e.classList.contains('crowded')])).toEqual(n > 1 && mine === 'taken' ? [true, n > 2] : [false, false]);
+    await expect(page.locator('#pickTime')).toHaveText('20');
+    await expect(page.locator('#pickInfo b')).toHaveText('1 / 3');
+    const hidden = await page.evaluate<string[]>(`['#pickTime', '#pickInfo b', '#pickInfo .sym'].filter((s) => {
+      const { x, y, width, height } = document.querySelector(s).getBoundingClientRect();
+      return [0.1, 0.3, 0.5, 0.7, 0.9].some((k) => !document.elementFromPoint(x + width / 2, y + height * k)?.closest('#pickTime, #pickInfo'));
+    })`);
+    expect(hidden, `${n} people, own card ${mine}`).toEqual([]);
+  }
+});
+
+// Bug (2026-12-30): both cards of a Mystery Box counted, so it said 4 / 3.
+test('the count of the starting cards never goes past its total', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  const count = async (mine: string[], other: string[]): Promise<void> => {
+    await page.evaluate(`{
+      const m = game.match, s = m.save();
+      m.step = () => {};
+      m.rules.startCards = 3;
+      s.players[0].cards = ${JSON.stringify(mine)}; s.players[1].cards = ${JSON.stringify(other)};
+      m.load(s);
+    }`);
+    await deal(page, EIGHT.slice(0, 2), [0, 1]);
+    await page.clock.runFor(100);
+  };
+  await count(['mag', 'hang'], ['big']);
+  await expect(page.locator('#pickInfo b')).toHaveText('2 / 3');
+  await count(['mag', 'hang', 'big'], ['big', 'mag']);
+  await expect(page.locator('#pickInfo b')).toHaveText('3 / 3');
+  await count(['mag', 'hang', 'big'], ['big', 'mag', 'hang']);
+  await expect(page.locator('#pickInfo b')).toHaveText('3 / 3');
+});
+
+// Bug (2026-12-30): tall cards on the board, for example an opened Mystery Box, reached the lower edge of the screen.
+test('there is room below the cards on the board', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await page.evaluate('game.match.step = () => {}');
+  /** Free pixels below the lowest paper or shadow, as if the window was 864 high. */
+  const below = (of: string): Promise<number> => page.evaluate<number>(`{
+    for (const a of document.getAnimations()) if (a.effect.getComputedTiming().endTime < Infinity) a.finish();
+    (innerHeight - Math.max(...[...document.querySelectorAll('${of} .back path')].map((e) => e.getBoundingClientRect().bottom))) / Number(document.body.style.getPropertyValue('--ui'));
+  }`);
+  for (const [width, height] of [[1280, 720], [1920, 1080], [1366, 650]]) {
+    await page.setViewportSize({ width, height });
+    for (const n of [2, 8]) {
+      await page.mouse.move(5, 5);
+      await deal(page, ['box', 'one', 'box', 'orbs', 'one', 'box', 'box', 'one'].slice(0, n).map((id) => [id, 'big', 'boom']), []);
+      await page.clock.runFor(1500);
+      await expect(page.locator('#board .ticket')).toHaveCount(n);
+      expect(await page.evaluate<number>("Number(document.querySelector('#board').style.scale)"), 'the cards are too tall without getting smaller').toBeLessThan(1);
+      expect(await below('#board'), `${n} cards in ${width} x ${height}`).toBeGreaterThan(30);
+      if (n < 8) continue;
+      await page.locator('#board .cell').last().hover();
+      await expect(page.locator('#look .ticket')).toBeVisible();
+      expect(await below('#look'), `the large card in ${width} x ${height}`).toBeGreaterThan(30);
+    }
+  }
+});
+
+// Bug (2026-12-30): whoever still clicked from the fight took a card without having seen it.
+test('the mouse takes a card only after a second, the keys right away', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  const chosen = (): Promise<unknown> => page.evaluate('[game.match.phaseT < 1, game.match.picks[0].chosen]'), first = page.locator('#offer .ticket').first();
+  await deal(page, [['big', 'tank', 'one'], ['big', 'tank', 'one']], [0, 1]);
+  await page.clock.runFor(100);
+  await first.click();
+  expect(await chosen()).toEqual([true, null]);
+  await page.clock.runFor(600);
+  await first.click();
+  expect(await chosen()).toEqual([false, 0]);
+  await deal(page, [['big', 'tank', 'one'], ['big', 'tank', 'one']], [0, 1]);
+  await page.clock.runFor(100);
+  await first.focus();
+  await page.keyboard.press('Enter');
+  expect(await chosen()).toEqual([true, 0]);
+});
+
+// Bug (2026-12-30): whoever still jumped after the last fight pressed AGAIN and never saw the end screen.
+test('AGAIN sleeps for a second on the end screen', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&rounds=1&fights=1');
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  await page.evaluate('game.match.players[1].hp = 1; game.match.players[1].pos.y = -40');
+  await until(page, 'game.mode === "end"', 10);
+  const again = page.locator('#rematch');
+  await page.keyboard.press('Space');
+  expect(await page.evaluate('game.mode')).toBe('end');
+  await expect(again).toBeDisabled();
+  await page.clock.runFor(1000);
+  await expect(again).toBeFocused();
+  await page.keyboard.press('Space');
+  expect(await page.evaluate('game.mode')).toBe('play');
 });
 
 test('while choosing, the cards of the others hang down from their heads, and a click there takes nothing', async ({ page }) => {

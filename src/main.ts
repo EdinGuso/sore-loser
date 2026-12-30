@@ -219,7 +219,12 @@ function show(m: Mode): void {
   // So that the keyboard works right away.
   if (m === 'lobby' && lobby?.role === 'host') $('go').focus();
   if (m === 'paused') $('resume').focus();
-  if (m === 'end') $('rematch').focus();
+  if (m === 'end') {
+    // Who still jumps or clicks from the fight would leave this screen before seeing it.
+    const again = $<HTMLButtonElement>('rematch');
+    again.disabled = true;
+    setTimeout(() => { again.disabled = false; if (mode === 'end' && document.activeElement === document.body) again.focus(); }, 1000);
+  }
 }
 /** All numbers of the match, on the end screen. */
 function showNumbers(on: boolean): void { $('tableBox').hidden = !on; $('numbers').setAttribute('aria-expanded', String(on)); }
