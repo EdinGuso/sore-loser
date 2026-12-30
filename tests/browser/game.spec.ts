@@ -198,9 +198,9 @@ test('screen shake does not move the aim', async ({ page }) => {
   shaken.aim.forEach((x, i) => expect(x).toBeCloseTo(calm.aim[i], 6));
 });
 
-/** Puts the player there in this arena. `blocked(d)`: what solid thing is on the way d from the middle of the body. */
-async function stand(page: Page, arena: string, size: number, at: V3, yaw: number, pitch: number): Promise<{ away: V3; blocked: (d: V3) => boolean }> {
-  const { boxes, camera } = await page.evaluate<{ boxes: Box[]; camera: V3 }>(`{
+/** Puts the player there in this arena. `ahead`: how far in front of the player the crosshair points. `blocked(d)`: what solid thing is on the way d from the middle of the body. */
+async function stand(page: Page, arena: string, size: number, at: V3, yaw: number, pitch: number): Promise<{ away: V3; ahead: number; blocked: (d: V3) => boolean }> {
+  const { boxes, camera, aim } = await page.evaluate<{ boxes: Box[]; camera: V3; aim: V3 }>(`{
     const { view, match: m } = game, p = m.players[0], at = ${JSON.stringify(at)};
     if (m.arena.name !== '${arena}') { m.arenas = [${ARENAS.findIndex((a) => a.name === arena)}]; m.startFight(); view.startFight(m); m.phase = 'fight'; }
     p.stats = { ...p.stats, size: ${size} };
@@ -208,10 +208,10 @@ async function stand(page: Page, arena: string, size: number, at: V3, yaw: numbe
     Object.assign(view, { yaw: ${yaw}, pitch: ${pitch} });
     for (let i = 0; i < 9; i++) view.render(m, 1, 0, 1, 0, false); // whole seconds, so the camera has arrived
     const { x, y, z } = view.camera.position;
-    ({ boxes: m.boxes, camera: { x, y, z } });
+    ({ boxes: m.boxes, camera: { x, y, z }, aim: view.aimPoint(m) });
   }`);
   const middle = v3(at.x, at.y + 0.75 * size, at.z), solid = boxes.filter((b) => !b.glass);
-  return { away: v3(camera.x - middle.x, camera.y - middle.y, camera.z - middle.z), blocked: (d) => !!segBoxes(middle, d, solid) };
+  return { ahead: (at.x - aim.x) * Math.sin(yaw) + (at.z - aim.z) * Math.cos(yaw), away: v3(camera.x - middle.x, camera.y - middle.y, camera.z - middle.z), blocked: (d) => !!segBoxes(middle, d, solid) };
 }
 
 // Bug (2026-12-29): with every jump in a low room the camera was in the ceiling or above it for up to 0.2 s.
@@ -219,11 +219,23 @@ test('the camera stays below the ceiling during a jump, and keeps its distance',
   await openFrozen(page, '/?intro=0');
   await play(page);
   await until(page, 'game.match.phase === "fight"', 5);
-  for (const [arena, at] of [['Bad Neighbours', v3(-8, 1.85, 3)], ['Under the Bed', v3(0, 1.5, -5.4)]] as const) for (const pitch of [0, -0.25, -0.45]) {
+  for (const [arena, at] of [['Bad Neighbours', v3(-8, 1.85, 3)], ['Under the Bed', v3(0, 1.5, -5.4)]] as const) for (const [pitch, far] of [[0, 3], [-0.25, 2.5], [-0.45, 1.5]]) {
     const { away, blocked } = await stand(page, arena, 1, at, 0.4, pitch);
     expect(blocked(v3(0, 1.2, 0)), `no low ceiling here in ${arena}`).toBe(true);
     expect(blocked(away), `${arena}, looking ${pitch}: something is between the player and the camera`).toBe(false);
-    expect(Math.hypot(away.x, away.y, away.z), `${arena}, looking ${pitch}: the camera is in the head`).toBeGreaterThan(3);
+    expect(Math.hypot(away.x, away.y, away.z), `${arena}, looking ${pitch}: the camera is in the head`).toBeGreaterThan(far);
+  }
+});
+
+// Bug (2026-12-30): the camera slid down below the ceiling and stayed far behind, so the crosshair was on the ground beside or behind the own feet.
+test('below a ceiling the crosshair is on the ground in front of the player', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  for (const [arena, at] of [['Bad Neighbours', v3(-8, 0, 3)], ['Under the Bed', v3(0, 0, -5.4)]] as const) for (const [pitch, far] of [[-0.6, 1], [-0.7, 0.8], [-1, 0.4]]) {
+    const { ahead, blocked } = await stand(page, arena, 1, at, 0.4, pitch);
+    expect(blocked(v3(0, 2.8, 0)), `no ceiling here in ${arena}`).toBe(true);
+    expect(ahead, `${arena}, looking ${pitch}`).toBeGreaterThan(far);
   }
 });
 
