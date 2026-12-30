@@ -20,12 +20,12 @@ const rank = (id: CardId): number => TIERS.indexOf(CARDS[id].tier);
 const familyOf = (id: CardId): Family => CARDS[id].family;
 
 /** Whether one more of this card does something for a player with these cards, and still costs what it says. No list per card, it compares the values. */
-export function useful(own: CardId[], id: CardId): boolean {
+export function useful(own: CardId[], id: CardId, old = statsFor(own)): boolean {
   const c = CARDS[id], families = own.map(familyOf);
   if (families.filter((f) => f === c.family).length >= c.max) return false;
   if (families.some((f) => c.not.includes(f) || CARDS[f].not.includes(c.family))) return false;
   if (c.family === 'box') return true;
-  const old = statsFor(own), after = statsFor([...own, id]), now = old[c.main], next = after[c.main];
+  const after = statsFor([...own, id]), now = old[c.main], next = after[c.main];
   if (old.pellets * (1 + (c.more?.pellets ?? 0)) > mostPellets(after)) return false; // with fewer bullets than it says, it would only cost damage
   if (c.plus?.last && after.ammo < 2) return false; // no other bullet makes the last one stronger
   return Math.abs(next - now) >= 0.05 * Math.abs(now) && next !== now && !painless(c, old, after);
@@ -65,9 +65,9 @@ export interface Offer { offer: CardId[]; box: CardId[]; dry: number }
  * quality: the host's choice. Its tiers are the only ones to choose from as long as they last.
  */
 export function makeOffer(rng: Rng, own: CardId[], foes: CardId[][], behind: number, dry: number, quality = 2): Offer {
-  const { tiers, steps } = QUALITY[quality], odds = ODDS[oddsStep(behind, steps)], offer: CardId[] = [], copyable = foes.flat().some((id) => rank(id) > 0 && id !== 'copy');
+  const { tiers, steps } = QUALITY[quality], odds = ODDS[oddsStep(behind, steps)], offer: CardId[] = [], copyable = foes.flat().some((id) => rank(id) > 0 && id !== 'copy'), now = statsFor(own);
   const extra = copied(own, foes), fits = (id: CardId): boolean => !extra || !(CARDS[id].more?.pellets || CARDS[id].plus?.echo) || useful([...own, extra], id); // the copy of Plagiarism also takes room in a shot
-  const some = CARD_IDS.filter((id) => useful(own, id) && fits(id) && (id !== 'copy' || copyable) && (id !== 'box' || tiers.includes('common')));
+  const some = CARD_IDS.filter((id) => useful(own, id, now) && fits(id) && (id !== 'copy' || copyable) && (id !== 'box' || tiers.includes('common')));
   const good = some.filter((id) => tiers.includes(CARDS[id].tier)), groups = own.map((id) => CARDS[id].group);
   const unlike = (list: CardId[]): CardId[] => list.filter((id) => !offer.some((o) => familyOf(o) === familyOf(id)));
   const roll = (from: number): number => {

@@ -73,7 +73,7 @@ export type GameEvent =
 /** What changes during a match as plain data, as sent from host to guest. The rules are sent only once. */
 export interface MatchState {
   score: number[]; fights: number[]; phase: Phase; phaseT: number; clock: number; fight: number; arenaIndex: number;
-  winner: number | null; picks: CardPick[]; panes: Panes;
+  winner: number | null; opened: number; picks: CardPick[]; panes: Panes;
   players: Omit<Player, 'stats' | 'prev' | 'team'>[]; bullets: Omit<Bullet, 'prev'>[];
 }
 
@@ -122,6 +122,8 @@ export class Match {
   arenaIndex = -1;
   /** The team that won the last fight, null for a draw. */
   winner: number | null = null;
+  /** Picks before the first fight that are done. The cards do not tell, because a Mystery Box is two. */
+  opened = 0;
   /** One entry for each player of the team that lost the round. */
   picks: CardPick[] = [];
   /** Glass that was hit in this fight. */
@@ -134,7 +136,6 @@ export class Match {
   predict = false;
   /** The arenas of the next fights. */
   private arenas: number[] = [];
-  private opened = 0; // picks before the first fight that are done
   /** Switcheroo: who changes places at the end of the step, with the caught bullet. */
   swaps: [Player, Player, Bullet][] = [];
   /** Bullets that others have broken into. They fly from the next step on. */
@@ -422,9 +423,9 @@ export class Match {
   }
 
   save(): MatchState {
-    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes } = this;
+    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, opened, picks, panes } = this;
     return {
-      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes,
+      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, opened, picks, panes,
       players: this.players.map(({ stats: _s, prev: _p, team: _t, ...rest }) => ({ ...rest, fx: { ...rest.fx } })),
       bullets: this.bullets.map(({ prev: _p, ...b }) => b),
     };
@@ -448,6 +449,7 @@ export class Match {
     this.fight = num(s.fight);
     this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
     this.winner = s.winner === null ? null : team(s.winner); // before the panes, because it can decide the arena
+    this.opened = clamp(Math.floor(num(s.opened)), 0, this.rules.startCards);
     const panes = s.panes.slice(0, this.arena.boxes.length).filter(([i]) => this.arena.boxes[i]?.glass).map(([i, hp]): [number, number] => [i, num(hp)]);
     if (panes.join() !== this.panes.join()) this.panes = panes;
     this.picks = s.picks.slice(0, this.players.length).map((p) => {
@@ -648,15 +650,22 @@ export class Match {
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
-    const smash = SMASH * Math.sqrt(this.gravity), within = boxes.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
+    const reach = top * DT + 0.01; // nobody gets further in one step, so most boxes do not matter
+    const nearby = (): Box[] => boxes.filter(({ min, max }) => p.pos.x + h + reach > min.x && p.pos.x - h - reach < max.x &&
+      p.pos.z + h + reach > min.z && p.pos.z - h - reach < max.z && p.pos.y + tall + reach > min.y && p.pos.y - reach < max.y);
+    let near = nearby();
+    const smash = SMASH * Math.sqrt(this.gravity), within = near.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
     // Below, the direction of the speed decides the side of a box. That is right only for boxes they were not in before.
-    if (within.length > broken.length) this.getOut(p, boxes.filter((b) => !broken.includes(b)));
+    if (within.length > broken.length) {
+      this.getOut(p, boxes.filter((b) => !broken.includes(b)));
+      near = nearby();
+    }
     for (const k of ['x', 'z', 'y'] as const) {
       const speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
       let bouncy = false;
       const was = p.pos[k];
       p.pos[k] += speed * DT;
-      for (const b of boxes) {
+      for (const b of near) {
         if (!this.isIn(p, b)) continue;
         if (broken.includes(b)) continue;
         if (b.glass && k === 'y' && p.vel.y > smash) { this.chip(b, b.glass, p.pos); continue; }

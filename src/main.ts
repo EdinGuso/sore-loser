@@ -60,7 +60,6 @@ let line: Line | null = null; // the way to the others
 let link: LobbyLink | null = null; // as guest: the connection to the host
 let code = '';
 let names: string[] = [];
-let bots = ''; // the numbers of the players that are drawn as bots
 let rows: Row[] | null = null; // what everybody did, for the end screen
 let bot = new Bot(seed()); // plays for you behind the menu
 
@@ -252,22 +251,18 @@ function setPlay(p: Play): void {
   play = p;
   rename();
   range.setup(p instanceof RangePlay ? p : null);
-  view.setup(p.match, p.me, names, range.play ? true : undefined);
+  view.setup(p.match, p.me, range.play ? true : undefined);
   bot = new Bot(seed());
   lastScene = '';
   drawn = false;
   $('pick').hidden = true;
   showIntro(null);
 }
-function botsNow(): string {
-  const people = lobby?.state?.seats.filter((s) => s.kind !== 'bot').map((s) => s.name) ?? [];
-  return play.match.players.filter(({ id }) => id !== play.me && !people.includes(lobby?.names[id] ?? '')).map((p) => p.id).join('');
-}
 /** Takes over the names of the match, at its start and when a bot plays on for somebody. */
 function rename(): void {
   names = play.match.players.map(({ id }) => lobby?.names[id] ?? '');
-  bots = botsNow();
-  hud.setup(play.match, play.me, names, names.map((_, id) => bots.includes(String(id))));
+  const people = lobby?.state?.seats.filter((s) => s.kind !== 'bot').map((s) => s.name) ?? [];
+  hud.setup(play.match, play.me, names, names.map((name, id) => id !== play.me && !people.includes(name)));
   view.tags.setup(play.match, play.me, names);
   pick.rename(names);
   showStutters();
@@ -321,8 +316,7 @@ function choose(i: number): void {
 const events: LobbyEvents = {
   changed: () => {
     if (!hasFriends()) stopAsking();
-    // The news that somebody is back can arrive before the list that shows them as a person.
-    if ((mode === 'play' || mode === 'paused') && lobby?.play && botsNow() !== bots) rename(); else showStutters();
+    showStutters();
     if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby');
   },
   start: begin,

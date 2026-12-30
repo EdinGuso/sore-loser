@@ -8,6 +8,9 @@ on:
 
 permissions:
   contents: read
+  # For .github/tested.sh
+  pull-requests: read
+  checks: read
 
 jobs:
   rules:
@@ -22,7 +25,8 @@ jobs:
           # .npmrc uses a project-local npm cache, so caching stays off.
           package-manager-cache: false
       - run: npm ci
-      - run: npm run check
+      # Not again on main when the pull request was tested with exactly these files.
+      - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check
 
   browser:
     name: Browser
@@ -35,7 +39,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci
-      - run: npm run check:browser
+      - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check:browser
       # Shows step by step what the browser did, see "Checks" in README.md.
       - if: failure()
         uses: actions/upload-artifact@v7

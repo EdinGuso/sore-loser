@@ -88,7 +88,7 @@ test('a doll is drawn exactly like the player who stands still, turns its head t
   camera.updateMatrixWorld();
   const foe = m.players[1], draw = (): number[][] => {
     crowd.begin(0);
-    dolls.draw(m, crowd, m.players.map((p) => new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z)), 0, null, v3(), camera, 0, 0.1, (id) => new Character(scene, id ? '#3cc4ff' : '#ff8a3c', '#ffffff', false, null));
+    dolls.draw(m, m.players.map((p) => m.cardsOf(p)), crowd, m.players.map((p) => new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z)), 0, null, v3(), camera, 0, 0.1, (id) => new Character(scene, id ? '#3cc4ff' : '#ff8a3c', '#ffffff', false, null));
     const { far } = crowd as unknown as { far: Record<string, { mesh: THREE.InstancedMesh; n: number }> };
     return Object.values(far).flatMap(({ mesh, n }) => Array.from({ length: n }, (_, i) => [...mesh.instanceMatrix.array.slice(i * 16, i * 16 + 16)]));
   };

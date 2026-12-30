@@ -1,3 +1,4 @@
+import { CARDS } from '../sim/cards.ts';
 import type { Family } from '../sim/cards.ts';
 import type { Worn } from './looks.ts';
 
@@ -20,11 +21,10 @@ export const PAIRS = {
 } satisfies Record<string, [string, Family, Family | '']>;
 export type Pair = keyof typeof PAIRS;
 
-const LEGENDS: Family[] = ['one', 'angle', 'rush', 'moon', 'cheque', 'copy'];
 export function pairsOf(worn: Map<Family, Worn>): Set<Pair> {
   const found = new Set<Pair>();
   for (const [pair, [, a, b]] of Object.entries(PAIRS) as [Pair, [string, Family, Family | '']][]) {
-    if (worn.has(a) && (b ? worn.has(b) : LEGENDS.some((f) => worn.has(f)))) found.add(pair);
+    if (worn.has(a) && (b ? worn.has(b) : [...worn.keys()].some((f) => f !== a && CARDS[f].tier === 'legendary'))) found.add(pair);
   }
   return found;
 }

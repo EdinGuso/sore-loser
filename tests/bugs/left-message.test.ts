@@ -6,11 +6,17 @@ import { GuestLobby } from '../../src/sim/lobby.ts';
 test('a guest believes only once, and only about players, that a bot plays on', () => {
   const left: string[] = [], none = (): void => {};
   const g = new GuestLobby({ busy: false, silence: 0, ping: 0, send: none, close: none }, { changed: none, start: none, stopped: none, left: (name) => left.push(name), back: none, rows: none });
-  g.receive({ t: 'start', n: 1, g: 1, you: 1, rules: {}, names: ['Kim', 'Mia'] });
-  for (const id of ['length', 'push', '0', 5, -1, 0.5, null, [0], 1]) g.receive({ t: 'left', g: 1, id });
-  for (let i = 0; i < 50; i++) g.receive({ t: 'left', g: 1, id: 0 });
+  let n = 0;
+  const list = (names: unknown, match = 1): void => g.receive({ t: 'lobby', n: ++n, seats: [], playing: true, match: { g: match, you: 1, rules: {}, names } });
+  list(['Kim', 'Mia']);
+  for (let i = 0; i < 50; i++) list(['Bot (Kim)', 'Mia', 'length', {}]);
   assert.deepEqual([g.names, left, g.names.push], [['Bot (Kim)', 'Mia'], ['Kim'], Array.prototype.push]);
-  g.receive({ t: 'start', n: 2, g: 2, you: 1, rules: {}, names: ['Kim', 'Mia'] });
-  g.receive({ t: 'left', g: 2, id: 0 });
-  assert.equal(g.names[0], 'Bot (Kim)', 'the next match');
+  for (const wrong of ['push', null, 5, { length: 9 }, [[0], {}], ['Bot ('.repeat(99)]]) {
+    list(wrong);
+    assert.ok(g.names.length === 2 && g.names.every((x) => typeof x === 'string' && x.length <= 22), JSON.stringify(g.names));
+  }
+  left.length = 0;
+  list(['Kim', 'Mia'], 2);
+  list(['Bot (Kim)', 'Mia'], 2);
+  assert.deepEqual([g.names[0], left], ['Bot (Kim)', ['Kim']], 'the next match');
 });

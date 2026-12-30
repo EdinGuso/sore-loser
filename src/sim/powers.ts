@@ -33,7 +33,8 @@ export const FX = [
   'vacs', // Vacuum Cleaner: shots since the last one that opened
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
-export const noFx = (): Fx => Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
+const NO_FX = Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
+export const noFx = (): Fx => ({ ...NO_FX });
 const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon', 'early', 'burnT', 'ram'] as const;
 
 const low = (p: Player): boolean => p.hp < p.stats.maxHp * POWER.moodBelow;
@@ -245,13 +246,10 @@ export function fallOf(m: Match, b: Bullet): number {
   return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child ? 1 : m.players[b.by].stats.gravity);
 }
 
-/** How much of a step a bullet flies: less near an opponent with Rush Hour. */
-export function flow(m: Match, b: Bullet): number {
-  for (const p of m.players) {
-    if (p.stats.rush && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach) return POWER.rushSpeed;
-  }
-  return 1;
-}
+/** Whether this player's Rush Hour slows this bullet down. */
+export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
+/** How much of a step a bullet flies. */
+export const flow = (m: Match, b: Bullet): number => (m.players.some((p) => slows(m, p, b)) ? POWER.rushSpeed : 1);
 
 /** A missed bullet of Boomerang Tax turns around. */
 export function turnBack(m: Match, b: Bullet): void {
