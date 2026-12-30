@@ -813,10 +813,10 @@ export class Match {
     }
     this.bullets = [...this.born, ...keep];
     this.born = [];
-    // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner and a piano that hangs stay, because they wait for their moment.
+    // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner stays, because it waits for its burst, and a piano, because there are few.
     if (this.bullets.length <= POWER.bulletsEach) return;
     const spare = this.players.map((p) => this.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
-    this.bullets = this.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.mode === MODE.hang || spare[b.by]-- <= 0);
+    this.bullets = this.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
   }
 
   /**

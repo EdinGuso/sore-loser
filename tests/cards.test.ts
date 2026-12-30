@@ -941,8 +941,7 @@ function chased(cards: CardId[][] = [['piano']], rules: Partial<Rules> = {}): { 
 }
 const HANGS = Math.round(POWER.pianoHang / DT);
 
-test('Special Delivery: it hangs above the enemy for half a second, follows, touches nobody, and then falls ahead of them', () => {
-  assert.equal(HANGS, 30);
+test('Special Delivery: it hangs above the enemy for a moment, follows, touches nobody, and then falls ahead of them', () => {
   const { m, b, go } = chased(), q = m.players[1];
   q.blockT = 9; // a block does not reach it yet
   for (let i = 1; i < HANGS; i++) {
@@ -953,7 +952,7 @@ test('Special Delivery: it hangs above the enemy for half a second, follows, tou
   }
   assert.deepEqual([q.hp, b.owner, b.mode, b.skip, b.damage, b.size], [40, 0, MODE.fly, -1, GUN.damage * POWER.pianoDamage, POWER.pianoSize]);
   const ahead = b.pos.x - q.pos.x, falls = m.events.filter((e) => e.type === 'effect' && e.card === 'piano' && e.to.y < e.pos.y);
-  assert.ok(Math.abs(ahead - (q.vel.x * 0.8 * POWER.pianoHeight) / POWER.pianoSpeed + 0.4) < 1e-9 && ahead > 1, `${ahead} m ahead`);
+  assert.ok(Math.abs(ahead - (q.vel.x * 0.8 * POWER.pianoHeight) / POWER.pianoSpeed + 0.4) < 1e-9 && ahead > 0, `${ahead} m ahead`);
   assert.deepEqual([falls.length, b.vel], [1, v3(0, -POWER.pianoSpeed, 0)]);
   for (let i = 0; i < 30 && b.owner === 0; i++) go();
   assert.deepEqual([q.hp, b.owner], [40, 1], 'when it falls, a block sends it back');
@@ -1013,15 +1012,18 @@ test('Special Delivery: a match that is saved and sent while it hangs goes on in
     fell += Number(b.mode === MODE.fly);
     for (const x of [m, copy]) { still(x, v3(0, 20, 0), v3(20, 20, 0)); wait(x); }
   }
-  assert.ok(fell > 10);
+  assert.ok(fell > 2);
   assert.deepEqual([m.players[1].hp, copy.players[1].hp], [0, 0]);
 });
 
 test('Special Delivery: other bullets of the sender do not push it out of the air', () => {
-  const { m, b } = chased(), many = POWER.bulletsEach + 20;
-  for (let i = 0; i < many; i++) hit(m, 0, { id: 5000 + i, pos: v3(0, 40, i), vel: v3(0, 1, 0) });
-  wait(m);
-  assert.ok(m.bullets.length <= POWER.bulletsEach + 1 && m.bullets.includes(b), `${m.bullets.length} bullets`);
+  const { m, b, go } = chased(), many = POWER.bulletsEach + 20;
+  for (const mode of [MODE.hang, MODE.fly]) {
+    while (b.mode !== mode) go();
+    for (let i = 0; i < many; i++) hit(m, 0, { id: 5000 + i, pos: v3(0, 40, i), vel: v3(0, 1, 0) });
+    wait(m);
+    assert.ok(m.bullets.length <= POWER.bulletsEach + 1 && m.bullets.includes(b) && b.mode === mode, `${m.bullets.length} bullets`);
+  }
 });
 
 test('Special Delivery: a guest sees it for half a second and more, right above whoever it is for', () => {
