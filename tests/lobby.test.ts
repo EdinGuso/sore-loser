@@ -176,7 +176,7 @@ test('a bot plays on for a guest who leaves, and who comes in another tab plays 
   assert.ok(now.team === before.team && Math.hypot(now.pos.x - before.pos.x, now.pos.z - before.pos.z) > 0.5, 'the bot stands still');
 
   const back = g.join('Mia', 'another tab');
-  assert.deepEqual([back.lobby.state!.playing, back.lobby.state!.me, back.lobby.state!.back, back.lobby.state!.waiting, back.s.play], [true, -1, false, ['Mia 2'], null]);
+  assert.deepEqual([back.lobby.state!.playing, back.lobby.state!.me, back.lobby.state!.back, back.lobby.state!.waiting, back.s.play], [true, -1, null, ['Mia 2'], null]);
   assert.equal(g.lobby.state.seats.length, 4);
   g.run(g.done);
   assert.ok(replay(JSON.parse(JSON.stringify(g.host.play!.recorder!.save()))).exact, 'the recording is not exact');
@@ -198,7 +198,7 @@ test('who drops out gets the place back from the bot before the next fight, in e
       g.run(() => match.phase === phase && match.phaseT > 0.1);
       mia.leave();
       const { fight } = match, same = phase === 'intro' || match.opening && (phase === 'pick' || phase === 'reveal'), back = g.join('Mia');
-      assert.deepEqual([back.lobby.state!.me, back.lobby.state!.back, back.lobby.state!.waiting, back.s.play], [-1, true, [], null], what);
+      assert.deepEqual([back.lobby.state!.me, back.lobby.state!.back, back.lobby.state!.waiting, back.s.play], [-1, match.players[id].team, [], null], what);
       assert.equal(g.lobby.waitFor, null, 'the match waits');
       g.run(() => !!back.s.play);
       assert.deepEqual([back.s.play!.me, back.s.play!.match.rules, match.fight], [id, match.rules, same ? fight : fight + 1], what);
@@ -247,7 +247,7 @@ test('two drop out and come back in the other order, somebody new waits', () => 
   mia.leave();
   tom.leave();
   const thief = g.join('Tom', 'Tom'), tom2 = g.join('Bob', 'secret of Tom'), mia2 = g.join('Mia', 'secret of Mia');
-  assert.deepEqual([thief, tom2, mia2].map((x) => x.lobby.state!.back), [false, true, true], 'a name is no key');
+  assert.deepEqual([thief, tom2, mia2].map((x) => x.lobby.state!.back), [null, match.players[ids[1]].team, match.players[ids[0]].team], 'a name is no key');
   g.run(() => !!mia2.s.play && !!tom2.s.play);
   assert.deepEqual([mia2, tom2].map((x) => x.s.play!.me), ids);
   for (const { names } of [g.lobby, ann.lobby, mia2.lobby, tom2.lobby]) assert.deepEqual(ids.map((id) => names[id]), ['Mia', 'Tom']);
@@ -265,7 +265,7 @@ test('the same tab again replaces the old connection, also when that has not not
   assert.ok(g.lobby.hasGuests);
   let back = g.join('Mia');
   assert.ok(g.lobby.hasGuests && !g.lobby.state.waiting.length, 'the host has to be asked before the match ends for somebody who is coming back');
-  assert.deepEqual([mia.info.closed, back.lobby.state!.back, g.lobby.people.length, g.host.log.at(-1)], ['elsewhere', true, 0, 'left Mia']);
+  assert.deepEqual([mia.info.closed, back.lobby.state!.back, g.lobby.people.length, g.host.log.at(-1)], ['elsewhere', 1, 0, 'left Mia']);
   back.info.gone = true;
   back = g.join('Mia'); // once more, while waiting
   g.run(() => !!back.s.play);
@@ -303,7 +303,7 @@ test('nobody gets a place without a token', () => {
   mia.leave();
   assert.ok(!g.lobby.hasGuests);
   const next = g.join('Mia', '');
-  assert.deepEqual([next.lobby.state!.back, next.lobby.state!.waiting], [false, ['Mia 2']]);
+  assert.deepEqual([next.lobby.state!.back, next.lobby.state!.waiting], [null, ['Mia 2']]);
   g.run(() => match.fight > fight && match.phase === 'fight');
   assert.deepEqual([next.s.play, g.lobby.names[1]], [null, 'Bot (Mia)']);
 });
@@ -348,7 +348,7 @@ test('who waits for the next fight is in the lobby when the match ends before th
     if (stop) g.lobby.stop(); else g.run(() => match.phase === 'matchOver');
     g.deliver();
     const { me, back: again, playing, seats } = back.lobby.state!;
-    assert.deepEqual([seats[me].name, seats[me].team, again, playing, back.s.play], ['Mia', 0, false, false, null]);
+    assert.deepEqual([seats[me].name, seats[me].team, again, playing, back.s.play], ['Mia', 0, null, false, null]);
     assert.ok(!g.seats().some((s) => s.includes('(')), 'a bot still stands in');
   }
 });

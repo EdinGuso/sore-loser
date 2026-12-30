@@ -202,7 +202,7 @@ function show(m: Mode): void {
   $('hud').hidden = m !== 'play' && m !== 'paused';
   if (openPanel()) togglePanel(null);
   stopAsking();
-  if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); }
+  if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
   if (m === 'lobby') showLobby();
   if (m === 'paused') {
     const online = !!lobby?.online, stop = online ? 'End the match for everybody' : 'Teams and options';
@@ -314,7 +314,7 @@ const events: LobbyEvents = {
     hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
     if (inMatch) rename();
   },
-  back: (name) => { hud.toast(`${name} is back`); rename(); },
+  back: (who) => { hud.toast(`${who.join(' and ')} ${who.length > 1 ? 'are' : 'is'} back`); rename(); },
   rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows, hud); },
 };
 const options = new OptionsPanel($('options'), $('presets'), (o) => {
@@ -337,6 +337,7 @@ const asHost = (run: (l: HostLobby) => void): void => {
   run(lobby);
   if (!lobby.online) { const { sizes, state } = lobby, own = state.seats[0].team; settings.sizes = [sizes[own], sizes[1 - own]]; saveSettings(settings); }
 };
+let waited = false; // whether this guest was waiting for the match when the list was drawn last
 let lastOptions: Options | null = null; // null until a guest has seen them for the first time
 
 function showLobby(): void {
@@ -368,11 +369,13 @@ function showLobby(): void {
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('lobbyText').textContent = waits ? `It stands ${s.score.join(' : ')}. You play ${s.back ? 'again in the next fight' : 'in the next match'}.`
+  $('lobbyText').textContent = waits ? `It stands ${s.score[s.back ?? 0]} : ${s.score[1 - (s.back ?? 0)]}. You play ${s.back === null ? 'in the next match' : 'again in the next fight'}.`
     : empty ? 'Each team needs somebody.'
     : !host ? (me!.ready ? 'Waiting for the host.' : '')
     : !online ? '' : !guests.length ? 'Send the code to your friends and keep this page open.'
     : missing ? `${missing} not ready` : 'Everybody is ready';
+  if (waited && !waits && !s.playing) hud.toast('The match is over');
+  waited = waits;
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
   if (!host && changed.length) hud.toast(`The host changed: ${changed.join(', ')}`);
   lastOptions = s.options;
@@ -415,6 +418,7 @@ function join(c: string): void {
   try { sessionStorage.setItem(JOINED, c); } catch { /* then the page asks again */ }
   history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
   lastOptions = null;
+  waited = false;
   message('Joining', 'Looking for the game...');
   const mine: Line = line = joinRoom(c, {
     open: (to) => {
@@ -636,3 +640,4 @@ let joined: string | null = null;
 try { joined = sessionStorage.getItem(JOINED); } catch { /* not available */ }
 if (first && first === joined) join(first);
 else if (first) { $<HTMLInputElement>('code').value = first; show('join'); }
+else if (joined) $<HTMLInputElement>('code').value = joined; // for whoever has lost the connection and then loads the page again

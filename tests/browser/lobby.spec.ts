@@ -151,7 +151,7 @@ test('whoever is back has no face of a bot, whatever arrives first', async ({ pa
   const face = (): Promise<string> => page.locator('#us .who').first().innerHTML();
   await expect(page.locator('#us .who')).toHaveCount(1);
   const bot = await face();
-  await page.evaluate(`{ const { lobby } = game; lobby.names[2] = 'Mia'; lobby.on.back('Mia'); }`);
+  await page.evaluate(`{ const { lobby } = game; lobby.names[2] = 'Mia'; lobby.on.back(['Mia']); }`);
   expect(await face()).toBe(bot);
   await page.evaluate(`{ const { lobby } = game; Object.assign(lobby.inMatch[2], { name: 'Mia', person: { name: 'Mia', link: { send() {}, silence: 0, ping: 0 } } }); lobby.changed(); }`);
   expect(await face()).not.toBe(bot);
@@ -187,6 +187,13 @@ test('a guest who reloads the page during a match gets the place back from the b
   expect(await page.evaluate(`Math.hypot(${at}.x - ${x}, ${at}.z - ${z})`)).toBeLessThan(0.1);
   await mia.keyboard.down('KeyW');
   await page.waitForFunction(`Math.hypot(${at}.x - ${x}, ${at}.z - ${z}) > 1`);
+
+  // Bug (2026-12-30): whoever loaded the page again after a lost connection had to ask for the code.
+  await mia.evaluate('game.lobby.link.conn.close()');
+  await expect(mia.locator('#messageText')).toContainText('The connection to the host was lost');
+  await mia.reload();
+  await mia.click('#toJoin');
+  await expect(mia.locator('#letters')).toHaveText((await page.locator('#roomCode').textContent())!.replace(' ', ''));
 });
 
 // Bug (2026-12-30): one click of the host on the way out ended the game for all friends without a question.

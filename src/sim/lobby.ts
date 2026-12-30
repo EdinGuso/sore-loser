@@ -37,8 +37,8 @@ export interface LobbyState {
   me: number;
   options: Options;
   playing: boolean;
-  /** Whether this person was in the match before and is in it again from the next fight on. */
-  back: boolean;
+  /** The team of a person who was in the match before and is in it again from the next fight on, else null. */
+  back: number | null;
   /** Who came during the match and plays in the next one. Whoever is coming back is not among them, see back. */
   waiting: string[];
   /** Rounds won so far, while a match is running. */
@@ -53,8 +53,8 @@ export interface LobbyEvents {
   stopped: () => void;
   /** A bot plays on for this person. The names of the match have changed. */
   left: (name: string) => void;
-  /** And this person has taken over from the bot again. */
-  back: (name: string) => void;
+  /** And these people have taken over from the bots again. */
+  back: (names: string[]) => void;
   /** What everybody did in the match, at its end. */
   rows: (rows: Row[]) => void;
 }
@@ -153,7 +153,7 @@ export class HostLobby {
     this.waiting = this.waiting.filter((p) => p.link !== link);
     if (place) {
       const id = this.playing ? this.inMatch.indexOf(place) : -1, { name, team } = place, person = place.person!;
-      this.teamOf.set(person.token, team);
+      if (person.token) this.teamOf.set(person.token, team);
       place.person = null;
       if (id >= 0) {
         this.play!.leave(link);
@@ -187,8 +187,8 @@ export class HostLobby {
     back.forEach((person, i) => {
       this.sendStart(person, ids[i]);
       for (const p of here) p.link.send({ t: 'back', n: this.sent, g: this.game, id: ids[i], name: person.name });
-      this.on.back(person.name);
     });
+    this.on.back(back.map((p) => p.name));
   }
   private sendStart(to: Person, you: number): void { to.link.send({ t: 'start', n: this.sent, g: this.game, you, rules: this.play!.match.rules, names: this.names }); }
 
@@ -203,7 +203,7 @@ export class HostLobby {
   /** To the team they had before, or else to the one with fewer people, in the place of a bot if there is one. */
   private seat(person: Person): void {
     const humans = (team: number): number => this.places.filter((p, i) => p.team === team && !this.isBot(i)).length;
-    const before = person.token ? this.teamOf.get(person.token) : undefined;
+    const before = this.teamOf.get(person.token);
     const order = [1, 0].sort((a, b) => Number(b === before) - Number(a === before) || humans(a) - humans(b) || this.size(a) - this.size(b));
     const bot = (team: number): Place | undefined => this.places.find((p, i) => p.team === team && this.isBot(i));
     const team = order.find((t) => bot(t) || this.size(t) < TEAM_SIZE) ?? 1, place = bot(team);
@@ -352,7 +352,7 @@ export class HostLobby {
 
   private stateFor(to: Person | null): LobbyState {
     const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0 }));
-    return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, playing: this.playing, back: !!to && !!this.placeOf(to), waiting: this.waiting.filter((p) => !this.placeOf(p)).map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
+    return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, playing: this.playing, back: (to && this.placeOf(to)?.team) ?? null, waiting: this.waiting.filter((p) => !this.placeOf(p)).map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
   }
 
   /** Sends the list to everybody. Call now and then, so that the delays on it are fresh. */
@@ -410,7 +410,7 @@ export class GuestLobby {
       if (n <= (this.told.get(id) ?? -1)) return;
       this.told.set(id, n);
       this.names[id] = m.t === 'back' ? cleanName(m.name) || 'Player' : cleanName(`Bot (${name})`, STAND_IN);
-      if (m.t === 'back') this.on.back(this.names[id]); else this.on.left(name);
+      if (m.t === 'back') this.on.back([this.names[id]]); else this.on.left(name);
     } else if (m.t === 'end' && m.g === this.game && this.play) this.on.rows(cleanRows(m.rows, this.names.length));
   }
 
@@ -423,7 +423,7 @@ export class GuestLobby {
       name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)),
     }));
     this.state = {
-      seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), playing: m.playing === true, back: m.back === true,
+      seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), playing: m.playing === true, back: m.back === 0 || m.back === 1 ? m.back : null,
       waiting: (Array.isArray(m.waiting) ? m.waiting : []).slice(0, MOST_PEOPLE).map((n) => cleanName(n) || 'Player'),
       score: [0, 1].map((i) => (Array.isArray(m.score) && Number.isInteger(m.score[i]) ? m.score[i] as number : 0)),
     };
