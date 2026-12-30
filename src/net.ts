@@ -70,14 +70,14 @@ export class Link implements LobbyLink {
       if (this.done) return;
       const now = performance.now();
       // Only the host sends packed messages, and their parts are limited where they are read.
-      if ((typeof raw === 'string' ? raw.length > most.letters : guest) || !all.allows(now / 1000)) { this.close('flood'); on.closed(REASONS.flood); return; }
+      if ((typeof raw === 'string' ? raw.length > most.letters : guest) || !all.allows(now / 1000)) { end(REASONS.flood, 'flood'); return; }
       const m = decode(raw);
       if (!m) return;
       this.heard = now;
       if (m.t === 'ping') this.send({ t: 'pong', at: m.at });
       else if (m.t === 'pong') { if (typeof m.at === 'number') this.ping = Math.min(9999, Math.max(0, Math.round(this.ping ? this.ping * 0.7 + (now - m.at) * 0.3 : now - m.at))); }
       else if (m.t === 'bye') end(REASONS[Object.keys(REASONS).includes(String(m.why)) ? m.why as Why : 'left']);
-      else if (guest && ['set', 'name', 'away', 'hello'].includes(m.t) && !wants.allows(now / 1000)) { this.close('flood'); on.closed(REASONS.flood); }
+      else if (guest && !['in', 'pick'].includes(m.t) && !wants.allows(now / 1000)) end(REASONS.flood, 'flood');
       else on.message(m);
     });
     conn.on('close', () => end(REASONS.lost));

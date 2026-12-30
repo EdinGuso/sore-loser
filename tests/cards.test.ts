@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
-import { CARD_IDS, CARDS, FAMILIES, isCardId, LAST_WORD, statsFor } from '../src/sim/cards.ts';
+import { CARD_IDS, CARDS, isCardId, LAST_WORD, statsFor } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, GUN, MOVE, POWER, ROUND } from '../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
@@ -59,18 +59,15 @@ function caught(cards: CardId[], late = false): Match {
 }
 
 // ---------- Numbers and words ----------
-test('every card has words for its numbers, and a family has rising tiers', () => {
-  assert.equal(FAMILIES.length, 59);
+test('every card has a name, and excludes only cards that exist', () => {
+  const families = new Set<string>(CARD_IDS.map((id) => CARDS[id].family));
+  assert.equal(families.size, 59);
   for (const id of CARD_IDS) {
     const c = CARDS[id];
-    assert.ok(c.name && c.text && c.good.length, `${id} has no words`);
-    assert.ok([...c.good, ...c.bad].every((t) => !/undefined|NaN|Infinity/.test(t) && /^[\x20-\x7e]+$/.test(t)), `${id}: ${[...c.good, ...c.bad].join(' | ')}`);
+    assert.ok(c.name && c.text, `${id} has no words`);
     assert.ok(isCardId(c.family), 'the first tier has the name of the family');
-    for (const n of c.not) assert.ok((FAMILIES as string[]).includes(n), `${id} excludes ${n}, which does not exist`);
+    for (const n of c.not) assert.ok(families.has(n), `${id} excludes ${n}, which does not exist`);
   }
-  assert.deepEqual([CARDS['big.r'].good, CARDS['big.r'].bad], [['+60% damage', '+60% bullet size'], ['+15% reload time']]);
-  assert.deepEqual(CARDS.flyer.good, ['-70% fall damage', '+30% damage for 3 s after a fall']);
-  assert.deepEqual([CARDS.buck.good, CARDS['buck.e'].good, CARDS.last.good], [['3x bullets per shot'], ['5x bullets per shot'], ['Last bullet of 6: 3x damage. More bullets, more damage']]);
 });
 
 test('the order of the cards never matters, and any pile of cards gives values that make sense', () => {

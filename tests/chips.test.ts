@@ -1,23 +1,27 @@
-// The symbols on a card must say the same as its words in src/sim/cards.ts, for every tier.
+// The numbers of a card in src/sim/cards.ts must be on its ticket, for every tier, good ones and bad ones on the right side.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CARD_IDS, CARDS } from '../src/sim/cards.ts';
-import { POWER } from '../src/sim/config.ts';
 import { chipsOf } from '../src/view/chips.ts';
 import type { Chip } from '../src/view/chips.ts';
 
-const numbers = (text: string): string[] => text.match(/\d+(\.\d+)?/g) ?? [];
-const shown = (chips: Chip[]): string[] => chips.flatMap((c) => numbers(`${c.parts.map(([, n]) => n ?? '').join(' ')} ${c.words}`));
+const LESS_IS_BETTER = ['reload', 'size', 'blockCooldown', 'field'];
+/** Their numbers are not on the ticket: a switch, more spread, bullets that fly straight or home in, and recoil. */
+const WORDS_ONLY = ['spread', 'gravity', 'homing', 'recoil'];
+const shown = (chips: Chip[]): string[] => chips.flatMap((c) => `${c.parts.map(([, n]) => n ?? '').join(' ')} ${c.words}`.match(/\d+(\.\d+)?/g) ?? []);
 
 test('every number of a card is on its ticket, good and bad on the right side', () => {
   for (const id of CARD_IDS) {
-    const card = CARDS[id], chips = chipsOf(card), side = (kind: Chip['kind']): string[] => shown(chips.filter((c) => c.kind === kind || c.kind === 'flat'));
+    const card = CARDS[id], chips = chipsOf(card);
     assert.ok(chips.length, `${id} says nothing`);
-    for (const [kind, lines] of [['good', card.good], ['bad', card.bad]] as const) {
-      const have = side(kind);
-      for (const line of lines) for (const n of numbers(line)) assert.ok(have.includes(n), `${id}: "${line}" is not on the ticket: ${have.join(' ')}`);
+    assert.doesNotMatch(JSON.stringify(chips) + chips.map((c) => c.words).join(), /undefined|NaN|Infinity/, id);
+    for (const [kind, part] of [['plus', card.plus], ['more', card.more], ['less', card.less]] as const) for (const [key, v] of Object.entries(part ?? {})) {
+      const change = kind === 'less' ? v - 1 : v, side = change > 0 === !LESS_IS_BETTER.includes(key) ? 'good' : 'bad';
+      if (WORDS_ONLY.includes(key) || (v === 1 && kind === 'plus' && !['bounces', 'airJumps', 'loyal'].includes(key))) continue;
+      // A plus of 0.2 can be a length or a share: 0.2 m, 20%.
+      const either = (key === 'pellets' ? [1 + v] : kind === 'plus' ? [Math.abs(v), Math.round(Math.abs(v) * 100)] : [Math.round(Math.abs(change) * 100)]).map(String);
+      const have = shown(chips.filter((c) => c.kind === side || c.kind === 'flat'));
+      assert.ok(either.some((n) => have.includes(n)), `${id}: ${key} ${either.join(' or ')} is not on the ${side} side of the ticket: ${have.join(' ')}`);
     }
-    const known = numbers([...card.good, ...card.bad, ...Object.values(card.plus ?? {}), POWER.coin[0]].join(' '));
-    for (const n of shown(chips)) assert.ok(known.includes(n), `${id} shows ${n}, but its words do not`);
   }
 });

@@ -144,20 +144,20 @@ test('the rising field ends every fight in a closed room, also up at the roof, a
   }
 }));
 
-test('a pad throws everyone who steps on it to its height, but not in the countdown', () => {
+test('a pad throws everyone who steps on it to its height with any gravity, but not in the countdown', () => {
   let tested = 0;
   each((arena) => {
     const { name, pads = [] } = arena;
-    for (const pad of pads) {
-      const at = v3(pad.x, pad.y, pad.z), m = fightIn(arena, [at]), me = m.players[0];
+    for (const pad of pads) for (const gravity of [60, 100, 120]) {
+      const at = v3(pad.x, pad.y, pad.z), m = fightIn(arena, [at], { gravity }), me = m.players[0];
       let top = 0, thrown = 0;
-      for (let i = 0; i < 120; i++) { thrown += wait(m).filter((e) => e.type === 'pad').length; top = Math.max(top, me.pos.y - pad.y); if (i === 5) assert.equal(me.jumpsLeft, 1); }
-      assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
+      for (let i = 0; i < 200; i++) { thrown += wait(m).filter((e) => e.type === 'pad').length; top = Math.max(top, me.pos.y - pad.y); if (i === 5) assert.equal(me.jumpsLeft, 1); }
+      assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}, gravity ${gravity}: ${top} m instead of ${padHeight(pad)}`);
       assert.ok(thrown >= 1);
       tested++;
     }
   });
-  assert.ok(tested > 6);
+  assert.ok(tested > 18);
   const m = fightIn('Springs', [v3(-12, 0, 5)]);
   m.phase = 'countdown'; m.phaseT = 0;
   Object.assign(m.players[0], { pos: v3(-12, 0, 5), vel: v3(), grounded: true });
@@ -170,15 +170,19 @@ test('a belt carries who stands on it, adds to the own speed and lets go in the 
     const { belts = [] } = arena;
     for (const { x, y, z, w, d, vx, vz } of belts) {
       const speed = hypot(vx, vz), dir = { moveX: vx / speed, moveZ: vz / speed }, start = (k: number): V3 => v3(x - (k * dir.moveX * w) / 3, y, z - (k * dir.moveZ * d) / 3);
-      const along = (mine: Partial<Cmd>, k = 1): number => { // k: -1 to start at the other end
-        const m = fightIn(arena, [start(k)]), me = m.players[0];
-        wait(m, 30, mine);
+      const along = (mine: Partial<Cmd>, k = 1, rules: Partial<Rules> = {}, steps = 30): number => { // k: -1 to start at the other end
+        const m = fightIn(arena, [start(k)], rules), me = m.players[0];
+        wait(m, steps, mine);
         return me.vel.x * dir.moveX + me.vel.z * dir.moveZ;
       };
       assert.ok(Math.abs(along({}) - speed) < 0.1);
       assert.ok(Math.abs(along(dir) - 9 - speed) < 0.1);
       assert.ok(Math.abs(along({ moveX: -dir.moveX, moveZ: -dir.moveZ }, -1) + 9 - speed) < 0.1);
       assert.ok(along({ jump: true }) < speed * 0.7, 'the belt moves someone in the air');
+      for (const fun of [[], ['ice']] as Rules['fun'][]) {
+        assert.ok(Math.abs(along({}, 1, { speed: 70, fun }, 60) - speed) < 0.1, 'who stands goes with the belt');
+        assert.ok(Math.abs(along({ moveX: -dir.moveX, moveZ: -dir.moveZ }, -1, { speed: 70, fun }, 60) - speed + MOVE.speed * 0.7) < 0.1, 'who runs against it still gets along');
+      }
       tested++;
     }
     for (const { vx, vz } of belts) assert.equal(hypot(vx, vz), hypot(belts[0].vx, belts[0].vz), 'all belts of an arena are drawn with the same speed');
@@ -201,13 +205,16 @@ test('the belts of Checkout carry everybody over the edge, small or large', () =
   assert.ok(tested >= 8);
 });
 
-test('light air slows the fall of players inside it, not of bullets', () => {
+test('light air slows the fall of players inside it with any gravity, not of bullets', () => {
   let tested = 0;
   each((arena) => {
     const { zones = [], boxes } = arena;
     for (const { min, max, gravity } of zones) {
-      const fall = (y: number): number => { const m = fightIn(arena, [v3(min.x + 0.5, y, min.z + 0.5)]); wait(m, 10); return -m.players[0].vel.y; };
-      assert.ok(Math.abs(fall(max.y - 3) / fall(max.y + 5) - gravity) < 0.01);
+      for (const option of [60, 100, 120]) for (const [y, light] of [[max.y - 3, gravity], [max.y + 5, 1]]) {
+        const m = fightIn(arena, [v3(min.x + 0.5, y, min.z + 0.5)], { gravity: option }), me = m.players[0], vy = me.vel.y;
+        wait(m, 10);
+        assert.ok(Math.abs((vy - me.vel.y) * 6 - (MOVE.gravity * light * option) / 100) < 0.01);
+      }
       const drop = (y: number): number => { const m = fightIn(arena); m.bullets = [bullet(v3(min.x + 0.5, y, min.z + 0.5), v3())]; wait(m, 10); return m.bullets[0].vel.y; };
       assert.equal(drop(max.y - 3), drop(max.y + 5));
       assert.ok(min.y > FALL.y + 5, 'the energy field would throw players very high');
@@ -262,20 +269,9 @@ test('who stands on a pane that breaks falls', () => {
   assert.ok(m.players[1].pos.y < -2);
 });
 
-test('someone thrown up by the energy field breaks through the glass above', () => {
-  for (const size of [0.55, 1, 1.7]) {
-    const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)]), before = floors(m).length, p = m.players[1];
-    p.stats = { ...p.stats, size };
-    let top = -9;
-    for (let i = 0; i < 90; i++) { wait(m); top = Math.max(top, p.pos.y); }
-    assert.ok(top > 1, `size ${size} got only to ${top}`);
-    assert.ok(floors(m).length < before);
-  }
-});
-
 // Low gravity makes everything that is thrown up slower, but not a jump. So the speed alone does not tell them apart.
 test('with any gravity, thrown up players break the glass above, and a jump against a wall of glass does not', () => {
-  for (const rules of [{ gravity: 60 }, { gravity: 120 }, { fun: ['moon'] }] as Partial<Rules>[]) {
+  for (const rules of [{}, { gravity: 60 }, { gravity: 120 }, { fun: ['moon'] }] as Partial<Rules>[]) {
     for (const size of [0.35, 1, 1.7]) {
       const m = fightIn('Glass House', [v3(-14, 0, 5), v3(0, -5, 2.5)], rules), before = floors(m).length, p = m.players[1];
       p.stats = { ...p.stats, size };
@@ -297,36 +293,6 @@ test('on the screen of a guest, someone thrown up goes through the glass althoug
   guest.predict = true;
   for (let i = 0; i < 60; i++) { wait(m); wait(guest); assert.ok(dist(m.players[1].pos, guest.players[1].pos) < 0.01, `step ${i}: ${JSON.stringify([m.players[1].pos, guest.players[1].pos])}`); }
   assert.ok(m.panes.length && !guest.panes.length, 'no glass broke');
-});
-
-test('gravity and speed settings also count for pads, light air and belts', () => {
-  each((arena) => {
-    const { name, pads = [], zones = [], belts = [] } = arena;
-    for (const gravity of [60, 120]) {
-      for (const pad of pads) {
-        const m = fightIn(arena, [v3(pad.x, pad.y, pad.z)], { gravity }), me = m.players[0];
-        let top = 0;
-        for (let i = 0; i < 200; i++) { wait(m); top = Math.max(top, me.pos.y - pad.y); }
-        assert.ok(Math.abs(top - padHeight(pad)) < 0.4, `${name}: ${top} m instead of ${padHeight(pad)}`);
-      }
-      for (const { min, max, gravity: light } of zones) {
-        const m = fightIn(arena, [v3(min.x + 0.5, max.y - 3, min.z + 0.5)], { gravity }), me = m.players[0], vy = me.vel.y;
-        wait(m, 10);
-        assert.ok(Math.abs((vy - me.vel.y) * 6 - (MOVE.gravity * light * gravity) / 100) < 0.01);
-      }
-    }
-    for (const { x, y, z, w, d, vx, vz } of belts) {
-      const speed = hypot(vx, vz), moveX = vx / speed, moveZ = vz / speed;
-      for (const fun of [[], ['ice']] as Rules['fun'][]) {
-        const m = fightIn(arena, [v3(x - (moveX * w) / 3, y, z - (moveZ * d) / 3)], { speed: 70, fun }), me = m.players[0];
-        wait(m, 60);
-        assert.ok(Math.abs(me.vel.x * moveX + me.vel.z * moveZ - speed) < 0.1, 'who stands goes with the belt');
-        const n = fightIn(arena, [v3(x + (moveX * w) / 3, y, z + (moveZ * d) / 3)], { speed: 70, fun }), you = n.players[0];
-        wait(n, 60, { moveX: -moveX, moveZ: -moveZ });
-        assert.ok(Math.abs(you.vel.x * moveX + you.vel.z * moveZ - speed + MOVE.speed * 0.7) < 0.1, 'who runs against it still gets along');
-      }
-    }
-  });
 });
 
 /** Every arena box that moves, with its place in the list. */
@@ -434,30 +400,6 @@ test('who stands on something that moves goes along, small or large', () => {
       }
     }
   });
-});
-
-// Bug (2026-12-29): in Kitchen Scales the pan pressed large players against the beam above, which pushed them out at its far end, 32 m away.
-test('nobody is thrown away by what is above something that goes up, not even the largest', () => {
-  let tested = 0;
-  movers((arena, b, i) => {
-    const { name, boxes } = arena, over = (o: Box): boolean => o.min.x < b.max.x + 1.5 && o.max.x > b.min.x - 1.5 && o.min.z < b.max.z + 1.5 && o.max.z > b.min.z - 1.5;
-    if (!b.move!.y || b.max.y < 0 || !boxes.some((o) => !o.move && o.min.y >= b.max.y && over(o))) return; // gates have a test of their own
-    for (const size of [2, 2.5, 3]) {
-      const m = fightIn(arena, [], { timeLimit: 0 }), me = m.players[0], at = m.boxes.find((o) => o.src === i)!;
-      me.stats = { ...me.stats, size };
-      Object.assign(me, { pos: v3((at.min.x + at.max.x) / 2, at.max.y, (at.min.z + at.max.z) / 2), vel: v3(), grounded: true });
-      const h = size / 2, tall = BODY.height * size, { pos } = me;
-      if (m.boxes.some((o) => pos.x + h > o.min.x && pos.x - h < o.max.x && pos.z + h > o.min.z && pos.z - h < o.max.z && pos.y + tall > o.min.y && pos.y < o.max.y - 0.01)) continue; // no room there
-      for (let s = 0; s < 60 * b.move!.period; s++) {
-        const { x, z } = me.pos;
-        m.players[1].pos = v3(0, 60, 0);
-        wait(m);
-        assert.ok(hypot(me.pos.x - x, me.pos.z - z) < 1, `${name}, box ${i}, size ${size}: from ${x}, ${z} to ${JSON.stringify(me.pos)}`);
-      }
-      tested++;
-    }
-  });
-  assert.ok(tested > 20, `only ${tested}`);
 });
 
 test('a gate lifts whoever stands where it comes up', () => {

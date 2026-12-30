@@ -5,17 +5,14 @@ import { ARENAS } from '../../src/sim/arenas.ts';
 import { v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
 import { Match } from '../../src/sim/match.ts';
-import { cleanRules } from '../../src/sim/rules.ts';
-import { idleCmd } from '../../src/sim/sync.ts';
+import { fight, step } from '../fight.ts';
 
 /** One step of a player who comes from this place with this speed. */
 function fly(pos: V3, vel: V3, boxes?: Box[]): Match {
-  const m = new Match(cleanRules({ arenas: ['Thin Ice'] }), 1), arenaIndex = ARENAS.findIndex((a) => a.name === 'Thin Ice');
-  m.load({ ...m.save(), arenaIndex, phase: 'fight' });
+  const m = fight('Thin Ice');
   if (boxes) Object.defineProperty(m, 'boxesAt', { value: () => boxes });
   Object.assign(m.players[0], { pos, vel, grounded: false });
-  m.events = [];
-  m.step(m.players.map(idleCmd));
+  step(m);
   return m;
 }
 

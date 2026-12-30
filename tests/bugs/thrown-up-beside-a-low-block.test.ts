@@ -5,29 +5,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS, layouts } from '../../src/sim/arenas.ts';
 import type { Arena } from '../../src/sim/arenas.ts';
-import { BODY, DT, FALL, ROUND } from '../../src/sim/config.ts';
+import { BODY, DT, FALL } from '../../src/sim/config.ts';
 import { makeRng, v3 } from '../../src/sim/math.ts';
 import type { V3 } from '../../src/sim/math.ts';
 import { Match } from '../../src/sim/match.ts';
-import type { Player } from '../../src/sim/match.ts';
-import { cleanRules } from '../../src/sim/rules.ts';
-import { idleCmd } from '../../src/sim/sync.ts';
-import '../no-intro.ts';
+import { fight, inside, step } from '../fight.ts';
 
 /** The first fight in this version of an arena. Player 0 has this size, the other one is high above. */
 function fightIn(arena: Arena, size: number, timeLimit = 0): Match {
-  const m = new Match(cleanRules({ timeLimit }), 1), [me] = m.players;
-  Object.defineProperty(m, 'arena', { value: arena });
-  m.load({ ...m.save(), phase: 'countdown', phaseT: ROUND.countdown });
-  m.step(m.players.map(idleCmd));
+  const m = fight(arena, [], { timeLimit }), [me] = m.players;
   me.stats = { ...me.stats, size };
   return m;
 }
-const inside = (m: Match, { pos: { x, y, z }, stats: { size } }: Player, by = 0): boolean => {
-  const h = BODY.half * size - by;
-  return m.boxes.some((b) => x + h > b.min.x && x - h < b.max.x && z + h > b.min.z && z - h < b.max.z && y + BODY.height * size - by > b.min.y && y + by < b.max.y);
-};
-const step = (m: Match): boolean => { m.events = []; m.players[1].pos = v3(0, 60, 0); m.step(m.players.map(idleCmd)); return m.events.some((e) => e.type === 'fallBounce' && e.id === 0); };
+const bounce = (m: Match): boolean => { m.players[1].pos = v3(0, 60, 0); return step(m).some((e) => e.type === 'fallBounce' && e.id === 0); };
 
 /** Falls from here onto the energy field. Whether they got there. It has to cost health and to throw them up from where they are, not to put them higher. */
 function falls(m: Match, from: V3, what: string): boolean {
@@ -36,7 +26,7 @@ function falls(m: Match, from: V3, what: string): boolean {
   if (inside(m, me)) return false;
   for (let i = 0; i < 60; i++) {
     const { hp } = me;
-    if (step(m)) {
+    if (bounce(m)) {
       assert.ok(me.pos.y === FALL.y && me.vel.y === FALL.bounce, `${what}: from ${JSON.stringify(from)} to ${JSON.stringify(me.pos)}`);
       assert.ok(Math.abs(hp - me.hp - FALL.damage) < 1e-9, `${what}: costs ${hp - me.hp}`);
       return true;
@@ -53,7 +43,7 @@ test('whoever falls off the edge of Pop-up Book is thrown back up from the field
       const what = `size ${size}, ${seconds} s`;
       m.clock = seconds / DT;
       assert.ok(falls(m, v3(x, -3.5 - 1.5 * size, z), what), `${what}: no fall at ${x}, ${z}`);
-      for (let i = 0; i < 120 && !me.grounded; i++) { m.players[1].pos = v3(0, 60, 0); m.step([{ ...idleCmd(), moveX: -Math.sign(x) * Number(z ** 2 < 9), moveZ: -Math.sign(z) * Number(z ** 2 > 9) }, idleCmd()]); }
+      for (let i = 0; i < 120 && !me.grounded; i++) { m.players[1].pos = v3(0, 60, 0); step(m, { moveX: -Math.sign(x) * Number(z ** 2 < 9), moveZ: -Math.sign(z) * Number(z ** 2 > 9) }); }
       assert.ok(me.grounded && me.pos.y >= 0, `${what}: does not come back from ${x}, ${z}, is at ${JSON.stringify(me.pos)}`);
     }
   }
@@ -80,7 +70,7 @@ test('the rising field still lifts everybody through what is above them, and nob
     let bounces = 0, top = -Infinity;
     for (m.clock = (60 + from.y - FALL.y) / DT; m.fieldY < from.y + 9;) {
       me.hp = 1e9;
-      bounces += Number(step(m));
+      bounces += Number(bounce(m));
       top = Math.max(top, me.pos.y);
       assert.ok(!inside(m, me, 0.01), `${what}: inside a box at ${JSON.stringify(me.pos)}`);
       if (name !== 'Snack Machine') assert.ok(Math.abs(me.pos.x) < wide && Math.abs(me.pos.z) < deep, `${what}: out of the room at ${JSON.stringify(me.pos)}`);

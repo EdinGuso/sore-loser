@@ -2,7 +2,7 @@ import { CARDS, TIERS } from '../sim/cards.ts';
 import type { CardId, Tier } from '../sim/cards.ts';
 import type { CardPick, Match } from '../sim/match.ts';
 import { oddsStep } from '../sim/offer.ts';
-import { chipHtml, chipsOf } from './chips.ts';
+import { chipHtml, chipsOf, PARTS } from './chips.ts';
 import type { Chip } from './chips.ts';
 import { bigEyes, FOE, INK, ME, steady } from './draw.ts';
 import { $, draw, make, miniCards } from './hud.ts';
@@ -10,7 +10,7 @@ import type { Hud } from './hud.ts';
 import { lookAt } from './look.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
-import { inWords, PARTS, valuesOf } from './values.ts';
+import { inWords, valuesOf } from './values.ts';
 import './pick.css';
 
 /** The paper of each tier: length and depth of the teeth at its sides. */

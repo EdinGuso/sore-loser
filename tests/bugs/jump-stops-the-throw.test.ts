@@ -4,23 +4,16 @@ import { test } from 'node:test';
 import { ARENAS } from '../../src/sim/arenas.ts';
 import { v3 } from '../../src/sim/math.ts';
 import type { V3 } from '../../src/sim/math.ts';
-import { Match } from '../../src/sim/match.ts';
-import { cleanRules } from '../../src/sim/rules.ts';
-import { idleCmd } from '../../src/sim/sync.ts';
+import { fight, step } from '../fight.ts';
 
 /** How high somebody gets who falls from here and presses jump so many steps after being thrown up, or never. */
 function height(arena: string, pos: V3, by: 'fallBounce' | 'pad', press: number | null): number {
   const run = (at: number): { thrown: number; top: number } => {
-    const m = new Match(cleanRules({ arenas: [arena] }), 1), [p] = m.players;
-    m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === arena), phase: 'fight' });
+    const m = fight(arena), [p] = m.players;
     Object.assign(p, { pos: { ...pos }, prev: { ...pos }, vel: v3(0, -10), grounded: false, jumpsLeft: 0 });
     let thrown = -1, top = -Infinity;
     for (let i = 0; i < 150 && (thrown < 0 || p.vel.y > 0 || i < at + 2); i++) {
-      const cmds = m.players.map(idleCmd);
-      cmds[0].jump = i === at;
-      m.events = [];
-      m.step(cmds);
-      if (thrown < 0 && m.events.some((e) => e.type === by && e.id === 0)) thrown = i;
+      if (step(m, { jump: i === at }).some((e) => e.type === by && e.id === 0) && thrown < 0) thrown = i;
       if (thrown >= 0) top = Math.max(top, p.pos.y);
     }
     assert.ok(thrown > 8, `${by} did not happen in ${arena}`);

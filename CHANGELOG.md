@@ -3,6 +3,10 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- Every card is described only once (0.28.1). It had a second set of words that no player ever saw and that only a test read. Now the finished tickets stand in `tests/numbers.txt`, where a wrong number is a line of its own: of 63 planted ones the old test and the new list both notice 63. A changed word on a ticket needs `npm run fingerprints:update`, too.
+- Recordings from before 2026-12-29 are no longer supported. 18 files of six old versions were tried, and none replayed, because arenas and cards have changed since.
+- All that the screen says about a value of a player stands in one table, and which events only the host decides in another. The type-check names what is forgotten there, and in the states that a guest takes over.
+- Bug tests start a fight with `tests/fight.ts` instead of building it by hand each time. Five tests that a neighbour covers are gone, and two bug tests have moved into the ones that test the same rule, agreed by the owner. Of 72 planted mistakes the shorter tests notice the same ones as before.
 - The start of a match, who has left, who is back and whether the host looks at another window come with the list that everybody gets after each change anyway (0.28.0, so everybody has to reload the page). Before, these were five kinds of messages, and messages can overtake each other: when the host stopped a match right after its start, a guest could sit in the match that was over.
   Now the newest list is always right. In 4000 random lobbies with late, mixed-up and doubled messages the old way left wrong names, wrong bots or a match that was over on some screen, the new one on none. In the right order both ways tell everybody the same news. A list during a match of 8 grows from about 0.8 to 1.2 kB, and one goes out about every 2 seconds.
 - A guest who joins or comes back while the host looks at another window hears of it, too.

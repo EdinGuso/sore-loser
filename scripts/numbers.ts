@@ -1,4 +1,4 @@
-// All numbers of the tuning values, cards and arenas as lines of text, saved in tests/numbers.txt. A fingerprint only says that something plays differently. Here
+// All numbers of the tuning values, cards, tickets and arenas as lines of text, saved in tests/numbers.txt. A fingerprint only says that something plays differently. Here
 // a wrong number is a line of its own, also of a card or an arena that the fixed matches never meet.
 import { ARENAS, layouts, SCORES } from '../src/sim/arenas.ts';
 import { CARD_IDS, CARDS, limit, statsFor } from '../src/sim/cards.ts';
@@ -6,6 +6,7 @@ import type { Stats } from '../src/sim/cards.ts';
 import * as config from '../src/sim/config.ts';
 import type { Box } from '../src/sim/math.ts';
 import { ODDS } from '../src/sim/offer.ts';
+import { chipsOf } from '../src/view/chips.ts';
 
 const num = (x: number): string => String(Number(x.toFixed(4)));
 /** One line for each number, or for each list of numbers. */
@@ -41,6 +42,7 @@ export const numbers = (): string => [
     const { tier, plus, more, less, max, not } = CARDS[id];
     return [`card ${id}: ${tier}, at most ${max}, not with ${not.join(', ') || 'nothing'}`, ...list(`card ${id}`, { ...plus && { plus }, ...more && { more }, ...less && { less } })];
   }),
+  ...CARD_IDS.map((id) => `ticket ${id}: ${chipsOf(CARDS[id]).map(({ kind, when, parts, words }) => `${kind} ${when ? `${when} > ` : ''}${parts.map((p) => p.join(' ')).join(', ')}: ${words}`).join(' | ')}`),
   ...ARENAS.flatMap((a) => layouts(a).flatMap((l, i) => {
     const name = `${a.name}${a.score ? ` ${SCORES[i].join(':')}` : i ? ' large' : ''}`;
     return [

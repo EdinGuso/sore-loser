@@ -3,7 +3,7 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. The rest of the large clean-up: less code in the rules, the tests, the picture and the sound. First, because everything after it gets easier.
+1. The rest of the large clean-up: less code in the picture and the sound. First, because everything after it gets easier.
 2. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first. With it: the chosen word in the options that disappears (yellow on yellow), and whether the arena groups Small and Large still help, since most arenas have two sizes.
 3. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
 4. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
