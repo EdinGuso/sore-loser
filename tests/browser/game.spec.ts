@@ -39,6 +39,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   await page.clock.runFor(1000); // AGAIN sleeps for a moment
   await page.click('#rematch');
   await until(page, 'game.match.phase === "fight"', 5);
+  await expect(page.locator('#end')).toBeHidden();
   expect(await page.evaluate('[game.mode, game.match.fight, ...game.match.score]')).toEqual(['play', 1, 0, 0]);
   expect(errors).toEqual([]);
 });
@@ -46,14 +47,17 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
 test('keyboard and mouse reach the game', async ({ page }) => {
   const errors = watch(page);
   const me = <T>(field: string): Promise<T> => page.evaluate<T>(`game.match.players[0].${field}`);
+  const camera = (): Promise<{ x: number; z: number; turn: number }> => page.evaluate('({ ...game.view.camera.position, turn: game.view.camera.rotation.y })');
   await fight(page);
 
-  const start = await me<{ x: number; z: number }>('pos');
+  const start = await me<{ x: number; z: number }>('pos'), from = await camera();
   await page.keyboard.down('KeyW');
   await page.clock.runFor(500);
   await page.keyboard.up('KeyW');
   const end = await me<{ x: number; z: number }>('pos');
   expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(1); // in Crossing, a wall stops the player after 1.4 m
+  const to = await camera();
+  expect(Math.hypot(to.x - from.x, to.z - from.z), 'the camera comes along').toBeGreaterThan(1);
 
   // The clock stands still between down and up, so the click is always shorter than one step.
   await page.mouse.move(320, 180);
@@ -61,6 +65,7 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   await page.mouse.up();
   await page.clock.runFor(1000);
   expect(await me('shots')).toBe(1);
+  expect(Math.abs((await camera()).turn - to.turn), 'the camera turns with the mouse').toBeGreaterThan(0.1);
 
   await page.keyboard.press('KeyE');
   await page.clock.runFor(50);
@@ -935,10 +940,11 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');
   await host.click('#go');
   for (const page of [host, mia, tom]) await mode(page, 'end');
-  const score = await host.evaluate<number[]>('game.match.score'), cells = (page: Page): Promise<string[]> => page.locator('#table td:nth-child(3)').allTextContents();
+  const score = await host.evaluate<number[]>('game.match.score'), cells = (page: Page): Promise<string[]> => page.locator('#table td:not(:first-child, :last-child)').allTextContents();
   expect(score[0] + score[1]).toBe(1);
   await expect(tom.locator('#endScore')).toHaveText(`Final score ${score[0]} : ${score[1]}`);
   await expect(mia.locator('#endScore')).toHaveText(`Final score ${score[1]} : ${score[0]}`);
+  expect(await cells(host)).toEqual(Array(12).fill(expect.stringMatching(/^\d+%?$/))); // knock-outs, damage and hits of four players
   await expect.poll(() => cells(mia)).toEqual(await cells(host));
 
   for (const page of [host, mia, tom]) await page.click('#rematch');
