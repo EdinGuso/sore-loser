@@ -197,6 +197,19 @@ function showAddress(box: HTMLElement): void {
 }
 
 // ---------- Screens ----------
+/** What a click hits. Words beside a field belong to the field. */
+const hitBy = (e: Event): HTMLElement => { const at = e.target as HTMLElement; return at.closest('label')?.control ?? at.closest('button') ?? at; };
+/** Some buttons are drawn anew after every click, and stay the same card or have the same name. */
+const sameButton = (a: HTMLElement, b: HTMLElement): boolean => a === b || (!!b.ariaLabel && a.ariaLabel === b.ariaLabel) || (!!b.dataset.card && a.dataset.card === b.dataset.card);
+let pressed = document.body, before = pressed; // what the last two presses of the mouse or a finger hit
+addEventListener('pointerdown', (e) => { before = pressed; pressed = hitBy(e); }, true);
+// The second click of a double click hits whatever the first one has brought to this place. It counts only on the same button. Keys and screen readers click with detail 0 or 1.
+addEventListener('click', (e) => {
+  if (e.detail < 2 || sameButton(before, hitBy(e))) return;
+  pressed = before; // a third click is no better
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
 function show(m: Mode): void {
   mode = m;
   document.body.dataset.mode = m;

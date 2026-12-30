@@ -20,6 +20,10 @@ test('a lobby is only on this PC until somebody is invited, and stays when that 
   await open(page, '/?peer=9');
   await page.click('#play');
   await page.click('#fill-3');
+  // Fast clicks on the same button all count, also when it is drawn anew. But not on the next bot, who moves to the place of the first.
+  await page.dblclick('#team0 [aria-label^="Remove"]');
+  await expect(page.locator('.jaw li:not(.free)')).toHaveCount(5);
+  await page.click('#fill-3');
   await page.click('button:has-text("Sniper")');
   await expect(page.locator('#codeBox')).toBeHidden();
   expect(asked).toEqual([]);
@@ -224,7 +228,8 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   await mia.evaluate('game.lobby.link.conn.close()');
   await expect(mia.locator('#messageText')).toContainText('The connection to the host was lost');
   // The only way back was over the start screen, and nothing said that the code was still there.
-  await mia.click('#joinAgain');
+  // Bug (2026-12-30): the second click of a double click hit BACK, which had just appeared there, and one was on the start screen.
+  await mia.dblclick('#joinAgain');
   await expect(mia.locator('#lobbyText')).toBeVisible(); // while it connects, the words from before still stand there unseen
   await expect(mia.locator('#lobbyText')).toContainText('You play again in the next fight.');
   await mia.evaluate('game.lobby.link.conn.close()');

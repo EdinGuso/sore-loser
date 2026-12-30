@@ -99,7 +99,11 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   expect((await cards()).includes('moon')).toBe(false);
   await page.click('#rangeOwn .out');
   expect(await cards()).toEqual([]);
+  // Fast clicks on the same card all count, also when it is drawn anew.
+  await page.dblclick('#shelf [data-card="big"]');
   await page.click('#shelf [data-card="big"]');
+  await page.dblclick('#rangeOwn [data-card="big"]');
+  expect(await cards()).toEqual(['big']);
 
   // Back in the game. The first dummy stands right ahead.
   await page.keyboard.press('Tab');
@@ -819,7 +823,8 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.click('button:has-text("Sniper")');
   await page.click('#openOptions');
   await page.click('#tile-rounds');
-  await page.click('[aria-label="Fewer"]');
+  await page.dblclick('[aria-label="Fewer"]'); // fast clicks on the same button all count
+  await page.click('[aria-label="More"]');
   await choose('fights', 2);
   await choose('fun', 1);
   await choose('arenas', 2);
@@ -852,7 +857,10 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.keyboard.press('Escape');
   const changed = await page.locator('.tile.new').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('aria-label')));
   expect(changed).toEqual(['rounds: 4', 'fights a round: 3', 'arenas: Ring', 'fun: Moon', 'cards: No yellow', 'starting cards: 1', 'bullet speed: 200%', 'gravity: 90%', 'falling costs: 15', 'friendly fire: On', 'help small team: Off'].map((t) => `${t}, changed`));
-  await page.click('#options > .mouth');
+  // Bug (2026-12-30): the second click of a double click hit GO, which had just appeared there, and the match started.
+  await page.dblclick('#options > .mouth');
+  await expect(page.locator('#options')).toBeHidden();
+  expect(await page.evaluate('game.mode')).toBe('lobby');
   await page.click('#go');
   await page.clock.runFor(500);
   await expect(page.locator('#pickInfo')).toContainText('1 / 1');
