@@ -5,7 +5,7 @@ import { ARENAS } from '../../src/sim/arenas.ts';
 for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every arena that has one']] as const) {
   test(`${which} is drawn without an error`, async ({ page }) => {
     test.setTimeout(400_000);
-    const errors: string[] = [], broken: Record<string, string[]> = {};
+    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.clock.install({ time: 0 });
@@ -17,15 +17,17 @@ for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every
     for (const [index, { name, large }] of ARENAS.entries()) {
       if (size > 1 && !large) continue;
       const before = await page.evaluate<number>(`{
-        const m = game.match;
+        const m = game.match, { world } = game.view;
+        world.current = null;
+        world.arena.built.clear(); // so that nothing is left of the arena before
         m.load({ ...m.save(), arenaIndex: ${index} });
         m.placePlayers(); // the picture of an arena is made when a fight starts
         game.view.renderer.info.render.frame;
       }`);
-      await page.clock.runFor(34);
-      expect(await page.evaluate(`[game.mode, game.view.world.current.name, game.view.renderer.info.render.frame > ${before}]`)).toEqual(['play', name, true]);
-      if (errors.length) broken[name] = errors.splice(0);
+      await page.clock.runFor(34).catch((e) => errors.push(String(e)));
+      expect(errors, name).toEqual([]);
+      const drawn = await page.evaluate(`[game.mode, game.view.world.current.name, game.view.renderer.info.render.frame > ${before}, game.view.world.arena.built.children.length > 0]`);
+      expect(drawn, `${name} is not drawn`).toEqual(['play', name, true, true]);
     }
-    expect(broken).toEqual({});
   });
 }
