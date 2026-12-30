@@ -12,13 +12,12 @@ import { MODE } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { noFx } from '../sim/powers.ts';
 import { Cat } from './cat.ts';
-import { Character, outfit } from './character.ts';
+import { Character, GUN_X } from './character.ts';
 import { Crowd } from './crowd.ts';
 import { Dolls, hidden } from './dolls.ts';
 import { Effects } from './effects.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
-import type { Now, Wearer } from './looks.ts';
 import { Shots } from './shots.ts';
 import { $ } from './hud.ts';
 import { Sheets } from './sheets.ts';
@@ -48,9 +47,7 @@ export class View {
   private dolls = new Dolls();
   private sheets = new Sheets(this.scene);
   readonly cat: Cat;
-  private fpGun = new THREE.Group();
-  private fpWear: Wearer | null = null;
-  private fpKey = '-';
+  private fpGun = new THREE.Object3D(); // the place of the gun in first person, seen from the camera
   private spots: THREE.Vector3[] = []; // where the feet of the players are drawn
   private teams: number[] = [];
   /** Which player is sitting at this screen. */
@@ -146,7 +143,6 @@ export class View {
     this.build(m.arena);
     this.shots.clear();
     this.crowd.clear();
-    this.fpKey = '-';
     this.lens.paradeT = 0;
   }
 
@@ -260,7 +256,6 @@ export class View {
     else this.lens.place(m, m.players[this.watch], this.spots[this.watch], { own: this.watch === this.me, rise: this.chars[this.watch].rise, radius: this.world.arena.radius, shake: this.fx.trauma ** 2, calm: this.fx.calm }, realDt, time);
     this.camera.updateMatrixWorld();
 
-    let mineNow: Now | null = null;
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
       const hide = !menu && (p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
@@ -270,11 +265,10 @@ export class View {
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
       const char = this.chars[p.id];
       char.followed = !menu && p.id === this.watch;
-      const now = char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
+      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
       const posing = !menu && hidden(m, p, this.me);
       char.bar.visible = !posing;
       char.draw(this.crowd, p, !hide, posing);
-      if (p.id === this.me) mineNow = now;
       if (p.alive && !hide && !posing && dt > 0) this.decorate(p, char, spot, dt);
     }
     const behind = !menu && !this.lens.air;
@@ -295,7 +289,7 @@ export class View {
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
-    this.updateFpGun(m, mine, menu, dt, time, mineNow!);
+    this.drawFpGun(mine, menu, dt, time);
     for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);
     this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt);
     this.crowd.end(dt);
@@ -324,29 +318,20 @@ export class View {
   }
   private stepT: number[] = [];
 
-  private updateFpGun(m: Match, p: Player, menu: boolean, dt: number, time: number, now: Now): void {
+  /** In first person the gun of the own character is drawn in front of the camera. */
+  private drawFpGun(p: Player, menu: boolean, dt: number, time: number): void {
     if (menu || !p.alive || this.lens.inside <= 0.75 || this.lens.paradeT > 0 || this.lens.air) return;
-    const cards = m.cardsOf(p), key = cards.join();
-    if (key !== this.fpKey) {
-      this.fpKey = key;
-      this.fpWear = outfit(cards, p.stats, COLORS[0]);
-      this.fpGun.clear();
-      this.fpGun.add(this.fpWear.gun);
-    }
-    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0, wear = this.fpWear!;
-    const char = this.chars[p.id], { kick } = char, k = 0.4 / Math.max(1, wear.length / 1.1);
-    wear.gun.position.set(0, 0, 0);
-    for (const move of wear.moves) move(now);
-    this.fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (p.reloadT > 0 ? 0.14 : 0), -0.6 + kick * 0.08);
-    const tilt = p.reloadT > 0 ? -0.6 : 0;
-    this.fpGun.rotation.x += (tilt + kick * 0.3 - this.fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
-    this.fpGun.scale.setScalar(k);
-    this.fpGun.updateMatrix();
-    this.fpGun.matrixAutoUpdate = false;
-    this.fpGun.matrix.premultiply(this.camera.matrixWorld);
-    this.fpGun.updateMatrixWorld(true);
-    this.crowd.draw(this.fpGun, time);
-    wear.tip.getWorldPosition(char.muzzle);
+    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0, { fpGun } = this, char = this.chars[p.id], { kick, wear } = char, { gun } = wear;
+    const k = 0.4 / Math.max(1, wear.length / 1.1), shake = gun.position.x - GUN_X;
+    fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run + shake * k, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (p.reloadT > 0 ? 0.14 : 0), -0.6 + kick * 0.08);
+    fpGun.rotation.x += ((p.reloadT > 0 ? -0.6 : 0) + kick * 0.3 - fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
+    fpGun.scale.setScalar(k);
+    fpGun.updateMatrix();
+    gun.matrixWorld.multiplyMatrices(this.camera.matrixWorld, fpGun.matrix);
+    for (const part of gun.children) part.updateMatrixWorld(true);
+    this.crowd.draw(gun, null);
+    char.muzzle.setFromMatrixPosition(wear.tip.matrixWorld);
+    gun.updateWorldMatrix(true, true); // back to the body, from where it flies off
   }
 
   /** Someone is out: everything they wore flies off. */

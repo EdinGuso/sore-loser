@@ -13,6 +13,7 @@ import type { Style } from './shots.ts';
 const METAL = '#4a4364', WHITE = '#f4efff', BLACK = '#15101f', ANGRY = new THREE.Color('#ff2a1c'), ICY = new THREE.Color('#dffaff'), COLD = new THREE.Color('#9fe8ff'), HOT = new THREE.Color('#ff6a1f');
 const FLASH = new THREE.Color('#ffffff'), GHOST = new THREE.Color('#cfd8ff');
 const HALF = Math.PI / 2;
+export const GUN_X = 0.72; // beside the body, so that its owner sees it from behind
 
 /** Everything the cards of a player look like, and the gun. The body itself comes from Character. */
 export function outfit(cards: CardId[], stats: Stats, color: string, fresh = new Set<Family>(), born = -9, paper: Family | null = null): Wearer {
@@ -151,7 +152,7 @@ export class Character {
   }
 
   /** foe: where the nearest opponent stands. known: whether a mark on this player shows through walls. */
-  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean): Now {
+  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean): void {
     const size = p.stats.size, w = this.wear, ghost = p.fx.ghost > 0;
     this.time = time;
     this.root.visible = p.alive;
@@ -162,7 +163,7 @@ export class Character {
       p, time, dt, speed: run, up: p.grounded ? 0 : p.vel.y, kick: this.kick, shield: p.blockT / p.stats.blockTime, far: Math.hypot(dx, dz),
       way: foe ? Math.atan2(-dx, -dz) - yaw : 0, hp: p.hp / p.stats.maxHp,
     };
-    if (!p.alive) return now;
+    if (!p.alive) return;
 
     // Squash and stretch spring. Whoever has Rubber Rounds wobbles longer.
     this.squashV += (-this.squash * 260 - this.squashV * (w.jelly ? 5 : 15)) * dt;
@@ -206,7 +207,7 @@ export class Character {
     // Gun and noodle arms
     this.kick *= Math.exp(-14 * dt);
     w.gun.rotation.set(pitch + this.kick * 0.5 - (w.length - 0.65) * 0.06, 0, 0);
-    w.gun.position.set(0.72, 0.88, -0.4 + this.kick * 0.24); // beside the body, so that its owner sees it from behind
+    w.gun.position.set(GUN_X, 0.88, -0.4 + this.kick * 0.24);
     w.hand.position.set(0.6, 0.8, -0.72);
     if (p.stats.back || w.hand.children.length) w.hand.position.set(-0.56, 0.72 + Math.sin(this.walk) * 0.06 * run, -0.42);
     w.hand.rotation.x = -0.2 + Math.sin(this.walk) * 0.2 * run;
@@ -250,7 +251,6 @@ export class Character {
     for (const move of w.moves) move(now);
     this.rig.updateMatrixWorld(true);
     w.tip.getWorldPosition(this.muzzle);
-    return now;
   }
 
   /** Hands the crowd copies of this character, which itself has to be in the middle of the world. */

@@ -220,7 +220,7 @@ test('first person still has a gun after the first match', async ({ page }) => {
   const parts = (): Promise<number> => page.evaluate(`{
     const { view, match } = game, { crowd } = view, draw = crowd.draw;
     let n = 0;
-    crowd.draw = function (root, ...rest) { if (root === view.fpGun) root.traverseVisible((o) => { if (o.shape) n++; }); return draw.call(this, root, ...rest); };
+    crowd.draw = function (root, ...rest) { if (root === view.chars[view.me].wear.gun) root.traverseVisible((o) => { if (o.shape) n++; }); return draw.call(this, root, ...rest); };
     view.render(match, 1, 0, 0, 0, false);
     delete crowd.draw;
     n;
