@@ -14,7 +14,7 @@ Object.assign(ROUND, { intro: 0.5, reveal: 0.8, revealMore: 0 }); // nothing hap
 type Wire = { at: number; data: string | ArrayBuffer }[];
 
 /** What only the host decides, so every guest has to hear of each one. Of the others, for example blocks, guests show their own guess. */
-export const TOLD = ['hit', 'death', 'glass', 'effect', 'picked'] as const;
+export const TOLD = ['hit', 'death', 'glass', 'effect', 'picked', 'fightStart', 'go', 'fightOver', 'matchOver'] as const;
 const count = (all: Record<string, number>, events: GameEvent[]): void => { for (const e of events) all[e.type] = (all[e.type] ?? 0) + 1; };
 
 /** What is measured on the screen of one guest. */
