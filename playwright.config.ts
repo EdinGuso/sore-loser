@@ -17,7 +17,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5199',
     channel: 'msedge', // installed on Windows and on GitHub's Ubuntu machines, so nothing is downloaded
     viewport: { width: 640, height: 360 },
-    trace: 'retain-on-failure',
+    trace: { mode: 'retain-on-failure', snapshots: false }, // the pictures stay. Copies of the page at every step made the tests much slower
     // With this permission browsers connect by plain address. Otherwise they need a name lookup that networks may block.
     permissions: ['microphone'],
     launchOptions: {

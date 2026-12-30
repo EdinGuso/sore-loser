@@ -1,13 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
-
-/** Opens the game with a clock that only moves in `runFor`, and draws few pictures. */
-async function openFrozen(page: Page): Promise<void> {
-  await page.clock.install({ time: 0 });
-  await page.goto('/?intro=0');
-  await page.evaluate(`{ const { composer } = game.view, draw = composer.render.bind(composer); let n = 0; composer.render = (dt) => { if (n++ % 60 === 0) draw(dt); }; }`);
-  await page.clock.pauseAt(3_600_000);
-}
+import { openFrozen } from './page.ts';
 
 // Bug (2026-12-29): the first step turned the player to where the camera behind the menu looked, and the view then took that over.
 test('the shooting range opens with a look at the dummies', async ({ page }) => {
