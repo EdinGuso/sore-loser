@@ -55,7 +55,7 @@ export interface LobbyEvents {
 }
 
 /** Why the other side ended the connection. */
-export type Why = 'left' | 'full' | 'removed' | 'version' | 'flood';
+export type Why = 'left' | 'lost' | 'full' | 'removed' | 'version' | 'flood';
 export interface LobbyLink extends Connection {
   /** Round trip in milliseconds. */
   readonly ping: number;

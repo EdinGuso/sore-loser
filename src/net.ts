@@ -31,7 +31,7 @@ const LAG = Number(dev.get('lag') ?? 0), LATE = Number(dev.get('late') ?? 0) / 1
 const PEER = import.meta.env.DEV && Number(dev.get('peer'));
 
 /** Texts for the player when a connection is over. */
-const REASONS: Record<Why | 'lost', string> = {
+const REASONS: Record<Why, string> = {
   left: 'The host has left the game.',
   full: 'This game is full. It has room for 8 people.',
   removed: 'The host has removed you from the game.',
@@ -54,14 +54,14 @@ export class Link implements LobbyLink {
   /** guest: whether the other side is a guest, who may send only little. */
   constructor(conn: DataConnection, guest: boolean, on: LinkEvents) {
     this.conn = conn;
-    const end = (reason: string): void => { if (!this.done) { this.close(); on.closed(reason); } };
+    const end = (reason: string, why?: Why): void => { if (!this.done) { this.close(why); on.closed(reason); } };
     const most = guest ? FROM_GUEST : FROM_HOST, all = new Limit(most.rate, most.burst), wants = new Limit(WANTS_RATE, WANTS_BURST);
     conn.on('open', () => {
       if (this.done) return; // given up while it was still opening
       this.heard = performance.now();
       this.timer = window.setInterval(() => {
         this.send({ t: 'ping', at: performance.now() });
-        if (performance.now() - this.heard > SILENCE_TIMEOUT) end(REASONS.lost);
+        if (performance.now() - this.heard > SILENCE_TIMEOUT) end(REASONS.lost, 'lost');
       }, 1000);
       on.open();
     });
