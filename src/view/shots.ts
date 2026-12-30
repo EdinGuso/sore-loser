@@ -7,6 +7,7 @@ import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
 import { flightOf } from '../sim/powers.ts';
 import type { Character } from './character.ts';
+import { send } from './crowd.ts';
 import type { Crowd, Shape } from './crowd.ts';
 import type { Effects } from './effects.ts';
 import { powerOf, wornBy } from './looks.ts';
@@ -230,11 +231,7 @@ export class Shots {
       this.trails.delete(id);
     }
     this.cores.count = n;
-    if (n) for (const a of [this.cores.instanceMatrix, this.cores.instanceColor!]) {
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, n * a.itemSize); // only what is used goes to the graphics card
-      a.needsUpdate = true;
-    }
+    send(n, this.cores.instanceMatrix, this.cores.instanceColor!);
     this.wrecks = this.wrecks.filter((x) => (x.t += dt / WRECK) < 1);
     for (const { at: where, t, part } of this.wrecks) this.piano(pos.copy(where).setY(where.y - t * 1.9 * part), where.x, 0, part, 1 - t * 0.85);
     this.beams = this.beams.filter((x) => (x.t += dt) < x.dur);

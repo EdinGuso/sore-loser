@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Box, V3 } from '../sim/math.ts';
+import { send } from './crowd.ts';
 import type { Style } from './shots.ts';
 
 const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100; // TRAIL: new trail particles per picture
@@ -471,11 +472,7 @@ export class Effects {
       c[i * 3] = a.r * shine; c[i * 3 + 1] = a.gr * shine; c[i * 3 + 2] = a.b * shine;
     }
     mesh.count = parts.length;
-    if (parts.length) for (const a of [mesh.instanceMatrix, mesh.instanceColor!]) {
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, parts.length * a.itemSize); // only what is used goes to the graphics card
-      a.needsUpdate = true;
-    }
+    send(parts.length, mesh.instanceMatrix, mesh.instanceColor!);
   }
 
   private updateSprites(dt: number): void {
@@ -491,6 +488,6 @@ export class Effects {
       age.setX(i, f);
     });
     geometry.instanceCount = this.sprites.length;
-    for (const a of [place, facing, color, age]) a.needsUpdate = true;
+    send(this.sprites.length, place, facing, color, age);
   }
 }

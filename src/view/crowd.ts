@@ -45,6 +45,15 @@ interface Debris { shape: Shape; m: THREE.Matrix4; color: THREE.Color; tier: num
 const DROP = 0.35, SETTLE = 0.9; // seconds until a new part has landed, and until it rests
 const tmp = new THREE.Matrix4(), turn = new THREE.Matrix4(), p = new THREE.Vector3();
 
+/** Only the first n of these go to the graphics card, the rest is not used in this picture. */
+export function send(n: number, ...all: THREE.InstancedBufferAttribute[]): void {
+  if (n) for (const a of all) {
+    a.clearUpdateRanges();
+    a.addUpdateRange(0, n * a.itemSize);
+    a.needsUpdate = true;
+  }
+}
+
 /** Draws all parts of all characters with one call per shape, whatever people wear. */
 export class Crowd {
   /** For people who are sensitive to it: nothing pulses, and less flies around. */
@@ -173,12 +182,7 @@ export class Crowd {
     for (const { mesh, look, n } of this.all()) {
       mesh.count = n;
       mesh.visible = n > 0;
-      if (!n) continue;
-      for (const a of [mesh.instanceMatrix, mesh.instanceColor!, look]) {
-        a.clearUpdateRanges();
-        a.addUpdateRange(0, n * a.itemSize);
-        a.needsUpdate = true;
-      }
+      send(n, mesh.instanceMatrix, mesh.instanceColor!, look);
     }
   }
 }

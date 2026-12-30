@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BODY, ROUND } from '../sim/config.ts';
-import { segBoxes, segSphere, v3 } from '../sim/math.ts';
+import { add, scale, segBoxes, segSphere, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { bend, lookout, pullOf } from './flight.ts';
@@ -64,15 +64,14 @@ export class Lens {
     // Start the ray level with the player, so things between camera and player are ignored.
     const p = spots[me];
     const skip = Math.max(0, (p.x - o.x) * dir.x + (p.y + 1 - o.y) * dir.y + (p.z - o.z) * dir.z) + 0.4;
-    const from = v3(o.x + dir.x * skip, o.y + dir.y * skip, o.z + dir.z * skip);
-    const reach = 90, d = v3(dir.x * reach, dir.y * reach, dir.z * reach);
+    const from = add(o, dir, skip), d = scale(dir, 90);
     let t = segBoxes(from, d, m.boxes)?.t ?? 1;
     for (const foe of m.players) {
       if (!foe.alive || !m.canHit(me, foe)) continue;
       const f = spots[foe.id], r = BODY.height * foe.stats.size * 0.5, h = segSphere(from, d, v3(f.x, f.y + r, f.z), r);
       if (h >= 0 && h < t) t = h;
     }
-    return v3(from.x + d.x * t, from.y + d.y * t, from.z + d.z * t);
+    return add(from, d, t);
   }
 
   /** Puts the camera behind the player, or into the head. */
@@ -93,7 +92,7 @@ export class Lens {
     this.jumped.multiplyScalar(Math.exp(-16 * dt));
     const flight = this.tour(m, now.calm, dt);
     if (m.phase !== 'countdown') this.paradeT = 0; else if (flight * FLIGHT >= LANDING) this.paradeT = Math.max(0, this.paradeT - dt);
-    const turn = 1 - this.paradeT / PARADE, circle = this.paradeT > 0 ? Math.PI * 2 * (turn * turn * (3 - 2 * turn)) : 0, close = this.paradeT > 0 ? Math.sin(turn * Math.PI) : 0;
+    const turn = 1 - this.paradeT / PARADE, circle = this.paradeT > 0 ? Math.PI * 2 * smooth(turn) : 0, close = this.paradeT > 0 ? Math.sin(turn * Math.PI) : 0;
     const size = p.stats.size, tp = 1 - this.inside * (1 - close);
     cam.rotation.set(this.camPitch, this.camYaw, 0, 'YXZ');
     this.aim.set(0, 0, -1).applyQuaternion(cam.quaternion);
