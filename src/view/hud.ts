@@ -368,6 +368,6 @@ export class Hud {
     t.textContent = text;
     t.classList.add('on');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => { t.classList.remove('on'); }, Math.max(2000, text.length * 60)); // long ones take longer to read
+    this.toastTimer = window.setTimeout(() => { t.classList.remove('on'); }, Math.min(6000, Math.max(2000, text.length * 60))); // long ones take longer to read
   }
 }
