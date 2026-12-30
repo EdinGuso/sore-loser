@@ -464,6 +464,22 @@ test('the time and the count of the card pick are readable with every number of 
     })`);
     expect(hidden, `${n} people, own card ${mine}`).toEqual([]);
   }
+
+  // Bug (2026-12-30): beside a long name, "better cards" was behind the eyes.
+  await page.evaluate(`{
+    const m = game.match;
+    m.load({ ...m.save(), phase: 'pick', phaseT: 0.5, score: [3, 1], fight: m.fight + 1, picks: [{ id: 1, offer: ['pierce', 'last', 'moon'], box: [], fallback: 0, chosen: null }] });
+  }`);
+  await page.clock.runFor(100);
+  await expect(page.locator('#pickInfo b')).toHaveText([/./, 'better cards']);
+  const [name, eyes, eyesEnd, better, betterEnd, time] = await page.evaluate<number[]>(`{
+    const rect = (e) => e.getBoundingClientRect(), [name, better] = document.querySelectorAll('#pickInfo b'), eyes = rect(document.querySelector('.snout'));
+    name.textContent = 'M'.repeat(16);
+    [rect(name).right, eyes.left, eyes.right, rect(better.parentElement).left, rect(better).right, rect(document.querySelector('#pickTime')).left];
+  }`);
+  expect(name).toBeLessThan(eyes);
+  expect(better).toBeGreaterThan(eyesEnd);
+  expect(betterEnd).toBeLessThan(time);
 });
 
 // Bug (2026-12-30): both cards of a Mystery Box counted, so it said 4 / 3.
