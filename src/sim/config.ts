@@ -82,7 +82,7 @@ export const POWER = {
   moodBelow: 0.5, moodMore: 0.4, // half of these bonuses is for the speed: Bad Mood, Victory Lap, Early Bird
   lapHeal: 30, lapMore: 0.3,
   retreatMore: 0.35, // speed
-  ghostTime: 2.5,
+  ghostTime: 3.5, ghostBack: 0.25, // back: the part of the health that whoever knocks somebody out as a ghost comes back with
   angleEvery: 8,
   rushReach: 6, rushSpeed: 0.45,
   moonEvery: 0.9, moonDamage: 0.4, moonReach: 24, moonSpeed: 40,

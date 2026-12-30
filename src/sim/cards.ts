@@ -54,7 +54,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   coin: () => `Half your shots deal ${POWER.coin[1]}x damage`,
   lap: () => `Winning a fight: +${pct(POWER.lapMore)} damage, +${pct(POWER.lapMore / 2)} speed in the next`,
   retreat: () => `+${pct(POWER.retreatMore)} speed while reloading`,
-  sore: () => `Knocked out? Fight on for ${POWER.ghostTime} s as a ghost`,
+  sore: () => `Knocked out? Fight on for ${POWER.ghostTime} s as a ghost. Knock an enemy out to come back with ${pct(POWER.ghostBack)} health`,
   one: () => `${POWER.oneDamage}x damage`,
   angle: () => `Blocks one bullet for you every ${POWER.angleEvery} s`,
   rush: () => `Enemy bullets near you are ${pct(1 - POWER.rushSpeed)} slower`,
@@ -328,7 +328,7 @@ const KINDS = {
   // ---------- Legendary ----------
   sore: {
     name: 'Sore Loser', text: 'This is not over. It is so over. It is not over.', color: '#b8c4ff', group: 'risk', main: 'sore', max: 1,
-    bad: ['A ghost cannot win, only make it a draw'],
+    bad: ['Once per fight'],
     legendary: { plus: { sore: 1 }, more: { damage: 0.25 } },
   },
   one: {

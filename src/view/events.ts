@@ -80,9 +80,17 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
       if (!quiet) fx.shake(0.7 / (1 + dist(e.pos, match.players[view.watch].pos) * 0.14));
       break;
     case 'sore':
+      if (dist(e.pos, e.to) > 0.1) { // a ghost has knocked somebody out, whose life flows over to it
+        fx.pop(e.pos, '#ffd23d', 2.6, true);
+        fx.flow(e.to, e.pos, 30, '#ffd23d');
+        fx.sweep(p.pos, 5, '#ffd23d', 0.6);
+        char.bounce(9);
+        if (!quiet) { hud.callout('REVENGE', mine ? 'You are back' : 'The ghost is alive again', '#ffd23d', true); if (mine) view.punch(1); }
+        break;
+      }
       fx.pop(e.pos, '#b8c4ff', 2.6, true);
       fx.burst(e.pos, 30, 6, 0.2, '#cfd8ff', { glow: 1.2, life: 1.2, g: -4, drag: 2 });
-      if (!quiet) { hud.callout(mine ? 'YOU ARE A GHOST' : 'THE GHOST IS BACK', mine ? 'Take them with you' : 'Run', '#b8c4ff', true); view.punch(0.7); }
+      if (!quiet) { hud.callout(mine ? 'YOU ARE A GHOST' : 'A GHOST', mine ? 'Knock somebody out to come back' : 'Run', '#b8c4ff', true); view.punch(0.7); }
       break;
     case 'moon': fx.pop(e.pos, pairs.has('redMoon') ? '#ff3d5a' : '#fff2a0', 0.4); break;
     case 'lap': fx.pop(e.pos, '#ffd83d', 1.5, true); fx.rain(e.pos, 26, '#ffe03d', 8); break;

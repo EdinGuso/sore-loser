@@ -62,7 +62,7 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   coin: () => [chip('flat', [['damage', `${POWER.coin[1]}x or ${POWER.coin[0]}x`]], 'Every shot is a coin toss', 'coin')],
   lap: () => [good([['damage', pct(POWER.lapMore)], ['speed', pct(POWER.lapMore / 2)]], 'Win a fight: stronger in the next', 'cup'), good([['health', `+${POWER.lapHeal}`], ['reload']], 'Knock out: heal and reload', 'onKnockOut')],
   retreat: () => [good([['speed', pct(POWER.retreatMore)]], 'Reloading: run faster', 'reload'), good([['airJump']], 'And jump again', 'reload')],
-  sore: () => [good([['ghost', `${POWER.ghostTime} s`]], 'Knocked out? Fight on as a ghost', 'onDown'), chip('flat', [['draw']], 'A ghost can only make it a draw', 'ghost')],
+  sore: () => [good([['ghost', `${POWER.ghostTime} s`]], 'Knocked out? Fight on as a ghost, once per fight', 'onDown'), good([['onKnockOut'], ['health', pct(POWER.ghostBack)]], `Knock an enemy out as a ghost: alive again with ${pct(POWER.ghostBack)} health`, 'ghost')],
   one: () => [good([['damage', `${POWER.oneDamage}x`]], 'Enormous damage'), good([['reload']], 'A hit reloads at once', 'onHit'), chip('bad', [['ammo', 'only 1']], `Only 1 bullet, reload takes at least ${POWER.oneReload} s`)],
   angle: () => [good([['autoBlock', `${POWER.angleEvery} s`]], `Blocks a bullet for you every ${POWER.angleEvery} s`)],
   rush: () => [good([['slow', pct(1 - POWER.rushSpeed)]], 'Bullets near you slow down', 'near')],

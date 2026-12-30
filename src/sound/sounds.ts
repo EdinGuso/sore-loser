@@ -387,12 +387,12 @@ export const SOUNDS = {
   } },
   /** Sore Loser: a ghost gets up, and its heart beats faster and faster. */
   sore: { versions: 1, rate: HALF, make(r, play) {
-    const out = empty(3), v = sine();
+    const out = empty(3.9), v = sine();
     const ghosts = [1, 1.19, 1.5].map(() => sine(r()));
     layer(out, 0, 1, 0.5, (t) => { const f = (180 + 420 * join(t, 0, 0.6)) * (1 + 0.03 * v(7)); return (ghosts[0](f) + 0.6 * ghosts[1](f * 1.19) + 0.4 * ghosts[2](f * 1.5)) * hump(t, 1); });
     hiss(out, 0, 0.8, 0.8, r, 'bp', (t) => 400 + 4000 * join(t, 0, 0.6), 2, (t) => hump(t, 0.8) ** 2);
     paste([out], cut(play('choir', 62), 1, 0.6), 0.1, 0.25);
-    for (let i = 0; i < 8; i++) thump(out, 0.6 + i * (0.32 - i * 0.02), 0.2, 0.9, 45, 40, 0.03, 0.05);
+    for (let i = 0; i < 10; i++) thump(out, 0.6 + i * (0.5 - i * 0.02), 0.2, 0.9, 45, 40, 0.03, 0.05);
     return finish([out], { drive: 1.3, end: 0.3 });
   } },
   /** Unpaid Intern: a typewriter. */

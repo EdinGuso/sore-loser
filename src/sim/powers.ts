@@ -85,7 +85,7 @@ export function runTimers(m: Match, p: Player): boolean {
   }
   if (!fx.ghost) return true;
   fx.ghost = Math.max(m.predict ? 1e-3 : 0, fx.ghost - DT); // the guest waits for the host to end it
-  if (fx.ghost) return true;
+  if (fx.ghost || p.hp > 0) return true; // with health: a burn has knocked somebody out for it in this step
   m.die(p, fx.ghostBy ? m.players[fx.ghostBy - 1] : null);
   return false;
 }
@@ -177,6 +177,10 @@ export function soften(m: Match, p: Player, damage: number, from: Player | null)
 /** Health has reached 0. True when the player stays as a ghost. */
 export function onDown(m: Match, p: Player, from: Player | null): boolean {
   if (from && from.team !== p.team && from.stats.lap && from.alive) {
+  if (from && from.team !== p.team && from.alive && from.fx.ghost && !from.hp) {
+    from.hp = from.stats.maxHp * POWER.ghostBack; // a ghost with health is alive again at the end of the step
+    m.effect('sore', from, centre(from), centre(p));
+  }
     from.ammo = from.stats.ammo;
     from.reloadT = 0;
     m.heal(from, POWER.lapHeal * from.stats.lap);
@@ -187,6 +191,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
   p.fx.ghost = POWER.ghostTime;
   p.fx.ghostBy = from ? from.id + 1 : 0;
   p.ammo = p.stats.ammo;
+  p.fx.burn = 0; // or it could end the way back at once
   p.reloadT = 0;
   m.effect('sore', p, centre(p));
   return true;
@@ -397,7 +402,7 @@ export function ram(m: Match, p: Player): void {
 export function nap(m: Match, p: Player): void {
   const { fx, stats: s } = p, was = fx.still;
   fx.still = p.grounded && hypot(p.vel.x, p.vel.z) < 0.5 && p.fireCd <= 0 && m.phase === 'fight' ? fx.still + DT : 0;
-  if (fx.still < POWER.napAfter || fx.nap <= 0 || p.hp >= s.maxHp || m.predict) return;
+  if (fx.still < POWER.napAfter || fx.nap <= 0 || fx.ghost || p.hp >= s.maxHp || m.predict) return;
   if (was < POWER.napAfter) m.effect('nap', p, centre(p));
   const part = Math.min(fx.nap, POWER.napHeal * DT, s.maxHp - p.hp);
   m.heal(p, part);

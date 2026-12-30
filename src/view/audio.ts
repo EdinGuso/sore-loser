@@ -1,5 +1,6 @@
 import type { Family } from '../sim/cards.ts';
 import { CARDS, TIERS } from '../sim/cards.ts';
+import { dist } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import { LOOK } from '../sim/match.ts';
 import type { GameEvent, Match } from '../sim/match.ts';
@@ -189,7 +190,7 @@ export class Sound {
       if (tier === 3) this.over('angle', 0.3, 0.4, 0.3);
     },
     effect: (e, m, view) => {
-      const falls = e.card === 'piano' && e.to.y < e.pos.y - 1, known: [SoundName, number, number] | undefined = falls ? ['pianoFalls', 0.16, 0.2] : EFFECTS[e.card], own = e.id === view.watch, at = this.place(e.pos, own, m, view);
+      const far = dist(e.pos, e.to) > 0.1, falls = far && e.card === 'piano', known: [SoundName, number, number] | undefined = falls ? ['pianoFalls', 0.3, 0.2] : far && e.card === 'sore' ? ['angle', 0.45, 0.4] : EFFECTS[e.card], own = e.id === view.watch, at = this.place(e.pos, own, m, view);
       if (falls) at.gain = Math.max(0.5, at.gain); // whoever is below has to hear it
       if (known) this.play(known[0], { ...at, gain: known[1] * at.gain * (own ? 1 : 0.8), room: known[2] });
     },

@@ -350,6 +350,7 @@ export class Match {
     this.stepBullets(only);
     for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
     this.swaps = [];
+    for (const p of this.players) if (p.hp > 0) p.fx.ghost = 0; // back alive, see onDown. Only now, so that the order of the players does not matter
     if (this.predict) return;
 
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
@@ -359,7 +360,7 @@ export class Match {
       this.events.push({ type: 'go' });
     } else if (this.phase === 'fight') {
       const up = new Set(this.players.filter((p) => p.alive && !p.fx.ghost).map((p) => p.team));
-      // A ghost counts as down, but the fight waits for it: it may still take the last opponents along.
+      // A ghost counts as down, but the fight waits for it: it may still knock somebody out and come back.
       if (!up.size || (up.size < 2 && !this.players.some((p) => p.alive && !up.has(p.team)))) {
         // The last players of both teams going down in the same step is a draw: no point, no card, new fight.
         this.winner = up.size ? [...up][0] : null;
@@ -752,7 +753,7 @@ export class Match {
   }
 
   heal(p: Player, amount: number): void {
-    if (p.alive && !p.fx.ghost && !this.predict && this.overtime < 0) p.hp = Math.min(p.stats.maxHp, p.hp + amount);
+    if (p.alive && p.hp > 0 && !this.predict && this.overtime < 0) p.hp = Math.min(p.stats.maxHp, p.hp + amount);
   }
 
   /** Tells the picture that a special card has done its work. */
