@@ -23,8 +23,8 @@ const tones = (name: ToneName, low = 0, high = 999): string[] => {
 };
 const drums = (name: DrumName): string[] => Array.from({ length: DRUMS[name].versions }, (_, i) => drumId(name, i));
 
-/** Every fight has these. */
-const FIRST: SoundName[] = ['shot', 'hit', 'confirm', 'impact', 'jump', 'jumpAir', 'land', 'block', 'reflect', 'boom', 'ko', 'tick', 'go', 'magOut', 'magIn', 'bitsFew', 'bounce', 'flip', 'slap'];
+/** Every fight has these, or would have a silent gun without them. */
+const FIRST: SoundName[] = ['shot', 'crack', 'hit', 'confirm', 'impact', 'jump', 'jumpAir', 'land', 'block', 'reflect', 'boom', 'ko', 'tick', 'go', 'magOut', 'magIn', 'bitsFew', 'bounce', 'flip', 'slap'];
 /** Instruments of the menu: the first music. */
 const MENU = [...tones('pizz'), ...tones('marimba'), ...drums('snap'), ...drums('shaker'), ...tones('choir', 60, 72)];
 /** Everything that is made, the most important things first: one version of each sound of a fight, then the menu music. */
@@ -34,6 +34,13 @@ export const JOBS: string[] = [...new Set([
   ...(Object.keys(SOUNDS) as SoundName[]).flatMap(versions),
   ...(Object.keys(DRUMS) as DrumName[]).flatMap(drums), ...(Object.keys(TONES) as ToneName[]).flatMap((name) => tones(name)),
 ])];
+
+/** Without the silence at the end, which takes memory and one of the few voices. */
+function trim(sides: Sides): Sides {
+  let n = sides[0].length;
+  while (n > 1 && sides.every((d) => Math.abs(d[n - 1]) < 4e-4)) n--;
+  return sides.map((d) => d.slice(0, n));
+}
 
 /** Works out one sound after the other. Keeps instruments, because the big sounds are built from them. */
 export class Workshop {
@@ -45,8 +52,8 @@ export class Workshop {
     const [kind, name, n] = id.split(':'), i = Number(n);
     const of = (rate: number, sides: () => Sides): Made => ({ id, rate, sides: atRate(rate, sides) });
     if (kind === 'sound') {
-      const { make, versions: _, ...rest } = SOUNDS[name as SoundName] as { versions: number; rate?: number; make: (r: Random, play: (name: ToneName, note: number) => Sides, drum: (name: DrumName) => Sides) => Sides };
-      return of(rest.rate ?? 44100, () => make(dice(1 + i * 97 + name.length * 13), (tone, note) => { const { id: t, speed } = toneId(tone, note); return this.played(t, speed); }, (drum) => this.played(drumId(drum, 0), 1)));
+      const { make, versions: _, ...rest } = SOUNDS[name as SoundName] as { versions: number; rate?: number; make: (r: Random, play: (name: ToneName, note: number) => Sides, drum: (name: DrumName) => Sides, version: number) => Sides };
+      return of(rest.rate ?? 44100, () => trim(make(dice(1 + i * 97 + name.length * 13), (tone, note) => { const { id: t, speed } = toneId(tone, note); return this.played(t, speed); }, (drum) => this.played(drumId(drum, 0), 1), i)));
     }
     const made = kind === 'tone' ? of(TONES[name as ToneName].rate, () => TONES[name as ToneName].make(i)) : of(DRUMS[name as DrumName].rate, () => DRUMS[name as DrumName].make(dice(100 + i * 31 + name.length * 7)));
     this.kept.set(id, made);

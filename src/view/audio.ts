@@ -21,9 +21,9 @@ type Of<K, E = GameEvent> = E extends { type: infer T } ? (K extends T ? E : nev
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
 /** What a special card sounds like when it has done its work: sound, how loud, how much echo. */
 const EFFECTS: Partial<Record<Family, [SoundName, number, number]>> = {
-  parry: ['parry', 0.32, 0.4], snack: ['snack', 0.4, 0.1], swap: ['swap', 0.18, 0.3], pep: ['pep', 0.3, 0.2], angle: ['angle', 0.35, 0.4], chill: ['chill', 0.25, 0.3], mark: ['mark', 0.2, 0.1],
-  one: ['one', 0.45, 0.2], wrap: ['wrap', 0.3, 0.1], stomp: ['stomp', 0.65, 0.3], sore: ['sore', 0.5, 0.4], moon: ['moon', 0.14, 0.1], lap: ['lap', 0.35, 0.2], back: ['back', 0.25, 0.1],
-  loyal: ['loyal', 0.12, 0], spicy: ['spicy', 0.16, 0.1], nap: ['nap', 0.3, 0.1], shove: ['shove', 0.42, 0.2], change: ['change', 0.24, 0.1], ram: ['ram', 0.36, 0.15], vacuum: ['vacuum', 0.36, 0.2], piano: ['piano', 0.6, 0.3], sale: ['sale', 0.34, 0.2],
+  parry: ['parry', 0.32, 0.4], snack: ['snack', 0.4, 0.1], swap: ['swap', 0.42, 0.3], pep: ['pep', 0.3, 0.2], angle: ['angle', 0.35, 0.4], chill: ['chill', 0.25, 0.3], mark: ['mark', 0.2, 0.1],
+  one: ['one', 0.5, 0.2], wrap: ['wrap', 0.3, 0.1], stomp: ['stomp', 0.65, 0.3], sore: ['sore', 0.5, 0.4], moon: ['moon', 0.14, 0.1], lap: ['lap', 0.35, 0.2], back: ['back', 0.25, 0.1],
+  loyal: ['loyal', 0.12, 0], spicy: ['spicy', 0.2, 0.1], nap: ['nap', 0.3, 0.1], shove: ['shove', 0.42, 0.2], change: ['change', 0.24, 0.1], ram: ['ram', 0.6, 0.15], vacuum: ['vacuum', 0.36, 0.2], piano: ['piano', 0.6, 0.3], sale: ['sale', 0.34, 0.2],
 };
 /** [marimba notes] for a picked card, more the better it is. */
 const PICKED = [[77, 81], [77, 81, 84], [74, 77, 81, 84, 89], [77, 81, 84, 89, 93]];
@@ -39,8 +39,7 @@ export class Sound {
   private engine: GainNode | null = null;
   private heat = 0;
   private lastShot: number[] = [];
-  private lastHit = -9;
-  private streak = 0;
+  private lastMark = -9;
 
   /** muted, and all from 0 to 1. Nothing is prepared or worked out while the sound is off. */
   set(muted: boolean, all: number, effects: number, music: number, calm: boolean): void {
@@ -121,15 +120,15 @@ export class Sound {
       const now = this.ctx!.currentTime, pause = now - (this.lastShot[e.id] ?? -9), rate = 1 / Math.min(1.9, 0.8 + size * 1.2);
       if (pause < 0.05) return;
       this.lastShot[e.id] = now;
-      if (form === 'comet' || size > 0.75) this.play('cannon', { ...at, gain: 0.75 * gain, rate: 1.05, room: 0.25 });
-      this.play('shot', { ...at, gain: gain * (own ? 0.62 : 0.42), rate, room: 0.1 });
+      if (form === 'comet' || size > 0.75) this.play('cannon', { ...at, gain: 0.42 * gain, rate: 1.05, room: 0.25 });
+      if (form === 'needle') this.play('crack', { ...at, gain: gain * (own ? 0.62 : 0.45), rate, room: 0.4 }); // Straight Answer has a shot of its own
+      else this.play('shot', { ...at, gain: gain * (own ? 0.56 : 0.38), rate, room: 0.1 });
       // Only now and then, or many cards would get tiring: the first shot after a moment without one.
       if (power >= 5 && (own || pause > 0.8)) this.play('shotWild', { ...at, gain: 0.14 * gain * join(power, 3, 11), rate: rate ** 0.5 * this.key, room: 0.25, vary: 0.004 });
       if (power >= 11 && pause > 2.5) this.play('shotGlory', { ...at, gain: 0.36 * gain * join(power, 8, 17), rate: this.key, room: 0.3, vary: 0.004 });
-      const special = ({ [LOOK.lucky]: ['lucky', 0.2], [LOOK.unlucky]: ['unlucky', 0.4], [LOOK.last]: ['last', 0.32], [LOOK.paid]: ['paid', 0.16] } as Record<number, [SoundName, number]>)[e.look];
-      if (special) this.play(special[0], { ...at, gain: special[1] * gain, room: 0.25, vary: 0.01 });
-      if (form === 'needle') this.play('crack', { ...at, gain: 0.45 * gain, room: 0.3 });
-      else if (form === 'bubble') this.play('bubble', { ...at, gain: 0.3 * gain });
+      const special = ({ [LOOK.lucky]: ['lucky', 0.1, 0.1, this.key], [LOOK.last]: ['last', 0.5, 0.35, 1], [LOOK.paid]: ['paid', 0.16, 0.25, 1] } as Record<number, [SoundName, number, number, number]>)[e.look];
+      if (special) this.play(special[0], { ...at, gain: special[1] * gain, room: special[2], rate: special[3], vary: 0.01 });
+      if (form === 'bubble') this.play('bubble', { ...at, gain: 0.3 * gain });
     },
     jump: (e, m, view) => this.move('jump', 0.18, e, m, view),
     doubleJump: (e, m, view) => {
@@ -145,14 +144,13 @@ export class Sound {
     reloaded: (e, m, view) => { if (e.id === view.me) this.move('magIn', 0.28, e, m, view); },
     reflect: (e, m, view) => { const at = this.place(e.pos, e.id === view.watch, m, view); this.play('reflect', { ...at, gain: 0.34 * at.gain, room: 0.25 + 0.2 * this.heat }); },
     hit: (e, m, view) => {
-      const mine = e.by === view.me && e.id !== view.me, at = this.place(e.pos, e.id === view.watch, m, view), gain = mine ? 1 : at.gain, now = this.ctx!.currentTime;
+      const mine = e.by === view.me && e.id !== view.me, at = this.place(e.pos, e.id === view.watch, m, view), gain = mine ? 1 : at.gain;
       this.play('hit', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * gain, rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
-      if (e.damage >= 45) this.play('squeak', { ...at, gain: 0.22 * gain });
-      if (!mine) return;
-      // Quick hits climb a scale.
-      this.streak = now - this.lastHit < 1.1 ? Math.min(SCALE.length - 1, this.streak + 1) : 0;
-      this.lastHit = now;
-      this.play('confirm', { gain: 0.26, rate: 0.75 * 2 ** (SCALE[this.streak] / 12) * this.key, room: 0.1, rank: 3, vary: 0, ui: true });
+      if (e.damage >= 45) this.play('heavy', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.6 * gain });
+      const now = this.ctx!.currentTime;
+      if (!mine || now - this.lastMark < 0.03) return; // pellets that hit together are one click, or they add up
+      this.lastMark = now;
+      this.play('confirm', { gain: 0.55, room: 0, rank: 3, vary: 0, ui: true });
     },
     impact: (e, m, view) => { const at = this.place(e.pos, false, m, view); this.play('impact', { ...at, gain: 0.32 * at.gain, rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }); },
     bounce: (e, m, view) => {
@@ -190,8 +188,8 @@ export class Sound {
       if (tier === 3) this.over('angle', 0.3, 0.4, 0.3);
     },
     effect: (e, m, view) => {
-      const far = dist(e.pos, e.to) > 0.1, comes = far && e.card === 'piano', known: [SoundName, number, number] | undefined = comes ? [e.to.y > e.pos.y ? 'pianoHangs' : 'pianoFalls', 0.3, 0.2] : far && e.card === 'sore' ? ['angle', 0.45, 0.4] : EFFECTS[e.card], own = e.id === view.watch, at = this.place(e.pos, own, m, view);
-      if (comes) at.gain = Math.max(0.5, at.gain); // whoever is below has to hear it
+      const far = dist(e.pos, e.to) > 0.1, comes = far && e.card === 'piano', known: [SoundName, number, number] | undefined = comes ? (e.to.y > e.pos.y ? ['pianoHangs', 0.48, 0.25] : ['pianoFalls', 0.56, 0.25]) : far && e.card === 'sore' ? ['angle', 0.45, 0.4] : EFFECTS[e.card], own = e.id === view.watch;
+      const at = this.place(comes && e.to.y < e.pos.y ? e.to : e.pos, own, m, view); // a piano is heard from below it, because whoever is there has to hear it
       if (far && e.card === 'sore') this.mixer.hush('sore'); // its heart beats like all others again
       if (known) this.play(known[0], { ...at, gain: known[1] * at.gain * (own ? 1 : 0.8), room: known[2] });
     },
@@ -224,7 +222,7 @@ export class Sound {
   deal(best: number): void {
     this.play('flip', { gain: 0.24, rank: 4, ui: true });
     if (best === 2) this.over('epic', 0.22, 0.4, 0.35);
-    if (best === 3) { this.over('legendary', 0.6); this.lower(0.9, 3.4, 0.7); }
+    if (best === 3) { this.over('legendary', 0.46, 0.15, 0.15); this.lower(0.9, 3.05, 0.7); } // its last chord comes when the card drops out of the mouth
   }
   /** The end of the match. */
   result(won: boolean): void { this.over(won ? 'won' : 'lost', won ? 0.5 : 0.38); this.lower(0.95, won ? 2.6 : 3.4, 0.8); }
