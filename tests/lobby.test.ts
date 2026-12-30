@@ -344,6 +344,40 @@ test('who was in the match gets the place after it before somebody new', () => {
   assert.deepEqual(g.seats(), ['Kim0', 'Ann0', 'Mia1', 'Tom1']);
 });
 
+// Bug (2026-12-30): somebody new took over the only bot while looking at another window, and the match stood still for the host.
+test('in a match of two, somebody new comes in only when they look at the game', () => {
+  const g = game({ rounds: 9, fights: 1 });
+  g.lobby.start();
+  const { match } = g.host.play!;
+  g.run(() => match.phase === 'fight');
+  const zoe = g.join('Zoe'), told = (): unknown[] => [zoe.lobby.state!.joins, zoe.lobby.state!.waiting];
+  assert.deepEqual(told(), [1, []]);
+  zoe.lobby.away(true);
+  g.deliver();
+  assert.deepEqual(told(), [null, ['Zoe']]);
+  g.run(() => match.fight === 2 && match.phase === 'fight');
+  assert.deepEqual([zoe.s.play, g.lobby.waitFor], [null, null]);
+  zoe.lobby.away(false);
+  g.deliver();
+  assert.deepEqual(told(), [1, []]);
+  g.run(() => !!zoe.s.play);
+  // Whoever comes back is not passed over.
+  zoe.leave();
+  const back = g.join('Zoe');
+  back.lobby.away(true);
+  g.deliver();
+  assert.equal(back.lobby.state!.back, 1);
+});
+
+test('several new people at once go to both teams', () => {
+  const g = game({ rounds: 9, fights: 1 }, [3, 3]);
+  g.lobby.start();
+  const { match } = g.host.play!, all = ['A', 'B', 'C'].map((name) => g.join(name));
+  assert.deepEqual(all.map((x) => x.lobby.state!.joins), [1, 1, 0]);
+  g.run(() => all.every((x) => x.s.play));
+  assert.deepEqual(all.map((x) => match.players[x.s.play!.me].team), [1, 1, 0]);
+});
+
 // Bug (2026-12-30): whoever loaded the page again during the introduction lost the place at once to somebody new who waited.
 test('a place that is kept goes to somebody new only when a fight begins', () => {
   const g = game({ rounds: 9, fights: 1 }), mia = g.join('Mia');

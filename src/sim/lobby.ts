@@ -123,7 +123,7 @@ export class HostLobby {
     const person = [...this.people, ...this.waiting].find((p) => p.link === link);
     if (m.t === 'hello') { if (!person) this.welcome(m, link); return; }
     if (!person) return;
-    if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; } }
+    if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; if (this.waiting.includes(person)) this.changed(); } }
     else if (m.t !== 'set') this.play?.receive(m, link);
     else if (Number.isInteger(m.k) && (m.k as number) > person.asked) {
       person.asked = m.k as number;
@@ -212,7 +212,8 @@ export class HostLobby {
       if (own) next.set(p, own);
     }
     for (const p of this.waiting) {
-      if (next.has(p)) continue;
+      // A match of two would stand still for somebody new who looks at another window.
+      if (next.has(p) || p.away && this.inMatch.length === 2) continue;
       const taken = [...next.values()], bots = this.teamsFor(p, taken).flatMap((t) => this.botsIn(t, taken));
       // A place that is kept for somebody only when there is no other bot.
       const bot = bots.find((b) => !b.gone) ?? (kept ? bots[0] : undefined);
