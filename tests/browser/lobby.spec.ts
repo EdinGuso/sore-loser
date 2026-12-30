@@ -76,6 +76,20 @@ test('the list of arenas leaves room for the OK button, also with 46 of them', a
   }
 });
 
+// Bug (2026-12-29): the group Calm says that nothing moves, but Laundry Day was in it, where a gust lifts the sheets again and again.
+test('Laundry Day is not calm but wild', async ({ page }) => {
+  await page.goto('/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  await page.click('#tile-arenas');
+  const chosen = async (group: string): Promise<string[]> => { await page.click(`.sets label:has-text("${group}")`); return page.locator('.arenaList label:has(input:checked)').allTextContents(); };
+  const calm = await chosen('Calm'), wild = await chosen('Wild');
+  expect(calm).toContain('Crossing');
+  expect(calm).not.toContain('Laundry Day');
+  expect(wild).toContain('Laundry Day');
+  expect(calm.length + wild.length).toBe(await page.locator('.arenaList label').count());
+});
+
 // Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
 test('a new list of players does not swallow a click', async ({ page }) => {
   await host(page);

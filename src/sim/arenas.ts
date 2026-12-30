@@ -539,7 +539,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Springs', fits: [1, 2],
-    text: 'Jump pads throw you up to a tower that nobody can keep.',
+    text: 'Lift pads throw you up to a tower that nobody can keep.',
     palette: { sky: '#0a2a9a', low: '#5a7ae8', body: '#3a5a1c', top: '#7ac02e', cover: '#e05ab0', glow: '#f4ffd0', accent: '#ff4fc0', field: '#5a2dff' },
     boxes: [
       floor(0, 0, 0, 11, 11, 1.8), floor(0, 6.2, 0, 6, 6, 0.9), cover(0, 6.2, 0, 1.6, 1.3, 1.6), cover(0, 0, 0, 3, 2.2, 3),

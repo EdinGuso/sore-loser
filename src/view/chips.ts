@@ -79,7 +79,7 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   cling: () => [good([['cling', `${POWER.clingTime} s`]], 'Stick to walls, explode near enemies')],
   change: () => [good([['sendBack'], ['ammo']], 'Blocked bullets fly back, and again with your next shot', 'onBlock')],
   echo: (v) => [good([['echo', pct(v)]], `Every shot comes again after ${POWER.echoAfter} s, from the same place`)],
-  ram: () => [good([['ram'], ['damage', `${POWER.ramDamage}x`]], `Run into enemies: ${POWER.ramDamage}x the damage of your shot, and they fly`)],
+  ram: () => [good([['ram'], ['damage', `${POWER.ramDamage}x`]], `Run into enemies: ${POWER.ramDamage}x the damage of your shot, and they fly. A block stops you`)],
   vacuum: () => [good([['vacuum', `${POWER.vacuumEvery}th`], ['damage', `${POWER.vacuumDamage * POWER.splash}x`]], `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts: up to ${POWER.vacuumDamage * POWER.splash}x the damage of your shot`)],
   piano: () => [good([['piano', `${POWER.pianoEvery} s`], ['damage', `${POWER.pianoDamage}x`]], `A piano falls every ${POWER.pianoEvery} s: ${POWER.pianoDamage}x the damage of your shot`), chip('flat', [['sendBack']], 'They can block it back. Roofs help too', 'onBlock')],
   sale: () => [good([['allWays', `${POWER.saleEach}x`]], 'Bullets in all directions for each one you used', 'reload')],
