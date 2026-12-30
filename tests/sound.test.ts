@@ -93,7 +93,7 @@ test('each event plays the sounds that belong to it', async () => {
   const play = (name: string, how: { gain: number; rank: number }): void => { heard.push([name, how.gain, how.rank]); };
   Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: { band: { key: 0 } }, mixer: { play } });
   const match = { players: [0, 1].map(() => ({ pos: at(0), stats: { bulletSize: 0.16 } })) };
-  const view = { me: 1, watch: 1, chars: [{ power: 0 }, { power: 0 }], shots: { styles: [{ form: 'needle' }, { form: 'ball' }] }, camera: { matrixWorld: { elements: [1, 0, 0] } } };
+  const view = { me: 1, watch: 1, chars: [{ style: { form: 'needle', power: 0 } }, { style: { form: 'ball', power: 0 } }], camera: { matrixWorld: { elements: [1, 0, 0] } } };
   const hear = (e: object): string[] => { heard = []; sound.hear(e, match, view); return heard.map(([name]) => name); };
   assert.deepEqual(hear({ type: 'shoot', id: 0, pos: at(0), look: LOOK.normal }), ['crack']); // Straight Answer has a shot of its own
   assert.deepEqual(hear({ type: 'shoot', id: 1, pos: at(0), look: LOOK.unlucky }), ['shot']);

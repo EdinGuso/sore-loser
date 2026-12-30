@@ -7,6 +7,7 @@ import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
 import { flightOf } from '../sim/powers.ts';
 import type { Character } from './character.ts';
+import { send } from './crowd.ts';
 import type { Crowd, Shape } from './crowd.ts';
 import type { Effects } from './effects.ts';
 import { powerOf, wornBy } from './looks.ts';
@@ -57,8 +58,6 @@ const fits = ([floor, roof]: [number, number]): number => Math.min(1, Math.max(0
 interface Beam { from: THREE.Vector3; to: THREE.Vector3; color: string; t: number; dur: number; wide: number }
 
 export class Shots {
-  /** By the number of the player. */
-  styles: Style[] = [];
   private cores: THREE.InstancedMesh;
   /** gun: from the start of a bullet to the gun, until it is drawn where it is. */
   /** piano: where one that nobody has blocked was drawn last. hangs: whether it did not fall yet. */
@@ -191,7 +190,7 @@ export class Shots {
     for (const b of m.bullets) {
       if (n >= MAX_BULLETS) break;
       alive.add(b.id);
-      const style = this.styles[b.by], age = flightOf(m.players[b.by].stats.bulletSpeed) - b.life;
+      const { style } = chars[b.by], age = flightOf(m.players[b.by].stats.bulletSpeed) - b.life;
       pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
       vel.set(b.vel.x, b.vel.y, b.vel.z);
       const flown = Math.max(0, age - (1 - alpha) * DT), left = 1 - (flown * vel.length()) / FROM_GUN;
@@ -232,11 +231,7 @@ export class Shots {
       this.trails.delete(id);
     }
     this.cores.count = n;
-    if (n) for (const a of [this.cores.instanceMatrix, this.cores.instanceColor!]) {
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, n * a.itemSize); // only what is used goes to the graphics card
-      a.needsUpdate = true;
-    }
+    send(n, this.cores.instanceMatrix, this.cores.instanceColor!);
     this.wrecks = this.wrecks.filter((x) => (x.t += dt / WRECK) < 1);
     for (const { at: where, t, part } of this.wrecks) this.piano(pos.copy(where).setY(where.y - t * 1.9 * part), where.x, 0, part, 1 - t * 0.85);
     this.beams = this.beams.filter((x) => (x.t += dt) < x.dur);

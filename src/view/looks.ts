@@ -87,13 +87,13 @@ export class Wearer {
 
   add(parent: THREE.Object3D, shape: Shape, size: Vec | number, at: Vec, more: More = {}): Piece {
     const o = new Piece(shape, more.color ?? this.color);
-    if (this.paper) o.color.lerp(new THREE.Color('#c9a878'), 0.75);
     if (typeof size === 'number') o.scale.setScalar(size); else o.scale.set(...size);
     o.scale.multiplyScalar(this.grown);
     o.position.set(...at);
     if (more.turn) o.rotation.set(...more.turn);
     o.glow = more.glow ?? 0.12;
-    o.tier = this.paper ? 0 : more.tier ?? (more.color ? min(this.tier, 1) : this.tier);
+    o.tier = more.tier ?? (more.color ? min(this.tier, 1) : this.tier);
+    if (this.paper) { o.real = { color: o.color.clone(), tier: o.tier }; o.color.lerp(new THREE.Color('#c9a878'), 0.75); o.tier = 0; }
     o.fade = more.fade ?? 1;
     o.born = this.born;
     parent.add(o);

@@ -5,12 +5,15 @@ import type { CardId, Family, Stats } from '../sim/cards.ts';
 import type { Player } from '../sim/match.ts';
 import type { Copy, Crowd, Piece } from './crowd.ts';
 import { head } from './heads.ts';
-import { powerOf, Wearer, wornBy } from './looks.ts';
+import { Wearer, wornBy } from './looks.ts';
 import type { Now, Vec } from './looks.ts';
+import { styleOf } from './shots.ts';
+import type { Style } from './shots.ts';
 
 const METAL = '#4a4364', WHITE = '#f4efff', BLACK = '#15101f', ANGRY = new THREE.Color('#ff2a1c'), ICY = new THREE.Color('#dffaff'), COLD = new THREE.Color('#9fe8ff'), HOT = new THREE.Color('#ff6a1f');
 const FLASH = new THREE.Color('#ffffff'), GHOST = new THREE.Color('#cfd8ff');
 const HALF = Math.PI / 2;
+export const GUN_X = 0.72; // beside the body, so that its owner sees it from behind
 
 /** Everything the cards of a player look like, and the gun. The body itself comes from Character. */
 export function outfit(cards: CardId[], stats: Stats, color: string, fresh = new Set<Family>(), born = -9, paper: Family | null = null): Wearer {
@@ -43,8 +46,8 @@ export class Character {
   /** Where bullets seem to come from. */
   muzzle = new THREE.Vector3();
   kick = 0;
-  /** Sum of all cards, see powerOf. */
-  power = 0;
+  /** How its bullets look, and how much it has collected. */
+  style!: Style;
   /** Height of the hats, for what is shown above the head. */
   rise = 0;
   wear!: Wearer;
@@ -115,15 +118,15 @@ export class Character {
   /** Every part flies off. floor: height of the ground below. */
   burst(crowd: Crowd, floor: number, wild: number, at?: THREE.Matrix4): void { crowd.scatter(this.rig, at ? new THREE.Vector3().setFromMatrixPosition(at) : this.rig.position, floor, wild, at); }
 
-  /** cards: with what Plagiarism copies as an extra last one. Returns the new ones, when some are new. */
-  dress(p: Player, cards: CardId[], time: number): CardId[] {
+  /** cards: with what Plagiarism copies as an extra last one. Returns whether some are new. */
+  dress(p: Player, cards: CardId[], time: number): boolean {
     const key = cards.join();
-    if (key === this.dressed) return [];
+    if (key === this.dressed) return false;
     const known = [...this.cards], added = this.dressed === '-' ? [] : cards.filter((id) => { const i = known.indexOf(id); if (i < 0) return true; known.splice(i, 1); return false; });
     const paper = cards.length > p.cards.length ? CARDS[cards.at(-1)!].family : null;
     this.dressed = key;
     this.cards = [...cards];
-    this.power = powerOf(cards);
+    this.style = styleOf(cards, this.color);
     const w = this.wear = outfit(cards, p.stats, this.color, new Set(added.map((id) => CARDS[id].family)), time + 0.35, paper);
     if (this.place !== null) head(w, this.place);
     this.rise = w.tower;
@@ -145,11 +148,11 @@ export class Character {
     this.rig.clear();
     this.rig.add(w.body, w.gun, w.orbit, w.above, w.ground, w.hand, ...w.feet);
     w.body.traverse((o) => { if (o.userData.foe) (o as Piece).color.set(this.foe); });
-    return added;
+    return added.length > 0;
   }
 
   /** foe: where the nearest opponent stands. known: whether a mark on this player shows through walls. */
-  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean): Now {
+  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean): void {
     const size = p.stats.size, w = this.wear, ghost = p.fx.ghost > 0;
     this.time = time;
     this.root.visible = p.alive;
@@ -160,7 +163,7 @@ export class Character {
       p, time, dt, speed: run, up: p.grounded ? 0 : p.vel.y, kick: this.kick, shield: p.blockT / p.stats.blockTime, far: Math.hypot(dx, dz),
       way: foe ? Math.atan2(-dx, -dz) - yaw : 0, hp: p.hp / p.stats.maxHp,
     };
-    if (!p.alive) return now;
+    if (!p.alive) return;
 
     // Squash and stretch spring. Whoever has Rubber Rounds wobbles longer.
     this.squashV += (-this.squash * 260 - this.squashV * (w.jelly ? 5 : 15)) * dt;
@@ -197,14 +200,14 @@ export class Character {
     for (const l of this.lids) l.position.y = shut ? 0.17 : 0.14 + 0.19 * w.eyes;
     for (const e of this.pupils) {
       e.visible = !shut;
-      e.color.set(ghost ? '#ff3d5a' : cheer ? '#ffe03d' : this.power >= 10 ? '#ff3df0' : BLACK);
-      e.glow = ghost || cheer ? 2.2 : this.power >= 10 ? 1.4 : 0;
+      e.color.set(ghost ? '#ff3d5a' : cheer ? '#ffe03d' : this.style.power >= 10 ? '#ff3df0' : BLACK);
+      e.glow = ghost || cheer ? 2.2 : this.style.power >= 10 ? 1.4 : 0;
     }
 
     // Gun and noodle arms
     this.kick *= Math.exp(-14 * dt);
     w.gun.rotation.set(pitch + this.kick * 0.5 - (w.length - 0.65) * 0.06, 0, 0);
-    w.gun.position.set(0.72, 0.88, -0.4 + this.kick * 0.24); // beside the body, so that its owner sees it from behind
+    w.gun.position.set(GUN_X, 0.88, -0.4 + this.kick * 0.24);
     w.hand.position.set(0.6, 0.8, -0.72);
     if (p.stats.back || w.hand.children.length) w.hand.position.set(-0.56, 0.72 + Math.sin(this.walk) * 0.06 * run, -0.42);
     w.hand.rotation.x = -0.2 + Math.sin(this.walk) * 0.2 * run;
@@ -248,7 +251,6 @@ export class Character {
     for (const move of w.moves) move(now);
     this.rig.updateMatrixWorld(true);
     w.tip.getWorldPosition(this.muzzle);
-    return now;
   }
 
   /** Hands the crowd copies of this character, which itself has to be in the middle of the world. */
@@ -264,7 +266,7 @@ export class Character {
     const ghost = p.fx.ghost > 0;
     crowd.draw(this.rig, this.time, ghost ? 0.5 : 1, ghost ? GHOST : null);
     this.arms(crowd, ghost);
-    if (this.power >= 15 && !crowd.calm) this.ghosts(crowd, p);
+    if (this.style.power >= 15 && !crowd.calm) this.ghosts(crowd, p);
   }
 
   private arms(crowd: Crowd, ghost: boolean, copies: Copy[] | null = null): void {

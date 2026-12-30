@@ -116,7 +116,7 @@ export class Sound {
     fightStart: null, // the countdown ticks
     go: () => this.over('go', 0.32),
     shoot: (e, m, view) => {
-      const own = e.id === view.watch, at = this.place(e.pos, own, m, view), { gain } = at, size = m.players[e.id].stats.bulletSize, { power } = view.chars[e.id], { form } = view.shots.styles[e.id];
+      const own = e.id === view.watch, at = this.place(e.pos, own, m, view), { gain } = at, size = m.players[e.id].stats.bulletSize, { power, form } = view.chars[e.id].style;
       const now = this.ctx!.currentTime, pause = now - (this.lastShot[e.id] ?? -9), rate = 1 / Math.min(1.9, 0.8 + size * 1.2);
       if (pause < 0.05) return;
       this.lastShot[e.id] = now;
@@ -166,7 +166,7 @@ export class Sound {
     glass: (e, m, view) => this.at(e.broken ? 'glass' : 'glassTick', e.broken ? 0.42 : 0.2, e, m, view, { room: 0.2 }),
     fallBounce: (e, m, view) => this.at(e.saved ? 'fieldSaved' : 'field', e.saved ? 0.25 : 0.4, e, m, view, { room: 0.2 + 0.2 * this.heat }),
     death: (e, m, view) => {
-      const at = { ...this.place(e.pos, false, m, view), own: true, rank: 5 }, v = Math.max(0.7, at.gain), { power } = view.chars[e.id];
+      const at = { ...this.place(e.pos, false, m, view), own: true, rank: 5 }, v = Math.max(0.7, at.gain), { power } = view.chars[e.id].style;
       if (this.on) this.music.hole(0.42);
       this.play('ko', { ...at, gain: 0.8 * v, room: 0.25 + 0.25 * this.heat });
       this.play(power < 4 ? 'bitsFew' : power < 10 ? 'bitsMany' : 'bitsAll', { ...at, kind: 'bits', at: 0.3, gain: 0.26 * v, room: 0.2 });

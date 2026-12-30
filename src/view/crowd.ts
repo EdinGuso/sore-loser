@@ -26,6 +26,8 @@ export class Piece extends THREE.Object3D {
   glow = 0;
   tier = 0;
   fade = 1;
+  /** What it is made of when it only looks like paper. */
+  real?: { color: THREE.Color; tier: number };
   /** When it was put on. It drops in and bounces. */
   born = -9;
   constructor(shape: Shape, color: THREE.ColorRepresentation) {
@@ -42,6 +44,15 @@ interface Batch { mesh: THREE.InstancedMesh; look: THREE.InstancedBufferAttribut
 interface Debris { shape: Shape; m: THREE.Matrix4; color: THREE.Color; tier: number; v: THREE.Vector3; axis: THREE.Vector3; spin: number; life: number; floor: number }
 const DROP = 0.35, SETTLE = 0.9; // seconds until a new part has landed, and until it rests
 const tmp = new THREE.Matrix4(), turn = new THREE.Matrix4(), p = new THREE.Vector3();
+
+/** Only the first n of these go to the graphics card, the rest is not used in this picture. */
+export function send(n: number, ...all: THREE.InstancedBufferAttribute[]): void {
+  if (n) for (const a of all) {
+    a.clearUpdateRanges();
+    a.addUpdateRange(0, n * a.itemSize);
+    a.needsUpdate = true;
+  }
+}
 
 /** Draws all parts of all characters with one call per shape, whatever people wear. */
 export class Crowd {
@@ -116,12 +127,12 @@ export class Crowd {
     }
   }
 
-  /** Everything that hangs on this root, whose places in the world have to be up to date. tint and fade: for ghosts. copies: draws it at each of these places instead, head: turned like the heads there. */
-  draw(root: THREE.Object3D, time: number, fade = 1, tint: THREE.Color | null = null, copies: Copy[] | null = null, head = false): void {
+  /** Everything that hangs on this root, whose places in the world have to be up to date. time: null for the gun in the own hand, where everything is there at once and nothing looks like paper. tint and fade: for ghosts. copies: draws it at each of these places instead, head: turned like the heads there. */
+  draw(root: THREE.Object3D, time: number | null, fade = 1, tint: THREE.Color | null = null, copies: Copy[] | null = null, head = false): void {
     root.traverseVisible((o) => {
       if (!(o instanceof Piece)) return;
       let m = o.matrixWorld;
-      const age = time - o.born;
+      const age = time === null ? SETTLE : time - o.born, { color, tier } = (time === null && o.real) || o;
       if (age < SETTLE) {
         if (age < 0) return;
         const fall = Math.max(0, 1 - age / DROP), rest = Math.max(0, age - DROP) / (SETTLE - DROP);
@@ -129,8 +140,8 @@ export class Crowd {
         m = tmp.copy(m).multiply(turn.makeScale(size, size, size));
         m.elements[13] += fall * fall * 2.2;
       }
-      if (copies) this.putAll(o.shape, m, o.color, o.glow, o.tier, o.fade, copies, head);
-      else this.put(o.shape, m, tint ? mixed.copy(o.color).lerp(tint, 0.65) : o.color, tint ? o.glow + 0.35 : o.glow, o.tier, o.fade * fade);
+      if (copies) this.putAll(o.shape, m, color, o.glow, tier, o.fade, copies, head);
+      else this.put(o.shape, m, tint ? mixed.copy(color).lerp(tint, 0.65) : color, tint ? o.glow + 0.35 : o.glow, tier, o.fade * fade);
     });
   }
 
@@ -171,12 +182,7 @@ export class Crowd {
     for (const { mesh, look, n } of this.all()) {
       mesh.count = n;
       mesh.visible = n > 0;
-      if (!n) continue;
-      for (const a of [mesh.instanceMatrix, mesh.instanceColor!, look]) {
-        a.clearUpdateRanges();
-        a.addUpdateRange(0, n * a.itemSize);
-        a.needsUpdate = true;
-      }
+      send(n, mesh.instanceMatrix, mesh.instanceColor!, look);
     }
   }
 }

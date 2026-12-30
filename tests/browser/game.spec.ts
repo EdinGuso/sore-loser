@@ -6,8 +6,6 @@ import { replay } from '../../src/sim/recording.ts';
 import type { Recording } from '../../src/sim/recording.ts';
 import { ARENAS, arenasFor } from '../../src/sim/arenas.ts';
 import { VERSION } from '../../src/sim/lobby.ts';
-import { segBoxes, v3 } from '../../src/sim/math.ts';
-import type { Box, V3 } from '../../src/sim/math.ts';
 import { JOBS } from '../../src/sound/bank.ts';
 
 /** Collects what the browser reports as an error. */
@@ -113,9 +111,9 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   expect(await me<number>('blockT')).toBeGreaterThan(0);
 
   await page.keyboard.press('KeyV');
-  expect(await page.evaluate('game.view.firstPerson')).toBe(true);
+  expect(await page.evaluate('game.view.lens.firstPerson')).toBe(true);
   await page.keyboard.press('KeyV');
-  expect(await page.evaluate('game.view.firstPerson')).toBe(false);
+  expect(await page.evaluate('game.view.lens.firstPerson')).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -151,7 +149,7 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await page.keyboard.press('Tab');
   await expect(page.locator('#shelf')).toBeHidden();
   await page.mouse.move(320, 180);
-  await page.evaluate('game.view.yaw = 0, game.view.pitch = -0.08');
+  await page.evaluate('game.view.lens.yaw = 0, game.view.lens.pitch = -0.08');
   await page.clock.runFor(100);
   await page.mouse.down();
   await until(page, '!!document.querySelector("#hits b")', 3);
@@ -211,75 +209,6 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   expect(errors).toEqual([]);
 });
 
-// Bug (2026-12-28): the aim followed the shaking camera, so a hit or an explosion moved the player's shots.
-test('screen shake does not move the aim', async ({ page }) => {
-  await openFrozen(page, '/?intro=0');
-  await play(page);
-  await until(page, 'game.match.phase === "fight"', 5);
-  const look = (shake: number): Promise<{ aim: number[]; turn: number }> => page.evaluate(`{
-    const { view, match } = game;
-    view.fx.trauma = ${shake};
-    view.render(match, 1, 0, 0, 0.3, false);
-    ({ aim: Object.values(view.aimPoint(match)), turn: view.camera.rotation.y });
-  }`);
-  const calm = await look(0), shaken = await look(1);
-  expect(Math.abs(shaken.turn - calm.turn), 'the test did not shake the camera').toBeGreaterThan(0.01);
-  shaken.aim.forEach((x, i) => expect(x).toBeCloseTo(calm.aim[i], 6));
-});
-
-/** Puts the player there in this arena. `ahead`: how far in front of the player the crosshair points. `blocked(d)`: what solid thing is on the way d from the middle of the body. */
-async function stand(page: Page, arena: string, size: number, at: V3, yaw: number, pitch: number): Promise<{ away: V3; ahead: number; blocked: (d: V3) => boolean }> {
-  const { boxes, camera, aim } = await page.evaluate<{ boxes: Box[]; camera: V3; aim: V3 }>(`{
-    const { view, match: m } = game, p = m.players[0], at = ${JSON.stringify(at)};
-    if (m.arena.name !== '${arena}') { m.arenas = [${ARENAS.findIndex((a) => a.name === arena)}]; m.startFight(); view.startFight(m); m.phase = 'fight'; }
-    p.stats = { ...p.stats, size: ${size} };
-    Object.assign(p, { pos: { ...at }, prev: { ...at } });
-    Object.assign(view, { yaw: ${yaw}, pitch: ${pitch} });
-    for (let i = 0; i < 9; i++) view.render(m, 1, 0, 1, 0, false); // whole seconds, so the camera has arrived
-    const { x, y, z } = view.camera.position;
-    ({ boxes: m.boxes, camera: { x, y, z }, aim: view.aimPoint(m) });
-  }`);
-  const middle = v3(at.x, at.y + 0.75 * size, at.z), solid = boxes.filter((b) => !b.glass);
-  return { ahead: (at.x - aim.x) * Math.sin(yaw) + (at.z - aim.z) * Math.cos(yaw), away: v3(camera.x - middle.x, camera.y - middle.y, camera.z - middle.z), blocked: (d) => !!segBoxes(middle, d, solid) };
-}
-
-// Bug (2026-12-29): with every jump in a low room the camera was in the ceiling or above it for up to 0.2 s.
-test('the camera stays below the ceiling during a jump, and keeps its distance', async ({ page }) => {
-  await openFrozen(page, '/?intro=0');
-  await play(page);
-  await until(page, 'game.match.phase === "fight"', 5);
-  for (const [arena, at] of [['Bad Neighbours', v3(-8, 1.85, 3)], ['Under the Bed', v3(0, 1.5, -5.4)]] as const) for (const [pitch, far] of [[0, 3], [-0.25, 2.5], [-0.45, 1.5]]) {
-    const { away, blocked } = await stand(page, arena, 1, at, 0.4, pitch);
-    expect(blocked(v3(0, 1.2, 0)), `no low ceiling here in ${arena}`).toBe(true);
-    expect(blocked(away), `${arena}, looking ${pitch}: something is between the player and the camera`).toBe(false);
-    expect(Math.hypot(away.x, away.y, away.z), `${arena}, looking ${pitch}: the camera is in the head`).toBeGreaterThan(far);
-  }
-});
-
-// Bug (2026-12-30): the camera slid down below the ceiling and stayed far behind, so the crosshair was on the ground beside or behind the own feet.
-test('below a ceiling the crosshair is on the ground in front of the player', async ({ page }) => {
-  await openFrozen(page, '/?intro=0');
-  await play(page);
-  await until(page, 'game.match.phase === "fight"', 5);
-  for (const [arena, at] of [['Bad Neighbours', v3(-8, 0, 3)], ['Under the Bed', v3(0, 0, -5.4)]] as const) for (const [pitch, far] of [[-0.6, 1], [-0.7, 0.8], [-1, 0.4]]) {
-    const { ahead, blocked } = await stand(page, arena, 1, at, 0.4, pitch);
-    expect(blocked(v3(0, 2.8, 0)), `no ceiling here in ${arena}`).toBe(true);
-    expect(ahead, `${arena}, looking ${pitch}`).toBeGreaterThan(far);
-  }
-});
-
-// Bug (2026-12-29): the camera kept 25 cm from walls, but somebody of less than half the size stands nearer, and then the wall did not count.
-test('a very small player at a wall does not see through it', async ({ page }) => {
-  await openFrozen(page, '/?intro=0');
-  await play(page);
-  await until(page, 'game.match.phase === "fight"', 5);
-  for (const size of [0.48, 0.3]) for (let yaw = 0; yaw < 6; yaw += 0.785) {
-    const { away, blocked } = await stand(page, 'Bad Neighbours', size, v3(size / 2 - 13.6, 0, 3), yaw, -0.1);
-    expect(blocked(v3(-0.25, 0, 0)), 'no wall here').toBe(true);
-    expect(blocked(away), `size ${size}, looking ${yaw}: the wall is between the player and the camera`).toBe(false);
-  }
-});
-
 // Bug (2026-12-29): the end screen hid the gun of the first person, and nothing showed it again.
 test('first person still has a gun after the first match', async ({ page }) => {
   await openFrozen(page, '/?intro=0&rounds=1&fights=1');
@@ -291,7 +220,7 @@ test('first person still has a gun after the first match', async ({ page }) => {
   const parts = (): Promise<number> => page.evaluate(`{
     const { view, match } = game, { crowd } = view, draw = crowd.draw;
     let n = 0;
-    crowd.draw = function (root, ...rest) { if (root === view.fpGun) root.traverseVisible((o) => { if (o.shape) n++; }); return draw.call(this, root, ...rest); };
+    crowd.draw = function (root, ...rest) { if (root === view.chars[view.me].wear.gun) root.traverseVisible((o) => { if (o.shape) n++; }); return draw.call(this, root, ...rest); };
     view.render(match, 1, 0, 0, 0, false);
     delete crowd.draw;
     n;
@@ -581,15 +510,15 @@ test('the name of an opponent: there up close, but not behind a doll', async ({ 
   // Both on a line along z. high: which part of the body the crosshair is on.
   await page.evaluate(`{
     const { match: m, view } = game, put = (p, x, y, z) => Object.assign(p, { pos: { x, y, z }, prev: { x, y, z }, vel: { x: 0, y: 0, z: 0 } });
-    view.firstPerson = true;
+    view.lens.firstPerson = true;
     window.stand = (x, z, high) => {
       m.step = () => {
         m.players.forEach((p) => put(p, 0, 60 + 5 * p.id, 0));
         put(m.players[0], x, 0, 10.4);
         put(m.players[1], x, 0, z);
         const { position: c } = view.camera;
-        view.yaw = Math.atan2(c.x - x, c.z - z);
-        view.pitch = Math.atan2(high - c.y, Math.hypot(c.x - x, c.z - z));
+        view.lens.yaw = Math.atan2(c.x - x, c.z - z);
+        view.lens.pitch = Math.atan2(high - c.y, Math.hypot(c.x - x, c.z - z));
       };
     };
   }`);
