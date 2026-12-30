@@ -314,17 +314,23 @@ export class View {
     this.aimDir.set(0, 0, -1).applyQuaternion(cam.quaternion);
     if (circle) cam.rotation.set(this.camPitch * (1 - close) - 0.12 * close, this.camYaw + circle, 0, 'YXZ');
     const pivot = spot.clone().add(this.jumped);
-    pivot.y += BODY.height * size * 0.68 + 0.55 * tp;
+    pivot.y += BODY.height * size * 0.5;
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
     const boxes = m.boxes.filter((b) => b.skin !== 'doll' && b.skin !== 'pane'); // dolls that are in the way are not drawn, and Snack Machine is too narrow for a camera behind its glass
+    const gap = Math.min(0.25, 0.4 * size); // less than half a body, or whoever stands at a wall looks through it
     const reach = (from: THREE.Vector3, dir: THREE.Vector3, l: number): number => {
       const d = dir.clone().multiplyScalar(l);
-      const h = segBoxes(plain(from), plain(d), boxes, 0.25);
-      return h ? h.t * l : l;
+      const h = segBoxes(plain(from), plain(d), boxes, gap);
+      return h ? Math.max(0, h.t * l - 0.01) : l; // exactly at the gap, the next ray would not see this block
     };
+    const up = new THREE.Vector3(0, 1, 0);
+    pivot.addScaledVector(up, reach(pivot, up, BODY.height * size * 0.18 + 0.55 * tp));
     pivot.addScaledVector(right, reach(pivot, right, 0.95 * size * tp * (1 - close)));
-    const want = reach(pivot, back, (4.4 + size * 0.6 + 0.35 * this.chars[p.id].rise) * tp - close);
+    back.multiplyScalar((4.4 + size * 0.6 + 0.35 * this.chars[p.id].rise) * tp - close);
+    const roof = segBoxes(plain(pivot), plain(back), boxes, gap);
+    if (roof && roof.n.y < 0) back.y *= roof.t * 0.98; // along below the ceiling, instead of close to the head
+    const full = back.length(), want = reach(pivot, back.normalize(), full);
     // Snap in when something is in the way, ease back out.
     this.camDist = want < this.camDist ? want : this.camDist + (want - this.camDist) * (1 - Math.exp(-7 * dt));
     cam.position.copy(pivot).addScaledVector(back, Math.max(0, this.camDist - 0.05));
