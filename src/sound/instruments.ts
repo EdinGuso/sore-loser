@@ -4,8 +4,8 @@ import type { Body, Random, Samples, Sides } from './dsp.ts';
 /** notes: lowest and highest. One note in three is made, the ones between are played a little faster or slower. */
 interface Tone extends Body { notes: [number, number]; make: (out: Sides, note: number) => void }
 interface Drum extends Body { versions: number; make: (out: Sides, r: Random) => void }
-/** Dark sounds have nothing above 11 kHz, so half the samples are enough. */
-const DARK = 22050, BRIGHT = 32000, FULL = 44100;
+/** Samples per second, 44100 when not given. Dark sounds have nothing above 11 kHz, so half of them are enough. */
+export const DARK = 22050, BRIGHT = 32000;
 
 /** Instruments of the music. The big effects use them too, so that everything belongs together. */
 export const TONES = {
@@ -27,7 +27,7 @@ export const TONES = {
     });
   } },
   /** Short and scratchy, plays between the beats. */
-  clav: { rate: BRIGHT, notes: [57, 78], sec: 0.32, drive: 1.6, end: 0.04, make([out], m) {
+  clav: { rate: BRIGHT, notes: [60, 75], sec: 0.32, drive: 1.6, end: 0.04, make([out], m) {
     const f = hz(m), raw = empty(0.32), bp = new Filter(), r = dice(m + 7);
     for (let n = 1; n <= 18 && n * f < 12000; n++) {
       const o = sine(r()), a = Math.sin(n * Math.PI * 0.09) / n ** 0.55, tau = 0.16 / (1 + 0.1 * n);
@@ -46,7 +46,7 @@ export const TONES = {
     const f = hz(m), a = sine(), b = sine(), c = sine(), d = sine();
     layer(out, 0, 1.8, 1, (t) => a(f, 1.8 * fall(t, 0.18) * b(f * 3.5)) * fall(t, 0.42) + 0.35 * c(f * 2.003, 1.2 * fall(t, 0.09) * d(f * 7)) * fall(t, 0.28));
   } },
-  whistle: { rate: DARK, notes: [75, 93], sec: 1, end: 0.05, peak: 0.8, make([out], m) {
+  whistle: { rate: DARK, notes: [81, 93], sec: 1, end: 0.05, peak: 0.8, make([out], m) {
     const f = hz(m), o = sine(), o2 = sine(), v = sine(), n = new Filter(), r = dice(m + 11);
     layer(out, 0, 1, 1, (t) => {
       const k = f * (1 - 0.06 * fall(t, 0.022) + 0.011 * v(5.6) * join(t, 0.12, 0.35));
@@ -76,7 +76,7 @@ export const TONES = {
     });
   } },
   /** Short bows. */
-  strings: { rate: DARK, notes: [57, 96], sec: 0.5, drive: 1.2, end: 0.06, cut: 120, make([out], m) {
+  strings: { rate: DARK, notes: [72, 96], sec: 0.5, drive: 1.2, end: 0.06, cut: 120, make([out], m) {
     const f = hz(m), r = dice(m + 19), lp = new Filter(), body = new Filter(), n = new Filter();
     const players = [0, 1, 2, 3, 4].map(() => ({ o: saw(r()), d: 2 ** (((r() - 0.5) * 26) / 1200) }));
     layer(out, 0, 0.5, 1, (t) => {
@@ -129,12 +129,12 @@ export const DRUMS = {
     layer(out, 0, 0.42, 1, (t) => sat(o(54 + 120 * fall(t, 0.024) + 1100 * fall(t, 0.0035)) * 1.5, 1.8) * fall(Math.max(0, t - 0.025), 0.085));
     hiss(out, 0, 0.02, 1.3, r, 'bp', () => 3600, 0.8, (t) => fall(t, 0.004));
   } },
-  snare: { rate: FULL, versions: 3, sec: 0.34, drive: 2, make([out], r) {
+  snare: { versions: 3, sec: 0.34, drive: 2, make([out], r) {
     const a = sine(), b = sine(), h = new Filter(), l = new Filter();
     layer(out, 0, 0.3, 0.75, (t) => (a(188 + 110 * fall(t, 0.012)) + 0.6 * b(331 + 60 * fall(t, 0.01))) * fall(t, 0.055));
     layer(out, 0, 0.34, 0.9, (t) => l.run(h.run(r() * 2 - 1, 1500, 0.7).hp, 9500, 0.7).lp * (0.7 * fall(t, 0.07) + 0.9 * fall(t, 0.008)));
   } },
-  clap: { rate: FULL, versions: 2, sec: 0.34, drive: 1.8, make([out], r) {
+  clap: { versions: 2, sec: 0.34, drive: 1.8, make([out], r) {
     for (const [at, g, tau] of [[0, 0.8, 0.006], [0.011, 0.8, 0.006], [0.021 + r() * 0.004, 1, 0.06]]) {
       const f = new Filter(), h = new Filter();
       layer(out, at, 0.3, g, (t) => h.run(f.run(r() * 2 - 1, 1500, 1.1).bp, 700, 0.7).hp * fall(t, tau));
@@ -146,10 +146,10 @@ export const DRUMS = {
       layer(out, at, 0.2, g, (t) => { const n = r() * 2 - 1; return (f.run(n, 2100, 5).bp * 2 + k.run(n, 3900, 3).bp) * fall(t, 0.022); });
     }
   } },
-  hat: { rate: FULL, versions: 4, sec: 0.09, make: ([out], r) => metal(out, r, 0.018) },
-  open: { rate: FULL, versions: 2, sec: 0.36, make: ([out], r) => metal(out, r, 0.11) },
-  shaker: { rate: FULL, versions: 3, sec: 0.11, make([out], r) { hiss(out, 0, 0.11, 1, r, 'bp', () => 6200, 1.1, (t) => hump(t, 0.09) ** 2); } },
-  crash: { rate: FULL, versions: 1, sec: 2.2, wide: true, drive: 1.2, end: 0.4, make(sides, r) {
+  hat: { versions: 4, sec: 0.09, make: ([out], r) => metal(out, r, 0.018) },
+  open: { versions: 2, sec: 0.36, make: ([out], r) => metal(out, r, 0.11) },
+  shaker: { versions: 3, sec: 0.11, make([out], r) { hiss(out, 0, 0.11, 1, r, 'bp', () => 6200, 1.1, (t) => hump(t, 0.09) ** 2); } },
+  crash: { versions: 1, sec: 2.2, wide: true, drive: 1.2, end: 0.4, make(sides, r) {
     for (const out of sides) {
       metal(out, r, 0.55, 3200);
       hiss(out, 0, 2.2, 0.6, r, 'bp', (t) => 2600 + 5000 * fall(t, 0.3), 0.6, (t) => 0.7 * fall(t, 0.45) + 0.8 * fall(t, 0.05));
