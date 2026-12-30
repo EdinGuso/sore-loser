@@ -462,7 +462,34 @@ test('the count of the starting cards never goes past its total', async ({ page 
   await expect(page.locator('#pickInfo b')).toHaveText('3 / 3');
 });
 
-// Bug (2026-12-30): tall cards on the board, for example an otest('while choosing, the cards of the others hang down from their heads, and a click there takes nothing', async ({ page }) => {
+// Bug (2026-12-30): tall cards on the board, for example an opened Mystery Box, reached the lower edge of the screen.
+test('there is room below the cards on the board', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await page.evaluate('game.match.step = () => {}');
+  /** Free pixels below the lowest paper or shadow, as if the window was 864 high. */
+  const below = (of: string): Promise<number> => page.evaluate<number>(`{
+    for (const a of document.getAnimations()) if (a.effect.getComputedTiming().endTime < Infinity) a.finish();
+    (innerHeight - Math.max(...[...document.querySelectorAll('${of} .back path')].map((e) => e.getBoundingClientRect().bottom))) / Number(document.body.style.getPropertyValue('--ui'));
+  }`);
+  for (const [width, height] of [[1280, 720], [1920, 1080], [1366, 650]]) {
+    await page.setViewportSize({ width, height });
+    for (const n of [2, 8]) {
+      await page.mouse.move(5, 5);
+      await deal(page, ['box', 'one', 'box', 'orbs', 'one', 'box', 'box', 'one'].slice(0, n).map((id) => [id, 'big', 'boom']), []);
+      await page.clock.runFor(1500);
+      await expect(page.locator('#board .ticket')).toHaveCount(n);
+      expect(await page.evaluate<number>("Number(document.querySelector('#board').style.scale)"), 'the cards are too tall without getting smaller').toBeLessThan(1);
+      expect(await below('#board'), `${n} cards in ${width} x ${height}`).toBeGreaterThan(30);
+      if (n < 8) continue;
+      await page.locator('#board .cell').last().hover();
+      await expect(page.locator('#look .ticket')).toBeVisible();
+      expect(await below('#look'), `the large card in ${width} x ${height}`).toBeGreaterThan(30);
+    }
+  }
+});
+
+test('while choosing, the cards of the others hang down from their heads, and a click there takes nothing', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
   await openFrozen(page, '/?intro=0&teams=4');
   await play(page);
