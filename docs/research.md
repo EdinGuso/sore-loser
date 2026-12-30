@@ -4,7 +4,7 @@ Numbers behind the decisions, as of 2026-12-28. Prices and tools change, so chec
 
 ## More than two players
 
-Measured with bots on an i9-11900H while other work was running (`npm run check:sim`, `npm run check:net`). The JSON values are from an earlier copy with 4 cards each.
+Measured with bots on an i9-11900H while other work was running (`npm run check:sim`, which is gone since, and `npm run check:net`). The JSON values are from an earlier copy with 4 cards each.
 
 | Players | Rules per step | Bots per step | Host upload as JSON | Host upload, packed |
 | --- | --- | --- | --- | --- |

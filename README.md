@@ -276,7 +276,6 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:balance` | One of the 12 strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
 | `check:fingerprints` | Eight fixed matches play differently than before, or a number of a card, an arena or `src/sim/config.ts` is not the one in `tests/numbers.txt` |
-| `check:sim` | A match between bots, alone or in teams, crashes or never ends |
 | `check:arenas` | A fight between bots, alone or in teams, does not end by itself within 3 minutes in one of the arenas, or bots in teams stand still too often. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
 | `check:net` | A host and up to 7 guests disagree with simulated delays and late messages, in any arena, or a guest does not hear of every hit, knock-out, broken glass, card effect, picked card, and start and end of a fight |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
