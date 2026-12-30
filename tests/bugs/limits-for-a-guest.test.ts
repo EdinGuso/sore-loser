@@ -56,7 +56,7 @@ test('of too many early states only the first and the newest are kept', () => {
   const s = online(0).host.save();
   // The very first one is late, as it happens online.
   for (const n of [2, 3, 1, ...Array.from({ length: 87 }, (_, i) => i + 4)]) lobby.receive({ t: 'st', g: 1, n, ack: 0, s: { ...s, phaseT: n }, e: [n === 1 ? { type: 'fightStart' } : { type: 'land', id: 0, pos: v3() }] } satisfies Message);
-  lobby.receive({ t: 'start', n: 1, g: 1, you: 1, rules: cleanRules({}), names: ['A', 'B'] });
+  lobby.receive({ t: 'lobby', n: 1, seats: [], playing: true, match: { g: 1, you: 1, rules: cleanRules({}), names: ['A', 'B'] } });
   const { play } = lobby, e = play!.refresh(DT);
   assert.equal(play!.match.phaseT, 90);
   assert.equal(e[0].type, 'fightStart');
