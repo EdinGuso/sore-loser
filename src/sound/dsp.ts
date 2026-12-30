@@ -72,8 +72,10 @@ export function paste(out: Sides, sound: Sides, at: number, gain: number, pan = 
     for (let i = 0; i < n; i++) { const x = i * rate, k = x | 0, f = x - k; side[s + i] += g * (from[k] * (1 - f) + from[k + 1] * f); }
   });
 }
+/** What all sounds have. rate: samples per second. sec: how long. wide: left and right differ. The rest is for finish. */
+export interface Body { rate?: number; sec: number; wide?: boolean; drive?: number; peak?: number; cut?: number; end?: number }
 /** Glues the layers together, takes out rumble, sets the peak and closes the end. */
-export function finish(sides: Sides, { drive = 1, peak = 0.9, cut = 28, end = 0.02 } = {}): Sides {
+export function finish(sides: Sides, { drive = 1, peak = 0.9, cut = 28, end = 0.02 }: Partial<Body> = {}): Sides {
   let top = 1e-9, loud = 1e-9;
   for (const d of sides) {
     const f = new Filter();

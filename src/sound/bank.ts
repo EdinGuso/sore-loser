@@ -1,9 +1,9 @@
-import { atRate, clamp, dice, paste, SR } from './dsp.ts';
-import type { Random, Sides } from './dsp.ts';
+import { atRate, clamp, dice, empty, finish, paste, SR } from './dsp.ts';
+import type { Body, Sides } from './dsp.ts';
 import { DRUMS, TONES } from './instruments.ts';
 import type { DrumName, ToneName } from './instruments.ts';
 import { SOUNDS } from './sounds.ts';
-import type { SoundName } from './sounds.ts';
+import type { Recipe, SoundName } from './sounds.ts';
 
 /** A finished sound, as it goes from the worker to the page. */
 export interface Made { id: string; rate: number; sides: Sides }
@@ -50,12 +50,16 @@ export class Workshop {
     const known = this.kept.get(id);
     if (known) return known;
     const [kind, name, n] = id.split(':'), i = Number(n);
-    const of = (rate: number, sides: () => Sides): Made => ({ id, rate, sides: atRate(rate, sides) });
+    const of = (body: Body & { raw?: boolean }, fill: (out: Sides) => void): Made => {
+      const { rate = 44100, sec, wide, raw } = body;
+      return { id, rate, sides: atRate(rate, () => { const out = wide ? [empty(sec), empty(sec)] : [empty(sec)]; fill(out); return raw ? out : finish(out, body); }) };
+    };
     if (kind === 'sound') {
-      const { make, versions: _, ...rest } = SOUNDS[name as SoundName] as { versions: number; rate?: number; make: (r: Random, play: (name: ToneName, note: number) => Sides, drum: (name: DrumName) => Sides, version: number) => Sides };
-      return of(rest.rate ?? 44100, () => trim(make(dice(1 + i * 97 + name.length * 13), (tone, note) => { const { id: t, speed } = toneId(tone, note); return this.played(t, speed); }, (drum) => this.played(drumId(drum, 0), 1), i)));
+      const sound: Recipe = SOUNDS[name as SoundName];
+      const made = of(sound, (out) => sound.make(out, dice(1 + i * 97 + name.length * 13), (tone, note) => { const { id: t, speed } = toneId(tone, note); return this.played(t, speed); }, (drum) => this.played(drumId(drum, 0), 1), i));
+      return { ...made, sides: trim(made.sides) };
     }
-    const made = kind === 'tone' ? of(TONES[name as ToneName].rate, () => TONES[name as ToneName].make(i)) : of(DRUMS[name as DrumName].rate, () => DRUMS[name as DrumName].make(dice(100 + i * 31 + name.length * 7)));
+    const made = kind === 'tone' ? of(TONES[name as ToneName], (out) => TONES[name as ToneName].make(out, i)) : of(DRUMS[name as DrumName], (out) => DRUMS[name as DrumName].make(out, dice(100 + i * 31 + name.length * 7)));
     this.kept.set(id, made);
     return made;
   }
