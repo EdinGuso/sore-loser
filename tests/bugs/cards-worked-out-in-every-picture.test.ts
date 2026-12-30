@@ -26,7 +26,12 @@ test('the cards on the characters are worked out only when somebody has other on
   assert.deepEqual(pictures(m)[1], ['big', 'moon'], 'while cards are picked, the characters wait with the new ones');
   m.phase = 'countdown';
   assert.deepEqual(pictures(m), [['copy', 'rush'], ['big', 'moon', 'rush']]);
-  const next = match();
-  start(next);
-  assert.deepEqual(pictures(next), [['copy', 'big'], ['big']], 'the next match');
+  // The same cards in the next match, but in other teams.
+  for (const [teams, copied] of [[[0, 1, 1], 'rush'], [[0, 1, 0], 'big']] as const) {
+    const next = new Counted(cleanRules({ teams: [...teams] }), 1);
+    next.phase = 'countdown';
+    next.players.forEach((p, i) => { p.cards = [(['copy', 'big', 'rush'] as const)[i]]; });
+    start(next);
+    assert.deepEqual(pictures(next), [['copy', copied], ['big'], ['rush']], teams.join());
+  }
 });
