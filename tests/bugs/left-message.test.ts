@@ -5,7 +5,7 @@ import { GuestLobby } from '../../src/sim/lobby.ts';
 
 test('a guest believes only once, and only about players, that a bot plays on', () => {
   const left: string[] = [], none = (): void => {};
-  const g = new GuestLobby({ busy: false, silence: 0, ping: 0, send: none, close: none }, { changed: none, start: none, stopped: none, left: (name) => left.push(name), rows: none });
+  const g = new GuestLobby({ busy: false, silence: 0, ping: 0, send: none, close: none }, { changed: none, start: none, stopped: none, left: (name) => left.push(name), back: none, rows: none });
   g.receive({ t: 'start', n: 1, g: 1, you: 1, rules: {}, names: ['Kim', 'Mia'] });
   for (const id of ['length', 'push', '0', 5, -1, 0.5, null, [0], 1]) g.receive({ t: 'left', g: 1, id });
   for (let i = 0; i < 50; i++) g.receive({ t: 'left', g: 1, id: 0 });

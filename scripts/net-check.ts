@@ -2,7 +2,7 @@
 import { ARENAS, fits } from '../src/sim/arenas.ts';
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
-import { run } from './net-match.ts';
+import { run, TOLD } from './net-match.ts';
 import type { Seen } from './net-match.ts';
 
 const q = (a: number[], f: number): number => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)];
@@ -19,13 +19,14 @@ const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: nu
   { rules: duel, pings: [80], late: 0.05, matches: 24, cards: 6 },
   { rules: teams(4), pings: [80, 150], late: 0.02, matches: 12, cards: 8 },
 ];
-const unseen = new Set(ARENAS.map((a) => a.name));
+const unseen = new Set(ARENAS.map((a) => a.name)), untold = new Set<string>(TOLD);
 for (const { rules, pings, late, matches, stall, cards } of cases) {
   const all = Array.from({ length: matches }, (_, s) => {
     // First in the arenas that were not played yet, so that a few matches are enough for all. Without any, in all that fit.
     const played = cleanRules(rules), next = ARENAS.filter((a) => unseen.has(a.name) && fits(a, played.teams.length / 2)).map((a) => a.name);
     const result = run({ ...played, arenas: next }, pings.map((p) => p / 1000), late, s + 1, stall, cards);
     for (const name of result.arenas) unseen.delete(name);
+    for (const type of Object.keys(result.told)) untold.delete(type);
     return result;
   });
   const sum = (f: (r: (typeof all)[0]) => number): number => all.reduce((a, r) => a + f(r), 0);
@@ -51,3 +52,4 @@ for (const { rules, pings, late, matches, stall, cards } of cases) {
   });
 }
 if (unseen.size) { console.error(`Not played in: ${[...unseen].join(', ')}. Add matches.`); process.exitCode = 1; }
+if (untold.size) { console.error(`Never happened, so nobody knows whether guests hear of it: ${[...untold].join(', ')}. Add matches.`); process.exitCode = 1; }

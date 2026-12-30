@@ -84,6 +84,8 @@ export interface MatchState {
 export const MAX_BULLETS = 5000;
 /** Metres from the middle where a bullet is gone for good. A message can hold twice as much. */
 const FAR = 4000;
+/** Whether a place from the network can be real. */
+export const inReach = (p: V3): boolean => [p.x, p.y, p.z].every((x) => Math.abs(x) <= 2 * FAR);
 /** Cards of one player that are read from the network. More than anybody gets in 100 rounds, and still quick to draw. */
 export const MAX_CARDS = 500;
 export const PHASES: Phase[] = ['intro', 'countdown', 'fight', 'fightOver', 'pick', 'reveal', 'matchOver'];
@@ -432,6 +434,7 @@ export class Match {
   load(s: MatchState): void {
     const num = (x: unknown): number => { if (typeof x !== 'number' || !Number.isFinite(x)) throw new Error('bad state'); return x; };
     const vec = (a: V3): V3 => v3(num(a.x), num(a.y), num(a.z));
+    const place = (a: V3): V3 => { if (!inReach(a)) throw new Error('bad place'); return vec(a); };
     const id = (x: unknown): number => { if (!Number.isInteger(x) || !this.players[x as number]) throw new Error('bad player'); return x as number; };
     const team = (x: unknown): number => (x === 1 ? 1 : 0);
     const cards = (a: unknown[]): CardId[] => a.slice(0, MAX_CARDS).filter(isCardId);
@@ -462,12 +465,12 @@ export class Match {
       const n = s.players[i];
       p.fx = noFx();
       for (const k of FX) p.fx[k] = num(n.fx[k]);
-      p.pos = vec(n.pos); p.prev = copy(p.pos); p.vel = vec(n.vel);
+      p.pos = place(n.pos); p.prev = copy(p.pos); p.vel = vec(n.vel);
       p.alive = !!n.alive; p.grounded = !!n.grounded;
       for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots', 'dry'] as const) p[k] = num(n[k]);
     });
     this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
-      const pos = vec(b.pos);
+      const pos = place(b.pos);
       return {
         id: num(b.id), owner: id(b.owner), by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), mode: num(b.mode), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
         bounces: num(b.bounces), homing: num(b.homing), blast: num(b.blast), life: num(b.life),

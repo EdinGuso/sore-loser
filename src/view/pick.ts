@@ -78,6 +78,8 @@ export function reachReceipts(box: HTMLElement): void {
 const cardsOf = (p: CardPick): CardId[] => (p.chosen === null ? [] : p.offer[p.chosen] === 'box' ? p.box : [p.offer[p.chosen]]);
 /** Kinds of own cards that fit below the tickets, large and small. */
 const LARGE = 12, SMALL = 16;
+/** Room below the board. The paper ends lower than its box: torn edge, shadow and tilt take up to 17 of it. */
+const BELOW = 60;
 /** Milliseconds until the mouth has swallowed the offer and shows who has taken what. */
 const GULP = 600;
 /** What those say who still think. */
@@ -140,7 +142,8 @@ export class PickScreen {
     // What is special about this pick, as symbols at the side.
     const info: [string, string, string][] = [];
     if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], 'picks a card']);
-    if (mine && m.opening) info.push([symbol('cards'), `${m.players[me].cards.length + 1} / ${m.rules.startCards}`, 'Starting cards']);
+    // shortcut: a Mystery Box is two cards, so this is one too high when everybody has taken one. Until the match state has the number of the pick.
+    if (mine && m.opening) info.push([symbol('cards'), `${Math.min(m.rules.startCards, ...m.players.map((p) => p.cards.length + 1))} / ${m.rules.startCards}`, 'Starting cards']);
     if (oddsStep(behind) && m.rules.quality) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
     $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign); e.append(make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
     $('rays').replaceChildren();
@@ -181,7 +184,8 @@ export class PickScreen {
     if (top === best && top > 1) b.classList.add('sticks');
     b.innerHTML = onTicket(id, onPick ? String(i + 1) : '');
     if (onPick) {
-      b.onclick = () => onPick(i);
+      // Somebody may still click from the fight, so the mouse waits a second. The keys also click, but with detail 0.
+      b.onclick = (e) => { if (!e.detail || this.match!.phaseT > 1) onPick(i); };
       // Only a mouse that moves: it often lies where a ticket comes out.
       b.onmousemove = b.onfocus = () => this.point(b, id);
     }
@@ -223,7 +227,7 @@ export class PickScreen {
     box.append(...(board ? [] : [make('i', 'string')]), plate, ticket);
     // Always on the screen, and as near to its place as that allows.
     const r = from.getBoundingClientRect(), middle = (r.left + r.width / 2) / ui, { offsetWidth: w, offsetHeight: h } = box;
-    const left = Math.max(34, Math.min(wide - w - 34, middle - w / 2)), top = board ? Math.max(6, Math.min(high - h - 26, r.top / ui)) : r.bottom / ui;
+    const left = Math.max(34, Math.min(wide - w - 34, middle - w / 2)), top = board ? Math.max(6, Math.min(high - h - BELOW, r.top / ui)) : r.bottom / ui;
     box.style.left = `${left}px`;
     box.style.top = `${top}px`;
     box.style.setProperty('--at', `${middle - left}px`);
@@ -271,7 +275,7 @@ export class PickScreen {
     lit.forEach((t, i) => { (rays.children[i] as HTMLElement).style.left = `${t.offsetLeft + t.offsetWidth / 2}px`; });
     // Everything on the board fits on the screen, whatever was taken.
     const board = $('board'), { clientWidth: wide, clientHeight: high } = $('pick');
-    if (board.offsetWidth) board.style.scale = String(Math.min(1, (wide - 110) / board.offsetWidth, (high - board.offsetTop - 26) / board.offsetHeight));
+    if (board.offsetWidth) board.style.scale = String(Math.min(1, (wide - 110) / board.offsetWidth, (high - board.offsetTop - BELOW) / board.offsetHeight));
   }
 
   /** Keeps the screen up to date: the time left, and what everyone took. */

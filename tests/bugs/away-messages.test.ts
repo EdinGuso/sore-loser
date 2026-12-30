@@ -6,7 +6,7 @@ import { GuestLobby, HostLobby } from '../../src/sim/lobby.ts';
 import type { LobbyEvents, LobbyLink } from '../../src/sim/lobby.ts';
 import type { Message } from '../../src/sim/sync.ts';
 
-const none = (): void => {}, on: LobbyEvents = { changed: none, start: none, stopped: none, left: none, rows: none };
+const none = (): void => {}, on: LobbyEvents = { changed: none, start: none, stopped: none, left: none, back: none, rows: none };
 /** Keeps what is sent, so that the test can deliver it in any order. */
 const link = (): LobbyLink & { out: Message[] } => { const out: Message[] = []; return { out, busy: false, silence: 0, ping: 0, close: none, send: (m) => out.push(structuredClone(m) as Message) }; };
 
@@ -16,7 +16,7 @@ test('the newest message about being away counts', () => {
   host.receive(up.out.pop()!, down);
   host.start();
   assert.equal(host.waitFor, 'away', 'joined in a hidden tab');
-  for (const v of [false, true, false]) guest.away(v);
+  for (const v of [true, false]) guest.away(v);
   for (const m of up.out.reverse()) host.receive(m, down);
   assert.equal(host.waitFor, null);
 

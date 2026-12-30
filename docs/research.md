@@ -174,6 +174,18 @@ Strong shots: two rare Big Shots and Glass Jaw. Scatterbrain: epic and rare. One
   | Two epic Scatterbrains | 53.3% | 55.2% |
   | Epic and rare Scatterbrain | not measured | 56.3% |
 
+### Two legendary cards (0.26.0)
+
+One of the players has the card and three random ones, the others four random ones, equal bots, at least 2208 fights for each number. Special Delivery above and below in this file is the older card, a piano every 4 seconds.
+
+| Card | One against one, weak / normal / strong bots | 2 against 2, weak / normal bots | Draws |
+| --- | --- | --- | --- |
+| Sore Loser | 67.8% / 67.5% / 73.5% | 63.1% / 64.1% | 0.1 to 0.9% |
+| Special Delivery | 62.8% / 60.9% / 63.6% | 63.3% / 62.8% | up to 0.2% |
+
+- The new piano hits 73 to 77% of the time, the old one hit 10%. In the open it needs about 0.33 s from the first sight to the hit.
+- Sore Loser without its +25% damage won 62% one against one in the trial.
+
 ### The 16 cards from 60 to 75
 
 One copy against no cards, 1,800 fights between normal bots in 13 arenas, +-2.4 points (`node scripts/balance.ts <card>`). 50% means that a card

@@ -38,9 +38,9 @@ function drop(metres: number, cards: CardId[] = [], rules: Partial<Rules> = {}):
 }
 
 test('a bullet falls about 1.1 m on 20 m and hardly at all on 5 m, whatever the gravity for players is', () => {
-  for (const gravity of [40, 100, 120]) {
-    const far = drop(20, [], { gravity }), near = drop(5, [], { gravity });
-    assert.ok(far > 1 && far < 1.35 && near < 0.12, `${gravity}%: ${far} m, ${near} m`);
+  for (const rules of [{ fun: ['moon'] }, { gravity: 60 }, {}, { gravity: 120 }] as Partial<Rules>[]) {
+    const far = drop(20, [], rules), near = drop(5, [], rules);
+    assert.ok(far > 1 && far < 1.35 && near < 0.12, `${JSON.stringify(rules)}: ${far} m, ${near} m`);
   }
   for (const card of ['sniper', 'orbs', 'homing'] as const) assert.ok(Math.abs(drop(20, [card])) < 0.01, `${card}: ${drop(20, [card])} m`);
 });

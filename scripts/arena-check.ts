@@ -8,11 +8,13 @@ import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 
 ROUND.intro = 0; // only the fights count
 const [n = '12', ...names] = process.argv.slice(2), fights = Number(n), LONGEST = 180;
+const STILL = 1.2; // times that somebody stands still for 5 s, per fight in teams. Bots reach 0.6, with one that never moves it is 1.8 or more from 3 against 3 on
 
 for (const [index, arena, title] of ARENAS.flatMap((a, i) => layouts(a).map((l, k) => [i, l, a.score ? `${a.name} ${SCORES[k].join(':')}` : a.name] as const))) {
   if (names.length && !names.includes(arena.name)) continue;
   for (const size of new Set(arena.fits)) {
-    const rules = cleanRules({ teams: teamsOf(size, size) }), seconds: number[] = [], used = new Set<string>(), count: Record<string, number> = {};
+    // Without a time limit. Otherwise the energy field would end the fights of teams that never meet or stand still.
+    const rules = cleanRules({ teams: teamsOf(size, size), timeLimit: 0 }), seconds: number[] = [], used = new Set<string>(), count: Record<string, number> = {};
     let first = 0, draws = 0, falls = 0, worked = 0, steps = 0, still = 0;
     for (let i = 0; i < fights; i++) {
       const m = new Match(rules, i + 1), bots = m.players.map((p) => new Bot(i * 16 + p.id));
@@ -50,5 +52,6 @@ for (const [index, arena, title] of ARENAS.flatMap((a, i) => layouts(a).map((l, 
     console.log(`${title.padEnd(12)} ${size} against ${size}: seconds ${q(0.1)} | ${q(0.5)} | ${q(0.9)}, longest ${q(1)}, first side won ${Math.round((first / won) * 100)}% +- ${Math.round(50 / Math.sqrt(won))}, ` +
       `per fight ${per(count.fallBounce)} falls, ${per(falls)} deadly, ${per(count.pad)} pads, ${per(count.bump)} thrown back, ${per(count.glass)} glass, ${per(still)} times still, floors used ${used.size}/${floors}, ${(worked / steps).toFixed(3)} ms per step`);
     if (Math.abs(first / won - 0.5) > 1.5 / Math.sqrt(won)) console.warn(`  Warning: in ${arena.name}, one side wins more often.`);
+    if (size > 1 && still / fights > STILL) { console.error(`${title}, ${size} against ${size}: bots stand still too often.`); process.exitCode = 1; }
   }
 }

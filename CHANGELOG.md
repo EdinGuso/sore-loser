@@ -2,6 +2,39 @@
 
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
+## 2026-12-30
+- Sore Loser is about revenge, decided by the owner: 3.5 seconds as a ghost instead of 2.5, and whoever knocks somebody out in that time is back with 25% health. Before, a ghost could at best make a draw, and 10 to 14% of the fights ended in one. Now it is less than 1%.
+- Special Delivery is one large, fast piano for an opponent who drops below half health, once for each opponent and fight, decided by the owner. The rain of pianos every 4 seconds hit only 10% of the time and was annoying more than strong. Below a roof the piano starts
+  right under it. It comes for whoever drops below half, however that happened. Numbers are in docs/research.md.
+- Cinnamon Roll is taken out, 45 arenas are left. In real matches it was annoying to find one's way in it.
+- The hit rate at the end counts every fired bullet once at most, directly or with its blast. Fire, helpers and blocked bullets counted before, so it showed up to twice the truth. An echo is a shot of its own.
+- The papers of the card pick count gravity, Moon and the option for falling. "Better cards" is not shown when only simple cards are allowed, because then nothing gets better.
+- All numbers of the cards, the arenas and `src/sim/config.ts` are saved as a readable list in `tests/numbers.txt`, next to the fingerprints and updated with the same command. The eight fixed matches meet 33 of 75 cards and 36 of 46 arenas, and Blank Cheque
+  with ten times its bonus passed every check. A fingerprint also only says that something changed, not what. Names, texts and colours are not in the list, or every change of looks would need an update.
+- `check:arenas` plays without the time limit. In teams the energy field ended the fights before the check could complain, so it passed even with bots that only stood still. It also fails when bots in teams stand still for 5 s more than 1.2 times per fight: today they reach 0.6 at most, and one of six who never moves makes it 1.8 or more.
+- Whoever drops out of a running match gets the place back from the bot before the next fight, with the cards that place has by then, decided by the owner. A friend had dropped out and had to wait for the end of the match. It works after a reload, after a lost
+  connection and in a closed tab that is brought back with Ctrl+Shift+T, but not in a new tab, and in every team size. One against one still waits up to 12 seconds for a silent connection, then the bot plays on there, too. No longer waiting and no button.
+- The place is given back while nobody can fight yet: at the start of the next fight, or at once when the introduction of the current one still runs. So there are always at least the 3, 2, 1 to look around.
+- A random number tells the host who is back, not the name, because everybody could type that. It belongs to one tab and one game, is never sent to other guests, and is another one in every game, so that a host cannot use it elsewhere.
+- When the same number comes twice, the newest connection counts and the old one is closed. After a crash or a lost line the host would otherwise keep the old one for 12 seconds. So a copied tab takes over instead of being a second player.
+- Whoever comes back keeps the name from before for the rest of the match. A name that a bot stands in for is not given to somebody else.
+- When a match ends, whoever was in it gets a seat before somebody new. Otherwise a stranger could take the place in the team of a friend who was just coming back.
+- Whoever is coming back sees their own team on the left and its points first, as in the match, and reads it when the match ends before that. After a lost connection the code is still there, also when the page was loaded again.
+- Whoever reloads in the lobby is in the same team again. A guest who played with the host against bots came back as an opponent.
+- A guest whose connection was given up reads that it was lost, and not that the host has left the game.
+- The faults that hurt most in the first evening with friends (0.24.1). The rules and the online messages stay as they were.
+- The host is asked before something ends for friends: with the door in the pause, the door on the end screen, the arrow in the lobby and the button that ends the match. One click on a door closed the game for everybody, and it only said "Leave the game". It is a
+  pop-up with the safe answer chosen first, decided by the owner. The second click within four seconds that ended a match before is gone, so there is one way of asking and not two. Nobody is asked while no friend is there, and guests who leave are not asked either.
+- The camera stays below ceilings and slides along them. In low rooms every jump showed the ceiling or the room above for a moment. Very small players no longer see through walls, which had the same cause.
+- In first person the gun stays visible after the first match. It was gone until the page was loaded again.
+- The seconds of the card pick and the counter of the starting cards are no longer behind the mouth when three or more people pick. The counter does not say 4 / 3 after a Mystery Box any more.
+- The opened cards in the overview have more room below them.
+- AGAIN sleeps for one second on the end screen, and the mouse waits one second before it can take a card. Whoever still jumped or shot at the end of a fight closed the result or took a card without reading it.
+- Limits for what a guest accepts from a host: events, places and early states. They leave clear room above what 8 players with 30 random cards each reach.
+- Unpaid Intern, Loyal Rounds and other things that aim by themselves find people behind the sheets of Laundry Day on purpose, decided by the owner.
+- Perfect Timing may double a bullet again and again between two shields, up to 32 times the damage was seen. It stays, decided by the owner, because it is rare and funny.
+- The next pull requests are chosen from the play test and a review of the whole game, see ROADMAP.md.
+
 ## 2026-12-29
 - Tidier options, approved by the owner. The rule: numbers are for fine tuning, fun modifiers are for extremes, and nothing exists twice. The page has two groups with a line between them, and everything stays visible.
 - Gravity goes from 60 to 120% instead of from 40%, because 40% was the same as Moon. Moon stays as strong as it was. The option for damage is gone: 200% damage did nearly the same as 50% health. So is the setting for a dash, which nothing used.
@@ -295,7 +328,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Card luck moves the chances by two or four steps of the same table that helps teams that are behind. The host can also
   choose the tiers. When none of the chosen tiers has a useful card left, others are offered.
 - Perfect Timing doubles a bullet to at most 8 times the damage of its maker. Between two shields
-  close to each other a bullet flies back and forth in every step, and its damage grew to billions.
+  close to each other a bullet flies back and forth in every step, and its damage grew to billions. (No longer true: this limit is gone, up to 32 times was seen, see 2026-12-30.)
 - The glow is worked out with half the pixels. It looks the same and saves 1.6 ms per picture. 8 players with 8 cards
   each now take 13 to 14 ms in Pistons and Market Day on an Intel UHD at 1600 x 900, before it was 16.
 - On the end screen the camera goes back until everybody fits between the title and the awards, also with a tower of hats.

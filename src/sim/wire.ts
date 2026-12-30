@@ -7,6 +7,7 @@ import type { Bullet, CardPick, GameEvent, MatchState } from './match.ts';
 import { FX, noFx } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { TEAM_SIZE } from './rules.ts';
+import { MOST_EVENTS } from './sync.ts';
 import type { Message, StateMsg } from './sync.ts';
 
 /*
@@ -191,7 +192,7 @@ function event(io: Io, given: GameEvent): GameEvent {
 }
 
 const head = (io: Io, m: StateMsg): Omit<StateMsg, 's'> => ({
-  t: 'st', g: io.u32(m.g), n: io.u32(m.n), ack: io.u32(m.ack), e: io.list(m.e, { type: 'go' }, 0xffff, (e) => event(io, e)),
+  t: 'st', g: io.u32(m.g), n: io.u32(m.n), ack: io.u32(m.ack), e: io.list(m.e, { type: 'go' }, MOST_EVENTS, (e) => event(io, e)),
 });
 
 const out = new Writer();
