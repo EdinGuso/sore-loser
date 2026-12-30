@@ -514,7 +514,7 @@ export class GuestLobby {
   /** Begins a match, or finds out for whom a bot plays on and who has taken over from one. */
   private running({ g, you, rules: r, names: n }: Partial<Record<keyof Running, unknown>>): void {
     const begins = (g as number) > this.game, rules = begins ? cleanRules(r) : this.play?.match.rules, before = this.names;
-    if (!Number.isInteger(g) || (!begins && g !== this.game) || rules?.teams[you as number] === undefined) return;
+    if (!Number.isInteger(g) || (!begins && g !== this.game) || !Number.isInteger(you) || rules?.teams[you as number] === undefined) return;
     this.names = rules.teams.map((_, i) => cleanName(Array.isArray(n) ? n[i] : '', STAND_IN) || 'Player');
     if (begins) {
       this.game = g as number;

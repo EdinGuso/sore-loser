@@ -62,3 +62,12 @@ test('of too many early states only the first and the newest are kept', () => {
   assert.equal(e[0].type, 'fightStart');
   assert.ok(e.length > 1 && e.length <= 10, `${e.length} were kept`);
 });
+
+test('a guest begins a match only as a player that exists', () => {
+  const none = (): void => {}, lobby = new GuestLobby({ busy: false, silence: 0, ping: 0, close: none, send: none }, { changed: none, start: none, stopped: none, left: none, back: none, rows: none });
+  const wrong = [undefined, null, -1, 2, 0.5, '0', '1', 'length', 'map', '__proto__', [1], {}];
+  const list = (you: unknown, n: number): void => lobby.receive({ t: 'lobby', n, seats: [], playing: true, match: { g: n, you, rules: { teams: [0, 1] }, names: ['A', 'B'] } });
+  wrong.forEach((you, i) => { list(you, i + 1); assert.equal(lobby.play, null, String(you)); });
+  list(1, 99);
+  assert.equal(lobby.play!.me, 1);
+});
