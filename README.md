@@ -48,7 +48,7 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 - Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
 - Whoever drops out of a match and joins again in the same tab gets the place back from the bot before the next fight, with the cards it has by then. One against one, too. This works after a reload, after a lost connection (JOIN still has the code) and when the tab was closed and is opened again.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
-- Whoever reloads the page comes back to the same game. When the same game is open in two copies of a tab, the newest one counts and the other one is sent away.
+- Whoever reloads the page comes back to the same game, in the lobby also to the same team. When the same game is open in two copies of a tab, the newest one counts and the other one is sent away.
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.

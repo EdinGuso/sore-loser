@@ -85,6 +85,7 @@ export class HostLobby {
   private waiting: Person[] = [];
   private inMatch: Place[] = []; // by the number of the player
   private banned = new Set<string>();
+  private teamOf = new Map<string, number>(); // where somebody was who has left, by their token
   private game = 0; // number of the current match, so that late messages from the one before are ignored
   private sent = 0; // counts lists and starts, because messages can overtake each other
   private rulesSince = 0; // the first list with the current options
@@ -148,7 +149,8 @@ export class HostLobby {
     const place = this.places.find((p) => p.person?.link === link);
     this.waiting = this.waiting.filter((p) => p.link !== link);
     if (place) {
-      const id = this.playing ? this.inMatch.indexOf(place) : -1, { name } = place, person = place.person!;
+      const id = this.playing ? this.inMatch.indexOf(place) : -1, { name, team } = place, person = place.person!;
+      this.teamOf.set(person.token, team);
       place.person = null;
       if (id >= 0) {
         this.play!.leave(link);
@@ -195,10 +197,11 @@ export class HostLobby {
     return free;
   }
 
-  /** To the team with fewer people, in the place of a bot if there is one. */
+  /** To the team they had before, or else to the one with fewer people, in the place of a bot if there is one. */
   private seat(person: Person): void {
     const humans = (team: number): number => this.places.filter((p, i) => p.team === team && !this.isBot(i)).length;
-    const order = [1, 0].sort((a, b) => humans(a) - humans(b) || this.size(a) - this.size(b));
+    const before = person.token ? this.teamOf.get(person.token) : undefined;
+    const order = [1, 0].sort((a, b) => Number(b === before) - Number(a === before) || humans(a) - humans(b) || this.size(a) - this.size(b));
     const bot = (team: number): Place | undefined => this.places.find((p, i) => p.team === team && this.isBot(i));
     const team = order.find((t) => bot(t) || this.size(t) < TEAM_SIZE) ?? 1, place = bot(team);
     if (place) Object.assign(place, { person, name: person.name }); else this.places.push({ team, name: person.name, person });
