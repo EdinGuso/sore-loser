@@ -167,6 +167,7 @@ export function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THR
   for (let i = 0; i < n; i++) rgb.set([r, g, b], i * 3);
   return geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
 }
+
 /** Remembers the size of a shape and each place in it, also after it was moved. The surfaces need both to find edges. */
 export function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
   const n = geo.attributes.position.count, ext = new Float32Array(n * 3);
