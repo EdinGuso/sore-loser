@@ -19,7 +19,7 @@ import { Effects } from './effects.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
 import type { Now, Wearer } from './looks.ts';
-import { Shots, styleOf } from './shots.ts';
+import { Shots } from './shots.ts';
 import { $ } from './hud.ts';
 import { Sheets } from './sheets.ts';
 import { Tags } from './tags.ts';
@@ -48,7 +48,6 @@ export class View {
   private dolls = new Dolls();
   private sheets = new Sheets(this.scene);
   readonly cat: Cat;
-  private worn: string[] = []; // the cards that are on the characters now
   private fpGun = new THREE.Group();
   private fpWear: Wearer | null = null;
   private fpKey = '-';
@@ -146,8 +145,6 @@ export class View {
     this.tags.setup(m, me, names);
     this.build(m.arena);
     this.shots.clear();
-    this.shots.styles = [];
-    this.worn = [];
     this.crowd.clear();
     this.fpKey = '-';
     this.lens.paradeT = 0;
@@ -160,14 +157,9 @@ export class View {
   /** Puts new cards on the characters. */
   private dress(m: Match, time: number): void {
     for (const p of m.players) {
-      const { styles } = this.shots;
-      if (styles[p.id] && (m.phase === 'pick' || m.phase === 'reveal' || m.phase === 'intro')) continue; // new cards are shown in the countdown
-      const cards = m.cardsOf(p), key = cards.join();
-      if (this.worn[p.id] === key) continue;
-      this.worn[p.id] = key;
-      const added = this.chars[p.id].dress(p, cards, time);
-      styles[p.id] = styleOf(cards, this.color(p.id));
-      if (added.length && p.id === this.me && !this.fx.calm) this.lens.parade();
+      const char = this.chars[p.id];
+      if (char.wear && (m.phase === 'pick' || m.phase === 'reveal' || m.phase === 'intro')) continue; // new cards are shown in the countdown
+      if (char.dress(p, m.cardsOf(p), time) && p.id === this.me && !this.fx.calm) this.lens.parade();
     }
   }
 
@@ -314,7 +306,7 @@ export class View {
 
   /** What a player with many cards leaves behind while moving. */
   private decorate(p: Player, char: Character, spot: THREE.Vector3, dt: number): void {
-    const { power } = char, { colors, pairs } = this.shots.styles[p.id], { fx } = this, often = (perSecond: number): boolean => Math.random() < perSecond * dt * fx.detail * (fx.calm ? 0.35 : 1);
+    const { colors, pairs, power } = char.style, { fx } = this, often = (perSecond: number): boolean => Math.random() < perSecond * dt * fx.detail * (fx.calm ? 0.35 : 1);
     if (power >= 5) fx.aura(spot, power, colors, p.stats.size, dt);
     const fast = p.grounded && Math.hypot(p.vel.x, p.vel.z) > 5;
     if (power >= 3 && fast && (this.stepT[p.id] = (this.stepT[p.id] ?? 0) - dt) < 0) {

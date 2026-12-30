@@ -54,7 +54,7 @@ export function announce(match: Match, { view, hud }: Screen, names: string[]): 
 /** A special card has done its work. */
 function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud }: Screen, quiet: boolean, names: string[]): void {
   const { fx, me } = view, p = match.players[e.id], my = match.players[me], { color } = CARDS[e.card], char = view.chars[e.id], mine = e.id === me && !quiet, body = centre(p);
-  const pairs = view.shots.styles[e.id].pairs;
+  const { pairs } = char.style;
   switch (e.card) {
     case 'snack': fx.pop(e.pos, '#ffd08a', 0.7); fx.rain(e.pos, 12, '#c8843c', 4); hud.word(`+${p.stats.snack}`, view.onScreen(body), '#7dffa6'); char.bounce(6); break;
     case 'parry':
@@ -145,8 +145,8 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
   const { view, hud, sound } = screen;
   const { fx, me } = view, my = match.players[view.watch];
   const char = (id: number) => view.chars[id], color = (id: number): string => view.color(id);
-  const style = (id: number) => view.shots.styles[id], cause = 'by' in e && e.by !== null ? e.by : 'owner' in e ? e.owner : 'id' in e ? e.id : null;
-  fx.boost = cause === null ? 0 : Math.min(1, view.chars[cause].power / 15);
+  const style = (id: number) => view.chars[id].style, cause = 'by' in e && e.by !== null ? e.by : 'owner' in e ? e.owner : 'id' in e ? e.id : null;
+  fx.boost = cause === null ? 0 : Math.min(1, style(cause).power / 15);
   if (!quiet) sound.hear(e, match, view);
   switch (e.type) {
     case 'fightStart':
@@ -156,11 +156,11 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.chars.forEach((c) => c.bounce(4));
       break;
     case 'shoot': {
-      const c = char(e.id), s = match.players[e.id].stats, dir = facing(match.players[e.id]), { form, pairs, colors } = style(e.id);
+      const c = char(e.id), s = match.players[e.id].stats, dir = facing(match.players[e.id]), { form, pairs, colors, power } = style(e.id);
       const gold = e.look === LOOK.lucky || e.look === LOOK.last;
       c.kick = 1;
       fx.shot(c.muzzle, dir, s.bulletSize, gold ? '#ffc62e' : color(e.id));
-      if (e.id === me && !quiet) fx.shake(0.13 + Math.min(0.15, s.bulletSize * 0.2) + (form === 'comet' ? 0.4 : 0) + (c.power >= 15 ? 0.12 : 0));
+      if (e.id === me && !quiet) fx.shake(0.13 + Math.min(0.15, s.bulletSize * 0.2) + (form === 'comet' ? 0.4 : 0) + (power >= 15 ? 0.12 : 0));
       if (form === 'needle') view.beamFrom(match, e.id, dir, pairs.has('line') && e.look === LOOK.last ? '#ffc62e' : colors.at(-1)!, pairs.has('line') && e.look === LOOK.last ? 1 : 0.25, 0.05);
       if (form === 'comet') fx.pop(c.muzzle, '#ffd23d', 1.3, true);
       if (e.look === LOOK.paid) fx.rain(c.muzzle, 4, pairs.has('money') ? '#7dffb0' : '#ff8a8a', 3);
@@ -171,7 +171,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       char(e.id).bounce(e.type === 'jump' ? 4 : 5);
       fx.jump(e.pos, color(e.id), e.type === 'doubleJump');
       if (match.players[e.id].stats.airJumps > 1 && e.type === 'doubleJump') fx.rain(e.pos, 5, '#fff0c0', 3);
-      if (char(e.id).power >= 6) fx.sweep(e.pos, 1.6, style(e.id).colors.at(-1)!, 0.35);
+      if (style(e.id).power >= 6) fx.sweep(e.pos, 1.6, style(e.id).colors.at(-1)!, 0.35);
       break;
     case 'pad':
       char(e.id).bounce(9);
@@ -206,14 +206,14 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
         if (by.stats.lifesteal && by.alive) fx.flow(e.pos, centre(by), Math.min(60, 5 + e.damage * 0.12), '#ff2a4a');
         if (by.stats.knock > 1.5) char(e.id).bounce(10);
         if (from.pairs.has('dice')) fx.burst(e.pos, 8, 9, 0.16, '#ffffff', { glow: 1, life: 0.9, g: 16 });
-        if (!quiet && char(e.by).power >= 15 && Math.random() < 0.6) hud.word(WORDS[Math.floor(Math.random() * WORDS.length)], view.onScreen(e.pos), from.colors[Math.floor(Math.random() * from.colors.length)]);
+        if (!quiet && from.power >= 15 && Math.random() < 0.6) hud.word(WORDS[Math.floor(Math.random() * WORDS.length)], view.onScreen(e.pos), from.colors[Math.floor(Math.random() * from.colors.length)]);
       }
       if (quiet) break;
       if (e.id === me) { fx.shake(0.3 + e.damage * 0.006); hud.hurt(e.damage); }
       else if (e.by === me) { hud.hitMark(match.players[e.id].hp <= 0); view.tags.hit(e.id); }
       break;
     case 'impact':
-      fx.impact(e.pos, e.n, e.size, color(e.owner), char(e.owner).power >= 6 ? style(e.owner).colors : []);
+      fx.impact(e.pos, e.n, e.size, color(e.owner), style(e.owner).power >= 6 ? style(e.owner).colors : []);
       break;
     case 'bounce':
       {
