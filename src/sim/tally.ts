@@ -57,7 +57,7 @@ export function awards(rows: Row[], cards: number[]): Award[] {
     ['Return to Sender', (r) => r.reflects, 5, (x) => `${n(x, 'bullet')} sent back`],
     ['Last One Standing', (r) => r.clutch, 2, (x) => `${n(x, 'fight')} won as the last of the team`],
     ["Gravity's Friend", (r) => r.falls, 4, (x) => `fell off ${n(x, 'time')}`],
-    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 0.35, (x) => `${Math.round(x * 100)}% of all shots hit`],
+    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 0.1, (x) => `${Math.round(x * 100)}% of all shots hit`],
     ['Bullet Rain', (r) => r.shots, 150, (x) => `${n(x, 'bullet')} fired`],
     ['Sponge', (r) => r.taken, 500, (x) => `took ${Math.round(x)} damage`],
   ];

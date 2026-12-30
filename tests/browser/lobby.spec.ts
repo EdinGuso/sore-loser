@@ -194,6 +194,11 @@ test('a guest who reloads the page during a match gets the place back from the b
   // Bug (2026-12-30): whoever loaded the page again after a lost connection had to ask for the code.
   await mia.evaluate('game.lobby.link.conn.close()');
   await expect(mia.locator('#messageText')).toContainText('The connection to the host was lost');
+  // The only way back was over the start screen, and nothing said that the code was still there.
+  await mia.click('#joinAgain');
+  await expect(mia.locator('#lobbyText')).toContainText('You play again in the next fight.');
+  await mia.evaluate('game.lobby.link.conn.close()');
+  await expect(mia.locator('#joinAgain')).toBeFocused();
   await mia.reload();
   await mia.click('#toJoin');
   await expect(mia.locator('#letters')).toHaveText((await page.locator('#roomCode').textContent())!.replace(' ', ''));

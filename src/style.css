@@ -86,7 +86,8 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 .address { position: absolute; left: 50%; bottom: 34px; width: 560px; translate: -50% 0; font: 400 30px/1.1 var(--small); text-align: center; text-wrap: balance; } .address .round { margin: auto; }
 #message .look { left: 50%; top: 90px; width: 415px; translate: -50% 0; }
 #message h2, #message p { position: absolute; left: 50%; translate: -50% 0; width: 1100px; text-align: center; overflow-wrap: anywhere; } #message h2 { top: 400px; font-size: 100px; line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 18px var(--ink); paint-order: stroke fill; } #message p { top: 524px; font: 400 40px/1.15 var(--small); text-wrap: balance; }
-#messageBack { --w: 360px; --h: 140px; left: 50%; margin-left: -180px; bottom: 40px; font-size: 106px; }
+#message .mouth { --w: 360px; --h: 140px; left: calc(50% - 180px); bottom: 40px; font-size: 106px; }
+#message:has(#joinAgain:not([hidden])) #messageBack { --w: 260px; left: calc(50% - 480px); font-size: 82px; } #message #joinAgain { --w: 660px; left: calc(50% - 180px); }
 
 /* ---------- Lobby ---------- */
 #lobby { display: grid; grid-template: 1fr 244px / 1fr 1fr; background: var(--cream); }
