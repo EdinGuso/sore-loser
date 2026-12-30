@@ -13,10 +13,11 @@ import type { Row } from './tally.ts';
  */
 
 /** Shown on the start screen. Which number to raise is in CLAUDE.md, under Version. */
-export const VERSION = '0.24.0';
+export const VERSION = '0.25.0';
 /** Pages of different age can play together while the first two numbers are the same. */
 const fits = (v: unknown): boolean => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v) && v.replace(/\d+$/, '') === VERSION.replace(/\d+$/, '');
 export const MOST_PEOPLE = 2 * TEAM_SIZE;
+const MOST_EARLY = 10; // a limit for what a guest accepts from a host
 const NAME_LENGTH = 16, STAND_IN = NAME_LENGTH + 'Bot ()'.length;
 const BOT_NAMES = ['Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
 
@@ -32,13 +33,13 @@ export function cleanName(x: unknown, length = NAME_LENGTH): string {
 export interface Seat { name: string; team: number; kind: 'host' | 'guest' | 'bot'; ready: boolean; ping: number }
 export interface LobbyState {
   seats: Seat[];
-  /** The seat of the person at this screen, -1 while they wait for the end of a match. */
+  /** The seat of the person at this screen, -1 while they wait. */
   me: number;
   options: Options;
-  /** Whether bots keep the teams equal. */
-  even: boolean;
   playing: boolean;
-  /** Who came during the match. */
+  /** The team of a person who was in the match before and is in it again from the next fight on, else null. */
+  back: number | null;
+  /** Who came during the match and plays in the next one. Whoever is coming back is not among them, see back. */
   waiting: string[];
   /** Rounds won so far, while a match is running. */
   score: number[];
@@ -52,12 +53,14 @@ export interface LobbyEvents {
   stopped: () => void;
   /** A bot plays on for this person. The names of the match have changed. */
   left: (name: string) => void;
+  /** And these people have taken over from the bots again. */
+  back: (names: string[]) => void;
   /** What everybody did in the match, at its end. */
   rows: (rows: Row[]) => void;
 }
 
 /** Why the other side ended the connection. */
-export type Why = 'left' | 'full' | 'removed' | 'version' | 'flood';
+export type Why = 'left' | 'lost' | 'elsewhere' | 'full' | 'removed' | 'version' | 'flood';
 export interface LobbyLink extends Connection {
   /** Round trip in milliseconds. */
   readonly ping: number;
@@ -65,8 +68,8 @@ export interface LobbyLink extends Connection {
 }
 
 interface Person extends Guest { link: LobbyLink; name: string; token: string; ready: boolean; asked: number; awaySince: number }
-/** person: null for a bot, and for the host, who is always the first. standIn: a bot that plays on for a guest who left. */
-interface Place { team: number; name: string; person: Person | null; standIn?: boolean }
+/** person: null for a bot, and for the host, who is always the first. gone: who left during the match, so that a bot plays on. */
+interface Place { team: number; name: string; person: Person | null; gone?: Person | undefined }
 
 export class HostLobby {
   readonly role = 'host';
@@ -83,8 +86,9 @@ export class HostLobby {
   private waiting: Person[] = [];
   private inMatch: Place[] = []; // by the number of the player
   private banned = new Set<string>();
+  private teamOf = new Map<string, number>(); // where somebody was who has left, by their token
   private game = 0; // number of the current match, so that late messages from the one before are ignored
-  private sent = 0; // counts lists and starts, because messages can overtake each other
+  private sent = 0; // counts lists, starts and who left or is back, because messages can overtake each other
   private rulesSince = 0; // the first list with the current options
   private stoppedGame = 0; // the last match that ended before anybody won
   private seed: Seed;
@@ -103,6 +107,8 @@ export class HostLobby {
 
   get state(): LobbyState { return this.stateFor(null); }
   get people(): Person[] { return this.places.flatMap((p) => p.person ?? []); }
+  /** Whether anybody else is here, also somebody who waits. */
+  get hasGuests(): boolean { return this.people.length + this.waiting.length > 0; }
   size(team: number): number { return this.places.filter((p) => p.team === team).length; }
   get sizes(): [number, number] { return [this.size(0), this.size(1)]; }
   get canStart(): boolean { return !this.playing && this.sizes.every((n) => n > 0); }
@@ -131,9 +137,12 @@ export class HostLobby {
     if (!fits(m.v)) { link.close('version'); return; }
     const token = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
     if (token && this.banned.has(token)) { link.close('removed'); return; }
+    // The page was loaded again before the old connection has noticed its end, or the tab was copied. The newest one counts.
+    const old = token && [...this.people, ...this.waiting].find((p) => p.token === token);
+    if (old) { this.left(old.link); old.link.close('elsewhere'); }
     if (this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
     const person: Person = { link, away: m.away === true, name: '', token, ready: false, asked: 0, awaySince: 0 };
-    person.name = this.free(cleanName(m.name) || 'Friend');
+    person.name = this.placeOf(person)?.gone!.name ?? this.free(cleanName(m.name) || 'Friend');
     if (this.playing) this.waiting.push(person); else this.seat(person);
     this.changed();
   }
@@ -143,31 +152,59 @@ export class HostLobby {
     const place = this.places.find((p) => p.person?.link === link);
     this.waiting = this.waiting.filter((p) => p.link !== link);
     if (place) {
-      const id = this.playing ? this.inMatch.indexOf(place) : -1, { name } = place;
+      const id = this.playing ? this.inMatch.indexOf(place) : -1, { name, team } = place, person = place.person!;
+      if (person.token) this.teamOf.set(person.token, team);
       place.person = null;
       if (id >= 0) {
         this.play!.leave(link);
         this.names[id] = place.name = `Bot (${name})`;
-        place.standIn = true;
-        for (const p of this.people) p.link.send({ t: 'left', g: this.game, id });
+        place.gone = person;
+        this.sent++;
+        for (const p of this.people) p.link.send({ t: 'left', n: this.sent, g: this.game, id });
       } else if (this.even) place.name = this.botName(); else this.places.splice(this.places.indexOf(place), 1);
       this.on.left(name);
     }
     this.changed();
   }
 
+  /** The place in the match that this person had before. Only the token tells, so it never goes to other guests. */
+  private placeOf({ token }: Person): Place | undefined { return token ? this.places.find((p) => p.gone?.token === token) : undefined; }
+
+  /** Whoever is back takes over from the bot, with everything that this player has by now. */
+  private giveBack(): void {
+    const here = this.people, back = this.waiting.filter((p) => this.placeOf(p));
+    if (!back.length) return;
+    this.waiting = this.waiting.filter((p) => !back.includes(p));
+    const ids = back.map((person) => {
+      const place = this.placeOf(person)!, id = this.inMatch.indexOf(place);
+      Object.assign(place, { person, name: person.name, gone: undefined });
+      this.names[id] = person.name;
+      this.play!.join(id, person);
+      return id;
+    });
+    this.changed(); // first, so that the others already know that this is no bot
+    this.sent++;
+    back.forEach((person, i) => {
+      this.sendStart(person, ids[i]);
+      for (const p of here) p.link.send({ t: 'back', n: this.sent, g: this.game, id: ids[i], name: person.name });
+    });
+    this.on.back(back.map((p) => p.name));
+  }
+  private sendStart(to: Person, you: number): void { to.link.send({ t: 'start', n: this.sent, g: this.game, you, rules: this.play!.match.rules, names: this.names }); }
+
   /** The same name twice gets a number. */
   private free(name: string): string {
-    const taken = [...this.places, ...this.waiting].map((p) => p.name);
+    const taken = [...this.places, ...this.waiting, ...this.places.flatMap((p) => p.gone ?? [])].map((p) => p.name);
     let free = name;
     for (let n = 2; taken.includes(free); n++) free = `${[...name].slice(0, NAME_LENGTH - 2).join('')} ${n}`;
     return free;
   }
 
-  /** To the team with fewer people, in the place of a bot if there is one. */
+  /** To the team they had before, or else to the one with fewer people, in the place of a bot if there is one. */
   private seat(person: Person): void {
     const humans = (team: number): number => this.places.filter((p, i) => p.team === team && !this.isBot(i)).length;
-    const order = [1, 0].sort((a, b) => humans(a) - humans(b) || this.size(a) - this.size(b));
+    const before = this.teamOf.get(person.token);
+    const order = [1, 0].sort((a, b) => Number(b === before) - Number(a === before) || humans(a) - humans(b) || this.size(a) - this.size(b));
     const bot = (team: number): Place | undefined => this.places.find((p, i) => p.team === team && this.isBot(i));
     const team = order.find((t) => bot(t) || this.size(t) < TEAM_SIZE) ?? 1, place = bot(team);
     if (place) Object.assign(place, { person, name: person.name }); else this.places.push({ team, name: person.name, person });
@@ -181,8 +218,6 @@ export class HostLobby {
     for (const p of this.people) p.ready = false;
     this.changed();
   }
-
-  setEven(even: boolean): void { this.even = even; if (even) this.level(); this.changed(); }
 
   /** Moves a player to the other team, if there is room. */
   switchTeam(i: number): boolean {
@@ -267,13 +302,14 @@ export class HostLobby {
     this.playing = true;
     for (const p of this.people) p.ready = false;
     const play = new HostPlay(rules, this.game, this.seed, this.inMatch.slice(1).map((p) => p.person));
-    this.inMatch.forEach((p, you) => p.person?.link.send({ t: 'start', n: this.sent, g: this.game, you, rules, names: this.names }));
+    play.open = () => this.giveBack();
     play.over = () => {
       for (const p of this.people) p.link.send({ t: 'end', g: this.game, rows: play.tally.rows });
       this.finish();
       this.on.rows(play.tally.rows);
     };
     this.play = play;
+    this.inMatch.forEach(({ person }, you) => { if (person) this.sendStart(person, you); });
     this.on.start(play);
     this.changed();
     return true;
@@ -292,10 +328,12 @@ export class HostLobby {
     this.stoppedGame = stopped;
     // Bots that played on for somebody are normal bots again, and who has waited gets a place.
     for (const p of this.places) {
-      if (p.standIn) Object.assign(p, { name: this.botName(), standIn: false });
+      if (p.gone) Object.assign(p, { name: this.botName(), gone: undefined });
       if (p.person) p.name = p.person.name;
     }
-    for (const p of this.waiting.splice(0)) this.seat(p);
+    // Whoever was in the match goes first, or somebody new could take the place in their team.
+    const known = ({ token }: Person): number => Number(this.teamOf.has(token));
+    for (const p of this.waiting.splice(0).sort((a, b) => known(b) - known(a))) this.seat(p);
     this.changed();
   }
 
@@ -314,7 +352,7 @@ export class HostLobby {
 
   private stateFor(to: Person | null): LobbyState {
     const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0 }));
-    return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, even: this.even, playing: this.playing, waiting: this.waiting.map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
+    return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, playing: this.playing, back: (to && this.placeOf(to)?.team) ?? null, waiting: this.waiting.filter((p) => !this.placeOf(p)).map((p) => p.name), score: this.play?.match.score ?? [0, 0] };
   }
 
   /** Sends the list to everybody. Call now and then, so that the delays on it are fresh. */
@@ -337,7 +375,7 @@ export class GuestLobby {
   private asked = 0;
   private hostAway = false;
   private awaySince = 0; // number of the newest message about that
-  private replaced = new Set<unknown>(); // players for whom a bot plays on
+  private told = new Map<number, number>(); // number of the newest message about who plays there, by player
   private early: Message[] = []; // states that have overtaken the start of their match
   private link: LobbyLink;
   private on: LobbyEvents;
@@ -363,14 +401,16 @@ export class GuestLobby {
     if (m.t === 'away') { if (Number(m.n) > this.awaySince) { this.awaySince = Number(m.n); this.hostAway = m.v === true; } }
     else if (m.t === 'st') {
       if (m.g === this.game) this.play?.receive(m);
-      else if (Number(m.g) > this.game && this.early.length < 100) this.early.push(m);
+      // Of many, the first one, because the fight starts in it, and the newest.
+      else if (Number(m.g) > this.game && this.early.push(m) > MOST_EARLY) this.early.splice(1, 1);
     } else if (m.t === 'start') this.start(m);
     else if (m.t === 'lobby') this.update(m);
-    else if (m.t === 'left' && m.g === this.game && this.names.some((_, i) => i === m.id) && m.id !== this.play?.me && !this.replaced.has(m.id)) {
-      const name = this.names[m.id as number];
-      this.replaced.add(m.id);
-      this.names[m.id as number] = `Bot (${name})`;
-      this.on.left(name);
+    else if ((m.t === 'left' || m.t === 'back') && m.g === this.game && this.names.some((_, i) => i === m.id) && m.id !== this.play?.me) {
+      const id = m.id as number, name = this.names[id], n = Number(m.n) || 0;
+      if (n <= (this.told.get(id) ?? -1)) return;
+      this.told.set(id, n);
+      this.names[id] = m.t === 'back' ? cleanName(m.name) || 'Player' : cleanName(`Bot (${name})`, STAND_IN);
+      if (m.t === 'back') this.on.back([this.names[id]]); else this.on.left(name);
     } else if (m.t === 'end' && m.g === this.game && this.play) this.on.rows(cleanRows(m.rows, this.names.length));
   }
 
@@ -383,7 +423,7 @@ export class GuestLobby {
       name: cleanName(s?.name, STAND_IN) || 'Player', team: s?.team === 1 ? 1 : 0, kind: kinds.find((k) => k === s?.kind) ?? 'guest', ready: s?.ready === true, ping: Math.min(9999, Math.max(0, Math.round(Number(s?.ping)) || 0)),
     }));
     this.state = {
-      seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), even: m.even !== false, playing: m.playing === true,
+      seats, me: Number.isInteger(m.me) && seats[m.me as number] ? m.me as number : -1, options: cleanOptions(m.options), playing: m.playing === true, back: m.back === 0 || m.back === 1 ? m.back : null,
       waiting: (Array.isArray(m.waiting) ? m.waiting : []).slice(0, MOST_PEOPLE).map((n) => cleanName(n) || 'Player'),
       score: [0, 1].map((i) => (Array.isArray(m.score) && Number.isInteger(m.score[i]) ? m.score[i] as number : 0)),
     };
@@ -396,7 +436,7 @@ export class GuestLobby {
     if (!Number.isInteger(m.g) || (m.g as number) <= this.game || !Number.isInteger(m.n) || rules.teams[you as number] === undefined) return;
     this.game = m.g as number;
     this.seen = Math.max(this.seen, m.n as number);
-    this.replaced.clear();
+    this.told.clear();
     this.names = rules.teams.map((_, i) => cleanName(Array.isArray(m.names) ? m.names[i] : '', STAND_IN) || 'Player');
     this.play = new GuestPlay(rules, you as number, this.game, this.link);
     for (const s of this.early.splice(0)) if (s.g === this.game) this.play.receive(s);

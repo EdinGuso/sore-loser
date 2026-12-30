@@ -43,11 +43,12 @@ ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, 
 
 PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. Keep the page open. Up to 8 people fit in one game.
 
-- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code. To prevent that, leave and invite again: that makes a new code.
+- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code in a new tab. To prevent that, leave and invite again: that makes a new code.
 - The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
-- Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody.
+- Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody. So the game asks the host first, also before ending a match for everybody.
+- Whoever drops out of a match and joins again in the same tab gets the place back from the bot before the next fight, with the cards it has by then. One against one, too. This works after a reload, after a lost connection (JOIN still has the code) and when a closed tab is brought back with Ctrl+Shift+T. Whoever opens the link in a new tab counts as somebody new and waits for the next match.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
-- Whoever reloads the page comes back to the same game. During a match they wait for the next one.
+- Whoever reloads the page comes back to the same game, in the lobby also to the same team. When the same game is open in two copies of a tab, the newest one counts and the other one is sent away.
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.
@@ -60,7 +61,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 
 - GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
 - When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
-- The host and each guest see each other's address. The host also gets your name, a random number for this browser tab, so that somebody can be removed, and whether you look at another window. The other guests see your name.
+- The host and each guest see each other's address. The host also gets your name, a random number for this browser tab and this game, and whether you look at another window. The number tells the host who is back and who was removed. The other guests see your name, but never the number.
 
 ## Rules
 
@@ -220,6 +221,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/fonts/` | The two fonts and their licenses |
 | `src/view/dolls.ts` | Doll Shop: the dolls, and opponents who pass for one |
 | `src/view/sheets.ts` | The bed sheets of Laundry Day |
+| `src/view/character.ts` | A character: the body, and everything that the cards put on it |
 | `src/sim/arenas.ts` | Arena layouts, colours, team sizes and a short text for people who choose |
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
@@ -229,17 +231,22 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sim/paths.ts` | How bots find their way: where somebody can stand in an arena, and the ways between these places |
 | `src/sim/play.ts` | Runs a match: behind the menu, solo, as host or as guest |
 | `src/sim/range.ts`, `src/view/range.ts` | The shooting range: its place, the dummies and the damage per second, and the drawer with all cards |
+| `src/view/lobby.ts` | The two teams in the lobby |
+| `src/view/sure.ts` | The pop-up that asks the host before something ends for friends |
 | `src/sim/lobby.ts` | Who plays with whom: joining, teams, bots, ready, start, leaving, rematch |
-| `src/sim/tally.ts` | Numbers and awards for the end screen |
+| `src/sim/tally.ts`, `src/view/end.ts` | Numbers and awards for the end screen, and how they are shown |
 | `src/sim/recording.ts` | Saves a match and replays it exactly |
 | `src/sim/sync.ts` | Keeps host and guests in sync and hides the delay |
 | `src/sim/wire.ts` | How messages are packed |
+| `src/sim/limit.ts` | Counts how much somebody may send |
+| `src/sim/math.ts` | Vectors, random numbers, and `sin` and the like that give the same in every browser |
 | `src/net.ts` | Codes and connections between the browsers, and how much a guest may send |
 | `src/input.ts`, `src/settings.ts` | Keyboard and mouse, and what the browser remembers |
 | `src/view/heads.ts`, `src/view/tags.ts` | What tells the players of a team match apart |
 | `src/view/heat.ts` | How wild the match looks and sounds, from 0 to 1, worked out from the score |
 | `src/view/audio.ts` | What is heard of everything that happens in a match, how loud and from where |
 | `src/sound/sounds.ts`, `instruments.ts` | How every sound and every instrument is made. There are no audio files |
+| `src/sound/dsp.ts` | The tools for that: waves, noise, filters |
 | `src/sound/band.ts` | The music: tunes, who plays at which heat, pauses |
 | `src/sound/bank.ts`, `worker.ts` | Works out all sounds in the background, the most important ones first |
 | `src/sound/mixer.ts`, `music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
@@ -247,6 +254,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/props.ts` | What is only drawn in an arena: how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/props.test.ts` checks that it never looks like a place to stand or to hide |
 | `src/view/leaf.ts` | The page that turns in Pop-up Book |
 | `src/view/cat.ts` | The Cat: the cat behind the table. Only her paws are blocks for the rules |
+| `src/view/view.ts` | Puts the picture of a match together, and moves the camera |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |
@@ -264,7 +272,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
 | `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, its symbols say something else than its words, it cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
-| `check:balance` | One of the ten strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
+| `check:balance` | One of the 12 strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
 | `check:fingerprints` | Eight fixed matches play differently than before, or a number of a card, an arena or `src/sim/config.ts` is not the one in `tests/numbers.txt` |
 | `check:sim` | A match between bots, alone or in teams, crashes or never ends |
 | `check:arenas` | A fight between bots, alone or in teams, does not end by itself within 3 minutes in one of the arenas, or bots in teams stand still too often. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
@@ -276,7 +284,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 
 `check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed. In `tests/numbers.txt` it shows each changed number as one line: read them, because a typing mistake is saved like any other change.
 
-The browser tests take about 3 minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
+The browser tests take about 9 minutes on GitHub and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
 
 When a browser test fails, it saves a trace: every step with pictures, errors and network traffic. Open it with `npx playwright show-trace <zip>`. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
 
