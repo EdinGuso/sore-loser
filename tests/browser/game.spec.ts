@@ -75,6 +75,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   expect(wrong, 'first step that Node plays differently').toBe(-1);
   expect(exact).toBe(true);
 
+  await page.clock.runFor(1000); // AGAIN sleeps for a moment
   await page.click('#rematch');
   await until(page, 'game.match.phase === "fight"', 5);
   expect(await page.evaluate('[game.mode, game.match.fight, ...game.match.score]')).toEqual(['play', 1, 0, 0]);
@@ -487,6 +488,42 @@ test('there is room below the cards on the board', async ({ page }) => {
       expect(await below('#look'), `the large card in ${width} x ${height}`).toBeGreaterThan(30);
     }
   }
+});
+
+// Bug (2026-12-30): whoever still clicked from the fight took a card without having seen it.
+test('the mouse takes a card only after a second, the keys right away', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  const chosen = (): Promise<unknown> => page.evaluate('[game.match.phaseT < 1, game.match.picks[0].chosen]'), first = page.locator('#offer .ticket').first();
+  await deal(page, [['big', 'tank', 'one'], ['big', 'tank', 'one']], [0, 1]);
+  await page.clock.runFor(100);
+  await first.click();
+  expect(await chosen()).toEqual([true, null]);
+  await page.clock.runFor(600);
+  await first.click();
+  expect(await chosen()).toEqual([false, 0]);
+  await deal(page, [['big', 'tank', 'one'], ['big', 'tank', 'one']], [0, 1]);
+  await page.clock.runFor(100);
+  await first.focus();
+  await page.keyboard.press('Enter');
+  expect(await chosen()).toEqual([true, 0]);
+});
+
+// Bug (2026-12-30): whoever still jumped after the last fight pressed AGAIN and never saw the end screen.
+test('AGAIN sleeps for a second on the end screen', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&rounds=1&fights=1');
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  await page.evaluate('game.match.players[1].hp = 1; game.match.players[1].pos.y = -40');
+  await until(page, 'game.mode === "end"', 10);
+  const again = page.locator('#rematch');
+  await page.keyboard.press('Space');
+  expect(await page.evaluate('game.mode')).toBe('end');
+  await expect(again).toBeDisabled();
+  await page.clock.runFor(1000);
+  await expect(again).toBeFocused();
+  await page.keyboard.press('Space');
+  expect(await page.evaluate('game.mode')).toBe('play');
 });
 
 test('while choosing, the cards of the others hang down from their heads, and a click there takes nothing', async ({ page }) => {

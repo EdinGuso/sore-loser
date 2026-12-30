@@ -184,7 +184,8 @@ export class PickScreen {
     if (top === best && top > 1) b.classList.add('sticks');
     b.innerHTML = onTicket(id, onPick ? String(i + 1) : '');
     if (onPick) {
-      b.onclick = () => onPick(i);
+      // Somebody may still click from the fight, so the mouse waits a second. The keys also click, but with detail 0.
+      b.onclick = (e) => { if (!e.detail || this.match!.phaseT > 1) onPick(i); };
       // Only a mouse that moves: it often lies where a ticket comes out.
       b.onmousemove = b.onfocus = () => this.point(b, id);
     }

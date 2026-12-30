@@ -217,7 +217,12 @@ function show(m: Mode): void {
   // So that the keyboard works right away.
   if (m === 'lobby' && lobby?.role === 'host') $('go').focus();
   if (m === 'paused') $('resume').focus();
-  if (m === 'end') $('rematch').focus();
+  if (m === 'end') {
+    // Who still jumps or clicks from the fight would leave this screen before seeing it.
+    const again = $<HTMLButtonElement>('rematch');
+    again.disabled = true;
+    setTimeout(() => { again.disabled = false; if (mode === 'end' && document.activeElement === document.body) again.focus(); }, 1000);
+  }
 }
 let endsAt = 0; // until then, a second click ends the match for everybody
 /** All numbers of the match, on the end screen. */
