@@ -140,7 +140,8 @@ export class PickScreen {
     // What is special about this pick, as symbols at the side.
     const info: [string, string, string][] = [];
     if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], 'picks a card']);
-    if (mine && m.opening) info.push([symbol('cards'), `${m.players[me].cards.length + 1} / ${m.rules.startCards}`, 'Starting cards']);
+    // shortcut: a Mystery Box is two cards, so this is one too high when everybody has taken one. Until the match state has the number of the pick.
+    if (mine && m.opening) info.push([symbol('cards'), `${Math.min(m.rules.startCards, ...m.players.map((p) => p.cards.length + 1))} / ${m.rules.startCards}`, 'Starting cards']);
     if (oddsStep(behind)) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
     $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign); e.append(make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
     $('rays').replaceChildren();

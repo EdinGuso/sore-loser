@@ -7,6 +7,8 @@
 #pickTime { position: absolute; right: 44px; top: 30px; font-size: 92px; line-height: 1; color: #fff; -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; } .hurry #pickTime { color: #ff5a68; animation: hurry .5s infinite alternate; } .hurry .lip { animation: tremble .12s infinite alternate; } @keyframes hurry { to { scale: 1.2; } } @keyframes tremble { from { translate: 0 -2px; } to { translate: 0 3px; } }
 #pickInfo { position: absolute; left: 44px; top: 36px; display: flex; gap: 26px; font-size: 38px; line-height: 1; } #pickInfo span:not(.hush) { display: flex; align-items: center; gap: 12px; } #pickInfo { --k: var(--c); } #pickInfo .sym { width: 52px; height: 52px; } #pickInfo b { max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 4px; }
 
+#pickTime, #pickInfo { z-index: 1; /* before the lip, which lies there on the board */ }
+
 #offer { position: absolute; left: 0; right: 0; top: 239px; height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 100px; clip-path: inset(0 -900px -1400px); } #offer:has(.on) { gap: 62px; }
 .ticket { --paper: #fff; --line: var(--ink); position: relative; flex: none; width: 350px; color: var(--ink); text-align: center; rotate: var(--tilt); transform-origin: 50% 0; animation: spit .42s backwards cubic-bezier(.3, 1.4, .5, 1); animation-delay: calc(.15s + var(--wait)); transition: translate .3s cubic-bezier(.3, 1.5, .5, 1); }
 .ticket.rare { --paper: #8fd3ff; } .ticket.epic { --paper: #8f5bff; --line: #fff; color: #fff; } .ticket.legendary { --paper: var(--gold); } #offer .legendary + .legendary { margin-left: 14px; }

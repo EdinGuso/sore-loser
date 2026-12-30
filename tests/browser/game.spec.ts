@@ -420,7 +420,49 @@ test('up to four cards on the board always have their words', async ({ page }) =
   await expect(page.locator('#look')).toBeEmpty();
 });
 
-test('while choosing, the cards of the others hang down from their heads, and a click there takes nothing', async ({ page }) => {
+// Bug (2026-12-30): with three or more people the lower part of the mouth lay over the time that is left and over the count of the starting cards.
+test('the time and the count of the card pick are readable with every number of people', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await page.evaluate('game.match.step = () => {}; game.match.rules.pickTime = 20; game.match.rules.startCards = 3');
+  for (let n = 1; n <= 8; n++) for (const mine of ['open', 'taken']) {
+    await deal(page, EIGHT.slice(0, n), mine === 'open' ? [0] : [n - 1]);
+    await page.clock.runFor(800);
+    expect(await page.locator('#pick').evaluate((e) => [e.classList.contains('done'), e.classList.contains('crowded')])).toEqual(n > 1 && mine === 'taken' ? [true, n > 2] : [false, false]);
+    await expect(page.locator('#pickTime')).toHaveText('20');
+    await expect(page.locator('#pickInfo b')).toHaveText('1 / 3');
+    const hidden = await page.evaluate<string[]>(`['#pickTime', '#pickInfo b', '#pickInfo .sym'].filter((s) => {
+      const { x, y, width, height } = document.querySelector(s).getBoundingClientRect();
+      return [0.1, 0.3, 0.5, 0.7, 0.9].some((k) => !document.elementFromPoint(x + width / 2, y + height * k)?.closest('#pickTime, #pickInfo'));
+    })`);
+    expect(hidden, `${n} people, own card ${mine}`).toEqual([]);
+  }
+});
+
+// Bug (2026-12-30): both cards of a Mystery Box counted, so it said 4 / 3.
+test('the count of the starting cards never goes past its total', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  const count = async (mine: string[], other: string[]): Promise<void> => {
+    await page.evaluate(`{
+      const m = game.match, s = m.save();
+      m.step = () => {};
+      m.rules.startCards = 3;
+      s.players[0].cards = ${JSON.stringify(mine)}; s.players[1].cards = ${JSON.stringify(other)};
+      m.load(s);
+    }`);
+    await deal(page, EIGHT.slice(0, 2), [0, 1]);
+    await page.clock.runFor(100);
+  };
+  await count(['mag', 'hang'], ['big']);
+  await expect(page.locator('#pickInfo b')).toHaveText('2 / 3');
+  await count(['mag', 'hang', 'big'], ['big', 'mag']);
+  await expect(page.locator('#pickInfo b')).toHaveText('3 / 3');
+  await count(['mag', 'hang', 'big'], ['big', 'mag', 'hang']);
+  await expect(page.locator('#pickInfo b')).toHaveText('3 / 3');
+});
+
+// Bug (2026-12-30): tall cards on the board, for example an otest('while choosing, the cards of the others hang down from their heads, and a click there takes nothing', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
   await openFrozen(page, '/?intro=0&teams=4');
   await play(page);
