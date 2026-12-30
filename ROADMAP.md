@@ -66,5 +66,6 @@ The most noticeable first.
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A double click on JOIN AGAIN also hits BACK, so one lands on the start screen. Planned as one small pull request with the next line, after the clean-up. (found 2026-12-30)
 - A double click on OK in the options also hits GO, and the match starts. (found 2026-12-30)
+- Three gaps in the browser tests: nobody would notice when the end screen stays open after AGAIN, when the numbers on the end screen are empty, or when the camera freezes during a fight. Goes into the same small pull request as the two double clicks. (found 2026-12-30)
 - In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
 - Bots hardly ever fall off the arenas with a large floor. (found 2026-12-28)
