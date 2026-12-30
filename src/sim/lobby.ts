@@ -331,7 +331,9 @@ export class HostLobby {
       if (p.gone) Object.assign(p, { name: this.botName(), gone: undefined });
       if (p.person) p.name = p.person.name;
     }
-    for (const p of this.waiting.splice(0)) this.seat(p);
+    // Whoever was in the match goes first, or somebody new could take the place in their team.
+    const known = ({ token }: Person): number => Number(this.teamOf.has(token));
+    for (const p of this.waiting.splice(0).sort((a, b) => known(b) - known(a))) this.seat(p);
     this.changed();
   }
 

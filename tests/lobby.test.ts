@@ -279,6 +279,22 @@ test('the same tab again replaces the old connection, also when that has not not
   assert.equal(g.join('Mia').info.closed, 'removed', 'came back after being removed');
 });
 
+// Bug (2026-12-30): somebody new who had joined first took the place of the friend who was coming back, and the match grew to 3 against one and two bots.
+test('who was in the match gets the place after it before somebody new', () => {
+  const g = game({ rounds: 1, fights: 1 }, [2, 2]);
+  g.join('Mia');
+  const tom = g.join('Tom');
+  assert.deepEqual(g.seats(), ['Kim0', 'Rusty0*', 'Mia1', 'Tom1']);
+  g.lobby.start();
+  g.deliver();
+  tom.leave();
+  g.join('Ann');
+  g.join('Tom');
+  g.lobby.stop();
+  g.deliver();
+  assert.deepEqual(g.seats(), ['Kim0', 'Ann0', 'Mia1', 'Tom1']);
+});
+
 test('nobody gets a place without a token', () => {
   const g = game({ rounds: 3, fights: 1 }), mia = g.join('Mia', '');
   g.lobby.start();

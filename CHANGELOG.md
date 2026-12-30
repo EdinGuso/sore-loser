@@ -9,6 +9,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - A random number tells the host who is back, not the name, because everybody could type that. It belongs to one tab and one game, is never sent to other guests, and is another one in every game, so that a host cannot use it elsewhere.
 - When the same number comes twice, the newest connection counts and the old one is closed. After a crash or a lost line the host would otherwise keep the old one for 12 seconds. So a copied tab takes over instead of being a second player.
 - Whoever comes back keeps the name from before for the rest of the match. A name that a bot stands in for is not given to somebody else.
+- When a match ends, whoever was in it gets a seat before somebody new. Otherwise a stranger could take the place in the team of a friend who was just coming back.
 - Whoever reloads in the lobby is in the same team again. A guest who played with the host against bots came back as an opponent.
 - A guest whose connection was given up reads that it was lost, and not that the host has left the game.
 - The faults that hurt most in the first evening with friends (0.24.1). The rules and the online messages stay as they were.
