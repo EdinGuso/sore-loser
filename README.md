@@ -203,15 +203,15 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | File | Content |
 | --- | --- |
 | `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values, and the numbers of special cards (`POWER`) |
-| `src/sim/cards.ts` | All cards as data: tiers, numbers, and the few limits that are left. The words on a card come from its numbers |
+| `src/sim/cards.ts` | All cards as data: tiers, numbers, and the few limits that are left |
 | `src/sim/offer.ts` | Which three cards are offered, and the chances of the tiers |
 | `src/sim/powers.ts` | What the special cards do, called from `match.ts` |
 | `src/view/looks.ts` | How each card changes the character |
 | `src/view/draw.ts` | The creature that the interface is made of: faces, hats, eyes, mouths, paper |
 | `src/view/pictures.ts` | The picture on each card |
-| `src/view/symbols.ts`, `chips.ts` | The small symbols, and how the numbers of a card become symbols |
+| `src/view/symbols.ts`, `chips.ts` | The small symbols, and one table for all values of a player: how a ticket and the papers beside it show them |
 | `src/view/pick.ts` | The card pick, and the board with the taken cards |
-| `src/view/values.ts` | The values on the papers beside the card pick, and their order |
+| `src/view/values.ts` | The numbers on the papers beside the card pick |
 | `src/view/intro.ts`, `lines.ts` | The introduction of an arena, and the line for each special thing |
 | `src/view/flight.ts` | The way of the camera down to the player |
 | `src/view/hud.ts` | Everything on the screen during a fight |
@@ -267,16 +267,15 @@ Pictures, sound and music get wilder with the share of the match that is played,
 
 ## Checks
 
-`npm run check` runs all checks without a browser, `npm run check:browser` the browser tests. Both must pass on every pull request.
+`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request.
 
 | Command | Fails when |
 | --- | --- |
 | `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, its symbols say something else than its words, it cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, its ticket says something else than its numbers, it cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:balance` | One of the 12 strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
-| `check:fingerprints` | Eight fixed matches play differently than before, or a number of a card, an arena or `src/sim/config.ts` is not the one in `tests/numbers.txt` |
-| `check:sim` | A match between bots, alone or in teams, crashes or never ends |
+| `check:fingerprints` | Eight fixed matches play differently than before, or a ticket or a number of a card, an arena or `src/sim/config.ts` is not the one in `tests/numbers.txt` |
 | `check:arenas` | A fight between bots, alone or in teams, does not end by itself within 3 minutes in one of the arenas, or bots in teams stand still too often. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
 | `check:net` | A host and up to 7 guests disagree with simulated delays and late messages, in any arena, or a guest does not hear of every hit, knock-out, broken glass, card effect, picked card, and start and end of a fight |
 | `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
@@ -284,11 +283,11 @@ Pictures, sound and music get wilder with the share of the match that is played,
 
 `node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
 
-`check:fingerprints` also fails when the rules, cards, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows that the rules changed. In `tests/numbers.txt` it shows each changed number as one line: read them, because a typing mistake is saved like any other change.
+`check:fingerprints` also fails when the rules, cards, tickets, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows what changed. In `tests/numbers.txt` it shows each changed number and ticket as one line: read them, because a typing mistake is saved like any other change.
 
-The browser tests take about 9 minutes on GitHub and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
+The browser tests take several minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
 
-When a browser test fails, it saves a trace: every step with pictures, errors and network traffic. Open it with `npx playwright show-trace <zip>`. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
+When a browser test fails, it saves a trace: every step with pictures and errors. Open it with `npx playwright show-trace <zip>`. With `--trace on`, a single test also saves the page at every step and the network traffic. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
 
 http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts with teams of 4 against 4, `?teams=2-3` with two against three. `?rounds=2` and `?fights=1` set how many rounds win the match and how many fights win a round. `?intro=0` leaves out the arenas before the fights. All of them work only in the local version.
 
@@ -296,7 +295,7 @@ http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms
 
 1. Press F8, during the match or on the end screen. The game saves a recording in your downloads. It holds the commands of all players, but no names, addresses or invitation links. Online, only the host can do this.
 2. `npm run replay -- <file>` plays it again without graphics, lists what happened and names the first fight that went differently, if any. A file from before a change to the rules, cards or arenas goes differently: check out the version of its date then. Two numbers after the file limit the list to those seconds.
-3. Write a small test in `tests/bugs/` for the rule that was broken, not for the whole match. It has to fail.
+3. Write a small test in `tests/bugs/` for the rule that was broken, not for the whole match. It has to fail. `tests/fight.ts` has a quick start for it: a fight that is already on, one step, players at a place, a bullet.
 4. Fix the bug. The test passes, and stays forever.
 
 Bugs in pictures, sound or on the guest's side are not in a recording. They need a browser test or a test like the ones in `tests/bugs/`.
@@ -311,6 +310,6 @@ The version stands in the corner of the start screen, for example 0.9.0. Two peo
 
 ## Publishing
 
-Each push to `main` runs all checks and then publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
+Each push to `main` publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Before that all checks run, except when the files are exactly those that have passed them on the pull request (`.github/tested.sh`). Starting the workflow by hand always runs them. The rule on GitHub that a branch has to be up to date before a merge must stay on for this. Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
 
 The build writes the license notices of the used packages and fonts to `licenses.md`, which is published with the game. The fonts are Bagel Fat One and Londrina Solid, both under the SIL Open Font License.

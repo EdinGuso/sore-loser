@@ -1,5 +1,4 @@
 import * as config from './config.ts';
-import { ROUND } from './config.ts';
 import { Match } from './match.ts';
 import type { Cmd, MatchState } from './match.ts';
 import { cleanRules } from './rules.ts';
@@ -18,12 +17,6 @@ export interface Recording {
   cmds: Wire[][]; // one per player and step, like network commands, but exact, and the last value is Cmd.lag
   prints: number[]; // a fingerprint of every fight, to see whether a replay is exact
   end: MatchState; // how the match stood when it was saved
-}
-
-/** Files from before there were teams: always two players and one fight per round. */
-interface OldRecording {
-  format: 1; date: string; seed: number; target: number; isBot: [boolean, boolean];
-  config: Record<string, unknown>; picks: [number, number][]; cmds: Wire[][]; prints?: number[];
 }
 
 const row = (c: Cmd): Wire => [c.moveX, c.moveZ, c.aim.x, c.aim.y, c.aim.z, flags(c), c.lag ?? 0];
@@ -72,41 +65,26 @@ export class Recorder {
 
 /**
  * Plays a recording again. It switches config.ts to the recorded values for the rest of the process.
- * fight: the first fight that went differently, or null. Files without prints cannot tell.
+ * fight: the first fight that went differently, or null.
  */
-export function replay(r: Recording | OldRecording, each: (m: Match, step: number) => void = () => {}): { match: Match; exact: boolean; fight: number | null } {
-  const then = r.config.ROUND as Partial<typeof ROUND>;
-  // From before there were these.
-  if (then.intro === undefined) Object.assign(ROUND, { intro: 0, revealNext: then.reveal });
-  if (then.revealMore === undefined) ROUND.revealMore = 0;
+export function replay(r: Recording, each: (m: Match, step: number) => void = () => {}): { match: Match; exact: boolean; fight: number | null } {
   for (const [k, v] of Object.entries(r.config)) {
     const now = (config as Record<string, unknown>)[k];
     if (typeof now === 'object') Object.assign(now as object, v);
     else if (now !== v) throw new Error(`${k} in config.ts was ${v}, now it is ${now}. Set it back to replay this recording.`);
   }
-  const old = r.format === 1 ? r : null;
-  const m = new Match(r.format === 1 ? cleanRules({ rounds: r.target, fights: 1, pickTime: 0 }) : cleanRules(r.rules), r.seed), prints: number[] = [];
-  // Before there were teams, the next fight began with the pick, and a bot's pick was not in the file.
-  if (old) ROUND.reveal = 0;
-  const picks = r.format === 1 ? r.picks.map(([step, i]) => [step, null, i] as const) : [...r.picks];
-  const oldBotPick = (): void => {
-    const p = m.picks[0];
-    if (m.phase === 'pick' && old!.isBot[p.id] && m.phaseT >= (old!.config.ROUND as { botPickTime: number }).botPickTime) m.pick(p.id, p.fallback);
-  };
+  const m = new Match(cleanRules(r.rules), r.seed), prints: number[] = [], picks = [...r.picks];
   const pick = (step: number): void => {
-    for (; picks[0]?.[0] === step; picks.shift()) m.pick(picks[0][1] ?? m.picks[0].id, picks[0][2]);
+    for (; picks[0]?.[0] === step; picks.shift()) m.pick(picks[0][1], picks[0][2]);
   };
   r.cmds.forEach((cmds, i) => {
     pick(i);
     m.step(cmds.map((c) => ({ ...unpack(c), lag: c[6] })));
-    if (old) oldBotPick();
     addPrint(prints, m);
     each(m, i);
     m.events = [];
   });
   pick(r.cmds.length);
-  const wrong = r.prints ? prints.findIndex((h, i) => h !== r.prints![i]) : -1;
-  // The end of an old file looks different, but its prints cover everything up to there.
-  const same = r.format === 1 ? !!r.prints : JSON.stringify(m.save()) === JSON.stringify(r.end);
+  const wrong = prints.findIndex((h, i) => h !== r.prints[i]), same = JSON.stringify(m.save()) === JSON.stringify(r.end);
   return { match: m, exact: wrong < 0 && same, fight: wrong < 0 ? null : wrong + 1 };
 }

@@ -15,7 +15,9 @@ description: Check a change in the running game, alone and online between two wi
 Two tabs do not work well, because a hidden tab stands still. Use one page with two frames:
 
 1. Open `<address>/src/style.css`, a page without the game, and add two iframes with
-   `/?auto&lag=80&late=5` side by side. More frames are more guests.
+   `/?auto&lag=80&late=5` side by side. For more guests add frames, but each guest needs its own address with the
+   same port: `127.0.0.1`, `localhost`, `a.localhost` and so on. Frames on one address count as one browser, so a
+   second guest would take the place of the first. Playwright can look into such frames, code in the page around them cannot.
 2. In the first, click `#play`, then `#invite`, and read `#link`. Load the second with the part after `#`.
 3. In the second, click `#joinGo`. When it shows `#ready`, click it, then `#go` in the first.
 4. Compare `game.match.score`, `phase` and `players` in both frames until `game.mode` is `end`.

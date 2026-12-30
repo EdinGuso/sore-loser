@@ -7,7 +7,7 @@ import type { Bullet, CardPick, GameEvent, MatchState } from './match.ts';
 import { FX, noFx } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { TEAM_SIZE } from './rules.ts';
-import { MOST_EVENTS } from './sync.ts';
+import { MOST_EVENTS, ONLY_HOST } from './sync.ts';
 import type { Message, StateMsg } from './sync.ts';
 
 /*
@@ -150,7 +150,7 @@ function bullets(io: Io, all: NetBullet[]): NetBullet[] {
 const NO_PICK: CardPick = { id: 0, offer: [], box: [], fallback: 0, chosen: null };
 const state = (io: Io, s: MatchState): MatchState => ({
   phase: PHASES[io.u8(PHASES.indexOf(s.phase))], phaseT: io.f32(s.phaseT), clock: io.u32(s.clock),
-  fight: io.u32(s.fight), arenaIndex: io.u8(s.arenaIndex), winner: orNull(io, s.winner),
+  fight: io.u32(s.fight), arenaIndex: io.u8(s.arenaIndex), winner: orNull(io, s.winner), opened: io.u8(s.opened),
   score: io.list(s.score, 0, 8, (x) => io.u16(x)), fights: io.list(s.fights, 0, 8, (x) => io.u8(x)),
   picks: io.list(s.picks, NO_PICK, 2 * TEAM_SIZE, (p) => ({ id: io.u8(p.id), offer: cards(io, p.offer), box: cards(io, p.box), fallback: io.u8(p.fallback), chosen: orNull(io, p.chosen) })),
   panes: io.list(s.panes, [0, 0], 255, ([i, hp]) => [io.u8(i), io.f32(hp)]),
@@ -158,14 +158,10 @@ const state = (io: Io, s: MatchState): MatchState => ({
   bullets: bullets(io, s.bullets),
 });
 const NO_STATE: MatchState = {
-  score: [], fights: [], phase: 'countdown', phaseT: 0, clock: 0, fight: 0, arenaIndex: 0, winner: null, picks: [], panes: [], players: [], bullets: [],
+  score: [], fights: [], phase: 'countdown', phaseT: 0, clock: 0, fight: 0, arenaIndex: 0, winner: null, opened: 0, picks: [], panes: [], players: [], bullets: [],
 };
 
-// An object, so that the type-check names a missing one. The order decides the number that is sent.
-const EVENTS = Object.keys({
-  shoot: 0, jump: 0, doubleJump: 0, land: 0, block: 0, reload: 0, reloaded: 0, hit: 0, reflect: 0, impact: 0, bounce: 0, explode: 0,
-  fallBounce: 0, death: 0, picked: 0, fightStart: 0, go: 0, fightOver: 0, matchOver: 0, pad: 0, glass: 0, effect: 0, bump: 0,
-} satisfies Record<GameEvent['type'], 0>) as GameEvent['type'][];
+const EVENTS = Object.keys(ONLY_HOST) as GameEvent['type'][];
 const NO_EVENT = {
   type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, i: 0, broken: false, card: CARD_IDS[0], look: 0, to: v3(),
 };

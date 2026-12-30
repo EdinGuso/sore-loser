@@ -42,7 +42,7 @@ export function outfit(cards: CardId[], stats: Stats, color: string, fresh = new
 }
 
 export class Character {
-  /** The camera looks through the shield of the player it follows, so that one is weaker. */
+  /** The camera looks through the shield and the swan of the player it follows, so these are weaker. */
   followed = false;
   /** Where bullets seem to come from. */
   muzzle = new THREE.Vector3();
@@ -162,7 +162,7 @@ export class Character {
     const dx = foe ? foe.x - pos.x : 0, dz = foe ? foe.z - pos.z : 0;
     const now: Now = {
       p, time, dt, speed: run, up: p.grounded ? 0 : p.vel.y, kick: this.kick, shield: p.blockT / p.stats.blockTime, far: Math.hypot(dx, dz),
-      way: foe ? Math.atan2(-dx, -dz) - yaw : 0, hp: p.hp / p.stats.maxHp,
+      way: foe ? Math.atan2(-dx, -dz) - yaw : 0, hp: p.hp / p.stats.maxHp, followed: this.followed,
     };
     if (!p.alive) return;
 

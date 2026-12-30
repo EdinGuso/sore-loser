@@ -577,6 +577,81 @@ card copy: legendary, at most 1, not with nothing
 card copy plus copy: 1
 card copy more damage: 0.1
 card copy more maxHp: 0.1
+ticket big: good damage 35%: More damage | good bulletSize 20%: Bigger bullets | bad reload 8%: Slower reload
+ticket big.r: good damage 60%: More damage | good bulletSize 60%: Bigger bullets | bad reload 15%: Slower reload
+ticket big.e: good damage 100%: More damage | good bulletSize 110%: Bigger bullets | bad reload 27%: Slower reload | bad rate 15%: Shoot slower
+ticket rapid: good rate 30%: Shoot faster | good ammo +2: More bullets | bad damage 7%: Less damage
+ticket rapid.r: good rate 65%: Shoot faster | good ammo +4: More bullets | bad damage 15%: Less damage
+ticket rapid.e: good rate 110%: Shoot faster | good ammo +7: More bullets | bad damage 20%: Less damage
+ticket reload: good reload 25%: Faster reload | good ammo +1: More bullets
+ticket reload.r: good reload 45%: Faster reload | good ammo +2: More bullets
+ticket mag: good ammo +4: More bullets
+ticket mag.r: good ammo +8: More bullets | good damage 10%: More damage
+ticket buck: good pellets 3x: More bullets per shot | bad spread: Less exact | bad damage 45%: Less damage per bullet
+ticket buck.e: good pellets 5x: More bullets per shot | bad spread: Less exact | bad damage 58%: Less damage per bullet
+ticket sniper: good bulletSpeed 160%: Faster bullets | good damage 60%: More damage | flat straight: Bullets do not drop | bad ammo -2: Fewer bullets | bad rate 45%: Shoot slower
+ticket last: good lastBullet > damage 3x: The last bullet of 6 hits 3x as hard | good ammo > damage: More bullets: even harder
+ticket echo: good echo 50%: Every shot comes again after 0.5 s, from the same place
+ticket bounce: good bounces +1: Bullets bounce | good damage 15%: More damage
+ticket bounce.r: good bounces +3: Bullets bounce | good damage 35%: More damage
+ticket homing: good homing: Bullets follow the enemy | bad bulletSpeed 25%: Slower bullets | bad damage 8%: Less damage
+ticket boom: good blast 2.4 m: Bullets explode | flat blastJump: Your blast throws you too, and hurts a little | bad rate 15%: Shoot slower
+ticket boom.e: good blast 3.6 m: Bullets explode | good damage 30%: More damage | flat blastJump: Your blast throws you too, and hurts a little | bad rate 25%: Shoot slower
+ticket pierce: good pierce +2: Through cover and players | good damage 15%: More damage | bad pierce > damage 20%: Less damage behind each one
+ticket bloom: good grow > damage 200%/s: Hits harder for each second in flight | bad damage 15%: Less damage
+ticket orbs: good damage 100%: More damage | good bulletSize 100%: Bigger bullets | flat straight: Bullets do not drop | bad bulletSpeed 60%: Slower bullets
+ticket back: good onMiss > comeBack: Missed bullets fly back | good comeBack > ammo +1: Catch them for ammo | good damage 10%: More damage
+ticket pack: good kids 3x: Break into small ones at the first wall | good damage 20%: More damage | bad kids > damage only 50%: Less damage for each small one
+ticket cling: good cling 4 s: Stick to walls, explode near enemies
+ticket vampire: good onHit > health 18%: Your hits heal you
+ticket vampire.r: good onHit > health 35%: Your hits heal you
+ticket chill: good onHit > slow 30%: Your hits slow them
+ticket knock: good push 120%: Hits push further | good damage 8%: More damage
+ticket mark: good onHit > mark, see: Your hits mark them, seen through walls | good mark > damage 50%, team 20%: Marked: more damage from you and your team
+ticket loyal: good onHit > ammo +1: Your hits put a bullet back | good damage 10%: More damage
+ticket spicy: good onHit > fire 50%: Your hits burn on for 3 s. A block puts it out
+ticket guard: good cooldown 25%: Block again sooner
+ticket guard.r: good cooldown 40%: Block again sooner
+ticket snack: good onBlock > health +10: Block a bullet: heal
+ticket snack.r: good onBlock > health +18: Block a bullet: heal | good cooldown 10%: Block again sooner
+ticket brolly: good blockTime +0.15 s: Block lasts longer | good reach +0.2 m: Bigger shield
+ticket parry: good onPerfect > sendBack 2x: Exact block: the bullet returns harder | good onPerfect > cooldown to 50%: And block again sooner
+ticket swap: good cooldown 30%: Block again sooner | flat onBlock > swap: Block a bullet: swap places
+ticket pep: good onBlock > team, damage 35%: Block a bullet: you and your team hit harder, 4 s | good cooldown 15%: Block again sooner
+ticket shove: good onBlock > push 5 m, damage 0.5x: Block: enemies nearby fly away and take 0.5x the damage of your shot | good cooldown 20%: Block again sooner
+ticket change: good onBlock > sendBack, ammo: Blocked bullets fly back, and again with your next shot | good cooldown 35%: Block again sooner
+ticket shoes: good speed 12%: Run faster
+ticket shoes.r: good speed 24%: Run faster
+ticket jump: good airJump +1: Jump again in the air | good jump 10%: Jump higher
+ticket jump.e: good airJump +3: Jump again in the air | good jump 20%: Jump higher | good speed 15%: Run faster
+ticket stomp: good stomp, damage to 1.4x: Hard landings hurt enemies nearby: up to 1.4x the damage of your shot | good jump 8%: Jump higher
+ticket recoil: good damage 35%: More damage | flat recoil: Every shot throws you back. Aim down to fly
+ticket flyer: good fall > damage 30%: Hit harder for 3 s after a fall | good fall 70%: Falling hurts less
+ticket hang: good rate > float: Shooting in the air: fall slowly | good jump 12%: Jump higher | good damage 10%: More damage
+ticket ram: good ram, damage 1.4x: Run into enemies: 1.4x the damage of your shot, and they fly. A block stops you | good speed 20%: Run faster
+ticket tank: good health 20%: More health | bad size 6%: Larger, easier to hit
+ticket tank.r: good health 40%: More health | bad size 12%: Larger, easier to hit
+ticket tank.e: good health 50%: More health | bad size 20%: Larger, easier to hit
+ticket small: good small 20%: Smaller, harder to hit | good speed 8%: Run faster | bad health 15%: Less health
+ticket wrap: good bubble 2x 40%: The first 2 hits of 10 or more hurt less
+ticket nap: good sleep > health to +50: Stand still for 1 s: heal, up to 50 per fight
+ticket early: good clock > damage 40%, speed 20%: First 6 s of a fight: harder, faster
+ticket mood: good halfHealth > damage 40%, speed 20%: Below half health: harder, faster
+ticket glass: good damage 100%: More damage | bad health 25%: Less health
+ticket coin: flat coin > damage 2x or 0.5x: Every shot is a coin toss
+ticket lap: good cup > damage 30%, speed 15%: Win a fight: stronger in the next | good onKnockOut > health +30, reload: Knock out: heal and reload
+ticket retreat: good reload > speed 35%: Reloading: run faster | good reload > airJump: And jump again | good reload 10%: Faster reload
+ticket box: flat cards 2x: 2 random common cards
+ticket sore: good onDown > ghost 3.5 s: Knocked out? Fight on as a ghost, once per fight | good ghost > onKnockOut, health 25%: Knock an enemy out as a ghost: alive again with 25% health | good damage 25%: More damage
+ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet, reload takes at least 1 s
+ticket angle: good autoBlock 8 s: Blocks a bullet for you every 8 s
+ticket rush: good near > slow 55%: Bullets near you slow down
+ticket moon: good helper, damage 0.4x: A helper shoots for you: 0.4x the damage of your shot
+ticket cheque: good damage 35%: More damage | flat noBullets > health -2: Empty? Shoot on for 2 health a shot, down to 10
+ticket vacuum: good vacuum 6th, damage 1.5x: Every 6th shot pulls all enemies in, then bursts: up to 1.5x the damage of your shot | good reload 20%: Faster reload
+ticket piano: good foeHalf > piano, damage 2.2x: An enemy drops below half health: a very fast piano with 2.2x the damage of your shot, once for each | flat onBlock > sendBack: They can block it back
+ticket sale: good reload > allWays 3x: Bullets in all directions for each one you used | good damage 30%: More damage | good reload 25%: Faster reload
+ticket copy: good copyCard: Copies the best enemy card each fight | good damage 10%: More damage | good health 10%: More health
 Crossing: for teams of 1 to 2
 Crossing: floor 18 x 18 at x 0, z 0, from y -1.8 to 0
 Crossing: 2x cover 2 x 5 at x -4.5, z -3, from y 0 to 2.4

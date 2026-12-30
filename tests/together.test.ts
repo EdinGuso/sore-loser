@@ -65,13 +65,13 @@ test('a guest has the right values after the fun modifier changes, although nobo
 });
 
 test('each step of how good the cards are offers its tiers, and better ones come more often', () => {
-  const offers = (quality?: number): string[] => { const r = makeRng(5); return Array.from({ length: 1000 }, () => makeOffer(r, [], [], 1, 0, quality).offer).flat().map((id) => CARDS[id].tier); };
-  const all = ['common', 'epic', 'legendary', 'rare'];
-  [['common'], ['common', 'epic', 'rare'], all, all, ['epic', 'legendary']].forEach((tiers, i) => assert.deepEqual([...new Set(offers(i))].sort(), tiers, `step ${i}`));
-  const good = (quality?: number): number => offers(quality).filter((t) => t === 'epic' || t === 'legendary').length;
+  const draw = (quality?: number): string[] => { const r = makeRng(5); return Array.from({ length: 1000 }, () => makeOffer(r, [], [], 1, 0, quality).offer).flat().map((id) => CARDS[id].tier); };
+  const steps = [0, 1, 2, 3, 4].map(draw), all = ['common', 'epic', 'legendary', 'rare'];
+  [['common'], ['common', 'epic', 'rare'], all, all, ['epic', 'legendary']].forEach((tiers, i) => assert.deepEqual([...new Set(steps[i])].sort(), tiers, `step ${i}`));
+  const good = (step: number): number => steps[step].filter((t) => t === 'epic' || t === 'legendary').length;
   assert.ok(good(2) * 2 < good(3), `${good(2)} ${good(3)}`);
-  assert.equal(good(), good(2));
-  const yellow = (quality: number): number => offers(quality).filter((t) => t === 'legendary').length;
+  assert.deepEqual(draw(), steps[2]);
+  const yellow = (step: number): number => steps[step].filter((t) => t === 'legendary').length;
   assert.ok(yellow(4) > yellow(3) * 0.8, `the best has fewer legendary cards than better: ${yellow(4)} ${yellow(3)}`);
   // The best ones run out, because most make sense only once. Then others come.
   const r = makeRng(1), own: CardId[] = [];

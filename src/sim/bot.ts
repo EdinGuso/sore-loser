@@ -5,7 +5,7 @@ import { BODY, BOT, DOLLS, DT, GUN, MOVE, ROUND } from './config.ts';
 import { add, clamp, copy, dist, hypot, lerp, lob, makeRng, segBoxes, segSphere, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { feetOf, fools, onIce, sheetsAt } from './mechanics.ts';
-import { centre, eye, MODE } from './match.ts';
+import { centre, eye, MODE, solid } from './match.ts';
 import type { Cmd, Match, Player } from './match.ts';
 import { pathsOf } from './paths.ts';
 import type { Step } from './paths.ts';
@@ -127,7 +127,7 @@ export class Bot {
   private sees(m: Match, me: Player, foe: Player, at: V3): boolean {
     const from = eye(me), sheets = sheetsAt(m.arena, m.clock), feet = v3(at.x, at.y - (BODY.height * foe.stats.size) / 2 + 0.25, at.z);
     const clear = (to: V3): boolean => !segBoxes(from, sub(to, from), this.solid) && !segBoxes(from, sub(to, from), sheets);
-    if (!foe.alive || foe.fx.ghost || fools(m.arena, m.boxes, foe)) return false;
+    if (!solid(foe) || fools(m.arena, m.boxes, foe)) return false;
     return clear(at) || (this.solid.some((b) => b.skin === 'door') && clear(feet)) || (sheets.length > 0 && dist(from, feet) < BOT.feetFrom && clear(feet)); // feet below a door, or from near below a sheet
   }
 
@@ -151,7 +151,7 @@ export class Bot {
     const foes = m.enemies(me), from = eye(me);
     let best = Infinity, next = old ?? foes[0];
     for (const p of foes) {
-      if (!p.alive || p.fx.ghost) continue;
+      if (!solid(p)) continue;
       const c = centre(p), d = dist(from, c) + (this.sees(m, me, p, c) ? 0 : 1000);
       if (d < best) { best = d; next = p; }
     }
@@ -340,7 +340,7 @@ export class Bot {
     } else if (me.vel.y > 0) this.fallPlan = 'none';
 
     const c = centre(me);
-    if (me.stats.shove && me.blockCd <= 0 && m.enemies(me).some((q) => q.alive && !q.fx.ghost && dist(q.pos, me.pos) < 4) && this.rng() < 2 * DT) cmd.block = true;
+    if (me.stats.shove && me.blockCd <= 0 && m.enemies(me).some((q) => solid(q) && dist(q.pos, me.pos) < 4) && this.rng() < 2 * DT) cmd.block = true;
     for (const b of m.bullets) {
       if (b.mode && b.mode !== MODE.hoover) continue; // it does not fly
       // All of them are looked at in every step, so the cheap test comes first and nothing is allocated.

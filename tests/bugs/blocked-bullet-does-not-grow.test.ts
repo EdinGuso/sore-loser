@@ -3,27 +3,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { v3 } from '../../src/sim/math.ts';
-import { Match } from '../../src/sim/match.ts';
 import type { CardId } from '../../src/sim/cards.ts';
-import { cleanRules } from '../../src/sim/rules.ts';
-import { idleCmd } from '../../src/sim/sync.ts';
-import '../no-intro.ts';
+import { fight, put, step } from '../fight.ts';
 
 /** How much harder than fired a bullet hits its own shooter, who stands 20 m from the one who blocks it. */
 function back(cards: CardId[], bulletSpeed: number): { grown: number; time: number } {
-  const m = new Match(cleanRules({ arenas: ['Crossing'], bulletSpeed, health: 300 }), 1), start = m.save();
-  start.players[0].cards = cards;
-  m.load({ ...start, phase: 'reveal', phaseT: 99 });
-  while (m.phase !== 'fight') m.step(m.players.map(idleCmd));
-  const [a, b] = m.players;
+  const m = fight('Crossing', [cards], { bulletSpeed, health: 300 }), [a, b] = m.players;
   let caught = -1;
   for (let i = 0; i < 90; i++) {
-    Object.assign(a, { pos: v3(0, 20, 0), vel: v3() });
-    Object.assign(b, { pos: v3(0, 20, -20), vel: v3(), blockT: 0.2 });
-    m.events = [];
-    m.step([{ ...idleCmd(), aim: v3(0, 21, -20), fire: i === 0 }, idleCmd()]);
-    if (m.events.some((e) => e.type === 'reflect')) caught = i;
-    const hit = m.events.find((e) => e.type === 'hit');
+    put(m, v3(0, 20), v3(0, 20, -20));
+    b.blockT = 0.2;
+    const events = step(m, { aim: v3(0, 21, -20), fire: i === 0 }), hit = events.find((e) => e.type === 'hit');
+    if (events.some((e) => e.type === 'reflect')) caught = i;
     if (hit?.type === 'hit' && hit.id === 0) return { grown: hit.damage / a.stats.damage, time: (i - caught) / 60 };
   }
   throw new Error('the bullet did not come back');

@@ -73,7 +73,7 @@ export type GameEvent =
 /** What changes during a match as plain data, as sent from host to guest. The rules are sent only once. */
 export interface MatchState {
   score: number[]; fights: number[]; phase: Phase; phaseT: number; clock: number; fight: number; arenaIndex: number;
-  winner: number | null; picks: CardPick[]; panes: Panes;
+  winner: number | null; opened: number; picks: CardPick[]; panes: Panes;
   players: Omit<Player, 'stats' | 'prev' | 'team'>[]; bullets: Omit<Bullet, 'prev'>[];
 }
 
@@ -97,6 +97,8 @@ export const underWay = (p: Phase): boolean => p === 'intro' || p === 'countdown
 export const scoreBefore = ({ score, winner, roundWon, phase }: Pick<Match, 'score' | 'winner' | 'roundWon' | 'phase'>): number[] =>
   (roundWon && !underWay(phase) ? score.map((s, team) => s - Number(team === winner)) : score);
 
+/** Whether somebody can be hit at all: alive and no ghost. */
+export const solid = ({ alive, fx }: Player): boolean => alive && !fx.ghost;
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
 export const eye = (p: Player): V3 => v3(p.pos.x, p.pos.y + BODY.height * p.stats.size * 0.68, p.pos.z);
 const hitRadius = (p: Player): number => BODY.height * p.stats.size * 0.5;
@@ -120,6 +122,8 @@ export class Match {
   arenaIndex = -1;
   /** The team that won the last fight, null for a draw. */
   winner: number | null = null;
+  /** Picks before the first fight that are done. The cards do not tell, because a Mystery Box is two. */
+  opened = 0;
   /** One entry for each player of the team that lost the round. */
   picks: CardPick[] = [];
   /** Glass that was hit in this fight. */
@@ -132,7 +136,6 @@ export class Match {
   predict = false;
   /** The arenas of the next fights. */
   private arenas: number[] = [];
-  private opened = 0; // picks before the first fight that are done
   /** Switcheroo: who changes places at the end of the step, with the caught bullet. */
   swaps: [Player, Player, Bullet][] = [];
   /** Bullets that others have broken into. They fly from the next step on. */
@@ -364,7 +367,7 @@ export class Match {
       for (const p of this.players) if (p.stats.early) p.fx.early = POWER.earlyTime;
       this.events.push({ type: 'go' });
     } else if (this.phase === 'fight') {
-      const up = new Set(this.players.filter((p) => p.alive && !p.fx.ghost).map((p) => p.team));
+      const up = new Set(this.players.filter(solid).map((p) => p.team));
       // A ghost counts as down, but the fight waits for it: it may still knock somebody out and come back.
       if (!up.size || (up.size < 2 && !this.players.some((p) => p.alive && !up.has(p.team)))) {
         // The last players of both teams going down in the same step is a draw: no point, no card, new fight.
@@ -415,16 +418,14 @@ export class Match {
       this.players[id].cards.push(card);
       this.events.push({ type: 'picked', id, card });
     }
-    if (this.picks.every((x) => x.chosen !== null)) {
-      if (ROUND.reveal > 0) this.setPhase('reveal'); else this.afterPicks();
-    }
+    if (this.picks.every((x) => x.chosen !== null)) this.setPhase('reveal');
     return true;
   }
 
   save(): MatchState {
-    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes } = this;
+    const { score, fights, phase, phaseT, clock, fight, arenaIndex, winner, opened, picks, panes } = this;
     return {
-      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, picks, panes,
+      score, fights, phase, phaseT, clock, fight, arenaIndex, winner, opened, picks, panes,
       players: this.players.map(({ stats: _s, prev: _p, team: _t, ...rest }) => ({ ...rest, fx: { ...rest.fx } })),
       bullets: this.bullets.map(({ prev: _p, ...b }) => b),
     };
@@ -448,6 +449,7 @@ export class Match {
     this.fight = num(s.fight);
     this.arenaIndex = clamp(Math.floor(num(s.arenaIndex)), 0, ARENAS.length - 1);
     this.winner = s.winner === null ? null : team(s.winner); // before the panes, because it can decide the arena
+    this.opened = clamp(Math.floor(num(s.opened)), 0, this.rules.startCards);
     const panes = s.panes.slice(0, this.arena.boxes.length).filter(([i]) => this.arena.boxes[i]?.glass).map(([i, hp]): [number, number] => [i, num(hp)]);
     if (panes.join() !== this.panes.join()) this.panes = panes;
     this.picks = s.picks.slice(0, this.players.length).map((p) => {
@@ -462,12 +464,12 @@ export class Match {
     if (dealt !== this.dealt) for (const p of this.players) p.stats = this.statsOf(p);
     this.dealt = dealt;
     this.players.forEach((p, i) => {
-      const n = s.players[i];
-      p.fx = noFx();
-      for (const k of FX) p.fx[k] = num(n.fx[k]);
-      p.pos = place(n.pos); p.prev = copy(p.pos); p.vel = vec(n.vel);
-      p.alive = !!n.alive; p.grounded = !!n.grounded;
-      for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots', 'dry'] as const) p[k] = num(n[k]);
+      const n = s.players[i], pos = place(n.pos), fx = noFx();
+      for (const k of FX) fx[k] = num(n.fx[k]);
+      Object.assign(p, {
+        fx, pos, prev: copy(pos), vel: vec(n.vel), yaw: num(n.yaw), pitch: num(n.pitch), hp: num(n.hp), alive: !!n.alive, grounded: !!n.grounded, jumpsLeft: num(n.jumpsLeft), coyote: num(n.coyote), jumpBuf: num(n.jumpBuf),
+        ammo: num(n.ammo), reloadT: num(n.reloadT), fireCd: num(n.fireCd), blockT: num(n.blockT), blockCd: num(n.blockCd), seed: num(n.seed), shots: num(n.shots), dry: num(n.dry),
+      } satisfies Omit<Player, 'id' | 'team' | 'cards' | 'stats'>); // the type-check names a new field that is missing
     });
     this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
       const pos = place(b.pos);
@@ -648,15 +650,22 @@ export class Match {
     const wasGrounded = p.grounded, fallSpeed = -p.vel.y;
     p.grounded = false;
     // On a guest, glass stays until the host says that it broke. Whoever is already in it goes on.
-    const smash = SMASH * Math.sqrt(this.gravity), within = boxes.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
+    const reach = top * DT + 0.01; // nobody gets further in one step, so most boxes do not matter
+    const nearby = (): Box[] => boxes.filter(({ min, max }) => p.pos.x + h + reach > min.x && p.pos.x - h - reach < max.x &&
+      p.pos.z + h + reach > min.z && p.pos.z - h - reach < max.z && p.pos.y + tall + reach > min.y && p.pos.y - reach < max.y);
+    let near = nearby();
+    const smash = SMASH * Math.sqrt(this.gravity), within = near.filter((b) => this.isIn(p, b)), broken = within.filter((b) => b.glass);
     // Below, the direction of the speed decides the side of a box. That is right only for boxes they were not in before.
-    if (within.length > broken.length) this.getOut(p, boxes.filter((b) => !broken.includes(b)));
+    if (within.length > broken.length) {
+      this.getOut(p, boxes.filter((b) => !broken.includes(b)));
+      near = nearby();
+    }
     for (const k of ['x', 'z', 'y'] as const) {
       const speed = p.vel[k]; // also decides the side for a second box, after the first one has stopped the player
       let bouncy = false;
       const was = p.pos[k];
       p.pos[k] += speed * DT;
-      for (const b of boxes) {
+      for (const b of near) {
         if (!this.isIn(p, b)) continue;
         if (broken.includes(b)) continue;
         if (b.glass && k === 'y' && p.vel.y > smash) { this.chip(b, b.glass, p.pos); continue; }
@@ -741,7 +750,7 @@ export class Match {
 
   /** shot: the bullet that did it. The lifesteal of whoever sent it counts, unless a card made it. */
   hurt(p: Player, damage: number, dir: V3, from: Player | null, shot?: Bullet): void {
-    if (!p.alive || p.fx.ghost || this.phase !== 'fight' || this.predict) return;
+    if (!solid(p) || this.phase !== 'fight' || this.predict) return;
     damage = soften(this, p, damage, from);
     p.hp -= damage;
     if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
@@ -762,9 +771,9 @@ export class Match {
     if (p.alive && p.hp > 0 && !this.predict && this.overtime < 0) p.hp = Math.min(p.stats.maxHp, p.hp + amount);
   }
 
-  /** Tells the picture that a special card has done its work. */
+  /** Tells the picture that a special card has done its work. Only the host knows that for certain. */
   effect(card: Family, p: Player, pos: V3, to = pos): void {
-    this.events.push({ type: 'effect', id: p.id, card, pos: copy(pos), to: copy(to) });
+    if (!this.predict) this.events.push({ type: 'effect', id: p.id, card, pos: copy(pos), to: copy(to) });
   }
 
   push(p: Player, dir: V3, amount: number): void {
@@ -847,7 +856,7 @@ export class Match {
       if (b.life > flight) return true;
       b.mode = MODE.fly;
     }
-    if (b.mode === MODE.hoover && this.players.some((p) => p.alive && !p.fx.ghost && p.blockT <= 0 && this.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(this, b);
+    if (b.mode === MODE.hoover && this.players.some((p) => solid(p) && p.blockT <= 0 && this.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(this, b);
     if (b.life <= 0 || b.pos.y < FALL.y - 1 || len(b.pos) > FAR) return false;
 
     if (b.back === 1 && flight - b.life > POWER.backAfter) turnBack(this, b);
@@ -858,7 +867,7 @@ export class Match {
       // Curves towards the enemy closest to its direction, and only when that one is roughly ahead.
       let best = 0.2, want: V3 | null = null;
       for (const p of this.players) {
-        if (!p.alive || p.fx.ghost || p.team === this.players[b.owner].team) continue;
+        if (!solid(p) || p.team === this.players[b.owner].team) continue;
         const to = norm(sub(centre(p), b.pos)), ahead = dot(to, cur);
         if (ahead > best) { best = ahead; want = to; }
       }
@@ -874,7 +883,7 @@ export class Match {
       // The first one on the way counts. A shield is larger than its player, so it always comes first.
       let foe: Player | null = null, first = wallT, shield = false;
       for (const p of this.players) {
-        if (!p.alive || p.fx.ghost || p.id === b.skip || !this.canHit(b.owner, p)) continue;
+        if (!solid(p) || p.id === b.skip || !this.canHit(b.owner, p)) continue;
         const blocks = p.blockT > 0 || (p.stats.angle > 0 && p.fx.angle <= 0);
         const t = segSphere(b.pos, d, centre(p), hitRadius(p) + (blocks ? (p.blockT > 0 ? p.stats.reach : 0.2) + b.size : b.size * 0.6));
         if (t >= 0 && (t < first || (!foe && t <= wallT))) { foe = p; first = t; shield = blocks; }
@@ -890,7 +899,7 @@ export class Match {
           b.skip = -1;
           if (foe.blockT <= 0) { // Guardian Angle, which triggers none of the cards for blocking
             foe.fx.angle = POWER.angleEvery;
-            if (!this.predict) this.effect('angle', foe, b.pos);
+            this.effect('angle', foe, b.pos);
           } else if (!this.predict) onCatch(this, foe, b, from);
           this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos), key: `r${b.id}:${b.bounces}` });
           if (foe.blockT > 0) keep(foe, b);
@@ -935,7 +944,7 @@ export class Match {
       else if (b.bounces <= 0) {
         if (b.blast > 0) this.explode(b, b.damage, null);
         else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
-        if (b.look === LOOK.piano && !this.predict) this.effect('piano', this.players[b.by], b.pos);
+        if (b.look === LOOK.piano) this.effect('piano', this.players[b.by], b.pos);
         return false;
       } else b.bounces--;
       b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
@@ -954,7 +963,7 @@ export class Match {
     this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: sure, key: `e${b.id}:${b.pierce}` });
     for (const p of this.players) {
       const own = p.id === b.owner;
-      if (!p.alive || p.fx.ghost || p.blockT > 0 || (!own && !this.canHit(b.owner, p))) continue;
+      if (!solid(p) || p.blockT > 0 || (!own && !this.canHit(b.owner, p))) continue;
       const c = centre(p);
       const d = Math.max(0, dist(c, b.pos) - hitRadius(p));
       if (d > b.blast) continue;

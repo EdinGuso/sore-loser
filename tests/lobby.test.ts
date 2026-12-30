@@ -93,7 +93,7 @@ test('guests decide only about themselves, the host about everybody', () => {
   g.deliver();
   assert.deepEqual(g.seats(), ['Kim0', 'Mia1', 'Tom0', 'Rusty1*'], 'the bot fills the gap');
   (mia.lobby as unknown as { ask(what: object): void }).ask({ options: { health: 50 }, team: 0, seats: [], ready: 'yes' });
-  mia.up.send({ t: 'start', n: 99, g: 9 });
+  mia.up.send({ t: 'lobby', n: 99, match: { g: 9 } });
   g.deliver();
   assert.deepEqual([g.lobby.options, g.lobby.playing, g.seats()[1]], [{}, false, 'Mia1']);
 
@@ -410,7 +410,7 @@ test('nobody gets a place without a token', () => {
   assert.deepEqual([next.s.play!.me, g.lobby.names[1]], [1, 'Mia 2'], 'somebody new, although the name is the same');
 });
 
-test('the list goes out before the news that somebody is back, and a wild state arrives whole', () => {
+test('the news that somebody is back comes with the list that shows them as a person, and a wild state arrives whole', () => {
   const g = game({ fights: 9 }, [4, 4]), mia = g.join('Mia'), tom = g.join('Tom'), heard: string[] = [];
   g.lobby.start();
   g.deliver();
@@ -418,16 +418,10 @@ test('the list goes out before the news that somebody is back, and a wild state 
   match.players.forEach((p, i) => { p.cards = Array.from({ length: 30 }, (_, k) => CARD_IDS[(i + 7 * k) % CARD_IDS.length]); });
   g.run(() => match.phase === 'fight');
   mia.leave();
-  const back = g.join('Mia'), receive = tom.lobby.receive.bind(tom.lobby);
-  tom.lobby.receive = (m) => {
-    receive(m);
-    if (m.t !== 'st') heard.push(`${m.t} ${tom.lobby.state!.seats.find((s) => s.name === 'Mia')?.kind}`);
-  };
-  let listed = false;
-  const from = back.lobby.receive.bind(back.lobby);
-  back.lobby.receive = (m) => { if (m.t === 'start') listed = back.lobby.state!.me >= 0; from(m); };
+  const back = g.join('Mia');
+  for (const x of [tom, back]) x.s.log.push = (what) => heard.push(`${what} ${x.lobby.state!.seats.find((s) => s.name === 'Mia')?.kind}`);
   g.run(() => !!back.lobby.play?.started);
-  assert.deepEqual([listed, heard.slice(0, 2)], [true, ['lobby guest', 'back guest']]);
+  assert.deepEqual(heard.sort(), ['back Mia guest', 'start guest']);
   const cards = (p: Play): string[][] => p.match.players.map((x) => x.cards);
   assert.equal(match.players[id].cards.length, 30);
   assert.deepEqual([cards(back.s.play!), back.s.play!.match.arenaIndex, back.s.play!.match.fight], [cards(g.host.play!), match.arenaIndex, match.fight]);
@@ -561,7 +555,7 @@ test('coming back, somebody new and changed names fit together', () => {
   g.deliver();
   g.run(() => [early, zoe, tim].every((x) => x.s.play));
   assert.deepEqual([early.s.play!.me, tim.s.play!.me, sees()[mias], sees()[toms], sees()[zoe.s.play!.me]], [mias, toms, 'Mia', 'Tom', 'Max']);
-  assert.deepEqual(ann.s.log.slice(-3), ['back Tom', 'back Mia', 'new Max']);
+  assert.deepEqual(ann.s.log.slice(-3), ['back Mia', 'back Tom', 'new Max']);
   assert.equal(new Set(sees()).size, 6);
   zoe.lobby.rename('Zoe');
   g.deliver();
@@ -605,22 +599,25 @@ test('messages that overtake each other do no harm', () => {
   mia.down.send = (m) => { const d = encode(m); if (typeof d !== 'string') states.push(decode(d.buffer)!); };
   for (let i = 0; i < 6; i++) other.host.play!.step(() => ({ moveX: 0, moveZ: 0, aim: { x: 0, y: 0, z: 0 }, fire: false, jump: false, block: false, reload: false }));
   for (const s of states) g.receive(s);
-  g.receive({ t: 'start', n: 7, g: 1, you: 1, rules: {}, names: ['Kim', 'Mia'] });
+  const match = (n: number, name: string, kind = 'guest'): void => g.receive(list(n, { seats: [{ name, team: 0, kind }, { name: 'Mia', team: 1 }], playing: true, match: { g: 1, you: 1, rules: {}, names: [name, 'Mia'] } }));
+  match(7, 'Kim');
   g.receive(list(6, { stopped: 1 }));
   assert.ok(g.play, 'an old list ended the match');
-  const who = (t: string, n: number): void => g.receive({ t, g: 1, n, id: 0, name: 'Kim' });
-  who('back', 9);
-  who('left', 8);
-  assert.equal(g.names[0], 'Kim', 'left overtook back');
-  who('left', 10);
-  assert.equal(g.names[0], 'Bot (Kim)');
+  match(9, 'Kim');
+  match(8, 'Bot (Kim)', 'bot');
+  assert.deepEqual([g.names[0], on.s.log], ['Kim', ['start']], 'an old list says that somebody has left');
+  match(11, 'Bot (Zoe)', 'bot'); // the list in which Zoe has come is still on its way
+  match(10, 'Zoe');
+  match(12, 'Zoe');
+  match(13, 'Tom');
+  assert.deepEqual([g.names[0], on.s.log], ['Tom', ['start', 'left Zoe', 'back Zoe', 'new Tom']]);
   assert.ok(g.play.refresh(DT).some((e) => e.type === 'fightStart'), 'the first states are lost');
 });
 
 test('rubbish from guests and hosts', () => {
   const g = game(), mia = g.join('Mia');
   for (const m of [{}, { k: 'x' }, { k: 1.5 }, { k: 5, other: 'x', ready: 1, seen: {} }, { k: 6, name: '<b>', team: 0 }]) mia.up.send({ t: 'set', ...m });
-  for (const t of ['pick', 'in', 'away', 'lobby', 'start', 'left', 'x']) mia.up.send({ t, id: 0, i: [], c: 5, n: -1 });
+  for (const t of ['pick', 'in', 'away', 'lobby', 'x', '__proto__']) mia.up.send({ t, id: 0, i: [], c: 5, n: -1 });
   g.deliver();
   assert.deepEqual([g.seats(), g.lobby.allReady], [['Kim0', 'Mia1'], false]);
   g.join('<img src=x onerror=alert(1)>');
@@ -630,9 +627,8 @@ test('rubbish from guests and hosts', () => {
   assert.equal(JSON.stringify(lobby.state), before);
   lobby.receive({ t: 'lobby', n: 1e6, seats: Array(500).fill({ name: 'a'.repeat(9999), ping: -5, team: 'x' }), me: 499, waiting: [{}, 5], options: { health: 1e9, arenas: ['<b>'] } });
   assert.deepEqual([lobby.state!.seats.length, lobby.state!.seats[0], lobby.state!.me, lobby.state!.options], [8, { name: 'a'.repeat(22), team: 0, kind: 'guest', ready: false, ping: 0, stutters: false }, -1, { health: 300 }]);
-  for (const m of [{}, { g: 1, n: 1e7, you: 9, rules: {} }, { g: 'x', n: 1, you: 0 }]) lobby.receive({ t: 'start', ...m });
-  assert.equal(mia.s.play, null);
-  lobby.receive({ t: 'left', g: 0, id: '__proto__' });
+  [5, 'x', [], {}, { g: 1, you: 9, rules: {} }, { g: 'x', you: 0 }, { g: 0, you: 0 }, { g: 0.5, you: 0 }].forEach((match, i) => { lobby.receive({ t: 'lobby', n: 1e6 + 1 + i, seats: [], playing: true, match }); });
+  assert.deepEqual([mia.s.play, mia.s.log], [null, []]);
   lobby.receive({ t: 'end', g: 0, rows: 5 });
 });
 

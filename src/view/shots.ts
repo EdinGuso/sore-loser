@@ -5,7 +5,7 @@ import { DT, POWER } from '../sim/config.ts';
 import type { V3 } from '../sim/math.ts';
 import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
-import { flightOf } from '../sim/powers.ts';
+import { flightOf, slows } from '../sim/powers.ts';
 import type { Character } from './character.ts';
 import { send } from './crowd.ts';
 import type { Crowd, Shape } from './crowd.ts';
@@ -38,6 +38,7 @@ export function styleOf(cards: CardId[], color: string): Style {
 const FROM_GUN = 10;
 const WRECK = 0.4; // seconds
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
+const DANCERS = 60; // and how many of them dance
 const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
 const pos = new THREE.Vector3(), vel = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
 const Z = new THREE.Vector3(0, 0, 1), WHITE = new THREE.Color('#ffffff'), GOLD = '#ffc62e';
@@ -55,9 +56,23 @@ function between({ boxes }: Match, { x, y, z }: V3): [number, number] {
 /** The part of its size that a piano is drawn with: below a low roof a whole one would fill the picture of whoever is there. */
 const fits = ([floor, roof]: [number, number]): number => Math.min(1, Math.max(0.4, (roof - floor - 2) / 4));
 
+/** A skirt, a head, two arms and two legs for a bullet of this size. Without a color: that of the team. */
+function dancer(r: number): { shape: Shape; m: THREE.Matrix4; color: THREE.Color | null }[] {
+  const all: ReturnType<typeof dancer> = [], limb = 0.03 + r * 0.12, head = 0.05 + r * 0.45;
+  const add = (shape: Shape, s: [number, number, number], x: number, y: number, z: number, turn: [number, number, number], color: string | null = null): void => {
+    all.push({ shape, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...s)), color: color === null ? null : new THREE.Color(color) });
+  };
+  for (let i = 0; i < 8; i++) { const a = (i / 4) * Math.PI, half = 0.1 + r * 0.3, far = r + half; add('ball', [0.08 + r * 0.45, 0.02, half], Math.sin(a) * far, 0, Math.cos(a) * far, [0, a, 0], i % 2 ? '#ffc4e8' : '#ff8fd0'); }
+  add('ball', [head, head, head], 0, r + 0.1, 0, [0, 0, 0]);
+  for (const s of [-1, 1]) add('box', [limb, 0.16 + r, limb], s * (0.06 + r * 0.5), r + 0.2, 0, [0, 0, -s * 0.5]);
+  for (const s of [0, 1]) add('cone', [limb * 1.3, 0.2 + r, limb * 1.3], s * (0.08 + r * 0.6), -r - 0.1 + s * 0.06, 0, [Math.PI, 0, s * 1.1]);
+  return all;
+}
+
 interface Beam { from: THREE.Vector3; to: THREE.Vector3; color: string; t: number; dur: number; wide: number }
 
 export class Shots {
+  private dancers = new Map<number, ReturnType<typeof dancer>>(); // by the size of the bullet, in steps of 5 cm
   private cores: THREE.InstancedMesh;
   /** gun: from the start of a bullet to the gun, until it is drawn where it is. */
   /** piano: where one that nobody has blocked was drawn last. hangs: whether it did not fall yet. */
@@ -154,6 +169,15 @@ export class Shots {
     }
   }
 
+  /** Bullet Ballet: a slowed bullet dances, in the colour of its owner and around its bright middle. In first person it flies at the eye and would hide who has fired it, so there it has only a skirt to look through. */
+  private dance({ id, size: r }: Bullet, team: THREE.Color, time: number, inside: boolean): void {
+    const { calm } = this.crowd, fit = Math.round(r * 20);
+    let parts = this.dancers.get(fit);
+    if (!parts) this.dancers.set(fit, parts = dancer(fit / 20));
+    base.compose(at.copy(pos).setY(pos.y + (calm ? 0 : Math.sin(time * 6 + id) * 0.08)), q2.setFromEuler(e.set(0.35, time * (calm ? 1 : 5) + id, 0)), size.set(1, 1, 1));
+    for (const { shape, m, color } of parts) if (color || !inside) this.crowd.put(shape, m4.multiplyMatrices(base, m), color ?? team, color ? 0.2 : 1, 0, inside ? 0.5 : 1);
+  }
+
   /** part: of its whole size. tall: the part of its height that is left while it breaks. */
   private piano(at: THREE.Vector3, yaw: number, sway: number, part: number, tall = 1, ropes = true): void {
     const wide = POWER.pianoSize * 1.28 * part; // the whole one is as wide as what it hits
@@ -181,12 +205,14 @@ export class Shots {
     this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, (0.75 - 0.4 * far) * (hits ? 1 : 0.4));
   }
 
-  update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number): void {
+  /** inside: whether the camera is in first person. */
+  update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number, inside = false): void {
     const colors = chars.map((c) => new THREE.Color(c.color)), team = m.players[me].team;
     // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
     const bright = colors.map((c, id) => c.clone().lerp(WHITE, 0.45).multiplyScalar(id !== me && m.players[id].team === team ? 1.2 : 2));
     const alive = new Set<number>();
-    let n = 0, extras = 0;
+    const stage = m.players.filter((p) => chars[p.id].style.pairs.has('ballet'));
+    let n = 0, extras = 0, dancers = 0;
     for (const b of m.bullets) {
       if (n >= MAX_BULLETS) break;
       alive.add(b.id);
@@ -217,6 +243,7 @@ export class Shots {
         base.compose(pos, q, size.set(1, 1, 1));
         this.dress(b, style, chars[b.owner].color, time, age, m);
       }
+      if (stage.length && near && dancers < DANCERS && b.mode === MODE.fly && b.look !== LOOK.piano && stage.some((p) => slows(m, p, b))) { dancers++; this.dance(b, colors[b.owner], time, inside); }
       if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun, piano: piano ? pos.clone() : undefined, hangs }); continue; }
       Object.assign(seen, { gun, hangs });
       seen.piano?.copy(pos);

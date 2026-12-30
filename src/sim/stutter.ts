@@ -6,7 +6,7 @@ const PAUSE = 60;
 const STAY = 300; // steps the sign stays, so that it does not flicker
 
 /** What the host knows of a guest after a step. missing: no command had come. late: how many steps no state had come there. */
-export interface Heard { id: number; missing: boolean; late: number }
+interface Heard { id: number; missing: boolean; late: number }
 
 /**
  * Whose connection stutters. Only the host can tell: when all guests have waited at the same time, it is the host itself.

@@ -1,29 +1,23 @@
 // Bug (2026-12-29): jump height and damage of a fall on the receipts ignored the options and the fun modifier Moon. The rules always counted them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../../src/sim/arenas.ts';
-import { FALL, ROUND } from '../../src/sim/config.ts';
+import { FALL } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import type { Rules } from '../../src/sim/rules.ts';
-import { idleCmd } from '../../src/sim/sync.ts';
 import { valuesOf } from '../../src/view/values.ts';
-import '../no-intro.ts';
+import { fight, step } from '../fight.ts';
 
 const shown = (m: Match, key: string): string => valuesOf(m, 0).find((v) => v.key === key)!.now;
 /** How high player 0 really jumps in free air, and what a fall really costs. */
 function real(rules: Partial<Rules>): { jump: number; fall: number; m: Match } {
-  const m = new Match(cleanRules({ pickTime: 0, ...rules }), 1), [p] = m.players;
-  m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === 'Crossing'), phase: 'countdown', phaseT: ROUND.countdown });
-  m.step(m.players.map(idleCmd));
-  assert.equal(m.phase, 'fight');
+  const m = fight('Crossing', [], { pickTime: 0, ...rules }), [p] = m.players;
   Object.assign(p, { pos: v3(0, 20, 0), vel: v3(), grounded: true, coyote: 1 });
-  do m.step([{ ...idleCmd(), jump: p.pos.y === 20 }, idleCmd()]); while (p.vel.y > 0);
+  do step(m, { jump: p.pos.y === 20 }); while (p.vel.y > 0);
   const { hp } = p, jump = p.pos.y - 20;
-  m.events = [];
   Object.assign(p, { pos: v3(30, FALL.y + 0.1, 0), vel: v3(0, -5, 0) });
-  while (!m.events.some((e) => e.type === 'fallBounce')) m.step(m.players.map(idleCmd));
+  while (!step(m).some((e) => e.type === 'fallBounce'));
   return { jump, fall: hp - p.hp, m };
 }
 

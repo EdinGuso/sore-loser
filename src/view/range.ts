@@ -4,12 +4,12 @@ import type { GameEvent } from '../sim/match.ts';
 import type { V3 } from '../sim/math.ts';
 import { RANGE_CARDS } from '../sim/range.ts';
 import type { RangePlay } from '../sim/range.ts';
+import { whole } from './chips.ts';
 import { $, button, draw, fitting, make } from './hud.ts';
 import { cut, fillReceipts, onTicket, reachReceipts, read, receiptAt, unfold } from './pick.ts';
 import { picture } from './pictures.ts';
 import { symbol } from './symbols.ts';
 import { shared } from './surfaces.ts';
-import { whole } from './values.ts';
 import './range.css';
 
 /** Milliseconds. Hits on the same dummy that come so close together are one number, or nobody could read them. */
