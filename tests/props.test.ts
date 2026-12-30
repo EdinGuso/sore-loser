@@ -33,6 +33,21 @@ test('the parts of a box stay close to it, and when they stand for it, they fill
   }
 });
 
+// Bug (2026-12-30): two sides of the walls in Hourglass were in the same place, and the tops of the walls in Going Up, so the picture changed between them all the time.
+test('no two large sides or tops of different colours are in the same place', () => {
+  const wrong = new Set<string>();
+  for (const a of ALL) for (const b of a.boxes) {
+    if (!b.skin) continue;
+    const parts = partsOf(b).filter((p) => p.shape === 'box');
+    parts.forEach((p, i) => parts.slice(0, i).filter((q) => q.color !== p.color).forEach((q) => {
+      const s = space(p), t = space(q), both = (k: 'x' | 'y' | 'z'): number => Math.max(0, Math.min(s.max[k], t.max[k]) - Math.max(s.min[k], t.min[k]));
+      const meet = (side: 'min' | 'max', k: 'x' | 'y' | 'z', k1: 'x' | 'y' | 'z', k2: 'x' | 'y' | 'z'): boolean => Math.abs(s[side][k] - t[side][k]) < 0.005 && both(k1) * both(k2) > 1;
+      if (meet('min', 'x', 'y', 'z') || meet('max', 'x', 'y', 'z') || meet('min', 'z', 'x', 'y') || meet('max', 'z', 'x', 'y') || meet('max', 'y', 'x', 'z')) wrong.add(`${a.name}, ${b.skin}: ${p.color} and ${q.color}`);
+    }));
+  }
+  assert.deepEqual([...wrong], []);
+});
+
 test('nothing beside the boxes looks like a place to stand or to hide', () => {
   for (const a of ALL) for (const p of propsOf(a)) {
     const { min, max } = space(p), out = (b: Box, room: number): boolean => max.x <= b.min.x - room || min.x >= b.max.x + room || max.z <= b.min.z - room || min.z >= b.max.z + room;

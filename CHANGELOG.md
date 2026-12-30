@@ -3,6 +3,11 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- The size of the crosshair can be set from 50 to 150%. Only the size, no shapes and colours, decided by the owner.
+- Small faults on the screen are gone: the crosshair that was missing in Anger Management after leaving a countdown, old words over the next introduction, GO over the words beside it, long notes that disappeared too soon (now 60 ms for each letter, 2 to 6 seconds), "better cards" behind
+  the eyes, award papers that did not fall, a long arena name over the "+3" beside it, names of opponents that were missing up close or stood above dolls, and patterns that flickered in Hourglass, Going Up, Pop-up Book and Sock Drawer.
+- Laundry Day counts as wild and not as calm, because a gust lifts its sheets. Whoever had chosen one of these groups before sees a number of arenas until they click the group again.
+- The mode Quick no longer promises two minutes: bots need about 111 seconds one against one and 164 seconds with 4 against 4.
 - Everybody can change their name in the lobby, because who came by a link never saw the start screen where it is set. A match keeps the names it has started with, so that nobody turns into somebody else in the middle of it. Whoever comes back does so under the name from before, also in another tab, and somebody new who takes over a bot plays under their own name.
 - Corrections of up to 12 metres glide in about 0.3 seconds, because people felt thrown back after a stutter. Before, everything over 4 metres was a jump. A new fight, swapped places, and longer or walled ways are still there at once. Only the picture glides, the rules do not know of it.
 - A sign shows whose connection stutters. The host decides, because only it can compare its guests: when all wait at the same time, it is the host itself. With only one guest nobody can compare, so both get the sign when both directions fail. Whoever takes over a player begins without a sign, because the one from before belongs to another connection.

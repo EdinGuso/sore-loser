@@ -89,7 +89,7 @@ export class Hud {
     $('us').replaceChildren(...this.heads.filter((h) => h.bar).map((h) => h.box));
     $('them').replaceChildren(...this.heads.filter((h) => !h.bar).map((h) => h.box));
     this.stutters = [];
-    this.last = {};
+    this.last = { banner: this.last.banner ?? '' }; // a word that is still there has to go later
     this.watched = -1;
   }
 
@@ -270,7 +270,7 @@ export class Hud {
 
   /** null: nothing to say. */
   banner(b: Banner | null): void {
-    const key = b ? `${b.word} ${b.size} ${b.gold ?? ''}` : '';
+    const key = b ? `${b.word} ${b.size} ${b.gold ?? ''} ${b.lines ?? ''}` : '';
     if ((this.last.banner ?? '') === key) return;
     this.last.banner = key;
     $('hud').classList.toggle('counting', b?.size === 'count');
@@ -387,6 +387,6 @@ export class Hud {
     t.textContent = text;
     t.classList.add('on');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => { t.classList.remove('on'); }, 2000);
+    this.toastTimer = window.setTimeout(() => { t.classList.remove('on'); }, Math.min(6000, Math.max(2000, text.length * 60))); // long ones take longer to read
   }
 }

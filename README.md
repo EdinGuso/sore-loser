@@ -194,7 +194,7 @@ In the lobby, for whoever opened it. The options are the same alone and online, 
 - The cards have five steps: Simple (only common ones), No yellow (no legendary ones), Normal, Better (epic and legendary ones more often) and The best (only those two).
 - What is different from the normal game is yellow with a dot. Guests can open and read all options, but only the host changes them.
 
-Calm effects, sound, mouse speed and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+Calm effects, sound, mouse speed, the size of the crosshair (50 to 150%) and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
 Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. The background stays calm and only gets a few beams of light and a little more colour. Every new round starts a bit calmer than the last one ended.
 

@@ -14,6 +14,7 @@ import { bonus, flightOf, pace, shotDamage, topSpeed } from '../src/sim/powers.t
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
+import { chipsOf } from '../src/view/chips.ts';
 import './no-intro.ts';
 import { online, sent } from './online.ts';
 
@@ -771,6 +772,7 @@ test('Excuse Me: running into somebody hurts and throws them, a block stops it',
     assert.equal(lost(m, 1), block ? 0 : 35);
     assert.ok(block ? back < -3 : q.pos.x > 2.5, `${back} ${q.pos.x}`);
   }
+  assert.match(chipsOf(CARDS.ram).map((c) => c.words).join(), /block/, 'the ticket does not say it');
 });
 
 /** Player 0 shoots at the floor of Crossing from high above, player 1 is far away. */

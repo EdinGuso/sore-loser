@@ -7,7 +7,7 @@ import { DT, FALL, GUN, MOVE } from '../src/sim/config.ts';
 import { Match } from '../src/sim/match.ts';
 import { v3 } from '../src/sim/math.ts';
 import { Recorder, replay } from '../src/sim/recording.ts';
-import { cleanOptions, cleanRules, FUN_IDS, teamsOf } from '../src/sim/rules.ts';
+import { cleanOptions, cleanRules, FUN, FUN_IDS, teamsOf } from '../src/sim/rules.ts';
 import type { Options, Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 
@@ -217,6 +217,14 @@ test('what an older version has saved still works: options that are gone are ign
   const file = JSON.parse(JSON.stringify(rec.save()));
   Object.assign(file.rules, old);
   assert.ok(replay(file).exact);
+});
+
+// Bug (2026-12-29): the words of Glass bones did not say that a fall costs more than the health that is left.
+test('Glass bones has the health that its words say, and warns of a fall', () => {
+  const normal = make({}).players[0].stats.maxHp, health = make({ fun: ['glass'] }).players[0].stats.maxHp;
+  assert.ok(health < FALL.damage, 'a fall is harmless');
+  assert.ok(FUN.glass.text.startsWith(`${(100 * health) / normal}%`), FUN.glass.text);
+  assert.match(FUN.glass.text, /do not fall/i);
 });
 
 // The same options as in src/view/options.ts, which only a browser can read. A test in tests/browser/lobby.spec.ts compares them.

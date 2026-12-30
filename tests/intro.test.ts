@@ -22,6 +22,17 @@ test('every arena is introduced by what is special there', () => {
   for (const { name, text } of Object.values(FUN)) assert.ok(`${name}: ${text}`.length < 45, name);
 });
 
+// Bug (2026-12-29): Hourglass said "Glass: two hits, and it is gone", but the walls of its two glass rooms never break. Springs called its lift pads jump pads.
+test('the words about glass and pads are true', () => {
+  const hourglass = layouts(ARENAS.find((a) => a.name === 'Hourglass')!), glass = (a: Arena): string => linesOf(a).find(([sign]) => sign === 'pane')![1];
+  for (const a of hourglass) {
+    assert.ok(a.boxes.some((b) => b.skin === 'bulb' && !b.glass) && a.boxes.every((b) => !b.glass || b.kind === 'floor'), 'now the walls break, too');
+    assert.match(glass(a), /in the floor/);
+  }
+  assert.doesNotMatch(glass(ARENAS.find((a) => a.name === 'Glass House')!), /floor/);
+  for (const a of ARENAS) assert.doesNotMatch(a.text, /jump pad/i, a.name);
+});
+
 /** Where the camera is behind a player who has just been placed, and above the arena. */
 function places(a: Arena, at: { x: number; y: number; z: number }) {
   const out = Math.hypot(at.x, at.z), back = v3(at.x / out, 0, at.z / out), pivot = add(at, v3(0, BODY.height * 0.68 + 0.55, 0)), away = add(scale(back, 5), v3(0, 0.4, 0));

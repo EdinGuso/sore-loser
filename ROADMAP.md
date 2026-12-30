@@ -3,24 +3,16 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-One pull request each, in this order:
-
-1. Small things on the screen: a slider for the size of the crosshair. It is missing in Anger Management after leaving a match during the 3, 2, 1. An old WON over the next introduction, GO over "not ready", notes that disappear too soon, "better cards" behind the
-   eyes, award papers that no longer fall, long arena names for guests, names of opponents that are missing up close or show above a doll, and small patterns that flicker in Hourglass and Going Up. Better words for Hourglass, Glass bones, Springs, Quick and
-   Excuse Me, and Laundry Day is no longer in the group Calm.
-
-After that:
-
-2. A large clean-up of the code and the tests: less of both, and easier to find one's way. First, because everything after it gets easier.
-3. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first. With it: the chosen word in the options that disappears (yellow on yellow), and whether the arena groups Small and Large still help, since most arenas have two sizes.
-4. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
-5. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
-6. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
-7. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
+1. A large clean-up of the code and the tests: less of both, and easier to find one's way. First, because everything after it gets easier.
+2. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first. With it: the chosen word in the options that disappears (yellow on yellow), and whether the arena groups Small and Large still help, since most arenas have two sizes.
+3. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
+4. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
+5. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
+6. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
     a storm of bullets weaker, Switcheroo sometimes puts large players on a roof, and players above 240% cannot leave the street in Bad Neighbours.
-8. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
-9. Guests miss some of their own sounds and effects, see the known bugs.
-10. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+7. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
+8. Guests miss some of their own sounds and effects, see the known bugs.
+9. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
