@@ -56,9 +56,18 @@ test('of too many early states only the first and the newest are kept', () => {
   const s = online(0).host.save();
   // The very first one is late, as it happens online.
   for (const n of [2, 3, 1, ...Array.from({ length: 87 }, (_, i) => i + 4)]) lobby.receive({ t: 'st', g: 1, n, ack: 0, s: { ...s, phaseT: n }, e: [n === 1 ? { type: 'fightStart' } : { type: 'land', id: 0, pos: v3() }] } satisfies Message);
-  lobby.receive({ t: 'start', n: 1, g: 1, you: 1, rules: cleanRules({}), names: ['A', 'B'] });
+  lobby.receive({ t: 'lobby', n: 1, seats: [], playing: true, match: { g: 1, you: 1, rules: cleanRules({}), names: ['A', 'B'] } });
   const { play } = lobby, e = play!.refresh(DT);
   assert.equal(play!.match.phaseT, 90);
   assert.equal(e[0].type, 'fightStart');
   assert.ok(e.length > 1 && e.length <= 10, `${e.length} were kept`);
+});
+
+test('a guest begins a match only as a player that exists', () => {
+  const none = (): void => {}, lobby = new GuestLobby({ busy: false, silence: 0, ping: 0, close: none, send: none }, { changed: none, start: none, stopped: none, left: none, back: none, rows: none });
+  const wrong = [undefined, null, -1, 2, 0.5, '0', '1', 'length', 'map', '__proto__', [1], {}];
+  const list = (you: unknown, n: number): void => lobby.receive({ t: 'lobby', n, seats: [], playing: true, match: { g: n, you, rules: { teams: [0, 1] }, names: ['A', 'B'] } });
+  wrong.forEach((you, i) => { list(you, i + 1); assert.equal(lobby.play, null, String(you)); });
+  list(1, 99);
+  assert.equal(lobby.play!.me, 1);
 });

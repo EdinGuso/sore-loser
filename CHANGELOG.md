@@ -3,6 +3,16 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- The start of a match, who has left, who is back and whether the host looks at another window come with the list that everybody gets after each change anyway (0.28.0, so everybody has to reload the page). Before, these were five kinds of messages, and messages can overtake each other: when the host stopped a match right after its start, a guest could sit in the match that was over.
+  Now the newest list is always right. In 4000 random lobbies with late, mixed-up and doubled messages the old way left wrong names, wrong bots or a match that was over on some screen, the new one on none. In the right order both ways tell everybody the same news. A list during a match of 8 grows from about 0.8 to 1.2 kB, and one goes out about every 2 seconds.
+- A guest who joins or comes back while the host looks at another window hears of it, too.
+- More limits for what a guest accepts from a host.
+- Ice Sculpture (Cold Feet and Glass Jaw) and Bullet Ballet (Rush Hour and Fun Size) have a surprise at last, both chosen by the owner out of three. Until now they only had a name. The first one carries a swan of ice, as on a cold buffet, which melts with the health. It stands where its owner aims, so they look through it. With the second one,
+  enemy bullets that are slowed down dance in a tutu. They keep their bright middle and the colour of whoever shot them. In first person they fly at the eye and hid the shooter, so there only a skirt is left, to look through. Only the picture changes.
+- Sore Loser has its surprise with every legendary card. Vacuum Cleaner, Special Delivery and Clearance Sale were missing in a list by hand, now the tier decides.
+- The match state has the number of the starting card that is picked now. The counter guessed it from the cards before, and was one too high when everybody had taken a Mystery Box, which is two cards. All fingerprints changed, but only because of the new number: without it they are the same as before.
+- What Plagiarism copies is worked out for the picture only when somebody has a new card, no longer in every picture.
+- The signs for a bad connection stay at the start of a team match, and the podium is freed from the memory of the graphics card after a match.
 - After a merge, the tests do not run a second time when `main` has exactly the files that passed on the pull request (0.27.3). Players get a new version after 1 to 2 minutes instead of 12 to 13, as estimated from earlier runs. In doubt the tests run, and starting the workflow by hand always runs them. The jobs `Rules` and `Browser` themselves always run, because GitHub counts a job that is left out as passed. This needs the rule on GitHub that a branch is up to date before a merge.
 - The rules look only at blocks near a player, and the values of a player are worked out once for each card offer. Matches and offers stay exactly the same, but every check and the browser of a guest have less to do.
 - The checks without a browser run at the same time. The check for fair online play stops after a third of its fights when host and guest win about equally often. The price, approved by the owner: when the host really wins 55.7%, that is noticed in 82 instead of 86 of 100 cases.

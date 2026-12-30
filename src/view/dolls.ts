@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Arena } from '../sim/arenas.ts';
+import type { CardId } from '../sim/cards.ts';
 import { BODY, DOLLS } from '../sim/config.ts';
 import { clamp, segSphere, sub, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
@@ -65,10 +66,10 @@ export class Dolls {
   }
 
   /**
-   * Draws all dolls, and those of the players who pass for one. spots: where the feet of the players are drawn. me: the player whose screen this is, null behind the menu.
+   * Draws all dolls, and those of the players who pass for one. spots: where the feet of the players are drawn. cards: what they wear. me: the player whose screen this is, null behind the menu.
    * eye: the camera while it is behind a player, whose feet are at follows. What stands between them or beside the camera would hide everything, so it is not drawn. make: a model without a health bar.
    */
-  draw(m: Match, crowd: Crowd, spots: THREE.Vector3[], me: number | null, eye: V3 | null, follows: V3, camera: THREE.PerspectiveCamera, time: number, dt: number, make: (id: number) => Character): void {
+  draw(m: Match, cards: CardId[][], crowd: Crowd, spots: THREE.Vector3[], me: number | null, eye: V3 | null, follows: V3, camera: THREE.PerspectiveCamera, time: number, dt: number, make: (id: number) => Character): void {
     const { arena, players } = m, key = `${m.arenaIndex}/${m.fight}/${arena.boxes.length}`;
     if (key !== this.built) {
       this.built = key;
@@ -88,7 +89,7 @@ export class Dolls {
     const pose = players.map((p): Player => ({
       ...p, vel: v3(), alive: true, grounded: true, hp: p.alive ? p.hp : p.stats.maxHp, blockT: 0, reloadT: 0, fx: { ...p.fx, ghost: 0, still: 0, mark: 0 }, stats: { ...p.stats, size: clamp(p.stats.size, SMALLEST, LARGEST) },
     }));
-    players.forEach((p) => { this.models[p.id].dress(p, m.cardsOf(p), time); this.models[p.id].update(pose[p.id], ZERO, 0, -0.08, dt, time, camera, null, false); });
+    players.forEach((p) => { this.models[p.id].dress(p, cards[p.id], time); this.models[p.id].update(pose[p.id], ZERO, 0, -0.08, dt, time, camera, null, false); });
     this.list.forEach(({ box, at, yaw, like }, n) => {
       if (gone.has(box)) {
         if (!this.broken.has(box)) { this.broken.add(box); this.models[like].burst(crowd, at.y + 0.1, 0.4, new THREE.Matrix4().makeRotationY(yaw).setPosition(at.x, at.y, at.z)); }
