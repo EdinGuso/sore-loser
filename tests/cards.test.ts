@@ -633,13 +633,16 @@ test('Sore Loser: what a ghost has left behind counts as long as it is a ghost, 
 });
 
 test('Sore Loser: an old burn does not follow the ghost, Power Nap keeps its health for later, and Victory Lap adds to it', () => {
-  const m = haunted([['sore', 'nap', 'lap'], ['spicy']]), [p, q] = m.players;
-  assert.equal(p.fx.burn, 0);
-  p.fx.still = 9;
-  p.grounded = true;
+  const m = fight([['sore', 'nap', 'lap'], ['spicy']]), [p, q] = m.players;
+  still(m, v3(0, 0, 7), v3(10, 20, 0)); // on the ground, or nobody naps
+  p.hp = 1;
+  Object.assign(p.fx, { burn: 50, burnT: 1.5, burnBy: 2 });
+  m.hurt(p, 5, v3(), q);
+  assert.ok(p.fx.ghost > 0 && !p.fx.burn, 'it still burns');
   const { nap } = p.fx;
   assert.ok(nap > 0);
-  wait(m, 5);
+  wait(m, (POWER.napAfter + 1) / DT);
+  assert.ok(p.fx.ghost > 0 && p.fx.still > POWER.napAfter + 0.5, 'it did not stand still as a ghost');
   assert.equal(p.fx.nap, nap);
   q.hp = 1;
   m.hurt(q, 5, v3(), p);
@@ -901,6 +904,22 @@ test('Special Delivery: one piano when an enemy drops below half health, however
   wait(m);
   q.hp = 100;
   for (let i = 0; i < 1 / DT; i++) { still(m, ...at); wait(m); assert.equal(m.bullets.length, 0, 'a second one'); }
+});
+
+test('Special Delivery: it hits whoever runs at a wall, and does not land on top of the wall', () => {
+  const m = fight([['piano']]), [, q] = m.players;
+  m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === 'Two Castles') });
+  const wall = m.boxes.find((b) => b.min.x === 15.5 && b.min.z > 0)!; // its side at x = 16.9 looks to where the player comes from
+  for (const away of [0.6, 1, 1.4]) {
+    still(m, v3(0, 60, 0), v3(wall.max.x + away, wall.min.y, 5));
+    Object.assign(q, { hp: 400, vel: v3(-MOVE.speed) });
+    q.stats.maxHp = 1000;
+    q.fx.piano = 0;
+    for (let i = 0; i < 40 && q.hp === 400; i++) m.step([idleCmd(), { ...idleCmd(), moveX: -1 }]);
+    assert.ok(q.pos.x < wall.max.x + 0.52, `${away}: the player is ${q.pos.x - wall.max.x} m from the wall`);
+    assert.ok(q.hp < 400, `${away} m before the wall it did not hit`);
+    m.bullets = [];
+  }
 });
 
 test('Special Delivery: a block sends it back, and everybody gets an own one from everybody', () => {

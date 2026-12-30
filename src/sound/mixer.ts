@@ -104,10 +104,7 @@ export class Mixer {
     if (full) { // the least important one makes room, or this one stays silent
       const v = full.reduce((a, b) => (b.loud < a.loud || (b.loud === a.loud && b.start < a.start) ? b : a));
       if (v.loud > loud) return;
-      v.out.gain.cancelScheduledValues(now);
-      v.out.gain.setTargetAtTime(0, now, 0.006);
-      v.src.stop(now + 0.04);
-      this.voices.splice(this.voices.indexOf(v), 1);
+      this.stop(v);
     }
     let i = Math.floor(Math.random() * ready);
     if (ready > 1 && i === this.last[name]) i = (i + 1) % ready;
@@ -126,6 +123,16 @@ export class Mixer {
     src.start(now + at);
     this.voices.push({ src, out, kind, loud, start: now, end: now + at + src.buffer.duration / src.playbackRate.value });
   }
+
+  /** Ends a sound early, without a click. */
+  private stop(v: Voice): void {
+    const now = this.ctx.currentTime;
+    v.out.gain.cancelScheduledValues(now);
+    v.out.gain.setTargetAtTime(0, now, 0.006);
+    v.src.stop(now + 0.04);
+    this.voices.splice(this.voices.indexOf(v), 1);
+  }
+  hush(kind: Kind): void { for (const v of this.voices.filter((x) => x.kind === kind)) this.stop(v); }
 
   /** A note of an instrument, for the interface. */
   note({ id, speed }: { id: string; speed: number }, at: number, gain: number, pan = 0): void {

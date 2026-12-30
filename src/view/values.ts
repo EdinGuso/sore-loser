@@ -3,6 +3,7 @@ import type { CardId, Stats } from '../sim/cards.ts';
 import { FALL, GUN, MOVE, POWER } from '../sim/config.ts';
 import type { Match } from '../sim/match.ts';
 import { times, topSpeed } from '../sim/powers.ts';
+import { DEADLY } from '../sim/rules.ts';
 import type { SymbolId } from './symbols.ts';
 
 /** The parts of the receipts, from top to bottom. */
@@ -58,12 +59,13 @@ export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
   const p = m.players[id], old = m.statsNext(p), next = card && card !== 'box' ? m.statsNext(p, card) : old, base = statsFor([]);
   // What the options and the coming fun modifier change, but not as a value of the player.
   const shares: Partial<Record<keyof Stats, number>> = { speed: m.speed / MOVE.speed, jump: 1 / m.gravityNext, field: m.rules.fallDamage / FALL.damage };
+  const share = (key: keyof Stats, s: Stats): number => (key === 'field' && m.rules.fallDamage >= DEADLY ? s.maxHp / FALL.damage : shares[key] ?? 1);
   return (Object.entries(ROWS) as [keyof Stats, Row | null][]).flatMap(([key, row]): Shown[] => {
     if (!row) return [];
-    const { part, sign, words, say, low } = row, all = shares[key] ?? 1, now = say(old[key] * all), then = say(next[key] * all);
+    const { part, sign, words, say, low } = row, now = say(old[key] * share(key, old)), then = say(next[key] * share(key, next));
     const max = atLimit(next, key) || (key === 'speed' && m.speed * next.speed >= topSpeed(next.size)), shown = { key, part, sign, words, now, plain: now === say(base[key]), max };
-    // At its limit, the time until the next block grows only because the block itself lasts longer.
-    const flat = key === 'blockCooldown' && max && next[key] > old[key];
+    // At its limit, the time until the next block grows only because the block itself lasts longer. And a fall that costs everything costs more with more health.
+    const flat = (key === 'blockCooldown' && max && next[key] > old[key]) || next[key] === old[key];
     return [now === then ? shown : { ...shown, then, ...(flat ? {} : { better: next[key] > old[key] === !low }) }];
   });
 }
