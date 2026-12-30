@@ -3,7 +3,7 @@ import type { Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MOVE, POWER } from './config.ts';
 import { add, clamp, copy, cos, dist, dot, hypot, len, lob, norm, scale, segBoxes, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { centre, LOOK, MAX_BULLETS, MAX_CARDS, MODE } from './match.ts';
+import { centre, LOOK, MAX_BULLETS, MAX_CARDS, MODE, solid } from './match.ts';
 import type { Bullet, Match, Player } from './match.ts';
 
 /*
@@ -116,7 +116,7 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
     }
     m.effect('pep', p, centre(p));
   }
-  if (s.swap && from !== p && from.alive && !from.fx.ghost && !m.swaps.some(([a]) => a === p)) m.swaps.push([p, from, b]);
+  if (s.swap && from !== p && solid(from) && !m.swaps.some(([a]) => a === p)) m.swaps.push([p, from, b]);
 }
 
 /** Two players change places, and the caught bullet flies on from the new one. */
@@ -136,9 +136,9 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
 /** A bullet has hit a player directly. Only its maker's cards count: a blocked one does nothing extra to them. */
 export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
   const from = m.players[b.by], s = from.stats, { fx } = p;
-  if (b.look === LOOK.piano && !m.predict) m.effect('piano', from, b.pos);
+  if (b.look === LOOK.piano) m.effect('piano', from, b.pos);
   if (b.child || b.by !== b.owner || m.predict) return;
-  if (s.spicy && p.alive && !fx.ghost) {
+  if (s.spicy && solid(p)) {
     fx.burn += damage * s.spicy;
     // Longer by whole parts, so that the next one still comes in time. From the start again, quick hits kept putting it off.
     const part = POWER.burnTime / POWER.burnTicks;
@@ -206,7 +206,7 @@ export function onLand(m: Match, p: Player, speed: number): void {
   m.effect('stomp', p, p.pos);
   for (const q of m.players) {
     const c = centre(q);
-    if (!q.alive || q.fx.ghost || q.blockT > 0 || !m.canHit(p.id, q) || dist(c, p.pos) > POWER.stompReach) continue;
+    if (!solid(q) || q.blockT > 0 || !m.canHit(p.id, q) || dist(c, p.pos) > POWER.stompReach) continue;
     m.push(q, norm(add(sub(c, p.pos), v3(0, 2, 0))), POWER.stompPush);
     m.hurt(q, damage, v3(0, 1, 0), p);
   }
@@ -228,7 +228,7 @@ export function moonShot(m: Match, p: Player): void {
   let best = POWER.moonReach, to = null;
   for (const q of m.enemies(p)) {
     const c = centre(q), d = dist(c, from);
-    if (!q.alive || q.fx.ghost || d >= best || segBoxes(from, sub(c, from), walls)) continue;
+    if (!solid(q) || d >= best || segBoxes(from, sub(c, from), walls)) continue;
     best = d; to = c;
   }
   if (!to) return;
@@ -262,7 +262,7 @@ export function turnBack(m: Match, b: Bullet): void {
   b.skip = -1;
   b.life = Math.max(b.life, 2);
   b.vel = scale(b.vel, Math.min(1, GUN.bulletSpeed / (len(b.vel) || 1)));
-  if (!m.predict) m.effect('back', m.players[b.by], b.pos);
+  m.effect('back', m.players[b.by], b.pos);
 }
 
 /** Steers a returning bullet to its maker. True when it has been caught. */
@@ -283,7 +283,7 @@ export function shove(m: Match, p: Player): void {
   if (m.predict || m.phase !== 'fight') return;
   m.effect('shove', p, centre(p));
   for (const q of m.enemies(p)) {
-    if (!q.alive || q.fx.ghost || q.blockT > 0 || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
+    if (!solid(q) || q.blockT > 0 || dist(q.pos, p.pos) >= POWER.shoveReach) continue;
     const way = norm(add(norm(sub(q.pos, p.pos)), v3(0, POWER.shoveUp, 0)));
     m.push(q, way, POWER.shovePush * p.stats.shove);
     m.hurt(q, POWER.shoveDamage * p.stats.shove * shotDamage(p), way, p);
@@ -305,7 +305,7 @@ export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): vo
     m.bullets.push(plain(p, kin(id, 200 + i), from, scale(d, s.bulletSpeed), fx.keep, Math.max(0.2, s.bulletSize), { look: LOOK.kept }));
   }
   fx.kept = fx.keep = 0;
-  if (!m.predict) m.effect('change', p, from);
+  m.effect('change', p, from);
 }
 
 /** Seconds that a fired bullet with this speed lives: every one flies as far as a normal one. */
@@ -336,7 +336,7 @@ export function stick(m: Match, b: Bullet, n: V3): boolean {
 /** Vacuum Cleaner: the bullet opens here and stands for its whole shot, see shotDamage. n: of the wall it has hit. Always true, because it goes on. */
 export function openHole(m: Match, b: Bullet, n = v3()): boolean {
   Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: b.damage * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
-  if (!m.predict) m.effect('vacuum', m.players[b.by], b.pos);
+  m.effect('vacuum', m.players[b.by], b.pos);
   return true;
 }
 
@@ -348,7 +348,7 @@ export function stay(m: Match, b: Bullet, before: Box[], after: Box[]): boolean 
     if (i < 0) gone = true; // the glass it was on has broken
     else if (after[i].src !== undefined) b.pos = add(b.pos, sub(after[i].min, before[i].min));
     // Whether somebody is near enough is only certain on the host.
-    sure = !gone && !m.predict && m.players.some((p) => p.alive && !p.fx.ghost && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.clingNear);
+    sure = !gone && !m.predict && m.players.some((p) => solid(p) && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.clingNear);
   }
   if (gone || sure) m.explode(b, b.damage, null, sure);
   return !gone && !sure;
@@ -386,7 +386,7 @@ export function pianoDrop(m: Match, p: Player): void {
   if (!p.stats.piano || m.predict || m.phase !== 'fight' || !p.alive) return;
   for (const q of m.enemies(p)) {
     const c = centre(q);
-    if (!q.alive || q.fx.ghost || q.fx.piano & (1 << p.id) || q.hp >= q.stats.maxHp * POWER.pianoBelow || c.y < FALL.y + 2) continue;
+    if (!solid(q) || q.fx.piano & (1 << p.id) || q.hp >= q.stats.maxHp * POWER.pianoBelow || c.y < FALL.y + 2) continue;
     q.fx.piano |= 1 << p.id;
     const [from] = above(m, m.boxes, q);
     m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, q.id), from, v3(), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano, mode: MODE.hang, skip: q.id, life: POWER.pianoHang }));
@@ -397,13 +397,13 @@ export function pianoDrop(m: Match, p: Player): void {
 /** One step of a piano that hangs: it follows whoever is below, and falls when its time is over. False when there is nobody left. */
 export function hang(m: Match, b: Bullet, boxes: Box[]): boolean {
   const q = m.players[b.skip];
-  if (m.phase !== 'fight' || !q?.alive || q.fx.ghost) return false;
+  if (m.phase !== 'fight' || !q || !solid(q)) return false;
   b.life -= DT;
   const falls = b.life < DT / 2, [from, at] = above(m, boxes, q, falls ? q.vel : undefined);
   b.pos = from;
   if (!falls) return true;
   Object.assign(b, { mode: MODE.fly, skip: -1, life: GUN.bulletLife, vel: v3(0, -pianoSpeed(m), 0) });
-  if (!m.predict) m.effect('piano', m.players[b.by], from, at);
+  m.effect('piano', m.players[b.by], from, at);
   return true;
 }
 
@@ -413,7 +413,7 @@ export function ram(m: Match, p: Player): void {
   if (m.predict || m.phase !== 'fight' || !p.alive || p.fx.ram > 0 || speed < POWER.ramFrom) return;
   for (const q of m.enemies(p)) {
     const to = v3(q.pos.x - p.pos.x, 0, q.pos.z - p.pos.z);
-    if (!q.alive || q.fx.ghost || len(to) > (p.stats.size + q.stats.size) * 0.5 + 0.35 || Math.abs(q.pos.y - p.pos.y) > 1.3 || dot(norm(to), way) < 0.4) continue;
+    if (!solid(q) || len(to) > (p.stats.size + q.stats.size) * 0.5 + 0.35 || Math.abs(q.pos.y - p.pos.y) > 1.3 || dot(norm(to), way) < 0.4) continue;
     p.fx.ram = POWER.ramEvery;
     m.effect('ram', p, centre(q));
     if (q.blockT > 0) { p.vel = scale(p.vel, -0.6); return; }
@@ -441,5 +441,5 @@ export function clearance(m: Match, p: Player): void {
     const a = p.yaw + (i / n) * Math.PI * 2;
     m.bullets.push(plain(p, kin(id, 400 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage * bonus(p), s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
   }
-  if (!m.predict) m.effect('sale', p, centre(p));
+  m.effect('sale', p, centre(p));
 }
