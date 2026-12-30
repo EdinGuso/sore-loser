@@ -65,6 +65,5 @@ The most noticeable first.
 - If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)
 - The guest very rarely sees one of its own explosions twice: 1 of 535 in a test with explosive cards. Only the picture is affected. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
-- The counter of the starting cards is one too high when everybody has taken a Mystery Box, because that is two cards. Mend: put the number of the pick into the match state, with the next change of the messages. (found 2026-12-30)
 - In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
 - Bots hardly ever fall off the arenas with a large floor. (found 2026-12-28)

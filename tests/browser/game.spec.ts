@@ -548,27 +548,23 @@ test('the name of an opponent: there up close, but not behind a doll', async ({ 
   await expect(tag, 'the same place without dolls').toBeVisible();
 });
 
-// Bug (2026-12-30): both cards of a Mystery Box counted, so it said 4 / 3.
-test('the count of the starting cards never goes past its total', async ({ page }) => {
+// Bug (2026-12-30): both cards of a Mystery Box counted, so it said 4 / 3, or 3 / 3 at the second pick when everybody had taken one.
+test('the count of the starting cards is the number of the pick, however many cards there are', async ({ page }) => {
   await openFrozen(page);
   await play(page);
-  const count = async (mine: string[], other: string[]): Promise<void> => {
+  for (const [opened, mine, other] of [[0, [], []], [1, ['mag', 'hang'], ['big', 'mag']], [2, ['mag', 'hang', 'big', 'tank'], ['big', 'mag']], [2, ['mag', 'hang'], ['big', 'mag']]] as const) {
     await page.evaluate(`{
       const m = game.match, s = m.save();
       m.step = () => {};
       m.rules.startCards = 3;
+      s.opened = ${opened};
       s.players[0].cards = ${JSON.stringify(mine)}; s.players[1].cards = ${JSON.stringify(other)};
       m.load(s);
     }`);
     await deal(page, EIGHT.slice(0, 2), [0, 1]);
     await page.clock.runFor(100);
-  };
-  await count(['mag', 'hang'], ['big']);
-  await expect(page.locator('#pickInfo b')).toHaveText('2 / 3');
-  await count(['mag', 'hang', 'big'], ['big', 'mag']);
-  await expect(page.locator('#pickInfo b')).toHaveText('3 / 3');
-  await count(['mag', 'hang', 'big'], ['big', 'mag', 'hang']);
-  await expect(page.locator('#pickInfo b')).toHaveText('3 / 3');
+    await expect(page.locator('#pickInfo b')).toHaveText(`${opened + 1} / 3`);
+  }
 });
 
 // Bug (2026-12-30): tall cards on the board, for example an opened Mystery Box, reached the lower edge of the screen.
