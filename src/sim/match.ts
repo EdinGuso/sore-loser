@@ -460,12 +460,12 @@ export class Match {
     if (dealt !== this.dealt) for (const p of this.players) p.stats = this.statsOf(p);
     this.dealt = dealt;
     this.players.forEach((p, i) => {
-      const n = s.players[i];
-      p.fx = noFx();
-      for (const k of FX) p.fx[k] = num(n.fx[k]);
-      p.pos = place(n.pos); p.prev = copy(p.pos); p.vel = vec(n.vel);
-      p.alive = !!n.alive; p.grounded = !!n.grounded;
-      for (const k of ['yaw', 'pitch', 'hp', 'jumpsLeft', 'coyote', 'jumpBuf', 'ammo', 'reloadT', 'fireCd', 'blockT', 'blockCd', 'seed', 'shots', 'dry'] as const) p[k] = num(n[k]);
+      const n = s.players[i], pos = place(n.pos), fx = noFx();
+      for (const k of FX) fx[k] = num(n.fx[k]);
+      Object.assign(p, {
+        fx, pos, prev: copy(pos), vel: vec(n.vel), yaw: num(n.yaw), pitch: num(n.pitch), hp: num(n.hp), alive: !!n.alive, grounded: !!n.grounded, jumpsLeft: num(n.jumpsLeft), coyote: num(n.coyote), jumpBuf: num(n.jumpBuf),
+        ammo: num(n.ammo), reloadT: num(n.reloadT), fireCd: num(n.fireCd), blockT: num(n.blockT), blockCd: num(n.blockCd), seed: num(n.seed), shots: num(n.shots), dry: num(n.dry),
+      } satisfies Omit<Player, 'id' | 'team' | 'cards' | 'stats'>); // the type-check names a new field that is missing
     });
     this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
       const pos = place(b.pos);

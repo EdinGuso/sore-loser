@@ -57,25 +57,24 @@ export const idleCmd = (): Cmd => ({ moveX: 0, moveZ: 0, aim: v3(0, 1, 0), fire:
 
 const finite = (...x: unknown[]): boolean => x.every((n) => typeof n === 'number' && Number.isFinite(n));
 const isVec = (v: unknown): boolean => { const a = v as V3 | null; return !!a && finite(a.x, a.y, a.z) && inReach(a); };
-/** Events come from the network, so their content is checked before anything is drawn from them. */
-function validEvent(x: unknown, players: number): x is GameEvent {
-  const isId = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < players;
-  const by = (n: unknown): boolean => n === null || isId(n);
-  const e = x as GameEvent | null;
-  switch (e?.type) {
-    case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
-    case 'pad': case 'reflect': case 'fallBounce': return isId(e.id) && isVec(e.pos);
-    case 'death': return isId(e.id) && by(e.by) && isVec(e.pos);
-    case 'hit': return isId(e.id) && by(e.by) && isVec(e.pos) && isVec(e.dir) && finite(e.damage);
-    case 'impact': case 'bounce': return isId(e.owner) && isVec(e.pos) && isVec(e.n) && finite(e.size);
-    case 'bump': return isId(e.id) && isVec(e.pos) && isVec(e.n);
-    case 'explode': return isId(e.owner) && isVec(e.pos) && finite(e.radius);
-    case 'glass': return Number.isInteger(e.i) && isVec(e.pos);
-    case 'picked': return isId(e.id) && isCardId(e.card);
-    case 'effect': return isId(e.id) && isCardId(e.card) && isVec(e.pos) && isVec(e.to);
-    case 'fightStart': case 'go': case 'fightOver': case 'matchOver': return true;
-    default: return false;
-  }
+/**
+ * Every type of event, and whether only the host decides it. The others a guest shows for itself at once, from its own prediction. Whether
+ * somebody was really hit is only certain on the host. The order decides the number that is sent.
+ */
+export const ONLY_HOST: Record<GameEvent['type'], boolean> = {
+  shoot: false, jump: false, doubleJump: false, land: false, block: false, reload: false, reloaded: false, hit: true, reflect: false, impact: false, bounce: false, explode: false,
+  fallBounce: false, death: true, picked: true, fightStart: true, go: true, fightOver: true, matchOver: true, pad: false, glass: true, effect: true, bump: false,
+};
+/** Every field that some event has. */
+type Fields<E> = E extends unknown ? Exclude<keyof E, 'type'> : never;
+/** Events come from the network, so their values are checked before anything is drawn from them. That no field is missing is certain, because wire.ts builds them. */
+function validEvent(e: GameEvent | null, players: number): boolean {
+  const isId = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < players, any = (): boolean => true;
+  const good: Record<Fields<GameEvent>, (x: unknown) => boolean> = {
+    id: isId, owner: isId, by: (n) => n === null || isId(n), pos: isVec, to: isVec, dir: isVec, n: isVec, damage: finite, size: finite, radius: finite,
+    card: isCardId, i: Number.isInteger, look: any, key: any, direct: any, saved: any, broken: any, shot: any,
+  };
+  return !!e && Object.hasOwn(ONLY_HOST, e.type) && Object.entries(e).every(([k, x]) => k === 'type' || good[k as Fields<GameEvent>]?.(x));
 }
 
 /** The newest ones, if there are too many. The last start of a fight stays, because the picture of the whole fight begins with it. */
@@ -209,14 +208,8 @@ export class GuestSync {
 
   /** Events that only the host decides, or that belong to somebody else. */
   private fromHost(e: GameEvent): boolean {
-    switch (e.type) {
-      case 'shoot': case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded':
-      case 'pad': case 'bump': case 'reflect': case 'fallBounce': return e.id !== this.me;
-      case 'impact': case 'bounce': return e.owner !== this.me;
-      // Whether somebody was really hit is only certain on the host.
-      case 'explode': return e.owner !== this.me || e.direct;
-      default: return true;
-    }
+    const whose = 'owner' in e ? e.owner : 'id' in e ? e.id : null;
+    return ONLY_HOST[e.type] || whose !== this.me || (e.type === 'explode' && e.direct);
   }
 
   /** Own events from this side's prediction, each one only once. */

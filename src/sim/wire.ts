@@ -7,7 +7,7 @@ import type { Bullet, CardPick, GameEvent, MatchState } from './match.ts';
 import { FX, noFx } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { TEAM_SIZE } from './rules.ts';
-import { MOST_EVENTS } from './sync.ts';
+import { MOST_EVENTS, ONLY_HOST } from './sync.ts';
 import type { Message, StateMsg } from './sync.ts';
 
 /*
@@ -161,11 +161,7 @@ const NO_STATE: MatchState = {
   score: [], fights: [], phase: 'countdown', phaseT: 0, clock: 0, fight: 0, arenaIndex: 0, winner: null, picks: [], panes: [], players: [], bullets: [],
 };
 
-// An object, so that the type-check names a missing one. The order decides the number that is sent.
-const EVENTS = Object.keys({
-  shoot: 0, jump: 0, doubleJump: 0, land: 0, block: 0, reload: 0, reloaded: 0, hit: 0, reflect: 0, impact: 0, bounce: 0, explode: 0,
-  fallBounce: 0, death: 0, picked: 0, fightStart: 0, go: 0, fightOver: 0, matchOver: 0, pad: 0, glass: 0, effect: 0, bump: 0,
-} satisfies Record<GameEvent['type'], 0>) as GameEvent['type'][];
+const EVENTS = Object.keys(ONLY_HOST) as GameEvent['type'][];
 const NO_EVENT = {
   type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, i: 0, broken: false, card: CARD_IDS[0], look: 0, to: v3(),
 };
