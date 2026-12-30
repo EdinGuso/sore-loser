@@ -38,7 +38,6 @@ Whenever there is time: play online with friends on different networks, each hos
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.
-- Plagiarism is worked out again for every picture. That only costs time in matches of about 30 rounds.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 
 ## Known bugs

@@ -3,6 +3,15 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- The start of a match, who has left, who is back and whether the host looks at another window come with the list that everybody gets after each change anyway (0.28.0, so everybody has to reload the page). Before, these were five kinds of messages, and messages can overtake each other: when the host stopped a match right after its start, a guest could sit in the match that was over.
+  Now the newest list is always right. In 4000 random lobbies with late, mixed-up and doubled messages the old way left wrong names, wrong bots or a match that was over on some screen, the new one on none. In the right order both ways tell everybody the same news. A list during a match of 8 grows from about 0.8 to 1.2 kB, and one goes out about every 2 seconds.
+- A guest who joins or comes back while the host looks at another window hears of it, too.
+- More limits for what a guest accepts from a host.
+- Ice Sculpture (Cold Feet and Glass Jaw) and Bullet Ballet (Rush Hour and Fun Size) have a surprise at last, both chosen by the owner out of three. Until now they only had a name. The first one carries a swan of ice, as on a cold buffet, which melts with the health. It stands where its owner aims, so they look through it. With the second one,
+  enemy bullets that are slowed down dance in a tutu. They keep their bright middle and the colour of whoever shot them. Only the picture changes.
+- Sore Loser has its surprise with every legendary card. Vacuum Cleaner, Special Delivery and Clearance Sale were missing in a list by hand, now the tier decides.
+- What Plagiarism copies is worked out for the picture only when somebody has a new card, no longer in every picture.
+- The signs for a bad connection stay at the start of a team match, and the podium is freed from the memory of the graphics card after a match.
 - 20 sounds are new (0.27.2). The owner listened to all 76, found 20 of them annoying, too loud or not quite right, and chose each new one out of three. Everything is still made by code.
 - The normal shot is a little quieter and clearer, because it is heard most and sounded damp. Large bullets are quieter, explosions scratch less, and the fanfare for a yellow card is softer and shorter. The last bullet of Last Word and the loaded One and Done have more punch.
 - Straight Answer has a rifle of its own instead of a small crack on top of the normal shot. Up to twelve of them sound at once, twice as many as of the normal shot, because its echo is long and others would be silent.
