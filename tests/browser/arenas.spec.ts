@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+import { ARENAS } from '../../src/sim/arenas.ts';
+
+// A page for each size, so that none has to keep the pictures of all of them. GitHub's machines draw slowly, so there is far more time than needed.
+for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every arena that has one']] as const) {
+  test(`${which} is drawn without an error`, async ({ page }) => {
+    test.setTimeout(400_000);
+    const errors: string[] = [], broken: Record<string, string[]> = {};
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.clock.install({ time: 0 });
+    await page.goto(`/?intro=0&auto&teams=${size}`);
+    await page.clock.pauseAt(3_600_000);
+    await page.click('#play');
+    await page.click('#go');
+    await page.clock.runFor(50);
+    for (const [index, { name, large }] of ARENAS.entries()) {
+      if (size > 1 && !large) continue;
+      const before = await page.evaluate<number>(`{
+        const m = game.match;
+        m.load({ ...m.save(), arenaIndex: ${index} });
+        m.placePlayers(); // the picture of an arena is made when a fight starts
+        game.view.renderer.info.render.frame;
+      }`);
+      await page.clock.runFor(34);
+      expect(await page.evaluate(`[game.mode, game.view.world.current.name, game.view.renderer.info.render.frame > ${before}]`)).toEqual(['play', name, true]);
+      if (errors.length) broken[name] = errors.splice(0);
+    }
+    expect(broken).toEqual({});
+  });
+}
