@@ -487,7 +487,10 @@ export class GuestLobby {
     if (m.t === 'st') {
       if (m.g === this.game) this.play?.receive(m);
       // Of many, the first one, because the fight starts in it, and the newest. They can overtake each other.
-      else if (Number(m.g) > this.game && this.early.push(m) > MOST_EARLY) this.early.sort((a, b) => Number(a.n) - Number(b.n)).splice(1, 1);
+      else if (Number(m.g) > this.game && !(Number(m.g) < Number(this.early[0]?.g))) {
+        if (m.g !== this.early[0]?.g) this.early = []; // the match before never began here
+        if (this.early.push(m) > MOST_EARLY) this.early.sort((a, b) => Number(a.n) - Number(b.n)).splice(1, 1);
+      }
     } else if (m.t === 'lobby') this.update(m);
     else if (m.t === 'end' && m.g === this.game && this.play) this.on.rows(cleanRows(m.rows, this.names.length));
   }

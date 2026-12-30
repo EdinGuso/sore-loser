@@ -1,8 +1,10 @@
 // Bug (2026-12-30): when the host stopped a match right after its start and the messages overtook each other, the guest sat in a match that was over.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DT } from '../../src/sim/config.ts';
 import { GuestLobby, HostLobby } from '../../src/sim/lobby.ts';
 import type { LobbyEvents, LobbyLink } from '../../src/sim/lobby.ts';
+import { idleCmd } from '../../src/sim/sync.ts';
 import type { Message } from '../../src/sim/sync.ts';
 
 /** A host and a guest. The messages to the guest wait in wire. */
@@ -40,4 +42,22 @@ test('a guest leaves a stopped match, also when the news comes only after the ne
   host.play!.over();
   guest.receive(wire.at(-1)!); // it has overtaken all others
   assert.equal(guest.play, null);
+});
+
+test('early states of a match that never began do not push out the start of the next one', () => {
+  const { host, guest, wire } = pair(), states = (): Message[] => wire.filter((m) => m.t === 'st'), play = (): void => { for (let i = 0; i < 40; i++) host.play!.step(idleCmd); };
+  host.start();
+  play();
+  states().forEach((m) => guest.receive(m)); // they have overtaken the list of their match
+  host.stop();
+  guest.receive(wire.at(-1)!);
+  assert.equal(guest.play, null);
+  wire.length = 0;
+  host.start();
+  const [begins] = wire;
+  play();
+  assert.ok(states().length >= 10, 'too few states for this');
+  states().forEach((m) => guest.receive(m));
+  guest.receive(begins);
+  assert.ok(guest.play!.refresh(DT).some((e) => e.type === 'fightStart'), 'the start of the fight is lost');
 });
