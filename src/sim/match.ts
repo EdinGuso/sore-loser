@@ -305,7 +305,6 @@ export class Match {
     p.fx.wrap = p.stats.wrap;
     p.fx.lap = p.stats.lap && this.winner === p.team ? 1 : 0;
     p.fx.moon = POWER.moonEvery;
-    p.fx.piano = POWER.pianoEvery;
     p.fx.nap = p.stats.nap;
     if (p.stats.coin) p.fx.coin = Number(rand(p) < 0.5);
     p.reloadT = p.fireCd = p.blockT = p.blockCd = p.coyote = p.jumpBuf = 0;
@@ -350,8 +349,8 @@ export class Match {
     this.stepBullets(only);
     for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
     this.swaps = [];
-    for (const p of this.players) if (p.hp > 0) p.fx.ghost = 0; // back alive, see onDown. Only now, so that the order of the players does not matter
     if (this.predict) return;
+    for (const p of this.players) if (p.hp > 0) p.fx.ghost = 0; // back alive, see onDown. Only now, so that the order of the players does not matter
 
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
       this.setPhase('fight');

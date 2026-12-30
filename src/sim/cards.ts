@@ -73,7 +73,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   echo: (v) => `Every shot comes again after ${POWER.echoAfter} s with ${pct(v)} damage`,
   ram: () => `Run into an enemy: ${POWER.ramDamage}x the damage of your shot, and they fly`,
   vacuum: () => `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts: up to ${POWER.vacuumDamage * POWER.splash}x the damage of your shot`,
-  piano: () => `A piano falls on an enemy every ${POWER.pianoEvery} s: ${POWER.pianoDamage}x the damage of your shot`,
+  piano: () => `A piano falls on every enemy who drops below half health: ${POWER.pianoDamage}x the damage of your shot`,
   sale: () => `Reloading throws ${POWER.saleEach} bullets in all directions for each one you used`,
 };
 /** Values where less is better. */
@@ -359,7 +359,7 @@ const KINDS = {
   },
   piano: {
     name: 'Special Delivery', text: 'Cloudy, with a chance of piano.', color: '#d8b08a', group: 'risk', main: 'piano', max: 1,
-    bad: ['Not under a roof', 'A block sends it back'],
+    bad: ['Once per enemy and fight', 'A block sends it back'],
     legendary: { plus: { piano: 1 } },
   },
   sale: {

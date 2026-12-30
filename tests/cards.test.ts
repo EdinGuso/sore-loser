@@ -1,11 +1,12 @@
 // The cards: their numbers and words, what is offered, and one small test for each special effect.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ARENAS } from '../src/sim/arenas.ts';
 import { CARD_IDS, CARDS, FAMILIES, isCardId, LAST_WORD, statsFor } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
 import { DT, GUN, MOVE, POWER, ROUND } from '../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../src/sim/match.ts';
-import type { Bullet, Cmd } from '../src/sim/match.ts';
+import type { Bullet, Cmd, MatchState } from '../src/sim/match.ts';
 import { dist, len, makeRng, v3 } from '../src/sim/math.ts';
 import type { V3 } from '../src/sim/math.ts';
 import { copied, makeOffer, ODDS, useful } from '../src/sim/offer.ts';
@@ -13,6 +14,7 @@ import { bonus, flightOf, pace, shotDamage, topSpeed } from '../src/sim/powers.t
 import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import type { Rules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
+import { decode, encode } from '../src/sim/wire.ts';
 import './no-intro.ts';
 
 const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): void => { for (let i = 0; i < steps; i++) m.step(m.players.map((_, id) => ({ ...idleCmd(), ...(id ? {} : mine) }))); };
@@ -622,8 +624,6 @@ test('Sore Loser: what a ghost has left behind counts as long as it is a ghost, 
     wait(m);
     assert.deepEqual([p.hp, p.fx.ghost, phase(m), m.winner], [p.stats.maxHp * POWER.ghostBack, 0, 'fightOver', id]);
   }
-});
-
   const m = haunted([['sore']]), [p, q] = m.players, b = hit(m);
   q.hp = 1;
   p.fx.ghost = DT / 2;
@@ -644,6 +644,8 @@ test('Sore Loser: an old burn does not follow the ghost, Power Nap keeps its hea
   q.hp = 1;
   m.hurt(q, 5, v3(), p);
   assert.equal(p.hp, 25 + POWER.lapHeal);
+});
+
 test('only so many bullets of one player are in the air, the oldest make room', () => {
   const m = fight([['buck.e', 'buck.e', 'rapid.e', 'rapid.e', 'rapid.e', 'orbs']]), p = m.players[0];
   let last = 0;
@@ -872,18 +874,90 @@ test('Vacuum Cleaner: the burst counts the whole shot with its bonuses, and thos
   }
 });
 
-test('Special Delivery: a piano from the sky, not through a roof, and a block sends it back', () => {
-  const m = fight([['piano']]), [p, q] = m.players, calm = (): void => still(m, v3(-15, 25, 0), v3(7, 0, 0));
-  p.fx.piano = 0;
-  calm();
+/** Player 0 has the piano, and the others stay where they are until it has landed. */
+function falls(m: Match, ...at: V3[]): void {
+  for (let i = 0; i < 1 / DT; i++) { still(m, ...at); wait(m); if (!m.bullets.length) return; }
+  assert.fail('it never lands');
+}
+const pianos = (m: Match): Bullet[] => m.bullets.filter((b) => b.look === LOOK.piano);
+
+test('Special Delivery: one piano when an enemy drops below half health, however that happens, and not again in this fight', () => {
+  const m = fight([['piano']]), [, q] = m.players, at = [v3(-15, 25, 0), v3(7, 0, 0)];
+  still(m, ...at);
+  q.hp = 50;
+  wait(m, 9);
+  assert.equal(m.bullets.length, 0, 'half is not below half');
+
+  q.stats.maxHp = 1000;
+  q.hp = 499;
+  still(m, ...at);
   wait(m);
-  assert.deepEqual([m.bullets.length, m.bullets[0]?.look], [1, LOOK.piano]);
-  for (let i = 0; i < 2 / DT && m.bullets.length; i++) { calm(); wait(m); }
-  assert.equal(lost(m, 1), 55);
-  p.fx.piano = 0;
-  q.blockT = 9;
-  for (let i = 0; i < 2 / DT && m.bullets[0]?.owner !== 1; i++) { calm(); wait(m); }
-  assert.deepEqual([lost(m, 1), m.bullets[0]?.owner], [55, 1]);
+  const [b] = pianos(m);
+  assert.deepEqual([m.bullets.length, b.damage, b.size, b.owner], [1, GUN.damage * POWER.pianoDamage, POWER.pianoSize, 0]);
+  assert.ok(b.vel.y < -44 && b.pos.y > POWER.pianoHeight - 1, `${b.pos.y} m high`);
+  falls(m, ...at);
+  assert.equal(q.hp, 444);
+  q.hp = 1000;
+  wait(m);
+  q.hp = 100;
+  for (let i = 0; i < 1 / DT; i++) { still(m, ...at); wait(m); assert.equal(m.bullets.length, 0, 'a second one'); }
+});
+
+test('Special Delivery: a block sends it back, and everybody gets an own one from everybody', () => {
+  const m = fight([['piano']]), [, q] = m.players;
+  Object.assign(q, { hp: 40, blockT: 9 });
+  for (let i = 0; i < 1 / DT && m.bullets[0]?.owner !== 1; i++) { still(m, v3(-15, 25, 0), v3(7, 0, 0)); wait(m); }
+  assert.deepEqual([q.hp, m.bullets[0]?.owner], [40, 1]);
+  const n = fight([['piano'], ['piano'], ['piano']], { teams: teamsOf(2, 2) }), up = n.players.map((_, i) => v3(i * 9 - 14, 20, 0));
+  for (const p of n.players) p.hp = 40;
+  still(n, ...up);
+  wait(n);
+  const from = (id: number): number => pianos(n).filter((b) => b.by === id).length;
+  assert.deepEqual(n.players.map((p) => from(p.id)), n.players.map((p) => (p.stats.piano ? 2 : 0)));
+  assert.equal(new Set(n.bullets.map((b) => b.id)).size, 6);
+  wait(n);
+  assert.equal(pianos(n).length, 6);
+});
+
+test('Special Delivery: who already had one is saved, sent and forgotten in the next fight', () => {
+  const m = fight([['piano']], { fights: 2 }), [p, q] = m.players;
+  q.hp = 40;
+  wait(m);
+  assert.equal(pianos(m).length, 1);
+  const copy = new Match(m.rules, 1), got = decode((encode({ t: 'st', g: 0, n: 0, ack: 0, e: [], s: m.save() }) as Uint8Array<ArrayBuffer>).buffer) as unknown as { s: MatchState };
+  copy.load(got.s);
+  assert.equal(copy.players[1].fx.piano, 1);
+  copy.bullets = [];
+  copy.players[1].hp = 40;
+  wait(copy, 9);
+  assert.equal(copy.bullets.length, 0, 'forgotten after a message');
+  m.hurt(q, 99, v3(), p);
+  while (m.fight === 1) wait(m);
+  assert.equal(q.fx.piano, 0);
+});
+
+test('Special Delivery: below a roof, for giants and for dwarfs it starts in the open and arrives', () => {
+  const m = fight([['piano']]), [p, q] = m.players, start = m.save();
+  let roofs = 0;
+  for (const [i, a] of ARENAS.entries()) {
+    for (const size of [0.4, 1, 1.8]) for (const spot of a.spawns.flat()) {
+      m.load({ ...start, arenaIndex: i, clock: 0 });
+      q.stats.size = size;
+      Object.assign(p, { pos: v3(0, 60, 0), prev: v3(0, 60, 0) });
+      m.moveTo(q, spot);
+      q.hp = 40;
+      m.events = [];
+      wait(m);
+      const e = m.events.find((x) => x.type === 'effect' && x.card === 'piano'), where = `${a.name}, size ${size}`;
+      assert.ok(e?.type === 'effect' && e.pos.y > e.to.y, `${where}: no piano`);
+      assert.ok(!m.boxes.some(({ min, max }) => e.pos.x > min.x && e.pos.x < max.x && e.pos.y > min.y && e.pos.y < max.y && e.pos.z > min.z && e.pos.z < max.z), `${where}: it starts inside a block`);
+      if (e.pos.y - e.to.y < POWER.pianoHeight - 0.01) roofs++;
+      const { pos } = q;
+      for (let k = 0; k < 40 && q.hp === 40; k++) { q.pos = { ...pos }; q.vel = v3(); wait(m); }
+      assert.ok(q.hp < 40, `${where}: it did not arrive`);
+    }
+  }
+  assert.ok(roofs > 20, `only ${roofs} times below a roof`);
 });
 
 test('Clearance Sale: a reload throws bullets for each used one, in all directions', () => {

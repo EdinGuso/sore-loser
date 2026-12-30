@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CARDS } from '../sim/cards.ts';
 import type { CardId, Family } from '../sim/cards.ts';
 import { DT, POWER } from '../sim/config.ts';
+import type { V3 } from '../sim/math.ts';
 import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
 import { flightOf } from '../sim/powers.ts';
@@ -34,6 +35,7 @@ export function styleOf(cards: CardId[], color: string): Style {
 
 /** Bullets start at the eye. They are drawn on a straight way from the gun, and after so many metres where they really are. */
 const FROM_GUN = 10;
+const WRECK = 0.4; // seconds
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
 const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
 const pos = new THREE.Vector3(), vel = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
@@ -48,6 +50,7 @@ export class Shots {
   /** gun: from the start of a bullet to the gun, until it is drawn where it is. */
   private trails = new Map<number, { p: THREE.Vector3; way: number; gun: THREE.Vector3 | null }>();
   private beams: Beam[] = [];
+  private wrecks: { at: THREE.Vector3; t: number }[] = [];
   private crowd: Crowd;
   private fx: Effects;
 
@@ -63,7 +66,7 @@ export class Shots {
 
   get count(): number { return this.cores.count; }
 
-  clear(): void { this.trails.clear(); this.beams = []; this.cores.count = 0; }
+  clear(): void { this.trails.clear(); this.beams = []; this.wrecks = []; this.cores.count = 0; }
 
   /** A line of light that fades. */
   beam(from: THREE.Vector3, to: THREE.Vector3, color: string, dur = 0.25, wide = 0.03): void { this.beams.push({ from: from.clone(), to: to.clone(), color, t: 0, dur, wide }); }
@@ -92,15 +95,7 @@ export class Shots {
     }
     if (b.look === LOOK.piano) { // the front with the keys looks to where it flies when it comes back, and up when it falls
       const sway = this.crowd.calm ? 0 : Math.sin(time * 6) * 0.25;
-      base.compose(pos, q2.setFromEuler(e.set(sway, b.id % 6, sway * 0.6)), size.set(1.15, 1.15, 1.15));
-      this.put('box', [1.7, 1, 0.8], 0, 0, 0, '#3a2068', 0.35, [0, 0, 0], 1);
-      this.put('box', [1.8, 0.1, 0.95], 0, 0.55, 0, '#5a3a8a', 0.4, [0, 0, 0], 3);
-      for (const s of [-1, 1]) {
-        this.put('box', [1.6, 0.1, 0.36], 0, -0.02, s * 0.5, '#ffffff', 0.12);
-        for (const i of [-3, -2, 0, 1, 3]) this.put('box', [0.11, 0.13, 0.22], i * 0.2, 0.02, s * 0.42, '#120d18', 0);
-        for (const x of [-0.75, 0.75]) this.put('tube', [0.07, 0.4, 0.07], x, -0.6, s * 0.3, GOLD, 0.4);
-      }
-      for (const x of [-0.3, 0.1, 0.45]) this.put('box', [0.03, 1.3, 0.03], x, 1.2, x, '#d8b08a', 0.3, [x, 0, x * 0.8]);
+      this.piano(pos, b.id % 6, sway);
       return;
     }
     if (b.look === LOOK.kid) { // a small one with eyes, that looks where it goes
@@ -143,14 +138,30 @@ export class Shots {
     }
   }
 
+  /** tall: the part of its height that is left while it breaks. */
+  private piano(at: THREE.Vector3, yaw: number, sway: number, tall = 1): void {
+    const wide = POWER.pianoSize * 1.28; // as wide as what it hits
+    base.compose(at, q2.setFromEuler(e.set(sway, yaw, sway * 0.6)), size.set(wide, wide * tall, wide));
+    this.put('box', [1.7, 1, 0.8], 0, 0, 0, '#3a2068', 0.35, [0, 0, 0], 1);
+    this.put('box', [1.8, 0.1, 0.95], 0, 0.55, 0, '#5a3a8a', 0.4, [0, 0, 0], 3);
+    for (const s of [-1, 1]) {
+      this.put('box', [1.6, 0.1, 0.36], 0, -0.02, s * 0.5, '#ffffff', 0.12);
+      for (const i of [-3, -2, 0, 1, 3]) this.put('box', [0.11, 0.13, 0.22], i * 0.2, 0.02, s * 0.42, '#120d18', 0);
+      for (const x of [-0.75, 0.75]) this.put('tube', [0.07, 0.4, 0.07], x, -0.6, s * 0.3, GOLD, 0.4);
+    }
+    for (const x of [-0.3, 0.1, 0.45]) this.put('box', [0.03, 1.3, 0.03], x, 1.2, x, '#d8b08a', 0.3, [x, 0, x * 0.8]);
+  }
+  /** A piano has come down here. Its rest stays for a moment, because below a roof there is no time to see it fall. */
+  crash(at: V3): void { this.wrecks.push({ at: new THREE.Vector3(at.x, at.y, at.z), t: 0 }); }
+
   /** Where a piano comes down: a ring that closes, red for whoever it can hit and pale for the others. */
   private warn(m: Match, b: Bullet, hits: boolean): void {
     const y = Math.max(...m.boxes.filter(({ min, max }) => b.pos.x > min.x && b.pos.x < max.x && b.pos.z > min.z && b.pos.z < max.z && max.y < b.pos.y).map((x) => x.max.y));
     if (!Number.isFinite(y)) return;
     const far = Math.min(1, (b.pos.y - y) / POWER.pianoHeight);
-    local.compose(at.set(b.pos.x, y + 0.06, b.pos.z), q2.setFromEuler(e.set(-Math.PI / 2, 0, 0)), size.set(1.3 + far * 2, 1.3 + far * 2, 0.6));
+    local.compose(at.set(b.pos.x, y + 0.06, b.pos.z), q2.setFromEuler(e.set(-Math.PI / 2, 0, 0)), size.set(b.size * (1 + far), b.size * (1 + far), 0.6));
     this.crowd.put('ring', local, tint.set(hits ? '#ff3d3d' : '#ffffff'), hits ? 1.6 : 0.4, 0, hits ? 1 : 0.3);
-    local.compose(at, q2.identity(), size.set(1.25, 0.02, 1.25));
+    local.compose(at, q2.identity(), size.set(b.size, 0.02, b.size));
     this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, (0.75 - 0.4 * far) * (hits ? 1 : 0.4));
   }
 
@@ -198,6 +209,8 @@ export class Shots {
       a.addUpdateRange(0, n * a.itemSize); // only what is used goes to the graphics card
       a.needsUpdate = true;
     }
+    this.wrecks = this.wrecks.filter((x) => (x.t += dt / WRECK) < 1);
+    for (const { at: where, t } of this.wrecks) this.piano(pos.copy(where).setY(where.y - t * 0.3), where.x, 0, 1 - t * 0.85);
     this.beams = this.beams.filter((x) => (x.t += dt) < x.dur);
     for (const x of this.beams) {
       const f = 1 - x.t / x.dur, w = x.wide * f;

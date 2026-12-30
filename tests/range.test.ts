@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
 import { CARDS } from '../src/sim/cards.ts';
 import type { CardId } from '../src/sim/cards.ts';
-import { DT } from '../src/sim/config.ts';
+import { DT, POWER } from '../src/sim/config.ts';
 import { makeRng, v3 } from '../src/sim/math.ts';
 import type { Cmd, GameEvent } from '../src/sim/match.ts';
 import { MAT, RANGE, RANGE_CARDS, RangePlay } from '../src/sim/range.ts';
@@ -56,11 +56,13 @@ test('burning and what cards do by themselves count too', () => {
   run(burning, 0.05, { fire: true });
   const hits = run(burning, 2.5).filter((e) => e.type === 'hit');
   assert.ok(hits.length >= 3 && Math.abs(burning.perSecond - hits.reduce((s, e) => s + e.damage, 0) / 3) < 1e-9);
-  for (const id of ['moon', 'piano'] as CardId[]) {
-    const alone = open([id]);
-    run(alone, 6);
-    assert.ok(alone.perSecond > 0, id);
-  }
+  const alone = open(['moon']);
+  run(alone, 6);
+  assert.ok(alone.perSecond > 0);
+  // The dummy gets a new piano after each knock-out.
+  const events = run(open(['piano']), 8, { fire: true }), sent = events.filter((e) => e.type === 'effect' && e.card === 'piano' && e.to.y < e.pos.y);
+  assert.ok(sent.length > 1, `${sent.length} pianos`);
+  assert.ok(events.some((e) => e.type === 'hit' && Math.abs(e.damage - 25 * POWER.pianoDamage) < 1e-6), 'none has hit');
 });
 
 // While a dummy was away for a moment after each knock-out, a gun that is 5 times as strong showed only 1.6 times the number.

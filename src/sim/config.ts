@@ -98,7 +98,7 @@ export const POWER = {
   vacuumEvery: 6, // every so many shots
   vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumOpens: 2.5,
   splash: 0.6, // part of the damage that a blast does to those it has not hit directly
-  pianoEvery: 4, pianoDamage: 2.2, pianoHeight: 15, pianoSpeed: 13, pianoFall: 4, pianoSize: 0.9,
+  pianoBelow: 0.5, pianoDamage: 2.2, pianoHeight: 15, pianoSpeed: 45, pianoFall: 4, pianoSize: 2, // below: the part of the health of the enemy
   saleEach: 3, saleLeast: 9, // each: bullets for one that was used. least bullets of one sale
 };
 

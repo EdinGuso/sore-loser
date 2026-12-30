@@ -893,13 +893,10 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     for (const i of [0, 1, 3, 4, 5]) w.add(piano, 'box', [0.05, 0.06, 0.1], [-0.27 + i * 0.108, 0.05, -0.28], { color: DARK, glow: 0 });
     w.add(lid, 'box', [0.8, 0.03, 0.48], [0, 0.0, -0.22], { color: '#5a3a8a', tier: 3 });
     for (const x of [-0.33, 0.33]) w.add(piano, 'tube', [0.035, 0.2, 0.035], [x, -0.14, -0.16], { color: GOLD });
-    const rope = w.add(piano, 'tube', [0.02, 0.4, 0.02], [0, 0.5, 0.05], { color: '#d8b08a' });
+    w.add(piano, 'tube', [0.02, 0.4, 0.02], [0, 0.5, 0.05], { color: '#d8b08a' });
     w.moves.push((s) => {
-      const soon = 1 - s.p.fx.piano / POWER.pianoEvery; // it rises before the next one falls
-      piano.position.y = 0.14 + 0.35 * max(0, soon - 0.6);
-      piano.rotation.z = sin(s.time * 11) * 0.12 * max(0, soon - 0.6) * 2.5;
+      piano.rotation.z = sin(s.time * 2.5) * 0.06;
       lid.rotation.x = 0.45 + 0.15 * sin(s.time * 4);
-      rope.visible = soon > 0.6;
     });
   }),
   sale: (w) => {

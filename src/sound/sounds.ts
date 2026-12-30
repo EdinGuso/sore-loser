@@ -458,7 +458,7 @@ export const SOUNDS = {
     return finish([out], { drive: 1.4, end: 0.05 });
   } },
   /** Special Delivery on its way: a slide whistle from above. */
-  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(1), w = sine(), v = sine(); layer(out, 0, 1, 1, (t) => w((1700 - 1150 * t) * (1 + 0.02 * v(8))) * rise(t, 0.06) * (0.5 + 0.5 * t) * (1 - join(t, 0.92, 1))); return finish([out], { end: 0.06 }); } },
+  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(0.4), w = sine(), v = sine(); layer(out, 0, 0.4, 1, (t) => w((2100 - 3600 * t) * (1 + 0.02 * v(8))) * rise(t, 0.01) * (0.7 + 0.7 * t) * (1 - join(t, 0.34, 0.4))); return finish([out], { end: 0.04 }); } },
   /** And its arrival: wood, and every key at once. */
   piano: { versions: 2, rate: HALF, make(r) {
     const out = empty(1.8), box = bits(r);

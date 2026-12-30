@@ -116,6 +116,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'vacuum': fx.pop(e.pos, color, 2, true); fx.sweep(e.pos, 9, '#c8b0ff', 0.6); break;
     case 'piano':
       if (dist(e.pos, e.to) > 0.1) { fx.pop(e.pos, '#d8b08a', 0.8); break; }
+      view.shots.crash(e.pos);
       fx.pop(e.pos, '#ffe0a8', 2.2, true);
       fx.sweep(e.pos, 4, '#ffffff', 0.45);
       fx.burst(e.pos, 26, 11, 0.24, '#5a3a8a', { dir: { x: 0, y: 1, z: 0 }, glow: 0.6, life: 1.3, g: 18, shape: 'confetti' });

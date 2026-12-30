@@ -140,7 +140,7 @@ test('Unpaid Intern sees through glass, and its shots take a part of your damage
 /** How much player 1 loses to a card of player 0 that is not a shot. */
 const SIDE: Record<string, (m: Match) => number> = {
   moon: (m) => { m.players[0].fx.moon = 0; wait(m); return m.bullets.find((b) => b.child)!.damage; },
-  piano: (m) => { m.players[0].fx.piano = 0; wait(m); return m.bullets.find((b) => b.look === LOOK.piano)!.damage; },
+  piano: (m) => { m.players[1].hp = 1; wait(m); return m.bullets.find((b) => b.look === LOOK.piano)!.damage; },
   shove: (m) => { const was = m.players[1].hp; wait(m, 1, { block: true }); return was - m.players[1].hp; },
   ram: (m) => { const was = m.players[1].hp; m.players[0].vel = v3(9); for (let i = 0; i < 12; i++) wait(m, 1, { moveX: 1 }); return was - m.players[1].hp; },
   stomp: (m) => { const was = m.players[1].hp; Object.assign(m.players[0], { pos: v3(0, 3, 7), vel: v3(0, -15, 0) }); wait(m, 30); return was - m.players[1].hp; },
