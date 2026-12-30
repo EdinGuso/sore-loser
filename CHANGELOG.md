@@ -2,6 +2,11 @@
 
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
+## 2026-12-30
+- All numbers of the cards, the arenas and `src/sim/config.ts` are saved as a readable list in `tests/numbers.txt`, next to the fingerprints and updated with the same command. The eight fixed matches meet 33 of 75 cards and 36 of 46 arenas, and Blank Cheque
+  with ten times its bonus passed every check. A fingerprint also only says that something changed, not what. Names, texts and colours are not in the list, or every change of looks would need an update.
+- `check:arenas` plays without the time limit. In teams the energy field ended the fights before the check could complain, so it passed even with bots that only stood still.
+
 ## 2026-12-29
 - Tidier options, approved by the owner. The rule: numbers are for fine tuning, fun modifiers are for extremes, and nothing exists twice. The page has two groups with a line between them, and everything stays visible.
 - Gravity goes from 60 to 120% instead of from 40%, because 40% was the same as Moon. Moon stays as strong as it was. The option for damage is gone: 200% damage did nearly the same as 50% health. So is the setting for a dash, which nothing used.
