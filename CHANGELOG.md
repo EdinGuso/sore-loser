@@ -8,6 +8,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   right under it. It comes for whoever drops below half, however that happened. Numbers are in docs/research.md.
 - Cinnamon Roll is taken out, 45 arenas are left. In real matches it was annoying to find one's way in it.
 - The hit rate at the end counts every fired bullet once at most, directly or with its blast. Fire, helpers and blocked bullets counted before, so it showed up to twice the truth. An echo is a shot of its own.
+- The award Sharp Eye needs a hit rate of 10% instead of 35%, decided by the owner. With the right rates nobody reached 25%: four people had 3 to 11% on the first evening with friends, and the best of two bots 10 to 18%.
 - The papers of the card pick count gravity, Moon and the option for falling. "Better cards" is not shown when only simple cards are allowed, because then nothing gets better.
 - All numbers of the cards, the arenas and `src/sim/config.ts` are saved as a readable list in `tests/numbers.txt`, next to the fingerprints and updated with the same command. The eight fixed matches meet 33 of 75 cards and 36 of 46 arenas, and Blank Cheque
   with ten times its bonus passed every check. A fingerprint also only says that something changed, not what. Names, texts and colours are not in the list, or every change of looks would need an update.
