@@ -96,7 +96,8 @@ const input = new Input($<HTMLCanvasElement>('view'), {
     // Not to the next button of the page: that is none, so the focus would leave the window, and the match would pause.
     if (key === 'Tab' && picking()) { e.preventDefault(); pick.next(e.shiftKey ? -1 : 1); return true; }
     if (play.match.phase === 'pick') {
-      const i = ['1', '2', '3'].indexOf(e.key);
+      // By the place of the key: on French keyboards the digits need Shift. The number block has other signs without Num Lock.
+      const i = ['1', '2', '3'].indexOf(key.startsWith('Digit') ? key.slice(5) : e.key);
       if (i >= 0) choose(i);
       if (key !== 'Escape') return true;
     }

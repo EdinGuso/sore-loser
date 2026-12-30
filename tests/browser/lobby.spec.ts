@@ -223,3 +223,18 @@ test('the card pick shows up when the pause is open online', async ({ page }) =>
   await expect(page.locator('.ticket').first()).toBeVisible();
   await expect(page.locator('#pause')).toBeHidden();
 });
+
+// Bug (2026-12-29): on French keyboards the keys 1 2 3 give & e-acute " without Shift, and took no card.
+test('the keys 1 2 3 take a card by their place, and the number block by its digits', async ({ page }) => {
+  await page.goto('/?intro=0');
+  await page.click('#play');
+  await page.evaluate('game.view.composer.render = () => {}; game.lobby.setOptions({ startCards: 3 }); game.lobby.start()');
+  const press = async (key: string, code: string, before: number): Promise<unknown> => {
+    await page.waitForFunction(`game.match.phase === "pick" && game.match.players[0].cards.length === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`);
+    return page.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${code}' })); game.match.picks[0].chosen`);
+  };
+  expect(await press('ArrowDown', 'Numpad2', 0), 'without Num Lock').toBe(null);
+  expect(await press('\u00e9', 'Digit2', 0)).toBe(1);
+  expect(await press('3', 'Numpad3', 1)).toBe(2);
+  expect(await press('1', 'Digit1', 2)).toBe(0);
+});
