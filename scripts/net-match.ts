@@ -13,6 +13,10 @@ import { decode, encode } from '../src/sim/wire.ts';
 Object.assign(ROUND, { intro: 0.5, reveal: 0.8, revealMore: 0 }); // nothing happens in them, and a check has to be quick
 type Wire = { at: number; data: string | ArrayBuffer }[];
 
+/** What only the host decides, so every guest has to hear of each one. Of the others, for example blocks, guests show their own guess. */
+export const TOLD = ['hit', 'death', 'glass', 'effect', 'picked'] as const;
+const count = (all: Record<string, number>, events: GameEvent[]): void => { for (const e of events) all[e.type] = (all[e.type] ?? 0) + 1; };
+
 /** What is measured on the screen of one guest. */
 export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: number; shots: number; usedByHost: number; picks: number }
 
@@ -23,7 +27,8 @@ export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: nu
  */
 export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false, cards = 0) {
   const host = new Match(rules, seed), bots = rules.teams.map((_, i) => new Bot(seed * 10 + i));
-  let now = 0, rs = seed * 7919, bytes = 0, biggest = 0, hits = 0, i = 0, hostDeaths = 0, guestTime = 0;
+  let now = 0, rs = seed * 7919, bytes = 0, biggest = 0, i = 0, guestTime = 0;
+  const told: Record<string, number> = {};
   const arenas = new Set<string>();
   const rnd = () => ((rs = (rs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   // A lost message on the real channel is sent again, so it arrives late instead of never.
@@ -46,11 +51,11 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
     match.predict = true;
     match.events = [];
     const seen: Seen = { own: [], foe: [], ahead: [], twice: 0, shots: 0, usedByHost: 0, picks: 0 };
-    return { id, rtt, match, hs, gs, seen, up: [] as Wire, down: [] as Wire, keys: new Set<string>(), used: new Set<string>(), late: new Set<string>(), deaths: 0, picked: 0 };
+    return { id, rtt, match, hs, gs, seen, up: [] as Wire, down: [] as Wire, keys: new Set<string>(), used: new Set<string>(), late: new Set<string>(), told: {} as Record<string, number>, picked: 0 };
   });
   const show = (g: (typeof guests)[0], list: GameEvent[]): void => {
+    count(g.told, list);
     for (const e of list) {
-      if (e.type === 'death') g.deaths++;
       if (e.type !== 'shoot' || e.id !== g.id) continue;
       if (g.keys.has(e.key)) g.seen.twice++;
       g.keys.add(e.key);
@@ -76,9 +81,8 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       const events = host.events;
       arenas.add(host.arena.name);
       host.events = [];
+      count(told, events);
       for (const e of events) {
-        if (e.type === 'hit') hits++;
-        if (e.type === 'death') hostDeaths++;
         if (e.type === 'shoot') guests[e.id - 1]?.used.add(e.key);
         // What a guest fires until it hears that it is out, or that the fight is over, cannot count.
         for (const g of guests) if (e.type === 'fightOver' || (e.type === 'death' && e.id === g.id)) for (const k of g.keys) if (!g.used.has(k)) g.late.add(k);
@@ -108,12 +112,12 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       if (o.msg) send(g.up, g.rtt, o.msg);
     }
   }
-  for (const { match, deaths, id, keys, used, late, seen } of guests) {
+  for (const { match, told: heard, id, keys, used, late, seen } of guests) {
     seen.shots = [...keys].filter((k) => used.has(k) || !late.has(k)).length;
     seen.usedByHost = used.size;
     if (match.score.join() !== host.score.join()) throw new Error(`the score of guest ${id} differs`);
-    if (deaths !== hostDeaths) throw new Error(`the deaths of guest ${id} differ: ${deaths} ${hostDeaths}`);
+    for (const type of TOLD) if (heard[type] !== told[type]) throw new Error(`guest ${id} was told of ${heard[type] ?? 0} events "${type}", the host had ${told[type] ?? 0}`);
     if (match.players.some((p, k) => p.cards.join() !== host.players[k].cards.join())) throw new Error(`the cards of guest ${id} differ`);
   }
-  return { arenas, guests: guests.map((g) => g.seen), bytes, biggest, hits, seconds: i * DT, score: host.score, guestStep: guestTime / i / guests.length };
+  return { arenas, guests: guests.map((g) => g.seen), bytes, biggest, told, seconds: i * DT, score: host.score, guestStep: guestTime / i / guests.length };
 }
