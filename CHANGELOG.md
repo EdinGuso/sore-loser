@@ -4,9 +4,15 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 
 ## 2026-12-30
 - Whoever drops out of a running match gets the place back from the bot before the next fight, with the cards that place has by then, decided by the owner. A friend had dropped out and had to wait for the end of the match. It works after a reload, after a lost
-  connection and in a closed tab that is brought back with Ctrl+Shift+T, but not in a new tab, and in every team size. One against one still waits up to 12 seconds for a silent connection, then the bot plays on there, too. No longer waiting and no button.
+  connection and in another tab of the same browser, and in every team size. One against one still waits up to 12 seconds for a silent connection, then the bot plays on there, too. No longer waiting and no button.
 - The place is given back while nobody can fight yet: at the start of the next fight, or at once when the introduction of the current one still runs. So there are always at least the 3, 2, 1 to look around.
-- A random number tells the host who is back, not the name, because everybody could type that. It belongs to one tab and one game, is never sent to other guests, and is another one in every game, so that a host cannot use it elsewhere.
+- Random numbers tell the host who is back, not the name, because everybody could type that. One belongs to the tab and one to the browser. They are never sent to other guests, and are others in every game, so that a host cannot use them elsewhere.
+- The number of the browser is there because people close a tab and open the link again, decided by the owner. It counts only when the tab is unknown and the one before is gone or has been silent for 3 seconds, as after a crash. So a second tab beside an open one is still a player
+  of its own, for two people on one PC or for testing alone. The browser keeps it only for the last game. Whoever was removed is somebody new in a new tab, as before.
+- Somebody new takes over a bot at the start of the next fight, with everything it has, decided by the owner. Before, they waited for the end of the match. It is the same moment and the same way as for whoever comes back, and those go first. New people go to the team with fewer people.
+- The place of somebody who has dropped out is given to somebody new only when there is no other bot, decided by the owner. After that, whoever dropped out is somebody new, also for their team after the match.
+- Whoever has a place in the match gets in when 8 people are there, too. Before, the game was full as soon as somebody else had come. After the match those who were in it have the places, and whoever came last reads that the game is full.
+- The time to pick is limited as soon as friends are invited, not only when some are there at the start. The rules of a match cannot change while it runs, and a friend can now join a match that the host has started alone.
 - When the same number comes twice, the newest connection counts and the old one is closed. After a crash or a lost line the host would otherwise keep the old one for 12 seconds. So a copied tab takes over instead of being a second player.
 - Whoever comes back keeps the name from before for the rest of the match. A name that a bot stands in for is not given to somebody else.
 - When a match ends, whoever was in it gets a seat before somebody new. Otherwise a stranger could take the place in the team of a friend who was just coming back.

@@ -45,10 +45,11 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code in a new tab. To prevent that, leave and invite again: that makes a new code.
 - The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
-- Who comes during a match waits in the lobby and plays from the next match on. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody. So the game asks the host first, also before ending a match for everybody.
-- Whoever drops out of a match and joins again in the same tab gets the place back from the bot before the next fight, with the cards it has by then. One against one, too. This works after a reload, after a lost connection (press JOIN AGAIN) and when a closed tab is brought back with Ctrl+Shift+T. Whoever opens the link in a new tab counts as somebody new and waits for the next match.
+- Who comes during a match takes over a bot at the start of the next fight, with everything it has: cards, points and team. New people go to the team with fewer people. Without a bot they wait in the lobby for the next match. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody. So the game asks the host first, also before ending a match for everybody.
+- Whoever drops out of a match and joins again gets the place back from the bot before the next fight, with the cards it has by then. One against one, too, and also when 8 people are there by now. This works after a reload, after a lost connection (press JOIN AGAIN) and in a new tab of the same browser. The place is only given to somebody new when there is no other bot. Then whoever comes back later counts as new, too.
+- When there are more than 8 people at the end of a match, those who were in it stay, and whoever came last reads that the game is full.
 - When a guest switches to another window, a match with one guest and no bots waits. In all others a bot plays for them until they are back. Without a time limit for picking, it also picks their card after 20 seconds.
-- Whoever reloads the page comes back to the same game, in the lobby also to the same team. When the same game is open in two copies of a tab, the newest one counts and the other one is sent away.
+- Whoever reloads the page comes back to the same game, in the lobby also to the same team. When the same game is open in two copies of a tab, the newest one counts and the other one is sent away. Whoever opens the link in another tab while the first one is still in the game is a second player.
 - Every guest connects directly to the host. The host's browser runs the match, so it has to stay open and visible.
 - Up to a delay (ping) of about 150 ms, neither the host nor the guest has an advantage. Above that, the host has one.
 - The host and each guest can see each other's internet address (IP). Guests cannot see those of other guests. Play only with people you know.
@@ -57,11 +58,11 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 
 ## Privacy
 
-There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, settings and options on your own PC.
+There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, settings and options on your own PC, and the code of the last game you joined with a random number, so that you get your place back.
 
 - GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
 - When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
-- The host and each guest see each other's address. The host also gets your name, a random number for this browser tab and this game, and whether you look at another window. The number tells the host who is back and who was removed. The other guests see your name, but never the number.
+- The host and each guest see each other's address. The host also gets your name, two random numbers, and whether you look at another window. One number belongs to this browser tab, the other one to this browser, and both are different in every game. They tell the host who is back and who was removed, and also when two tabs belong to the same browser. The other guests see your name, but never the numbers.
 
 ## Rules
 
@@ -71,7 +72,7 @@ There are no accounts, no cookies, no ads and no counting of visitors. The brows
 - A card is only offered when it does something for you, and when its downside still costs you something. One of the three leans towards what you already have.
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
-- With other people, picking takes at most 20 seconds, then a random card is taken.
+- Once friends are invited, picking takes at most 20 seconds, then a random card is taken.
 - When everybody has picked, all taken tickets stay on the screen: one or two for 4 seconds, three or four for 6, more for 8, and between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
 - Up to four of them say in words what they do. With more, point at one, or use Tab. While you still choose, point at a head at the top to see what that person has taken.
 - Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
