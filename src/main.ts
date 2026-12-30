@@ -79,8 +79,8 @@ const input = new Input($<HTMLCanvasElement>('view'), {
   playing: () => mode === 'play' && !picking() && !range.open,
   look: (dx, dy) => {
     if (play.match.phase === 'intro') return;
-    view.yaw -= dx;
-    view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch - dy));
+    view.lens.yaw -= dx;
+    view.lens.pitch = Math.max(-1.45, Math.min(1.45, view.lens.pitch - dy));
   },
   watch: (by) => {
     if (view.watch === play.me) return false;
@@ -104,7 +104,7 @@ const input = new Input($<HTMLCanvasElement>('view'), {
       if (key !== 'Escape') return true;
     }
     if (key === 'Escape' && !input.locked) { pause(); return true; }
-    if (key === 'KeyV' && !e.repeat) { view.firstPerson = !view.firstPerson; hud.toast(view.firstPerson ? 'First person' : 'Third person'); return true; }
+    if (key === 'KeyV' && !e.repeat) { view.lens.firstPerson = !view.lens.firstPerson; hud.toast(view.lens.firstPerson ? 'First person' : 'Third person'); return true; }
     return false;
   },
   released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && !range.open && play.match.phase !== 'matchOver') pause(); },
@@ -135,7 +135,7 @@ function openShelf(on: boolean): void {
 $('view').addEventListener('click', () => { if (range.open) openShelf(false); });
 
 /** What the player who sits here does in the next step. */
-const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' && !range.open ? input.command(view.yaw, view.aimPoint(m)) : input.rest());
+const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' && !range.open ? input.command(view.lens.yaw, view.aimPoint(m)) : input.rest());
 
 /** Saves the match as a file that replays it exactly, for bug reports. It holds no names or addresses. */
 async function saveRecording(): Promise<void> {
@@ -640,8 +640,8 @@ function frame(now: number): void {
   for (; acc >= DT; acc -= DT) play.step(command).forEach(onEvent);
   const { match, me } = play;
   if (auto && mode === 'play') {
-    view.yaw = match.players[me].yaw;
-    view.pitch = match.players[me].pitch;
+    view.lens.yaw = match.players[me].yaw;
+    view.lens.pitch = match.players[me].pitch;
   }
   if ((auto || attract()) && canPick()) {
     const i = bot.pick(match);

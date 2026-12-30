@@ -12,11 +12,11 @@ async function openFrozen(page: Page): Promise<void> {
 // Bug (2026-12-29): the first step turned the player to where the camera behind the menu looked, and the view then took that over.
 test('the shooting range opens with a look at the dummies', async ({ page }) => {
   await openFrozen(page);
-  await page.evaluate('game.view.yaw = 1.5');
+  await page.evaluate('game.view.lens.yaw = 1.5');
   await page.click('#toRange');
   await page.clock.runFor(200);
   expect(await page.evaluate('game.match.clock'), 'the range did not run').toBeGreaterThan(0);
-  expect(Math.abs(await page.evaluate<number>('game.view.yaw'))).toBeLessThan(0.2);
+  expect(Math.abs(await page.evaluate<number>('game.view.lens.yaw'))).toBeLessThan(0.2);
 });
 
 test('TAB gives the mouse to the cards of the shooting range and back, also pressed quickly', async ({ page }) => {
