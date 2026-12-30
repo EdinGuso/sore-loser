@@ -224,19 +224,50 @@ test('the card pick shows up when the pause is open online', async ({ page }) =>
   await expect(page.locator('#pause')).toBeHidden();
 });
 
-// Bug (2026-12-29): on French keyboards the keys 1 2 3 give & e-acute " without Shift, and took no card.
-test('the keys 1 2 3 take a card by their place, and the number block by its digits', async ({ page }) => {
-  await page.goto('/?intro=0');
-  await page.click('#play');
-  await page.evaluate('game.view.composer.render = () => {}; game.lobby.setOptions({ startCards: 3 }); game.lobby.start()');
-  const press = async (key: string, code: string, before: number): Promise<unknown> => {
-    await page.waitForFunction(`game.match.phase === "pick" && game.match.players[0].cards.length === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`);
-    return page.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${code}' })); game.match.picks[0].chosen`);
-  };
-  expect(await press('ArrowDown', 'Numpad2', 0), 'without Num Lock').toBe(null);
-  expect(await press('\u00e9', 'Digit2', 0)).toBe(1);
-  expect(await press('3', 'Numpad3', 1)).toBe(2);
-  expect(await press('1', 'Digit1', 2)).toBe(0);
+test('everybody can change their name in the lobby, also who came by a link', async ({ page, browser }) => {
+  await host(page);
+  const mia = await (await browser.newContext()).newPage();
+  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  await mia.click('#joinGo');
+  await expect(mia.locator('#ready')).toBeVisible();
+  await mia.evaluate('game.view.composer.render = () => {}');
+  await mia.fill('#myName', '');
+  await mia.locator('#myName').pressSequentially('Zo');
+  await page.click('#fill-2'); // a new list with other teeth in the middle of typing
+  await expect(mia.locator('.jaw li')).toHaveCount(4);
+  await mia.keyboard.type('e 1');
+  await mia.keyboard.press('Enter');
+  await expect(page.locator('.jaw li.guest')).toHaveAttribute('title', 'Zoe 1');
+  await expect(mia.locator('.jaw .me')).toHaveAttribute('title', 'Zoe 1');
+  await page.fill('#myName', '<b>Kim\u202e</b>');
+  await page.press('#myName', 'Enter');
+  await expect(mia.locator('.jaw li.host')).toHaveAttribute('title', '<b>Kim</b>');
+  await expect(page.locator('#myName')).toHaveValue('<b>Kim</b>');
+  // A click on a tooth that ends the typing counts too, although all teeth are new then.
+  await page.fill('#myName', 'Kim');
+  await page.click('#bot-0', { delay: 100 });
+  await expect(page.locator('#team0 li:not(.free)')).toHaveCount(3);
+  await expect(page.locator('.jaw .me')).toHaveAttribute('title', 'Kim');
+  await mia.reload();
+  await expect(mia.locator('#name')).toHaveValue('Zoe 1');
+});
+
+// Bugs (2026-12-29): when the host ended the match, guests were in the lobby in the middle of a fight without a word. And they read
+// that "the others" see their internet address, but only the host does.
+test('a guest is told that the host has ended the match, and who can see the internet address', async ({ page, browser }) => {
+  await host(page);
+  await expect(page.locator('#lobbyNote')).toContainText('The others can see your internet address');
+  const mia = await (await browser.newContext()).newPage();
+  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  await expect(mia.locator('.address')).toContainText('The host can see your internet address');
+  await mia.click('#joinGo');
+  await expect(mia.locator('#lobbyNote button')).toHaveAttribute('aria-label', 'The host can see your internet address');
+  await page.click('#go');
+  await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
+  await page.evaluate('game.lobby.stop()');
+  await expect(mia.locator('#ready')).toBeVisible();
+  await expect(mia.locator('#toast')).toHaveText('The host has ended the match');
+  await expect(page.locator('#toast')).not.toContainText('ended');
 });
 
 // Bug (2026-12-29): the Tab key went on to buttons that were under the open list, after the arenas to nearly all of them.
@@ -264,20 +295,17 @@ test('an open list in the options closes when the Tab key leaves it, and the mou
   for (const n of [1, 0]) { await page.click('#tile-health'); await expect(open).toHaveCount(n); }
 });
 
-// Bugs (2026-12-29): when the host ended the match, guests were in the lobby in the middle of a fight without a word. And they read
-// that "the others" see their internet address, but only the host does.
-test('a guest is told that the host has ended the match, and who can see the internet address', async ({ page, browser }) => {
-  await host(page);
-  await expect(page.locator('#lobbyNote')).toContainText('The others can see your internet address');
-  const mia = await (await browser.newContext()).newPage();
-  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
-  await expect(mia.locator('.address')).toContainText('The host can see your internet address');
-  await mia.click('#joinGo');
-  await expect(mia.locator('#lobbyNote button')).toHaveAttribute('aria-label', 'The host can see your internet address');
-  await page.click('#go');
-  await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
-  await page.evaluate('game.lobby.stop()');
-  await expect(mia.locator('#ready')).toBeVisible();
-  await expect(mia.locator('#toast')).toHaveText('The host has ended the match');
-  await expect(page.locator('#toast')).not.toContainText('ended');
+// Bug (2026-12-29): on French keyboards the keys 1 2 3 give & e-acute " without Shift, and took no card.
+test('the keys 1 2 3 take a card by their place, and the number block by its digits', async ({ page }) => {
+  await page.goto('/?intro=0');
+  await page.click('#play');
+  await page.evaluate('game.view.composer.render = () => {}; game.lobby.setOptions({ startCards: 3 }); game.lobby.start()');
+  const press = async (key: string, code: string, before: number): Promise<unknown> => {
+    await page.waitForFunction(`game.match.phase === "pick" && game.match.players[0].cards.length === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`);
+    return page.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${code}' })); game.match.picks[0].chosen`);
+  };
+  expect(await press('ArrowDown', 'Numpad2', 0), 'without Num Lock').toBe(null);
+  expect(await press('\u00e9', 'Digit2', 0)).toBe(1);
+  expect(await press('3', 'Numpad3', 1)).toBe(2);
+  expect(await press('1', 'Digit1', 2)).toBe(0);
 });

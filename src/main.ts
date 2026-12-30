@@ -156,7 +156,7 @@ function applySettings(): void {
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
-  $<HTMLInputElement>('name').value = $('bandName').textContent = name;
+  $<HTMLInputElement>('name').value = $<HTMLInputElement>('myName').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
   for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
   for (const id of SLIDERS) { const e = $<HTMLInputElement>(id); e.value = String(settings[id]); showSlider(e); }
@@ -174,8 +174,11 @@ for (const id of SLIDERS) $(id).oninput = () => {
   applySettings();
   if (id === 'volume' || id === 'effects') { sound.unlock(); sound.tick(); }
 };
-$('name').onchange = () => { settings.name = cleanName($<HTMLInputElement>('name').value) || settings.name; applySettings(); };
-$('name').onkeydown = (e) => { if (e.key === 'Enter') $('name').blur(); };
+// On the start screen, and in the lobby for whoever came by a link.
+for (const id of ['name', 'myName']) {
+  $(id).onchange = () => { settings.name = cleanName($<HTMLInputElement>(id).value) || settings.name; applySettings(); lobby?.rename(settings.name); };
+  $(id).onkeydown = (e) => { if (e.key === 'Enter') $(id).blur(); };
+}
 for (const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick = () => togglePanel(b.dataset.panel!, b);
 /** In words until somebody has read it once, then a symbol. Guests are connected only to the host. */
 function showAddress(box: HTMLElement): void {
@@ -322,6 +325,8 @@ let lastOptions: Options | null = null; // null until a guest has seen them for 
 function showLobby(): void {
   const s = lobby?.state;
   if (!lobby || !s) return;
+  // New teeth would swallow a click that is just happening on one, for example the click that ends typing a name.
+  if (document.querySelector('.jaw button:active')) { addEventListener('mouseup', () => setTimeout(events.changed), { once: true }); return; }
   const host = lobby.role === 'host', { online } = lobby, waits = s.me < 0, me = s.seats[s.me];
   $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;

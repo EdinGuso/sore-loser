@@ -66,7 +66,7 @@ export interface LobbyLink extends Connection {
   close(why?: Why): void;
 }
 
-interface Person extends Guest { link: LobbyLink; name: string; token: string; ready: boolean; asked: number; awaySince: number }
+interface Person extends Guest { link: LobbyLink; name: string; token: string; ready: boolean; asked: number; awaySince: number; namedSince: number }
 /** person: null for a bot, and for the host, who is always the first. gone: who left during the match, so that a bot plays on. */
 interface Place { team: number; name: string; person: Person | null; gone?: Person | undefined }
 
@@ -118,6 +118,7 @@ export class HostLobby {
     if (m.t === 'hello') { if (!person) this.welcome(m, link); return; }
     if (!person) return;
     if (m.t === 'away') { if (Number(m.k) > person.awaySince) { person.awaySince = Number(m.k); person.away = m.v === true; } }
+    else if (m.t === 'name') { if (Number(m.k) > person.namedSince) { person.namedSince = Number(m.k); this.rename(m.name, person); } }
     else if (m.t !== 'set') this.play?.receive(m, link);
     else if (Number.isInteger(m.k) && (m.k as number) > person.asked) {
       person.asked = m.k as number;
@@ -138,8 +139,8 @@ export class HostLobby {
     const old = token && [...this.people, ...this.waiting].find((p) => p.token === token);
     if (old) { this.left(old.link); old.link.close('elsewhere'); }
     if (this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
-    const person: Person = { link, away: m.away === true, name: '', token, ready: false, asked: 0, awaySince: 0 };
-    person.name = this.placeOf(person)?.gone!.name ?? this.free(cleanName(m.name) || 'Friend');
+    const person: Person = { link, away: m.away === true, name: '', token, ready: false, asked: 0, awaySince: 0, namedSince: 0 }, back = this.placeOf(person);
+    person.name = this.free(cleanName(m.name) || 'Friend', back, back?.gone);
     if (this.playing) this.waiting.push(person); else this.seat(person);
     this.changed();
   }
@@ -156,6 +157,7 @@ export class HostLobby {
         this.play!.leave(link);
         this.names[id] = place.name = `Bot (${name})`;
         place.gone = person;
+        person.name = name; // the one of this match, also when they have changed it since the start
         this.sent++;
         for (const p of this.people) p.link.send({ t: 'left', n: this.sent, g: this.game, id });
       } else if (this.even) place.name = this.botName(); else this.places.splice(this.places.indexOf(place), 1);
@@ -173,9 +175,9 @@ export class HostLobby {
     if (!back.length) return;
     this.waiting = this.waiting.filter((p) => !back.includes(p));
     const ids = back.map((person) => {
-      const place = this.placeOf(person)!, id = this.inMatch.indexOf(place);
-      Object.assign(place, { person, name: person.name, gone: undefined });
-      this.names[id] = person.name;
+      const place = this.placeOf(person)!, id = this.inMatch.indexOf(place), { name } = place.gone!;
+      Object.assign(place, { person, name, gone: undefined });
+      this.names[id] = name;
       this.play!.join(id, person);
       return id;
     });
@@ -183,15 +185,30 @@ export class HostLobby {
     this.sent++;
     back.forEach((person, i) => {
       this.sendStart(person, ids[i]);
-      for (const p of here) p.link.send({ t: 'back', n: this.sent, g: this.game, id: ids[i], name: person.name });
-      this.on.back(person.name);
+      for (const p of here) p.link.send({ t: 'back', n: this.sent, g: this.game, id: ids[i], name: this.names[ids[i]] });
+      this.on.back(this.names[ids[i]]);
     });
   }
   private sendStart(to: Person, you: number): void { to.link.send({ t: 'start', n: this.sent, g: this.game, you, rules: this.play!.match.rules, names: this.names }); }
 
-  /** The same name twice gets a number. */
-  private free(name: string): string {
-    const taken = [...this.places, ...this.waiting, ...this.places.flatMap((p) => p.gone ?? [])].map((p) => p.name);
+  /**
+   * Changes the name of a guest, or of the host. A match keeps the names it has started with, also for whoever comes back:
+   * then the new one counts from the next lobby on.
+   */
+  rename(to: unknown, person: Person | null = null): void {
+    const name = cleanName(to), place = person ? this.places.find((p) => p.person === person) : this.places[0], back = person ? this.placeOf(person) : undefined;
+    if (!name) return;
+    const free = this.free(name, person, place, back, back?.gone);
+    if (person) person.name = free;
+    if (place && !this.playing) place.name = free;
+    this.changed();
+  }
+
+  /** Everything with a name: somebody can have another one in the match than afterwards. */
+  private get named(): { name: string }[] { return [...this.places, ...this.waiting, ...this.people, ...this.places.flatMap((p) => p.gone ?? [])]; }
+  /** The same name twice gets a number. own: what belongs to the same person, and does not count. */
+  private free(name: string, ...own: ({ name: string } | null | undefined)[]): string {
+    const taken = this.named.filter((p) => !own.includes(p)).map((p) => p.name);
     let free = name;
     for (let n = 2; taken.includes(free); n++) free = `${[...name].slice(0, NAME_LENGTH - 2).join('')} ${n}`;
     return free;
@@ -268,7 +285,7 @@ export class HostLobby {
     this.changed();
   }
 
-  private botName(): string { return BOT_NAMES.find((n) => ![...this.places, ...this.waiting].some((p) => p.name === n)) ?? 'Bot'; }
+  private botName(): string { return BOT_NAMES.find((n) => !this.named.some((p) => p.name === n)) ?? 'Bot'; }
   private seatBot(team: number): void { this.places.push({ team, name: this.botName(), person: null }); }
 
   /** Makes the teams equal: moves a bot, takes one away or adds one. */
@@ -385,6 +402,7 @@ export class GuestLobby {
 
   ready(ready: boolean): void { this.ask({ ready, seen: this.seen }); }
   switchTeam(): void { this.ask({ other: true }); }
+  rename(name: string): void { this.link.send({ t: 'name', name: cleanName(name), k: ++this.asked }); }
   private ask(what: object): void { this.link.send({ t: 'set', k: ++this.asked, ...what }); }
 
   /** Tells the host that this person looks at another window, or is back. */
