@@ -148,8 +148,8 @@ export class View {
     this.resize();
   }
 
-  /** Puts the players of a new match on screen. bars: whether one sees the health of the others over their heads. */
-  setup(m: Match, me: number, names: string[], bars = m.players.length === 2): void {
+  /** Puts the players of a new match on screen, without their names. bars: whether one sees the health of the others over their heads. */
+  setup(m: Match, me: number, bars = m.players.length === 2): void {
     this.me = this.watch = me;
     this.yaw = m.players[me].yaw; // the first step may already turn the player to where the camera looks
     this.teams = m.players.map((p) => p.team);
@@ -161,7 +161,6 @@ export class View {
     this.chars = m.players.map((p) => this.character(p.id, bars && p.id !== me));
     this.spots = m.players.map(() => new THREE.Vector3());
     this.offset = m.players.map(() => v3());
-    this.tags.setup(m, me, names);
     this.build(m.arena);
     this.shots.clear();
     this.shots.styles = [];

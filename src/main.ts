@@ -251,7 +251,7 @@ function setPlay(p: Play): void {
   play = p;
   rename();
   range.setup(p instanceof RangePlay ? p : null);
-  view.setup(p.match, p.me, names, range.play ? true : undefined);
+  view.setup(p.match, p.me, range.play ? true : undefined);
   bot = new Bot(seed());
   lastScene = '';
   drawn = false;
