@@ -6,6 +6,7 @@ import { POWER } from '../sim/config.ts';
 import { beforeVacuum } from '../sim/powers.ts';
 import { Piece } from './crowd.ts';
 import type { Shape } from './crowd.ts';
+import { pairsOf } from './pairs.ts';
 
 /*
  * What every card does to the character. Each one has its own place, so that all of them can be worn together:
@@ -28,6 +29,7 @@ export interface Now {
   far: number; // distance to the nearest opponent
   way: number; // direction to that opponent, seen from the character
   hp: number; // share of the health
+  followed: boolean; // the camera looks over this one's shoulder
 }
 
 export interface Worn { n: number; level: number; form: 0 | 1 | 2; tier: number }
@@ -134,6 +136,7 @@ export class Wearer {
     this.tier = 0;
     this.paper = false;
     this.grown = 1;
+    if (pairsOf(worn).has('ice')) { this.born = fresh.has('chill') || fresh.has('glass') ? born + 0.25 * late : -9; swan(this); }
     this.born = -9;
     this.feet.forEach((g, i) => { this.shoes.build(g, i ? 1 : -1); });
   }
@@ -145,6 +148,28 @@ const around = (n: number, r: number, put: (x: number, z: number, a: number) => 
 const over = (n: number, put: (at: Vec, i: number) => void): void => {
   for (let i = 0; i < n; i++) { const y = 1 - (2 * i + 1) / n, r = Math.sqrt(1 - y * y), a = i * 2.4; put([cos(a) * r, y, sin(a) * r], i); }
 };
+
+/** Ice Sculpture: a swan from a cold buffet, which melts with the health. Whoever carries it looks through it, because it stands where they aim. */
+function swan(w: Wearer): void {
+  const all: Piece[] = [], ice: More = { color: '#c4f4ff', glow: 0.4, tier: 1 };
+  w.hat(0.66, (g) => {
+    all.push(w.add(g, 'tube', [0.34, 0.05, 0.34], [0, 0.02, 0], { color: WHITE }), w.add(g, 'ring', [0.34, 0.34, 0.3], [0, 0.04, 0], { color: GOLD, glow: 0.5, turn: [PI / 2, 0, 0] }));
+    const bird = group(g, 0, 0.04, 0);
+    all.push(w.add(bird, 'ball', [0.17, 0.12, 0.23], [0, 0.11, 0.05], ice), w.add(bird, 'cone', [0.07, 0.17, 0.05], [0, 0.18, 0.28], { ...ice, turn: [0.9, 0, 0] }));
+    for (const x of [-1, 1]) for (let i = 0; i < 3; i++) all.push(w.add(bird, 'ball', [0.035, 0.14 - i * 0.025, 0.085], [x * (0.14 + i * 0.02), 0.21 - i * 0.015, i * 0.09], { ...ice, turn: [0.6 + i * 0.25, 0, -x * 0.35] }));
+    for (let i = 0; i < 9; i++) { const t = i / 8; all.push(w.add(bird, 'ball', 0.085 - 0.03 * t, [0, 0.14 + 0.42 * t, -0.13 - 0.12 * sin(t * PI * 1.25)], ice)); }
+    all.push(w.add(bird, 'ball', [0.075, 0.07, 0.1], [0, 0.58, -0.1], ice), w.add(bird, 'cone', [0.035, 0.13, 0.035], [0, 0.56, -0.24], { color: '#ffb02e', glow: 0.5, turn: [-PI / 2 - 0.25, 0, 0] }));
+    for (const x of [-1, 1]) all.push(w.add(bird, 'ball', 0.016, [x * 0.065, 0.6, -0.15], { color: DARK, glow: 0 }));
+    w.moves.push((s) => {
+      bird.scale.set(1.15 - 0.15 * s.hp, 0.35 + 0.65 * s.hp, 1.15 - 0.15 * s.hp);
+      bird.rotation.z = (1 - s.hp) * 0.25;
+      for (const o of all) o.fade = s.followed ? 0.5 : 1;
+    });
+  });
+  const puddle = group(w.ground);
+  for (const [x, z, r] of [[0, 0, 0.8], [0.6, 0.3, 0.42], [-0.62, -0.25, 0.46], [-0.2, 0.68, 0.36], [0.3, -0.66, 0.38]]) w.add(puddle, 'tube', [r, 0.02, r], [x, 0.03, z], { color: '#6fc4e0', glow: 0.02 });
+  w.moves.push((s) => { puddle.visible = s.p.grounded; const k = 0.6 + 0.4 * (1 - s.hp); puddle.scale.set(k, 1, k); });
+}
 
 export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
   // ---------- Gun ----------

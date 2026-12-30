@@ -203,7 +203,7 @@ export class View {
   /** Shows everybody side by side with all their cards, the winners in front. Until the next match. */
   showPodium(m: Match, winner: number): void {
     const mesh = new THREE.Group(), most = this.mostInTeam;
-    for (const c of this.chars) c.bar.visible = false;
+    for (const c of this.chars) c.bar.visible = c.followed = false;
     this.shots.clear();
     this.crowd.clear();
     for (const [i, w, color] of [[0, most * 2.7 + 2, COLORS[winner === this.teams[this.me] ? 0 : 1]], [1, most * 2.7 + 5, '#4a3490']] as const) {
@@ -421,7 +421,7 @@ export class View {
       let foe: THREE.Vector3 | null = null;
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
       const char = this.chars[p.id];
-      char.followed = !menu && p.id === this.watch;
+      char.followed = !menu && p.id === this.watch && !this.air && !this.paradeT;
       const now = char.update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
       const posing = !menu && hidden(m, p, this.me);
       char.bar.visible = !posing;
@@ -467,6 +467,7 @@ export class View {
     }
     if (p.fx.slowT > 0 && often(14)) fx.emit({ x: spot.x + Math.random() - 0.5, y: spot.y + Math.random(), z: spot.z + Math.random() - 0.5 }, { x: 0, y: -0.6, z: 0 }, 0.7, 0.05, '#d8f8ff', 1.7);
     if (p.fx.burn > 0 && often(45)) fx.emit({ x: spot.x + (Math.random() - 0.5) * 1.1, y: spot.y + 0.2 + Math.random(), z: spot.z + (Math.random() - 0.5) * 1.1 }, { x: 0, y: 2.8, z: 0 }, 0.45, 0.17 * p.stats.size, Math.random() < 0.5 ? '#ff5a1f' : '#ffc02e', 1.9, -2, 1);
+    if (pairs.has('ice') && often(5)) fx.emit({ x: spot.x + (Math.random() - 0.5) * p.stats.size, y: spot.y + 1.5 * p.stats.size, z: spot.z + (Math.random() - 0.5) * p.stats.size }, { x: 0, y: 0, z: 0 }, 0.45, 0.06, '#8fe6ff', 1, 12);
     if (p.fx.early > 0 && fast && often(12)) fx.rain({ x: spot.x, y: spot.y + 1.4, z: spot.z }, 0.4, '#4dabff', 2, 0.09);
     if ((p.fx.lap || pairs.has('ribbon') && fast) && often(22)) fx.rain({ x: spot.x, y: spot.y + 1, z: spot.z }, 0.4, ['#ffd83d', '#ff5dc8', '#4dabff', '#5dff8f'][Math.floor(Math.random() * 4)], 2, 0.08);
     if (p.stats.mood && p.hp < p.stats.maxHp / 2 && often(16)) fx.emit({ x: spot.x + (Math.random() - 0.5) * 1.1, y: spot.y + 1.2 * p.stats.size, z: spot.z + (Math.random() - 0.5) * 1.1 }, { x: 0, y: 2.6, z: 0 }, 0.6, 0.13, '#b8b0cc', 0.6, 0, 1);
