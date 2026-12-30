@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Box, V3 } from '../sim/math.ts';
+import { send } from './crowd.ts';
 import type { Style } from './shots.ts';
+import { additive } from './surfaces.ts';
 
 const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100; // TRAIL: new trail particles per picture
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
@@ -58,7 +60,7 @@ export class Effects {
       quad.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(SPRITES * size), size).setUsage(THREE.DynamicDrawUsage));
     }
     this.spriteMesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      ...additive, side: THREE.DoubleSide,
       vertexShader: `attribute vec4 place; attribute vec4 facing; attribute vec4 color; attribute float age; varying vec2 at; varying vec4 c; varying float t;
         void main(){
           at = position.xy; c = color; t = age;
@@ -93,7 +95,7 @@ export class Effects {
     }));
 
     this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      ...additive,
       vertexShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ vec4 p = modelViewMatrix * instanceMatrix * vec4(position,1.); n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); v = normalize(-p.xyz); c = instanceColor * smoothstep(1., 12., length(p.xyz)); gl_Position = projectionMatrix * p; }',
       fragmentShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c * (.08 + f * f), 1.); }',
     }), SHELLS);
@@ -375,11 +377,11 @@ export class Effects {
   }
 
   /** Drops that fly from one place to another. */
-  flow(from: V3, to: V3, n: number, color: Color, size = 0.08): void {
+  flow(from: V3, to: V3, n: number, color: Color): void {
     const t = 0.35;
     for (let i = this.many(n); i > 0; i--) {
       const j = (): number => (Math.random() - 0.5) * 3;
-      this.emit(from, { x: (to.x - from.x) / t + j(), y: (to.y - from.y) / t + j() + 3, z: (to.z - from.z) / t + j() }, t, size, color, 1.7, 6);
+      this.emit(from, { x: (to.x - from.x) / t + j(), y: (to.y - from.y) / t + j() + 3, z: (to.z - from.z) / t + j() }, t, 0.08, color, 1.7, 6);
     }
   }
 
@@ -471,11 +473,7 @@ export class Effects {
       c[i * 3] = a.r * shine; c[i * 3 + 1] = a.gr * shine; c[i * 3 + 2] = a.b * shine;
     }
     mesh.count = parts.length;
-    if (parts.length) for (const a of [mesh.instanceMatrix, mesh.instanceColor!]) {
-      a.clearUpdateRanges();
-      a.addUpdateRange(0, parts.length * a.itemSize); // only what is used goes to the graphics card
-      a.needsUpdate = true;
-    }
+    send(parts.length, mesh.instanceMatrix, mesh.instanceColor!);
   }
 
   private updateSprites(dt: number): void {
@@ -491,6 +489,6 @@ export class Effects {
       age.setX(i, f);
     });
     geometry.instanceCount = this.sprites.length;
-    for (const a of [place, facing, color, age]) a.needsUpdate = true;
+    send(this.sprites.length, place, facing, color, age);
   }
 }

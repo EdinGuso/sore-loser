@@ -10,16 +10,10 @@ import type { Panes } from '../sim/mechanics.ts';
 import { Leaf } from './leaf.ts';
 import { partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
-import { additive, block, disc, KINDS, SHARED, shared, sized, surface } from './surfaces.ts';
+import { additive, block, disc, KINDS, SHARED, shared, sized, surface, tinted } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
-
-function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.BufferGeometry {
-  const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) rgb.set([r, g, b], i * 3);
-  return geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-}
 
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
@@ -246,21 +240,17 @@ export class ArenaView {
     });
     this.clear = boxes.flatMap((b, i) => (b.glass && !replaced(b) ? [i] : []));
     const glass = this.clear.map((i) => boxes[i]).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
-    this.glass = this.panes = null;
-    if (glass.length) {
-      const all = mergeGeometries(glass);
-      all.setAttribute('health0', new THREE.BufferAttribute(new Float32Array(all.attributes.position.count).fill(1), 1));
-      this.glass = new THREE.Mesh(all, mats.glass);
-      this.glass.receiveShadow = true;
-      this.glass.renderOrder = 3;
-      this.built.add(this.glass);
-    }
-    const panes = glazing(boxes);
-    if (panes.length) {
-      const all = mergeGeometries(panes), mesh = new THREE.Mesh(all.setAttribute('health0', new THREE.BufferAttribute(new Float32Array(all.attributes.position.count).fill(1), 1)), mats.glass);
+    const clear = (list: THREE.BufferGeometry[]): THREE.Mesh | null => {
+      if (!list.length) return null;
+      const all = mergeGeometries(list), mesh = new THREE.Mesh(all.setAttribute('health0', new THREE.BufferAttribute(new Float32Array(all.attributes.position.count).fill(1), 1)), mats.glass);
       mesh.renderOrder = 3;
       this.built.add(mesh);
-    }
+      return mesh;
+    };
+    this.panes = null;
+    this.glass = clear(glass);
+    if (this.glass) this.glass.receiveShadow = true;
+    clear(glazing(boxes));
     this.onGlass = null;
     if (boxes.some((b, i) => b.glass && parts[i].length)) {
       let to = 0;

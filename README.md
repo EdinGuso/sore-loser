@@ -213,6 +213,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/pick.ts` | The card pick, and the board with the taken cards |
 | `src/view/values.ts` | The numbers on the papers beside the card pick |
 | `src/view/intro.ts`, `lines.ts` | The introduction of an arena, and the line for each special thing |
+| `src/view/lens.ts` | The camera: behind the player, in first person, and on its way down from above |
 | `src/view/flight.ts` | The way of the camera down to the player |
 | `src/view/hud.ts` | Everything on the screen during a fight |
 | `src/view/look.ts` | Eyes that follow the mouse, and the panels for settings and controls |
@@ -256,7 +257,7 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/props.ts` | What is only drawn in an arena: how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/props.test.ts` checks that it never looks like a place to stand or to hide |
 | `src/view/leaf.ts` | The page that turns in Pop-up Book |
 | `src/view/cat.ts` | The Cat: the cat behind the table. Only her paws are blocks for the rules |
-| `src/view/view.ts` | Puts the picture of a match together, and moves the camera |
+| `src/view/view.ts` | Puts the picture of a match together |
 | `src/view/world.ts` | Sky, energy field, rocks and light |
 | `src/view/effects.ts` | Particles, flashes and what each event looks like |
 | `src/view/events.ts` | Pictures and sound for everything that happens in a match |

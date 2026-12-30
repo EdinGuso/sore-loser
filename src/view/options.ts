@@ -4,7 +4,7 @@ import { cleanRules, DEADLY, FUN, FUN_IDS } from '../sim/rules.ts';
 import type { Options } from '../sim/rules.ts';
 import { headshot, scrap } from './draw.ts';
 import type { Skin } from './draw.ts';
-import { draw, make } from './hud.ts';
+import { button, draw, make } from './hud.ts';
 import { symbol } from './symbols.ts';
 import type { SymbolId } from './symbols.ts';
 
@@ -12,32 +12,34 @@ type Key = keyof Options;
 type Value = Options[Key];
 /** A choice without a value gives the setting back to the game, which then picks what fits. hint: words for whoever points at it. */
 type Choice = [Value, string, string?];
-interface Entry { key: Key; sign: SymbolId; label: string; hint?: string; choices?: Choice[]; range?: [min: number, max: number, step: number]; count?: [min: number, max: number] }
+interface Setting { sign: SymbolId; label: string; hint?: string; choices?: Choice[]; range?: [min: number, max: number, step: number]; count?: [min: number, max: number] }
 
 /** What people change often, in the order it is shown. choices: buttons, range: buttons in percent, count: a number with - and +. */
-const OFTEN: Entry[] = [
-  { key: 'rounds', sign: 'cup', label: 'rounds', hint: 'To win the match', count: [1, 100] },
-  { key: 'fights', sign: 'onKnockOut', label: 'fights a round', choices: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
-  { key: 'bots', sign: 'robot', label: 'bots', choices: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']] },
-  { key: 'arenas', sign: 'arena', label: 'arenas' },
-  { key: 'fun', sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },
-  { key: 'quality', sign: 'star', label: 'cards', hint: 'How good the cards are', choices: [[0, 'Simple', 'Only common cards'], [1, 'No yellow', 'No legendary cards'], [2, 'Normal', 'All cards'], [3, 'Better', 'Epic and legendary cards more often'], [4, 'The best', 'Only epic and legendary cards']] },
-  { key: 'startCards', sign: 'cards', label: 'starting cards', hint: 'Picked before the first fight', choices: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
-  { key: 'cardsForAll', sign: 'team', label: 'who gets cards', choices: [[undefined, 'Losers'], [true, 'All']] },
-];
-/** Below the line. Extremes belong to the fun modifiers. */
-const FINE: Entry[] = [
-  { key: 'health', sign: 'health', label: 'health', range: [50, 300, 25] },
-  { key: 'speed', sign: 'speed', label: 'running', range: [70, 150, 10] },
-  { key: 'bulletSpeed', sign: 'bulletSpeed', label: 'bullet speed', range: [50, 200, 25] },
-  { key: 'gravity', sign: 'gravity', label: 'gravity', range: [60, 120, 10] },
-  { key: 'fallDamage', sign: 'fall', label: 'falling costs', choices: [[0, '0'], [15, '15'], [30, '30'], [50, '50'], [DEADLY, 'All']] },
-  { key: 'pickTime', sign: 'clock', label: 'time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
-  { key: 'timeLimit', sign: 'clock', label: 'time for a fight', hint: 'Then the field rises. Auto: 180 s, in teams 90 s', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [180, '180 s']] },
-  { key: 'friendlyFire', sign: 'ownHit', label: 'friendly fire', hint: 'Shots hurt teammates too', choices: [[undefined, 'Off'], [true, 'On']] },
-  { key: 'help', sign: 'helper', label: 'help small team', hint: 'The smaller team gets more health', choices: [[false, 'Off'], [undefined, 'On']] },
-];
-const LIST = [...OFTEN, ...FINE];
+const OFTEN = {
+  rounds: { sign: 'cup', label: 'rounds', hint: 'To win the match', count: [1, 100] },
+  fights: { sign: 'onKnockOut', label: 'fights a round', choices: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
+  bots: { sign: 'robot', label: 'bots', choices: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']] },
+  arenas: { sign: 'arena', label: 'arenas' },
+  fun: { sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },
+  quality: { sign: 'star', label: 'cards', hint: 'How good the cards are', choices: [[0, 'Simple', 'Only common cards'], [1, 'No yellow', 'No legendary cards'], [2, 'Normal', 'All cards'], [3, 'Better', 'Epic and legendary cards more often'], [4, 'The best', 'Only epic and legendary cards']] },
+  startCards: { sign: 'cards', label: 'starting cards', hint: 'Picked before the first fight', choices: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
+  cardsForAll: { sign: 'team', label: 'who gets cards', choices: [[undefined, 'Losers'], [true, 'All']] },
+} satisfies Partial<Record<Key, Setting>>;
+/** Below the line. Extremes belong to the fun modifiers. The type-check names a setting that is in neither of the two. */
+const FINE: Record<Exclude<Key, keyof typeof OFTEN>, Setting> = {
+  health: { sign: 'health', label: 'health', range: [50, 300, 25] },
+  speed: { sign: 'speed', label: 'running', range: [70, 150, 10] },
+  bulletSpeed: { sign: 'bulletSpeed', label: 'bullet speed', range: [50, 200, 25] },
+  gravity: { sign: 'gravity', label: 'gravity', range: [60, 120, 10] },
+  fallDamage: { sign: 'fall', label: 'falling costs', choices: [[0, '0'], [15, '15'], [30, '30'], [50, '50'], [DEADLY, 'All']] },
+  pickTime: { sign: 'clock', label: 'time to pick', hint: 'Auto: 20 s, alone no limit', choices: [[undefined, 'Auto'], [10, '10 s'], [20, '20 s'], [30, '30 s'], [0, 'No limit']] },
+  timeLimit: { sign: 'clock', label: 'time for a fight', hint: 'Then the field rises. Auto: 180 s, in teams 90 s', choices: [[undefined, 'Auto'], [0, 'Off'], [60, '60 s'], [90, '90 s'], [120, '120 s'], [180, '180 s']] },
+  friendlyFire: { sign: 'ownHit', label: 'friendly fire', hint: 'Shots hurt teammates too', choices: [[undefined, 'Off'], [true, 'On']] },
+  help: { sign: 'helper', label: 'help small team', hint: 'The smaller team gets more health', choices: [[false, 'Off'], [undefined, 'On']] },
+};
+type Entry = Setting & { key: Key };
+const listed = (all: object): Entry[] => Object.entries(all).map(([key, setting]) => ({ key, ...setting }));
+const LIST = listed({ ...OFTEN, ...FINE });
 
 const PRESETS: { name: string; text: string; skin: Skin; options: Options }[] = [
   { name: 'Classic', text: 'The normal game', skin: ['#ff8a2b', '#d9600a'], options: {} },
@@ -85,15 +87,14 @@ export const describe = (o: Options): string[] => changed(o).map((e) => `${e.lab
 export const changes = (a: Options, b: Options): string[] => LIST.filter((e) => !same(a[e.key], b[e.key])).map((e) => e.label);
 
 /** The mode as a face with its name. Own mixes have none, so they get the symbol for options. */
-export function modeTitle(o: Options): HTMLElement {
-  const p = presetOf(o), box = draw('div', 'mode', p ? headshot({ skin: p.skin, look: [0.5, 0.2] }) : symbol('sliders'));
-  box.append(make('b', '', p?.name ?? 'Own rules'));
-  return box;
+function modeTitle(o: Options): HTMLElement {
+  const p = presetOf(o);
+  return draw('div', 'mode', p ? headshot({ skin: p.skin, look: [0.5, 0.2] }) : symbol('sliders'), make('b', '', p?.name ?? 'Own rules'));
 }
 /** What a guest sees of the options: the mode, and the first things that are different. */
 export function showChanges(box: HTMLElement, o: Options): void {
   const all = changed(o), most = all.length > 4 ? 3 : 4;
-  box.replaceChildren(modeTitle(o), ...all.slice(0, most).map((e) => { const s = draw('span', 'change', symbol(e.sign)); s.append(make('b', '', valueOf(e, o[e.key])), make('small', '', e.label)); return s; }),
+  box.replaceChildren(modeTitle(o), ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', e.label))),
     ...(all.length > most ? [make('span', 'change more', `+${all.length - most}`)] : []));
 }
 
@@ -119,23 +120,14 @@ export class OptionsPanel {
   constructor(box: HTMLElement, modes: HTMLElement, change: (o: Options) => void) {
     this.change = change;
     for (const p of PRESETS) {
-      const b = make('button', 'mode') as HTMLButtonElement;
-      b.type = 'button';
+      const b = button('mode', `<b>${p.name}</b>`, () => this.change(p.options));
       b.title = p.text;
-      b.append(make('b', '', p.name));
-      b.onclick = () => this.change(p.options);
       modes.append(b);
       this.presets.push(b);
     }
-    this.fields.append(...OFTEN.map((e, i) => this.option(e, i)), make('hr'), ...FINE.map((e, i) => this.option(e, i)));
-    const close = (className: string, html: string, name: string): HTMLElement => {
-      const b = draw('button', className, html) as HTMLButtonElement;
-      b.type = 'button';
-      b.setAttribute('aria-label', name);
-      b.onclick = () => box.dispatchEvent(new Event('close'));
-      return b;
-    };
-    box.replaceChildren(this.title, this.fields, close('round', symbol('cross'), 'Close the options'), close('mouth', '<span>OK</span>', 'Done with the options'));
+    this.fields.append(...listed(OFTEN).map((e, i) => this.option(e, i)), make('hr'), ...listed(FINE).map((e, i) => this.option(e, i)));
+    const close = (): boolean => box.dispatchEvent(new Event('close'));
+    box.replaceChildren(this.title, this.fields, button('round', symbol('cross'), close, 'Close the options'), button('mouth', '<span>OK</span>', close, 'Done with the options'));
     // A click beside the open choices closes them.
     box.addEventListener('click', (e) => { if (!(e.target as Element).closest('.option')) this.open(null); });
   }
@@ -193,14 +185,11 @@ export class OptionsPanel {
   }
 
   private option(entry: Entry, i: number): HTMLElement {
-    const { key, sign, label, hint } = entry, box = make('div', `option col${i % 5}`), tile = draw('button', 'tile', symbol(sign)) as HTMLButtonElement, words = make('span');
-    tile.type = 'button';
+    const { key, sign, label, hint } = entry, box = make('div', `option col${i % 5}`), tile = button('tile', symbol(sign), () => this.open(key));
     tile.id = `tile-${key}`;
     tile.setAttribute('aria-expanded', 'false');
     tile.style.clipPath = scrap(i * 31 + 7);
-    words.append(make('b'), make('i', '', label));
-    tile.append(words);
-    tile.onclick = () => this.open(key);
+    tile.append(make('span', '', '', make('b'), make('i', '', label)));
     const { pop, show } = entry.count ? this.counter(entry, entry.count) : key === 'arenas' ? this.arenas() : this.buttons(entry);
     pop.classList.add('pop');
     pop.hidden = true;
@@ -218,15 +207,9 @@ export class OptionsPanel {
     Object.assign(input, { type: 'number', min, max, step: 1, id: `opt-${key}` });
     input.setAttribute('aria-label', label);
     const go = (v: number): void => this.set(key, Math.max(min, Math.min(max, Math.floor(v) || min)));
-    const button = (sign: string, name: string, by: number): HTMLElement => {
-      const b = make('button', '', sign) as HTMLButtonElement;
-      b.type = 'button';
-      b.setAttribute('aria-label', name);
-      b.onclick = () => go(Number(input.value) + by);
-      return b;
-    };
+    const step = (sign: string, name: string, by: number): HTMLElement => button('', sign, () => go(Number(input.value) + by), name);
     input.onchange = () => go(Number(input.value));
-    pop.append(button('-', 'Fewer', -1), input, button('+', 'More', 1));
+    pop.append(step('-', 'Fewer', -1), input, step('+', 'More', 1));
     return { pop, show: (v) => { input.value = String(v ?? NORMAL[key]); } };
   }
 
@@ -248,13 +231,12 @@ export class OptionsPanel {
   }
 
   private buttons(entry: Entry): { pop: HTMLFieldSetElement; show: (v: Value) => void } {
-    const { box, inputs } = this.radios(`opt-${entry.key}`, choicesOf(entry).map(([value, text, hint]) => ({ text, hint, run: () => this.set(entry.key, value) }))), pop = make('fieldset') as HTMLFieldSetElement;
-    pop.append(box);
+    const { box, inputs } = this.radios(`opt-${entry.key}`, choicesOf(entry).map(([value, text, hint]) => ({ text, hint, run: () => this.set(entry.key, value) }))), pop = make('fieldset', '', '', box) as HTMLFieldSetElement;
     return { pop, show: (v) => { const at = chosen(entry, v); inputs.forEach((input, i) => { input.checked = i === at; }); } };
   }
 
   private arenas(): { pop: HTMLFieldSetElement; show: (v: Value) => void } {
-    const pop = make('fieldset', 'arenas') as HTMLFieldSetElement, list = make('div', 'arenaList'), note = make('p', 'note'), words = make('p', 'words');
+    const list = make('div', 'arenaList'), note = make('p', 'note'), words = make('p', 'words');
     const sets = this.radios('opt-arenas', ARENA_SETS.map(({ name, text, arenas }) => ({ text: name, hint: text, run: () => this.set('arenas', arenas) })), true);
     const cards = ARENAS.map(({ name, text, fits: [least, most] }, i) => {
       const card = make('label'), input = document.createElement('input');
@@ -275,9 +257,7 @@ export class OptionsPanel {
       const next = inputs[inputs.indexOf(e.target as HTMLInputElement) + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[e.key] ?? NaN)];
       if (next) { e.preventDefault(); next.focus(); }
     };
-    const top = make('div', 'sets');
-    top.append(sets.box, note);
-    pop.append(top, list, words);
+    const pop = make('fieldset', 'arenas', '', make('div', 'sets', '', sets.box, note), list, words) as HTMLFieldSetElement;
     return { pop, show: (v) => {
       const names = (v ?? []) as string[], plays = arenasFor(this.size, names);
       sets.inputs.forEach((input, i) => { input.checked = same(ARENA_SETS[i].arenas ?? [], names); });

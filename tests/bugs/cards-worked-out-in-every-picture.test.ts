@@ -10,8 +10,8 @@ test('the cards on the characters are worked out only when somebody has other on
   let asked = 0, seen: CardId[][] = [];
   class Counted extends Match { override cardsOf(p: Match['players'][number]): CardId[] { asked++; return super.cardsOf(p); } }
   const match = (): Match => { const m = new Counted(cleanRules({}), 1); m.phase = 'countdown'; m.players[0].cards = ['copy']; m.players[1].cards = ['big']; return m; };
-  const view = bareView({ me: 0, worn: [], shots: mute({ styles: [] }), crowd: mute(), dolls: mute(), world: mute(), cat: mute() });
-  const start = (m: Match): void => { view.setup(m, 0); seen = []; Object.assign(view, { chars: m.players.map((_, i) => ({ dispose: () => {}, dress: (_p: object, cards: CardId[]) => { seen[i] = [...cards]; return []; } })) }); };
+  const view = bareView({ me: 0, shots: mute(), crowd: mute(), dolls: mute(), world: mute(), cat: mute() });
+  const start = (m: Match): void => { view.setup(m, 0); seen = []; Object.assign(view, { chars: m.players.map((_, i) => { const char = { wear: undefined as object | undefined, dispose: () => {}, dress: (_p: object, cards: CardId[]) => { char.wear = {}; seen[i] = [...cards]; return false; } }; return char; }) }); };
   const pictures = (m: Match): CardId[][] => { asked = 0; for (let i = 0; i < 100; i++) view.dress(m, i); return seen; };
 
   const m = match();

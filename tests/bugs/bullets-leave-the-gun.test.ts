@@ -21,8 +21,7 @@ function fired() {
   m.step(cmds);
   assert.equal(m.bullets.length, 1);
   const crowd = { calm: false, put() {} }, fx = { trail() {} }, scene = new THREE.Scene(), shots = new Shots(scene, crowd as never, fx as never);
-  shots.styles = m.players.map(() => ({ form: 'ball', colors: ['#ffffff'], patterns: [], pairs: new Set(), power: 0 }));
-  const cores = scene.children[0] as THREE.InstancedMesh, at = new THREE.Matrix4(), chars = m.players.map(() => ({ color: '#ffffff', muzzle: gun.clone() }));
+  const cores = scene.children[0] as THREE.InstancedMesh, at = new THREE.Matrix4(), chars = m.players.map(() => ({ color: '#ffffff', muzzle: gun.clone(), style: { form: 'ball', colors: ['#ffffff'], patterns: [], pairs: new Set(), power: 0 } }));
   /** Where the bullet is on the screen, between the last two steps. */
   const drawn = (alpha = 1): THREE.Vector3 => {
     shots.update(m, alpha, chars as never, 0, gun, 0, 1 / 60);

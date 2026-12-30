@@ -3,16 +3,15 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. The rest of the large clean-up: less code in the picture and the sound. First, because everything after it gets easier.
-2. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first. With it: the chosen word in the options that disappears (yellow on yellow), and whether the arena groups Small and Large still help, since most arenas have two sizes.
-3. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
-4. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
-5. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
-6. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
+1. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first. With it: the chosen word in the options that disappears (yellow on yellow), and whether the arena groups Small and Large still help, since most arenas have two sizes.
+2. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
+3. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
+4. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
+5. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
     a storm of bullets weaker, Switcheroo sometimes puts large players on a roof, and players above 240% cannot leave the street in Bad Neighbours.
-7. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
-8. Guests miss some of their own sounds and effects, see the known bugs.
-9. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+6. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
+7. Guests miss some of their own sounds and effects, see the known bugs.
+8. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
@@ -67,5 +66,6 @@ The most noticeable first.
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A double click on JOIN AGAIN also hits BACK, so one lands on the start screen. Planned as one small pull request with the next line, after the clean-up. (found 2026-12-30)
 - A double click on OK in the options also hits GO, and the match starts. (found 2026-12-30)
+- Three gaps in the browser tests: nobody would notice when the end screen stays open after AGAIN, when the numbers on the end screen are empty, or when the camera freezes during a fight. Goes into the same small pull request as the two double clicks. (found 2026-12-30)
 - In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
 - Bots hardly ever fall off the arenas with a large floor. (found 2026-12-28)

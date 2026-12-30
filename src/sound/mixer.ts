@@ -1,6 +1,5 @@
 import { soundId } from './bank.ts';
 import { clamp, dice, fall, Filter } from './dsp.ts';
-import { SOUNDS } from './sounds.ts';
 import type { SoundName } from './sounds.ts';
 
 /** Finished sounds by name. What is not here yet is not played. */
@@ -95,7 +94,7 @@ export class Mixer {
   play(name: SoundName, { gain = 1, rate = 1, pan = 0, far = 0, own = true, at = 0, room = 0.12, kind = name, rank = 1, vary = 0.04, ui = false }: How = {}): void {
     const { ctx, shelf } = this, now = ctx.currentTime;
     let ready = 0;
-    while (ready < SOUNDS[name].versions && shelf.has(soundId(name, ready))) ready++;
+    while (shelf.has(soundId(name, ready))) ready++;
     const heard = gain * (1 - 0.55 * far), loud = heard + rank;
     if (!ready || heard < FAINT) return;
     this.voices = this.voices.filter((v) => v.end > now);

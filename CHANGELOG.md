@@ -3,6 +3,11 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- Less code in the pictures, the sounds and the menus (0.28.2). Nothing looks, sounds or feels different: all sounds are the same bit for bit, and all arenas and the screens were compared before and after.
+- Length and finish of a sound are values beside its recipe. One place makes the empty track and closes the end, so a new sound cannot forget it.
+- The camera has its own file, so its mistakes are found without a browser. Four slow browser tests became quick ones.
+- First person shows the gun of the own character. Before, the game built the whole outfit a second time for it, and that is where the bug with the missing gun came from. New parts and copied cards look there as before.
+- The type-check names a setting that is missing on the options screen. Before, it was forgotten without a message.
 - Every card is described only once (0.28.1). It had a second set of words that no player ever saw and that only a test read. Now the finished tickets stand in `tests/numbers.txt`, where a wrong number is a line of its own: of 63 planted ones the old test and the new list both notice 63. A changed word on a ticket needs `npm run fingerprints:update`, too.
 - Recordings from before 2026-12-29 are no longer supported. 18 files of six old versions were tried, and none replayed, because arenas and cards have changed since.
 - All that the screen says about a value of a player stands in one table, and which events only the host decides in another. The type-check names what is forgotten there, and in the states that a guest takes over.

@@ -4,6 +4,7 @@ import type { Arena } from '../sim/arenas.ts';
 import { clamp } from '../sim/math.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { progress } from '../sim/mechanics.ts';
+import { tinted } from './surfaces.ts';
 
 /*
  * The cat behind the table of The Cat. The rules know only her paws, blocks with the skin paw that move by the clock. Everything else is a picture:
@@ -26,10 +27,9 @@ const smooth = (t: number): number => { const x = clamp(t, 0, 1); return x * x *
 type Paint = [THREE.BufferGeometry, string];
 /** One shape with a colour for each part. */
 const painted = (parts: Paint[]): THREE.BufferGeometry => mergeGeometries(parts.map(([geo, color]) => {
-  const g = geo.index ? geo.toNonIndexed() : geo, { r, g: green, b } = new THREE.Color(color), n = g.attributes.position.count, rgb = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) rgb.set([r, green, b], i * 3);
+  const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
-  return g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+  return tinted(g, new THREE.Color(color));
 }));
 const ball = (x: number, y: number, z: number, w: number, h: number, d: number, fine = 16): THREE.BufferGeometry => new THREE.SphereGeometry(1, fine, Math.round(fine * 0.7)).scale(w, h, d).translate(x, y, z);
 /** Nearly a box, but soft. w, h, d: its full size. */

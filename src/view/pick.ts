@@ -5,7 +5,7 @@ import { oddsStep } from '../sim/offer.ts';
 import { chipHtml, chipsOf, PARTS } from './chips.ts';
 import type { Chip } from './chips.ts';
 import { bigEyes, FOE, INK, ME, steady } from './draw.ts';
-import { $, draw, make, miniCards } from './hud.ts';
+import { $, button, draw, make, miniCards } from './hud.ts';
 import type { Hud } from './hud.ts';
 import { lookAt } from './look.ts';
 import { picture } from './pictures.ts';
@@ -144,7 +144,7 @@ export class PickScreen {
     if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], 'picks a card']);
     if (mine && m.opening) info.push([symbol('cards'), `${m.opened + 1} / ${m.rules.startCards}`, 'Starting cards']);
     if (oddsStep(behind) && m.rules.quality) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
-    $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign); e.append(make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
+    $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign, make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
     $('rays').replaceChildren();
     this.own = mine ? { m, me } : null;
     this.showValues();
@@ -172,8 +172,7 @@ export class PickScreen {
   }
 
   private ticket(id: CardId, i: number, best: number, onPick: ((i: number) => void) | null): HTMLElement {
-    const card = CARDS[id], chips = chipsOf(card), b = make('button', `ticket ${card.tier}`) as HTMLButtonElement, top = TIERS.indexOf(card.tier);
-    b.type = 'button';
+    const card = CARDS[id], chips = chipsOf(card), b = button(`ticket ${card.tier}`, onTicket(id, onPick ? String(i + 1) : ''), null), top = TIERS.indexOf(card.tier);
     b.disabled = !onPick;
     b.classList.toggle('many', chips.length > 3);
     b.setAttribute('aria-label', `${read(id)}${this.own ? `. ${valuesOf(this.own.m, this.own.me, id).filter((v) => v.then).map(inWords).join('. ')}` : ''}`);
@@ -181,7 +180,6 @@ export class PickScreen {
     b.style.setProperty('--wait', `${top === best && top > 1 ? 0.55 : i * 0.12}s`);
     b.style.setProperty('--tilt', `${[1.4, -1.6, 1.2][i % 3]}deg`);
     if (top === best && top > 1) b.classList.add('sticks');
-    b.innerHTML = onTicket(id, onPick ? String(i + 1) : '');
     if (onPick) {
       // Somebody may still click from the fight, so the mouse waits a second. The keys also click, but with detail 0.
       b.onclick = (e) => { if (!e.detail || this.match!.phaseT > 1) onPick(i); };
@@ -297,7 +295,7 @@ export class PickScreen {
       box.dataset.id = String(p.id);
       if (ids.length) this.lookable(box, p);
       box.append(this.face(p.id), make('b', '', this.names[p.id]));
-      box.append(...(ids.length ? ids.map((id) => { const e = draw('span', `mini ${CARDS[id].tier}`, picture(CARDS[id].family)); e.append(make('small', '', CARDS[id].name)); return e; }) : [make('span', 'mini wait', '...')]));
+      box.append(...(ids.length ? ids.map((id) => draw('span', `mini ${CARDS[id].tier}`, picture(CARDS[id].family))) : [make('span', 'mini wait', '...')]));
       return box;
     }));
     if (done) return;
@@ -340,11 +338,9 @@ export class PickScreen {
       $('pick').classList.toggle('crowded', n > 2);
       box.style.setProperty('--columns', String(n > 4 ? Math.ceil(n / 2) : n));
       box.append(...[...m.picks].sort((a, b) => rank(a) - rank(b)).map(({ id }, i) => {
-        const cell = make('div', 'cell'), who = make('div', id === me ? 'name mine' : 'name');
+        const cell = make('div', 'cell', '', make('div', id === me ? 'name mine' : 'name', '', this.face(id), make('b', '', this.names[id])));
         cell.dataset.id = String(id);
         cell.style.setProperty('--place', String(i));
-        who.append(this.face(id), make('b', '', this.names[id]));
-        cell.append(who);
         return cell;
       }));
     }
@@ -352,7 +348,7 @@ export class PickScreen {
       this.board.set(p.id, String(p.chosen));
       const cell = box.querySelector<HTMLElement>(`[data-id="${p.id}"]`)!;
       cell.children[1]?.remove();
-      if (p.chosen === null) { const wait = make('div', 'thinking', '?'); wait.append(make('em', '', HMM[(p.id + m.fight) % HMM.length])); cell.append(wait); continue; }
+      if (p.chosen === null) { cell.append(make('div', 'thinking', '?', make('em', '', HMM[(p.id + m.fight) % HMM.length]))); continue; }
       const ticket = this.takenTicket(p);
       // Up to four have room for words. With more, only the one somebody points at.
       if (n > 4) this.lookable(cell, p); else ticket.classList.add('on');

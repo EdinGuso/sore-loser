@@ -116,7 +116,7 @@ export class Sound {
     fightStart: null, // the countdown ticks
     go: () => this.over('go', 0.32),
     shoot: (e, m, view) => {
-      const own = e.id === view.watch, at = this.place(e.pos, own, m, view), { gain } = at, size = m.players[e.id].stats.bulletSize, { power } = view.chars[e.id], { form } = view.shots.styles[e.id];
+      const own = e.id === view.watch, at = this.place(e.pos, own, m, view), { gain } = at, size = m.players[e.id].stats.bulletSize, { power, form } = view.chars[e.id].style;
       const now = this.ctx!.currentTime, pause = now - (this.lastShot[e.id] ?? -9), rate = 1 / Math.min(1.9, 0.8 + size * 1.2);
       if (pause < 0.05) return;
       this.lastShot[e.id] = now;
@@ -130,19 +130,19 @@ export class Sound {
       if (special) this.play(special[0], { ...at, gain: special[1] * gain, room: special[2], rate: special[3], vary: 0.01 });
       if (form === 'bubble') this.play('bubble', { ...at, gain: 0.3 * gain });
     },
-    jump: (e, m, view) => this.move('jump', 0.18, e, m, view),
+    jump: (e, m, view) => this.at('jump', 0.18, e, m, view),
     doubleJump: (e, m, view) => {
       const { jumpsLeft, stats } = m.players[e.id];
-      this.move('jumpAir', 0.18, e, m, view, 1.12 ** Math.max(0, 3 - jumpsLeft));
-      if (stats.airJumps > 1 && !jumpsLeft) this.move('cluck', 0.2, e, m, view);
+      this.at('jumpAir', 0.18, e, m, view, { rate: 1.12 ** Math.max(0, 3 - jumpsLeft) });
+      if (stats.airJumps > 1 && !jumpsLeft) this.at('cluck', 0.2, e, m, view);
     },
-    land: (e, m, view) => this.move('land', 0.2, e, m, view),
-    bump: (e, m, view) => this.move('pad', 0.3, e, m, view, 1.35),
-    pad: (e, m, view) => this.move('pad', 0.26, e, m, view),
-    block: (e, m, view) => this.move('block', 0.22, e, m, view, this.key),
-    reload: (e, m, view) => { if (e.id === view.me) this.move('magOut', 0.22, e, m, view); },
-    reloaded: (e, m, view) => { if (e.id === view.me) this.move('magIn', 0.28, e, m, view); },
-    reflect: (e, m, view) => { const at = this.place(e.pos, e.id === view.watch, m, view); this.play('reflect', { ...at, gain: 0.34 * at.gain, room: 0.25 + 0.2 * this.heat }); },
+    land: (e, m, view) => this.at('land', 0.2, e, m, view),
+    bump: (e, m, view) => this.at('pad', 0.3, e, m, view, { rate: 1.35 }),
+    pad: (e, m, view) => this.at('pad', 0.26, e, m, view),
+    block: (e, m, view) => this.at('block', 0.22, e, m, view, { rate: this.key }),
+    reload: (e, m, view) => { if (e.id === view.me) this.at('magOut', 0.22, e, m, view); },
+    reloaded: (e, m, view) => { if (e.id === view.me) this.at('magIn', 0.28, e, m, view); },
+    reflect: (e, m, view) => this.at('reflect', 0.34, e, m, view, { room: 0.25 + 0.2 * this.heat }),
     hit: (e, m, view) => {
       const mine = e.by === view.me && e.id !== view.me, at = this.place(e.pos, e.id === view.watch, m, view), gain = mine ? 1 : at.gain;
       this.play('hit', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * gain, rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
@@ -152,21 +152,21 @@ export class Sound {
       this.lastMark = now;
       this.play('confirm', { gain: 0.55, room: 0, rank: 3, vary: 0, ui: true });
     },
-    impact: (e, m, view) => { const at = this.place(e.pos, false, m, view); this.play('impact', { ...at, gain: 0.32 * at.gain, rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }); },
+    impact: (e, m, view) => this.at('impact', 0.32, e, m, view, { rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }),
     bounce: (e, m, view) => {
       // How often this bullet has bounced, so a long way round plays a scale.
-      const at = this.place(e.pos, false, m, view), note = e.key ? Math.max(0, m.players[e.owner].stats.bounces - 1 - Number(e.key.split(':')[1])) : 0;
-      this.play('bounce', { ...at, gain: 0.24 * at.gain, rate: 2 ** (SCALE[note % SCALE.length] / 12) * this.key, vary: 0.003 });
+      const note = e.key ? Math.max(0, m.players[e.owner].stats.bounces - 1 - Number(e.key.split(':')[1])) : 0;
+      this.at('bounce', 0.24, e, m, view, { rate: 2 ** (SCALE[note % SCALE.length] / 12) * this.key, vary: 0.003 });
     },
     explode: (e, m, view) => {
       const at = this.place(e.pos, false, m, view), big = e.radius > 3.6;
       this.play(big ? 'boomBig' : 'boom', { ...at, own: true, kind: 'boom', gain: (big ? 0.7 : 0.55) * at.gain ** 0.8, rate: 1 - 0.12 * this.heat, room: 0.2 + 0.2 * this.heat });
       this.lower(0.35, 0.15, 0.25);
     },
-    glass: (e, m, view) => { const at = this.place(e.pos, false, m, view); this.play(e.broken ? 'glass' : 'glassTick', { ...at, gain: (e.broken ? 0.42 : 0.2) * at.gain, room: 0.2 }); },
-    fallBounce: (e, m, view) => { const at = this.place(e.pos, e.id === view.watch, m, view); this.play(e.saved ? 'fieldSaved' : 'field', { ...at, gain: (e.saved ? 0.25 : 0.4) * at.gain, room: 0.2 + 0.2 * this.heat }); },
+    glass: (e, m, view) => this.at(e.broken ? 'glass' : 'glassTick', e.broken ? 0.42 : 0.2, e, m, view, { room: 0.2 }),
+    fallBounce: (e, m, view) => this.at(e.saved ? 'fieldSaved' : 'field', e.saved ? 0.25 : 0.4, e, m, view, { room: 0.2 + 0.2 * this.heat }),
     death: (e, m, view) => {
-      const at = { ...this.place(e.pos, false, m, view), own: true, rank: 5 }, v = Math.max(0.7, at.gain), { power } = view.chars[e.id];
+      const at = { ...this.place(e.pos, false, m, view), own: true, rank: 5 }, v = Math.max(0.7, at.gain), { power } = view.chars[e.id].style;
       if (this.on) this.music.hole(0.42);
       this.play('ko', { ...at, gain: 0.8 * v, room: 0.25 + 0.25 * this.heat });
       this.play(power < 4 ? 'bitsFew' : power < 10 ? 'bitsMany' : 'bitsAll', { ...at, kind: 'bits', at: 0.3, gain: 0.26 * v, room: 0.2 });
@@ -194,17 +194,17 @@ export class Sound {
       if (known) this.play(known[0], { ...at, gain: known[1] * at.gain * (own ? 1 : 0.8), room: known[2] });
     },
   };
-  /** What a player does with their body. */
-  private move(name: SoundName, gain: number, e: { id: number; pos: V3 }, m: Match, view: View, rate = 1): void {
+  /** A sound at the place of e. Without an id it belongs to nobody. */
+  private at(name: SoundName, gain: number, e: { id?: number; pos: V3 }, m: Match, view: View, how: How = {}): void {
     const at = this.place(e.pos, e.id === view.watch, m, view);
-    this.play(name, { ...at, gain: gain * at.gain, rate });
+    this.play(name, { ...at, gain: gain * at.gain, ...how });
   }
   hear(e: GameEvent, match: Match, view: View): void {
     if (this.on) (this.events[e.type] as ((e: GameEvent, m: Match, view: View) => void) | null)?.(e, match, view);
   }
 
   /** A gate is about to move. */
-  alarm(p: V3, match: Match, view: View): void { const at = this.place(p, false, match, view); this.play('alarm', { ...at, gain: 0.14 * at.gain }); }
+  alarm(pos: V3, match: Match, view: View): void { this.at('alarm', 0.14, { pos }, match, view); }
   /** The cat of The Cat, and her paws when they come down. */
   cat(what: Voice['what'], p: V3, match: Match, view: View): void {
     const at = this.place(p, false, match, view), [name, gain, rate] = ({ paw: ['stomp', 0.3, 0.8], meow: ['meow', 0.3, 1], purr: ['purr', 0.4, 1] } as const)[what];

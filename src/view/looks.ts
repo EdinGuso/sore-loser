@@ -89,13 +89,13 @@ export class Wearer {
 
   add(parent: THREE.Object3D, shape: Shape, size: Vec | number, at: Vec, more: More = {}): Piece {
     const o = new Piece(shape, more.color ?? this.color);
-    if (this.paper) o.color.lerp(new THREE.Color('#c9a878'), 0.75);
     if (typeof size === 'number') o.scale.setScalar(size); else o.scale.set(...size);
     o.scale.multiplyScalar(this.grown);
     o.position.set(...at);
     if (more.turn) o.rotation.set(...more.turn);
     o.glow = more.glow ?? 0.12;
-    o.tier = this.paper ? 0 : more.tier ?? (more.color ? min(this.tier, 1) : this.tier);
+    o.tier = more.tier ?? (more.color ? min(this.tier, 1) : this.tier);
+    if (this.paper) { o.real = { color: o.color.clone(), tier: o.tier }; o.color.lerp(new THREE.Color('#c9a878'), 0.75); o.tier = 0; }
     o.fade = more.fade ?? 1;
     o.born = this.born;
     parent.add(o);
@@ -862,7 +862,7 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
   },
   moon: (w) => {
     const moon = group(w.above, 0.75, 0.2, 0.2), k = 0.3;
-    w.add(moon, 'orb', k, [0, 0, 0], { color: '#fff2c0', glow: 0.75 }).userData.moon = true;
+    w.add(moon, 'orb', k, [0, 0, 0], { color: '#fff2c0', glow: 0.75 });
     for (const [x, y, z] of [[0.16, 0.12, 0.2], [-0.2, -0.05, 0.16], [0.05, -0.2, 0.18]]) w.add(moon, 'ball', [0.06, 0.06, 0.03], [x, y, z], { color: '#d8c890', glow: 0.4 });
     w.add(moon, 'ball', [0.075, 0.09, 0.04], [0.11, 0.03, -0.27], { color: WHITE, glow: 0.8 });
     w.add(moon, 'ball', [0.035, 0.045, 0.03], [0.11, 0.03, -0.31], { color: DARK, glow: 0 });

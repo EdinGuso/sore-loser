@@ -7,19 +7,19 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Arena } from '../sim/arenas.ts';
 import type { CardId } from '../sim/cards.ts';
 import { BODY, DT, POWER, ROUND } from '../sim/config.ts';
-import { segBoxes, segSphere, v3 } from '../sim/math.ts';
+import { segBoxes, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import { MODE } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { noFx } from '../sim/powers.ts';
 import { Cat } from './cat.ts';
-import { Character, outfit } from './character.ts';
+import { Character, GUN_X } from './character.ts';
 import { Crowd } from './crowd.ts';
 import { Dolls, hidden } from './dolls.ts';
 import { Effects } from './effects.ts';
-import { bend, covers, lookout, pullOf } from './flight.ts';
-import type { Now, Wearer } from './looks.ts';
-import { Shots, styleOf } from './shots.ts';
+import { covers } from './flight.ts';
+import { Lens, plain } from './lens.ts';
+import { Shots } from './shots.ts';
 import { $ } from './hud.ts';
 import { Sheets } from './sheets.ts';
 import { Tags } from './tags.ts';
@@ -27,23 +27,16 @@ import { World } from './world.ts';
 
 /** Own team and other team, as seen from this screen. */
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
-const plain = (a: THREE.Vector3): V3 => v3(a.x, a.y, a.z);
 const PODIUM_Y = 26; // above everything else
-const PARADE = 1.9; // seconds
-const FLIGHT = 1.3; // seconds from the picture from above down to the player
-const LANDING = 0.45; // seconds of the flight before the camera begins to circle around a character with new cards
-const smooth = (t: number): number => t * t * (3 - 2 * t);
 const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
 
 export class View {
-  camera = new THREE.PerspectiveCamera(75, 1, 0.05, 400);
+  readonly lens = new Lens();
+  readonly camera = this.lens.cam;
   fx: Effects;
   world: World;
   chars: Character[] = []; // by the number of the player
   tags = new Tags();
-  firstPerson = false;
-  yaw = 0;
-  pitch = 0;
   /** Lowered automatically when the frame rate stays low. */
   quality = 1;
   private renderer: THREE.WebGLRenderer;
@@ -55,22 +48,9 @@ export class View {
   private dolls = new Dolls();
   private sheets = new Sheets(this.scene);
   readonly cat: Cat;
-  private worn: string[] = []; // the cards that are on the characters now
+  private fpGun = new THREE.Object3D(); // the place of the gun in first person, seen from the camera
   private dealt = ''; // the cards of everybody when these were worked out
   private cards: CardId[][] = [];
-  private paradeT = 0; // while the camera flies around a character with a new card
-  private lastSpot = new THREE.Vector3();
-  private jumped = new THREE.Vector3(); // what is left of a sudden change of place
-  private tourT = 0; // seconds since the arena is shown, evenly also for a guest
-  private air = 0; // 1 while the camera shows the arena from above, 0 when it is with the player
-  private pull: V3 | null | undefined; // bends the way down. null: there is none, undefined: not worked out yet
-  private eye = new THREE.Vector3(); // where the camera belongs, also while it is still in the air
-  private fpGun = new THREE.Group();
-  private fpWear: Wearer | null = null;
-  private fpKey = '-';
-  private camDist = 5;
-  private aimDir = new THREE.Vector3(0, 0, -1); // where the camera looks without screen shake, which must not move shots
-  private viewMix = 0; // 0 third person, 1 first person
   private spots: THREE.Vector3[] = []; // where the feet of the players are drawn
   private teams: number[] = [];
   /** Which player is sitting at this screen. */
@@ -78,8 +58,6 @@ export class View {
   /** The player the camera follows: me, or a teammate once I am out of a team fight. */
   watch = 0;
   private outT = 0; // seconds since I am out
-  private camYaw = 0;
-  private camPitch = 0;
   private ring: THREE.Mesh; // under my feet in team matches
   /** Added to the drawn position of each player, to hide small network corrections. */
   offset: V3[] = [];
@@ -154,7 +132,7 @@ export class View {
   /** Puts the players of a new match on screen, without their names. bars: whether one sees the health of the others over their heads. */
   setup(m: Match, me: number, bars = m.players.length === 2): void {
     this.me = this.watch = me;
-    this.yaw = m.players[me].yaw; // the first step may already turn the player to where the camera looks
+    this.lens.yaw = m.players[me].yaw; // the first step may already turn the player to where the camera looks
     this.teams = m.players.map((p) => p.team);
     for (const c of this.chars) c.dispose();
     this.dolls.clear();
@@ -167,12 +145,9 @@ export class View {
     this.offset = m.players.map(() => v3());
     this.build(m.arena);
     this.shots.clear();
-    this.shots.styles = [];
-    this.worn = [];
     this.dealt = '';
     this.crowd.clear();
-    this.fpKey = '-';
-    this.paradeT = 0;
+    this.lens.paradeT = 0;
   }
 
   private character(id: number, bar = false): Character {
@@ -189,19 +164,14 @@ export class View {
   /** Puts new cards on the characters. */
   private dress(m: Match, time: number): void {
     for (const p of m.players) {
-      const { styles } = this.shots;
-      if (styles[p.id] && (m.phase === 'pick' || m.phase === 'reveal' || m.phase === 'intro')) continue; // new cards are shown in the countdown
-      const cards = this.cardsOf(m)[p.id], key = cards.join();
-      if (this.worn[p.id] === key) continue;
-      this.worn[p.id] = key;
-      const added = this.chars[p.id].dress(p, cards, time);
-      styles[p.id] = styleOf(cards, this.color(p.id));
-      if (added.length && p.id === this.me && !this.fx.calm) this.paradeT = PARADE;
+      const char = this.chars[p.id];
+      if (char.wear && (m.phase === 'pick' || m.phase === 'reveal' || m.phase === 'intro')) continue; // new cards are shown in the countdown
+      if (char.dress(p, this.cardsOf(m)[p.id], time) && p.id === this.me && !this.fx.calm) this.lens.parade();
     }
   }
 
   /** Shows everybody side by side with all their cards, the winners in front. Until the next match. */
-  showPodium(m: Match, winner: number): void {
+  showPodium(winner: number): void {
     const mesh = new THREE.Group(), most = this.mostInTeam;
     for (const c of this.chars) c.bar.visible = c.followed = false;
     this.shots.clear();
@@ -249,13 +219,8 @@ export class View {
     this.build(m.arena);
     this.shots.clear();
     this.crowd.clear();
-    this.jumped.set(0, 0, 0);
-    this.lastSpot.set(0, 1e9, 0);
-    this.tourT = 0;
-    this.pull = undefined;
     this.watch = this.me;
-    this.yaw = m.players[this.me].yaw;
-    this.pitch = -0.08;
+    this.lens.start(m.players[this.me].yaw);
   }
 
   /** Own team is orange on every screen, the other team is blue. */
@@ -276,119 +241,8 @@ export class View {
     if (this.outT > 1.2 && !m.players[this.watch].alive) this.watchNext(m, 1);
   }
 
-  /** World point under the crosshair. Bullets fly from the player to this point. */
-  aimPoint(m: Match): V3 {
-    const dir = plain(this.aimDir);
-    const o = plain(this.eye);
-    // Start the ray level with the player, so things between camera and player are ignored.
-    const p = this.spots[this.me];
-    const skip = Math.max(0, (p.x - o.x) * dir.x + (p.y + 1 - o.y) * dir.y + (p.z - o.z) * dir.z) + 0.4;
-    const from = v3(o.x + dir.x * skip, o.y + dir.y * skip, o.z + dir.z * skip);
-    const reach = 90, d = v3(dir.x * reach, dir.y * reach, dir.z * reach);
-    let t = segBoxes(from, d, m.boxes)?.t ?? 1;
-    for (const foe of m.players) {
-      if (!foe.alive || !m.canHit(this.me, foe)) continue;
-      const f = this.spots[foe.id], r = BODY.height * foe.stats.size * 0.5, h = segSphere(from, d, v3(f.x, f.y + r, f.z), r);
-      if (h >= 0 && h < t) t = h;
-    }
-    return v3(from.x + d.x * t, from.y + d.y * t, from.z + d.z * t);
-  }
-
-  private placeCamera(m: Match, p: Player, dt: number, time: number, menu: boolean): void {
-    const cam = this.camera;
-    this.air = 0;
-    if (menu) {
-      const r = this.world.arena.radius + 6;
-      cam.position.set(Math.cos(time * 0.09) * r, r * 0.48, Math.sin(time * 0.09) * r);
-      cam.lookAt(0, 0.5, 0);
-      return;
-    }
-    const inside = this.firstPerson && this.watch === this.me ? 1 : 0;
-    this.viewMix += (inside - this.viewMix) * (1 - Math.exp(-14 * dt));
-    if (Math.abs(this.viewMix - inside) < 0.01) this.viewMix = inside;
-    if (this.watch === this.me) { this.camYaw = this.yaw; this.camPitch = this.pitch; }
-    else {
-      const k = 1 - Math.exp(-7 * dt), turn = p.yaw - this.camYaw;
-      this.camYaw += (turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) * k; // the short way round
-      this.camPitch += (p.pitch - this.camPitch) * k;
-    }
-    // Whoever changes places in an instant sees the way, not a cut.
-    const spot = this.spots[p.id];
-    if (this.lastSpot.y < 1e8 && spot.distanceTo(this.lastSpot) > 2.5) this.jumped.add(this.lastSpot).sub(spot);
-    this.lastSpot.copy(spot);
-    this.jumped.multiplyScalar(Math.exp(-16 * dt));
-    const flight = this.tour(m, dt);
-    if (m.phase !== 'countdown') this.paradeT = 0; else if (flight * FLIGHT >= LANDING) this.paradeT = Math.max(0, this.paradeT - dt);
-    const turn = 1 - this.paradeT / PARADE, circle = this.paradeT > 0 ? Math.PI * 2 * (turn * turn * (3 - 2 * turn)) : 0, close = this.paradeT > 0 ? Math.sin(turn * Math.PI) : 0;
-    const size = p.stats.size, tp = 1 - this.viewMix * (1 - close);
-    cam.rotation.set(this.camPitch, this.camYaw, 0, 'YXZ');
-    this.aimDir.set(0, 0, -1).applyQuaternion(cam.quaternion);
-    if (circle) cam.rotation.set(this.camPitch * (1 - close) - 0.12 * close, this.camYaw + circle, 0, 'YXZ');
-    const pivot = spot.clone().add(this.jumped);
-    pivot.y += BODY.height * size * 0.5;
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
-    const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion);
-    const boxes = m.boxes.filter((b) => b.skin !== 'doll' && b.skin !== 'pane'); // dolls that are in the way are not drawn, and Snack Machine is too narrow for a camera behind its glass
-    const gap = Math.min(0.25, 0.4 * size); // less than half a body, or whoever stands at a wall looks through it
-    const reach = (from: THREE.Vector3, dir: THREE.Vector3, l: number): number => {
-      const d = dir.clone().multiplyScalar(l);
-      const h = segBoxes(plain(from), plain(d), boxes, gap);
-      return h ? Math.max(0, h.t * l - 0.01) : l; // exactly at the gap, the next ray would not see this block
-    };
-    const up = new THREE.Vector3(0, 1, 0);
-    pivot.addScaledVector(up, reach(pivot, up, BODY.height * size * 0.18 + 0.55 * tp));
-    pivot.addScaledVector(right, reach(pivot, right, 0.95 * size * tp * (1 - close)));
-    back.multiplyScalar((4.4 + size * 0.6 + 0.35 * this.chars[p.id].rise) * tp - close);
-    const roof = segBoxes(plain(pivot), plain(back), boxes, gap);
-    if (roof && roof.n.y < 0) {
-      // Along below the ceiling, instead of close to the head. But not far below the line of the aim, or the crosshair is on the ground beside the feet.
-      const low = back.y * roof.t * 0.98, high = BODY.height * size * 0.68 + 0.55;
-      const k = Math.min(1, Math.max((low + high * 0.5) / back.y, (high * 1.2) / back.length()));
-      back.set(back.x * k, low, back.z * k);
-    }
-    const full = back.length(), want = reach(pivot, back.normalize(), full);
-    // Snap in when something is in the way, ease back out.
-    this.camDist = want < this.camDist ? want : this.camDist + (want - this.camDist) * (1 - Math.exp(-7 * dt));
-    cam.position.copy(pivot).addScaledVector(back, Math.max(0, this.camDist - 0.05));
-    this.eye.copy(cam.position);
-    if (flight < 1) this.fly(m, p, flight);
-
-    const s = this.fx.trauma ** 2;
-    cam.rotation.x += Math.sin(time * 71) * 0.035 * s;
-    cam.rotation.y += Math.sin(time * 83 + 1) * 0.035 * s;
-    cam.rotation.z = Math.sin(time * 67 + 2) * 0.05 * s;
-    this.zoom *= Math.exp(-9 * dt);
-    const fov = 75 + 8 * this.viewMix * (1 - this.air) - 14 * this.zoom;
-    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
-  }
-
-  /** How far the camera is on its way down to the player: 0 while the arena is shown from above, 1 when it is there. */
-  private tour(m: Match, dt: number): number {
-    const now = m.phase === 'intro' ? m.phaseT : m.phase === 'countdown' && ROUND.intro > 0 ? ROUND.intro + m.phaseT : Infinity;
-    // A guest hears about the time in small jumps.
-    this.tourT = Math.abs(now - this.tourT) < 0.4 ? this.tourT + (now - this.tourT) * (1 - Math.exp(-12 * dt)) : now;
-    const way = THREE.MathUtils.clamp((this.tourT - ROUND.intro) / FLIGHT, 0, 1);
-    if (now > ROUND.intro && (this.fx.calm || this.pull === null)) return 1; // a cut
-    return way;
-  }
-
-  /** Puts the camera above the arena, on the side of the player, or somewhere on the way from there to its place. */
-  private fly(m: Match, p: Player, flight: number): void {
-    const cam = this.camera, r = this.world.arena.radius, t = this.fx.calm ? ROUND.intro : this.tourT, there = cam.position.clone(), turned = cam.quaternion.clone();
-    const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), { far, high, low } = lookout(m.arena.name, r);
-    cam.position.set(Math.cos(side) * far, high, Math.sin(side) * far);
-    // The arena stands a bit to the right and up, because the box with its name covers the lower left.
-    cam.lookAt(-Math.sin(side) * r * 0.24, low, Math.cos(side) * r * 0.24);
-    const way = smooth(flight);
-    this.air = 1 - way;
-    if (!flight) return;
-    const above = plain(cam.position), back = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
-    if (this.pull === undefined) this.pull = pullOf(above, plain(there), plain(back), m.boxes);
-    if (!this.pull) { cam.position.copy(there); cam.quaternion.copy(turned); this.air = 0; return; }
-    const at = bend(above, this.pull, plain(there), way);
-    cam.position.set(at.x, at.y, at.z);
-    cam.quaternion.slerp(turned, way);
-  }
+  /** World point under the crosshair. */
+  aimPoint(m: Match): V3 { return this.lens.aimPoint(m, this.me, this.spots); }
 
   /** alpha: how far the picture is between the last two game steps. dt follows slow motion, realDt does not. */
   render(m: Match, alpha: number, dt: number, realDt: number, time: number, menu: boolean): void {
@@ -409,34 +263,33 @@ export class View {
     this.dress(m, time);
     this.crowd.calm = this.fx.calm;
     this.crowd.begin(time);
-    this.placeCamera(m, m.players[this.watch], realDt, time, menu);
+    if (menu) this.lens.circle(this.world.arena.radius, time);
+    else this.lens.place(m, m.players[this.watch], this.spots[this.watch], { own: this.watch === this.me, rise: this.chars[this.watch].rise, radius: this.world.arena.radius, shake: this.fx.trauma ** 2, calm: this.fx.calm }, realDt, time);
     this.camera.updateMatrixWorld();
 
-    let mineNow: Now | null = null;
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
-      const hide = !menu && (p.id === this.watch ? (this.air ? covers(this.camera.position, spot, p.stats.size) : this.viewMix > 0.75 || this.camDist < 1.3 * Math.max(1, p.stats.size))
+      const hide = !menu && (p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && covers(this.camera.position, spot, p.stats.size));
       let foe: THREE.Vector3 | null = null;
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
       const char = this.chars[p.id];
-      char.followed = !menu && p.id === this.watch && !this.air && !this.paradeT;
-      const now = char.update(p, spot, own ? this.yaw : p.yaw, own ? this.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
+      char.followed = !menu && p.id === this.watch && !this.lens.air && !this.lens.paradeT;
+      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
       const posing = !menu && hidden(m, p, this.me);
       char.bar.visible = !posing;
       char.draw(this.crowd, p, !hide, posing);
-      if (p.id === this.me) mineNow = now;
       if (p.alive && !hide && !posing && dt > 0) this.decorate(p, char, spot, dt);
     }
-    const behind = !menu && !this.air;
+    const behind = !menu && !this.lens.air;
     this.dolls.draw(m, this.cardsOf(m), this.crowd, this.spots, menu ? null : this.me, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), this.camera, time, dt, (id) => this.character(id));
-    this.ring.visible = teams && !menu && mine.alive && this.viewMix < 0.5;
+    this.ring.visible = teams && !menu && mine.alive && this.lens.inside < 0.5;
     this.ring.position.copy(this.spots[this.me]);
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
     // Before the fight everything moves already, and comes to its first place just in time.
-    const clock = m.phase === 'intro' ? Math.min(0, this.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha);
+    const clock = m.phase === 'intro' ? Math.min(0, this.lens.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha);
     this.sheets.calm = this.fx.calm;
     this.sheets.update(m, clock, this.spots, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), time, dt);
     this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt);
@@ -447,9 +300,9 @@ export class View {
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
-    this.updateFpGun(m, mine, menu, dt, time, mineNow!);
+    this.drawFpGun(mine, menu, dt, time);
     for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);
-    this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.viewMix > 0.75);
+    this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.lens.inside > 0.75);
     this.crowd.end(dt);
     this.world.update(time, this.fx.detail);
     this.fx.update(dt, realDt);
@@ -458,7 +311,7 @@ export class View {
 
   /** What a player with many cards leaves behind while moving. */
   private decorate(p: Player, char: Character, spot: THREE.Vector3, dt: number): void {
-    const { power } = char, { colors, pairs } = this.shots.styles[p.id], { fx } = this, often = (perSecond: number): boolean => Math.random() < perSecond * dt * fx.detail * (fx.calm ? 0.35 : 1);
+    const { colors, pairs, power } = char.style, { fx } = this, often = (perSecond: number): boolean => Math.random() < perSecond * dt * fx.detail * (fx.calm ? 0.35 : 1);
     if (power >= 5) fx.aura(spot, power, colors, p.stats.size, dt);
     const fast = p.grounded && Math.hypot(p.vel.x, p.vel.z) > 5;
     if (power >= 3 && fast && (this.stepT[p.id] = (this.stepT[p.id] ?? 0) - dt) < 0) {
@@ -477,29 +330,20 @@ export class View {
   }
   private stepT: number[] = [];
 
-  private updateFpGun(m: Match, p: Player, menu: boolean, dt: number, time: number, now: Now): void {
-    if (menu || !p.alive || this.viewMix <= 0.75 || this.paradeT > 0 || this.air) return;
-    const cards = this.cardsOf(m)[p.id], key = cards.join();
-    if (key !== this.fpKey) {
-      this.fpKey = key;
-      this.fpWear = outfit(cards, p.stats, COLORS[0]);
-      this.fpGun.clear();
-      this.fpGun.add(this.fpWear.gun);
-    }
-    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0, wear = this.fpWear!;
-    const char = this.chars[p.id], { kick } = char, k = 0.4 / Math.max(1, wear.length / 1.1);
-    wear.gun.position.set(0, 0, 0);
-    for (const move of wear.moves) move(now);
-    this.fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (p.reloadT > 0 ? 0.14 : 0), -0.6 + kick * 0.08);
-    const tilt = p.reloadT > 0 ? -0.6 : 0;
-    this.fpGun.rotation.x += (tilt + kick * 0.3 - this.fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
-    this.fpGun.scale.setScalar(k);
-    this.fpGun.updateMatrix();
-    this.fpGun.matrixAutoUpdate = false;
-    this.fpGun.matrix.premultiply(this.camera.matrixWorld);
-    this.fpGun.updateMatrixWorld(true);
-    this.crowd.draw(this.fpGun, time);
-    wear.tip.getWorldPosition(char.muzzle);
+  /** In first person the gun of the own character is drawn in front of the camera. */
+  private drawFpGun(p: Player, menu: boolean, dt: number, time: number): void {
+    if (menu || !p.alive || this.lens.inside <= 0.75 || this.lens.paradeT > 0 || this.lens.air) return;
+    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0, { fpGun } = this, char = this.chars[p.id], { kick, wear } = char, { gun } = wear;
+    const k = 0.4 / Math.max(1, wear.length / 1.1), shake = gun.position.x - GUN_X;
+    fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run + shake * k, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (p.reloadT > 0 ? 0.14 : 0), -0.6 + kick * 0.08);
+    fpGun.rotation.x += ((p.reloadT > 0 ? -0.6 : 0) + kick * 0.3 - fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
+    fpGun.scale.setScalar(k);
+    fpGun.updateMatrix();
+    gun.matrixWorld.multiplyMatrices(this.camera.matrixWorld, fpGun.matrix);
+    for (const part of gun.children) part.updateMatrixWorld(true);
+    this.crowd.draw(gun, null);
+    char.muzzle.setFromMatrixPosition(wear.tip.matrixWorld);
+    gun.updateWorldMatrix(true, true); // back to the body, from where it flies off
   }
 
   /** Someone is out: everything they wore flies off. */
@@ -515,8 +359,7 @@ export class View {
   }
 
   /** The picture jumps closer for a moment, for the big hits. */
-  punch(strength: number): void { if (!this.fx.calm) this.zoom = Math.max(this.zoom, strength); }
-  private zoom = 0;
+  punch(strength: number): void { if (!this.fx.calm) this.lens.punch(strength); }
 
   /** Where a place in the world is on the screen, in pixels, or null when it is behind the camera. */
   onScreen(p: V3): { x: number; y: number } | null {

@@ -28,7 +28,7 @@ export function showResults(m: Match, me: number, names: string[], rows: Row[] |
   // The winners first, and in each team who knocked out the most.
   const order = m.players.map((p) => p.id).sort((a, b) => m.score[m.players[b].team] - m.score[m.players[a].team] || (rows ? rows[b].outs - rows[a].outs || rows[b].damage - rows[a].damage : 0));
   const titles = make('tr');
-  titles.append(make('th'), ...COLUMNS.map(([sign, name]) => { const th = draw('th', '', symbol(sign)); th.title = name; th.append(make('span', 'hush', name)); return th; }));
+  titles.append(make('th'), ...COLUMNS.map(([sign, name]) => { const th = draw('th', '', symbol(sign), make('span', 'hush', name)); th.title = name; return th; }));
   $('table').replaceChildren(titles, ...order.map((id) => {
     const p = m.players[id], r = rows?.[id], tr = make('tr', `${hud.skin(id) === ME ? 'me' : 'foe'}${id === me ? ' self' : ''}`), who = make('td'), cards = make('td');
     who.append(hud.head(id), make('b', id === me ? 'own' : '', names[id]));
