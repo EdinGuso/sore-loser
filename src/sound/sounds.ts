@@ -457,8 +457,15 @@ export const SOUNDS = {
     for (const at of [0.7, 1.0, 1.25]) drop(out, at, 0.09, 0.6, 300, 1100);
     return finish([out], { drive: 1.4, end: 0.05 });
   } },
-  /** Special Delivery on its way: a slide whistle from above. */
-  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(0.4), w = sine(), v = sine(); layer(out, 0, 0.4, 1, (t) => w((2100 - 3600 * t) * (1 + 0.02 * v(8))) * rise(t, 0.01) * (0.7 + 0.7 * t) * (1 - join(t, 0.34, 0.4))); return finish([out], { end: 0.04 }); } },
+  /** Special Delivery hangs above somebody: a rope creaks, and a slide whistle asks "up there?". It ends where the next one begins. */
+  pianoHangs: { versions: 1, rate: HALF, make() {
+    const out = empty(0.65), w = sine(), v = sine(), z = saw(), f = new Filter(), g = new Filter();
+    for (const [at, sec, low] of [[0, 0.2, 34], [0.33, 0.24, 42]]) layer(out, at, sec, 0.9, (t) => { const x = z(low + 90 * t); return (f.run(x, 760 + 1500 * t, 9).bp + 0.6 * g.run(x, 1900 + 1200 * t, 9).bp) * hump(t, sec); });
+    layer(out, 0.07, 0.58, 0.42, (t) => w((950 + 1150 * join(t, 0, 0.56)) * (1 + 0.02 * v(8))) * rise(t, 0.05) * (0.5 + 0.8 * t) * (1 - join(t, 0.54, 0.58)));
+    return finish([out], { end: 0.03 });
+  } },
+  /** It falls: the slide whistle goes down. */
+  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(0.16), w = sine(), v = sine(); layer(out, 0, 0.16, 1, (t) => w((2100 - 9000 * t) * (1 + 0.02 * v(8))) * rise(t, 0.01) * (0.7 + 1.7 * t) * (1 - join(t, 0.13, 0.16))); return finish([out], { end: 0.04 }); } },
   /** And its arrival: wood, and every key at once. */
   piano: { versions: 2, rate: HALF, make(r) {
     const out = empty(1.8), box = bits(r);

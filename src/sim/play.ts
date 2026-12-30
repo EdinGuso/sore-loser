@@ -139,7 +139,7 @@ export class HostPlay extends LocalPlay {
   }
 
   /** A guest takes over from the bot, and gets to see the fight from its start. */
-  join(id: number, guest: Guest): void { this.seat(id, guest, [{ type: 'fightStart' }]); }
+  join(id: number, guest: Guest): void { this.stutter.begin(id); this.seat(id, guest, [{ type: 'fightStart' }]); }
 
   override step(mine: (m: Match) => Cmd): GameEvent[] {
     const { phase, phaseT } = this.match;

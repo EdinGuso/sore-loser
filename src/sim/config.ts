@@ -17,7 +17,7 @@ export const MOVE = {
   maxFall: 38,
   jump: 11,
   doubleJump: 10.5,
-  ceiling: 25, // from this height on, neither a jump in the air nor a shot down carries anybody up. The highest platform is at 15
+  ceiling: 25, // from this height on, neither a jump in the air nor a shot down carries anybody up. The highest platform is at 17
   coyote: 0.1,
   jumpBuffer: 0.12,
   iceAccel: 14, // grip on ice, also to stop
@@ -98,7 +98,7 @@ export const POWER = {
   vacuumEvery: 6, // every so many shots
   vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumOpens: 2.5,
   splash: 0.6, // part of the damage that a blast does to those it has not hit directly
-  pianoBelow: 0.5, pianoDamage: 2.2, pianoHeight: 15, pianoSpeed: 45, pianoFall: 4, pianoSize: 2, // below: the part of the health of the enemy
+  pianoBelow: 0.5, pianoDamage: 2.2, pianoHang: 0.65, pianoHeight: 6, pianoSpeed: 45, pianoFall: 4, pianoSize: 2, // below: the part of the health of the enemy. hang: seconds above the head before it falls
   saleEach: 3, saleLeast: 9, // each: bullets for one that was used. least bullets of one sale
 };
 
