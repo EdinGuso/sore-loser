@@ -142,6 +142,54 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   expect(await mia.evaluate('location.hash')).toBe('');
 });
 
+// Bug (2026-12-30): one click of the host on the way out ended the game for all friends without a question.
+test('the host is asked before something ends for friends, and only then', async ({ page, browser }) => {
+  const mia = await (await browser.newContext()).newPage(), sure = page.locator('#sure'), mode = (): Promise<unknown> => page.evaluate('game.mode');
+  const join = async (): Promise<void> => {
+    await mia.goto('about:blank');
+    await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+    await mia.evaluate('game.view.composer.render = () => {}');
+    if (await mia.locator('#joinGo').isVisible()) await mia.click('#joinGo');
+    await expect(page.locator('.jaw li.guest')).toHaveCount(1);
+  };
+  await host(page);
+  await join();
+  await page.click('#leave');
+  await expect(sure).toBeVisible();
+  // The keyboard starts on the safe answer and does not leave the pop-up.
+  await expect(page.locator('#sureNo')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#sureYes')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(sure).toBeHidden();
+  await page.click('#leave');
+  await mia.click('#leave');
+  await expect(sure).toBeHidden(); // nobody is left to ask for
+  expect(await mode()).toBe('lobby');
+
+  await join();
+  await page.click('#go');
+  await page.waitForFunction('game.mode === "play" && game.match.phase === "fight"');
+  await page.evaluate('document.pointerLockElement ? document.exitPointerLock() : 0');
+  if (await mode() === 'play') await page.keyboard.press('Escape');
+  await page.click('#quit');
+  await expect(sure).toContainText('Close the game for everybody?');
+  await page.keyboard.press('Escape');
+  await expect(sure).toBeHidden();
+  expect(await mode()).toBe('paused');
+  await page.click('#toLobby');
+  await expect(sure).toContainText('End the match for everybody?');
+  expect(await mode()).toBe('paused');
+  await page.click('#sureYes');
+  expect(await mode()).toBe('lobby');
+  await expect(mia.locator('#ready')).toBeVisible();
+  await mia.click('#leave');
+  await expect(page.locator('.jaw li.guest')).toHaveCount(0);
+  await page.click('#leave');
+  expect(await mode()).toBe('menu');
+});
+
 // Bug (2026-12-28): until the first message of a match, a guest has a made-up match. Its cards and the name of its arena
 // stayed on the screen, so the guest chose from cards that were not there.
 test('a guest sees the real cards from the start', async ({ page, browser }) => {

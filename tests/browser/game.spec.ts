@@ -767,6 +767,7 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   const step = await host.evaluate<number>('game.match.fight * 1e6 + game.match.clock');
   await host.waitForFunction(`game.mode === "end" || game.match.fight * 1e6 + game.match.clock > ${step}`);
   await host.evaluate('document.getElementById("quit").click()');
+  await host.click('#sureYes'); // Mia is still there
   await expect(mia.locator('#messageText')).toHaveText('The host has left the game.');
   expect(errors).toEqual([]);
 });
