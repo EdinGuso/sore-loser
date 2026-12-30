@@ -156,6 +156,7 @@ export class View {
     for (const c of this.chars) c.dispose();
     this.dolls.clear();
     this.podium?.mesh.removeFromParent();
+    for (const step of this.podium?.mesh.children ?? []) if (step instanceof THREE.Mesh) { (step.geometry as THREE.BufferGeometry).dispose(); (step.material as THREE.Material).dispose(); }
     this.podium = null;
     // In team matches the names carry the health of teammates, and that of opponents stays unknown.
     this.chars = m.players.map((p) => this.character(p.id, bars && p.id !== me));
