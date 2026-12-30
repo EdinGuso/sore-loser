@@ -82,7 +82,7 @@ export const POWER = {
   moodBelow: 0.5, moodMore: 0.4, // half of these bonuses is for the speed: Bad Mood, Victory Lap, Early Bird
   lapHeal: 30, lapMore: 0.3,
   retreatMore: 0.35, // speed
-  ghostTime: 2.5,
+  ghostTime: 3.5, ghostBack: 0.25, // back: the part of the health that whoever knocks somebody out as a ghost comes back with
   angleEvery: 8,
   rushReach: 6, rushSpeed: 0.45,
   moonEvery: 0.9, moonDamage: 0.4, moonReach: 24, moonSpeed: 40,
@@ -98,7 +98,7 @@ export const POWER = {
   vacuumEvery: 6, // every so many shots
   vacuumTime: 1.5, vacuumReach: 10, vacuumPull: 8, vacuumBlast: 4.5, vacuumDamage: 2.5, vacuumOpens: 2.5,
   splash: 0.6, // part of the damage that a blast does to those it has not hit directly
-  pianoEvery: 4, pianoDamage: 2.2, pianoHeight: 15, pianoSpeed: 13, pianoFall: 4, pianoSize: 0.9,
+  pianoBelow: 0.5, pianoDamage: 2.2, pianoHang: 0.65, pianoHeight: 6, pianoSpeed: 45, pianoFall: 4, pianoSize: 2, // below: the part of the health of the enemy. hang: seconds above the head before it falls
   saleEach: 3, saleLeast: 9, // each: bullets for one that was used. least bullets of one sale
 };
 

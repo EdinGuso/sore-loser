@@ -12,7 +12,7 @@ import type { Bullet, Match, Player } from './match.ts';
  * `pace` and the timers, so that a guest predicts its own steps and shots correctly.
  */
 
-/** What a player carries for a while. Values ending in T, and mark, fly, angle, moon, ghost, early, ram and piano, are times that run out. */
+/** What a player carries for a while. Values ending in T, and mark, fly, angle, moon, ghost, early and ram, are times that run out. */
 export const FX = [
   'slow', 'slowT', // Cold Feet: how many copies of it
   'mark',
@@ -28,12 +28,13 @@ export const FX = [
   'burn', 'burnT', 'burnBy', // Spicy Rounds: damage that is still to come, and number of the player who did it + 1
   'nap', 'still', // Power Nap: health that is left in this fight, and how long the player has not moved
   'kept', 'keep', // Keep the Change: how many bullets, and the damage of each
-  'ram', 'piano', // until the next one
+  'ram', // until the next one
+  'piano', // Special Delivery: who has already sent this player one in this fight, one bit for each
   'vacs', // Vacuum Cleaner: shots since the last one that opened
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
 export const noFx = (): Fx => Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
-const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon', 'early', 'burnT', 'ram', 'piano'] as const;
+const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon', 'early', 'burnT', 'ram'] as const;
 
 const low = (p: Player): boolean => p.hp < p.stats.maxHp * POWER.moodBelow;
 
@@ -85,7 +86,7 @@ export function runTimers(m: Match, p: Player): boolean {
   }
   if (!fx.ghost) return true;
   fx.ghost = Math.max(m.predict ? 1e-3 : 0, fx.ghost - DT); // the guest waits for the host to end it
-  if (fx.ghost) return true;
+  if (fx.ghost || p.hp > 0) return true; // with health: a burn has knocked somebody out for it in this step
   m.die(p, fx.ghostBy ? m.players[fx.ghostBy - 1] : null);
   return false;
 }
@@ -176,6 +177,10 @@ export function soften(m: Match, p: Player, damage: number, from: Player | null)
 
 /** Health has reached 0. True when the player stays as a ghost. */
 export function onDown(m: Match, p: Player, from: Player | null): boolean {
+  if (from && from.team !== p.team && from.alive && from.fx.ghost && !from.hp) {
+    from.hp = from.stats.maxHp * POWER.ghostBack; // a ghost with health is alive again at the end of the step
+    m.effect('sore', from, centre(from), centre(p));
+  }
   if (from && from.team !== p.team && from.stats.lap && from.alive) {
     from.ammo = from.stats.ammo;
     from.reloadT = 0;
@@ -186,6 +191,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
   p.fx.ghosted = 1;
   p.fx.ghost = POWER.ghostTime;
   p.fx.ghostBy = from ? from.id + 1 : 0;
+  p.fx.burn = 0; // or it could end the way back at once
   p.ammo = p.stats.ammo;
   p.reloadT = 0;
   m.effect('sore', p, centre(p));
@@ -361,20 +367,44 @@ export function wind(m: Match, p: Player): V3 | null {
   return sum && l > POWER.vacuumPull ? scale(sum, POWER.vacuumPull / l) : sum;
 }
 
-/** Special Delivery: a piano over the nearest opponent who stands under the open sky, on the host only. */
+const pianoSpeed = (m: Match): number => (POWER.pianoSpeed * m.rules.bulletSpeed) / 100;
+/**
+ * Where a piano for this player belongs, and the place below that it falls on: as high as there is room, right under a roof, and glass is one too.
+ * run: how they move while it falls. It comes down where they will be then, but always 0.4 m less far: it is so wide that it would land on top of a wall.
+ */
+function above(m: Match, boxes: Box[], q: Player, run = v3()): [V3, V3] {
+  const c = centre(q);
+  /** The free way from here, at most this far. */
+  const free = (from: V3, way: V3): number => segBoxes(from, way, boxes)?.t ?? 1;
+  const room = (at: V3): number => { const up = POWER.pianoHeight * free(at, v3(0, POWER.pianoHeight, 0)); return up < POWER.pianoHeight ? Math.max(up - 1, up / 2) : up; };
+  const lead = scale(v3(run.x, 0, run.z), (room(c) / pianoSpeed(m)) * 0.8), at = add(c, lead, Math.max(0, free(c, lead) - 0.4 / (len(lead) || 1)));
+  return [add(at, v3(0, room(at), 0)), at];
+}
+
+/** Special Delivery: one piano for each opponent below half health, on the host only. It hangs above them first. */
 export function pianoDrop(m: Match, p: Player): void {
-  if (!p.stats.piano || p.fx.piano > 0 || m.predict || m.phase !== 'fight' || !p.alive) return;
-  const walls = m.boxes.filter((b) => !b.glass), up = v3(0, POWER.pianoHeight, 0);
-  let best = Infinity, to: Player | null = null;
+  if (!p.stats.piano || m.predict || m.phase !== 'fight' || !p.alive) return;
   for (const q of m.enemies(p)) {
-    const d = dist(q.pos, p.pos), c = centre(q);
-    if (q.alive && !q.fx.ghost && d < best && c.y > FALL.y + 2 && !segBoxes(add(c, up), scale(up, -1), walls)) { best = d; to = q; }
+    const c = centre(q);
+    if (!q.alive || q.fx.ghost || q.fx.piano & (1 << p.id) || q.hp >= q.stats.maxHp * POWER.pianoBelow || c.y < FALL.y + 2) continue;
+    q.fx.piano |= 1 << p.id;
+    const [from] = above(m, m.boxes, q);
+    m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, q.id), from, v3(), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano, mode: MODE.hang, skip: q.id, life: POWER.pianoHang }));
+    m.effect('piano', p, c, from); // up to where it hangs. When it falls, the way goes down
   }
-  if (!to) return;
-  p.fx.piano = POWER.pianoEvery;
-  const at = add(centre(to), v3(to.vel.x, 0, to.vel.z), 0.5), from = add(at, up);
-  m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, 0), from, v3(0, (-POWER.pianoSpeed * m.rules.bulletSpeed) / 100, 0), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano }));
-  m.effect('piano', p, from, at);
+}
+
+/** One step of a piano that hangs: it follows whoever is below, and falls when its time is over. False when there is nobody left. */
+export function hang(m: Match, b: Bullet, boxes: Box[]): boolean {
+  const q = m.players[b.skip];
+  if (m.phase !== 'fight' || !q?.alive || q.fx.ghost) return false;
+  b.life -= DT;
+  const falls = b.life < DT / 2, [from, at] = above(m, boxes, q, falls ? q.vel : undefined);
+  b.pos = from;
+  if (!falls) return true;
+  Object.assign(b, { mode: MODE.fly, skip: -1, life: GUN.bulletLife, vel: v3(0, -pianoSpeed(m), 0) });
+  if (!m.predict) m.effect('piano', m.players[b.by], from, at);
+  return true;
 }
 
 /** Excuse Me: whoever is in the way gets hurt and flies, on the host only. */
@@ -397,7 +427,7 @@ export function ram(m: Match, p: Player): void {
 export function nap(m: Match, p: Player): void {
   const { fx, stats: s } = p, was = fx.still;
   fx.still = p.grounded && hypot(p.vel.x, p.vel.z) < 0.5 && p.fireCd <= 0 && m.phase === 'fight' ? fx.still + DT : 0;
-  if (fx.still < POWER.napAfter || fx.nap <= 0 || p.hp >= s.maxHp || m.predict) return;
+  if (fx.still < POWER.napAfter || fx.nap <= 0 || fx.ghost || p.hp >= s.maxHp || m.predict) return;
   if (was < POWER.napAfter) m.effect('nap', p, centre(p));
   const part = Math.min(fx.nap, POWER.napHeal * DT, s.maxHp - p.hp);
   m.heal(p, part);

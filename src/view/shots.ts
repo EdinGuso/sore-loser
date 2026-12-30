@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CARDS } from '../sim/cards.ts';
 import type { CardId, Family } from '../sim/cards.ts';
 import { DT, POWER } from '../sim/config.ts';
+import type { V3 } from '../sim/math.ts';
 import { LOOK, MAX_BULLETS, MODE } from '../sim/match.ts';
 import type { Bullet, Match } from '../sim/match.ts';
 import { flightOf } from '../sim/powers.ts';
@@ -34,10 +35,24 @@ export function styleOf(cards: CardId[], color: string): Style {
 
 /** Bullets start at the eye. They are drawn on a straight way from the gun, and after so many metres where they really are. */
 const FROM_GUN = 10;
+const WRECK = 0.4; // seconds
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
 const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
 const pos = new THREE.Vector3(), vel = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
 const Z = new THREE.Vector3(0, 0, 1), WHITE = new THREE.Color('#ffffff'), GOLD = '#ffc62e';
+
+/** The floor below a place and the roof above it. */
+function between({ boxes }: Match, { x, y, z }: V3): [number, number] {
+  let floor = -Infinity, roof = Infinity;
+  for (const { min, max } of boxes) {
+    if (x <= min.x || x >= max.x || z <= min.z || z >= max.z) continue;
+    if (max.y < y) floor = Math.max(floor, max.y);
+    else if (min.y > y) roof = Math.min(roof, min.y);
+  }
+  return [floor, roof];
+}
+/** The part of its size that a piano is drawn with: below a low roof a whole one would fill the picture of whoever is there. */
+const fits = ([floor, roof]: [number, number]): number => Math.min(1, Math.max(0.4, (roof - floor - 2) / 4));
 
 interface Beam { from: THREE.Vector3; to: THREE.Vector3; color: string; t: number; dur: number; wide: number }
 
@@ -46,8 +61,10 @@ export class Shots {
   styles: Style[] = [];
   private cores: THREE.InstancedMesh;
   /** gun: from the start of a bullet to the gun, until it is drawn where it is. */
-  private trails = new Map<number, { p: THREE.Vector3; way: number; gun: THREE.Vector3 | null }>();
+  /** piano: where one that nobody has blocked was drawn last. hangs: whether it did not fall yet. */
+  private trails = new Map<number, { p: THREE.Vector3; way: number; gun: THREE.Vector3 | null; piano?: THREE.Vector3; hangs?: boolean }>();
   private beams: Beam[] = [];
+  private wrecks: { at: THREE.Vector3; t: number; part: number }[] = [];
   private crowd: Crowd;
   private fx: Effects;
 
@@ -63,7 +80,7 @@ export class Shots {
 
   get count(): number { return this.cores.count; }
 
-  clear(): void { this.trails.clear(); this.beams = []; this.cores.count = 0; }
+  clear(): void { this.trails.clear(); this.beams = []; this.wrecks = []; this.cores.count = 0; }
 
   /** A line of light that fades. */
   beam(from: THREE.Vector3, to: THREE.Vector3, color: string, dur = 0.25, wide = 0.03): void { this.beams.push({ from: from.clone(), to: to.clone(), color, t: 0, dur, wide }); }
@@ -75,7 +92,7 @@ export class Shots {
   }
 
   /** team: the colour of whoever it belongs to now. */
-  private dress(b: Bullet, { form, colors, pairs }: Style, team: string, time: number, age: number): void {
+  private dress(b: Bullet, { form, colors, pairs }: Style, team: string, time: number, age: number, m: Match): void {
     const r = b.size, spin = time * 14 + (b.id % 1000);
     if (b.mode === MODE.hole) { // everything turns around a dark middle
       const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5) * (this.crowd.calm ? 1 : 1 + 0.12 * Math.sin(time * 22));
@@ -91,16 +108,11 @@ export class Shots {
       return;
     }
     if (b.look === LOOK.piano) { // the front with the keys looks to where it flies when it comes back, and up when it falls
-      const sway = this.crowd.calm ? 0 : Math.sin(time * 6) * 0.25;
-      base.compose(pos, q2.setFromEuler(e.set(sway, b.id % 6, sway * 0.6)), size.set(1.15, 1.15, 1.15));
-      this.put('box', [1.7, 1, 0.8], 0, 0, 0, '#3a2068', 0.35, [0, 0, 0], 1);
-      this.put('box', [1.8, 0.1, 0.95], 0, 0.55, 0, '#5a3a8a', 0.4, [0, 0, 0], 3);
-      for (const s of [-1, 1]) {
-        this.put('box', [1.6, 0.1, 0.36], 0, -0.02, s * 0.5, '#ffffff', 0.12);
-        for (const i of [-3, -2, 0, 1, 3]) this.put('box', [0.11, 0.13, 0.22], i * 0.2, 0.02, s * 0.42, '#120d18', 0);
-        for (const x of [-0.75, 0.75]) this.put('tube', [0.07, 0.4, 0.07], x, -0.6, s * 0.3, GOLD, 0.4);
-      }
-      for (const x of [-0.3, 0.1, 0.45]) this.put('box', [0.03, 1.3, 0.03], x, 1.2, x, '#d8b08a', 0.3, [x, 0, x * 0.8]);
+      const room = between(m, pos), part = b.owner === b.by ? fits(room) : 1, up = room[1] - pos.y, hangs = b.mode === MODE.hang, low = hangs && up < 2, lift = low ? Math.max(0, Math.min(1, up) - 1.5 * part) : 0; // its lid touches the roof
+      pos.y += lift;
+      this.piano(pos, b.id % 6, this.crowd.calm || low ? 0 : Math.sin(time * 6) * 0.25, part, 1, !low);
+      pos.y -= lift;
+      if (hangs && !low) this.put('box', [0.06, 9, 0.06], 0, 5, 0, '#d8b08a', 0.3); // up into the sky
       return;
     }
     if (b.look === LOOK.kid) { // a small one with eyes, that looks where it goes
@@ -143,14 +155,30 @@ export class Shots {
     }
   }
 
-  /** Where a piano comes down: a ring that closes, red for whoever it can hit and pale for the others. */
+  /** part: of its whole size. tall: the part of its height that is left while it breaks. */
+  private piano(at: THREE.Vector3, yaw: number, sway: number, part: number, tall = 1, ropes = true): void {
+    const wide = POWER.pianoSize * 1.28 * part; // the whole one is as wide as what it hits
+    base.compose(at, q2.setFromEuler(e.set(sway, yaw, sway * 0.6)), size.set(wide, wide * tall, wide));
+    this.put('box', [1.7, 1, 0.8], 0, 0, 0, '#3a2068', 0.35, [0, 0, 0], 1);
+    this.put('box', [1.8, 0.1, 0.95], 0, 0.55, 0, '#5a3a8a', 0.4, [0, 0, 0], 3);
+    for (const s of [-1, 1]) {
+      this.put('box', [1.6, 0.1, 0.36], 0, -0.02, s * 0.5, '#ffffff', 0.12);
+      for (const i of [-3, -2, 0, 1, 3]) this.put('box', [0.11, 0.13, 0.22], i * 0.2, 0.02, s * 0.42, '#120d18', 0);
+      for (const x of [-0.75, 0.75]) this.put('tube', [0.07, 0.4, 0.07], x, -0.6, s * 0.3, GOLD, 0.4);
+    }
+    if (ropes) for (const x of [-0.3, 0.1, 0.45]) this.put('box', [0.03, 1.3, 0.03], x, 1.2, x, '#d8b08a', 0.3, [x, 0, x * 0.8]);
+  }
+  /** A piano has come down here. Its rest stays for a moment, because below a roof there is no time to see it fall. */
+  crash(m: Match, at: V3): void { this.wrecks.push({ at: new THREE.Vector3(at.x, at.y, at.z), t: 0, part: fits(between(m, at)) }); }
+
+  /** Where a piano comes down, below `pos`: its shadow, that grows while it hangs, and a ring that closes, red for whoever it can hit and pale for the others. */
   private warn(m: Match, b: Bullet, hits: boolean): void {
-    const y = Math.max(...m.boxes.filter(({ min, max }) => b.pos.x > min.x && b.pos.x < max.x && b.pos.z > min.z && b.pos.z < max.z && max.y < b.pos.y).map((x) => x.max.y));
+    const { x, z } = pos, [y] = between(m, pos);
     if (!Number.isFinite(y)) return;
-    const far = Math.min(1, (b.pos.y - y) / POWER.pianoHeight);
-    local.compose(at.set(b.pos.x, y + 0.06, b.pos.z), q2.setFromEuler(e.set(-Math.PI / 2, 0, 0)), size.set(1.3 + far * 2, 1.3 + far * 2, 0.6));
+    const far = Math.min(1, (pos.y - y) / POWER.pianoHeight), waits = b.mode === MODE.hang ? Math.min(1, b.life / POWER.pianoHang) : 0, wide = b.size * (1 + far + 1.5 * waits), dark = b.size * (1 - 0.8 * waits);
+    local.compose(at.set(x, y + 0.06, z), q2.setFromEuler(e.set(-Math.PI / 2, 0, 0)), size.set(wide, wide, 0.6));
     this.crowd.put('ring', local, tint.set(hits ? '#ff3d3d' : '#ffffff'), hits ? 1.6 : 0.4, 0, hits ? 1 : 0.3);
-    local.compose(at, q2.identity(), size.set(1.25, 0.02, 1.25));
+    local.compose(at, q2.identity(), size.set(dark, 0.02, dark));
     this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, (0.75 - 0.4 * far) * (hits ? 1 : 0.4));
   }
 
@@ -170,34 +198,47 @@ export class Shots {
       const seen = this.trails.get(b.id), shot = left > 0 && b.by === b.owner && !b.child && b.mode !== MODE.stuck && b.mode !== MODE.hole;
       const gun = !shot ? null : seen ? seen.gun : chars[b.owner].muzzle.clone().sub(pos).addScaledVector(vel, flown);
       if (gun) pos.addScaledVector(gun, left);
+      const piano = b.look === LOOK.piano && b.owner === b.by, hangs = piano && b.mode === MODE.hang;
+      if (piano && seen?.piano) { // glides where it would jump: below a roof, ahead of a runner when it falls, and for guests
+        const k = 1 - Math.exp(-25 * dt), { y } = pos;
+        pos.lerpVectors(seen.piano, pos, k);
+        if (!hangs) pos.y = y;
+      }
       vel.normalize();
       q.setFromUnitVectors(Z, vel);
       const near = pos.distanceToSquared(camera) < SIGHT * SIGHT, sad = b.look === LOOK.unlucky;
-      const small = b.look === LOOK.piano || b.mode === MODE.hole ? 0.2 : b.mode === MODE.stuck ? 0.5 : 1;
+      const small = hangs ? 0.05 : b.look === LOOK.piano || b.mode === MODE.hole ? 0.2 : b.mode === MODE.stuck ? 0.5 : 1;
       const r = b.size * small * (style.form === 'bubble' && !b.child ? 0.5 : 1), long = b.child || b.mode ? 1 : style.form === 'needle' ? 7 : b.look === LOOK.last ? 4 : style.form === 'bubble' ? 1 : 2;
       this.cores.setMatrixAt(n, m4.compose(pos, q, size.set(r, r, r * long)));
       this.cores.setColorAt(n++, sad ? tint.copy(bright[b.owner]).multiplyScalar(0.55) : bright[b.owner]);
-      if (b.look === LOOK.piano && b.owner === b.by) this.warn(m, b, m.canHit(b.owner, m.players[me]));
+      if (piano) this.warn(m, b, m.canHit(b.owner, m.players[me]));
       const danger = b.mode === MODE.stuck || b.mode === MODE.hole || b.look === LOOK.piano; // always drawn, there are few and their core is hidden
       if (near && (extras < EXTRAS || danger) && (style.power > 0 || b.child)) {
         extras++;
         base.compose(pos, q, size.set(1, 1, 1));
-        this.dress(b, style, chars[b.owner].color, time, age);
+        this.dress(b, style, chars[b.owner].color, time, age, m);
       }
-      if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun }); continue; }
-      seen.gun = gun;
+      if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun, piano: piano ? pos.clone() : undefined, hangs }); continue; }
+      Object.assign(seen, { gun, hangs });
+      seen.piano?.copy(pos);
       const d = seen.p.distanceTo(pos), step = Math.max(0.28, b.size * 0.9), count = Math.min(8, Math.floor(d / step));
       const own = b.owner === b.by ? undefined : chars[b.owner].color; // a blocked one belongs to somebody else now
       this.fx.trail(seen.p, pos, count, r, own ?? (sad ? '#6a6678' : b.look === LOOK.lucky || b.look === LOOK.last ? GOLD : null), style, seen.way, near);
       if (count) { seen.p.copy(pos); seen.way += count; }
     }
-    for (const id of this.trails.keys()) if (!alive.has(id)) this.trails.delete(id);
+    for (const [id, { piano, hangs }] of this.trails) {
+      if (alive.has(id)) continue;
+      if (piano && hangs) { this.fx.pop(piano, '#d8b08a', 1.5); this.fx.burst(piano, 12, 5, 0.3, '#d8d0f0', { glow: 0.7, life: 0.7, g: -1, drag: 3 }); } // nobody is left below it
+      this.trails.delete(id);
+    }
     this.cores.count = n;
     if (n) for (const a of [this.cores.instanceMatrix, this.cores.instanceColor!]) {
       a.clearUpdateRanges();
       a.addUpdateRange(0, n * a.itemSize); // only what is used goes to the graphics card
       a.needsUpdate = true;
     }
+    this.wrecks = this.wrecks.filter((x) => (x.t += dt / WRECK) < 1);
+    for (const { at: where, t, part } of this.wrecks) this.piano(pos.copy(where).setY(where.y - t * 1.9 * part), where.x, 0, part, 1 - t * 0.85);
     this.beams = this.beams.filter((x) => (x.t += dt) < x.dur);
     for (const x of this.beams) {
       const f = 1 - x.t / x.dur, w = x.wide * f;

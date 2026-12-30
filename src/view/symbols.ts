@@ -19,6 +19,7 @@ const shell = (x: number, y: number, s = 1): string => f(`M${x - 3.4 * s} ${y + 
 const shot = (x: number, y: number, s = 1): string => f(`M${x - 7 * s} ${y - 3.6 * s}h${6 * s}q${6 * s} 0 ${8 * s} ${3.6 * s}q-${2 * s} ${3.6 * s}-${8 * s} ${3.6 * s}h-${6 * s}z`);
 const SHIELD = 'M16 2.5 27.5 6.5v9c0 7-5 11.5-11.5 14C9.5 27 4.5 22.5 4.5 15.5v-9z';
 const HEART = 'M16 28C6 20.5 2.5 16 2.5 10.8 2.5 6.5 5.8 3.8 9.4 3.8c2.8 0 5.2 1.6 6.6 4.2 1.4-2.6 3.8-4.2 6.6-4.2 3.6 0 6.9 2.7 6.9 7C29.5 16 26 20.5 16 28z';
+const HALF = `<path d="${HEART}" fill="none" stroke="currentColor" stroke-width="2.6"/>` + f('M16 28C6 20.5 2.5 16 2.5 10.8 2.5 6.5 5.8 3.8 9.4 3.8c2.8 0 5.2 1.6 6.6 4.2l-3 5 5 4-3.5 5z');
 const POW = 'M16 1l3.2 7.2L26 3.8l-1.8 7.7 7.3 1.3-6.2 4.5 5.2 6-7.9-.5.6 8-6.3-5-4.5 5.9-1.9-7.7-7.9 2.6 3.8-7L.7 17.1l7-2.9L3.2 7.5l7.7 1.4z';
 const pow = (x: number, y: number, s: number): string => at(x - 16 * s, y - 16 * s, s, f(POW));
 const TURN = l('M26.5 9A12.5 12.5 0 1 0 28.5 17') + f('M29.5 2.5v9.5h-9.5z');
@@ -59,7 +60,9 @@ export const SYMBOLS = {
   onKnockOut: o(16, 16, 12.5) + k('M8 10.5l5 5M13 10.5l-5 5M19 10.5l5 5M24 10.5l-5 5', 2.6) + k('M12 23q4-3 8 0', 2.4),
   onDown: o(16, 14, 9.5) + k('M9.5 10.5l4.5 4.5M14 10.5l-4.5 4.5M18 10.5l4.5 4.5M22.5 10.5 18 15', 2.2) + l('M2.5 28.5h27', 3.2) + l('M4.5 19.5l-2-2M27.5 19.5l2-2', 2.4),
   cup: f('M8.5 3h15v7c0 6-3 9.5-7.5 9.5S8.5 16 8.5 10z') + l('M8.5 6H3.5c0 5 2 7.5 5.5 8M23.5 6h5c0 5-2 7.5-5.5 8', 2.4) + f('M14.3 19h3.4v5h4.3v5H10v-5h4.3z'),
-  halfHealth: `<path d="${HEART}" fill="none" stroke="currentColor" stroke-width="2.6"/>` + f('M16 28C6 20.5 2.5 16 2.5 10.8 2.5 6.5 5.8 3.8 9.4 3.8c2.8 0 5.2 1.6 6.6 4.2l-3 5 5 4-3.5 5z'),
+  halfHealth: HALF,
+  // Somebody else has less than half.
+  foeHalf: head(10, 21, 8.8) + at(14.5, -0.5, 0.56, HALF),
   lastBullet: l(EMPTY, 2) + shell(25.5, 18, 1.35),
   noBullets: l(`${EMPTY}M22 27V17q0-5 3-8 3 3 3 8v10z`, 2.2) + l('M2 5 30 30', 2.6),
   // ---------- Special effects ----------
@@ -86,7 +89,6 @@ export const SYMBOLS = {
   helper: head(9, 21, 7.5) + head(23.5, 8.5, 5) + l('M23.5 17v6M20.5 20h6', 2.6),
   copyCard: f('M3 3h15v5h-5q-3 0-3 3v11H3z') + f('M13 10.5h16v19H13z') + e(18, 17.5, 1.9) + e(24, 17.5, 1.9) + k('M17.5 23.5q3.5 2.5 7 0', 2),
   cards: `<g transform="rotate(-10 10 17)">${f('M3 6h13v20H3z')}</g><g transform="rotate(9 22 17)"><path d="M15 6h14v21H15z" fill="currentColor" stroke="var(--k)" stroke-width="2"/></g>` + k('M20 13q0-3 3-2.6 3 .8 1 3.6-1.8 1.4-1.8 3M21.6 21.5v.1', 2.2),
-  draw: head(7.2, 9.5, 7) + head(24.8, 9.5, 7) + l('M7 22.5h18M7 28.5h18', 3.6),
   ownHit: head(12, 19, 9) + l('M29 7h-6q-4 0-5 4', 2.8) + f('M12.5 9l10 1.5-6.5 6z'),
   float: f('M2.5 12.5a13.5 11 0 0 1 27 0q-3.4-2.6-6.7 0-3.4-2.6-6.8 0-3.4-2.6-6.8 0-3.3-2.6-6.7 0z') + l('M4 13l8.5 8M28 13l-8.5 8M16 13v5', 2.2) + head(16, 24.5, 6.2),
   fire: f('M17 .5c1 6.5 10 10 10 19a11 11 0 0 1-22 0c0-4.5 2-7 3.5-10 1 2.5 2 3.5 3.5 4C11 9 13 4 17 .5z') + h('M16.5 16c1 3.5 5 4.5 5 8.5a5.3 5.3 0 0 1-10.6 0c0-3.5 3.6-4 5.6-8.5z'),

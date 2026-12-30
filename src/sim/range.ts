@@ -81,13 +81,13 @@ export class RangeMatch extends Match {
 
   /**
    * Everything that belongs to a knock-out happens, but nobody is ever away: while a dummy was out, strong shots did hardly more damage per
-   * second than weak ones. A dummy keeps its burns and marks, and the other bullets of the same shot still hit it. The player keeps what the
-   * cards have collected, and what counts once in a fight is there again.
+   * second than weak ones. A dummy keeps its burns and marks, but gets a new piano, and the other bullets of the same shot still hit it.
+   * The player keeps what the cards have collected, and what counts once in a fight is there again.
    */
   override die(p: Player, from: Player | null): void {
     super.die(p, from);
     p.alive = true;
-    if (p.id) p.hp = p.stats.maxHp;
+    if (p.id) { p.hp = p.stats.maxHp; p.fx.piano = 0; }
     else {
       const { kept, keep, vacs, pep, pepT } = p.fx;
       this.ready(p);

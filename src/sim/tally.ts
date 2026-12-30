@@ -6,6 +6,8 @@ const NOTHING: Row = { damage: 0, taken: 0, outs: 0, shots: 0, hits: 0, falls: 0
 
 export class Tally {
   readonly rows: Row[];
+  /** The bullets of this fight that have hit. */
+  private landed = new Set<number>();
 
   constructor(players: number) { this.rows = Array.from({ length: players }, () => ({ ...NOTHING })); }
 
@@ -13,12 +15,18 @@ export class Tally {
   add(m: Match, events: GameEvent[]): void {
     const { rows } = this, foes = (a: number | null, b: number): a is number => a !== null && m.players[a].team !== m.players[b].team;
     for (const e of events) {
-      if (e.type === 'shoot') rows[e.id].shots += m.players[e.id].stats.pellets;
+      if (e.type === 'fightStart') this.landed.clear();
+      else if (e.type === 'shoot') { const { pellets, echo } = m.players[e.id].stats; rows[e.id].shots += echo ? 2 * pellets : pellets; }
       else if (e.type === 'fallBounce') rows[e.id].falls++;
       else if (e.type === 'reflect') rows[e.id].reflects++;
       else if (e.type === 'hit') {
         rows[e.id].taken += e.damage;
-        if (foes(e.by, e.id)) { rows[e.by].damage += e.damage; rows[e.by].hits++; }
+        if (!foes(e.by, e.id)) continue;
+        rows[e.by].damage += e.damage;
+        // Fire, helpers and blocked bullets are no shots of theirs. A bullet counts once, also when it goes through somebody or its blast reaches several.
+        if (e.shot === undefined || this.landed.has(e.shot)) continue;
+        this.landed.add(e.shot);
+        rows[e.by].hits++;
       } else if (e.type === 'death' && foes(e.by, e.id)) rows[e.by].outs++;
       else if (e.type === 'fightOver' && m.winner !== null) {
         const team = m.players.filter((p) => p.team === m.winner), up = team.filter((p) => p.alive);
@@ -37,7 +45,7 @@ export function cleanRows(x: unknown, players: number): Row[] {
   })) as unknown as Row);
 }
 
-/** Share of the bullets that hit. A blast can hit several players, so it is cut off at 1. */
+/** Share of the fired bullets that hit, directly or with their blast. Rows from the network can claim more than all. */
 export const hitRate = (r: Row): number => (r.shots ? Math.min(1, r.hits / r.shots) : 0);
 
 export interface Award { title: string; id: number; text: string }
@@ -49,7 +57,7 @@ export function awards(rows: Row[], cards: number[]): Award[] {
     ['Return to Sender', (r) => r.reflects, 5, (x) => `${n(x, 'bullet')} sent back`],
     ['Last One Standing', (r) => r.clutch, 2, (x) => `${n(x, 'fight')} won as the last of the team`],
     ["Gravity's Friend", (r) => r.falls, 4, (x) => `fell off ${n(x, 'time')}`],
-    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 0.35, (x) => `${Math.round(x * 100)}% of all shots hit`],
+    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 0.1, (x) => `${Math.round(x * 100)}% of all shots hit`],
     ['Bullet Rain', (r) => r.shots, 150, (x) => `${n(x, 'bullet')} fired`],
     ['Sponge', (r) => r.taken, 500, (x) => `took ${Math.round(x)} damage`],
   ];

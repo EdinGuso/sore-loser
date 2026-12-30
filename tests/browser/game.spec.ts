@@ -803,6 +803,22 @@ test('the card pick keeps up with what happens meanwhile', async ({ page }) => {
   await expect(page.locator('#board [data-id="2"] b').first()).toHaveText('Bot (Mia)');
 });
 
+// Bug (2026-12-29): the card pick also promised better cards when the host allowed only simple ones.
+test('"better cards" stands on the card pick two rounds behind, but not when there are only simple cards', async ({ page }) => {
+  await openFrozen(page, '/?intro=0');
+  await play(page);
+  for (const [quality, first, signs] of [[2, 'big', 1], [0, 'tank', 0]] as const) {
+    await page.evaluate(`{
+      const m = game.match;
+      m.rules.quality = ${quality};
+      m.load({ ...m.save(), phase: 'pick', phaseT: 0, score: [0, 2], picks: [{ id: 0, offer: ['${first}', 'mag', 'reload'], box: [], fallback: 0, chosen: null }] });
+    }`);
+    await page.clock.runFor(500);
+    await expect(page.locator('#offer .ticket strong').first()).toHaveText(first === 'big' ? 'Big Shot' : 'Big Boy');
+    await expect(page.locator('#pickInfo', { hasText: 'better cards' })).toHaveCount(signs);
+  }
+});
+
 test('sounds are made in the background, are never too many, and nothing plays while the sound is off', async ({ page }) => {
   const errors = watch(page);
   await openFrozen(page, '/?intro=0&auto&teams=4&fights=1');

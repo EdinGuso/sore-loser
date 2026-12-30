@@ -97,7 +97,8 @@ config POWER moodMore: 0.4
 config POWER lapHeal: 30
 config POWER lapMore: 0.3
 config POWER retreatMore: 0.35
-config POWER ghostTime: 2.5
+config POWER ghostTime: 3.5
+config POWER ghostBack: 0.25
 config POWER angleEvery: 8
 config POWER rushReach: 6
 config POWER rushSpeed: 0.45
@@ -135,12 +136,13 @@ config POWER vacuumBlast: 4.5
 config POWER vacuumDamage: 2.5
 config POWER vacuumOpens: 2.5
 config POWER splash: 0.6
-config POWER pianoEvery: 4
+config POWER pianoBelow: 0.5
 config POWER pianoDamage: 2.2
-config POWER pianoHeight: 15
-config POWER pianoSpeed: 13
+config POWER pianoHang: 0.65
+config POWER pianoHeight: 6
+config POWER pianoSpeed: 45
 config POWER pianoFall: 4
-config POWER pianoSize: 0.9
+config POWER pianoSize: 2
 config POWER saleEach: 3
 config POWER saleLeast: 9
 config REWIND near: 1
@@ -1222,56 +1224,6 @@ The Archive large: 2x cover pile 2 x 1.6 at x -11, z -16, from y 0 to 1.4
 The Archive large: 2x cover pile 2 x 1.6 at x 8, z -16, from y 0 to 2.4
 The Archive large: places of team 0 {x: -23.4, y: 0, z: -11.5} {x: -23.4, y: 0, z: -7.5} {x: -23.4, y: 0, z: 7.5} {x: -23.4, y: 0, z: 11.5}
 The Archive large: places of team 1 {x: 23.4, y: 0, z: 11.5} {x: 23.4, y: 0, z: 7.5} {x: 23.4, y: 0, z: -7.5} {x: 23.4, y: 0, z: -11.5}
-Cinnamon Roll: for teams of 1 to 2
-Cinnamon Roll: floor 33 x 21 at x 0, z 0, from y -1.8 to 0
-Cinnamon Roll: 2x cover dough 0.8 x 6 at x 7, z 2.6, from y 0 to 4.8
-Cinnamon Roll: 2x cover dough 4.4 x 0.8 at x -9.6, z 5.2, from y 0 to 4.8
-Cinnamon Roll: 2x cover dough 9.6 x 0.8 at x 1.8, z 5.2, from y 0 to 4.8
-Cinnamon Roll: 2x cover dough 0.8 x 14.8 at x -11.4, z -2.6, from y 0 to 4.8
-Cinnamon Roll: 2x cover dough 27.2 x 0.8 at x 2.6, z -9.6, from y 0 to 4.8
-Cinnamon Roll: floor 5 x 3.4 at x 0, z 0, from y 0 to 1
-Cinnamon Roll: cover candle 1.5 x 1.5 at x 0, z 0, from y 1 to 8.5
-Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x -6, z 6.4, from y 0 to 1.4
-Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x 5, z 8.2, from y 0 to 1.4
-Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x 9.9, z 0, from y 0 to 2.4
-Cinnamon Roll: 2x cover raisin 1.6 x 1.6 at x -13.8, z -4, from y 0 to 1.4
-Cinnamon Roll: places of team 0 {x: -13.4, y: 0, z: -8.5} {x: -13.4, y: 0, z: -6.4} {x: -13.4, y: 0, z: -1.2} {x: -13.4, y: 0, z: 1.2}
-Cinnamon Roll: places of team 1 {x: 13.4, y: 0, z: 8.5} {x: 13.4, y: 0, z: 6.4} {x: 13.4, y: 0, z: 1.2} {x: 13.4, y: 0, z: -1.2}
-Cinnamon Roll: pads {x: -0.5, y: 0, z: 7.4, w: 2, d: 2, up: 19}
-Cinnamon Roll: pads {x: 0.5, y: 0, z: -7.4, w: 2, d: 2, up: 19}
-Cinnamon Roll: pads {x: 9.2, y: 0, z: 4.6, w: 2, d: 2, up: 19}
-Cinnamon Roll: pads {x: -9.2, y: 0, z: -4.6, w: 2, d: 2, up: 19}
-Cinnamon Roll large: for teams of 3 to 4
-Cinnamon Roll large: floor 56 x 26 at x 0, z 0, from y -1.8 to 0
-Cinnamon Roll large: 2x cover dough 0.8 x 6.4 at x -9.4, z 2.7, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 0.8 x 6.4 at x -18.6, z -2.7, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 13.8 x 0.8 at x -16.7, z 5.5, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 13.8 x 0.8 at x -11.3, z -5.5, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 0.8 x 3.1 at x -23.2, z -8.95, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 0.8 x 3.1 at x -4.8, z 8.95, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 0.8 x 6.7 at x -23.2, z 1.75, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 0.8 x 6.7 at x -4.8, z -1.75, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 23 x 0.8 at x -11.3, z -10.1, from y 0 to 4.8
-Cinnamon Roll large: 2x cover dough 23 x 0.8 at x -16.7, z 10.1, from y 0 to 4.8
-Cinnamon Roll large: floor 5 x 7 at x 0, z 0, from y 0 to 1.6
-Cinnamon Roll large: cover candle 1.6 x 1.6 at x 0, z 0, from y 1.6 to 9.1
-Cinnamon Roll large: 2x cover raisin 1.8 x 1.8 at x -2.4, z -8.5, from y 0 to 2.4
-Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x 3, z -10.5, from y 0 to 1.4
-Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -14, z 8.4, from y 0 to 1.4
-Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -14, z -8.4, from y 0 to 1.4
-Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -6.4, z -4, from y 0 to 1.4
-Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -24.6, z 4, from y 0 to 1.4
-Cinnamon Roll large: 2x cover raisin 1.6 x 1.6 at x -23, z -11.6, from y 0 to 1.4
-Cinnamon Roll large: places of team 0 {x: -16.4, y: 0, z: -1.6} {x: -16.4, y: 0, z: 1.6} {x: -11.6, y: 0, z: -1.6} {x: -11.6, y: 0, z: 1.6}
-Cinnamon Roll large: places of team 1 {x: 16.4, y: 0, z: 1.6} {x: 16.4, y: 0, z: -1.6} {x: 11.6, y: 0, z: 1.6} {x: 11.6, y: 0, z: -1.6}
-Cinnamon Roll large: pads {x: -17, y: 0, z: 7.8, w: 2, d: 2, up: 19}
-Cinnamon Roll large: pads {x: 17, y: 0, z: -7.8, w: 2, d: 2, up: 19}
-Cinnamon Roll large: pads {x: -11, y: 0, z: -7.8, w: 2, d: 2, up: 19}
-Cinnamon Roll large: pads {x: 11, y: 0, z: 7.8, w: 2, d: 2, up: 19}
-Cinnamon Roll large: pads {x: -25.2, y: 0, z: 0, w: 2, d: 2, up: 19}
-Cinnamon Roll large: pads {x: 25.2, y: 0, z: 0, w: 2, d: 2, up: 19}
-Cinnamon Roll large: pads {x: 0.5, y: 0, z: 11.6, w: 2, d: 2, up: 19}
-Cinnamon Roll large: pads {x: -0.5, y: 0, z: -11.6, w: 2, d: 2, up: 19}
 Checkout: for teams of 1 to 2
 Checkout: floor 34 x 24.6 at x 0, z 0, from y -1.8 to 0
 Checkout: 2x cover counter 3 x 1.4 at x -8.5, z 0, from y 0 to 1.2

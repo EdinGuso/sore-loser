@@ -387,12 +387,12 @@ export const SOUNDS = {
   } },
   /** Sore Loser: a ghost gets up, and its heart beats faster and faster. */
   sore: { versions: 1, rate: HALF, make(r, play) {
-    const out = empty(3), v = sine();
+    const out = empty(3.9), v = sine();
     const ghosts = [1, 1.19, 1.5].map(() => sine(r()));
     layer(out, 0, 1, 0.5, (t) => { const f = (180 + 420 * join(t, 0, 0.6)) * (1 + 0.03 * v(7)); return (ghosts[0](f) + 0.6 * ghosts[1](f * 1.19) + 0.4 * ghosts[2](f * 1.5)) * hump(t, 1); });
     hiss(out, 0, 0.8, 0.8, r, 'bp', (t) => 400 + 4000 * join(t, 0, 0.6), 2, (t) => hump(t, 0.8) ** 2);
     paste([out], cut(play('choir', 62), 1, 0.6), 0.1, 0.25);
-    for (let i = 0; i < 8; i++) thump(out, 0.6 + i * (0.32 - i * 0.02), 0.2, 0.9, 45, 40, 0.03, 0.05);
+    for (let i = 0; i < 10; i++) thump(out, 0.6 + i * (0.5 - i * 0.02), 0.2, 0.9, 45, 40, 0.03, 0.05);
     return finish([out], { drive: 1.3, end: 0.3 });
   } },
   /** Unpaid Intern: a typewriter. */
@@ -457,8 +457,15 @@ export const SOUNDS = {
     for (const at of [0.7, 1.0, 1.25]) drop(out, at, 0.09, 0.6, 300, 1100);
     return finish([out], { drive: 1.4, end: 0.05 });
   } },
-  /** Special Delivery on its way: a slide whistle from above. */
-  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(1), w = sine(), v = sine(); layer(out, 0, 1, 1, (t) => w((1700 - 1150 * t) * (1 + 0.02 * v(8))) * rise(t, 0.06) * (0.5 + 0.5 * t) * (1 - join(t, 0.92, 1))); return finish([out], { end: 0.06 }); } },
+  /** Special Delivery hangs above somebody: a rope creaks, and a slide whistle asks "up there?". It ends where the next one begins. */
+  pianoHangs: { versions: 1, rate: HALF, make() {
+    const out = empty(0.65), w = sine(), v = sine(), z = saw(), f = new Filter(), g = new Filter();
+    for (const [at, sec, low] of [[0, 0.2, 34], [0.33, 0.24, 42]]) layer(out, at, sec, 0.9, (t) => { const x = z(low + 90 * t); return (f.run(x, 760 + 1500 * t, 9).bp + 0.6 * g.run(x, 1900 + 1200 * t, 9).bp) * hump(t, sec); });
+    layer(out, 0.07, 0.58, 0.42, (t) => w((950 + 1150 * join(t, 0, 0.56)) * (1 + 0.02 * v(8))) * rise(t, 0.05) * (0.5 + 0.8 * t) * (1 - join(t, 0.54, 0.58)));
+    return finish([out], { end: 0.03 });
+  } },
+  /** It falls: the slide whistle goes down. */
+  pianoFalls: { versions: 1, rate: HALF, make() { const out = empty(0.16), w = sine(), v = sine(); layer(out, 0, 0.16, 1, (t) => w((2100 - 9000 * t) * (1 + 0.02 * v(8))) * rise(t, 0.01) * (0.7 + 1.7 * t) * (1 - join(t, 0.13, 0.16))); return finish([out], { end: 0.04 }); } },
   /** And its arrival: wood, and every key at once. */
   piano: { versions: 2, rate: HALF, make(r) {
     const out = empty(1.8), box = bits(r);

@@ -54,7 +54,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   coin: () => `Half your shots deal ${POWER.coin[1]}x damage`,
   lap: () => `Winning a fight: +${pct(POWER.lapMore)} damage, +${pct(POWER.lapMore / 2)} speed in the next`,
   retreat: () => `+${pct(POWER.retreatMore)} speed while reloading`,
-  sore: () => `Knocked out? Fight on for ${POWER.ghostTime} s as a ghost`,
+  sore: () => `Knocked out? Fight on for ${POWER.ghostTime} s as a ghost. Knock an enemy out to come back with ${pct(POWER.ghostBack)} health`,
   one: () => `${POWER.oneDamage}x damage`,
   angle: () => `Blocks one bullet for you every ${POWER.angleEvery} s`,
   rush: () => `Enemy bullets near you are ${pct(1 - POWER.rushSpeed)} slower`,
@@ -73,7 +73,7 @@ const SAY: Record<Value, string | ((v: number) => string)> = {
   echo: (v) => `Every shot comes again after ${POWER.echoAfter} s with ${pct(v)} damage`,
   ram: () => `Run into an enemy: ${POWER.ramDamage}x the damage of your shot, and they fly`,
   vacuum: () => `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts: up to ${POWER.vacuumDamage * POWER.splash}x the damage of your shot`,
-  piano: () => `A piano falls on an enemy every ${POWER.pianoEvery} s: ${POWER.pianoDamage}x the damage of your shot`,
+  piano: () => `A piano falls on every enemy who drops below half health: ${POWER.pianoDamage}x the damage of your shot`,
   sale: () => `Reloading throws ${POWER.saleEach} bullets in all directions for each one you used`,
 };
 /** Values where less is better. */
@@ -328,7 +328,7 @@ const KINDS = {
   // ---------- Legendary ----------
   sore: {
     name: 'Sore Loser', text: 'This is not over. It is so over. It is not over.', color: '#b8c4ff', group: 'risk', main: 'sore', max: 1,
-    bad: ['A ghost cannot win, only make it a draw'],
+    bad: ['Once per fight'],
     legendary: { plus: { sore: 1 }, more: { damage: 0.25 } },
   },
   one: {
@@ -359,7 +359,7 @@ const KINDS = {
   },
   piano: {
     name: 'Special Delivery', text: 'Cloudy, with a chance of piano.', color: '#d8b08a', group: 'risk', main: 'piano', max: 1,
-    bad: ['Not under a roof', 'A block sends it back'],
+    bad: ['Once per enemy and fight', 'A block sends it back'],
     legendary: { plus: { piano: 1 } },
   },
   sale: {

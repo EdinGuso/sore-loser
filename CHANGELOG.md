@@ -3,6 +3,14 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- Sore Loser is about revenge, decided by the owner: 3.5 seconds as a ghost instead of 2.5, and whoever knocks somebody out in that time is back with 25% health. Before, a ghost could at best make a draw, and 10 to 14% of the fights ended in one. Now it is less than 1%.
+- Special Delivery is one large, fast piano for an opponent who drops below half health, once for each opponent and fight, decided by the owner. The rain of pianos every 4 seconds hit only 10% of the time and was annoying more than strong. It comes for whoever drops
+  below half, however that happened. First it hangs 6 m above their head for 0.65 s, with a growing shadow and a sound, and follows them, also decided by the owner: when it fell at once from 15 m,
+  a host saw it for 0.3 s and a guest for 0.1 to 0.2 s, so hardly anybody could block it. At 6 m both players can see it, at 15 m it hung above their screens. Below a roof, also of glass, it hangs right under it. It still falls when its sender is out, and is gone when its target is. Numbers are in docs/research.md.
+- Cinnamon Roll is taken out, 45 arenas are left. In real matches it was annoying to find one's way in it.
+- The hit rate at the end counts every fired bullet once at most, directly or with its blast. Fire, helpers and blocked bullets counted before, so it showed up to twice the truth. An echo is a shot of its own.
+- The award Sharp Eye needs a hit rate of 10% instead of 35%, decided by the owner. With the right rates nobody reached 25%: four people had 3 to 11% on the first evening with friends, and the best of two bots 10 to 18%.
+- The papers of the card pick count gravity, Moon and the option for falling. "Better cards" is not shown when only simple cards are allowed, because then nothing gets better.
 - All numbers of the cards, the arenas and `src/sim/config.ts` are saved as a readable list in `tests/numbers.txt`, next to the fingerprints and updated with the same command. The eight fixed matches meet 33 of 75 cards and 36 of 46 arenas, and Blank Cheque
   with ten times its bonus passed every check. A fingerprint also only says that something changed, not what. Names, texts and colours are not in the list, or every change of looks would need an update.
 - `check:arenas` plays without the time limit. In teams the energy field ended the fights before the check could complain, so it passed even with bots that only stood still. It also fails when bots in teams stand still for 5 s more than 1.2 times per fight: today they reach 0.6 at most, and one of six who never moves makes it 1.8 or more.

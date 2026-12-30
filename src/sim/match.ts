@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, poses, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, hang, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -36,14 +36,14 @@ export interface Bullet {
   by: number; // who fired it. owner changes when it is blocked
   child: boolean; // made by a card, and triggers no other card
   look: number; // what kind of shot it was, only for the picture
-  pierce: number; skip: number; // things it can still go through, and the player it went through last or -1
+  pierce: number; skip: number; // things it can still go through, and the player it went through last or -1. Of a piano that hangs: the player below it
   back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
   mode: number; // whether it flies at all, see MODE
 }
 /** Values of Bullet.look. */
 export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4, kept: 5, kid: 6, piano: 7, sale: 8 };
-/** Values of Bullet.mode. stuck: on a wall, Clingy. hole and hoover: Vacuum Cleaner, open and on the way. wait: Echo Chamber. */
-export const MODE = { fly: 0, stuck: 1, hole: 2, wait: 3, hoover: 4 };
+/** Values of Bullet.mode. stuck: on a wall, Clingy. hole and hoover: Vacuum Cleaner, open and on the way. wait: Echo Chamber. hang: Special Delivery, before it falls. */
+export const MODE = { fly: 0, stuck: 1, hole: 2, wait: 3, hoover: 4, hang: 5 };
 
 /** A player who lost the round and what they may choose from. box: what is in the Mystery Box. chosen is a place in offer. */
 export interface CardPick { id: number; offer: CardId[]; box: CardId[]; fallback: number; chosen: number | null }
@@ -53,8 +53,8 @@ export type Phase = 'intro' | 'countdown' | 'fight' | 'fightOver' | 'pick' | 're
 export type GameEvent =
   | { type: 'shoot'; id: number; pos: V3; look: number; key: string }
   | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
-  // by: the player who did it, null for the energy field
-  | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number }
+  // by: the player who did it, null for the energy field. shot: the number of the bullet if that player fired it, only for the tally and not sent
+  | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number; shot?: number }
   // key: the same for the same happening on host and guest, so it is shown only once
   | { type: 'reflect'; id: number; pos: V3; key: string }
   | { type: 'impact' | 'bounce'; owner: number; pos: V3; n: V3; size: number; key: string }
@@ -174,6 +174,7 @@ export class Match {
 
   /** The fun modifier of this round, if any. */
   get fun(): FunId | null { return this.funOf(this.round); }
+  private get funNext(): FunId | null { return this.funOf(this.score[0] + this.score[1]); }
   private funOf(round: number): FunId | null { return this.rules.fun[round % this.rules.fun.length] ?? null; }
 
   /** Everybody picks cards before the first fight. */
@@ -181,7 +182,10 @@ export class Match {
 
   /** Running speed, and gravity as a share of the normal one. */
   get speed(): number { return (MOVE.speed * this.rules.speed) / 100; }
-  get gravity(): number { return this.fun === 'moon' ? 0.4 : this.rules.gravity / 100; }
+  get gravity(): number { return this.gravityOf(this.fun); }
+  /** In the next fight, like statsNext. */
+  get gravityNext(): number { return this.gravityOf(this.funNext); }
+  private gravityOf(fun: FunId | null): number { return fun === 'moon' ? 0.4 : this.rules.gravity / 100; }
   /** The same for a player at this place, also with the light air of an arena. */
   gravityAt(pos: V3): number { return this.gravity * gravityAt(this.arena, pos); }
 
@@ -217,7 +221,7 @@ export class Match {
 
   /** What a player will have in the next fight, also with one more card. */
   statsNext(p: Player, card?: CardId): Stats {
-    return this.statsOf(card ? { ...p, cards: [...p.cards, card] } : p, this.funOf(this.score[0] + this.score[1]));
+    return this.statsOf(card ? { ...p, cards: [...p.cards, card] } : p, this.funNext);
   }
 
   /** The values of a player. The smaller team can get more health. */
@@ -307,7 +311,6 @@ export class Match {
     p.fx.wrap = p.stats.wrap;
     p.fx.lap = p.stats.lap && this.winner === p.team ? 1 : 0;
     p.fx.moon = POWER.moonEvery;
-    p.fx.piano = POWER.pianoEvery;
     p.fx.nap = p.stats.nap;
     if (p.stats.coin) p.fx.coin = Number(rand(p) < 0.5);
     p.reloadT = p.fireCd = p.blockT = p.blockCd = p.coyote = p.jumpBuf = 0;
@@ -353,6 +356,7 @@ export class Match {
     for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
     this.swaps = [];
     if (this.predict) return;
+    for (const p of this.players) if (p.hp > 0) p.fx.ghost = 0; // back alive, see onDown. Only now, so that the order of the players does not matter
 
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
       this.setPhase('fight');
@@ -361,7 +365,7 @@ export class Match {
       this.events.push({ type: 'go' });
     } else if (this.phase === 'fight') {
       const up = new Set(this.players.filter((p) => p.alive && !p.fx.ghost).map((p) => p.team));
-      // A ghost counts as down, but the fight waits for it: it may still take the last opponents along.
+      // A ghost counts as down, but the fight waits for it: it may still knock somebody out and come back.
       if (!up.size || (up.size < 2 && !this.players.some((p) => p.alive && !up.has(p.team)))) {
         // The last players of both teams going down in the same step is a draw: no point, no card, new fight.
         this.winner = up.size ? [...up][0] : null;
@@ -735,14 +739,14 @@ export class Match {
     this.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
   }
 
-  /** heals: whether the lifesteal of the one who did it counts. */
-  hurt(p: Player, damage: number, dir: V3, from: Player | null, heals = false): void {
+  /** shot: the bullet that did it. The lifesteal of whoever sent it counts, unless a card made it. */
+  hurt(p: Player, damage: number, dir: V3, from: Player | null, shot?: Bullet): void {
     if (!p.alive || p.fx.ghost || this.phase !== 'fight' || this.predict) return;
     damage = soften(this, p, damage, from);
     p.hp -= damage;
     if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
-    if (heals && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
-    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage });
+    if (shot && !shot.child && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
+    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage, ...(shot && !shot.child && shot.by === shot.owner ? { shot: shot.id } : {}) });
     if (p.hp > 0) return;
     p.hp = 0;
     if (!onDown(this, p, from)) this.die(p, from);
@@ -755,7 +759,7 @@ export class Match {
   }
 
   heal(p: Player, amount: number): void {
-    if (p.alive && !p.fx.ghost && !this.predict && this.overtime < 0) p.hp = Math.min(p.stats.maxHp, p.hp + amount);
+    if (p.alive && p.hp > 0 && !this.predict && this.overtime < 0) p.hp = Math.min(p.stats.maxHp, p.hp + amount);
   }
 
   /** Tells the picture that a special card has done its work. */
@@ -809,10 +813,10 @@ export class Match {
     }
     this.bullets = [...this.born, ...keep];
     this.born = [];
-    // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner stays, because it waits for its burst.
+    // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner stays, because it waits for its burst, and a piano, because there are few.
     if (this.bullets.length <= POWER.bulletsEach) return;
     const spare = this.players.map((p) => this.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
-    this.bullets = this.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || spare[b.by]-- <= 0);
+    this.bullets = this.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
   }
 
   /**
@@ -836,6 +840,7 @@ export class Match {
   private stepBullet(b: Bullet, clock = this.clock): boolean {
     const maker = this.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = this.boxesAt(clock), part = flow(this, b);
     b.prev = copy(b.pos);
+    if (b.mode === MODE.hang) return hang(this, b, boxes);
     b.life -= DT * part;
     if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(this, b, this.boxesAt(clock - 1), boxes);
     if (b.mode === MODE.wait) {
@@ -896,7 +901,7 @@ export class Match {
         const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, whole - b.life), maker.bloom);
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
-        this.hurt(foe, damage, dir, this.players[b.owner], !b.child);
+        this.hurt(foe, damage, dir, this.players[b.owner], b);
         onHit(this, foe, b, damage);
         if (b.blast > 0) this.explode(b, damage, foe);
         if (b.pierce <= 0) return false;
@@ -957,7 +962,7 @@ export class Match {
       const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
       this.push(p, dir, (5 + damage * 0.15) * f);
       if (p === direct) continue;
-      this.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, this.players[b.owner], !b.child);
+      this.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, this.players[b.owner], b);
     }
   }
 }

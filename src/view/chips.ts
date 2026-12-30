@@ -62,7 +62,7 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   coin: () => [chip('flat', [['damage', `${POWER.coin[1]}x or ${POWER.coin[0]}x`]], 'Every shot is a coin toss', 'coin')],
   lap: () => [good([['damage', pct(POWER.lapMore)], ['speed', pct(POWER.lapMore / 2)]], 'Win a fight: stronger in the next', 'cup'), good([['health', `+${POWER.lapHeal}`], ['reload']], 'Knock out: heal and reload', 'onKnockOut')],
   retreat: () => [good([['speed', pct(POWER.retreatMore)]], 'Reloading: run faster', 'reload'), good([['airJump']], 'And jump again', 'reload')],
-  sore: () => [good([['ghost', `${POWER.ghostTime} s`]], 'Knocked out? Fight on as a ghost', 'onDown'), chip('flat', [['draw']], 'A ghost can only make it a draw', 'ghost')],
+  sore: () => [good([['ghost', `${POWER.ghostTime} s`]], 'Knocked out? Fight on as a ghost, once per fight', 'onDown'), good([['onKnockOut'], ['health', pct(POWER.ghostBack)]], `Knock an enemy out as a ghost: alive again with ${pct(POWER.ghostBack)} health`, 'ghost')],
   one: () => [good([['damage', `${POWER.oneDamage}x`]], 'Enormous damage'), good([['reload']], 'A hit reloads at once', 'onHit'), chip('bad', [['ammo', 'only 1']], `Only 1 bullet, reload takes at least ${POWER.oneReload} s`)],
   angle: () => [good([['autoBlock', `${POWER.angleEvery} s`]], `Blocks a bullet for you every ${POWER.angleEvery} s`)],
   rush: () => [good([['slow', pct(1 - POWER.rushSpeed)]], 'Bullets near you slow down', 'near')],
@@ -81,7 +81,7 @@ const VALUES: Record<Value, Plain | ((v: number) => Chip[])> = {
   echo: (v) => [good([['echo', pct(v)]], `Every shot comes again after ${POWER.echoAfter} s, from the same place`)],
   ram: () => [good([['ram'], ['damage', `${POWER.ramDamage}x`]], `Run into enemies: ${POWER.ramDamage}x the damage of your shot, and they fly`)],
   vacuum: () => [good([['vacuum', `${POWER.vacuumEvery}th`], ['damage', `${POWER.vacuumDamage * POWER.splash}x`]], `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts: up to ${POWER.vacuumDamage * POWER.splash}x the damage of your shot`)],
-  piano: () => [good([['piano', `${POWER.pianoEvery} s`], ['damage', `${POWER.pianoDamage}x`]], `A piano falls every ${POWER.pianoEvery} s: ${POWER.pianoDamage}x the damage of your shot`), chip('flat', [['sendBack']], 'They can block it back. Roofs help too', 'onBlock')],
+  piano: () => [good([['piano'], ['damage', `${POWER.pianoDamage}x`]], `An enemy drops below half health: a very fast piano with ${POWER.pianoDamage}x the damage of your shot, once for each`, 'foeHalf'), chip('flat', [['sendBack']], 'They can block it back', 'onBlock')],
   sale: () => [good([['allWays', `${POWER.saleEach}x`]], 'Bullets in all directions for each one you used', 'reload')],
 };
 

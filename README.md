@@ -113,7 +113,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 46. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 45. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Small, Large, Calm (nothing moves, breaks, slips or throws you back) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
@@ -134,7 +134,6 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Dirty Dishes | 1v1 to 4v4, two sizes | Three layers of plates that break, pads lead back up |
 | Baguette | 1v1 to 4v4, two sizes | One narrow sandwich with bites, or two that cross |
 | The Archive | 1v1 to 4v4, two sizes | Shelves full of books slide to and fro, so your hiding place opens |
-| Cinnamon Roll | 1v1 to 4v4, two sizes | High walls wind around each other. Crumbs on the floor and a tall candle show the way, pads lead over the walls |
 | Checkout | 1v1 to 4v4, two sizes | Belts carry you off the edge, unless you stand on a strip with a till or where the goods are read |
 | Overpacked | 1v1 to 4v4, two sizes | A parcel in a parcel in a parcel with walls of glass. Foam stays as cover when they are gone |
 | Bad Neighbours | 1v1 to 4v4, two sizes | Two houses with open fronts and a narrow street. Everybody starts in the garden behind the own house |

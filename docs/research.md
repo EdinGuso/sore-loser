@@ -174,6 +174,28 @@ Strong shots: two rare Big Shots and Glass Jaw. Scatterbrain: epic and rare. One
   | Two epic Scatterbrains | 53.3% | 55.2% |
   | Epic and rare Scatterbrain | not measured | 56.3% |
 
+### Two legendary cards (0.26.0)
+
+One of the players has the card and three random ones, the others four random ones, equal bots, at least 2088 fights for each number. Special Delivery above and below in this file is the older card, a piano every 4 seconds.
+
+| Card | One against one, weak / normal / strong bots | 2 against 2, weak / normal bots | Draws |
+| --- | --- | --- | --- |
+| Sore Loser | 67.8% / 67.5% / 73.5% | 63.1% / 64.1% | 0.1 to 0.9% |
+| Special Delivery | 64.1% / 61.7% / 63.2% | 65.2% / 63.1% | up to 0.2% |
+
+- The new piano hits 66 to 79% of the time, and bots block 23 to 32%. The old one hit 10%. It hangs 6 m above the head for 0.65 s, then it falls in the open for about 0.1 s. The enemy is out before it falls 3 to 14% of the time.
+- Tried before, with the same seeds: falling at once from 15 m won 62.2% (normal bots), 65.2% (strong bots) and 64.3% (2 against 2, normal bots). Hanging at 15 m for 0.5 s won 60.4%, 61.8% and 61.2%, but there it was above the screen of both players.
+- When a press of block sends it back, in seconds after it appears on the screen of the player below, who stands still in the open. Below a roof of 3 m the end is 0.08 s earlier.
+
+  | Player below | Seen | A press works |
+  | --- | --- | --- |
+  | Host | 0.70 s | 0.33 to 0.73 s |
+  | Guest, 100 ms there and back | 0.63 s | 0.23 to 0.63 s |
+  | Guest, 167 ms | 0.57 s | 0.17 to 0.57 s |
+  | Guest, 300 ms | 0.43 s | 0.03 to 0.43 s |
+
+- Sore Loser without its +25% damage won 62% one against one in the trial.
+
 ### The 16 cards from 60 to 75
 
 One copy against no cards, 1,800 fights between normal bots in 13 arenas, +-2.4 points (`node scripts/balance.ts <card>`). 50% means that a card
@@ -370,10 +392,6 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
 | The Archive | 2v2 | 6, 10, 14 | 31 | 50% |
 | The Archive | 3v3 | 8, 12, 19 | 28 | 49% |
 | The Archive | 4v4 | 9, 13, 20 | 30 | 51% |
-| Cinnamon Roll | 1v1 | 9, 15, 26 | 45 | 48% |
-| Cinnamon Roll | 2v2 | 11, 17, 28 | 44 | 46% |
-| Cinnamon Roll | 3v3 | 10, 14, 21 | 32 | 50% |
-| Cinnamon Roll | 4v4 | 10, 15, 21 | 31 | 47% |
 | Checkout | 1v1 | 6, 11, 20 | 35 | 51% |
 | Checkout | 2v2 | 9, 13, 20 | 35 | 54% |
 | Checkout | 3v3 | 9, 13, 18 | 28 | 48% |
@@ -392,9 +410,9 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
 | Pop-up Book | 2v2 | 10, 14, 21 | 39 | 51% |
 | Pop-up Book | 3v3 | 10, 16, 23 | 31 | 48% |
 
-- How long somebody who does not know the way needs until they first see an opponent, median of 40 tries: Cinnamon Roll 11 s in the small one, 32 s in the large one with closed walls and 7.5 s with a gap in each arm. In other arenas 0.1 to 4.3 s.
+- How long somebody who does not know the way needs until they first see an opponent, median of 40 tries: Cinnamon Roll (taken out in 0.26.0) 11 s in the small one, 32 s in the large one with closed walls and 7.5 s with a gap in each arm. In other arenas 0.1 to 4.3 s.
 - Bad Neighbours, 30 fights for each size: 59 to 65% of the bots went over to the other house, and 61 to 65% of the knock-outs came from inside the same house.
-- A picture with 8 players at 1600 x 900, all arenas in turn in one browser on a busy PC, median of 6, against Treehouse: The Archive and Overpacked 1.1 times as long, Bad Neighbours and Checkout 1.2, Cinnamon Roll 1.3 (the fastest of the 6: 1.1).
+- A picture with 8 players at 1600 x 900, all arenas in turn in one browser on a busy PC, median of 6, against Treehouse: The Archive and Overpacked 1.1 times as long, Bad Neighbours and Checkout 1.2.
   Before small parts got sharp edges, The Archive and Bad Neighbours took 1.4 times as long.
 - Overpacked with all glass gone from the start, 30 fights for each size: median 17 to 29 s, longest 46 s.
 
