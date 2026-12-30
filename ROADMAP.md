@@ -38,6 +38,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
+- More tests for the limits for what a guest accepts from a host. (found 2026-12-30)
 - Left over from the clean-up, to be taken when it helps:
   - Two browser tests at the same time on GitHub, and a new push stops the older run of the same pull request.
   - Replay every arena with 3 instead of 7 fun modifiers. Only if the tests are still too slow, because some pairs are then never played.
@@ -64,8 +65,6 @@ The most noticeable first.
 - If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)
 - The guest very rarely sees one of its own explosions twice: 1 of 535 in a test with explosive cards. Only the picture is affected. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
-- A double click on JOIN AGAIN also hits BACK, so one lands on the start screen. Planned as one small pull request with the next line, after the clean-up. (found 2026-12-30)
-- A double click on OK in the options also hits GO, and the match starts. (found 2026-12-30)
-- Three gaps in the browser tests: nobody would notice when the end screen stays open after AGAIN, when the numbers on the end screen are empty, or when the camera freezes during a fight. Goes into the same small pull request as the two double clicks. (found 2026-12-30)
+- A recording does not replay correctly any more after a basic value of the gun or the shield in `src/sim/config.ts` was changed, although the recording holds the old values, because `src/sim/cards.ts` copies them when it is loaded. (found 2026-12-30)
 - In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
 - Bots hardly ever fall off the arenas with a large floor. (found 2026-12-28)

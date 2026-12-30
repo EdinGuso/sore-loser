@@ -3,6 +3,9 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-30
+- The second click of a double click counts only on the same button (0.28.3). It hit whatever the first click had just brought to this place: BACK after JOIN AGAIN, GO after OK in the options, and the next player after the cross that removes one. One rule for the whole page instead of an exception for each pair, so new screens have it, too. Fast clicks on the same button all count, whoever goes on clicking gets through after half a second, and keys and screen readers are not affected.
+- The arena group Calm no longer says that nothing throws you back, because 8 of its 12 arenas have lift pads.
+- The browser tests notice an end screen that stays open after AGAIN, empty or wrong numbers on it, and a camera that stands still in a fight.
 - Less code in the pictures, the sounds and the menus (0.28.2). Nothing looks, sounds or feels different: all sounds are the same bit for bit, and all arenas and the screens were compared before and after.
 - Length and finish of a sound are values beside its recipe. One place makes the empty track and closes the end, so a new sound cannot forget it.
 - The camera has its own file, so its mistakes are found without a browser. Four slow browser tests became quick ones.
