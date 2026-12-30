@@ -17,7 +17,7 @@ export const MOVE = {
   maxFall: 38,
   jump: 11,
   doubleJump: 10.5,
-  ceiling: 25, // from this height on, neither a jump in the air nor a shot down carries anybody up. The highest platform is at 15
+  ceiling: 25, // from this height on, neither a jump in the air nor a shot down carries anybody up. The highest platform is at 17
   coyote: 0.1,
   jumpBuffer: 0.12,
   iceAccel: 14, // grip on ice, also to stop
