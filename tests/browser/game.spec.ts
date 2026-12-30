@@ -482,6 +482,42 @@ test('the time and the count of the card pick are readable with every number of 
   expect(betterEnd).toBeLessThan(time);
 });
 
+// Bugs (2026-12-30): in first person nobody nearer than 7 m had a name, because only the feet counted. And a doll did not hide the name of who was behind it.
+test('the name of an opponent: there up close, but not behind a doll', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=2');
+  await page.click('#play');
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Doll Shop'] })`);
+  await page.click('#go');
+  await until(page, 'game.match.phase === "fight"', 5);
+  // Both on a line along z. high: which part of the body the crosshair is on.
+  await page.evaluate(`{
+    const { match: m, view } = game, put = (p, x, y, z) => Object.assign(p, { pos: { x, y, z }, prev: { x, y, z }, vel: { x: 0, y: 0, z: 0 } });
+    view.firstPerson = true;
+    window.stand = (x, z, high) => {
+      m.step = () => {
+        m.players.forEach((p) => put(p, 0, 60 + 5 * p.id, 0));
+        put(m.players[0], x, 0, 10.4);
+        put(m.players[1], x, 0, z);
+        const { position: c } = view.camera;
+        view.yaw = Math.atan2(c.x - x, c.z - z);
+        view.pitch = Math.atan2(high - c.y, Math.hypot(c.x - x, c.z - z));
+      };
+    };
+  }`);
+  const tag = page.locator('.tag:not(.mate)').first();
+  for (const high of [0.75, 1.3]) {
+    await page.evaluate(`stand(-3.6, 5.4, ${high})`);
+    await page.clock.runFor(1000);
+    await expect(tag, `5 m away, aimed at ${high} m`).toBeVisible();
+  }
+  await page.evaluate('stand(-7.4, 3, 0.3)');
+  await page.clock.runFor(1000);
+  await expect(tag, 'behind a doll').toBeHidden();
+  await page.evaluate(`game.match.panes = game.match.arena.boxes.flatMap((b, i) => (b.skin === 'doll' ? [[i, 0]] : []))`);
+  await page.clock.runFor(100);
+  await expect(tag, 'the same place without dolls').toBeVisible();
+});
+
 // Bug (2026-12-30): both cards of a Mystery Box counted, so it said 4 / 3.
 test('the count of the starting cards never goes past its total', async ({ page }) => {
   await openFrozen(page, '/?intro=0');
