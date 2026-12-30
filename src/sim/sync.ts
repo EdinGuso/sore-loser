@@ -38,7 +38,7 @@ export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: Match
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
 const SNAPSHOT_EVERY = 2;
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
-/** Limits for what a guest accepts from a host: events that wait, and events in one picture. 8 players with 30 random cards each reach 120 in a step and 2400 in their wildest second. */
+/** Limits for what a guest accepts from a host: events that wait, and events in one picture. 8 players with 30 random cards each reach 500 in a step and 4500 in their wildest second. */
 export const MOST_EVENTS = 2000;
 export const EVENTS_PER_PICTURE = 200;
 
