@@ -208,6 +208,10 @@ test('only what differs from normal is kept as a choice', () => {
 test('what an older version has saved still works: options that are gone are ignored, and the rest is corrected', () => {
   const old = { damage: 200, luck: 2, tiers: ['epic'], dash: true, gravity: 40, health: 50 };
   assert.deepEqual(cleanOptions(old), { gravity: 60, health: 50 } satisfies Options);
+  // An arena that was taken out: the others stay chosen, and whoever had left out only that one or had chosen only that one plays all.
+  const gone = 'Cinnamon Roll', names = ARENAS.map((a) => a.name);
+  assert.ok(!names.includes(gone));
+  assert.deepEqual([['Ring', gone, 'Ferry'], [gone], names].map((arenas) => cleanOptions({ arenas })), [{ arenas: ['Ring', 'Ferry'] }, {}, {}]);
   const rec = new Recorder(cleanRules({ gravity: 60, health: 50, timeLimit: 1 }), 1), m = rec.match;
   while (m.fight < 2) { rec.step(m.players.map(idleCmd)); m.events = []; }
   const file = JSON.parse(JSON.stringify(rec.save()));

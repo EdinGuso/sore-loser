@@ -72,6 +72,7 @@ export function cleanRules(x: unknown): Rules {
     (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? normal : clamp(Math.floor(Number(v)), min, max));
   const some = <T extends string>(v: unknown, all: T[]): T[] => (Array.isArray(v) ? [...new Set(v.slice(0, 99))].filter((s) => all.includes(s)) : []);
   const t = r.teams, size = (team: number): number => (t as unknown[]).filter((v) => v === team).length;
+  const names = ARENAS.map((a) => a.name), arenas = some(r.arenas, names);
   const teams = Array.isArray(t) && t.length <= 2 * TEAM_SIZE && size(0) + size(1) === t.length && [0, 1].every((v) => size(v) >= 1 && size(v) <= TEAM_SIZE)
     ? [...t] as number[] : [0, 1];
   return {
@@ -82,7 +83,7 @@ export function cleanRules(x: unknown): Rules {
     help: r.help !== false,
     pickTime: num(r.pickTime, 20, 0, 600),
     timeLimit: num(r.timeLimit, teams.length > 2 ? 90 : 180, 0, 600),
-    arenas: some(r.arenas, ARENAS.map((a) => a.name)),
+    arenas: arenas.length < names.length ? arenas : [], // the only one that was left out can be gone by now
     fun: some(r.fun, FUN_IDS),
     bots: num(r.bots, 1, 0, 2),
     health: num(r.health, 100, 50, 300),
