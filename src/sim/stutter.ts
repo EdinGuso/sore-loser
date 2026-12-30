@@ -44,7 +44,7 @@ export class Stutter {
     if (!guests.length) { this.gaps.clear(); this.waits = []; }
     if (!this.gaps.size) this.since = this.step;
     else if (this.step - this.since >= WAIT) {
-      const all = [...this.gaps], clear = all.filter(([, g]) => g.most >= CLEAR).map(([id]) => id);
+      const all = [...this.gaps].filter(([id]) => guests.some((g) => g.id === id)), clear = all.filter(([, g]) => g.most >= CLEAR).map(([id]) => id);
       if (all.length > 1 && all.length >= guests.length) this.hostAt = this.step;
       const who = guests.length === 1 ? all.flatMap(([id, { up, down }]) => [...(down ? [0] : []), ...(up ? [id] : [])]) : this.step - this.hostAt <= REST ? [0] : clear;
       if (clear.length) for (const id of who) this.until[id] = this.step + STAY;

@@ -57,6 +57,20 @@ function fight(names: string[], { late = 0, delay = 2, size = 2, seconds = 5 } =
   return { host, guests, run, signs, freeze: (on: boolean) => { frozen = on; }, hold: (name: string, on: boolean) => { if (on) held.add(name); else held.delete(name); } };
 }
 
+// Bug (2026-12-30): the gap of a guest who was given up still counted, so with one more short gap of somebody else all seemed to wait, and the host got the sign.
+test('the gap of somebody who has left does not accuse the host', () => {
+  const s = new Stutter(), step = (n: number, ids: number[], missing: number): void => { for (let i = 0; i < n; i++) s.update(ids.map((id) => ({ id, missing: id === missing, late: 0 }))); };
+  step(60, [1, 2, 3], 0);
+  step(20, [1, 2, 3], 3);
+  step(12, [1, 2], 2);
+  step(60, [1, 2], 0);
+  assert.ok(!s.has(0));
+  // The host does get it when really all wait.
+  for (let i = 0; i < 20; i++) s.update([1, 2].map((id) => ({ id, missing: true, late: 0 })));
+  step(60, [1, 2], 0);
+  assert.ok(s.has(0));
+});
+
 test('nobody gets a sign for single late messages', () => {
   assert.deepEqual(fight(['Ana', 'Bo', 'Cy'], { late: 20 }).run(20), []);
 });
