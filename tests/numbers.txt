@@ -138,8 +138,8 @@ config POWER vacuumOpens: 2.5
 config POWER splash: 0.6
 config POWER pianoBelow: 0.5
 config POWER pianoDamage: 2.2
-config POWER pianoHang: 0.5
-config POWER pianoHeight: 15
+config POWER pianoHang: 0.65
+config POWER pianoHeight: 6
 config POWER pianoSpeed: 45
 config POWER pianoFall: 4
 config POWER pianoSize: 2

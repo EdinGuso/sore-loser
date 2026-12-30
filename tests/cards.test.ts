@@ -941,7 +941,8 @@ function chased(cards: CardId[][] = [['piano']], rules: Partial<Rules> = {}): { 
 }
 const HANGS = Math.round(POWER.pianoHang / DT);
 
-test('Special Delivery: it hangs above the enemy for a moment, follows, touches nobody, and then falls ahead of them', () => {
+test('Special Delivery: it hangs above the enemy for 0.65 seconds, follows, touches nobody, and then falls ahead of them', () => {
+  assert.equal(HANGS, 39);
   const { m, b, go } = chased(), q = m.players[1];
   q.blockT = 9; // a block does not reach it yet
   for (let i = 1; i < HANGS; i++) {
