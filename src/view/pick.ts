@@ -141,7 +141,7 @@ export class PickScreen {
     const info: [string, string, string][] = [];
     if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], 'picks a card']);
     if (mine && m.opening) info.push([symbol('cards'), `${m.players[me].cards.length + 1} / ${m.rules.startCards}`, 'Starting cards']);
-    if (oddsStep(behind)) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
+    if (oddsStep(behind) && m.rules.quality) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
     $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign); e.append(make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
     $('rays').replaceChildren();
     this.own = mine ? { m, me } : null;
