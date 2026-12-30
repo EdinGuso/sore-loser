@@ -5,7 +5,7 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 ## 2026-12-30
 - All numbers of the cards, the arenas and `src/sim/config.ts` are saved as a readable list in `tests/numbers.txt`, next to the fingerprints and updated with the same command. The eight fixed matches meet 33 of 75 cards and 36 of 46 arenas, and Blank Cheque
   with ten times its bonus passed every check. A fingerprint also only says that something changed, not what. Names, texts and colours are not in the list, or every change of looks would need an update.
-- `check:arenas` plays without the time limit. In teams the energy field ended the fights before the check could complain, so it passed even with bots that only stood still.
+- `check:arenas` plays without the time limit. In teams the energy field ended the fights before the check could complain, so it passed even with bots that only stood still. It also fails when bots in teams stand still for 5 s more than 1.2 times per fight: today they reach 0.6 at most, and one of six who never moves makes it 1.8 or more.
 
 ## 2026-12-29
 - Tidier options, approved by the owner. The rule: numbers are for fine tuning, fun modifiers are for extremes, and nothing exists twice. The page has two groups with a line between them, and everything stays visible.
