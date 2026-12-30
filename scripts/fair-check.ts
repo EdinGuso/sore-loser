@@ -7,17 +7,21 @@ import { run } from './net-match.ts';
 
 /** Delays of the guests, who are the players from 1 on. Teams take turns, so the last case is a pair with 0 ms against one with 150 and 80. */
 const CASES = [{ pings: [80], matches: 300 }, { pings: [150], matches: 300 }, { pings: [150, 0, 80], matches: 180 }];
-const jobs = CASES.flatMap(({ matches }, k) => Array.from({ length: matches }, (_, i) => ({ k, seed: 101 + i })));
+const jobs = CASES.flatMap(({ matches }, k) => Array.from({ length: matches }, (_, i) => ({ k, seed: 101 + i, first: i < matches / 3 })));
 
 if (isMainThread) {
   const wins = CASES.map(() => [0, 0]);
   const threads = availableParallelism();
-  await Promise.all(Array.from({ length: threads }, (_, k) => new Promise<void>((done, fail) => {
-    const w = new Worker(new URL(import.meta.url), { workerData: jobs.filter((_, i) => i % threads === k) });
+  const play = (some: typeof jobs) => Promise.all(Array.from({ length: threads }, (_, k) => new Promise<void>((done, fail) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: some.filter((_, i) => i % threads === k) });
     w.on('message', ({ k: job, score }) => wins[job].forEach((_, side, all) => { all[side] += score[side]; }));
     w.on('error', fail);
     w.on('exit', () => done());
   })));
+  // First a third. A case within one standard error of 50% then needs no more fights: a real advantage is rarely so well hidden.
+  await play(jobs.filter((j) => j.first));
+  const open = wins.map(([a, b]) => Math.abs(a / (a + b) - 0.5) > 0.5 / Math.sqrt(a + b));
+  await play(jobs.filter((j) => !j.first && open[j.k]));
   for (const [k, [host, guest]] of wins.entries()) {
     const fights = host + guest, share = host / fights;
     // Three standard errors: an even match stays inside in 997 of 1000 cases. The seeds are fixed, so only a code change rolls again.

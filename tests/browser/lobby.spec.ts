@@ -2,16 +2,8 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { CARDS } from '../../src/sim/cards.ts';
 import type { CardId } from '../../src/sim/cards.ts';
+import { guest, host, open } from './page.ts';
 
-/** Opens a game as host. The lobby then gets a fresh list of players every 2 seconds. */
-async function host(page: Page): Promise<void> {
-  await page.goto('/?intro=0&peer=9199');
-  // Software graphics are slow, and the picture does not matter here.
-  await page.evaluate('game.view.composer.render = () => {}');
-  await page.click('#play');
-  await page.click('#invite');
-  await expect(page.locator('#link')).toHaveValue(/#join=/);
-}
 /** Waits until the list of players has arrived again. */
 const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((ok) => {
   const { lobby } = game, changed = lobby.changed.bind(lobby);
@@ -25,7 +17,7 @@ test('a lobby is only on this PC until somebody is invited, and stays when that 
   const asked: string[] = [];
   page.on('request', (r) => { if (new URL(r.url()).port !== '5199') asked.push(r.url()); });
   await page.routeWebSocket(/./, (socket) => { asked.push(socket.url()); void socket.close(); }); // so that inviting fails at once
-  await page.goto('/?peer=9');
+  await open(page, '/?peer=9');
   await page.click('#play');
   await page.click('#fill-3');
   await page.click('button:has-text("Sniper")');
@@ -64,24 +56,24 @@ test('a new list of players does not disturb the options', async ({ page }) => {
 
 // Bug (2026-12-29): with 46 arenas the open list lay over the OK button.
 test('the list of arenas leaves room for the OK button, also with 46 of them', async ({ page }) => {
-  await page.goto('/?intro=0');
+  await open(page, '/?intro=0');
   await page.click('#play');
   await page.click('#openOptions');
   await page.click('#tile-arenas');
   for (const [width, height] of [[1366, 768], [1024, 640]]) {
     await page.setViewportSize({ width, height });
-    const [end, ok] = await page.evaluate<number[]>(`{
+    // The page hears about its new size a little later.
+    await expect.poll(() => page.evaluate(`{
       const list = document.querySelector('.arenaList');
       while (list.children.length < 46) list.append(list.children[0].cloneNode(true));
-      [document.querySelector('.arenas').getBoundingClientRect().bottom, document.querySelector('#options > .mouth').getBoundingClientRect().top];
-    }`);
-    expect(end).toBeLessThan(ok);
+      document.querySelector('.arenas').getBoundingClientRect().bottom - document.querySelector('#options > .mouth').getBoundingClientRect().top;
+    }`)).toBeLessThan(0);
   }
 });
 
 // Bug (2026-12-29): the group Calm says that nothing moves, but Laundry Day was in it, where a gust lifts the sheets again and again.
 test('Laundry Day is not calm but wild', async ({ page }) => {
-  await page.goto('/?intro=0');
+  await open(page, '/?intro=0');
   await page.click('#play');
   await page.click('#openOptions');
   await page.click('#tile-arenas');
@@ -150,7 +142,7 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   expect(await page.evaluate(`document.querySelector('#lobbyNote').getBoundingClientRect().height / document.querySelector('#lobbyText').getBoundingClientRect().height`)).toBeLessThan(0.6);
   await page.click('button:has-text("Sniper")');
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
-  await mia.goto('/?intro=0&peer=9199');
+  await open(mia, '/?intro=0&peer=9199');
   await mia.fill('#name', 'Mia');
   await mia.click('#toJoin');
   await mia.fill('#code', code);
@@ -185,8 +177,7 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
 
 // Jitter: the news that somebody is back can arrive before the list with that person, and the face of the bot stayed for the whole match.
 test('whoever is back has no face of a bot, whatever arrives first', async ({ page }) => {
-  await page.goto('/?intro=0&teams=2');
-  await page.evaluate('game.view.composer.render = () => {}');
+  await open(page, '/?intro=0&teams=2');
   await page.click('#play');
   await page.click('#go');
   const face = (): Promise<string> => page.locator('#us .who svg').first().innerHTML();
@@ -199,11 +190,10 @@ test('whoever is back has no face of a bot, whatever arrives first', async ({ pa
 });
 
 test('a guest who reloads the page or opens a new tab during a match gets the place back from the bot at the next fight', async ({ page, browser }) => {
-  const mia = await (await browser.newContext()).newPage(), fast = 'game.view.composer.render = () => {}';
+  const mia = await (await browser.newContext()).newPage();
   await host(page);
   await page.evaluate('game.lobby.setOptions({ fights: 9, timeLimit: 0, arenas: ["Crossing"] })');
-  await mia.goto('/?intro=0&peer=9199&lag=80');
-  await mia.evaluate(fast);
+  await open(mia, '/?intro=0&peer=9199&lag=80');
   await mia.fill('#name', 'Mia');
   await mia.click('#toJoin');
   await mia.fill('#code', (await page.locator('#roomCode').textContent())!);
@@ -214,7 +204,6 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   // The card is what the place has by then. With so much health the fight cannot end before the test wants it.
   await page.evaluate('game.match.players[1].cards = ["big"]; for (const p of game.match.players) p.hp = 1e6;');
   await mia.reload();
-  await mia.evaluate(fast);
   await expect(mia.locator('#lobbyText')).toHaveText('It stands 0 : 0. You play again in the next fight.');
   await expect(mia.locator('#ready')).toBeHidden();
   expect(await page.evaluate('[game.lobby.names[1], game.match.fight, game.match.phase]')).toEqual(['Bot (Mia)', 1, 'fight']);
@@ -236,6 +225,7 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   await expect(mia.locator('#messageText')).toContainText('The connection to the host was lost');
   // The only way back was over the start screen, and nothing said that the code was still there.
   await mia.click('#joinAgain');
+  await expect(mia.locator('#lobbyText')).toBeVisible(); // while it connects, the words from before still stand there unseen
   await expect(mia.locator('#lobbyText')).toContainText('You play again in the next fight.');
   await mia.evaluate('game.lobby.link.conn.close()');
   await expect(mia.locator('#joinAgain')).toBeFocused();
@@ -246,7 +236,7 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   // Bug (2026-12-30): whoever closed the tab and opened the link in a new one was somebody new.
   const tab = await mia.context().newPage();
   await mia.close();
-  await tab.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  await open(tab, '/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
   await tab.click('#joinGo');
   await expect(tab.locator('#lobbyText')).toContainText('You play again in the next fight.');
 });
@@ -256,8 +246,7 @@ test('the host is asked before something ends for friends, and only then', async
   const mia = await (await browser.newContext()).newPage(), sure = page.locator('#sure'), mode = (): Promise<unknown> => page.evaluate('game.mode');
   const join = async (): Promise<void> => {
     await mia.goto('about:blank');
-    await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
-    await mia.evaluate('game.view.composer.render = () => {}');
+    await open(mia, '/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
     if (await mia.locator('#joinGo').isVisible()) await mia.click('#joinGo');
     await expect(page.locator('.jaw li.guest')).toHaveCount(1);
   };
@@ -303,11 +292,9 @@ test('the host is asked before something ends for friends, and only then', async
 // Bug (2026-12-28): until the first message of a match, a guest has a made-up match. Its cards and the name of its arena
 // stayed on the screen, so the guest chose from cards that were not there.
 test('a guest sees the real cards from the start', async ({ page, browser }) => {
-  const mia = await (await browser.newContext()).newPage();
   await host(page);
   await page.evaluate('game.lobby.setOptions({ startCards: 1 })');
-  await mia.goto('/?intro=0&peer=9199&lag=200' + new URL(await page.inputValue('#link')).hash);
-  await mia.evaluate('game.view.composer.render = () => {}');
+  const mia = await guest(browser, page, '&lag=200');
   await mia.click('#joinGo');
   await mia.click('#ready');
   await page.click('#go');
@@ -318,11 +305,9 @@ test('a guest sees the real cards from the start', async ({ page, browser }) => 
 });
 
 test('everybody sees whose connection stutters', async ({ page, browser }) => {
-  const mia = await (await browser.newContext()).newPage();
   await host(page);
   await page.evaluate('game.lobby.setOptions({ startCards: 1, pickTime: 0 })'); // while cards are chosen, slow computers get no sign
-  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
-  await mia.evaluate('game.view.composer.render = () => {}');
+  const mia = await guest(browser, page);
   await mia.click('#joinGo');
   await mia.click('#ready');
   await page.click('#go');
@@ -353,7 +338,7 @@ test('a guest gets in although the first try to connect is lost', async ({ page,
     const server = socket.connectToServer();
     socket.onMessage((m) => { if (!lost && String(m).includes('"OFFER"')) lost++; else server.send(m); });
   });
-  await mia.goto('/?peer=9199');
+  await open(mia, '/?peer=9199');
   await mia.click('#toJoin');
   await mia.fill('#code', (await page.locator('#roomCode').textContent())!);
   await mia.press('#code', 'Enter');
@@ -379,11 +364,9 @@ test('the card pick shows up when the pause is open online', async ({ page }) =>
 
 test('everybody can change their name in the lobby, also who came by a link', async ({ page, browser }) => {
   await host(page);
-  const mia = await (await browser.newContext()).newPage();
-  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  const mia = await guest(browser, page);
   await mia.click('#joinGo');
   await expect(mia.locator('#ready')).toBeVisible();
-  await mia.evaluate('game.view.composer.render = () => {}');
   const before = await mia.inputValue('#myName');
   await mia.click('#myName');
   await mia.keyboard.type('Oops'); // replaces the old name, and Escape brings it back
@@ -417,8 +400,7 @@ test('everybody can change their name in the lobby, also who came by a link', as
 test('a guest is told that the host has ended the match, and who can see the internet address', async ({ page, browser }) => {
   await host(page);
   await expect(page.locator('#lobbyNote')).toContainText('The others can see your internet address');
-  const mia = await (await browser.newContext()).newPage();
-  await mia.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  const mia = await guest(browser, page);
   await expect(mia.locator('.address')).toContainText('The host can see your internet address');
   await mia.click('#joinGo');
   await expect(mia.locator('#lobbyNote button')).toHaveAttribute('aria-label', 'The host can see your internet address');
@@ -432,34 +414,34 @@ test('a guest is told that the host has ended the match, and who can see the int
 
 // Bug (2026-12-29): the Tab key went on to buttons that were under the open list, after the arenas to nearly all of them.
 test('an open list in the options closes when the Tab key leaves it, and the mouse still works', async ({ page }) => {
-  await page.goto('/?intro=0');
+  await open(page, '/?intro=0');
   await page.click('#play');
   await page.click('#openOptions');
-  const open = page.locator('.pop:visible');
+  const list = page.locator('.pop:visible');
   await page.focus('#tile-gravity');
   await page.keyboard.press('Enter');
-  await expect(open).toHaveCount(1);
+  await expect(list).toHaveCount(1);
   await page.keyboard.press('ArrowLeft');
-  await expect(open).toHaveCount(1);
+  await expect(list).toHaveCount(1);
   await page.keyboard.press('Tab');
   await expect(page.locator('#tile-fallDamage')).toBeFocused();
-  await expect(open).toHaveCount(0);
+  await expect(list).toHaveCount(0);
   await expect(page.locator('#tile-gravity')).toHaveAttribute('aria-expanded', 'false');
   // From one list to the next, a choice, and the same button twice.
   await page.click('#tile-health');
   await page.click('#tile-fallDamage');
-  await expect(open).toHaveAttribute('aria-label', 'falling costs');
+  await expect(list).toHaveAttribute('aria-label', 'falling costs');
   await page.click('label:has(#opt-fallDamage-0)');
-  await expect(open).toHaveCount(0);
+  await expect(list).toHaveCount(0);
   expect(await page.evaluate('game.lobby.options')).toEqual({ gravity: 90, fallDamage: 0 });
-  for (const n of [1, 0]) { await page.click('#tile-health'); await expect(open).toHaveCount(n); }
+  for (const n of [1, 0]) { await page.click('#tile-health'); await expect(list).toHaveCount(n); }
 });
 
 // Bug (2026-12-29): on French keyboards the keys 1 2 3 give & e-acute " without Shift, and took no card.
 test('the keys 1 2 3 take a card by their place, and the number block by its digits', async ({ page }) => {
-  await page.goto('/?intro=0');
+  await open(page, '/?intro=0');
   await page.click('#play');
-  await page.evaluate('game.view.composer.render = () => {}; game.lobby.setOptions({ startCards: 3 }); game.lobby.start()');
+  await page.evaluate('game.lobby.setOptions({ startCards: 3 }); game.lobby.start()');
   const press = async (key: string, code: string, before: number): Promise<unknown> => {
     await page.waitForFunction(`game.match.phase === "pick" && game.match.opened === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`);
     return page.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${code}' })); game.match.picks[0].chosen`);

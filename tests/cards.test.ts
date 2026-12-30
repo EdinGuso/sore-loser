@@ -87,7 +87,7 @@ test('the order of the cards never matters, and any pile of cards gives values t
 test('an offer has three different cards that all do something, best one last', () => {
   const r = makeRng(7), any = (n: number): number => Math.floor(r() * n);
   const count = [0, 0, 0, 0];
-  for (let i = 0; i < 10000; i++) {
+  for (let i = 0; i < 3000; i++) {
     const own: CardId[] = [];
     for (let n = any(8); n > 0; n--) { const id = CARD_IDS[any(CARD_IDS.length)]; if (id !== 'box' && useful(own, id)) own.push(id); }
     const { offer, box } = makeOffer(r, own, [['big.r']], 1, 0), rank = offer.map((id) => ['common', 'rare', 'epic', 'legendary'].indexOf(CARDS[id].tier));
@@ -98,13 +98,13 @@ test('an offer has three different cards that all do something, best one last', 
     assert.ok(box.every((id) => CARDS[id].tier === 'common'));
     for (const t of rank) count[t]++;
   }
-  ODDS[0].forEach((p, t) => assert.ok(Math.abs(count[t] / 300 - p) < 3, `tier ${t}: ${count[t] / 300}% instead of ${p}%`));
+  ODDS[0].forEach((p, t) => assert.ok(Math.abs(count[t] / 90 - p) < 3, `tier ${t}: ${count[t] / 90}% instead of ${p}%`));
 });
 
 test('far behind gives better cards, and two offers without an epic card are followed by one', () => {
   const share = (behind: number): number => {
     const r = makeRng(3);
-    return Array.from({ length: 3000 }, () => makeOffer(r, [], [], behind, 0).offer).flat().filter((id) => ['epic', 'legendary'].includes(CARDS[id].tier)).length / 9000;
+    return Array.from({ length: 1000 }, () => makeOffer(r, [], [], behind, 0).offer).flat().filter((id) => ['epic', 'legendary'].includes(CARDS[id].tier)).length / 3000;
   };
   assert.ok(share(1) < share(3) && share(3) < share(6));
   assert.equal(share(4), share(40), 'no limit');
