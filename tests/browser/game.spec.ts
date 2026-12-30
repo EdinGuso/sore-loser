@@ -766,8 +766,8 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await expect.poll(() => mia.evaluate('game.lobby.names')).toContain('Bot (Tom)');
   const step = await host.evaluate<number>('game.match.fight * 1e6 + game.match.clock');
   await host.waitForFunction(`game.mode === "end" || game.match.fight * 1e6 + game.match.clock > ${step}`);
-  await host.evaluate('document.getElementById("quit").click()');
-  await host.click('#sureYes'); // Mia is still there
+  // Mia is still there, so it asks. Both at once, because the pop-up closes when the match ends.
+  await host.evaluate('document.getElementById("quit").click(), document.getElementById("sureYes").click()');
   await expect(mia.locator('#messageText')).toHaveText('The host has left the game.');
   expect(errors).toEqual([]);
 });
