@@ -69,7 +69,7 @@ export interface LobbyLink extends Connection {
   close(why?: Why): void;
 }
 
-interface Person extends Guest { link: LobbyLink; name: string; token: string; ready: boolean; asked: number; awaySince: number }
+interface Person extends Guest { link: LobbyLink; name: string; token: string; browser: string; ready: boolean; asked: number; awaySince: number }
 /** person: null for a bot, and for the host, who is always the first. gone: who left during the match, so that a bot plays on. */
 interface Place { team: number; name: string; person: Person | null; gone?: Person | undefined }
 
@@ -88,7 +88,7 @@ export class HostLobby {
   private waiting: Person[] = [];
   private inMatch: Place[] = []; // by the number of the player
   private banned = new Set<string>();
-  private teamOf = new Map<string, number>(); // where somebody was who has left, by their token
+  private wasIn = new Map<string, { team: number; browser: string }>(); // where somebody was who has left, by their token
   private game = 0; // number of the current match, so that late messages from the one before are ignored
   private sent = 0; // counts lists, starts and who left or is back, because messages can overtake each other
   private rulesSince = 0; // the first list with the current options
@@ -137,16 +137,31 @@ export class HostLobby {
 
   private welcome(m: Message, link: LobbyLink): void {
     if (!fits(m.v)) { link.close('version'); return; }
-    const token = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
+    const [token, browser] = [m.token, m.browser].map((x) => (typeof x === 'string' ? x.slice(0, 40) : ''));
     if (token && this.banned.has(token)) { link.close('removed'); return; }
     // The page was loaded again before the old connection has noticed its end, or the tab was copied. The newest one counts.
-    const old = token && [...this.people, ...this.waiting].find((p) => p.token === token);
+    // Another tab of the same browser is another player, unless the one before has crashed: that says no goodbye, but is silent.
+    const here = [...this.people, ...this.waiting], other = token && browser && !this.wasIn.has(token);
+    const old = token && here.find((p) => p.token === token) || other && here.find((p) => p.browser === browser && p.link.silence > 3);
     if (old) { this.left(old.link); old.link.close('elsewhere'); }
+    if (token && browser && !this.wasIn.has(token)) this.follow(token, browser);
     if (this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
-    const person: Person = { link, away: m.away === true, name: '', token, ready: false, asked: 0, awaySince: 0 };
+    const person: Person = { link, away: m.away === true, name: '', token, browser, ready: false, asked: 0, awaySince: 0 };
     person.name = this.placeOf(person)?.gone!.name ?? this.free(cleanName(m.name) || 'Friend');
     if (this.playing) this.waiting.push(person); else this.seat(person);
     this.changed();
+  }
+
+  /** Hands over what is kept for a tab that is gone to another tab of the same browser. A place in the match goes before a team in the lobby. */
+  private follow(token: string, browser: string): void {
+    const here = [...this.people, ...this.waiting].map((p) => p.token);
+    const gone = [...this.wasIn].filter(([t, was]) => was.browser === browser && !here.includes(t)).reverse();
+    const found = gone.find(([t]) => this.placeOf({ token: t })) ?? gone[0];
+    if (!found) return;
+    const [before, was] = found, place = this.placeOf({ token: before });
+    if (place) place.gone!.token = token;
+    this.wasIn.delete(before);
+    this.wasIn.set(token, was);
   }
 
   /** Call when a connection has ended. */
@@ -155,7 +170,7 @@ export class HostLobby {
     this.waiting = this.waiting.filter((p) => p.link !== link);
     if (place) {
       const id = this.playing ? this.inMatch.indexOf(place) : -1, { name, team } = place, person = place.person!;
-      if (person.token) this.teamOf.set(person.token, team);
+      if (person.token) this.wasIn.set(person.token, { team, browser: person.browser });
       place.person = null;
       if (id >= 0) {
         this.play!.leave(link);
@@ -170,7 +185,7 @@ export class HostLobby {
   }
 
   /** The place in the match that is kept for this person. Only the token tells, so it never goes to other guests. */
-  private placeOf({ token }: Person): Place | undefined { return token ? this.places.find((p) => p.gone?.token === token) : undefined; }
+  private placeOf({ token }: { token: string }): Place | undefined { return token ? this.places.find((p) => p.gone?.token === token) : undefined; }
 
   /** Who of those who wait takes over which bot at the next fight: first whoever was in the match, then new people in the order they came. */
   private next(): Map<Person, Place> {
@@ -193,7 +208,7 @@ export class HostLobby {
     this.waiting = this.waiting.filter((p) => !next.has(p));
     const all = [...next].map(([person, place]) => {
       const id = this.inMatch.indexOf(place), fresh = this.placeOf(person) !== place;
-      if (fresh && place.gone) this.teamOf.delete(place.gone.token); // whose place this was is somebody new from now on
+      if (fresh && place.gone) this.wasIn.delete(place.gone.token); // whose place this was is somebody new from now on
       Object.assign(place, { person, name: person.name, gone: undefined });
       this.names[id] = person.name;
       this.play!.join(id, person);
@@ -222,7 +237,7 @@ export class HostLobby {
   private botsIn(team: number, taken: Place[] = []): Place[] { return this.places.filter((p, i) => p.team === team && this.isBot(i) && !taken.includes(p)); }
   /** Both teams, first the one that this person had before, or else the one with fewer people. */
   private teamsFor({ token }: Person, taken?: Place[]): number[] {
-    const before = this.teamOf.get(token), humans = (team: number): number => this.size(team) - this.botsIn(team, taken).length;
+    const before = this.wasIn.get(token)?.team, humans = (team: number): number => this.size(team) - this.botsIn(team, taken).length;
     return [1, 0].sort((a, b) => Number(b === before) - Number(a === before) || humans(a) - humans(b) || this.size(a) - this.size(b));
   }
 
@@ -267,6 +282,7 @@ export class HostLobby {
     const { person } = this.places[i];
     if (person) {
       if (person.token) this.banned.add(person.token);
+      person.browser = ''; // whoever comes in another tab after that is somebody new
       this.left(person.link);
       person.link.close('removed');
     } else if (i > 0) {
@@ -354,7 +370,7 @@ export class HostLobby {
       if (p.person) p.name = p.person.name;
     }
     // Whoever was in the match goes first, or somebody new could take the place in their team.
-    const known = ({ token }: Person): number => Number(this.teamOf.has(token));
+    const known = ({ token }: Person): number => Number(this.wasIn.has(token));
     for (const p of this.waiting.splice(0).sort((a, b) => known(b) - known(a))) this.seat(p);
     this.changed();
   }
@@ -407,9 +423,9 @@ export class GuestLobby {
 
   /**
    * Call when the connection is open. token: tells the host after a while that it is the same person again.
-   * away: whether this person looks at another window right now.
+   * away: whether this person looks at another window right now. browser: the same in every tab, for whoever comes back in another one.
    */
-  hello(name: string, token: string, away = false): void { this.link.send({ t: 'hello', v: VERSION, name: cleanName(name), token, away }); }
+  hello(name: string, token: string, away = false, browser = ''): void { this.link.send({ t: 'hello', v: VERSION, name: cleanName(name), token, browser, away }); }
 
   ready(ready: boolean): void { this.ask({ ready, seen: this.seen }); }
   switchTeam(): void { this.ask({ other: true }); }

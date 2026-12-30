@@ -160,7 +160,7 @@ test('whoever is back has no face of a bot, whatever arrives first', async ({ pa
   expect(await face()).not.toBe(bot);
 });
 
-test('a guest who reloads the page during a match gets the place back from the bot at the next fight', async ({ page, browser }) => {
+test('a guest who reloads the page or opens a new tab during a match gets the place back from the bot at the next fight', async ({ page, browser }) => {
   const mia = await (await browser.newContext()).newPage(), fast = 'game.view.composer.render = () => {}';
   await host(page);
   await page.evaluate('game.lobby.setOptions({ fights: 9, timeLimit: 0, arenas: ["Crossing"] })');
@@ -191,6 +191,8 @@ test('a guest who reloads the page during a match gets the place back from the b
   await mia.keyboard.down('KeyW');
   await page.waitForFunction(`Math.hypot(${at}.x - ${x}, ${at}.z - ${z}) > 1`);
 
+  // So that the bot does not end this fight before the test is through.
+  await page.evaluate('for (const p of game.match.players) p.hp = 1e6');
   // Bug (2026-12-30): whoever loaded the page again after a lost connection had to ask for the code.
   await mia.evaluate('game.lobby.link.conn.close()');
   await expect(mia.locator('#messageText')).toContainText('The connection to the host was lost');
@@ -202,6 +204,13 @@ test('a guest who reloads the page during a match gets the place back from the b
   await mia.reload();
   await mia.click('#toJoin');
   await expect(mia.locator('#letters')).toHaveText((await page.locator('#roomCode').textContent())!.replace(' ', ''));
+
+  // Bug (2026-12-30): whoever closed the tab and opened the link in a new one was somebody new.
+  const tab = await mia.context().newPage();
+  await mia.close();
+  await tab.goto('/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  await tab.click('#joinGo');
+  await expect(tab.locator('#lobbyText')).toContainText('You play again in the next fight.');
 });
 
 // Bug (2026-12-30): one click of the host on the way out ended the game for all friends without a question.

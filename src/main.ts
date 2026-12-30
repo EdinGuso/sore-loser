@@ -416,7 +416,7 @@ function invite(): void {
   showLobby();
   $('copy').focus();
 }
-const JOINED = 'sore-loser-game'; // the last game this tab was in
+const JOINED = 'sore-loser-game'; // the last game this tab was in, and this browser
 function join(c: string): void {
   leave();
   code = c;
@@ -431,7 +431,7 @@ function join(c: string): void {
     open: (to) => {
       link = to;
       const l = lobby = new GuestLobby(to, events);
-      l.hello(settings.name, token(), document.hidden);
+      l.hello(settings.name, token(), document.hidden, browserToken());
     },
     message: (m) => { if (line === mine && lobby?.role === 'guest') lobby.receive(m); },
     closed: (reason, again) => { if (line === mine) { toMenu(); message('Not connected', reason, again ? c : ''); } },
@@ -443,6 +443,14 @@ function token(): string {
     const key = `sore-loser-tab-${code}`, old = sessionStorage.getItem(key) ?? crypto.randomUUID();
     sessionStorage.setItem(key, old);
     return old;
+  } catch { return ''; }
+}
+/** The same for every tab of this browser, for whoever comes back in another one. Only of the last game, so that nothing piles up. */
+function browserToken(): string {
+  try {
+    const [game, old] = (localStorage.getItem(JOINED) ?? '').split(' '), mine = game === code && old ? old : crypto.randomUUID();
+    localStorage.setItem(JOINED, `${code} ${mine}`);
+    return mine;
   } catch { return ''; }
 }
 
