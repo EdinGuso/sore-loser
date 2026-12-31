@@ -1319,10 +1319,9 @@ export const ARENAS: Arena[] = [
     large: {
       boxes: [
         ...pool(12, 17, 25, 5), ...diving(-15.4, 8, 2.8, 6), ...stair(-18.4, 1.5, 14, 3.4), ...stair(-13.6, 4.5, 0, 3.4), ...stair(-21.6, 7.5, 0, 3.4), ...penguin(-22, 9, 6),
-        ...stair(-18.4, 1.5, -14.4, 3.4), ...landing(-14, 3, -13.6, 3.6), ...springboard(-12.2, ENDS.three, 3, -13.6, 2.8),
-        ...cabins(-14, 0, 11.2), ...cabins(-20, 9.5, 3), ...coolbox(-15.4, 11.6), ...coolbox(-22.6, -13), ...crocodile(-7, -2.6), ...melon(-6.4, 4), ...melon(-4.6, -12),
+        ...cabins(-14, 0, 11.2), ...cabins(-20, 9.5, 3), ...coolbox(-15.4, 11.6), ...coolbox(-16.4, -13.4), ...crocodile(-7, -2.6), ...melon(-6.4, 4), ...melon(-4.6, -12),
       ],
-      belts: waves(12, 17), pads: [...tips(8, 2.8), ...tip(ENDS.three, 3, -13.6, 2.8)],
+      belts: waves(12, 17), pads: tips(8, 2.8),
       spawns: spawns([-21.6, 0, 1.6], [-21.6, 0, -1.6], [-18.4, 0, 1.6], [-18.4, 0, -1.6]),
     },
   },
