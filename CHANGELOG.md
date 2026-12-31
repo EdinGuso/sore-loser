@@ -3,6 +3,23 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
+- Nine new arenas in which one has to jump to get around (0.33.0), because the friends who play it asked for that: The Carpet Is Lava, Flamingo Crossing, The Wave, Stuck Again, Who Ate the Middle?, Domino Effect, Flying Trapeze, Walk the Plank and Belly Flop. There are 54 now. Each has a small and a large version, a slow way that is safe and quicker ones that need a good jump. A miss costs time or height and seldom the fight. They use only what the game had before: no new rule and no new message.
+- The Carpet Is Lava: the energy field itself is the lava, so the fall is part of the place.
+- Flamingo Crossing: the river is wider than two jumps, so that nobody gets across without a bird, a leaf or a log. The leaves below the birds lie close together: with gaps between them easy bots drowned in 40% of the fights one against one, now in 6%. The birds are still the quickest way.
+- The Wave: the wave runs as fast as people, so whoever runs with it stays on the heads. Two walls of footballers break up the pitch, which was the faster way in the sketch. The banner behind the last row is so low that whoever falls off there gets back over it.
+- Stuck Again: in at the fireplace and out at the chimney. The way over the roofs is shorter than the street. The houses in the canal stand on its ground, or whoever fell beside them was thrown up below them again and again. An icicle is one spike, and what is hidden inside the houses is not built. It took longer to draw than The Cat, and the owner wanted it lighter.
+- Who Ate the Middle?: every layer of the cake is one jump high and has its own colour. It is a landscape and not a rim around a pit, because on a rim nobody has a reason to jump.
+- Domino Effect: hop up the white dominoes, or run over the red ones before they sink. They go straight down: stones that topple over would be a new mechanic. The hole between the table and the first red one is narrow, or large players fall in and are thrown against the finger.
+- Flying Trapeze: swings meet in the middle, below is a net, above a wire. In the first version the swings were the slowest way, because one only waited, so there are more of them now.
+- Walk the Plank: nothing joins the two ships, every way over needs a jump, and a miss lands on the back of the monster.
+- Belly Flop: the end of each diving board throws you to the next one, on the other side.
+- Fix: the energy field is seen rising at the end of a long fight. Its picture stayed at the bottom. It is drawn exactly at the height where it burns, before it was 0.4 m lower.
+- Fix: whoever falls into the rising field beside something tall is no longer set on its top.
+- The names in the list of arenas are closer together, so that 54 of them leave room for the OK button.
+- Each of these arenas is introduced by its own trick and not by a general line.
+- Fix: every lift pad has its rings. The first arena with lift pads that the page drew decided how many rings there could be, so in arenas with more pads some had none.
+- Lift pads throw with 24.6 instead of 24.5, 21.1 instead of 21 and 14.1 instead of 14, also in Dirty Dishes and Gatehouse. Such a throw came down exactly at the end of a step, where rounding decides, so guest and host did not agree: about 200 corrections a minute, now 3 at most. A test forbids such numbers.
+- Decoration is drawn before floors and walls. It lies on them, so what it covers is not worked out for nothing. No arena looks different: all 54 were compared from 8 places each, and only single pixels changed (more only below The Wave, where nobody is). Stuck Again gains most.
 - Bots get around much better (0.32.0). Each level is nearly as strong as before: against those of 0.28.3 it wins 48 to 53% of 3000 fights, depending on the size of the teams, and the approved numbers for reaction, aim, block and dodge are the same. A first version was weaker, because it braked before every landing and whoever is slow in the air gets hit.
   Now normal bots keep 85% of their speed where nobody can fall off, hard ones all of it. Easy ones brake, or they would have become too strong.
 - Bots no longer hop on one spot. Their ways kept too little distance to the ends of walls, at a wall for two jumps they used only one, and they never gave up. After 1.2 seconds on one spot they now go back a little and try something else. They also saw an edge where two floors meet exactly at a whole metre, and hopped there, worst with 1 against 4 in Overpacked.
