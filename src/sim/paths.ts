@@ -416,11 +416,14 @@ export class Paths {
 }
 
 const made = new WeakMap<Arena, Map<number, Paths>>();
+/** Only for the last arena: with up to 20 sizes in each one they would fill the memory. */
+let large: { arena?: Arena; all: Map<number, Paths> } = { all: new Map() };
 /** The ways for somebody of this size through the arena as it is now. ahead: only does a part of the work for them, before anybody needs them. */
 export function pathsOf(m: Match, size: number, ahead = false): Paths {
   const room = Math.max(1, Math.ceil(size * 10) / 10);
   let all = made.get(m.arena);
   if (!all) made.set(m.arena, all = new Map());
+  if (room > 1) { if (large.arena !== m.arena) large = { arena: m.arena, all: new Map() }; all = large.all; }
   let paths = all.get(room);
   if (!paths) all.set(room, paths = new Paths(m.arena, room, true));
   if (ahead) { paths.go(); return paths; }
