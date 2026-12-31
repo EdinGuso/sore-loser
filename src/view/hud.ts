@@ -2,6 +2,7 @@ import { CARDS, TIERS } from '../sim/cards.ts';
 import type { CardId } from '../sim/cards.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { beforeVacuum } from '../sim/powers.ts';
+import { cardName, t } from '../words/words.ts';
 import { bigEyes, FOE, headshot, INK, ME, OUT, shout, skinOf } from './draw.ts';
 import type { Face } from './draw.ts';
 import { wornBy } from './looks.ts';
@@ -34,7 +35,7 @@ export function button(className: string, html: string, run: (() => void) | null
   return b;
 }
 /** The sign at whose connection stutters. */
-export const stutterSign = (): HTMLElement => draw('span', 'stutter', symbol('stutter'), make('span', 'hush', 'Connection stutters'));
+export const stutterSign = (): HTMLElement => draw('span', 'stutter', symbol('stutter'), make('span', 'hush', t('Connection stutters')));
 const MOST_BALLS = 7, MOST_BULLETS = 16, MOST_WORDS = 14, MOST_CALLOUTS = 2;
 const LOW = 25; // health from which the whole mouth turns red
 const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
@@ -42,7 +43,7 @@ const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
 /** The cards of a player as small scraps of paper with a picture. names: with the name below. */
 export function miniCards(p: Player, names = false): HTMLElement[] {
   return [...wornBy(p.cards)].map(([family, { n, tier }]) => {
-    const e = draw('span', `mini ${TIERS[tier]}`, picture(family)), { name } = CARDS[family];
+    const e = draw('span', `mini ${TIERS[tier]}`, picture(family)), name = cardName(family);
     e.title = name;
     if (n > 1) e.append(make('b', '', `x${n}`));
     if (names) e.append(make('small', '', name)); else e.append(make('span', 'hush', name));
@@ -149,7 +150,7 @@ export class Hud {
     if (this.last.watching !== String(other && watch)) {
       this.last.watching = String(other && watch);
       $('watching').replaceChildren(...(other ? [draw('span', '', symbol('see')), make('b', '', this.names[watch]), draw('span', '', symbol('mouse'))] : []));
-      $('watching').title = other ? 'Click for the next teammate' : '';
+      $('watching').title = other ? t('Click for the next teammate') : '';
     }
     this.showHealth(p);
     this.showShield(p);
@@ -165,8 +166,8 @@ export class Hud {
     $('scores').classList.toggle('many', rounds > 5 || m.players.length > 2);
     // Too many rounds for one ball each, so the number to reach stands in the middle.
     this.set('goal', String(rounds), rounds > MOST_BALLS ? `${symbol('cup')}${rounds}` : '');
-    [team, 1 - team].forEach((t, side) => {
-      const won = m.score[t], part = m.fights[t] / fights, dir = side ? -1 : 1, [skin] = side ? FOE : ME;
+    [team, 1 - team].forEach((whose, side) => {
+      const won = m.score[whose], part = m.fights[whose] / fights, dir = side ? -1 : 1, [skin] = side ? FOE : ME;
       if (this.last[`score${side}`] === `${won} ${part} ${rounds}`) return;
       const grown = this.last[`score${side}`] !== undefined && !this.last[`score${side}`].startsWith(`${won} `);
       const eye = (x: number): string => `<ellipse cx="${x + dir * 2}" cy="-2" rx="6" ry="8" fill="#fff"/><circle cx="${x + dir * 5}" r="3.2" fill="${INK}"/>`;
@@ -176,7 +177,7 @@ export class Hud {
         : ball(`<circle r="10" fill="#fff" stroke="${INK}" stroke-width="6"/>`, 'open');
       this.set(`score${side}`, `${won} ${part} ${rounds}`, rounds > MOST_BALLS ? `${full(grown ? 'new' : '')}<b>${won}</b>${won < rounds ? next : ''}`
         : Array.from({ length: rounds }, (_, i) => (i < won ? full(grown && i === won - 1 ? 'new' : '') : i === won ? next : ball(`<circle r="10" fill="#fff" stroke="${INK}" stroke-width="6"/>`, 'open'))).join(''));
-      $('scores').setAttribute('aria-label', `Rounds ${m.score[team]} to ${m.score[1 - team]}, first to ${rounds}`);
+      $('scores').setAttribute('aria-label', t('Rounds {own} to {other}, first to {all}', { own: m.score[team], other: m.score[1 - team], all: rounds }));
     });
   }
   /** Larger for a moment after a fight, and on the end screen. */
@@ -306,7 +307,7 @@ export class Hud {
   /** Who has knocked out whom. by: null when somebody fell or hit themselves. */
   knockOut(by: number | null, who: number): void {
     const name = (id: number): HTMLElement => make('b', `${this.skin(id) === ME ? 'me' : 'foe'}${id === this.me ? ' own' : ''}`, this.names[id]), feed = $('feed');
-    const line = make('div', '', '', ...(by === null ? [] : [name(by)]), draw('span', '', symbol(by === null ? 'fall' : 'damage')), make('span', 'hush', by === null ? 'Out:' : 'knocks out'), name(who));
+    const line = make('div', '', '', ...(by === null ? [] : [name(by)]), draw('span', '', symbol(by === null ? 'fall' : 'damage')), make('span', 'hush', t(by === null ? 'Out:' : 'knocks out')), name(who));
     feed.append(line);
     while (feed.children.length > 3) feed.firstElementChild!.remove();
     setTimeout(() => line.remove(), 4000);
@@ -352,7 +353,7 @@ export class Hud {
     if (!document.querySelector('.ticket:enabled:not(.chosen, .lost)')) return; // a guest has chosen, but the host does not know yet
     const box = $('legend'), who = make('b', '', name);
     who.style.background = color;
-    box.replaceChildren(draw('div', '', picture(CARDS[id].family)), make('strong', '', CARDS[id].name), who);
+    box.replaceChildren(draw('div', '', picture(CARDS[id].family)), make('strong', '', cardName(id)), who);
     box.classList.remove('on');
     void box.offsetWidth; // starts the animation again
     box.classList.add('on');

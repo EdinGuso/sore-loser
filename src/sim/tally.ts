@@ -48,26 +48,27 @@ export function cleanRows(x: unknown, players: number): Row[] {
 /** Share of the fired bullets that hit, directly or with their blast. Rows from the network can claim more than all. */
 export const hitRate = (r: Row): number => (r.shots ? Math.min(1, r.hits / r.shots) : 0);
 
-interface Award { title: string; id: number; text: string }
+export type AwardTitle = 'Return to Sender' | 'Last One Standing' | "Gravity's Friend" | 'Sharp Eye' | 'Bullet Rain' | 'Sponge' | 'Sore Loser';
+/** value: the number that has won it. Its sentence is in src/view/end.ts. */
+interface Award { title: AwardTitle; id: number; value: number }
 
 /** Up to three awards, at most one per player. The first ones in the list win, the last one always goes to the most cards. */
 export function awards(rows: Row[], cards: number[]): Award[] {
-  const n = (x: number, one: string): string => `${Math.round(x)} ${one}${Math.round(x) === 1 ? '' : 's'}`;
-  const all: [string, (r: Row, id: number) => number, number, (x: number) => string][] = [
-    ['Return to Sender', (r) => r.reflects, 5, (x) => `${n(x, 'bullet')} sent back`],
-    ['Last One Standing', (r) => r.clutch, 2, (x) => `${n(x, 'fight')} won as the last of the team`],
-    ["Gravity's Friend", (r) => r.falls, 4, (x) => `fell off ${n(x, 'time')}`],
-    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 0.1, (x) => `${Math.round(x * 100)}% of all shots hit`],
-    ['Bullet Rain', (r) => r.shots, 150, (x) => `${n(x, 'bullet')} fired`],
-    ['Sponge', (r) => r.taken, 500, (x) => `took ${Math.round(x)} damage`],
+  const all: [AwardTitle, (r: Row, id: number) => number, number][] = [
+    ['Return to Sender', (r) => r.reflects, 5],
+    ['Last One Standing', (r) => r.clutch, 2],
+    ["Gravity's Friend", (r) => r.falls, 4],
+    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 0.1],
+    ['Bullet Rain', (r) => r.shots, 150],
+    ['Sponge', (r) => r.taken, 500],
   ];
   const won: Award[] = [], most = rows.length > 2 ? 3 : 2;
-  const give = (title: string, value: (r: Row, id: number) => number, least: number, text: (x: number) => string): void => {
+  const give = (title: AwardTitle, value: (r: Row, id: number) => number, least: number): void => {
     let best = -1, top = 0;
     rows.forEach((r, id) => { const v = value(r, id); if (v >= least && v > top && !won.some((a) => a.id === id)) { top = v; best = id; } });
-    if (best >= 0) won.push({ title, id: best, text: text(top) });
+    if (best >= 0) won.push({ title, id: best, value: top });
   };
-  for (const [title, value, least, text] of all) if (won.length < most - 1) give(title, value, least, text);
-  give('Sore Loser', (_, id) => cards[id], 1, (x) => `most cards: ${x}`);
+  for (const [title, value, least] of all) if (won.length < most - 1) give(title, value, least);
+  give('Sore Loser', (_, id) => cards[id], 1);
   return won;
 }

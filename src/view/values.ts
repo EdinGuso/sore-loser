@@ -4,6 +4,7 @@ import { FALL, MOVE } from '../sim/config.ts';
 import type { Match } from '../sim/match.ts';
 import { topSpeed } from '../sim/powers.ts';
 import { DEADLY } from '../sim/rules.ts';
+import { t } from '../words/words.ts';
 import { PARTS, VALUES } from './chips.ts';
 import type { SymbolId } from './symbols.ts';
 
@@ -19,7 +20,7 @@ export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
   return (Object.entries(VALUES) as [keyof Stats, (typeof VALUES)[keyof Stats]][]).flatMap(([key, row]): Shown[] => {
     if (!row.part) return [];
     const { part, sign, words, say, low } = row, now = say(old[key] * share(key, old)), then = say(next[key] * share(key, next));
-    const max = atLimit(next, key) || (key === 'speed' && m.speed * next.speed >= topSpeed(next.size)), shown = { key, part, sign, words, now, plain: now === say(base[key]), max };
+    const max = atLimit(next, key) || (key === 'speed' && m.speed * next.speed >= topSpeed(next.size)), shown = { key, part, sign, words: t(words), now, plain: now === say(base[key]), max };
     // At its limit, the time until the next block grows only because the block itself lasts longer. And a fall that costs everything costs more with more health.
     const flat = (key === 'blockCooldown' && max && next[key] > old[key]) || next[key] === old[key];
     return [now === then ? shown : { ...shown, then, ...(flat ? {} : { better: next[key] > old[key] === !low }) }];
@@ -27,4 +28,4 @@ export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
 }
 
 /** For screen readers. */
-export const inWords = ({ words, now, then, better, max }: Shown): string => `${words}: ${now}${then === undefined ? '' : `, then ${then}${better === undefined ? '' : better ? ', better' : ', worse'}`}${max ? ', its limit' : ''}`;
+export const inWords = ({ words, now, then, better, max }: Shown): string => [`${words}: ${now}`, ...(then === undefined ? [] : [t('then {value}', { value: then }), ...(better === undefined ? [] : [t(better ? 'better' : 'worse')])]), ...(max ? [t('its limit')] : [])].join(', ');

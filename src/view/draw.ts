@@ -76,12 +76,12 @@ export const shutEyes = (lid: string): string => `<svg class="eyes" viewBox="-12
 
 /** An open mouth that shouts a word. */
 export function shout(word: string, width: number, height: number, size: number, color: string, tongue = true): string {
-  const q = Math.min(height * 0.7, width * 0.42), w = width / 2, id = `mouth${clips++}`;
+  const q = Math.min(height * 0.7, width * 0.42), w = width / 2, id = `mouth${clips++}`, letters = Math.min(size, (1.45 * width) / word.length); // long words get smaller ones
   const d = `M${-w} 40q0-40 40-40h${width - 80}q40 0 40 40v${height - 40 - q}q0 ${q}-${q} ${q}h-${width - 2 * q}q-${q} 0-${q}-${q}z`;
   return `<svg class="shout" viewBox="${-w - 20} -20 ${width + 40} ${height + 40}" width="${width + 40}" height="${height + 40}"><clipPath id="${id}"><path d="${d}"/></clipPath>
     <path d="${d}" fill="${INK}" stroke="${color}" stroke-width="34" stroke-linejoin="round"/><path d="${d}" fill="${INK}"/>
     ${tongue ? `<ellipse clip-path="url(#${id})" cy="${height + 6}" rx="${width * 0.24}" ry="${height * 0.24}" fill="#ff4a4a"/>` : ''}
-    <text y="${height * 0.5 + size * 0.37}" font-size="${size}" text-anchor="middle" fill="#fff">${word}</text></svg>`;
+    <text y="${height * 0.5 + letters * 0.37}" font-size="${letters}" text-anchor="middle" fill="#fff">${word}</text></svg>`;
 }
 
 /** Numbers that look random and are always the same, so that a paper keeps its form. */

@@ -4,6 +4,7 @@ import type { GameEvent } from '../sim/match.ts';
 import type { V3 } from '../sim/math.ts';
 import { RANGE_CARDS } from '../sim/range.ts';
 import type { RangePlay } from '../sim/range.ts';
+import { cardName, t } from '../words/words.ts';
 import { whole } from './chips.ts';
 import { $, button, draw, fitting, make } from './hud.ts';
 import { cut, fillReceipts, onTicket, reachReceipts, read, receiptAt, unfold } from './pick.ts';
@@ -84,14 +85,14 @@ export class RangeScreen {
       if (n) b.append(make('b', '', `x${n}`));
       b.classList.toggle('full', full);
       b.ariaDisabled = String(full);
-      b.ariaLabel = `${read(id)}. You have ${n}${full ? ', no more' : ''}`;
+      b.ariaLabel = `${read(id)}. ${full ? t('You have {n}, no more', { n }) : t('You have {n}', { n })}`;
     }
-    const kinds = [...new Set(cards)], clear = button('round out', symbol('cross'), () => this.change(() => this.play!.drop()), 'Take all off');
+    const kinds = [...new Set(cards)], clear = button('round out', symbol('cross'), () => this.change(() => this.play!.drop()), t('Take all off'));
     own.style.setProperty('--size', fitting(kinds.length, this.open ? 100_000 : 48_000, 62));
     own.replaceChildren(...kinds.map((id) => {
       const b = this.card(id, () => this.change(() => this.play!.drop(id)));
       b.append(...badge(id));
-      b.ariaLabel = `Take off ${CARDS[id].name}, ${CARDS[id].tier}. You have ${count(id)}`;
+      b.ariaLabel = `${t('Take off {name}, {tier}', { name: cardName(id), tier: t(CARDS[id].tier) })}. ${t('You have {n}', { n: count(id) })}`;
       return b;
     }), ...(this.open && kinds.length ? [clear] : []));
     if (focused) (own.querySelector<HTMLElement>(`[data-card="${focused}"]`) ?? own.querySelector<HTMLElement>('button') ?? $('shelf').querySelector<HTMLElement>('button'))?.focus();
