@@ -205,6 +205,23 @@ test('the belts of Checkout carry everybody over the edge, small or large', () =
   assert.ok(tested >= 8);
 });
 
+test('the fireplaces of Stuck Again bring everybody up onto the roof, small or large, also with slower players', () => {
+  let tested = 0;
+  for (const arena of ARENAS.filter((a) => a.name === 'Stuck Again').flatMap(layouts)) for (const pad of arena.pads!.filter((p) => p.x < 0)) for (const size of [0.35, 1, 2, 3]) for (const speed of [70, 100]) {
+    const m = fightIn(arena, [v3(pad.x - 5, 0, pad.z)], { timeLimit: 0, speed }), me = m.players[0], back = pad.x + 3.8, up = (): boolean => me.pos.y > 7.7;
+    me.stats = { ...me.stats, size };
+    let thrown = false;
+    for (let i = 0; i < 200 && !(thrown && me.grounded); i++) {
+      thrown ||= up();
+      m.players[1].pos = v3(0, 60, 0);
+      wait(m, 1, { moveX: me.pos.x > back ? -0.1 : !thrown ? Number(me.pos.x < pad.x) : 1 });
+    }
+    assert.ok(thrown && me.grounded && me.pos.y > 6, `size ${size}, speed ${speed}: at ${JSON.stringify(me.pos)}`);
+    tested++;
+  }
+  assert.equal(tested, 24);
+});
+
 test('light air slows the fall of players inside it with any gravity, not of bullets', () => {
   let tested = 0;
   each((arena) => {

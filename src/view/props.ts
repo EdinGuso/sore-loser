@@ -162,6 +162,10 @@ function kicker(z: number, w: number, h: number, wide: number, i: number): Prop[
   ];
 }
 
+const SNOW = '#d6ccc4', SUIT = '#d01c38', LIT = '#ffe27a', BRICK = '#9a3448', LOG = '#7a4a34';
+/** Stuck Again: the houses of both teams have other colours, those in the middle are the same for both. */
+const plaster = ({ min, max }: Box): string => { const mid = min.x + max.x; return mid > -8 && mid < 8 ? (max.y > 8 ? '#a8963a' : '#5a3a8a') : max.y > 6 ? (mid < 0 ? '#a83048' : '#2f7a4e') : mid < 0 ? '#7a4aa0' : '#8a7a2c'; };
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -885,6 +889,55 @@ export const SKINS: Record<string, Skin> = {
       ];
     },
   },
+  // Stuck Again
+  home: { parts: ({ w, h, d }, b) => [prop('box', plaster(b), 0, 0, 0, w, h - 0.5, d)] },
+  mantel: {
+    parts: ({ w, h, d }, b) => [
+      prop('box', plaster(b), 0, 0, 0, w, h - 0.5, d), prop('box', CREAM, -0.2, -0.04, 0, w + 0.3, 0.3, d + 0.7), prop('box', CREAM, -0.24, 1, 0, w + 0.3, 0.2, d + 0.7),
+      ...[SUIT, '#3fae5a', '#8a4ad8', '#e8559a'].flatMap((c, i) => { const z = (i - 1.5) * 0.85; return [prop('tube', c, -w / 2 - 0.12, 0.42, z, 0.22, 0.52, 0.3), prop('box', c, -w / 2 - 0.12, 0.3, z + 0.12, 0.22, 0.24, 0.5), prop('tube', SNOW, -w / 2 - 0.12, 0.84, z, 0.28, 0.16, 0.36)]; }),
+    ],
+  },
+  rim: { instead: true, parts: ({ w, h, d }) => [prop('box', BRICK, 0, 0, 0, w, h - 0.12, d), ...[0.22, 0.62, 1.02].filter((y) => y < h - 0.2).map((y) => prop('box', '#c88a90', 0, y, 0, w + 0.02, 0.05, d + 0.02)), prop('box', SNOW, 0, h - 0.14, 0, w + 0.06, 0.14, d + 0.06)] },
+  // Head first, and no further. The white and the black ring are the hem and the belt of a coat.
+  stuck: {
+    instead: true,
+    parts: ({ w, h }) => [
+      prop('tube', '#ffffff', 0, -0.06, 0, 1.8, 0.26, 1.7), prop('tube', SUIT, 0, 0, 0, 1.45, 0.5, 1.35), prop('tube', INK, 0, 0.2, 0, 1.52, 0.16, 1.42), prop('box', SUIT, 0, 0, 0, w - 0.4, 0.1, 0.6),
+      ...[-1, 1].flatMap((s) => {
+        const y = s > 0 ? 0.3 : 0, leg = times(9, (i) => [prop('bead', SUIT, s * (0.42 + i * 0.043), 0.8 + i * (0.09 + y * 0.12), 0, 0.68 - i * 0.012, 0.62, 0.68 - i * 0.012)]), top = 1.62 + y;
+        return [prop('ball', SUIT, s * 0.36, 0.3, 0.02, 0.98, 1, 1.35), ...leg, prop('tube', '#ffffff', s * 0.78, top, 0, 0.72, 0.22, 0.72), prop('tube', INK, s * 0.8, top + 0.2, 0, 0.5, 0.42, 0.5), prop('soft', INK, s * 0.84, top + 0.5, s * 0.22, 0.52, 0.3, 1.1), prop('box', '#6a5a60', s * 0.84, top + 0.78, s * 0.22, 0.54, 0.08, 1.12)];
+      }),
+      prop('box', GOLD, 0.42, 0.62, 0.64, 0.38, 0.36, 0.1), prop('box', GOLD, -0.42, 0.62, -0.64, 0.38, 0.36, 0.1),
+    ],
+  },
+  present: { parts: ({ w, h, d }, b) => [prop('box', b.min.x + b.max.x < 0 ? '#c83a8a' : '#6a3fc0', 0, 0, 0, w, h - 0.48, d), prop('box', GOLD, 0, 0, 0, w + 0.05, h + 0.02, 0.4), prop('box', GOLD, 0, 0, 0, 0.4, h + 0.02, d + 0.05), ...[-1, 1].map((s) => prop('ball', GOLD, s * 0.3, h, 0, 0.6, 0.12, 0.4))] },
+  street: { parts: ({ w, h, d }) => [prop('box', '#625c86', 0, h - 0.03, 0, w - 1.6, 0.05, d - 1.6)] },
+  shed: { parts: ({ w, h, d }) => [prop('box', '#5e3a30', 0, 0, 0, w - 0.06, h - 0.5, d), ...times(Math.round(d / 0.5), (i) => [prop('plain', LOG, 0, 0, ((i + 0.5) / Math.round(d / 0.5) - 0.5) * d, w, h - 0.5, 0.4)])] },
+  balcony: { parts: ({ w, h, d }) => [prop('box', LOG, 0, 0, 0, w, h - 0.34, d), ...[-1, 1].map((s) => prop('box', LOG, w / 2 - 0.3, -0.38, s * (d / 2 - 0.4), 0.5, 0.4, 0.2))] },
+  boat: { parts: ({ w, h, d }) => [prop('box', LOG, 0, 0, 0, w, h - 0.5, d), prop('box', GOLD, 0, 0.2, 0, w + 0.04, 0.14, d + 0.04)] },
+  snowman: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('ball', SNOW, 0, -0.1, 0, w, 1.2, d), prop('ball', SNOW, 0, 0.75, 0, w * 0.74, 0.95, d * 0.74), prop('ball', SNOW, 0, 1.4, 0, w * 0.5, 0.66, d * 0.5), prop('tube', '#8a4ad8', 0, 1.36, 0, w * 0.5, 0.16, d * 0.5),
+      prop('tube', INK, 0, 1.92, 0, 0.9, 0.08, 0.9), prop('tube', INK, 0, 1.92, 0, 0.58, h - 1.92, 0.58), prop('tube', '#c83a1a', 0.42, 1.66, 0, 0.5, 0.13, 0.13, 'x'),
+      ...[-1, 1].map((s) => prop('bead', INK, 0.36, 1.8, s * 0.15, 0.12, 0.12, 0.12)), ...[0.95, 1.2].map((y) => prop('bead', INK, 0.6, y, 0, 0.13, 0.13, 0.13)), ...[-1, 1].map((s) => prop('box', LOG, 0, 1.2, s * 0.72, 0.09, 0.09, 0.5)),
+    ],
+  },
+  fir: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('tube', LOG, 0, 0, 0, 0.5, 0.5, 0.5), ...[0, 1, 2].flatMap((i) => { const y = 0.28 + i * 0.6, k = 1 - i * 0.24; return [prop('cone', '#2a7a48', 0, y, 0, w * k, 1.05, d * k), prop('cone', SNOW, 0, y + 0.52, 0, w * k * 0.54, 0.55, d * k * 0.54)]; }),
+      ...times(9, (i) => { const a = i * 2.4, r = 0.8 - i * 0.065, y = 0.42 + i * 0.17; return [prop('bead', [GOLD, '#ff4f9a', '#ffffff'][i % 3], Math.cos(a) * r * w * 0.5, y, Math.sin(a) * r * d * 0.5, 0.17, 0.17, 0.17)]; }),
+      prop('bead', GOLD, 0, h - 0.32, 0, 0.34, 0.34, 0.34),
+    ],
+  },
+  sack: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('soft', '#8a6048', 0, 0, 0, w, h - 0.4, d), prop('ball', '#8a6048', 0, h - 0.75, 0, w * 0.85, 0.5, d * 0.85), prop('box', '#e8559a', 0.35, h - 0.5, 0.3, 0.6, 0.45, 0.6), prop('box', SNOW, 0.35, h - 0.5, 0.3, 0.64, 0.47, 0.14),
+      prop('box', '#3fae5a', -0.4, h - 0.55, -0.1, 0.55, 0.55, 0.6), prop('box', GOLD, -0.4, h - 0.55, -0.1, 0.58, 0.57, 0.14), prop('ball', '#8a4ad8', 0.25, h - 0.5, -0.45, 0.5, 0.45, 0.5), prop('ball', SNOW, w / 2 - 0.12, 0.35, 0, 0.3, 0.5, 0.7),
+    ],
+  },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
@@ -1034,6 +1087,42 @@ const river = (version: number, bank: number, sign: number, ...reeds: number[]):
 /** Low, or the camera of somebody who comes past the goal looks into one. */
 const cornerFlags = (x: number, z: number): Prop[] => twice(...[-1, 1].flatMap((s) => [prop('spot', '#fffdf0', x, 0, s * z, 0.1, 0.9, 0.1), prop('plain', '#ffe23d', x - 0.18, 0.55, s * z, 0.3, 0.32, 0.06)]));
 
+/** Stuck Again: windows, doors and icicles on all houses, and what belongs to a fireplace. */
+const village = (version: number): Prop[] => {
+  const { boxes, pads } = arena('Stuck Again', version), homes = boxes.filter((b) => b.skin === 'home'), out: Prop[] = [];
+  const shaft = (x: number, z: number): boolean => pads!.some((p) => Math.abs(x - p.x) < 2.8 && Math.abs(z - p.z) < 1.9), shut = (x: number, y: number, z: number): boolean => boxes.some(({ min, max }) => x > min.x && x < max.x && z > min.z && z < max.z && y > min.y && y < max.y);
+  for (const { min, max } of homes) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const long = nx ? max.z - min.z : max.x - min.x, n = Math.floor((long - 0.4) / 2), ice = Math.round(long / 0.7);
+    for (let i = 0; i < ice; i++) {
+      const at = ((i + 0.5) / ice - 0.5) * long, h = 0.25 + ((i * 7) % 5) * 0.12, x = nx ? (nx > 0 ? max.x : min.x) + nx * 0.03 : (min.x + max.x) / 2 + at, z = nx ? (min.z + max.z) / 2 + at : (nz > 0 ? max.z : min.z) + nz * 0.03;
+      if (!shaft(x + nx * 0.4, z + nz * 0.4) && !shut(x + nx * 0.4, max.y - 0.6, z + nz * 0.4)) out.push(...[[0.14, 0.5], [0.07, 1]].map(([w, k]) => prop('plain', '#e8f0ec', x, max.y - 0.42 - h * k, z, w, h * k + 0.1, w)));
+    }
+    for (let i = 0; i < n; i++) for (let k = 0; 1.2 + k * 2.4 < max.y - 1.7; k++) {
+      const at = ((i + 0.5) / n - 0.5) * long, y = 1.2 + k * 2.4, x = nx ? (nx > 0 ? max.x : min.x) : (min.x + max.x) / 2 + at, z = nx ? (min.z + max.z) / 2 + at : nz > 0 ? max.z : min.z;
+      if (shaft(x + nx * 0.4, z + nz * 0.4) || shut(x + nx * 0.4, y + 0.5, z + nz * 0.4)) continue;
+      const one = (shape: Prop['shape'], color: string, low: number, wide: number, high: number, thick: number): Prop => prop(shape, color, x, low, z, nx ? thick : wide, high, nx ? wide : thick);
+      if (!k && i === n >> 1 && min.y === 0) out.push(one('plain', LOG, 0, 1.2, 2.3, 0.1), prop('tube', '#2a7a48', x, 1.3, z, nx ? 0.2 : 0.66, 0.66, nx ? 0.66 : 0.2, nx ? 'x' : 'z'), prop('bead', GOLD, x, 1.1, z, 0.16, 0.16, 0.16));
+      else out.push(one('plain', (i * 7 + k * 5 + Math.round(Math.abs(x + z))) % 4 ? LIT : '#3a3458', y, 1, 1.2, 0.08), one('plain', CREAM, y + 0.55, 1, 0.08, 0.12), one('plain', CREAM, y, 0.08, 1.2, 0.12), one('plain', SNOW, y - 0.12, 1.24, 0.14, 0.34));
+    }
+  }
+  return [...out, ...pads!.flatMap(({ x, z, w }) => {
+    const s = Math.sign(x), front = x + s * (1.9 + 0.8), one = (shape: Prop['shape'], color: string, a: number, y: number, b: number, wide: number, high: number, deep: number): Prop => prop(shape, color, x - s * a, y, z + b, wide, high, deep);
+    return [
+      ...[-1, 1].map((k) => prop('box', CREAM, front + s * 0.1, 0, z + k * 2.2, 0.4, 4.7, 0.6)), prop('box', '#3a2430', x, -0.02, z, 3.8, 0.05, 3.8),
+      one('box', '#3a2430', 1.88, 0, 0, 0.06, 5.6, 3.7), ...[-1, 1].map((k) => one('box', '#3a2430', 0, 0, k * 1.88, 3.7, 5.6, 0.06)), prop('ring', GREY, x, 0, z, w + 0.5, 0.3, w + 0.5),
+      prop('tube', LOG, x - s * 1.56, 0.03, z, 0.42, 0.42, 3.2, 'z'), prop('tube', LOG, x - s * 1.58, 0.36, z, 0.36, 0.36, 2.6, 'z'),
+      ...[-1.3, -0.8, -0.3, 0.25, 0.75, 1.3].flatMap((k, i) => { const h = [1.3, 2.1, 1.6, 2.4, 1.7, 1.2][i], c = i % 2 ? '#ff3a55' : '#e02a4a'; return [one('bead', c, 1.6, 0.2, k, 0.44, 0.9, 0.8), one('cone', c, 1.6, 0.58, k, 0.44, h, 0.8), one('bead', '#ffe04a', 1.47, 0.25, k, 0.3, 0.5, 0.5), one('cone', '#ffe04a', 1.47, 0.46, k, 0.3, h * 0.6, 0.5)]; }),
+    ];
+  })];
+};
+
+/** Coloured lamps on a line from one house to the next, along z. */
+const garland = (x: number, y: number, z: number, z2: number): Prop[] => {
+  const n = 2 * Math.round((z2 - z) / 0.6), low = (i: number): number => y - 0.6 * Math.sin((i / n) * Math.PI);
+  return twice(...times(n, (i) => [prop('plain', INK, x, Math.min(low(i), low(i + 1)), z + ((i + 0.5) * (z2 - z)) / n, 0.05, 0.05 + Math.abs(low(i) - low(i + 1)), (z2 - z) / n), ...(i % 2 ? [prop('bead', [GOLD, '#ff4f9a', '#5dff9a', '#c08aff'][(i >> 1) % 4], x, low(i) - 0.24, z + (i * (z2 - z)) / n, 0.24, 0.28, 0.24)] : [])]));
+};
+const lantern = (x: number, z: number): Prop[] => twice(prop('tube', INK, x, 0, z, 0.16, 3.1, 0.16), prop('box', LIT, x, 3.1, z, 0.3, 0.4, 0.3), prop('box', INK, x, 3.5, z, 0.3, 0.1, 0.3), prop('box', SNOW, x, 3.6, z, 0.28, 0.1, 0.28));
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -1096,6 +1185,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   'The Carpet Is Lava': [room(0), room(1)],
   'Flamingo Crossing': [river(0, 17.3, 12.4, -7.2, 5, 13), river(1, 19.7, 14.6, -8, 6, 15.4)],
   'The Wave': [cornerFlags(14.2, 7.7), cornerFlags(21.1, 8.7)],
+  'Stuck Again': [
+    [...village(0), ...garland(-10.4, 4, -2.4, 1.5), ...garland(1.2, 4.6, -8.4, -3.2), ...lantern(-4.7, 13.6), ...lantern(-14.8, -2.7), ...lantern(-19, 11.4), ...lantern(-4.7, -13.6)],
+    [...village(1), ...garland(-12, 4.2, -5.2, -0.6), ...garland(-11, 5.6, 8, 10.9), ...garland(1.4, 5, -10, -3.8), ...lantern(-5.3, 18.4), ...lantern(-24.6, 15), ...lantern(-24.6, -14.6), ...lantern(-5.3, -17), ...lantern(-18.2, -5)],
+  ],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
