@@ -311,6 +311,7 @@ export class ArenaView {
       if (kind === 'steam') mesh.renderOrder = -1; // before all else that one can see through, or it would cover the shields in front of it
       to.add(mesh);
     }
+      if (kind === 'prop') mesh.renderOrder = -1; // it lies on floors and walls, so what it covers is never worked out
   }
 
   /** Shows the arena as it is after this many steps of the fight. */
