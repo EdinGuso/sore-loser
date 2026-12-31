@@ -24,7 +24,7 @@ const COLUMNS: [SymbolId, Plain][] = [['onKnockOut', 'Knock-outs'], ['damage', '
 /** Awards and numbers of a finished match. rows: null while a guest still waits for them. */
 export function showResults(m: Match, me: number, names: string[], rows: Row[] | null, hud: Hud): void {
   const mine = m.players[me].team;
-  $('awards').replaceChildren(...(rows ? awards(rows, m.players.map((p) => p.cards.length)) : []).map((a, i) => {
+  $('awards').replaceChildren(...(rows ? awards(rows, m.players.map((p) => p.cards.length), m.players.map((p) => m.score[p.team] < m.score[1 - p.team])) : []).map((a, i) => {
     const [sign, say] = AWARDS[a.title], n = a.title === 'Sharp Eye' ? percent(Math.round(a.value * 100)) : num(Math.round(a.value)), text = say(n);
     const box = make('div', `award ${m.players[a.id].team === mine ? 'me' : 'foe'}`), top = draw('div', '', symbol(sign));
     box.style.setProperty('--i', String(i));

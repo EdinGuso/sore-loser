@@ -52,9 +52,10 @@ export type AwardTitle = 'Return to Sender' | 'Last One Standing' | "Gravity's F
 /** value: the number that has won it. Its sentence is in src/view/end.ts. */
 interface Award { title: AwardTitle; id: number; value: number }
 
-/** Up to three awards, at most one per player. The first ones in the list win, the last one always goes to the most cards. */
-export function awards(rows: Row[], cards: number[]): Award[] {
-  const all: [AwardTitle, (r: Row, id: number) => number, number][] = [
+/** Up to three awards, at most one per player. The last one always goes to the most cards, with a tie to somebody whose team has lost. Of the others the first ones in the list win. */
+export function awards(rows: Row[], cards: number[], lost: boolean[]): Award[] {
+  const top = Math.max(...cards), most = cards.flatMap((n, id) => (n === top ? [id] : [])), sore = most.find((id) => lost[id]) ?? most[0];
+  const all: [AwardTitle, (r: Row) => number, number][] = [
     ['Return to Sender', (r) => r.reflects, 5],
     ['Last One Standing', (r) => r.clutch, 2],
     ["Gravity's Friend", (r) => r.falls, 4],
@@ -62,13 +63,13 @@ export function awards(rows: Row[], cards: number[]): Award[] {
     ['Bullet Rain', (r) => r.shots, 150],
     ['Sponge', (r) => r.taken, 500],
   ];
-  const won: Award[] = [], most = rows.length > 2 ? 3 : 2;
-  const give = (title: AwardTitle, value: (r: Row, id: number) => number, least: number): void => {
-    let best = -1, top = 0;
-    rows.forEach((r, id) => { const v = value(r, id); if (v >= least && v > top && !won.some((a) => a.id === id)) { top = v; best = id; } });
-    if (best >= 0) won.push({ title, id: best, value: top });
-  };
-  for (const [title, value, least] of all) if (won.length < most - 1) give(title, value, least);
-  give('Sore Loser', (_, id) => cards[id], 1);
+  const won: Award[] = [];
+  for (const [title, value, least] of all) {
+    if (won.length >= (rows.length > 2 ? 2 : 1)) break;
+    let best = -1, high = 0;
+    rows.forEach((r, id) => { const v = value(r); if (v >= least && v > high && !(top && id === sore) && !won.some((a) => a.id === id)) { high = v; best = id; } });
+    if (best >= 0) won.push({ title, id: best, value: high });
+  }
+  if (top) won.push({ title: 'Sore Loser', id: sore, value: top });
   return won;
 }

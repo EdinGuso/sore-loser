@@ -27,10 +27,25 @@ test('counting a match of bots adds up', () => {
 
 test('awards: at most one per player, and the most cards always win one', () => {
   const none = cleanRows(null, 4);
-  assert.deepEqual(awards(none, [0, 0, 0, 0]), []);
+  assert.deepEqual(awards(none, [0, 0, 0, 0], []), []);
   const rows = none.map((r, i) => ({ ...r, falls: i === 1 ? 9 : 0, reflects: i === 1 ? 6 : 5, taken: 600 }));
-  assert.deepEqual(awards(rows, [1, 0, 7, 0]).map((a) => [a.title, a.id]), [['Return to Sender', 1], ['Sponge', 0], ['Sore Loser', 2]]);
-  assert.equal(awards(rows.slice(0, 2), [1, 0]).length, 2);
+  assert.deepEqual(awards(rows, [1, 0, 7, 0], []).map((a) => [a.title, a.id]), [['Return to Sender', 1], ['Sponge', 0], ['Sore Loser', 2]]);
+  assert.equal(awards(rows.slice(0, 2), [1, 0], []).length, 2);
+});
+
+// Bug (2026-12-31): nobody gets two awards, so whoever had won another one could not be the Sore Loser. In 30 of 150 matches "most cards" stood at somebody with fewer.
+test('the Sore Loser has the most cards, and with a tie is in the team that lost', () => {
+  const sore = (cards: number[], lost: boolean[]): unknown[] => {
+    const rows = cleanRows([{ reflects: 9 }, { falls: 9 }], cards.length), all = awards(rows, cards, lost), last = all.at(-1)!;
+    assert.ok(all.length > 1, 'nobody else has won anything');
+    assert.equal(new Set(all.map((a) => a.id)).size, all.length);
+    return [last.title, last.id, last.value];
+  };
+  assert.deepEqual(sore([4, 2], [false, true]), ['Sore Loser', 0, 4]);
+  assert.deepEqual(sore([2, 4], [false, true]), ['Sore Loser', 1, 4]);
+  assert.deepEqual(sore([4, 4], [true, false]), ['Sore Loser', 0, 4]);
+  assert.deepEqual(sore([4, 4], [false, true]), ['Sore Loser', 1, 4]);
+  assert.deepEqual(sore([3, 5, 5, 5], [false, false, true, true]), ['Sore Loser', 2, 5]);
 });
 
 test('numbers from the network are checked', () => {
