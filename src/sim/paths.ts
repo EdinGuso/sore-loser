@@ -89,7 +89,9 @@ export class Paths {
         if (!place) continue;
         this.at[this.square(x, z)].push(this.x.length);
         this.x.push(place[0]); this.y.push(y); this.z.push(place[1]); this.floor.push(f);
-        this.pad.push(arena.pads?.find((p) => Math.abs(p.y - y) < 0.05 && Math.abs(p.x - place[0]) < p.w / 2 + 0.3 && Math.abs(p.z - place[1]) < p.d / 2 + 0.3));
+        // A body that does not get to the middle of a pad has to stand on it right here.
+        const over = (p: Pad): number => (this.large && !this.free(p.x, p.z, p.y, p.y) ? -0.05 : 0.3);
+        this.pad.push(arena.pads?.find((p) => Math.abs(p.y - y) < 0.05 && Math.abs(p.x - place[0]) < p.w / 2 + over(p) && Math.abs(p.z - place[1]) < p.d / 2 + over(p)));
       }
     }
     // Who only just fits is held up by the next corner, so ways keep away from there where they can.

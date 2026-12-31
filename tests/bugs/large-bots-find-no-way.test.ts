@@ -54,3 +54,13 @@ test('large bots meet in Snack Machine', () => {
     }
   }
 });
+
+test('a large body that does not fit on the middle of a lift pad goes to where it still stands on the pad', () => {
+  // Bad Neighbours: a gnome beside the pad in the garden. The way led to the rim, where the pad does not throw anybody up.
+  const yard = v3(12, 0, -1.4), roof = v3(7, 8, 0), [arena] = layouts(ARENAS.find((a) => a.name === 'Bad Neighbours')!), paths = new Paths(arena, 2.4);
+  let step = paths.next(yard, roof);
+  for (let i = 0; step && step.how !== 'pad' && i < 20; i++) step = paths.next(v3(step.x, step.floor.max.y, step.z), roof);
+  assert.ok(step?.pad, 'the way to the roof has no pad');
+  const pads = arena.pads!.filter((p) => Math.abs(p.x - step.pad!.x) < p.w / 2 - 0.04 && Math.abs(p.z - step.pad!.z) < p.d / 2 - 0.04);
+  assert.equal(pads.length, 1, `it goes to ${step.pad.x}, ${step.pad.z}`);
+});
