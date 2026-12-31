@@ -703,26 +703,26 @@ export const SKINS: Record<string, Skin> = {
   perch: { instead: true, parts: ({ w, h, d }) => [prop('box', MIDNIGHT, 0, 0, 0, w, h - 0.05, d), prop('box', BRASS, 0, 0.14, 0, w + 0.12, 0.26, d + 0.12), prop('box', PALE, 0, h - 0.06, 0, w - 0.24, 0.06, d - 0.24), ...star(0, h - 0.03, 0, 1.7)] },
   pole: { instead: true, parts: ({ w, h, d }) => times(Math.round(h / 0.8), (i) => { const n = Math.round(h / 0.8); return [prop('tube', i % 2 ? SATIN : VELVET, 0, (i / n) * h, 0, w, h / n + 0.01, d)]; }) },
   wire: { instead: true, parts: ({ w, h, d }) => [prop('box', ROPE, 0, 0, 0, w, h - 0.03, d), ...times(Math.floor(w / 1.2), (i) => [prop('plain', BRASS, (i - (Math.floor(w / 1.2) - 1) / 2) * 1.2, 0.02, 0, 0.16, h - 0.02, d + 0.04)])] },
-  // The ropes go up to where the lamps hang.
+  // Two ropes at the sides, so that none is between the player and the camera on the way across.
   trapeze: {
     instead: true,
-    beyond: ({ w, h, d }) => [-1, 1].flatMap((x) => [-1, 1].map((z) => prop('spot', ROPE, x * (w / 2 - 0.12), h, z * (d / 2 - 0.12), 0.1, 12, 0.1))),
+    beyond: ({ h, d }) => [-1, 1].map((z) => prop('spot', ROPE, 0, h, z * (d / 2 - 0.12), 0.09, 12, 0.09)),
     parts: ({ w, h, d }) => [
-      prop('box', BRASS, 0, 0, 0, w, h - 0.02, d), prop('box', '#e8d890', 0, h - 0.05, 0, w - 0.5, 0.06, d - 0.5), ...[-1, 1].flatMap((s) => [prop('box', VELVET, s * (w / 2 - 0.35), 0.02, 0, 0.4, h, d + 0.02), ...[-1, 1].map((z) => prop('bead', SATIN, s * (w / 2 - 0.12), h - 0.1, z * (d / 2 - 0.12), 0.3, 0.3, 0.3))]),
+      prop('box', BRASS, 0, 0, 0, w, h - 0.02, d), prop('box', '#e8d890', 0, h - 0.05, 0, w - 0.5, 0.06, d - 0.5), ...[-1, 1].flatMap((s) => [prop('box', VELVET, s * (w / 2 - 0.35), 0.02, 0, 0.4, h, d + 0.02), prop('bead', SATIN, 0, h - 0.1, s * (d / 2 - 0.12), 0.3, 0.3, 0.3)]),
     ],
   },
   popcorn: { instead: true, parts: (size) => {
     const { w, h, d } = size;
     return [
-      prop('box', VELVET, 0, 0, 0, w, h - 0.35, d), ...around(size, SATIN, 0.02, 0.24, h - 0.4, 0.48), prop('box', '#e8dca8', 0, h - 0.5, 0, w - 0.1, 0.3, d - 0.1),
-      ...times(23, (i) => { const x = ((i % 5) - 2) * 0.4 + (i % 2) * 0.08, z = (Math.floor(i / 5) - 2) * 0.4 + (i % 3) * 0.06; return [prop('bead', i % 4 ? '#fbf2d0' : '#f0dc90', x, h - 0.42 + (1 - Math.hypot(x, z) / 1.6) * 0.4, z, 0.52, 0.4, 0.52)]; }),
+      prop('box', VELVET, 0, 0, 0, w, h - 0.35, d), ...around(size, SATIN, 0.02, 0.24, h - 0.4, 0.48).map((p): Prop => ({ ...p, shape: 'plain' })), prop('box', '#e8dca8', 0, h - 0.5, 0, w - 0.1, 0.3, d - 0.1),
+      ...times(16, (i) => { const x = ((i % 4) - 1.5) * 0.48 + (i % 3) * 0.06 - 0.06, z = (Math.floor(i / 4) - 1.5) * 0.48 + (i % 2) * 0.08 - 0.04; return [prop('bead', i % 3 ? '#fbf2d0' : '#f0dc90', x, h - 0.42 + (1 - Math.hypot(x, z) / 1.6) * 0.4, z, 0.62, 0.42, 0.62)]; }),
     ];
   } },
   // It looks towards the other side, with its trunk up and a hat that is too small.
   elephant: { instead: true, parts: ({ w, h, d }) => {
     const grey = '#a99cc4', dark = '#8a7cab', pale = '#c6bbd8', x = w / 2;
     return [
-      ...[-x + 0.5, 0.4].flatMap((k) => [-1, 1].flatMap((s) => [prop('tube', dark, k, 0, s * (d / 2 - 0.4), 0.8, 1.1, 0.8), ...[-0.2, 0, 0.2].map((t) => prop('bead', SATIN, k + 0.36, 0, s * (d / 2 - 0.4) + t, 0.16, 0.2, 0.18))])),
+      ...[-x + 0.5, 0.4].flatMap((k) => [-1, 1].flatMap((s) => [prop('tube', dark, k, 0, s * (d / 2 - 0.4), 0.8, 1.1, 0.8), ...[-0.2, 0, 0.2].map((t) => prop('plain', SATIN, k + 0.36, 0, s * (d / 2 - 0.4) + t, 0.16, 0.2, 0.18))])),
       prop('soft', grey, -0.5, 0.55, 0, w - 1, h - 0.75, d), prop('soft', VELVET, -0.55, 0.9, 0, 1.3, h - 1.03, d + 0.1), prop('box', BRASS, -0.55, 0.86, 0, 1.36, 0.14, d + 0.14),
       prop('ball', grey, x - 0.75, 0.95, 0, 1.7, 1.65, 1.6), ...[-1, 1].flatMap((s) => [
         prop('ball', dark, x - 1.05, 0.95, s * 0.98, 0.34, 1.6, 1), prop('ball', '#e8a8bc', x - 0.96, 1.1, s * 1.02, 0.3, 1.24, 0.74), prop('ball', '#ffffff', x - 0.16, 1.95, s * 0.36, 0.3, 0.4, 0.34), prop('bead', '#181424', x - 0.03, 2, s * 0.36, 0.16, 0.24, 0.2),
@@ -874,8 +874,8 @@ const circus = (half: number, z: number, lanes: number[], cannon: [number, numbe
       ...times(Math.floor(half / 1.1), (i) => {
         const x = (i - (Math.floor(half / 1.1) - 1) / 2) * 2.2 + (row % 2) * 0.8 - 0.4, y = -4.3 + row * 1.5, at = -z - row * 1.7, n = i * 5 + row * 3, tall = 1 + (n % 3) * 0.12;
         return [
-          prop('soft', ['#8a5ae0', '#3fae6a', '#d83a7a', '#e8d860', '#5a4a9a', '#c8b8e0'][n % 6], x, y, at, 1, tall, 0.8), prop('bead', ['#e8c8a8', '#a87858', '#f0d8c0', '#7a5040'][n % 4], x, y + tall - 0.05, at, 0.8, 0.8, 0.8),
-          ...[-0.17, 0.17].map((k) => prop('bead', '#201828', x + k, y + tall + 0.36, at + 0.36, 0.13, 0.17, 0.1)), prop('bead', n % 4 ? '#7a1830' : '#201828', x, y + tall + 0.12, at + 0.36, 0.2, n % 4 ? 0.1 : 0.22, 0.1),
+          prop('box', ['#8a5ae0', '#3fae6a', '#d83a7a', '#e8d860', '#5a4a9a', '#c8b8e0'][n % 6], x, y, at, 1, tall, 0.8), prop('bead', ['#e8c8a8', '#a87858', '#f0d8c0', '#7a5040'][n % 4], x, y + tall - 0.05, at, 0.8, 0.8, 0.8),
+          ...[-0.17, 0.17].map((k) => prop('plain', '#201828', x + k, y + tall + 0.36, at + 0.34, 0.12, 0.17, 0.1)), prop('plain', n % 4 ? '#7a1830' : '#201828', x, y + tall + 0.12, at + 0.33, 0.2, n % 4 ? 0.1 : 0.22, 0.1),
         ];
       }),
     ]),
