@@ -231,6 +231,18 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 - Each new card with 17 old ones and all new ones, in Glass House, Pistons, Moon Garden and Springs, some with a fun modifier, and 40 matches with up to
   30 cards for each of up to 8 players (2,152 fights): no broken rule, the same result when played twice, no fight over 90 s, at most 323 bullets.
 
+### Kept bullets of Keep the Change (0.34.0)
+Part of the damage that arrives, all bullets aimed at the middle of somebody of normal size who stands still, before and now (now all of it in every place of this table):
+
+| Kept bullets | 2 m | 3.5 m | 6 m | 10 m | 15 m |
+| --- | --- | --- | --- | --- | --- |
+| 1 to 3 | 100% | 100% | 100% | 100% | 100% |
+| 8 | 100% | 100% | 75% | 50% | 25% |
+| 25 | 76% | 44% | 20% | 12% | 12% |
+| 45 | 42% | 24% | 11% | 7% | 7% |
+
+Equal bots one against one in all arenas of 0.28.3, 3016 fights each, +-1.8 points: against no card 56.7% before and 56.6% now, against an epic Scatterbrain 44.1 and 44.8%. Bots show little of it, because most of their throws hit nothing or are blocked.
+
 ## Bullet drop
 
 How far a bullet falls, at the normal speed of 46 m/s: 0.07 m on 5 m, 0.3 m on 10 m, 1.1 m on 20 m, 2.6 m on 30 m. Before it was a third of that. A player is 1.5 m tall.
