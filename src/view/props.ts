@@ -1028,7 +1028,8 @@ export const SKINS: Record<string, Skin> = {
   chocolate: { parts: ({ w, h, d }) => { const n = Math.max(1, Math.round(w / 0.9)), m = Math.max(1, Math.round(d / 0.9)); return times(n * m, (i) => [prop('plain', '#74442a', (((i % n) + 0.5) / n - 0.5) * w, h - 0.06, ((Math.floor(i / n) + 0.5) / m - 0.5) * d, w / n - 0.16, 0.16, d / m - 0.16)]); } },
   // Domino Effect
   domino: { instead: true, parts: domino(BONE, '#ddd2b2', (n) => PIPS[n]) },
-  falling: { instead: true, parts: domino(FALLS, '#ff6a80', () => '#fff4e0'), beyond: () => [prop('tube', INK, 0, -7, 0, 0.5, 7, 0.5)] },
+  falling: { instead: true, parts: domino(FALLS, '#ff6a80', () => '#fff4e0') },
+  lowerpart: { instead: true, parts: ({ w, h, d }) => [prop('box', FALLS, 0, 0, 0, w - 0.04, h, d - 0.04)] },
   fallen: { instead: true, parts: ({ w, h, d }) => [prop('box', '#a8946a', 0, 0, 0, w, h, d), prop('box', INK, 0, h - 0.04, 0, 0.1, 0.06, d * 0.84), ...[-1, 1].flatMap((s) => DOTS[s + 2].map(([a, b]) => prop('spot', INK, s * w * 0.25 + a * w * 0.12, h - 0.04, b * d * 0.26, 0.4, 0.06, 0.4)))] },
   net: { parts: painted('#2c4a3c') },
   // A white glove, as in old cartoons, with a finger that points along x

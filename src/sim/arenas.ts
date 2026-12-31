@@ -578,25 +578,28 @@ const sack = (x: number, y: number, z: number): Box => skin('sack', cover(x, y, 
 const PUSH = 12;
 /** Goes this far along x or down, at seconds after the start of a fight, as fast as anything may. Half a PUSH later it comes back. */
 const pushed = (b: Box, x: number, y: number, at: number): Box => { const rest = 0.5 - (0.31 * Math.abs(x + y)) / PUSH; return move(b, x, y, 0, PUSH, rest - at / PUSH, rest); };
-/** A red one that falls so far. Then it stands in the energy field, but hardly deeper, because nobody can be there. */
-const falling = (x: number, top: number, z: number, w: number, d: number, far: number, at: number): Box => pushed(skin('falling', floor(x, top, z, w, d, top + 9.4 - far)), 0, -far, at);
+/** A red one that falls so far, and its lower part that stands still. It slides over that one, so that nobody can be below it. */
+const falling = (x: number, top: number, z: number, w: number, d: number, far: number, at: number): Box[] => [
+  ...pair(pushed(skin('falling', floor(x, top, z, w, d, top + 9.4 - far)), 0, -far, at)), ...pair(skin('lowerpart', cover(x, -9.6, z, w, far + 0.2, d))),
+];
 /** One that stands in the energy field. */
 const deep = (name: string, x: number, top: number, z: number, w: number, d: number): Box => skin(name, floor(x, top, z, w, d, top + 9.4));
 /**
  * A row that climbs towards more x: middle, thickness, width and top of each. The last one falls so far, at this second. Below the first three is a floor
  * that catches who misses, with two fallen ones as steps back to the start. from: where the table ends. step: where these steps are beside the row.
+ * The floor reaches past a whole metre, or bots do not find who hides at its edge.
  */
 const climb = (from: number, z: number, step: number, stones: number[][], far: number, at: number): Box[] => {
   const last = stones.length - 1, end = stones[2][0] + 1.4;
   return [
-    ...stones.flatMap(([x, w, d, top], i) => pair(i < 3 ? skin('domino', floor(x, top, z, w, d, top + 3.2)) : i < last ? deep('domino', x, top, z, w, d) : falling(x, top, z, w, d, far, at))),
-    ...pair(skin('net', floor((from + end) / 2, -3, z + step * 0.2, end - from, 6.2))),
+    ...stones.flatMap(([x, w, d, top], i) => (i < last ? pair(i < 3 ? skin('domino', floor(x, top, z, w, d, top + 3.2)) : deep('domino', x, top, z, w, d)) : falling(x, top, z, w, d, far, at))),
+    ...pair(skin('net', floor((from + end) / 2, -3, z + step * 0.125, end - from, 6.6))),
     ...pair(skin('fallen', floor(from + 1.7, -2.25, z + step, 3.4, 2.2, 0.85))), ...pair(skin('fallen', floor(from + 1.1, -1.5, z + step, 2.2, 2.2, 0.75))),
   ];
 };
 /** A row of n equal ones between the tables. A finger pushes the first, and the others fall after it, about as fast as people run. */
 const topple = (n: number, z: number): Box[] => [
-  ...Array.from({ length: n }, (_, i) => pair(falling((i - (n - 1) / 2) * 4, 0.8, z, 1.6, 2, 3.74, 1.8 + i * 0.4))).flat(),
+  ...Array.from({ length: n }, (_, i) => falling((i - (n - 1) / 2) * 4, 0.8, z, 1.6, 2, 3.74, 1.8 + i * 0.4)).flat(),
   ...pair(pushed(skin('fist', cover(-2 * n - 4.4, 0, z, 2.4, 2.3, 2.6)), 1.2, 0, 1.5)), ...pair(pushed(skin('finger', cover(-2 * n - 1.8, 0.9, z, 3.2, 1, 1.1)), 1.2, 0, 1.5)),
 ];
 const die = (x: number, z: number, s: number): Box[] => pair(skin('die', cover(x, 0, z, s, s, s)));
