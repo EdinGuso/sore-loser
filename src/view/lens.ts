@@ -30,6 +30,7 @@ export class Lens {
   private lastSpot = new THREE.Vector3();
   private jumped = new THREE.Vector3(); // what is left of a sudden change of place
   private pull: V3 | null | undefined; // bends the way down. null: there is none, undefined: not worked out yet
+  private rounds = 0; // whole turns between the view from above and the one of the player, so that the camera goes on turning the same way
   private camYaw = 0;
   private camPitch = 0;
   private zoom = 0;
@@ -147,7 +148,7 @@ export class Lens {
 
   /** Puts the camera above the arena, on the side of the player, or somewhere on the way from there to its place. */
   private fly(m: Match, p: Player, now: Situation, flight: number): void {
-    const cam = this.cam, r = now.radius, t = now.calm ? ROUND.intro : this.tourT, there = cam.position.clone(), turned = cam.quaternion.clone();
+    const cam = this.cam, r = now.radius, t = now.calm ? ROUND.intro : Math.min(this.tourT, ROUND.intro), there = cam.position.clone(), turned = cam.rotation.clone();
     const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), { far, high, low } = lookout(m.arena.name, r);
     cam.position.set(Math.cos(side) * far, high, Math.sin(side) * far);
     // The arena stands a bit to the right and up, because the box with its name covers the lower left.
@@ -156,10 +157,13 @@ export class Lens {
     this.air = 1 - way;
     if (!flight) return;
     const above = plain(cam.position), back = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
-    if (this.pull === undefined) this.pull = pullOf(above, plain(there), plain(back), m.boxes);
-    if (!this.pull) { cam.position.copy(there); cam.quaternion.copy(turned); this.air = 0; return; }
+    if (this.pull === undefined) {
+      this.pull = pullOf(above, plain(there), plain(back), m.boxes, p.stats.size);
+      this.rounds = Math.round((turned.y - cam.rotation.y) / (2 * Math.PI)) * 2 * Math.PI;
+    }
+    if (!this.pull) { cam.position.copy(there); cam.rotation.copy(turned); this.air = 0; return; }
     const at = bend(above, this.pull, plain(there), way);
     cam.position.set(at.x, at.y, at.z);
-    cam.quaternion.slerp(turned, way);
+    cam.rotation.set(cam.rotation.x + (turned.x - cam.rotation.x) * way, cam.rotation.y + (turned.y - this.rounds - cam.rotation.y) * way, 0);
   }
 }
