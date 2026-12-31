@@ -200,11 +200,18 @@ export const SOUNDS = {
     hiss(out, 0, 0.3, 2.4, r, 'lp', (t) => 500 + 3400 * fall(t, 0.014), 0.9, (t) => fall(t, 0.022) + 0.22 * fall(t, 0.07));
     ring(out, 0.002, 0.5, [[236 * p, 0.09, 1], [571 * p, 0.06, 0.8], [1010 * p, 0.03, 0.6]], r);
   } },
-  /** Only for the shooter: "you got them". Two dry clicks, as in other shooters. The second comes after the slap of the hit, so that both are heard. */
-  confirm: { versions: 1, rate: BRIGHT, sec: 0.13, drive: 2.6, cut: 200, make([out], r) {
-    for (const [at, g, k] of [[0, 0.7, 1.12], [0.034, 1, 1]]) {
-      ring(out, at, g, [[1480 * k, 0.01, 1], [2350 * k, 0.009, 1], [3150 * k, 0.005, 0.4], [620 * k, 0.012, 0.6]]);
-      hiss(out, at, 0.05, g * 2, r, 'bp', () => 2200 * k, 1.4, (t) => fall(t, 0.006));
+  /** Only for the shooter, with every hit: one hard, thin tick of metal, like a fingernail on a blade. */
+  clink: { versions: 1, sec: 0.12, drive: 2.6, cut: 700, make([out], r) {
+    ring(out, 0, 1, [[3520, 0.018, 1], [4699, 0.014, 0.9], [2093, 0.012, 0.6], [6272, 0.007, 0.3]]);
+    hiss(out, 0, 0.012, 1.1, r, 'bp', () => 4200, 0.9, (t) => fall(t, 0.0018));
+  } },
+  /** Only for whoever knocked somebody out: two short plucked notes, a fourth up, in the key of the music. */
+  gotEm: { versions: 1, rate: BRIGHT, sec: 0.55, drive: 1.5, cut: 250, end: 0.06, make([out], r) {
+    for (const [at, f, tau, g] of [[0.03, 880, 0.05, 0.8], [0.13, 1174.7, 0.12, 1]]) {
+      const o = sine(), m = sine(), up = sine();
+      hiss(out, at, 0.02, 0.5 * g, r, 'bp', () => 4500, 1, (t) => fall(t, 0.003));
+      // Bright at first, round after that: a toy piano with a bite.
+      layer(out, at, tau * 4.2, g, (t) => (sat(o(f, 2.4 * fall(t, 0.035) * m(f * 2)) * 1.4, 1.4) + 0.3 * up(f * 4) * fall(t, 0.03)) * fall(t, tau) * rise(t, 0.001));
     }
   } },
   /** A bubble of energy opens: "vwomm". */

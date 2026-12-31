@@ -28,6 +28,8 @@ const EFFECTS: Partial<Record<Family, [SoundName, number, number]>> = {
 /** [marimba notes] for a picked card, more the better it is. */
 const PICKED = [[77, 81], [77, 81, 84], [74, 77, 81, 84, 89], [77, 81, 84, 89, 93]];
 
+/** Half tones that every quick knock-out goes up. All of them stay in the D minor of the music. */
+const CLIMB = [0, 3, 5, 7, 10, 12];
 /** All sounds and the music are worked out by code, there are no audio files. What they are made of is in src/sound. */
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -40,6 +42,8 @@ export class Sound {
   private heat = 0;
   private lastShot: number[] = [];
   private lastMark = -9;
+  private lastOut = -9;
+  private row = 0;
 
   /** muted, and all from 0 to 1. Nothing is prepared or worked out while the sound is off. */
   set(muted: boolean, all: number, effects: number, music: number, calm: boolean): void {
@@ -145,12 +149,12 @@ export class Sound {
     reflect: (e, m, view) => this.at('reflect', 0.34, e, m, view, { room: 0.25 + 0.2 * this.heat }),
     hit: (e, m, view) => {
       const mine = e.by === view.me && e.id !== view.me, at = this.place(e.pos, e.id === view.watch, m, view), gain = mine ? 1 : at.gain;
-      this.play('hit', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * gain, rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
+      this.play('hit', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * (mine ? 0.8 : gain), rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
       if (e.damage >= 45) this.play('heavy', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.6 * gain });
       const now = this.ctx!.currentTime;
-      if (!mine || now - this.lastMark < 0.03) return; // pellets that hit together are one click, or they add up
+      if (!mine || now - this.lastMark < 0.07) return; // pellets that hit together are one tick, or they add up
       this.lastMark = now;
-      this.play('confirm', { gain: 0.55, room: 0, rank: 3, vary: 0, ui: true });
+      this.play('clink', { gain: 1.348, room: 0, rank: 3, vary: 0, ui: true });
     },
     impact: (e, m, view) => this.at('impact', 0.32, e, m, view, { rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }),
     bounce: (e, m, view) => {
@@ -170,6 +174,13 @@ export class Sound {
       if (this.on) this.music.hole(0.42);
       this.play('ko', { ...at, gain: 0.8 * v, room: 0.25 + 0.25 * this.heat });
       this.play(power < 4 ? 'bitsFew' : power < 10 ? 'bitsMany' : 'bitsAll', { ...at, kind: 'bits', at: 0.3, gain: 0.26 * v, room: 0.2 });
+      if (e.by === view.me && e.id !== view.me) {
+        // After the tick of the hit. Several at once come one after the other, and with every quick one it climbs.
+        const now = this.ctx!.currentTime, start = Math.max(now + 0.06, this.lastOut + 0.13);
+        this.row = start - this.lastOut < 1.5 ? Math.min(this.row + 1, CLIMB.length - 1) : 0;
+        this.lastOut = start;
+        this.play('gotEm', { gain: 0.475, room: 0.2, at: start - now, rate: 2 ** (CLIMB[this.row] / 12) * this.key, rank: 6, vary: 0, ui: true });
+      }
       if (this.heat > 0.6) this.play('boomBig', { ...at, kind: 'boom', at: 0.02, gain: 0.4 * v * join(this.heat, 0.5, 1), rate: 0.8, room: 0.4 });
     },
     fightOver: (_, m, view) => {

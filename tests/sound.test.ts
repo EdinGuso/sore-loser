@@ -91,7 +91,7 @@ test('each event plays the sounds that belong to it', async () => {
   const sound = new Sound(), at = (y: number) => ({ x: 0, y, z: 0 });
   let heard: [string, number, number][] = [];
   const play = (name: string, how: { gain: number; rank: number }): void => { heard.push([name, how.gain, how.rank]); };
-  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: { band: { key: 0 } }, mixer: { play } });
+  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: { band: { key: 0 }, hole: () => {} }, mixer: { play } });
   const match = { players: [0, 1].map(() => ({ pos: at(0), stats: { bulletSize: 0.16 } })) };
   const view = { me: 1, watch: 1, chars: [{ style: { form: 'needle', power: 0 } }, { style: { form: 'ball', power: 0 } }], camera: { matrixWorld: { elements: [1, 0, 0] } } };
   const hear = (e: object): string[] => { heard = []; sound.hear(e, match, view); return heard.map(([name]) => name); };
@@ -99,19 +99,28 @@ test('each event plays the sounds that belong to it', async () => {
   assert.deepEqual(hear({ type: 'shoot', id: 1, pos: at(0), look: LOOK.unlucky }), ['shot']);
   sound.lastShot = [];
   assert.deepEqual(hear({ type: 'shoot', id: 1, pos: at(0), look: LOOK.lucky }), ['shot', 'lucky']);
-  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'confirm']);
+  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'clink']);
   assert.deepEqual(hear({ type: 'hit', id: 1, by: 0, pos: at(0), damage: 45 }), ['hit', 'heavy']);
-  // Pellets that hit together are one click, and one's own heavy hit goes before those of others.
+  // Pellets that hit together are one tick, and one's own heavy hit goes before those of others.
   sound.ctx.currentTime = 1;
-  assert.deepEqual([1, 2, 3].flatMap(() => hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 50 })), ['hit', 'heavy', 'confirm', 'hit', 'heavy', 'hit', 'heavy']);
+  assert.deepEqual([1, 2, 3].flatMap(() => hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 50 })), ['hit', 'heavy', 'clink', 'hit', 'heavy', 'hit', 'heavy']);
   const [, [, , mine]] = heard;
   hear({ type: 'hit', id: 0, by: 0, pos: at(0), damage: 50 });
   assert.ok(mine > heard[1][2]);
   sound.ctx.currentTime = 1.1;
-  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'confirm']);
+  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'clink']);
+  sound.ctx.currentTime = 1.16; // a pellet that comes a little later
+  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit']);
   // A piano is as loud for whoever is below when it falls as when it hangs, although it falls from 6 m.
   assert.deepEqual(hear({ type: 'effect', card: 'piano', id: 0, pos: at(0), to: at(6) }), ['pianoHangs']);
   const [[, hangs]] = heard;
   assert.deepEqual(hear({ type: 'effect', card: 'piano', id: 0, pos: at(6), to: at(0) }), ['pianoFalls']);
   assert.ok(heard[0][1] > hangs);
+  // Whoever knocks somebody out hears more than the others. Several at once come one after the other, and quick ones climb.
+  let got: { at: number; rate: number }[] = [];
+  sound.mixer.play = (name: string, how: { at: number; rate: number }): void => { if (name === 'gotEm') got.push({ at: how.at, rate: Math.round(12 * Math.log2(how.rate)) }); };
+  const out = (now: number, id = 0, by: number | null = 1): typeof got => { got = []; sound.ctx.currentTime = now; sound.hear({ type: 'death', id, by, pos: at(0) }, match, view); return got.map((x) => ({ ...x, at: Math.round(x.at * 100) / 100 })); };
+  assert.deepEqual([...out(5, 1, 0), ...out(5, 1, 1), ...out(5, 0, null), ...out(5, 0, 0)], []);
+  assert.deepEqual([out(5), out(5), out(5), out(6), out(8)].flat(), [{ at: 0.06, rate: 0 }, { at: 0.19, rate: 3 }, { at: 0.32, rate: 5 }, { at: 0.06, rate: 7 }, { at: 0.06, rate: 0 }]);
+  assert.equal([10, 11, 12, 13, 14, 15, 16].flatMap((t) => out(t)).at(-1)!.rate, 12);
 });
