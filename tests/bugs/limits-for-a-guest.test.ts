@@ -6,8 +6,9 @@ import { GuestLobby } from '../../src/sim/lobby.ts';
 import type { GameEvent } from '../../src/sim/match.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
-import { EVENTS_PER_PICTURE, MOST_EVENTS } from '../../src/sim/sync.ts';
-import type { Message } from '../../src/sim/sync.ts';
+import { EVENTS_PER_PICTURE, MOST_EVENTS, MOST_KEYS } from '../../src/sim/sync.ts';
+import type { Message, StateMsg } from '../../src/sim/sync.ts';
+import { LONGEST_KEY } from '../../src/sim/wire.ts';
 import { online, sent } from '../online.ts';
 
 const lands = (n: number, pos = v3()): GameEvent[] => Array.from({ length: n }, () => ({ type: 'land', id: 0, pos }));
@@ -22,6 +23,19 @@ test('too many events are ignored, but not the start of a fight', () => {
   assert.equal(shown[0][0].type, 'fightStart');
   assert.equal(shown.flat().length, MOST_EVENTS);
   assert.equal(Math.max(...shown.map((e) => e.length)), EVENTS_PER_PICTURE);
+});
+
+test('a guest remembers only the newest keys', () => {
+  const o = online(0), s = o.host.save(), { shown } = o.gs as unknown as { shown: Set<string> };
+  for (let n = 1; n <= 5; n++) o.gs.receive({ t: 'st', g: 1, n, ack: 0, s, e: Array.from({ length: MOST_EVENTS }, (_, i) => ({ type: 'shoot', id: 1, pos: v3(), look: 0, key: `s${n * MOST_EVENTS + i}` })) });
+  assert.equal(shown.size, MOST_KEYS);
+  assert.ok(shown.has(`${s.fight}s${6 * MOST_EVENTS - 1}`), 'the newest one is gone');
+});
+
+test('a key that is too long is not read', () => {
+  const s = online(0).host.save(), read = (length: number): StateMsg | null => sent<StateMsg>({ t: 'st', g: 1, n: 1, ack: 0, s, e: [{ type: 'shoot', id: 1, pos: v3(), look: 0, key: 's'.padEnd(length, '1') }] });
+  assert.equal(read(LONGEST_KEY)?.e.length, 1);
+  assert.equal(read(LONGEST_KEY + 1), null);
 });
 
 test('a host keeps no more events than a guest takes, and its message arrives', () => {

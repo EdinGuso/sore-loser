@@ -1,10 +1,10 @@
 // Bug (2026-12-28): a guest did not hear some of its own jumps, above all the first one of a fight, and some landings.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ROUND } from '../../src/sim/config.ts';
+import { DT, ROUND } from '../../src/sim/config.ts';
 import type { GameEvent } from '../../src/sim/match.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
-import { online } from '../online.ts';
+import { online, sent } from '../online.ts';
 import '../no-intro.ts';
 
 ROUND.countdown = 0.5;
@@ -49,4 +49,27 @@ for (const [name, push] of [['earlier', -3], ['later', 1.5]] as const) test(`a g
     }
   }
   assert.ok(moved > 40, 'the landing did not move');
+});
+
+test('the start of a fight comes once, also when the host stands still shortly before it', () => {
+  let back = 0;
+  for (let before = 2; before < 30; before += 3) for (const still of [25, 40]) {
+    const o = online(2), shown: string[] = [];
+    let last = '';
+    const see = (list: GameEvent[]): void => {
+      shown.push(...list.flatMap((e) => (e.type === 'go' ? [e.type] : [])));
+      if (last === 'fight' && o.guest.phase === 'countdown') back++;
+      last = o.guest.phase;
+    };
+    for (let i = 0; i < 31 - before; i++) see(o.step().shown);
+    for (let i = 0; i < still; i++) { // only the guest goes on
+      see(o.gs.apply(o.guest, DT));
+      const { msg, events } = o.gs.step(o.guest, idleCmd());
+      if (msg) o.hs.receive(sent(msg));
+      see(events);
+    }
+    for (let i = 0; i < 60; i++) see(o.step().shown);
+    assert.deepEqual(shown, ['go'], `${still} steps, ${before} before the start`);
+  }
+  assert.ok(back > 5, 'the guest never went back to the countdown');
 });
