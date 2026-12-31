@@ -294,7 +294,7 @@ export const SKINS: Record<string, Skin> = {
     instead: true,
     parts: ({ w, h, d }, b) => {
       const c = b.min.x + b.max.x < 0 ? '#2f9a7a' : '#c02a50', light = b.min.x + b.max.x < 0 ? '#5fc09a' : '#e06080';
-      return [prop('box', c, 0, 0, 0, w, 0.5, d), prop('box', c, w / 2 - 0.25, 0, 0, 0.5, h, d), ...[-1, 1].flatMap((s) => [prop('box', c, 0, 0, s * (d / 2 - 0.2), w, 0.95, 0.4), prop('box', light, -0.25, 0.45, s * 0.67, w - 0.5, 0.25, 1.26), prop('box', light, w / 2 - 0.55, 0.65, s * 0.67, 0.3, 0.7, 1.2)]), prop('box', GOLD, w / 2 - 0.75, 0.68, -0.8, 0.2, 0.5, 0.5)];
+      return [prop('box', c, 0, 0, 0, w, 0.5, d), prop('box', c, w / 2 - 0.25, 0, 0, 0.5, h, d), ...[-1, 1].flatMap((s) => [prop('box', c, 0, 0, s * (d / 2 - 0.2), w, 1.25, 0.4), prop('box', light, -0.25, 0.45, s * 0.67, w - 0.5, 0.65, 1.26), prop('box', light, w / 2 - 0.55, 0.65, s * 0.67, 0.3, 0.7, 1.2)]), prop('box', GOLD, w / 2 - 0.75, 1.05, -0.8, 0.5, 0.3, 0.5)];
     },
   },
   wardrobe: { instead: true, parts: ({ w, h, d }) => [prop('box', WOOD, 0, 0.1, 0, w - 0.06, h - 0.2, d - 0.06), prop('box', '#6a3a2a', 0, h - 0.16, 0, w, 0.16, d), prop('box', '#6a3a2a', 0, 0, 0, w, 0.14, d), ...[-1, 1].flatMap((s) => [prop('box', '#a86a48', 0, 0.3, s * d * 0.24, w, h - 0.65, d * 0.4), prop('ball', GOLD, 0, 1.2, s * 0.12, w + 0.12, 0.14, 0.14)])] },
