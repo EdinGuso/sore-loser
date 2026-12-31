@@ -635,7 +635,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Market Day', fits: [3, 4],
     text: 'A wide square full of stalls, with a balcony on two sides.',
-    palette: { sky: '#a8589a', low: '#ffdc90', body: '#8a4a8a', top: '#f2e6b4', cover: '#c81e4a', covers: ['#c81e4a', '#34c488', '#8a4ae0'], glow: '#fff0b0', accent: '#ff3f8a', field: '#a02ab0', sun: '#ffe8a0' },
+    palette: { sky: '#a8589a', low: '#f0a0a0', body: '#8a4a8a', top: '#f2e6b4', cover: '#c81e4a', covers: ['#c81e4a', '#34c488', '#8a4ae0'], glow: '#fff0b0', accent: '#ff3f8a', field: '#a02ab0', sun: '#ffe8a0' },
     boxes: [
       floor(0, 0, 0, 52, 32, 1.8), floor(0, 1.6, 0, 6, 6, 1.6), cover(0, 1.6, 0, 1.6, 2.6, 1.6),
       ...pair(floor(-10, 3.2, -12.5, 10, 5, 3.2)), ...pair(floor(8, 3.2, -12.5, 8, 5, 0.6)), ...pair(floor(-1, 3.2, -12.5, 4, 3, 0.6)),
