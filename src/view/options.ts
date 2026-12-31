@@ -357,7 +357,7 @@ export class OptionsPanel {
       // The words of an arena come when somebody points at it.
       card.onmouseenter = () => { words.textContent = about; };
       input.onfocus = () => { words.textContent = about; reach(input); };
-      card.append(input, photo(arena), make('span', 'called', arenaName(name)));
+      card.append(input, photo(arena), make('span', arenaName(name).length > 16 ? 'called long' : 'called', arenaName(name)));
       return { arena, name: arenaName(name), card, input };
     });
     const byName = [...cards].sort((a, b) => a.name.localeCompare(b.name, language()));
