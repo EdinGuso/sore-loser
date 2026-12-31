@@ -1306,7 +1306,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Stuck Again', fits: [1, 4],
     text: 'In at the fireplace, out at the chimney. One of them is taken.',
-    palette: { sky: '#1c1248', low: '#c86a8a', body: '#4a3a5a', top: '#d0b8a8', cover: '#9a3048', glow: '#f0d8c0', accent: '#ffe23d', field: '#0f9a8a' },
+    palette: { sky: '#1c1248', low: '#c86a8a', body: '#4a3a5a', top: '#dacbbd', cover: '#9a3048', glow: '#f0d8c0', accent: '#ffe23d', field: '#0f9a8a' },
     boxes: [
       home(0, 5.4, 0, 6.4, 6.4, 2.4), ...stuck(5.4),
       ...[
