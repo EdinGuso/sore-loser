@@ -15,6 +15,8 @@ export const LOOKS = {
   Sniper: { skin: GREEN, over: `<circle cx="38" cy="-8" r="42" fill="none" stroke="${INK}" stroke-width="13"/><path d="M38-62v26M38 20v26M-16-8h26M66-8h26" stroke="${INK}" stroke-width="9"/>`, look: [0, 0.1] },
   Hockey: { skin: ['#aef3ff', '#4fafc9'], over: `<path d="M-101-30Q-104-122 0-126 104-122 101-30q-24-32-101-32t-101 32z" fill="#e0344f"/><path d="M-20-125q20-3 40 0l6 64q-26-3-52 0z" fill="#fff"/><path d="M-100-34q30-28 100-28t100 28l-2 16Q70-44 0-44t-98 26z" fill="#a51f36"/><path d="M-8 40h17v18q-9 5-17 0z" fill="${INK}"/><path d="M52 40l30 14M60 58l16-22" stroke="#fff" stroke-width="13" stroke-linecap="round"/>` },
   Chaos: { skin: PINK, under: FLAMES, over: '<path d="M-14 72q14 40 30 0z" fill="#ff4a4a"/>', bare: true },
+  /** Own rules: a bit of every mode. */
+  own: { skin: ['#ff8a2b', '#7a5a2a'], on: '<path d="M0 0V-100A100 100 0 0 1 100 0z" fill="#5fe07c"/><path d="M0 0H100A100 100 0 0 1 0 100z" fill="#ff62c0"/><path d="M0 0V100A100 100 0 0 1-100 0z" fill="#ffdd1f"/>' },
   none: { skin: ME },
   moon: { skin: ['#dcd6f5', '#a297cf'], under: '<path d="M-128-96l6 15 15 6-15 6-6 15-6-15-15-6 15-6zM118-128l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#ffdd1f"/>', on: '<circle cx="-52" cy="-62" r="20" fill="#c0b7e4"/><circle cx="66" cy="42" r="17" fill="#c0b7e4"/><circle cx="-62" cy="46" r="12" fill="#c0b7e4"/><circle cx="24" cy="-80" r="10" fill="#c0b7e4"/>' },
   ice: { skin: ['#74d6ff', '#2b97cf'], over: '<path d="M-92-58Q-60-112 0-112T92-58q4 26-8 34-12-8-12-30-8 22-18 38-12-16-12-42-10 6-16 26-12-14-14-30-12 8-14 40-16-20-16-38-12 6-16 24-14-6-10-34z" fill="#fff"/>' },
@@ -23,7 +25,7 @@ export const LOOKS = {
   glass: { skin: ['#eafaff', '#a9cdda'], on: '<path d="M-84 4q-8-50 40-78" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/>', over: '<path d="M30-98 16-66l24 14-10 22M92 24 62 30l-8 24 20 26M-92 34l26 2 8 26" fill="none" stroke="#5b8b9c" stroke-width="7" stroke-linejoin="round"/>' },
   tiny: { skin: GREEN, turn: 'translate(0 54) scale(.46)' },
   vampires: { skin: ['#cbb8f2', '#7a5fc0'], under: '<path d="M-104 100-128-2l44 26h168l44-26-24 102z" fill="#e0344f"/>', over: `<path d="M-97-24Q-100-102 0-102T97-24Q70-70 0-34-70-70-97-24z" fill="${INK}"/><path d="M-26 48h14l-7 26zM12 48h14l-7 26z" fill="#fff"/>` },
-} satisfies Record<'Classic' | 'Quick' | 'Sniper' | 'Hockey' | 'Chaos' | 'none' | FunId, Look>;
+} satisfies Record<'Classic' | 'Quick' | 'Sniper' | 'Hockey' | 'Chaos' | 'own' | 'none' | FunId, Look>;
 export type Who = keyof typeof LOOKS | 'surprise';
 
 /** A present. Awake, somebody looks out of it. */
