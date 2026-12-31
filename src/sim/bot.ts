@@ -15,8 +15,9 @@ import { DEADLY } from './rules.ts';
 const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
   x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
 
-/** Gap between two platforms seen from above. */
-const gap = (a: Box, b: Box): number =>
+type Room = Pick<Box, 'min' | 'max'>;
+/** Gap between two platforms seen from above, or between a platform and a place. */
+const gap = (a: Room, b: Room): number =>
   hypot(Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x), Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z));
 
 /** How near to its sides somebody wants to stand on a platform. In the middle of a narrow one. */
@@ -252,7 +253,7 @@ export class Bot {
     const goes = (b?: Box): V3 => { const move = m.arena.boxes[b?.src!]?.move; return move ? scale(move, progress(move, m.clock + 0.75 / DT).f - progress(move, Math.max(0, m.clock)).f) : v3(); };
     const by = goes(f), now = f.max.y - me.pos.y, rise = now + by.y;
     if (now > 1 && rise - goes(this.under(m, me.pos)).y < now - 0.1) return false;
-    return rise < 3 / m.gravityAt(me.pos) && gap({ ...f, min: add(f.min, by), max: add(f.max, by) }, { ...f, min: me.pos, max: me.pos }) < this.far(m, me, f);
+    return rise < 3 / m.gravityAt(me.pos) && gap({ min: add(f.min, by), max: add(f.max, by) }, { min: me.pos, max: me.pos }) < this.far(m, me, f);
   }
 
   /** The distance this bot likes, which depends on what it and the opponent have. */
@@ -388,7 +389,7 @@ export class Bot {
     const bursts = this.perils.some((b) => b.mode === MODE.hole && b.life < BOT.burstJump && b.pos.y < centre(me).y + 0.5 && dist(b.pos, centre(me)) < b.blast + BODY.height * me.stats.size);
 
     // How far the head is below the underside of the goal, and how far the body is beside it.
-    const lift = this.goal.floor.min.y - me.pos.y - BODY.height * me.stats.size, beside = this.goal.pad ? -1 : gap(this.goal.floor, { ...this.goal.floor, min: me.pos, max: me.pos }) - BODY.half * me.stats.size;
+    const lift = this.goal.floor.min.y - me.pos.y - BODY.height * me.stats.size, beside = this.goal.pad ? -1 : gap(this.goal.floor, { min: me.pos, max: me.pos }) - BODY.half * me.stats.size;
     if (me.grounded) {
       this.fell = this.lifted = false;
       this.fallPlan = 'none';
@@ -445,7 +446,7 @@ export class Bot {
       if (me.vel.y < 0 && me.jumpsLeft > 0) {
         // It keeps the second jump when it arrives without. Under a ceiling, where a jump is lost, it waits as long as it can.
         const to = this.goal.floor, g = MOVE.gravity * m.gravityAt(me.pos), left = (me.vel.y + Math.sqrt(Math.max(0, me.vel.y ** 2 + 2 * g * (me.pos.y - to.max.y)))) / g;
-        const arrives = gap(to, { ...to, min: me.pos, max: me.pos }) < pace(m, me) * (left - 0.05), low = me.pos.y < to.max.y + 0.3, roof = !low && !!segBoxes(centre(me), v3(0, 1.5 + BODY.height * me.stats.size * 0.5, 0), boxes, 0.4);
+        const arrives = gap(to, { min: me.pos, max: me.pos }) < pace(m, me) * (left - 0.05), low = me.pos.y < to.max.y + 0.3, roof = !low && !!segBoxes(centre(me), v3(0, 1.5 + BODY.height * me.stats.size * 0.5, 0), boxes, 0.4);
         if (((!over && !roof && !arrives) || climbs || slam || this.barred || bursts) && (me.pos.y > m.fieldY + 5 || me.pos.y > to.max.y - 1.9)) cmd.jump = true;
       }
       // Recoil Therapy carries it back up.

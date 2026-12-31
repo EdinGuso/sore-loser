@@ -186,7 +186,7 @@ void document.fonts.ready.then(showPencil);
 /** How much of the line of a slider is orange. */
 const showSlider = (e: HTMLInputElement): void => e.style.setProperty('--v', `${(100 * (Number(e.value) - Number(e.min))) / (Number(e.max) - Number(e.min))}%`);
 const setCamera = (firstPerson: boolean): void => { settings.firstPerson = firstPerson; applySettings(); };
-const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(t(settings.calm ? 'Calm effects on' : 'Calm effects off')); };
+const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = $('joinFlash').hidden = true; hud.toast(t(settings.calm ? 'Calm effects on' : 'Calm effects off')); };
 const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
 /** Everything on the screen says it in the other language at once, also behind the pause. Only a toast stays as it is until it goes away. */
 function setLanguage(to: Language): void {
@@ -235,8 +235,11 @@ for (const { e, of } of SLIDERS) e.oninput = () => {
 for (const id of ['name', 'myName']) {
   $(id).onchange = () => { settings.name = cleanName($<HTMLInputElement>(id).value) || settings.name; applySettings(); lobby?.rename(settings.name); };
   $(id).onfocus = () => $<HTMLInputElement>(id).select(); // typing replaces the old name
+  // The host can press GO in the middle of typing. Not at every letter, or the host ends the connection because of too many messages.
+  let later = 0;
+  $(id).oninput = () => { later ||= window.setTimeout(() => { later = 0; lobby?.rename(cleanName($<HTMLInputElement>(id).value) || settings.name); }, 400); };
   $(id).onkeydown = (e) => {
-    if (e.key === 'Escape') { $<HTMLInputElement>(id).value = settings.name; e.stopPropagation(); }
+    if (e.key === 'Escape') { $<HTMLInputElement>(id).value = settings.name; lobby?.rename(settings.name); e.stopPropagation(); }
     if (e.key === 'Escape' || e.key === 'Enter') $(id).blur();
   };
 }
@@ -277,7 +280,8 @@ function show(m: Mode): void {
   if (m !== 'play' && m !== 'paused') { fullAgain = false; showFull(); }
   if (m !== 'lobby' && !$('options').hidden) showOptions(false);
   if (m === 'menu') showPencil();
-  if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
+  if (m === 'join') { $('joinFlash').hidden = settings.flashSeen; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
+  if (!settings.flashSeen && (m === 'menu' || m === 'join')) { settings.flashSeen = true; saveSettings(settings); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') { pausedAt = performance.now(); showPause(); }
   if (m === 'end') {
@@ -352,6 +356,7 @@ function begin(p: Play): void {
   setPlay(p);
   if (!range.play) rec = p.recorder; // F8 still saves the match before a visit to the range
   rows = null;
+  waited = false;
   input.clear();
   sound.unlock();
   if (lobby?.online) settings.knowsAddress = true;
@@ -691,7 +696,7 @@ function updatePhase(again = false): void {
   if (p === 'fight') {
     const rising = match.overtime >= 0 && match.overtime < 2.5;
     if (rising && !lastCount) { lastCount = 1; sound.siren(); }
-    hud.banner(rising ? { word: t('UP UP'), who: 'me', size: 'fight', lines: [t('The field is rising')] } : match.phaseT < 0.6 ? { word: t('FIGHT'), who: 'me', size: 'go' } : null);
+    hud.banner(rising ? { word: t('UP UP'), who: 'me', size: 'fight', lines: [t('The energy field is rising')] } : match.phaseT < 0.6 ? { word: t('FIGHT'), who: 'me', size: 'go' } : null);
   }
 }
 
@@ -758,17 +763,14 @@ for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHT
 startLooking(() => mode !== 'play' || picking());
 writePage();
 showLanguage();
-$('flashNote').hidden = settings.warned;
+$('flashNote').hidden = settings.flashSeen;
 $('version').textContent = VERSION;
-settings.warned = true;
 applySettings();
 setPlay(play);
-show('menu');
-requestAnimationFrame(frame);
 // A link must not connect by itself: the host would see the internet address before anybody has read about it.
 const first = invited();
 let joined: string | null = null;
 try { joined = sessionStorage.getItem(JOINED); } catch { /* not available */ }
-if (first && first === joined) join(first);
-else if (first) { $<HTMLInputElement>('code').value = first; show('join'); }
-else if (joined) $<HTMLInputElement>('code').value = joined; // for whoever has lost the connection and then loads the page again
+if (first ?? joined) $<HTMLInputElement>('code').value = (first ?? joined)!; // the last game for whoever has lost the connection and then loads the page again
+if (first && first === joined) join(first); else show(first ? 'join' : 'menu');
+requestAnimationFrame(frame);

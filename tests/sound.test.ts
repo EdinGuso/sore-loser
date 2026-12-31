@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ARENAS } from '../src/sim/arenas.ts';
 import { JOBS, Workshop } from '../src/sound/bank.ts';
 import { Band } from '../src/sound/band.ts';
 import type { Mood, Note } from '../src/sound/band.ts';
@@ -81,7 +82,7 @@ test('settings from before there were languages, volumes for effects and music a
   Object.defineProperty(globalThis, 'navigator', { value: { language: 'tr-TR' }, configurable: true });
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => saved }, configurable: true });
   const { loadSettings } = await import(String(new URL('../src/settings.ts', import.meta.url)));
-  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, options: { rounds: 7 }, sizes: [2, 3], warned: true, knowsAddress: false });
+  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false });
   saved = '{"volume":30,"effects":"loud","music":-5,"crosshair":151}';
   assert.deepEqual([loadSettings().effects, loadSettings().music, loadSettings().crosshair], [100, 0, 150]);
 });

@@ -207,7 +207,7 @@ const heart = (x: number, y: number, z: number, s: number): Prop[] => [...[-1, 1
 /** Belly Flop: every height has its colour, on the signs, on the platforms and on the boards. */
 const HEIGHTS: Record<number, string> = { 3: '#14707a', 6: '#b8306a', 9: '#6a34c0' }, STRIPE = '#f0e8d4';
 /** Digits, three wide and five high, from above. */
-const DIGITS: Record<number, string> = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 6: '111100111101111', 9: '111101111001111' };
+const DIGITS: Record<number, string> = { 0: '111101101101111', 1: '010110010010111', 3: '111001111001111', 6: '111100111101111', 9: '111101111001111' };
 /** The bars of a digit, first those that stand: how far right and up its middle is, how wide and how high, for digits of this height. */
 const strokes = (n: number, high: number): [number, number, number, number][] => {
   const s = high / 5, column = (c: number): string => [0, 1, 2, 3, 4].map((r) => DIGITS[n][r * 3 + c]).join(''), left = [...DIGITS[n]];
@@ -1083,7 +1083,7 @@ export const SKINS: Record<string, Skin> = {
   popcorn: { instead: true, parts: (size) => {
     const { w, h, d } = size;
     return [
-      prop('box', VELVET, 0, 0, 0, w, h - 0.35, d), ...around(size, SATIN, 0.02, 0.24, h - 0.4, 0.48).map((p): Prop => ({ ...p, shape: 'plain' })), prop('box', '#e8dca8', 0, h - 0.5, 0, w - 0.1, 0.3, d - 0.1),
+      prop('box', VELVET, 0, 0, 0, w, h - 0.35, d), ...around(size, SATIN, 0.02, 0.24, h - 0.4, 0.48).map(plain), prop('box', '#e8dca8', 0, h - 0.5, 0, w - 0.1, 0.3, d - 0.1),
       ...times(16, (i) => { const x = ((i % 4) - 1.5) * 0.48 + (i % 3) * 0.06 - 0.06, z = (Math.floor(i / 4) - 1.5) * 0.48 + (i % 2) * 0.08 - 0.04; return [prop('bead', i % 3 ? '#fbf2d0' : '#f0dc90', x, h - 0.42 + (1 - Math.hypot(x, z) / 1.6) * 0.4, z, 0.62, 0.42, 0.62)]; }),
     ];
   } },

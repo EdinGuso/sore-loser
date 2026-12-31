@@ -8,6 +8,7 @@ import { add, len, scale, segBoxes, v3 } from '../src/sim/math.ts';
 import { FUN } from '../src/sim/rules.ts';
 import { free, lookout, pullOf } from '../src/view/flight.ts';
 import { linesOf } from '../src/view/lines.ts';
+import { speak, t } from '../src/words/words.ts';
 
 const linesIn = (name: string): string => linesOf(ARENAS.find((a) => a.name === name)!).map(([sign]) => sign).join();
 
@@ -36,6 +37,18 @@ test('the words about glass and pads are true', () => {
 test('each arena for jumping tells its own trick, small and large', () => {
   const jumpy = ['The Carpet Is Lava', 'Flamingo Crossing', 'The Wave', 'Stuck Again', 'Who Ate the Middle?', 'Domino Effect', 'Flying Trapeze', 'Walk the Plank', 'Belly Flop'];
   for (const a of ARENAS.filter((x) => jumpy.includes(x.name)).flatMap(layouts)) for (const [, text] of linesOf(a)) assert.doesNotMatch(text, /^(Lift pads: step|Platforms move|Blocks move)/, a.name);
+});
+
+// Bug (2026-12-31): Sniper in Glass House said "Glass: two hits, and it is gone" and below it "Glass: 25% of the health". Hockey on ice did the same with "Ice:".
+test('no line about an arena begins with the name of a fun modifier, in both languages', () => {
+  let signs = '';
+  for (const language of ['en', 'tr'] as const) {
+    speak(language);
+    const names = Object.values(FUN).map(({ name }) => `${t(name)}:`);
+    for (const a of ARENAS.flatMap(layouts)) for (const [sign, text] of linesOf(a)) { signs += sign; assert.ok(!names.some((n) => text.startsWith(n)), `${a.name}: ${text}`); }
+  }
+  speak('en');
+  assert.match(signs, /ice.*pane|pane.*ice/, 'no ice or glass was seen');
 });
 
 /** Where the camera is behind a player who has just been placed, and above the arena. */

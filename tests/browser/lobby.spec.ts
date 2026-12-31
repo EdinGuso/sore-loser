@@ -588,6 +588,87 @@ test('everybody can change their name in the lobby, also who came by a link', as
   await expect(mia.locator('#name')).toHaveValue('Zoe 1');
 });
 
+// Bug (2026-12-31): only Enter or a click beside the field sent a new name. Whoever still typed when the host pressed GO had the old one for the whole match.
+test('a name that somebody is still typing counts when the host starts the match', async ({ page, browser }) => {
+  await host(page);
+  const mia = await guest(browser, page), tooth = page.locator('.jaw li.guest'), typed = (name: string): Promise<void> => expect(tooth).toHaveAttribute('title', name);
+  await mia.click('#joinGo');
+  await expect(mia.locator('#ready')).toBeVisible();
+  const before = await mia.inputValue('#myName');
+  await mia.click('#myName');
+  await mia.keyboard.type('Oops');
+  await typed('Oops');
+  await expect(tooth).not.toHaveClass(/fresh/); // it does not grow again with every letter
+  await mia.keyboard.press('Escape');
+  await typed(before);
+  await mia.click('#myName');
+  await mia.keyboard.type('Zo');
+  await typed('Zo');
+  await mia.keyboard.type('e');
+  await expect(mia.locator('#myName')).toHaveValue('Zoe');
+  await typed('Zoe');
+  await page.click('#go');
+  await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
+  for (const p of [page, mia]) expect(await p.evaluate('game.lobby.names')).toContain('Zoe');
+  await page.evaluate('game.lobby.stop()');
+  await expect(mia.locator('#myName')).toHaveValue('Zoe');
+  await mia.reload();
+  await expect(mia.locator('#name')).toHaveValue('Zoe'); // and next time, too
+});
+
+// Bug (2026-12-31): the note was only on the start screen, but counted as read with every page that was opened.
+test('whoever comes by a link is warned about the flashes too, and can open the settings there', async ({ page, browser }) => {
+  await host(page);
+  const mia = await guest(browser, page), note = mia.locator('.flashNote:visible'), warned = (): Promise<unknown> => mia.evaluate('JSON.parse(localStorage.getItem("sore-loser")).flashSeen');
+  await expect(mia.locator('#join')).toBeVisible();
+  await expect(note).toContainText('This game flashes and shakes');
+  expect(await warned()).toBe(true);
+  await mia.click('#join [data-panel=settings]');
+  await expect(note).toHaveCount(0); // the settings lie there now
+  await mia.check('#calm');
+  await mia.keyboard.press('Escape');
+  await expect(mia.locator('#settings')).toBeHidden();
+  await expect(note).toHaveCount(0); // calm was what it is about
+  await mia.click('#joinGo');
+  await expect(mia.locator('#ready')).toBeVisible();
+  // On the start screen as before, once.
+  const tom = await (await browser.newContext()).newPage();
+  await open(tom, '/');
+  await expect(tom.locator('.flashNote:visible')).toHaveCount(1);
+  await tom.click('#toJoin');
+  await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
+  await tom.reload();
+  await expect(tom.locator('#play')).toBeVisible();
+  await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
+});
+
+// Bug (2026-12-31): the page went on thinking that it waits on the bench. And with one round it said "1 rounds to win".
+test('whoever came during a match does not read after AGAIN that the match is over', async ({ page, browser }) => {
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ rounds: 1, fights: 2, startCards: 1, arenas: ["Crossing"] })');
+  await page.click('#go');
+  await page.waitForFunction('game.match.phase === "pick" && game.match.phaseT > 0.5');
+  await page.keyboard.press('Digit1');
+  await page.waitForFunction('game.match.phase === "fight"');
+  await page.evaluate('for (const p of game.match.players) p.hp = 1e6');
+  const mia = await guest(browser, page), out = 'game.match.hurt(game.match.players[0], 1e9, { x: 0, y: 1, z: 0 }, game.match.players[1])';
+  await mia.evaluate('window.toasts = []; new MutationObserver(() => toasts.push(document.getElementById("toast").textContent)).observe(document.getElementById("toast"), { childList: true })');
+  await mia.click('#joinGo');
+  await expect(mia.locator('#lobbyText')).toHaveText('You play in the next fight.');
+  await expect(mia.locator('#changed')).toContainText('1round to win');
+  await expect(mia.locator('#changed')).toContainText(/1starting card(?!s)/);
+  await page.evaluate(out);
+  await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
+  await page.waitForFunction('game.match.phase === "fight" && game.match.fight === 2');
+  await page.evaluate(out);
+  await mia.waitForFunction('game.mode === "end"');
+  await page.click('#rematch');
+  await mia.click('#rematch');
+  await expect(mia.locator('#ready')).toBeVisible();
+  await nextList(page);
+  expect(await mia.evaluate('toasts')).not.toContain('The match is over');
+});
+
 // Bugs (2026-12-29): when the host ended the match, guests were in the lobby in the middle of a fight without a word. And they read
 // that "the others" see their internet address, but only the host does.
 test('a guest is told that the host has ended the match, and who can see the internet address', async ({ page, browser }) => {

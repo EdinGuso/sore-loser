@@ -1,4 +1,4 @@
-// How often equal bots win with some cards against others. Bots aim badly, block too well and never dodge, so a number
+// How often equal bots win with some cards against others. Bots aim badly, block too well and seldom dodge, so a number
 // is a question and not an answer. Only --check is part of the checks.
 //   node scripts/balance.ts                        every card once against no cards
 //   node scripts/balance.ts one,glass,big rush     one build against another, "-" for no cards, "same" for random ones of the same tiers

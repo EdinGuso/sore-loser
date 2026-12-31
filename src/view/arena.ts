@@ -16,7 +16,7 @@ import type { Kind } from './surfaces.ts';
 /** Metres of steam above the tiles of a washroom. */
 const STEAM = 5;
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
-/** What moves without the noise of a machine. */
+/** What moves without the noise and the sparks of a machine. */
 const ALIVE = ['paw', 'flamingo', 'neck', 'fan', 'face', 'fanatic'];
 
 /** Their parts fill them, so what would be inside is not built. */
@@ -334,12 +334,13 @@ export class ArenaView {
       m.at.position.set(m.mid.x + move.x * f, m.mid.y + move.y * f, m.mid.z + move.z * f);
       if (m.box.skin === 'lift') this.cables.scale.y = this.cables.position.y - m.box.max.y - move.y * f;
       if (m.ahead.children.length) m.ahead.position.y = SKINS[m.box.skin!].ahead!.far * progress(move, clock + AHEAD).f;
-      if ((rests === 0) !== (m.rests === 0) && clock > 1 && !this.turns) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
+      const alive = ALIVE.includes(m.box.skin!);
+      if ((rests === 0) !== (m.rests === 0) && clock > 1 && !this.turns && !alive) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
       if (isGate(m.box)) {
         if (blink(rests) && !blink(m.rests)) this.alarms.push(m.at.position);
         m.lamp.color.copy(shared.accent.value).multiplyScalar(rests === 0 || blink(rests) ? 1.6 : 0.25);
       }
-      else if (!rests && m.box.kind === 'floor') {
+      else if (!rests && m.box.kind === 'floor' && !alive) {
         const { min, max } = m.box, side = Math.random() < 0.5 ? -0.5 : 0.5, along = Math.random() - 0.5, turn = Math.random() < 0.5, { x, y, z } = m.at.position;
         this.wakes.push({ x: x + (max.x - min.x) * (turn ? side : along), y: y + (max.y - min.y) / 2, z: z + (max.z - min.z) * (turn ? along : side) });
       }

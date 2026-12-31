@@ -62,14 +62,14 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 #pencil { position: absolute; color: var(--gold); --k: var(--ink); translate: -50% -50%; transition: scale .12s; } #menu:has(#nameRow:hover) #pencil { scale: 1.25; } #menu:has(#name:focus) #pencil { visibility: hidden; }
 #nameRow { position: absolute; z-index: 6; left: 180px; bottom: 517px; width: 700px; height: 80px; color: #fff; --k: var(--ink); cursor: text; }
 #name { width: 100%; height: 72px; text-align: center; font-size: 50px; opacity: 0; } #name:focus { width: 500px; margin-left: 100px; opacity: 1; background: var(--ink); outline: 0; box-shadow: none; border-bottom: 6px solid var(--gold); }
-#menu > :is(.mouth, #version, #flashNote) { z-index: 6; } #menu > .corner { z-index: 7; }
+#menu > :is(.mouth, #version, .flashNote) { z-index: 6; } #menu > .corner { z-index: 7; }
 #play { --w: 580px; --h: 184px; left: 300px; bottom: 32px; font-size: 176px; } #play:lang(tr) { font-size: 158px; }
 #menu > #toJoin { z-index: 4; --w: 352px; --h: 112px; right: 27px; bottom: 29px; rotate: 5deg; font-size: 76px; }
 #menu > #toRange { z-index: 1; --w: 282px; --h: 104px; right: 247px; bottom: 396px; font-size: 32px; } #toRange span { top: -5px; line-height: .95; text-align: center; white-space: pre; }
 #version { position: absolute; left: 34px; bottom: 26px; font: 400 27px/1 var(--small); color: var(--ink); }
-#flashNote { white-space: pre-line; position: absolute; right: 34px; top: 110px; /* above the eyes of the yellow one */ padding: 9px 17px 12px; font: 400 25px/1.1 var(--small); color: #fff; background: var(--ink); } #flashNote::before { content: ""; position: absolute; right: 100px; bottom: 100%; border: 13px solid transparent; border-bottom-color: var(--ink); }
+.flashNote { white-space: pre-line; position: absolute; right: 34px; top: 110px; /* above the eyes of the yellow one */ padding: 9px 17px 12px; font: 400 25px/1.1 var(--small); color: #fff; background: var(--ink); } .flashNote::before { content: ""; position: absolute; right: 100px; bottom: 100%; border: 13px solid transparent; border-bottom-color: var(--ink); }
 
-#menu:has([aria-expanded=true]) #flashNote { display: none; } #menu:has(#flashNote:not([hidden])) .round::after { display: none; } /* they would lie on each other */
+.screen:has([aria-expanded=true]) .flashNote { display: none; } .screen:has(.flashNote:not([hidden])) .corner .round::after { display: none; } /* they would lie on each other */
 
 /* ---------- Are you sure ---------- */
 #sure { width: auto; height: auto; max-width: none; max-height: none; border: 0; padding: 0; background: #1b120ccc; color: inherit; } #sure::backdrop { background: none; }
@@ -122,7 +122,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 .jaw b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 146px; overflow: hidden; text-align: center; font-size: 31px; line-height: 1.38; overflow-wrap: anywhere; } .jaw li.me b { width: 142px; } .jaw b.long { font-size: 22px; } .jaw b.longer { font-size: 19px; }
 /* Your own name, wherever names stand. */
 .own { text-decoration: underline 5px var(--gold); text-underline-offset: 5px; } :is(#players, #table, .award) .own { padding-bottom: 8px; text-decoration-color: #fff; }
-.state { height: 48px; margin-top: 3px; display: flex; align-items: center; gap: 6px; } .state .sym { width: 44px; height: 44px; color: #12913f; } .jaw small { font: 400 23px/1 var(--small); color: var(--bad); white-space: nowrap; } li.me small { position: absolute; left: 103px; font-size: 19px; }
+.state { height: 48px; margin-top: 3px; display: flex; align-items: center; gap: 6px; } .state .sym { width: 44px; height: 44px; color: #12913f; } .jaw small { font: 400 23px/1 var(--small); color: var(--bad); white-space: nowrap; } li.me small { position: absolute; left: 70px; font-size: 19px; }
 .tools { position: absolute; bottom: 3px; display: flex; gap: 10px; opacity: 0; } .tools .round { width: 42px; height: 42px; } .tools .sym { width: 27px; height: 27px; } li.me .tools { right: 12px; bottom: auto; top: calc(166px + var(--name)); }
 .jaw li:is(:hover, :focus-within) .tools, #lobby:has(#nameTag:hover) li.me .tools { opacity: 1; } .jaw li:not(.me):is(:hover, :focus-within) .state, li.me:is(:hover, :focus-within) small, #lobby:has(#nameTag:hover) li.me small { opacity: 0; } .jaw li:is(:hover, :focus-within) { z-index: 1; }
 .jaw .round::after { top: auto; bottom: calc(100% + 6px); } .tools .round::after { font-size: 21px; } /* inside of the mouth */ .jaw li:first-child .round::after { left: 0; translate: none; } .jaw li:last-child:not(:first-child) .round::after { left: auto; right: 0; translate: none; }
@@ -130,7 +130,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 /* Your name for the next match, on your own tooth. The field shows up while somebody types. */
 #nameTag { position: absolute; z-index: 1; left: calc(50% - 394px + var(--at) * 165px); top: calc(359px + var(--mid)); width: 146px; translate: -50% 0; pointer-events: none; } #nameTag > * { pointer-events: auto; cursor: text; }
 #myName { width: 100%; height: 44px; text-align: center; font-size: 24px; border-radius: 12px; opacity: 0; } #myName:focus { width: 250px; margin: 0 -52px; opacity: 1; background: #fff; outline: 0; box-shadow: none; border: 5px solid var(--gold); }
-#nameTag span { position: absolute; left: 56px; top: calc(5px + var(--name)); width: 34px; height: 44px; color: var(--me2); } #nameTag .sym { width: 30px; height: 30px; }
+#nameTag span { position: absolute; left: 56px; top: calc(5px + var(--name)); width: 34px; height: 44px; color: var(--me2); } #nameTag .sym { width: 30px; height: 30px; } #lobby:has(li.me small:not(:empty)) #nameTag span { left: 22px; } /* the delay stands behind the pencil */
 #invitation { position: absolute; left: 50%; top: 0; width: 0; animation: tug 3.6s infinite ease-in-out; } #invitation:is(:hover, :has(:focus-visible)) { animation: none; }
 /* A pull to each side, then a rest: nobody can click on what never stands still. */
 @keyframes tug { 0%, 56%, 100% { transform: none; } 66% { transform: translateX(-6px) rotate(-.8deg); } 82% { transform: translateX(7px) rotate(.9deg); } }

@@ -1,4 +1,4 @@
-import { ARENAS, arenasFor, fits, layouts } from '../sim/arenas.ts';
+import { ARENAS, arenasFor, fits } from '../sim/arenas.ts';
 import type { Arena, ArenaName } from '../sim/arenas.ts';
 import { cleanRules, DEADLY, FUN, FUN_IDS } from '../sim/rules.ts';
 import type { Options } from '../sim/rules.ts';
@@ -7,7 +7,7 @@ import type { Plain } from '../words/words.ts';
 import { PICTURES } from './choices.ts';
 import { bigEyes } from './draw.ts';
 import { button, draw, make } from './hud.ts';
-import { modeOf, MODES, withMode } from './modes.ts';
+import { calm, modeOf, MODES, withMode } from './modes.ts';
 import type { Mode } from './modes.ts';
 import { photoFile } from './photos.ts';
 import { symbol } from './symbols.ts';
@@ -50,7 +50,6 @@ type Entry = Setting & { key: Key };
 const listed = (all: object): Entry[] => Object.entries(all).map(([key, setting]) => ({ key, ...setting }));
 const LIST = listed({ ...OFTEN, ...FINE });
 
-const calm = (a: Arena): boolean => layouts(a).every((l) => !l.belts && !l.zones && !l.sheets && !l.boxes.some((b) => b.move || b.glass || b.ice || b.bouncy));
 const namesOf = (test: (a: Arena) => boolean): string[] => ARENAS.filter(test).map((a) => a.name);
 /** Groups of arenas to choose with one click. photo: the arena that stands for them. */
 const ARENA_SETS: { name: Plain; text: Plain; photo: ArenaName; arenas?: string[] }[] = [
@@ -89,6 +88,9 @@ function valueOf(e: Entry, v: Value): string {
   const choice = e.choices?.[chosen(e, v)], n = v ?? NORMAL[e.key];
   return e.range ? percent(Number(n)) : !choice ? String(n) : e.sign === 'clock' && choice[0] ? t('{n} s', { n: Number(n) }) : t(choice[1]);
 }
+const ONE: Partial<Record<Key, Plain>> = { rounds: 'round to win', fights: 'fight a round', startCards: 'starting card', arenas: 'arena' };
+/** The words of an option beside its value. */
+const wordsOf = (e: Entry, v: Value): string => t(((Array.isArray(v) ? v.length : v) === 1 && ONE[e.key]) || e.label);
 const changed = (o: Options): Entry[] => LIST.filter((e) => o[e.key] !== undefined);
 /** Names of the options that are different, for a note to the guests. */
 export const changes = (a: Options, b: Options): string[] => LIST.filter((e) => !same(a[e.key], b[e.key])).map((e) => t(e.label));
@@ -100,7 +102,7 @@ export const hasMore = (o: Options): boolean => beside(o).length > 0;
 export function showChanges(box: HTMLElement, o: Options): void {
   const m = modeOf(o), title = draw('div', 'mode', who(m?.name ?? 'own'), make('b', '', t(m?.name ?? 'Own rules'))), all = beside(o), most = all.length > 4 ? 3 : 4;
   if (m) title.append(make('small', '', t(m.text)));
-  box.replaceChildren(title, ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', t(e.key === 'arenas' && o.arenas?.length === 1 ? 'arena' : e.label)))),
+  box.replaceChildren(title, ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', wordsOf(e, o[e.key])))),
     ...(all.length > most ? [make('span', 'change more', `+${all.length - most}`)] : []));
 }
 

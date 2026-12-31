@@ -41,7 +41,7 @@ Also play the nine arenas for moving around with friends. Bots cannot tell wheth
   - Describe only one side of an arena and turn it for the other.
   - Names for questions that the rules ask again and again, such as whether a place is above a block.
   - One place that decides who holds the mouse.
-  - Take out three rules of the bots that change nothing: braking on ice, waiting for a steady aim, and leaving by the nearest side below a platform.
+  - Take out three rules of the bots that changed nothing before 0.32.0, after measuring again: braking on ice, waiting for a steady aim, and leaving by the nearest side below a platform.
   - README in two parts, one for players and one for whoever changes the code.
   - The menus in their own folder. As the very last one.
   - The tests on several machines at GitHub. Hardly needed once they are faster.
@@ -50,7 +50,7 @@ Also play the nine arenas for moving around with friends. Bots cannot tell wheth
 The most noticeable first.
 - In Going Up, whoever falls off the outer edge where the street meets a house (0.75 m at four places) can be thrown under the ground and lose 60 health or more. (found 2026-12-29)
 - Thin Ice at two against two: opponents see each other at the start, and in 45% of the fights somebody is hit in the first second. Occupied was mended by swapping two places. (found 2026-12-31)
-- Whoever falls between the houses of Bad Neighbours often does not get back up. (found 2026-12-31)
+- Whoever falls between or behind the houses of Bad Neighbours often needs more than 12 seconds to get back up: in 77% of the tries in the small version and 40% in the large one. (found 2026-12-31)
 - Bots hardly hit somebody who stands on a lift pad and only lets it throw them up and down: in the chimneys of Stuck Again, on most pads of Flying Trapeze, also in Hourglass and Treehouse. The end of a long fight stops it. (found 2026-12-31)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one

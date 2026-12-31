@@ -1,3 +1,5 @@
+import { ARENAS, layouts } from '../sim/arenas.ts';
+import type { Arena } from '../sim/arenas.ts';
 import { DEADLY, FUN_IDS } from '../sim/rules.ts';
 import type { Options } from '../sim/rules.ts';
 import type { Plain } from '../words/words.ts';
@@ -20,3 +22,14 @@ const text = (o: Options): string => JSON.stringify(Object.entries(o).sort(([a],
 export const withMode = (mode: Mode, before: Options): Options => ({ ...mode.options, ...kept(before) });
 /** The mode that these options belong to, or null for own rules. */
 export const modeOf = (o: Options): Mode | null => MODES.find((m) => text(withMode(m, o)) === text(o)) ?? null;
+
+/** Whether nothing moves, breaks or slips there. All others are wild. */
+export const calm = (a: Arena): boolean => layouts(a).every((l) => !l.belts && !l.zones && !l.sheets && !l.boxes.some((b) => b.move || b.glass || b.ice || b.bouncy));
+/** Saved options. Whoever had chosen all calm or all wild arenas also gets those that are new since then. known: how many arenas there were, because new ones come last. */
+export function withNew(o: Options, known: number): Options {
+  for (const is of [true, false]) {
+    const group = ARENAS.filter((a) => calm(a) === is), before = group.filter((a) => ARENAS.indexOf(a) < known);
+    if (o.arenas?.join() === before.map((a) => a.name).join()) return { ...o, arenas: group.map((a) => a.name) };
+  }
+  return o;
+}
