@@ -56,15 +56,18 @@ test('no English word is left on the screens, in the options, on the cards and i
   await page.click('#joinBack');
   await page.click('#play');
   await page.click('#openOptions');
-  // Every choice of every option is on the page, also while it is closed. The words of an arena and what stands on the tiles need more.
+  // Every choice of every option is on the page, also while the drawer and the wall are closed. The words for whoever points at something need more.
   await page.evaluate(`{
     look('options');
-    for (const e of document.querySelectorAll('.arenaList label')) { e.dispatchEvent(new MouseEvent('mouseenter')); look('options', document.querySelector('#options .words')); }
+    for (const e of document.querySelectorAll('.photos label')) { e.dispatchEvent(new MouseEvent('mouseenter')); look('options', document.querySelector('.wall .words')); }
+    let hints = 0;
+    for (const e of document.querySelectorAll('.option, #options [data-hint]')) { e.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); for (const w of document.querySelectorAll('.optionHint, .wall .words')) { hints += w.textContent !== ''; look('hint', w); } }
+    if (hints < 20) missing.add('the words of the choices were not found');
     for (const e of document.querySelectorAll('#presets button')) { e.click(); look('mode'); }
     for (const o of [{ arenas: ['Ring'] }, { arenas: ['Ring', 'Cheese'], fun: ['moon', 'ice'], timeLimit: 45, health: 60 }, { arenas: ['Slap Shot'] }]) { game.lobby.setOptions(o); look('own options'); }
     game.lobby.setOptions({});
   }`);
-  await page.click('#options .mouth');
+  await page.click('.stage > .mouth');
   for (const { name, large, fits: [least, most] } of ARENAS) for (const size of large ? [least, most] : [least]) {
     await page.evaluate(`game.lobby.fill(${size}); game.lobby.setOptions({ arenas: [${JSON.stringify(name)}], fun: ['glass'] }); game.lobby.start()`);
     await page.clock.runFor(100);
@@ -117,7 +120,7 @@ test('no English word is left between friends, and each has their own language',
   await page.evaluate(`game.lobby.setOptions({ arenas: ['Ring'], quality: 4 })`);
   await expect(ayla.locator('#changed')).toContainText('Ring');
   await expect(ayla.locator('#toast')).toContainText('The host changed: arenas, cards');
-  await page.click('#options .mouth');
+  await page.click('.stage > .mouth');
   await ayla.click('#lobby [data-panel=settings]');
   await ayla.click('#languages [lang=tr]');
   await expect(ayla.locator('#changed b').first()).not.toHaveText('Own rules');

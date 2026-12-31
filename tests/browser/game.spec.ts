@@ -866,7 +866,7 @@ test('sounds are made in the background, are never too many, and nothing plays w
 });
 
 test('options, teams and personal settings take effect and are remembered', async ({ page }) => {
-  const errors = watch(page), choose = async (key: string, i: number): Promise<void> => { await page.click(`#tile-${key}`); await page.click(`label:has(#opt-${key}-${i})`); };
+  const errors = watch(page), choose = (key: string, i: number): Promise<void> => page.click(`label:has(#opt-${key}-${i})`), more = (key: string): Promise<void> => page.click(`#set-${key} [aria-label="More"]`);
   await openFrozen(page);
   await page.fill('#name', '<b>Kim\u202e</b>');
   await page.click('[data-panel=settings]');
@@ -882,47 +882,50 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.click('#fill-2');
   await page.click('button:has-text("Sniper")');
   await page.click('#openOptions');
-  await page.click('#tile-rounds');
-  await page.dblclick('[aria-label="Fewer"]'); // fast clicks on the same button all count
-  await page.click('[aria-label="More"]');
-  await choose('fights', 2);
+  await page.dblclick('#set-rounds [aria-label="Fewer"]'); // fast clicks on the same button all count
+  await more('rounds');
+  await more('fights');
   await choose('fun', 1);
   await choose('arenas', 1);
-  const calm = await page.locator('.arenaList label:has(input:checked)').allTextContents(), note = (size: number): string => `${arenasFor(size, calm).length} of ${calm.length} fit ${size}v${size}. The rest is left out.`;
-  await expect(page.locator('#options .note')).toHaveText(note(2));
+  const calm = await page.locator('.photos label:has(input:checked)').allTextContents(), note = (size: number): string => `${arenasFor(size, calm).length} of ${calm.length} fit ${size}v${size}. The rest is left out.`;
+  for (const where of ['.shelf', '.wall']) await expect(page.locator(`#options ${where} .note`)).toHaveText(note(2));
   // What lies behind the options cannot be reached with the keyboard.
   await page.focus('#go');
   await expect(page.locator('#go')).not.toBeFocused();
-  // Escape closes the choices first, then the page.
+  // Escape closes the wall of photos first, then the page.
+  await page.click('#pickArenas');
   await page.keyboard.press('Escape');
   await expect(page.locator('#options')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.click('#fill-1');
-  await expect(page.locator('#options .note')).toHaveText(note(1));
+  await expect(page.locator('#options .wall .note')).toHaveText(note(1));
   await page.click('#fill-2');
   await page.click('#openOptions');
   await choose('arenas', 0);
+  await page.click('#pickArenas');
   const castles = `label:has(#arena-${ARENAS.findIndex((a) => a.name === 'Two Castles')})`;
   await page.click(castles);
-  await expect(page.locator('#options .note')).toHaveText('Not made for 2v2, but you can play there.');
+  await expect(page.locator('#options .wall .note')).toHaveText('Not made for 2v2, but you can play there.');
   await page.click('label:has(#arena-1)');
   await page.click(castles);
-  await page.keyboard.press('Escape'); // the list of arenas covers the other options
+  await page.click('.wall > .mouth');
   await choose('quality', 1);
-  await choose('startCards', 1);
+  await more('startCards');
+  await page.click('.handle');
   await choose('friendlyFire', 1);
-  await page.focus('#tile-gravity');
-  await page.keyboard.press('Enter');
+  await page.focus('#opt-gravity');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Escape');
-  const changed = await page.locator('.tile.new').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('aria-label')));
-  expect(changed).toEqual(['rounds: 4', 'fights a round: 3', 'arenas: Ring', 'fun: Moon', 'cards: No yellow', 'starting cards: 1', 'bullet speed: 200%', 'gravity: 90%', 'falling costs: 15', 'friendly fire: On', 'help small team: Off'].map((t) => `${t}, changed`));
-  // Bug (2026-12-30): the second click of a double click hit GO, which had just appeared there, and the match started.
-  await page.dblclick('#options > .mouth');
+  const changed = await page.locator('.option.new').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('aria-label')));
+  expect(changed).toEqual(['rounds to win: 4', 'fights a round: 3', 'fun: Moon', 'cards: No yellow', 'starting cards: 1', 'arenas: Ring', 'bullet speed: 200%', 'gravity: 90%', 'falling costs: 15', 'friendly fire: On', 'help small team: Off'].map((t) => `${t}, changed`));
+  // Bug (2026-12-30): the second click of a double click hit what had just appeared there: once it was GO, now it is a mode that throws the options away.
+  const before = await page.evaluate('game.lobby.options');
+  await page.dblclick('.stage > .mouth');
   await expect(page.locator('#options')).toBeHidden();
-  expect(await page.evaluate('game.mode')).toBe('lobby');
-  // Whoever simply goes on clicking there gets through: the browser counts on, but it is no double click any more.
+  expect(await page.evaluate('[game.mode, game.lobby.options]')).toEqual(['lobby', before]);
+  // Whoever simply goes on clicking gets through: the browser counts on, but it is no double click any more.
   await page.clock.runFor(600);
+  await page.hover('#go');
   await page.mouse.down({ clickCount: 3 });
   await page.mouse.up({ clickCount: 3 });
   expect(await page.evaluate('game.mode')).toBe('play');
@@ -948,7 +951,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   expect(await page.evaluate("['volume', 'effects', 'music', 'crosshair'].map((id) => document.getElementById(id).value)")).toEqual(['50', '100', '40', '150']);
   await page.click('#play');
   await expect(page.locator('.jaw li:not(.free)')).toHaveCount(4);
-  await expect(page.locator('#tile-rounds')).toContainText('4');
+  await expect(page.locator('#opt-rounds')).toHaveValue('4');
   expect(errors).toEqual([]);
 });
 
@@ -961,10 +964,9 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await expect(host.locator('#link')).toHaveValue(/#join=/);
   await host.click('button:has-text("Sniper")'); // short fights
   await host.click('#openOptions');
-  await host.click('#tile-rounds');
   await host.fill('#opt-rounds', '1');
   await host.press('#opt-rounds', 'Tab');
-  await host.click('#options > .mouth');
+  await host.click('.stage > .mouth');
   await open(mia, '/?intro=0&auto&peer=9199' + new URL(await host.inputValue('#link')).hash, 600);
   // A link only fills in the code. Nobody connects before the note about the internet address was on screen.
   await expect(mia.locator('.address')).toContainText('internet address');
@@ -983,12 +985,13 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   await expect(tom.locator('#opt-rounds')).toBeDisabled();
   // A guest can read about the arenas, also with the keyboard, but changes nothing.
   await tom.click('#openOptions');
-  await tom.click('#tile-arenas');
+  await tom.click('#pickArenas');
   const words: (string | null)[] = [];
-  for (const key of ['Tab', 'ArrowRight', 'ArrowDown', 'ArrowUp']) { await tom.keyboard.press(key); words.push(await tom.locator('.arenas .words').textContent()); }
+  await tom.focus('.photos input');
+  for (const key of ['Home', 'ArrowRight', 'ArrowDown', 'ArrowUp']) { await tom.keyboard.press(key); words.push(await tom.locator('.wall .words').textContent()); }
   expect([new Set(words).size, words[3]]).toEqual([3, words[1]]);
   await tom.keyboard.press('Space');
-  await expect(tom.locator('.arenaList :checked')).toHaveCount(0);
+  await expect(tom.locator('.photos :checked')).toHaveCount(0);
   await tom.keyboard.press('Escape');
   await tom.keyboard.press('Escape');
   await expect(tom.locator('#options')).toBeHidden();
@@ -1060,7 +1063,11 @@ test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
   await expect(page.locator('#version')).toHaveText(VERSION);
-  await play(page);
+  await page.click('#play');
+  await page.click('#openOptions');
+  await expect.poll(() => page.evaluate(`[...document.querySelectorAll('.shelf img')].filter((i) => i.naturalWidth > 0).length`)).toBe(3);
+  await page.click('.stage > .mouth');
+  await page.click('#go');
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);
   expect(await page.evaluate('typeof window.game')).toBe('undefined');
