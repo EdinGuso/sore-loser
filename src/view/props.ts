@@ -26,7 +26,11 @@ interface Skin {
   instead?: true;
   /** Places count from the middle of its underside, for a box that starts on the side of the first team or moves towards more x or z. The other one gets them after half a turn. */
   parts: (size: { w: number; h: number; d: number }, b: Box) => Prop[];
+  /** Only for what moves: parts that start a little earlier and go this much further than the box. */
+  ahead?: { parts: Skin['parts']; far: number };
 }
+/** So many steps earlier the parts that go ahead start. */
+export const AHEAD = 18;
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30';
 const CREAM = '#efe0b8', WOOD = '#8a5236', BOOKS = ['#d03a6a', '#e0c83a', '#5fa83a', '#8a5ad0', '#e08ab8', '#2f9a7a', '#e8dcc0'];
@@ -97,6 +101,53 @@ const snack = ({ min }: Box): string => SNACKS[Math.round(Math.abs(min.x) * 0.9 
 /** The spring that pushes the snacks out. */
 const coil = (w: number, d: number): Prop[] => [-0.24, 0.24].map((k) => prop('ring', STEEL, 0, -0.2, k * d, w + 0.5, w * 0.7, 0.14, 'z'));
 const priceTag = (x: number, y: number, z: number, i: number, s: number): Prop[] => [prop('box', '#f4f4e0', x, y, z, 0.9, 0.4, 0.1), prop('box', INK, x - 0.08, y + 0.1, z + s * 0.04, i % 2 ? 0.42 : 0.26, 0.2, 0.06)];
+
+/** The Wave. The fans of one stand cheer for one club, those of the other stand for another. */
+const CLUBS = [['#a8205a', '#e0cc90'], ['#4a2c8c', '#b0c868']], TONES = ['#f0d8c4', '#6a4636', '#c4a898', '#4c3430', '#ecccb4'], HATS = ['#d8cc8c', '#cfc6cc', '#d8a2bc', '#a8c878', '#dcc8a0'], BLACK = '#1c1428';
+/** Who sits there. front: which way of the part looks at the pitch. ball: where the ball is, seen from the front. */
+function fanAt({ min, max }: Box): { shirt: string; scarf: string; skin: string; hat: string; kind: number; front: 1 | -1; ball: number } {
+  const x = min.x + max.x, z = min.z + max.z, turn = (x || z) > 0, n = Math.round(Math.abs(x) / 4.6) + (x > 0 ? 3 : 0) + (z > 0 ? 7 : 0) + (Math.abs(z) > 23 || max.y > 4 ? 1 : 0), [shirt, scarf] = CLUBS[z < 0 ? 0 : 1];
+  return { shirt, scarf, skin: TONES[(n * 3) % 5], hat: HATS[(n * 2) % 5], kind: n % 6, front: z < 0 !== turn ? 1 : -1, ball: Math.sign(turn ? x : -x) };
+}
+/** From the lap to the shoulders, h high. */
+function torso(b: Box, w: number, h: number, d: number, grumpy = false): Prop[] {
+  const { shirt, scarf, front } = fanAt(b), f = (front * d) / 2;
+  return grumpy
+    ? [prop('box', '#5c5662', 0, 0, 0, w, h, d), ...[-1, 1].map((s) => prop('plain', '#77707e', s * 0.45, h - 0.85 + s * 0.12, f + front * 0.08, 1.9, 0.36, 0.3))]
+    : [prop('box', shirt, 0, 0, 0, w, h, d), prop('plain', scarf, 0, h - 0.36, 0, 2.62, 0.3, d + 0.1), prop('plain', scarf, 0.6, h - 1.5, f + front * 0.03, 0.5, 1.2, 0.12)];
+}
+/** A head with a flat hat, from y up. */
+function face(b: Box, y: number, w: number, d: number, grumpy = false): Prop[] {
+  const { skin: tone, hat, scarf, kind, front, ball } = fanAt(b), at = (color: string, x: number, up: number, out: number, wide: number, high: number, deep = 0.2): Prop => prop('plain', color, x, y + up, front * (d / 2 + out), wide, high, deep);
+  const shadow = tone === TONES[1] || tone === TONES[3] ? '#a87060' : '#b88070', lash = grumpy ? 0.24 : 0;
+  return [
+    prop('box', tone, 0, y, 0, w - 0.1, 1.5, d - 0.1), prop('box', hat, 0, y + 1.42, 0, w, 0.38, d),
+    ...[-1, 1].flatMap((s) => [at('#ffffff', s * 0.52, 0.72, 0, 0.62, 0.56), at(BLACK, s * 0.52 + (kind === 3 && !grumpy ? s * -0.16 : ball * 0.14), 0.78, 0.08, 0.26, 0.3), ...(grumpy ? [at(tone, s * 0.52, 0.72 + 0.56 - lash, 0.1, 0.7, 0.3, 0.16)] : [])]),
+    prop('bead', shadow, 0, y + 0.5, front * (d / 2), 0.4, 0.38, 0.4),
+    ...(grumpy ? [at('#3a2430', 0, 1.14, 0.12, 1.7, 0.18, 0.24), at('#7a1c34', 0, 0.26, 0, 0.8, 0.12), ...[-1, 1].map((s) => at('#7a1c34', s * 0.46, 0.14, 0, 0.14, 0.2))]
+      : [at('#7a1430', 0, 0.08, 0, kind === 1 ? 0.5 : 1, 0.42), at('#ffffff', 0, 0.4, 0.02, kind === 1 ? 0.3 : 0.8, 0.1), at('#f07898', 0, 0.08, 0.02, 0.44, 0.14)]),
+    ...(grumpy ? [] : [
+      () => [prop('box', hat, 0, y + 1.42, front * (d / 2 + 0.1), 1.9, 0.14, 0.5)], // a cap
+      () => [-1, 1].map((s) => prop('bead', shadow, s * (w / 2), y + 0.4, 0, 0.5, 0.8, 0.6)), // ears
+      () => [at('#4a2c30', 0, 0.5, 0.04, 1.3, 0.2, 0.3)], // a moustache
+      () => [-1, 1].map((s) => at(scarf, s * 0.88, 0.2, -0.04, 0.34, 0.36)), // painted cheeks, and a squint
+      () => [...[-1, 1].map((s) => at(BLACK, s * 0.52, 0.62, -0.05, 0.84, 0.76)), at(BLACK, 0, 0.94, 0, 0.4, 0.12)], // glasses
+      () => [prop('box', '#5a3a30', 0, y - 0.1, front * (d / 2 - 0.1), w - 0.5, 0.22, 0.5)], // a beard
+    ][kind]()),
+  ];
+}
+/** Both arms up, from the shoulders at height y. */
+const arms = (b: Box, y: number): Prop[] => { const { shirt, skin: tone, front } = fanAt(b); return [-1, 1].flatMap((s) => [prop('plain', shirt, s * 1.44, y - 1.7, front * 0.7, 0.42, 1.3, 0.5), prop('plain', tone, s * 1.44, y - 0.4, front * 0.7, 0.5, 0.5, 0.56)]); };
+/** One of the players before a free kick, from the side of the ball: he is afraid, and holds his hands where it hurts most. */
+function kicker(z: number, w: number, h: number, wide: number, i: number): Prop[] {
+  const tone = TONES[(i * 2) % 5], f = w / 2, on = (color: string, y: number, dz: number, high: number, deep: number, out = 0.02): Prop => prop('plain', color, f + out, y, z + dz, 0.16, high, deep);
+  return [
+    ...[-1, 1].flatMap((s) => [prop('box', tone, 0, 0.7, z + s * 0.62, w - 0.1, 1, 0.9), prop('box', '#f4f0e4', 0, 0, z + s * 0.62, w, 0.75, 0.96)]),
+    prop('box', '#3a2a5c', 0, 1.45, z, w, 0.85, wide - 0.1), prop('box', '#ecdc50', 0, 2.25, z, w, 1.45, wide - 0.04), prop('box', tone, 0, 3.7, z, w - 0.08, h - 4.05, wide - 0.5), prop('box', HATS[(i * 3) % 5], 0, h - 0.4, z, w, 0.4, wide - 0.4),
+    ...[-1, 1].flatMap((s) => [on('#ecdc50', 1.75, s * 0.86, 1.3, 0.4, 0.1), on('#ffffff', 4.35, s * 0.42, 0.5, 0.5), on(BLACK, 4.42, s * 0.42, 0.24, 0.2, 0.08)]), prop('soft', tone, f + 0.14, 1.5, z, 0.42, 0.52, 1),
+    on('#7a1430', 3.85, 0, 0.3, 0.36), prop('plain', '#3a2a5c', -f - 0.02, 2.45, z - 0.3, 0.1, 1, 0.24), prop('plain', '#3a2a5c', -f - 0.02, 2.45, z + 0.3, 0.1, 1, 0.24), // number 11, all of them
+  ];
+}
 
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
@@ -674,6 +725,46 @@ export const SKINS: Record<string, Skin> = {
       return [at('#6a3ab8', 'box', 0, 0, l, h, m), at('#e8c83a', 'box', 0, h * 0.62, l + 0.06, 0.24, m + 0.06), at('#d8d2c0', 'ball', 0, h * 0.18, l * 0.62, h * 0.44, m + 0.3), at('#e8307a', 'ball', 0, h * 0.27, l * 0.4, h * 0.26, m + 0.4), ...[-0.32, 0, 0.32].map((k) => at('#d8d2c0', 'ball', k * l, h * 0.78, 0.4, 0.34, m + 0.12))];
     },
   },
+  // The Wave
+  pitch: {
+    parts: ({ w, h, d }) => {
+      const n = 2 * Math.round(w / 7) + 1, line = (x: number, z: number, wide: number, deep: number): Prop => prop('plain', '#f0f8dc', x, h - 0.02, z, wide, 0.06, deep);
+      return [
+        prop('box', '#2f9c4c', 0, h - 0.3, 0, w + 0.02, 0.32, d + 0.02), ...times(n, (i) => (i % 2 ? [prop('plain', '#48b45c', ((i + 0.5) / n - 0.5) * w, h - 0.02, 0, w / n, 0.05, d)] : [])),
+        line(0, 0, 0.2, d - 0.6), prop('ring', '#f0f8dc', 0, h - 0.02, 0, 7.4, 0.06, 7.4), ...[-1, 1].flatMap((s) => [line(s * (w / 2 - 5), 0, 0.2, 10), ...[-5, 5].map((z) => line(s * (w / 2 - 2.6), z, 5, 0.2)), line(0, s * (d / 2 - 0.4), w - 1, 0.2)]),
+      ];
+    },
+  },
+  fan: { instead: true, parts: ({ w, h, d }, b) => torso(b, w, h, d), ahead: { parts: ({ h }, b) => arms(b, h), far: 2.2 } },
+  face: { instead: true, parts: ({ w, h, d }, b) => [prop('plain', fanAt(b).shirt, 0, 0, 0, w - 0.2, h - 1.8, d - 0.2), ...face(b, h - 1.8, w, d)] },
+  grump: { instead: true, parts: ({ w, h, d }, b) => torso(b, w, h, d, true) },
+  frown: { instead: true, parts: ({ w, d }, b) => face(b, 0, w, d, true) },
+  fanatic: { instead: true, parts: ({ w, h, d }, b) => [...torso(b, w + 0.3, h - 1.8, d), ...face(b, h - 1.8, w, d)], ahead: { parts: ({ h }, b) => arms(b, h - 1.8), far: 2.2 } },
+  grouch: { instead: true, parts: ({ w, h, d }, b) => [...torso(b, w + 0.3, h - 1.8, d, true), ...face(b, h - 1.8, w, d, true)] },
+  banner: { instead: true, parts: ({ w, h, d }, b) => { const n = Math.round(w / 3), [shirt, scarf] = CLUBS[b.min.z < 0 ? 0 : 1]; return [prop('box', '#8a7a86', 0, 0, 0, w, h - 0.3, d - 0.1), prop('box', scarf, 0, h - 0.3, 0, w, 0.3, d), ...times(n, (i) => [prop('plain', i % 2 ? scarf : shirt, ((i + 0.5) / n - 0.5) * w, h - 1.5, 0, w / n - 0.3, 1.1, d + 0.04)])]; } },
+  // The goal is on the side of the pitch. On the other side arrows lead to the stand whose wave goes to the other goal.
+  goal: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('box', '#6a3a8a', 0, 0, 0, w - 0.1, h, d), prop('plain', '#3a2452', -w / 2 + 0.02, 2.2, 0, 0.1, 2.8, d - 0.8), ...[-1, 1].map((s) => prop('plain', '#fffdf0', w / 2, 0, s * 4, 0.3, 4.2, 0.3)), prop('plain', '#fffdf0', w / 2, 3.95, 0, 0.32, 0.3, 8.2),
+      ...times(9, (i) => [prop('plain', '#b8acc0', w / 2, 0, i * 0.88 - 3.52, 0.06, 4, 0.05)]), ...times(4, (i) => [prop('plain', '#b8acc0', w / 2, 0.6 + i * 0.9, 0, 0.06, 0.05, 8)]),
+      ...times(3, (i) => [-1, 1].flatMap((s) => times(4, (k) => [prop('plain', GOLD, -w / 2, 3.5 + s * (k * 0.24 + 0.1), 2.6 - i * 2.6 - 0.9 + k * 0.4, 0.1, 0.26, 0.44)]))),
+    ],
+  },
+  kickers: { instead: true, parts: ({ w, h, d }) => { const n = Math.round(d / 2.9); return [prop('box', '#2a2040', 0, 0, 0, w - 0.5, h - 0.1, d), ...times(n, (i) => kicker(((i + 0.5) / n - 0.5) * d, w, h, d / n, i))]; } },
+  football: { instead: true, parts: ({ w, h, d }) => [prop('soft', '#f6f2e6', 0, 0, 0, w, h, d), prop('plain', '#2c2440', 0, h * 0.33, 0, w + 0.04, h * 0.34, w * 0.34), prop('plain', '#2c2440', 0, h * 0.33, 0, w * 0.34, h * 0.34, d + 0.04), prop('plain', '#2c2440', 0, h - 0.02, 0, w * 0.34, 0.05, w * 0.34)] },
+  // Flat on his back, with a hand on his knee and an eye on the referee
+  faker: {
+    instead: true,
+    parts: ({ w, h, d }) => {
+      const e = d / 2, tone = TONES[0];
+      return [
+        prop('box', tone, 0, 0, 0.6 - e, w - 0.2, h - 0.2, 1.2), prop('box', HATS[0], 0, 0, 0.1 - e, w, h - 0.1, 0.4), prop('soft', '#f4f0f4', 0, 0, 1.75 - e, w, 1, 1.3), prop('box', '#c02058', 0, 0, 2.65 - e, w, 0.9, 0.7), ...[-1, 1].map((s) => prop('box', tone, s * 0.4, 0, e - 0.4, 0.6, s > 0 ? h : 0.6, 0.8)),
+        prop('box', tone, 0.4, h - 0.25, e - 0.5, 0.75, 0.3, 0.5), prop('box', '#f4f0f4', 0.42, 0.85, 2.2 - e, 0.36, 0.36, 1.6),
+        ...[-1, 1].flatMap((s) => [prop('plain', '#ffffff', s * 0.32, h - 0.24, 0.5 - e, 0.42, 0.1, 0.4), prop('plain', BLACK, s * 0.32 + 0.08, h - 0.18, 0.52 - e, 0.18, 0.08, 0.2), prop('bead', '#7ad8d8', s * 0.52, h - 0.28, 0.86 - e, 0.2, 0.16, 0.34)]), prop('plain', '#7a1430', 0, h - 0.24, 0.95 - e, 0.7, 0.08, 0.36),
+      ];
+    },
+  },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
@@ -800,6 +891,8 @@ const lines = (name: string, version: number): Prop[] => {
   }), ...[...poles.values()].flat()];
 };
 
+const cornerFlags = (x: number, z: number): Prop[] => twice(...[-1, 1].flatMap((s) => [prop('spot', '#fffdf0', x, 0, s * z, 0.12, 1.9, 0.12), prop('plain', '#ffe23d', x - 0.2, 1.4, s * z, 0.3, 0.46, 0.06)]));
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -859,15 +952,16 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     twice(...flatSock(-17.6, 0, -5.4, 0, 1), ...flatSock(-13.6, 0, 16, 2, -1), ...flatSock(-14.4, 0, -14, 4, 1), ...flatSock(0.6, 0, 9, 3, 1)),
   ],
   'Laundry Day': [lines('Laundry Day', 0), lines('Laundry Day', 1)],
+  'The Wave': [cornerFlags(14.2, 7.7), cornerFlags(21.1, 8.7)],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
 
 /** The parts of a box around its own centre. team: whose screen it is. */
-export function partsOf(b: Box, team = 0): Prop[] {
+export function partsOf(b: Box, team = 0, parts = b.skin && SKINS[(team && OTHER[b.skin]) || b.skin].parts): Prop[] {
   const { min, max, move } = b, w = max.x - min.x, h = max.y - min.y, d = max.z - min.z;
   const back = (move && (move.x || move.z) ? -(move.x || move.z) : min.x + max.x || min.z + max.z) > 0;
-  return b.skin ? SKINS[(team && OTHER[b.skin]) || b.skin].parts({ w, h, d }, b).map((p) => ({ ...(back ? turned(p) : p), y: p.y - h / 2 })) : [];
+  return parts ? parts({ w, h, d }, b).map((p) => ({ ...(back ? turned(p) : p), y: p.y - h / 2 })) : [];
 }
 
 const lying = (geo: THREE.BufferGeometry, along?: 'x' | 'z'): THREE.BufferGeometry => (along === 'x' ? geo.rotateZ(Math.PI / 2) : along ? geo.rotateX(Math.PI / 2) : geo);
