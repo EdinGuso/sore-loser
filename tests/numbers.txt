@@ -25,7 +25,6 @@ config BOT search: 6
 config BOT elbowRoom: 3
 config BOT heed: 0.5
 config BOT burstJump: 0.7
-config BOT paneFrom: 6
 config BOT swift: 0.85
 config BOUNCY least: 15
 config BOUNCY most: 26

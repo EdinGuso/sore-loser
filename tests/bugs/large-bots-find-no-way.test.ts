@@ -75,7 +75,7 @@ test('a large body is not sent on foot between two blocks where it has no room',
     const goals = Array.from({ length: 8 }, some); // few, because every new one takes a search
     for (let i = 0; i < 400; i++) {
       const first = paths.next(some(), goals[i % 8]), from = first && v3(first.x, first.floor.max.y, first.z), next = from && paths.next(from, v3(from.x + rng() * 3 - 1.5, from.y, from.z + rng() * 3 - 1.5));
-      if (!from || next?.how !== 'walk' || next.pane || hypot(next.x - from.x, next.z - from.z) > 2) continue;
+      if (!from || next?.how !== 'walk' || hypot(next.x - from.x, next.z - from.z) > 2) continue;
       const free = (x: number, z: number, x2: number, z2: number): boolean => [0.35, 0.7, 1].every((t) => { // also around a corner, when a block pushes it aside
         const px = x + (x2 - x) * t, pz = z + (z2 - z) * t;
         return !a.boxes.some((b) => !b.move && b.max.y > from.y + 0.3 && b.min.y < from.y + size * BODY.height - 0.1 && px + half > b.min.x && px - half < b.max.x && pz + half > b.min.z && pz - half < b.max.z);

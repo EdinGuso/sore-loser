@@ -2,7 +2,7 @@ import { padHeight } from './arenas.ts';
 import type { Pad } from './arenas.ts';
 import { CARDS, TIERS } from './cards.ts';
 import { BODY, BOT, DOLLS, DT, GUN, MOVE, POWER, ROUND } from './config.ts';
-import { add, clamp, copy, cos, dist, hypot, lerp, lob, makeRng, norm, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
+import { add, clamp, copy, cos, dist, hypot, lerp, lob, makeRng, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
 import { feetOf, fools, onIce, progress, sheetsAt, standsOn } from './mechanics.ts';
 import { centre, eye, MODE, solid } from './match.ts';
@@ -74,7 +74,6 @@ export class Bot {
   /** Which doll it takes for its target, or by chance the right one, and whether it shoots at it. */
   private guess = { pos: v3(), shoots: false, time: 0 };
   private pickT = 0;
-  private paneT = 0; // how long a wall of glass has been in its way
   /** Slime and open Vacuum Cleaners of enemies that it has noticed, which way it goes because of them, and how long until it thinks about that again. */
   private perils: Bullet[] = [];
   private away: { x: number; z: number } | null = null;
@@ -132,12 +131,11 @@ export class Bot {
     const target = this.seen[0];
     const from = eye(me);
     const d = dist(from, target.pos);
-    const sees = this.sees(m, me, foe, target.pos), pane = sees ? null : this.paneAhead(m, from);
+    const sees = this.sees(m, me, foe, target.pos);
     this.perils = m.bullets.filter((b) => ((b.mode === MODE.stuck && b.life < POWER.clingTime - this.skill.heed) || (b.mode === MODE.hole && b.life < POWER.vacuumTime - this.skill.heed)) && m.canHit(b.owner, me));
 
-    if (pane) this.aimAt(me, { pos: pane.at, vel: v3() }, dist(from, pane.at), cmd);
-    else this.aimAt(me, target, d, cmd);
-    this.move(m, me, foe, sees, !!pane && dist(from, pane.at) < 1.5 * me.stats.size, cmd);
+    this.aimAt(me, target, d, cmd);
+    this.move(m, me, foe, sees, cmd);
     this.aims.push(sub(this.aim, target.pos));
     if (this.aims.length > 6) this.aims.shift();
     this.defend(m, me, cmd);
@@ -151,17 +149,8 @@ export class Bot {
         this.burst -= DT;
         if (this.burst <= 0) { this.burst = 0.4 + rnd() * 0.9; this.rest = 0.25 + rnd() * 0.7; }
       }
-    } else if (pane) cmd.fire = me.ammo > 0 && segBoxes(from, scale(norm(sub(this.aim, from)), 10), m.boxes)?.box === pane.box && !this.mateInLine(m, me, pane.at);
-    else if (me.ammo < me.stats.ammo * 0.5) cmd.reload = true;
+    } else if (me.ammo < me.stats.ammo * 0.5) cmd.reload = true;
     return cmd;
-  }
-
-  /** The wall of glass that it has to shoot away to go on, and where. */
-  private paneAhead(m: Match, from: V3): { box: Box; at: V3 } | null {
-    const box = this.goal?.pane, inner = (k: 'x' | 'y' | 'z'): number => clamp(from[k], box!.min[k] + 0.15, box!.max[k] - 0.15), at = box && v3(inner('x'), inner('y'), inner('z'));
-    if (!at || dist(from, at) > BOT.paneFrom || !m.boxes.includes(box)) { this.paneT = 0; return null; }
-    this.paneT += DT;
-    return this.paneT > this.skill.heed ? { box, at } : null;
   }
 
   /** Whether it sees somebody, who is or was at this place. */
@@ -338,7 +327,7 @@ export class Bot {
     this.follow(m, me);
   }
 
-  private move(m: Match, me: Player, foe: Player, sees: boolean, shoots: boolean, cmd: Cmd): void {
+  private move(m: Match, me: Player, foe: Player, sees: boolean, cmd: Cmd): void {
     const boxes = m.boxes, rnd = this.rng;
     this.goalT -= DT;
     this.backT -= DT;
@@ -348,7 +337,7 @@ export class Bot {
       this.goal = now ? { ...this.goal, x: x + now.min.x - floor.min.x, z: z + now.min.z - floor.min.z, floor: now } : null;
     }
     if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
-    this.held = !m.clock || shoots || this.away ? 0 : this.held + DT;
+    this.held = !m.clock || this.away ? 0 : this.held + DT;
     if (hypot(me.pos.x - this.last.x, me.pos.z - this.last.z) > 1.5) { this.last = copy(me.pos); this.held = 0; }
     if (this.held > BOT.patience && me.grounded && this.goal && hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) >= 0.8) this.giveUp(boxes, me, this.goal);
     this.wayT -= DT;
@@ -425,7 +414,7 @@ export class Bot {
       const rise = (this.goal?.floor.max.y ?? 0) - me.pos.y, up = this.goal?.floor.bouncy ? rise + 0.5 : Math.max(0, lift + 0.1);
       if (rise > 0.6 && rise < 3.3 / m.gravityAt(me.pos) && beside > (lift > -0.1 ? 0 : -0.1) && beside < 0.3 + pace(m, me) * up * 0.1) cmd.jump = true;
       this.stuck = hypot(me.vel.x, me.vel.z) < 2 ? this.stuck + DT : 0;
-      if (this.stuck > (shoots ? 3 : 0.2)) { cmd.jump = true; this.barred = !wind(m, me); this.stuck = 0; } // it does not hop at glass that it shoots at
+      if (this.stuck > 0.2) { cmd.jump = true; this.barred = !wind(m, me); this.stuck = 0; }
       if (bursts) cmd.jump = true;
       const near = me.stats.stomp > 0 && foe.alive && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
       if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
