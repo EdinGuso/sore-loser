@@ -18,6 +18,9 @@ const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
 const gap = (a: Box, b: Box): number =>
   hypot(Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x), Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z));
 
+/** How near to its sides somebody wants to stand on a platform. In the middle of a narrow one. */
+const margin = (low: number, high: number): number => Math.min(1.2, (high - low) / 2);
+
 const flat = (dx: number, dz: number): { x: number; z: number } => {
   const l = hypot(dx, dz) || 1;
   return { x: dx / l, z: dz / l };
@@ -47,6 +50,7 @@ export class Bot {
   private burst = 0;
   private rest = 0.5;
   private judged = new Set<number>();
+  private fell = false; // since then it has not stood anywhere
   private fallPlan: 'none' | 'block' | 'panic' = 'none';
   private fight = -1;
   private solid: Box[] = []; // what it cannot see through
@@ -233,8 +237,8 @@ export class Bot {
     this.goal = step;
     this.wayT = step.how === 'ride' ? 3 : 0.3; // it stays with the floor for which it waits
     if (step.floor.move) {
-      const src = m.arena.boxes.indexOf(step.floor), floor = m.boxes.find((b) => b.src === src)!, { min, max } = floor, near = (at: number, low: number, high: number): number => clamp(at, Math.min(low + 1.2, (low + high) / 2), Math.max(high - 1.2, (low + high) / 2));
-      this.goal = { ...step, floor, x: near(me.pos.x, min.x, max.x), z: near(me.pos.z, min.z, max.z) };
+      const src = m.arena.boxes.indexOf(step.floor), floor = m.boxes.find((b) => b.src === src)!, { min, max } = floor, a = margin(min.x, max.x), b = margin(min.z, max.z);
+      this.goal = { ...step, floor, x: clamp(me.pos.x, min.x + a, max.x - a), z: clamp(me.pos.z, min.z + b, max.z - b) };
     }
     return true;
   }
@@ -261,7 +265,7 @@ export class Bot {
     let best = -Infinity, straight = false, leap = false, good = false;
     for (let i = 0; i < 9; i++) {
       const f = options[Math.floor(this.rng() * options.length)];
-      const x = lerp(f.min.x + 1.2, f.max.x - 1.2, this.rng()), z = lerp(f.min.z + 1.2, f.max.z - 1.2, this.rng());
+      const a = margin(f.min.x, f.max.x), b = margin(f.min.z, f.max.z), x = lerp(f.min.x + a, f.max.x - a, this.rng()), z = lerp(f.min.z + b, f.max.z - b, this.rng());
       if (m.boxes.some((b) => b !== f && inside(b, x, z, 0.7) && b.max.y > f.max.y + 0.1 && b.min.y < f.max.y + BODY.height * me.stats.size)) continue; // no room to stand
       if (m.arena.pads?.some((q) => q.y === f.max.y && Math.abs(q.x - x) < q.w / 2 + 0.5 && Math.abs(q.z - z) < q.d / 2 + 0.5)) continue; // nobody stays on a pad
       const p = v3(x, f.max.y + 1, z), c = centre(foe);
@@ -316,6 +320,7 @@ export class Bot {
     // How far the head is below the underside of the goal, and how far the body is beside it.
     const lift = this.goal.floor.min.y - me.pos.y - BODY.height * me.stats.size, beside = this.goal.pad ? -1 : gap(this.goal.floor, { ...this.goal.floor, min: me.pos, max: me.pos }) - BODY.half * me.stats.size;
     if (me.grounded) {
+      this.fell = false;
       this.fallPlan = 'none';
       let look = Math.max(1, pace(m, me) / MOVE.speed);
       if (this.goal.how === 'walk') look = Math.min(look, hypot(to.x - me.pos.x, to.z - me.pos.z));
@@ -348,11 +353,12 @@ export class Bot {
       if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
     } else {
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
-      const { x, z, floor, pad, how } = this.goal, near = Math.min(1, Math.sqrt(1.7 * MOVE.airAccel * hypot(x - me.pos.x, z - me.pos.z)) / pace(m, me)); // brakes at the end, to land there and not behind it
-      dir = { x: dir.x * near, z: dir.z * near };
+      const { x, z, floor, pad, how } = this.goal;
+      dir = this.fly(m, me, x, z);
       const climbs = how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || inside(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
-      if (!over && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) dir = this.recover(m, me);
+      if (!over && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) this.fell = true;
+      if (this.fell && !over) dir = this.recover(m, me);
       else if ((floor.bouncy ? me.pos.y < floor.max.y : lift > -0.1) && me.vel.y > 0 && beside > 0 && beside < 0.4) dir = { x: -dir.x, z: -dir.z }; // not under its edge
       // Thrown up by a pad, it stays above the pad until it is higher than its goal, or it would hit the underside.
       else if (pad && me.pos.y < floor.max.y) dir = { x: clamp(pad.x - me.pos.x, -1, 1), z: clamp(pad.z - me.pos.z, -1, 1) };
@@ -371,24 +377,29 @@ export class Bot {
     cmd.moveZ = dir.z;
   }
 
+  /** Through the air to x, z. It brakes at the end, to land there and not behind it. */
+  private fly(m: Match, me: Player, x: number, z: number): { x: number; z: number } {
+    const dx = x - me.pos.x, dz = z - me.pos.z, dir = flat(dx, dz), part = Math.min(1, Math.sqrt(1.7 * MOVE.airAccel * hypot(dx, dz)) / pace(m, me));
+    return { x: dir.x * part, z: dir.z * part };
+  }
+
   /** Steers to the nearest platform where nothing hangs above the way up: beside it while below its top, onto it once above. */
   private recover(m: Match, me: Player): { x: number; z: number } {
     const { x, y, z } = me.pos, pad = me.stats.size * 0.5 + 0.3, old = this.goal?.floor;
-    let best = Infinity, dir = { x: 0, z: 0 }, to: Box | null = null;
+    let best = Infinity, dir = { x: 0, z: 0 };
     for (const f of m.boxes) {
       if (f.kind !== 'floor') continue;
-      const { min, max } = f, high = Math.max(0, max.y - 1) * 2 - (f === old ? 1 : 0), cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2;
+      const { min, max } = f, high = Math.max(0, max.y - 1) * 2 - (f === old ? 1 : 0), a = margin(min.x, max.x), b = margin(min.z, max.z), cx = clamp(x, min.x + a, max.x - a), cz = clamp(z, min.z + b, max.z - b);
       const above = y > max.y - 0.3, px = clamp(x, min.x - pad, max.x + pad), pz = clamp(z, min.z - pad, max.z + pad);
       const ways = above ? [[clamp(x, min.x, max.x), clamp(z, min.z, max.z)]] : inside(f, x, z, pad) ? [[min.x - pad, z], [max.x + pad, z], [x, min.z - pad], [x, max.z + pad]] : [[px, pz]];
       for (const [wx, wz] of ways) {
         const far = hypot(wx - x, wz - z), score = far + high;
         if (score >= best || (!above && segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.35))) continue;
         best = score;
-        to = f;
-        dir = above ? flat(cx - x, cz - z) : far < 0.3 ? { x: 0, z: 0 } : flat(wx - x, wz - z);
+        this.goal = { x: cx, z: cz, floor: f };
+        dir = above ? this.fly(m, me, cx, cz) : far < 0.3 ? { x: 0, z: 0 } : flat(wx - x, wz - z);
       }
     }
-    if (to) this.goal = { x: (to.min.x + to.max.x) / 2, z: (to.min.z + to.max.z) / 2, floor: to };
     return dir;
   }
 
