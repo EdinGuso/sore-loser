@@ -65,7 +65,7 @@ export const VALUES: Record<Value, Look> & { fireInterval: Row & { low: true } }
   rate: { sign: 'rate', up: 'Shoot faster', down: 'Shoot slower' },
   gravity: { chips: () => [chip('flat', [['straight']], 'Bullets do not drop')] },
   homing: { chips: () => [good([['homing']], 'Bullets follow the enemy')] },
-  last: { chips: () => [good([['damage', `${LAST_WORD}x`]], `The last bullet of ${GUN.ammo} hits ${LAST_WORD}x as hard`, 'lastBullet'), good([['damage']], 'More bullets: even harder', 'ammo')] },
+  last: { chips: () => [good([['damage', `${LAST_WORD}x`]], `The last bullet of ${GUN.ammo} hits ${LAST_WORD}x as hard`, 'lastBullet'), good([['damage']], `More bullets: even harder. With only 1 bullet: ${1 + POWER.lastMore}x`, 'ammo')] },
   bloom: { chips: () => [good([['damage', `${pct(POWER.bloomMore)}/s`]], 'Hits harder for each second in flight. Fast bullets grow faster', 'grow')] },
   back: { chips: () => [good([['comeBack']], 'Missed bullets fly back', 'onMiss'), good([['ammo', '+1']], 'Catch them for ammo', 'comeBack')] },
   mark: { chips: () => [good([['mark'], ['see']], 'Your hits mark them, seen through walls', 'onHit'), good([['damage', pct(POWER.markMore)], ['team', pct(POWER.markTeam)]], 'Marked: more damage from you and your team', 'mark')] },
@@ -97,7 +97,7 @@ export const VALUES: Record<Value, Look> & { fireInterval: Row & { low: true } }
   echo: { chips: (v) => [good([['echo', pct(v)]], `Every shot comes again after ${POWER.echoAfter} s, from the same place`)] },
   ram: { chips: () => [good([['ram'], ['damage', `${POWER.ramDamage}x`]], `Run into enemies: ${POWER.ramDamage}x the damage of your shot, and they fly. A block stops you`)] },
   vacuum: { chips: () => [good([['vacuum', `${POWER.vacuumEvery}th`], ['damage', `${POWER.vacuumDamage * POWER.splash}x`]], `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts: up to ${POWER.vacuumDamage * POWER.splash}x the damage of your shot`)] },
-  piano: { chips: () => [good([['piano'], ['damage', `${POWER.pianoDamage}x`]], `An enemy drops below half health, or to half when your next shot is enough: a very fast piano with ${POWER.pianoDamage}x the damage of your shot, once for each`, 'foeHalf'), chip('flat', [['sendBack']], 'They can block it back', 'onBlock')] },
+  piano: { chips: () => [good([['piano'], ['damage', `${POWER.pianoDamage}x`]], `An enemy drops below half health, or to exactly half with a very strong gun: a very fast piano with ${POWER.pianoDamage}x the damage of your shot, once for each`, 'foeHalf'), chip('flat', [['sendBack']], 'They can block it back', 'onBlock')] },
   sale: { chips: () => [good([['allWays', `${POWER.saleEach}x`]], 'Bullets in all directions for each one you used', 'reload')] },
 };
 
