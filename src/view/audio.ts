@@ -30,6 +30,7 @@ const PICKED = [[77, 81], [77, 81, 84], [74, 77, 81, 84, 89], [77, 81, 84, 89, 9
 
 /** Half tones that every quick knock-out goes up. All of them stay in the D minor of the music. */
 const CLIMB = [0, 3, 5, 7, 10, 12];
+
 /** All sounds and the music are worked out by code, there are no audio files. What they are made of is in src/sound. */
 export class Sound {
   private ctx: AudioContext | null = null;
