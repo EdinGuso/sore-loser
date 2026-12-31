@@ -19,7 +19,7 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 | W A S D | Move |
 | Space | Jump, again in the air for a double jump |
 | Left mouse | Shoot |
-| Right mouse or E | Block: reflects bullets, prevents fall damage |
+| Right mouse or E | Block: reflects bullets, prevents fall damage. A mouse on the shield shows it until you have blocked once |
 | R | Reload |
 | Tab | Hold to see all players and their cards. In Anger Management: open and close the drawer with all cards. In the menus: go to the next button |
 | Left, right mouse while out | Watch another teammate |
@@ -61,7 +61,7 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 
 ## Privacy
 
-There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, language, settings and options on your own PC, and the code of the last game you joined with a random number, so that you get your place back.
+There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, language, settings and options on your own PC, whether you have blocked before and read the notes about flashes and the internet address, and the code of the last game you joined with a random number, so that you get your place back.
 
 - GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
 - When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
@@ -198,7 +198,7 @@ An arena can have a small version for teams of up to two and a large one for tea
 
 In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
-- Five modes, always visible, each with its own face: Classic, Quick, Sniper (Glass and fast bullets, one hit is enough, also for a smaller team), Hockey and Chaos. A mode sets all options but the arenas and the strength of the bots, which stay as you have chosen them. Everything can be changed afterwards.
+- Five modes, always visible, each with its own face: Classic, Quick, Sniper (Glass and fast bullets, one hit is enough, also for a smaller team), Hockey and Chaos. A mode sets all options but the arenas and the strength of the bots, which stay as you have chosen them. Everything can be changed afterwards. What a mode is about stands in one sentence above GO, when nothing more important does.
 - The button with the sliders opens all options on one page. It is yellow when something is chosen beside the mode.
   - As pictures, what people change often: rounds to win (1 to 100), fights per round, strength of the bots, arenas, one fun modifier (Moon, Ice, Rubber, Boom, Glass, Tiny, Vampires, or another one every round), how good the cards are, starting cards and who gets cards.
   - In a drawer, behind "9 more": health (50 to 300%), running speed, bullet speed, gravity (60 to 120%), fall damage, time to pick, time limit of a fight, friendly fire and help for the smaller team.
