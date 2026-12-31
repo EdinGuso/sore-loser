@@ -717,12 +717,14 @@ export class Match {
     p.jumpsLeft = p.stats.airJumps;
     if (p.stats.flyer) p.fx.fly = POWER.flyTime;
     // If a platform is right above, push the player out from under it.
-    const h = BODY.half * p.stats.size + 0.6;
-    const roof = boxes.find((b) => b.kind === 'floor' && b.max.y > y &&
-      !b.glass && p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
-    if (roof && this.overtime >= 0 && roof.min.y < y + BODY.height * p.stats.size + 1) {
-      // The rising field leaves no room below the platform: throw the player through it.
-      p.pos.y = roof.max.y;
+    const near = (room: number): Box | undefined => {
+      const h = BODY.half * p.stats.size + room;
+      return boxes.find((b) => b.kind === 'floor' && b.max.y > y && !b.glass && p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h);
+    };
+    const above = this.overtime >= 0 ? near(-0.01) : undefined, roof = near(0.6);
+    if (above && above.min.y < y + BODY.height * p.stats.size + 1) {
+      // The rising field leaves no room below the platform: throw the player through it. Not from beside it, or whoever falls next to a tall one lands on its top.
+      p.pos.y = above.max.y;
       for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) p.pos.y = b.max.y;
     } else if (roof) {
       const exits = [
