@@ -31,7 +31,7 @@ test('nobody in Occupied is in the line of fire of an opponent when a fight begi
       }
       for (const p of m.players) { places.add(`${p.pos.x} ${p.pos.z}`); Object.assign(p, { alive: false, hp: 0 }); } // a draw, so the next fight begins without cards
       const { fight: before } = m;
-      while (m.fight === before || m.phase !== 'fight') step(m);
+      while (m.fight === before || m.phase !== 'fight') step(m, { reload: true }); // or it would wait for somebody, see nobody-plays.test.ts
     }
     assert.ok(places.size === 2 * Math.max(a, b) && pairs.size >= 2 * a * b, `only ${places.size} places and ${pairs.size} pairs at ${a} against ${b}`);
   }
