@@ -349,7 +349,7 @@ export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Ob
  * The least and the most of a value, also with host options and fun modifiers. Only where more would change nothing or the
  * computer needs it: whoever has collected cards for one thing is meant to get wild. All others go from 0 to LARGEST.
  */
-const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
+export const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   fireInterval: [DT], // one shot per step
   bulletSpeed: [1, 4000], // from there on, a bullet crosses every arena in one step
   pellets: [1, POWER.pelletsMost],

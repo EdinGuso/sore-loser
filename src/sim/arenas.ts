@@ -61,7 +61,7 @@ const glass = (b: Box): Box => ({ ...b, glass: 50 });
 const ice = (b: Box): Box => ({ ...b, ice: true });
 const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
 const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
-/** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and moveTo in match.ts. */
+/** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and roomNear in match.ts. */
 const wall = (x: number, z: number, w: number, d: number): Box => ({ ...cover(x, -1.4, z, w, 120, d), skin: 'wall' });
 
 /** The roof of a closed room, above its walls. So thick that nobody gets on top of it. */

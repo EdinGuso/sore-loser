@@ -1,6 +1,6 @@
 import { ARENAS, arenasFor, layoutOf } from './arenas.ts';
 import type { Arena } from './arenas.ts';
-import { isCardId, statsFor } from './cards.ts';
+import { isCardId, LIMITS, statsFor } from './cards.ts';
 import type { CardId, Family, Stats } from './cards.ts';
 import { BLOCK, BODY, BOUNCY, DT, FALL, GUN, HEALTH, MAX_LAG, MOVE, POWER, ROUND } from './config.ts';
 import { add, asin, atan2, clamp, copy, cos, dist, dot, hypot, len, lob, makeRng, norm, rand, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
@@ -622,7 +622,7 @@ export class Match {
   /**
    * Whoever is inside a box, because something came to them or carried them there, takes the shortest way to a free place: straight out of
    * that box, and out of the next one if there is one, at most three times. A step up below 0.3 m counts as nothing, so what comes up
-   * from below lifts them. If there is no such way, they go up until there is room.
+   * from below lifts them. If there is no such way, see roomNear.
    */
   private getOut(p: Player, boxes: Box[]): void {
     const h = BODY.half * p.stats.size + 1e-4, tall = BODY.height * p.stats.size + 1e-4, from = p.pos;
@@ -780,18 +780,51 @@ export class Match {
     p.vel = add(p.vel, dir, amount / p.stats.size);
   }
 
-  /** Puts a player somewhere else at once. Sizes differ, so it may have to go up until there is room. Below a roof there is always enough for the largest, see tests/arenas.test.ts. */
-  moveTo(p: Player, pos: V3): void {
-    const { boxes } = this;
-    p.pos = copy(pos);
-    const h = BODY.half * p.stats.size + 1e-4;
-    for (let b; (b = boxes.find((x) => this.isIn(p, x))); ) {
-      if (b.max.y <= MOVE.ceiling) { p.pos.y = b.max.y; continue; }
-      if (b.min.y > pos.y) { p.pos.y = b.min.y - BODY.height * p.stats.size - 1e-4; continue; } // its roof
-      // The wall of a closed room: nobody belongs on top of it, so back to the side they came from.
-      const k = pos.x <= b.min.x || pos.x >= b.max.x ? 'x' : 'z';
-      p.pos[k] = pos[k] < (b.min[k] + b.max[k]) / 2 ? b.min[k] - h : b.max[k] + h;
+  /**
+   * The nearest place where this player has room: aside, out of one box after the other. The fall from there is part of the way, so nobody
+   * is put over an edge when there is ground near. Up only onto what stands beside them and a jump would reach, never onto what is overhead.
+   */
+  private roomNear(p: Player, from: V3): V3 {
+    const { boxes } = this, half = BODY.half * p.stats.size, h = half + 1e-4, tall = BODY.height * p.stats.size + 1e-4;
+    const walls = boxes.filter((b) => b.max.y > MOVE.ceiling), seen = new Set<string>(), open: { at: V3; far: number; free?: true }[] = [];
+    const go = (x: number, y: number, z: number, far: number): void => { open.push({ at: v3(x, y, z), far }); };
+    /** The height of the ground below somebody so wide, or of the energy field. */
+    const ground = ({ x, y, z }: V3, r: number): number => boxes.reduce((top, { min, max }) =>
+      (max.y < y + 0.01 && x + r > min.x && x - r < max.x && z + r > min.z && z - r < max.z ? Math.max(top, max.y) : top), Math.min(y, this.fieldY));
+    // Whoever stood here may have been larger, with only a foot on the ground. So ground counts as far as the largest foot reaches.
+    // Whoever was in the air has the same fall for nothing. Only over the abyss it is worth a short way to get onto something.
+    const reach = BODY.half * LIMITS.size![1]!, below = ground(from, reach), before = from.y - below - (below > this.fieldY ? 0 : 2 * reach);
+    go(from.x, from.y, from.z, 0);
+    while (open.length) {
+      const next = open.reduce((a, b) => (b.far < a.far ? b : a)), { at, far, free } = next, { x, y, z } = at, key = `${x},${y},${z}`;
+      if (free) return at;
+      open.splice(open.indexOf(next), 1);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      p.pos = at;
+      const b = boxes.find((o) => this.isIn(p, o));
+      if (!b) {
+        if (segBoxes(v3(from.x, from.y + 0.1, from.z), v3(x - from.x, 0, z - from.z), walls)) continue; // outside the room
+        const deeper = Math.max(0, y - ground(at, half) - before);
+        open.push({ at, far: far + deeper, free: true });
+        if (deeper) for (const { min, max } of boxes) if (Math.abs(max.y - y) < 0.01) {
+          const nx = clamp(x, min.x - half / 2, max.x + half / 2), nz = clamp(z, min.z - half / 2, max.z + half / 2), way = Math.max(Math.abs(nx - x), Math.abs(nz - z));
+          if (way < reach) go(nx, y, nz, far + Math.abs(nx - x) + Math.abs(nz - z));
+        }
+        continue;
+      }
+      const { min, max } = b;
+      for (const way of [min.x - h, max.x + h]) go(way, y, z, far + Math.abs(way - x));
+      for (const way of [min.z - h, max.z + h]) go(x, y, way, far + Math.abs(way - z));
+      if (min.y > from.y) go(x, min.y - tall, z, far + y + tall - min.y);
+      else if (max.y - from.y < (MOVE.jump * MOVE.jump) / (2 * MOVE.gravity)) go(x, max.y, z, far + max.y - y);
     }
+    return from;
+  }
+
+  /** Puts a player somewhere else at once, or where they do not fit there, as near as they do. */
+  moveTo(p: Player, pos: V3): void {
+    p.pos = copy(this.roomNear(p, copy(pos)));
     p.prev = copy(p.pos);
     p.vel = v3();
     // Shots of delayed players must not count at the old place.
