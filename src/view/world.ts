@@ -19,6 +19,7 @@ const SKY = `uniform vec3 sky; uniform vec3 low; uniform vec3 cover; uniform vec
     float up = v.y;
     vec3 c = mix(low * mix(.45 + .1 * heat, 1., late), sky, smoothstep(-.05, .45, up));
     c = mix(c, mix(sky * .3, mix(sky, low, .08) * .62, late) + field * .03, smoothstep(.02, -.3, up)); // dark below, so that the energy field stands out
+    c = mix(c, sun, late * .6 * smoothstep(.01, .13, up) * smoothstep(.45, .13, up)); // gold above the horizon. The horizon itself is low, which has to differ from the floor, or nobody sees where that ends
     if (up > 0.) {
       // Soft clouds made of bent waves
       vec3 n = v * 2.3 + vec3(0., 0., time * .01);
