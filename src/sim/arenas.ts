@@ -518,8 +518,11 @@ const flamingo = (x: number, top: number, z: number, far: number, period: number
   const at = back ? z + far : z, way = back ? -far : far, go = (b: Box): Box[] => pair(move(b, 0, 0, way, period, phase + (back ? 0.5 : 0), 0.06));
   return [...go(skin('flamingo', floor(x, top, at, 3.6, 5.2, 0.9))), ...go(skin('neck', cover(x, top, at + Math.sign(way) * 1.8, 1.3, 2.6, 1.5)))];
 };
-/** Leaves on stalks for whoever misses a bird. Deep enough that people of a normal size are not pushed by the birds above, and high enough that two jumps lead back up. */
-const lilies = (x: number, ...z: number[]): Box[] => z.flatMap((at) => pair(skin('lily', floor(x, -2, at, 4.2, 3.6, 0.5))));
+/**
+ * Leaves on stalks for whoever misses a bird. Deep enough that people of a normal size are not pushed by the birds above, and high enough that two jumps lead back up.
+ * They lie so close that nobody falls between two of them, and reach below the birds, or whoever misses the next jump lands in the river.
+ */
+const lilies = (x: number, ...z: number[]): Box[] => z.flatMap((at) => pair(skin('lily', floor(x, -2, at, 5, 4.8, 0.5))));
 /** So low that one sees and shoots over it from the birds, and only just hides behind it. */
 const bush = (x: number, z: number, d: number): Box[] => pair(skin('bush', cover(x, 0, z, 1.2, 1.55, d)));
 /** The trunk at the end of the river, where nothing moves, with two stumps. */
@@ -534,13 +537,13 @@ const palm = (x: number, z: number, w: number): Box[] => [...pair(skin('palm', c
 const FANS = { wide: 4.6, up: 2.6, period: 3.4 };
 /** x: with whom it stands up. The back row does it together with the front one, because what moves as one is drawn as one. */
 const cheer = (x: number, b: Box): Box => { const at = 0.8 - x / (MOVE.speed * FANS.period); return move(b, 0, FANS.up, 0, FANS.period, at - Math.floor(at)); };
-/** n: fans in the front row. deep: from the middle of the pitch to the stands. grumpy: the places x of the two in the front and in the back row who never get up. */
+/** n: fans in the front row. The banner behind the last row is so low that whoever fell off there gets back over it. deep: from the middle of the pitch to the stands. grumpy: the places x of the two in the front and in the back row who never get up. */
 function stadium(n: number, deep: number, entry: number, grumpy: [number, number]): Box[] {
   const { wide } = FANS, half = (n * wide) / 2 + 0.7, z = -deep - 1.3, row = (many: number): number[] => Array.from({ length: many }, (_, i) => (i - (many - 1) / 2) * wide);
   return [
     skin('pitch', floor(0, 0, 0, 2 * half, 2 * deep, 1.8)),
     ...[
-      floor(0, 0, z, 2 * half, 2.6, 3.4), floor(0, 4, z - 2.8, 2 * half, 3, 5), skin('banner', cover(0, 4, z - 4, 2 * half, 2.2, 0.6)),
+      floor(0, 0, z, 2 * half, 2.6, 3.4), floor(0, 4, z - 2.8, 2 * half, 3, 5), skin('banner', cover(0, 4, z - 4, 2 * half, 1.4, 0.6)),
       ...row(n).flatMap((x) => (x === grumpy[0] ? [skin('grump', cover(x, 0, z, 3, 1.2, 2.4)), skin('frown', floor(x, 3, z, 2.4, 2.4, 1.8))]
         : [cheer(x, skin('fan', cover(x, -3, z, 3, 4.2, 2.4))), cheer(x, skin('face', floor(x, 3, z, 2.4, 2.4, 6)))])),
       ...row(n - 1).map((x) => (x === grumpy[1] ? skin('grouch', floor(x, 5.6, z - 2.5, 2.7, 2.3, 3)) : cheer(x - wide / 2, skin('fanatic', floor(x, 5.6, z - 2.5, 2.7, 2.3, 5.4))))),
@@ -559,7 +562,7 @@ const faker = (x: number, z: number): Box[] => pair(skin('faker', cover(x, 0, z,
  * wide: the shaft. door: how high the fireplace is. wall: how thick the house is above it. rim: the bricks around the hole in the roof. up: so fast does the fire throw people out.
  */
 const SHAFT = { wide: 3.8, door: 4.7, wall: 0.8, rim: 0.7, up: 23.5 };
-/** deep: how far it goes down into the canal. */
+/** deep: how far it goes down into the canal. To the field, or whoever falls beside it is thrown up below it, again and again. */
 const home = (x: number, top: number, z: number, w: number, d: number, deep = 0): Box => skin('home', floor(x, top, z, w, d, top + deep));
 /** A house with a fireplace in the wall on the side of its team. at: the middle of that along z. */
 function fireside(x: number, top: number, z: number, w: number, d: number, at: number): Box[] {
@@ -1540,7 +1543,7 @@ export const ARENAS: Arena[] = [
       ...flamingo(-13, 0.6, -8.4, 6.7, 9, 0), ...flamingo(-13, 0.6, 1.7, 6.7, 9, 0, true),
       ...flamingo(-6.9, 1.2, 8.4, -6.7, 7.2, 0.3), ...flamingo(-6.9, 1.2, -1.7, -6.7, 7.2, 0.3, true),
       floor(0, 1.8, 0, 5.2, 10.4, 10.8), skin('nest', cover(0, 1.8, 0, 2, 2.2, 2)), ...palm(1.2, 4.6, 3.2), ...pair(floor(0, 0.6, 8.7, 4.6, 3.2, 9.6)),
-      ...lilies(-9.95, -9.6, -3.2, 3.2, 9.6), ...bush(-19, 0, 5.6), ...bush(-19, 9.6, 3.4), ...bush(-19, -9.6, 3.4),
+      ...lilies(-9.95, -10.6, -5.3, 0, 5.3, 10.6), ...bush(-19, 0, 5.6), ...bush(-19, 9.6, 3.4), ...bush(-19, -9.6, 3.4),
     ],
     spawns: spawns([-20.5, 0, -1.4], [-20.5, 0, 1.4], [-20.5, 0, -9.6], [-20.5, 0, 9.6]),
     large: {
@@ -1548,7 +1551,7 @@ export const ARENAS: Arena[] = [
         ...pair(floor(-22.4, 0, 0, 5.4, 38.4, 9)), ...trunk(18, 19.7, 2.7),
         ...[-11, -2.45, 6.1].flatMap((z, i) => [...flamingo(-15.4, 0.6, z, 4.9, 8, 0, i === 1), ...flamingo(-9.3, 1.2, -z, -4.9, 6.6, 0.3, i !== 1)]),
         floor(0, 1.8, 0, 10, 12.4, 10.8), floor(0, 4, 0, 5, 5, 2.2), ...palm(-3, 5.6, 3.8), ...pair(floor(0, 0.6, 10.4, 10, 4, 9.6)),
-        ...pair(skin('nest', cover(-3.95, 1.8, -2, 1.9, 1.5, 1.9))), ...lilies(-12.35, -11.4, -3.8, 3.8, 11.4),
+        ...pair(skin('nest', cover(-3.95, 1.8, -2, 1.9, 1.5, 1.9))), ...lilies(-12.35, -11.4, -5.7, 0, 5.7, 11.4),
         ...bush(-21.4, 0, 6.4), ...bush(-21.4, 10.4, 3.6), ...bush(-21.4, -10.4, 3.6),
       ],
       spawns: spawns([-22.9, 0, -1.8], [-22.9, 0, 1.8], [-22.9, 0, -10.4], [-22.9, 0, 10.4]),
@@ -1570,9 +1573,9 @@ export const ARENAS: Arena[] = [
     text: 'In at the fireplace, out at the chimney. One of them is taken.',
     palette: { sky: '#1c1248', low: '#c86a8a', body: '#4a3a5a', top: '#dacbbd', cover: '#9a3048', glow: '#f0d8c0', accent: '#ffe23d', field: '#0f9a8a' },
     boxes: [
-      home(0, 5.4, 0, 6.4, 6.4, 2.4), ...stuck(5.4),
+      home(0, 5.4, 0, 6.4, 6.4, 9.4), ...stuck(5.4),
       ...[
-        street(-19.6, -4.2, 14.5), ...fireside(-10.3, 6.6, 5.6, 8.2, 8.2, 6.2), home(-10.2, 4.4, -6.2, 7.6, 7.6), home(0, 9, -11, 5.2, 5.2, 2.4), balcony(-3.9, 6.7, -10.6, 2.6, 2.6), boat(-5.8, 3.2),
+        street(-19.6, -4.2, 14.5), ...fireside(-10.3, 6.6, 5.6, 8.2, 8.2, 6.2), home(-10.2, 4.4, -6.2, 7.6, 7.6), home(0, 9, -11, 5.2, 5.2, 9.4), balcony(-3.9, 6.7, -10.6, 2.6, 2.6), boat(-5.8, 3.2),
         shed(-12.6, -2.4, 1.5), present(-9.2, -11.3), sack(-13.3, 6.6, 2.6), ...chimney(-12, 4.4, -7.8).slice(0, 1), snowman(-5.7, -13.2), fir(-18.5, 0.6),
       ].flatMap(pair),
     ],
@@ -1580,9 +1583,9 @@ export const ARENAS: Arena[] = [
     spawns: spawns([-17.6, 0, 4], [-17.6, 0, -3.6], [-17.6, 0, 8.4], [-17.6, 0, -9.6]),
     large: {
       boxes: [
-        home(0, 5.8, 0, 7.6, 7.6, 2.4), ...stuck(5.8),
+        home(0, 5.8, 0, 7.6, 7.6, 9.4), ...stuck(5.8),
         ...[
-          street(-25.2, -4.8, 19), ...fireside(-13.1, 7, 3.7, 9, 8.6, 4.4), ...fireside(-10.6, 6.6, 14.7, 8, 7.6, 15.4), home(-12.7, 4.6, -9.4, 9, 8.4), home(0, 9.3, -13, 6, 6, 2.4), balcony(-4.4, 6.9, -12.4, 2.8, 2.8), boat(-6.9),
+          street(-25.2, -4.8, 19), ...fireside(-13.1, 7, 3.7, 9, 8.6, 4.4), ...fireside(-10.6, 6.6, 14.7, 8, 7.6, 15.4), home(-12.7, 4.6, -9.4, 9, 8.4), home(0, 9.3, -13, 6, 6, 9.4), balcony(-4.4, 6.9, -12.4, 2.8, 2.8), boat(-6.9),
           shed(-15.6, -5.2, -0.6), present(-18.5, -9.8), present(-11, -14.9), sack(-16.4, 7, 0.5), sack(-13.4, 6.6, 11.9), ...chimney(-15, 4.6, -11.4).slice(0, 1), snowman(-20.6, -1.5), snowman(-5.9, 9.4), fir(-20.4, 10.4),
         ].flatMap(pair),
       ],
@@ -1614,7 +1617,7 @@ export const ARENAS: Arena[] = [
   },
   {
     name: 'Domino Effect', fits: [1, 4],
-    text: 'The white dominoes stand. The red ones fall.',
+    text: 'The white dominoes stand. The red ones sink.',
     palette: { sky: '#145048', low: '#a8d8b8', body: '#3a2a30', top: '#3f7f5a', cover: '#7a3cc0', glow: '#fff4d0', accent: '#ffe23d', field: '#7a2ad0' },
     boxes: [
       ...pair(floor(-16.4, 0, 0, 8.8, 24, 2)), deep('doubleSix', 0, 4.8, 0, 4.6, 3.8),

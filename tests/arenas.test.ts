@@ -227,6 +227,34 @@ test('the fireplaces of Stuck Again bring everybody up onto the roof, small or l
   assert.equal(tested, 24);
 });
 
+// Beside the houses in the canal people were thrown up below the house again and again, and behind the last row of the stadium nobody got over the banner.
+test('whoever falls beside a house in the canal of Stuck Again, or behind the fans of The Wave, gets back up', () => {
+  let tested = 0;
+  const burns = (arena: Arena, at: V3, to: Partial<Cmd>, jump = -1): number => {
+    const m = fightIn(arena, [at], { timeLimit: 0 }), me = m.players[0];
+    let burnt = 0;
+    for (let i = 0, since = 0; i < 400 && burnt < 4; i++, since++) {
+      m.players[1].pos = v3(0, 60, 0);
+      if (wait(m, 1, burnt && me.pos.y > 0 ? { ...to, jump: since === jump } : {}).some((e) => e.type === 'fallBounce' && e.id === 0)) { burnt++; since = 0; me.hp = me.stats.maxHp; }
+      if (me.grounded) return burnt;
+    }
+    return 9;
+  };
+  for (const arena of ARENAS.filter((a) => a.name === 'Stuck Again').flatMap(layouts)) {
+    const [street] = arena.boxes.filter((b) => b.skin === 'street' && b.min.x > 0), tower = arena.boxes.find((b) => b.skin === 'home' && b.max.z < -5 && b.min.x < 0 && b.max.x > 0)!;
+    for (const z of [tower.min.z + 1, (tower.min.z + tower.max.z) / 2, tower.max.z - 1]) {
+      assert.ok(burns(arena, v3((street.min.x + tower.max.x) / 2, 0, z), { moveX: 1 }) <= 2, `${arena.fits} at ${z}`);
+      tested++;
+    }
+  }
+  for (const arena of ARENAS.filter((a) => a.name === 'The Wave').flatMap(layouts)) {
+    const banner = arena.boxes.find((b) => b.skin === 'banner' && b.min.z > 0)!;
+    assert.ok(Array.from({ length: 12 }, (_, i) => burns(arena, v3(0, 0, banner.max.z + 0.8), { moveZ: -1 }, 36 + 2 * i)).some((n) => n === 1), `${arena.fits}`);
+    tested++;
+  }
+  assert.equal(tested, 8);
+});
+
 test('in Belly Flop, whoever just runs off a board is thrown to the next one, small or large, and lands behind its end', () => {
   for (const arena of ARENAS.filter((a) => a.name === 'Belly Flop').flatMap(layouts)) for (const start of arena.boxes.filter((b) => b.skin === 'springboard' && b.max.y === 3 && b.min.x < 0)) for (const size of [0.35, 1, 2, 3]) {
     const m = fightIn(arena, [v3(start.min.x + 1, 3, (start.min.z + start.max.z) / 2)], { timeLimit: 0 }), me = m.players[0];
