@@ -182,6 +182,19 @@ const domino = (color: string, top: string, ink: (n: number) => string): Skin['p
   ];
 };
 
+/** Flying Trapeze */
+const VELVET = '#a01440', SATIN = '#d8ccb0', MIDNIGHT = '#2c2c72', PALE = '#cfc6b0', BRASS = '#e8c440', ROPE = '#cfc6ae';
+/** A drum of the circus: cream stripes around it, a rim of brass above and below, and a pale top that says: jump here. */
+const drummed = (color: string, top: string, every: number): Skin['parts'] => (size) => {
+  const { w, h, d } = size;
+  return [
+    prop('box', color, 0, 0, 0, w, h - 0.04, d), ...around(size, SATIN, 0.3, every * 0.42, h - 0.62, every), prop('box', BRASS, 0, 0, 0, w + 0.14, 0.22, d + 0.14), prop('box', BRASS, 0, h - 0.3, 0, w + 0.14, 0.28, d + 0.14),
+    prop('box', top, 0, h - 0.06, 0, w - 0.3, 0.07, d - 0.3),
+  ];
+};
+/** A star of three bars, painted on the ground. */
+const star = (x: number, y: number, z: number, w: number): Prop[] => [prop('spot', MIDNIGHT, x, y, z, w, 0.03, w), prop('spot', BRASS, x, y, z, w * 0.72, 0.05, w * 0.72), prop('spot', MIDNIGHT, x, y, z, w * 0.4, 0.07, w * 0.4)];
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -1005,6 +1018,50 @@ export const SKINS: Record<string, Skin> = {
       ...[-1, 1].flatMap((s) => [2.6, 5].flatMap((low) => DOTS[5].map(([a, b]) => prop('spot', INK, s * (w / 2 + 0.05), h - low - 0.24 + b * 0.65, a * 0.65, 0.1, 0.48, 0.48, 'x')))),
     ],
   },
+  // Flying Trapeze
+  safetynet: { instead: true, parts: ({ w, h, d }) => {
+    const nx = Math.round(w / 1.3), nz = Math.round(d / 1.3);
+    return [
+      prop('box', '#3f3a72', 0, 0, 0, w - 0.2, h - 0.08, d - 0.2), ...times(nx - 1, (i) => [prop('plain', ROPE, ((i + 1) / nx - 0.5) * w, h - 0.12, 0, 0.12, 0.11, d - 0.4)]), ...times(nz - 1, (i) => [prop('plain', ROPE, 0, h - 0.12, ((i + 1) / nz - 0.5) * d, w - 0.4, 0.12, 0.12)]),
+      ...[-1, 1].flatMap((s) => [prop('box', VELVET, 0, 0, s * (d / 2 - 0.3), w, h, 0.6), prop('box', BRASS, 0, h - 0.04, s * (d / 2 - 0.3), w, 0.06, 0.12), ...times(Math.floor(w / 3), (i) => [prop('plain', SATIN, (i - (Math.floor(w / 3) - 1) / 2) * 3, h - 0.05, s * (d / 2 - 0.3), 1.5, 0.06, 0.62)])]),
+    ];
+  } },
+  stand: { parts: (size) => [...around(size, SATIN, 0.1, 1, size.h - 0.7, 2), prop('box', BRASS, 0, size.h - 0.42, 0, size.w + 0.08, 0.2, size.d + 0.08)] },
+  drum: { instead: true, parts: drummed(MIDNIGHT, PALE, 1) },
+  stool: { instead: true, parts: (size, b) => [...drummed('#2f8a5a', PALE, 0.8)(size, b), ...star(0, size.h - 0.03, 0, 1.9)] },
+  perch: { instead: true, parts: ({ w, h, d }) => [prop('box', MIDNIGHT, 0, 0, 0, w, h - 0.05, d), prop('box', BRASS, 0, 0.14, 0, w + 0.12, 0.26, d + 0.12), prop('box', PALE, 0, h - 0.06, 0, w - 0.24, 0.06, d - 0.24), ...star(0, h - 0.03, 0, 1.7)] },
+  pole: { instead: true, parts: ({ w, h, d }) => times(Math.round(h / 0.8), (i) => { const n = Math.round(h / 0.8); return [prop('tube', i % 2 ? SATIN : VELVET, 0, (i / n) * h, 0, w, h / n + 0.01, d)]; }) },
+  wire: { instead: true, parts: ({ w, h, d }) => [prop('box', ROPE, 0, 0, 0, w, h - 0.03, d), ...times(Math.floor(w / 1.2), (i) => [prop('plain', BRASS, (i - (Math.floor(w / 1.2) - 1) / 2) * 1.2, 0.02, 0, 0.16, h - 0.02, d + 0.04)])] },
+  // Two ropes at the sides, so that none is between the player and the camera on the way across.
+  trapeze: {
+    instead: true,
+    beyond: ({ h, d }) => [-1, 1].map((z) => prop('spot', ROPE, 0, h, z * (d / 2 - 0.12), 0.09, 12, 0.09)),
+    parts: ({ w, h, d }) => [
+      prop('box', BRASS, 0, 0, 0, w, h - 0.02, d), prop('box', '#e8d890', 0, h - 0.05, 0, w - 0.5, 0.06, d - 0.5), ...[-1, 1].flatMap((s) => [prop('box', VELVET, s * (w / 2 - 0.35), 0.02, 0, 0.4, h, d + 0.02), prop('bead', SATIN, 0, h - 0.1, s * (d / 2 - 0.12), 0.3, 0.3, 0.3)]),
+    ],
+  },
+  popcorn: { instead: true, parts: (size) => {
+    const { w, h, d } = size;
+    return [
+      prop('box', VELVET, 0, 0, 0, w, h - 0.35, d), ...around(size, SATIN, 0.02, 0.24, h - 0.4, 0.48).map((p): Prop => ({ ...p, shape: 'plain' })), prop('box', '#e8dca8', 0, h - 0.5, 0, w - 0.1, 0.3, d - 0.1),
+      ...times(16, (i) => { const x = ((i % 4) - 1.5) * 0.48 + (i % 3) * 0.06 - 0.06, z = (Math.floor(i / 4) - 1.5) * 0.48 + (i % 2) * 0.08 - 0.04; return [prop('bead', i % 3 ? '#fbf2d0' : '#f0dc90', x, h - 0.42 + (1 - Math.hypot(x, z) / 1.6) * 0.4, z, 0.62, 0.42, 0.62)]; }),
+    ];
+  } },
+  // It looks towards the other side, with its trunk up and a hat that is too small.
+  elephant: { instead: true, parts: ({ w, h, d }) => {
+    const grey = '#a99cc4', dark = '#8a7cab', pale = '#c6bbd8', x = w / 2;
+    return [
+      ...[-x + 0.5, 0.4].flatMap((k) => [-1, 1].flatMap((s) => [prop('tube', dark, k, 0, s * (d / 2 - 0.4), 0.8, 1.1, 0.8), ...[-0.2, 0, 0.2].map((t) => prop('plain', SATIN, k + 0.36, 0, s * (d / 2 - 0.4) + t, 0.16, 0.2, 0.18))])),
+      prop('soft', grey, -0.5, 0.55, 0, w - 1, h - 0.75, d), prop('soft', VELVET, -0.55, 0.9, 0, 1.3, h - 1.03, d + 0.1), prop('box', BRASS, -0.55, 0.86, 0, 1.36, 0.14, d + 0.14),
+      prop('ball', grey, x - 0.75, 0.95, 0, 1.7, 1.65, 1.6), ...[-1, 1].flatMap((s) => [
+        prop('ball', dark, x - 1.05, 0.95, s * 0.98, 0.34, 1.6, 1), prop('ball', '#e8a8bc', x - 0.96, 1.1, s * 1.02, 0.3, 1.24, 0.74), prop('ball', '#ffffff', x - 0.16, 1.95, s * 0.36, 0.3, 0.4, 0.34), prop('bead', '#181424', x - 0.03, 2, s * 0.36, 0.16, 0.24, 0.2),
+        prop('ball', SATIN, x - 0.02, 1.02, s * 0.44, 0.66, 0.24, 0.22),
+      ]),
+      ...[[0, 1.2, 0.5], [0.12, 0.85, 0.46], [0.16, 0.5, 0.42], [0.18, 0.18, 0.4]].map(([k, y, s]) => prop('ball', pale, x - 0.05 + k * 0.6, y, 0, s, 0.56, s)),
+      prop('cone', '#3fae6a', x - 0.8, h - 0.28, 0, 0.75, 0.62, 0.75), prop('bead', BRASS, x - 0.8, h + 0.18, 0, 0.2, 0.2, 0.2), prop('tube', dark, -x + 0.03, 1, 0, 0.14, 1.1, 0.14), prop('bead', '#4a3a5a', -x + 0.03, 0.8, 0, 0.26, 0.4, 0.26),
+    ];
+  } },
+  ball: { instead: true, parts: ({ w, h, d }) => [prop('ball', '#2f8a5a', 0, 0, 0, w * 1.04, h, d * 1.04), prop('ball', SATIN, 0, -0.02, 0, w * 1.06, h + 0.04, d * 0.36), prop('ball', SATIN, 0, -0.02, 0, w * 0.36, h + 0.04, d * 1.06), ...star(0, h - 0.04, 0, 0.7), prop('tube', MIDNIGHT, 0, 0, 0, w * 0.86, 0.3, d * 0.86)] },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
@@ -1225,6 +1282,29 @@ const hamster = (z: number, s: number): Prop[] => {
   ];
 };
 
+/** Flying Trapeze: rails with bunting high above the lanes of the swings, cannons around the pads of the stages, and an audience that has paid for a fall. half: the net, z: where the first row sits. */
+const circus = (half: number, z: number, lanes: number[], cannon: [number, number]): Prop[] => [
+  ...lanes.flatMap((at) => [prop('box', BRASS, 0, 18.4, at, 2 * half, 0.3, 0.3), ...times(half, (i) => [prop('cone', ['#f2e6cc', '#3fae6a', '#e0408a', '#8a5ae0'][i % 4], (i - (half - 1) / 2) * 2, 17.3, at, 0.3, 1, 0.3)])]),
+  // Behind the audience hangs the cloth of the tent. Three of the audience are the jury.
+  ...twice(
+    ...times(half + 5, (i) => [prop('box', i % 2 ? '#c4b696' : '#8a1238', (i - (half + 4) / 2) * 2, -9.5, -z - 5, 2, 15 + (i % 2) * 0.5, 0.4)]),
+    ...['10', '0', '10'].flatMap((mark, i) => { const x = (i - 1) * 2.6, y = -1.7; return [
+      prop('box', '#c8c0aa', x, y, -z + 0.75, 1.5, 1.2, 0.12), prop('box', '#6a4a3a', x, y - 1.9, -z + 0.72, 0.12, 1.9, 0.12), ...(mark === '10' ? [prop('box', '#b01850', x - 0.38, y + 0.2, -z + 0.8, 0.18, 0.8, 0.1)] : []), prop('ring', '#b01850', x + (mark === '10' ? 0.2 : 0), y + 0.2, -z + 0.8, 0.66, 0.8, 0.12, 'z'),
+    ]; }),
+    prop('ring', MIDNIGHT, cannon[0], 4, cannon[1], 2.6, 0.45, 2.6), prop('ring', BRASS, cannon[0], 4.3, cannon[1], 2.6, 0.18, 2.6),
+    ...[0, 1, 2].flatMap((row) => [
+      prop('box', VELVET, 0, -5.8 + row * 1.5, -z - row * 1.7, 2 * half, 1.5, 1.7),
+      ...times(Math.floor(half / 1.1), (i) => {
+        const x = (i - (Math.floor(half / 1.1) - 1) / 2) * 2.2 + (row % 2) * 0.8 - 0.4, y = -4.3 + row * 1.5, at = -z - row * 1.7, n = i * 5 + row * 3, tall = 1 + (n % 3) * 0.12;
+        return [
+          prop('box', ['#8a5ae0', '#3fae6a', '#d83a7a', '#e8d860', '#5a4a9a', '#c8b8e0'][n % 6], x, y, at, 1, tall, 0.8), prop('bead', ['#e8c8a8', '#a87858', '#f0d8c0', '#7a5040'][n % 4], x, y + tall - 0.05, at, 0.8, 0.8, 0.8),
+          ...[-0.17, 0.17].map((k) => prop('plain', '#201828', x + k, y + tall + 0.36, at + 0.34, 0.12, 0.17, 0.1)), prop('plain', n % 4 ? '#7a1830' : '#201828', x, y + tall + 0.12, at + 0.33, 0.2, n % 4 ? 0.1 : 0.22, 0.1),
+        ];
+      }),
+    ]),
+  ),
+];
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -1292,6 +1372,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...village(1), ...garland(-12, 4.2, -5.2, -0.6), ...garland(-11, 5.6, 8, 10.9), ...garland(1.4, 5, -10, -3.8), ...lantern(-5.3, 18.4), ...lantern(-24.6, 15), ...lantern(-24.6, -14.6), ...lantern(-5.3, -17), ...lantern(-18.2, -5)],
   ],
   'Who Ate the Middle?': [[...eaten(0), ...hamster(-30, 1)], [...eaten(1), ...hamster(-36, 1.2)]],
+  'Flying Trapeze': [circus(14, 16.4, [-2.2, 2.2], [-20, 8]), circus(19, 21, [-7.2, 0, 7.2], [-26, 13])],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
