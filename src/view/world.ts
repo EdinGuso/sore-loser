@@ -90,10 +90,11 @@ export class World {
         void main(){
           p = position.xz;
           float y = .25 * sin(p.x * .21 + time * .5) * sin(p.y * .17 - time * .4) + ring(p, 17., 3.) * 1.1;
-          gl_Position = projectionMatrix * viewMatrix * vec4(p.x, ${(FALL.y - 0.4).toFixed(2)} + y, p.y, 1.);
+          gl_Position = projectionMatrix * viewMatrix * vec4(p.x, modelMatrix[3].y - .2 + y, p.y, 1.);
         }`,
       fragmentShader: SHARED + FIELD,
     }));
+    this.field.position.y = FALL.y - 0.2;
     this.field.frustumCulled = false;
     this.field.renderOrder = 2;
 
