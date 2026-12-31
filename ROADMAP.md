@@ -6,10 +6,9 @@ What is planned and which bugs are known, in order. One line each where possible
 1. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first.
 2. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
 3. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
-4. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
-    a storm of bullets weaker, Switcheroo sometimes puts large players on a roof, and players above 240% cannot leave the street in Bad Neighbours.
-5. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
-6. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+4. Four rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, and one more quick gun can make
+    a storm of bullets weaker.
+5. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 

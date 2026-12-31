@@ -63,7 +63,7 @@ const glass = (b: Box): Box => ({ ...b, glass: 50 });
 const ice = (b: Box): Box => ({ ...b, ice: true });
 const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
 const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
-/** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and moveTo in match.ts. */
+/** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and roomNear in match.ts. */
 const wall = (x: number, z: number, w: number, d: number): Box => ({ ...cover(x, -1.4, z, w, 120, d), skin: 'wall' });
 
 /** The roof of a closed room, above its walls. So thick that nobody gets on top of it. */
@@ -938,7 +938,7 @@ export const ARENAS: Arena[] = [
       ...sofa(-5.4, 0, 0.8), ...fridge(-6.6, 0, -5.4), ...bath(-5.6, 4, -1.4), ...wardrobe(-6.8, 4, 2.8), ...chimney(-8, 8, -4.6), ...speaker(-4.6, 8, 3.4), ...sofa(-5, 8, -2.4), ...gnome(-12.8, 6.6),
       ...plank(4, -5.6, 6.4),
     ],
-    pads: [...pads(-11.6, 0, -6, 18), ...pads(-11.2, 0, 5.8, 22.5)],
+    pads: [...pads(-11.6, 0, -6, 18), ...pads(-11.2, 0, 5.8, 22.5), ...pads(0, 0, 2.2, 22.5, 1.4)],
     spawns: spawns([-11.8, 0, -1.4], [-11.8, 0, 1.4], [-11.8, 0, -3.3], [-11.8, 0, 3.3]),
     large: {
       boxes: [
@@ -948,7 +948,7 @@ export const ARENAS: Arena[] = [
         ...chimney(-9.4, 8, -9), ...speaker(-5.6, 8, -7), ...speaker(-5.6, 8, 5), ...sofa(-6.6, 8, 11), ...bath(-7.4, 8, -1), ...gnome(-14.6, -5), ...gnome(-14.6, 8.4),
         ...pair(skin('hedge', cover(-0.9, 0, -2.7, 1, 1.4, 3))), ...plank(4, -9, 8), ...plank(8, -14, 8),
       ],
-      pads: [...pads(-13.4, 0, -15, 18), ...pads(-13, 0, 0, 22.5), ...pads(-13.4, 0, 15, 18)],
+      pads: [...pads(-13.4, 0, -15, 18), ...pads(-13, 0, 0, 22.5), ...pads(-13.4, 0, 15, 18), ...pads(1.2, 0, -2.7, 22.5, 1.6)],
       spawns: spawns([-13.2, 0, -11], [-13.2, 0, -7], [-13.2, 0, 5.4], [-13.2, 0, 11]),
     },
   },
