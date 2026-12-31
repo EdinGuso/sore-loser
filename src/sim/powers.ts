@@ -160,7 +160,7 @@ export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
     fx.mark = POWER.markTime;
   }
   if (s.one) {
-    from.ammo = s.ammo;
+    from.ammo = s.ammo + s.loyal; // the bullet of Loyalty Card comes on top
     from.reloadT = 0;
     m.effect('one', from, b.pos);
   }
@@ -281,7 +281,7 @@ export function comeBack(m: Match, b: Bullet): boolean {
   if (!p.alive) return false;
   if (len(way) < POWER.backCatch) {
     if (p.stats.one) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
-    if (p.reloadT <= 0) p.ammo = Math.min(p.stats.ammo, p.ammo + 1);
+    if (p.reloadT <= 0) p.ammo = Math.max(p.ammo, Math.min(p.stats.ammo, p.ammo + 1));
     return true;
   }
   b.vel = scale(norm(add(scale(b.vel, 1 / speed), norm(way), 0.35)), speed);
@@ -449,7 +449,7 @@ export function clearance(m: Match, p: Player): void {
   const { stats: s } = p, n = clamp(POWER.saleEach * (s.ammo - p.ammo), POWER.saleLeast, POWER.bulletsEach), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const a = p.yaw + (i / n) * Math.PI * 2;
-    m.bullets.push(plain(p, kin(id, 400 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), s.damage * bonus(p), s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
+    m.bullets.push(plain(p, kin(id, 400 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), shotDamage(p), s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
   }
   m.effect('sale', p, centre(p));
 }

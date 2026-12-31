@@ -1,5 +1,6 @@
 import { CARDS, TIERS } from '../sim/cards.ts';
 import type { CardId } from '../sim/cards.ts';
+import { POWER } from '../sim/config.ts';
 import type { Match, Player } from '../sim/match.ts';
 import { beforeVacuum } from '../sim/powers.ts';
 import { bigEyes, FOE, headshot, INK, ME, OUT, shout, skinOf } from './draw.ts';
@@ -260,13 +261,14 @@ export class Hud {
     const at = (deg: number): string => `${(74 * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(74 * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
     if (p.reloadT > 0) {
       const arc = `M${at(42)}A74 74 0 0 0 ${at(-42)}`;
-      this.set('ammo', `reload ${before}`, `<path d="${arc}" stroke="${INK}" stroke-width="20"/><path class="fill" pathLength="100" d="${arc}" stroke="#fff" stroke-width="9"/>${sign}`);
+      // With Blank Cheque an empty gun shoots on for health meanwhile.
+      const heart = s.cheque && !left && p.hp > POWER.chequeStop ? `<g transform="translate(84 -20) scale(1.25)" color="${RED}" stroke="${INK}" stroke-width="6" paint-order="stroke">${SYMBOLS.health}</g>` : '';
+      this.set('ammo', `reload ${heart && 'hearts'} ${before}`, `<path d="${arc}" stroke="${INK}" stroke-width="20"/><path class="fill" pathLength="100" d="${arc}" stroke="#fff" stroke-width="9"/>${heart}${sign}`);
       $('ammo').querySelector<SVGElement>('.fill')!.style.strokeDasharray = `${Math.round(100 * (1 - p.reloadT / s.reload))} 200`;
       return;
     }
-    if (s.cheque && !left) { this.set('ammo', `hearts ${before}`, `<g transform="translate(56 -20) scale(1.25)" color="${RED}" stroke="${INK}" stroke-width="6" paint-order="stroke">${SYMBOLS.health}</g>${sign}`); return; }
     if (this.last.ammo === dots) return;
-    const many = s.ammo > MOST_BULLETS, n = many ? 1 : s.ammo, step = Math.min(14, 150 / Math.max(1, n - 1)), size = Math.min(7.5, step * 0.62);
+    const many = s.ammo > MOST_BULLETS, n = many ? 1 : Math.max(s.ammo, left), step = Math.min(14, 150 / Math.max(1, n - 1)), size = Math.min(7.5, step * 0.62);
     const look = (i: number): [string, number] => (i >= left ? [INK, 1] : i === 0 && s.last ? [GOLD, 1.25] : i === left - 1 && coin === 'lucky' ? [GOLD, 1.45] : i === left - 1 && coin ? [GREY, 1] : ['#fff', 1]);
     this.set('ammo', dots, Array.from({ length: n }, (_, k) => {
       const i = many ? left - 1 : k, [color, grow] = look(i), deg = (n - 1) * step * 0.5 - k * step, [x, y] = at(deg).split(' ');

@@ -145,7 +145,7 @@ test('Mystery Box gives two common cards, known before the click', () => {
 test('Plagiarism copies the best and newest card of the opponents that is any use', () => {
   assert.equal(copied([], [['one']]), null);
   assert.equal(copied(['copy'], [['big', 'glass', 'mood', 'jump']]), 'mood');
-  assert.equal(copied(['copy', 'rapid'], [['copy', 'one', 'glass']]), 'glass', 'One and Done does not go with Trigger Happy');
+  assert.equal(copied(['copy', 'one'], [['copy', 'one', 'glass']]), 'glass', 'nobody needs a second One and Done');
   const m = fight([['copy'], ['big.e']]);
   assert.equal(m.players[0].stats.damage, statsFor(['copy', 'big.e']).damage);
   assert.deepEqual(m.players[0].cards, ['copy']);
@@ -186,7 +186,7 @@ test('Recoil Therapy: shooting down carries you up, as fast with a quick gun', (
   assert.ok(Math.abs(quick - slow) < 1.5, `${quick} instead of ${slow}`);
 });
 
-test('Blank Cheque: shooting goes on for health, but never below 10, and reloads afterwards', () => {
+test('Blank Cheque: an empty gun reloads and shoots on for health meanwhile, clicked or held, but never below 10', () => {
   const m = fight([['cheque']]), p = m.players[0], fire = { fire: true, aim: v3(0, 90, 0) };
   place(m, v3(0, 0, 0), v3(7, 0, 0));
   p.ammo = 0;
@@ -194,11 +194,15 @@ test('Blank Cheque: shooting goes on for health, but never below 10, and reloads
   wait(m, 120, fire);
   assert.equal(p.hp, 10);
   assert.ok(m.events.some((e) => e.type === 'shoot' && e.look === LOOK.paid));
-  Object.assign(p, { reloadT: 0, ammo: 0, hp: 90 });
-  wait(m, 20, fire);
-  assert.equal(p.reloadT, 0);
-  wait(m, 2);
-  assert.ok(p.reloadT > 0);
+  for (const more of [[], ['last'], ['retreat'], ['reload.r'], ['sniper']] as CardId[][]) for (const held of [1, 0]) {
+    const n = fight([['cheque', ...more]], { health: 300 }), q = n.players[0], { stats: s } = q, looks: number[] = [];
+    for (let i = 0; i < 600; i++) { n.events = []; wait(n, 1, { ...fire, fire: !!held || i % 15 < 5 }); for (const e of n.events) if (e.type === 'shoot' && e.id === 0) looks.push(e.look); }
+    const paid = looks.filter((x) => x === LOOK.paid).length, times = looks.indexOf(LOOK.paid);
+    assert.equal(times, s.ammo, `${more} ${held}: the bullets come first`);
+    assert.ok(paid > 0 && looks.slice(times).some((x) => x !== LOOK.paid), `${more} ${held}: ${paid} paid of ${looks.length}, and then a full gun again`);
+    assert.ok(q.hp < 300 && q.hp > 230, `${q.hp}`);
+    if (more[0] === 'last') assert.ok(looks.filter((x) => x === LOOK.last).length > 1);
+  }
 });
 
 test('One and Done: a hit reloads at once, a miss takes a second', () => {
@@ -210,6 +214,26 @@ test('One and Done: a hit reloads at once, a miss takes a second', () => {
   wait(m, 3);
   assert.deepEqual([p.ammo, p.reloadT], [1, 0]);
   assert.equal(statsFor(['one', 'reload.r', 'reload.r', 'reload.r']).reload, POWER.oneReload);
+});
+
+test('One and Done: every card for the gun still does something, in both orders', () => {
+  const one = statsFor(['one']), near = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-9, `${a} instead of ${b}`);
+  for (const id of ['reload', 'reload.r', 'mag', 'mag.r', 'rapid', 'rapid.r', 'rapid.e', 'last', 'loyal', 'vacuum', 'cheque'] as CardId[]) {
+    assert.ok(useful(['one'], id) && useful([id], 'one'), id);
+    assert.equal(statsFor(['one', id]).ammo, 1);
+  }
+  near(statsFor(['one', 'mag', 'mag']).damage, one.damage * (1 + 8 * POWER.oneMore));
+  near(statsFor(['one', 'sniper']).damage, one.damage * 1.6); // fewer bullets cost nothing, as before
+  near(statsFor(['one', 'rapid']).reload, one.reload / 1.3);
+  near(statsFor(['one', 'boom']).reload, one.reload); // a slower gun costs nothing here, as before
+  assert.ok(!useful(['one', 'reload.r', 'reload.r'], 'reload.r'), 'the reload is at its limit, two more bullets are little');
+  const shot = (cards: CardId[]): number => { const m = fight([cards]); wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); return m.bullets[0].damage / m.players[0].stats.damage; };
+  near(shot(['one', 'last']), 1 + POWER.lastMore);
+  const paid = fight([['one', 'cheque']]), all: number[] = [];
+  for (let i = 0; i < 60; i++) { const was = new Set(paid.bullets); wait(paid, 1, { fire: true, aim: v3(0, 90, 0) }); all.push(...paid.bullets.filter((b) => !was.has(b)).map((b) => Math.round(b.damage))); }
+  assert.deepEqual(all, [108, 34, 34, 34], 'the big one, and small ones while it reloads');
+  const m = fight([['one', 'loyal']], { health: 300 }), p = m.players[0];
+  for (let i = 0; i < 2; i++) { p.ammo = 0; p.reloadT = 0.9; place(m, v3(0, 20, 0), v3(10, 20, 0)); hit(m); wait(m, 3); assert.deepEqual([p.ammo, p.reloadT], [2, 0]); }
 });
 
 test('Unpaid Intern: the moon shoots at opponents it sees, without any other card, and not on the guest', () => {
@@ -299,6 +323,12 @@ test('Late Bloomer: the longer the flight, the more damage', () => {
   const done = (age: number): number => { const m = fight([['bloom']], { health: 300 }); hit(m, 0, { life: flightOf(m.players[0].stats.bulletSpeed) - age }); wait(m, 3); return lost(m, 1); };
   assert.ok(done(0) < 25 && done(0.3) > 32 && done(2) > 100);
   assert.ok(Math.abs(done(2) - done(1) - GUN.damage * 0.85 * POWER.bloomMore) < 0.2, 'every second gives the same');
+  // For a fast gun the way counts: after 20 m as much as for a normal one. A slow one has more time.
+  for (const [other, time] of [['sniper', 1], ['orbs', 2.5]] as [CardId, number][]) {
+    const m = fight([['bloom', other]], { health: 300 }), s = m.players[0].stats;
+    hit(m, 0, { life: flightOf(s.bulletSpeed) - 20 / s.bulletSpeed }); wait(m, 3);
+    assert.ok(Math.abs(lost(m, 1) / s.damage - (1 + (POWER.bloomMore * time * 20) / GUN.bulletSpeed)) < 0.3, `${other}: ${lost(m, 1) / s.damage}`);
+  }
 });
 
 test('Through and Through: goes through cover and players, and gets weaker', () => {

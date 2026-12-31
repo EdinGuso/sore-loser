@@ -159,7 +159,7 @@ test('what the special cards do grows with a whole shot: damage, bullets, bonuse
   for (const card of Object.keys(SIDE) as CardId[]) {
     const one = dealt(card);
     same(dealt(card, ['glass']), one * 2, `${card} with Glass Jaw`);
-    same(dealt(card, ['buck.e']), one * 0.42 * (card === 'sale' ? 1 : 5), `${card} with Scatterbrain`);
+    same(dealt(card, ['buck.e']), one * 0.42 * 5, `${card} with Scatterbrain`);
     same(dealt(card, [], true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
   }
   for (const card of ['shove', 'ram'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);

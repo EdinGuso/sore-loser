@@ -59,7 +59,7 @@ test('a reload takes its whole time also after holding the button with Blank Che
   let took = 0;
   for (let i = 0; i < 200; i++) {
     step(m, { aim: v3(0, 90, 0), fire: i < 40 });
-    if (i >= 40 && p.ammo === 0) took++;
+    if (p.ammo === 0) took++; // the reload runs while the paid shots go on
   }
   assert.ok(Math.abs(took * DT - p.stats.reload) < 1.01 * DT, `${took * DT} s instead of ${p.stats.reload}`);
 });

@@ -546,15 +546,15 @@ export class Match {
       p.ammo = s.ammo;
       this.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
     }
-    const loaded = p.reloadT <= 0;
-    if (loaded && live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
-      // An empty gun has been reloading since its last shot, if that was in the last step. With Blank Cheque it can be long ago.
+    const loaded = p.reloadT <= 0, pays = s.cheque > 0 && p.ammo <= 0 && p.hp > POWER.chequeStop; // Blank Cheque shoots on during the reload of an empty gun
+    if (loaded && live && (p.ammo <= 0 || (c.reload && p.ammo < s.ammo))) {
+      // An empty gun has been reloading since its last shot, if that was in the last step.
       const since = s.fireInterval - p.fireCd;
       p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
       if (s.sale && this.phase === 'fight') clearance(this, p);
       if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
       this.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
-    } else if (loaded && this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
+    } else if ((loaded || pays) && this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
       this.shoot(p, dir);
     }
     p.fireCd = Math.max(0, p.fireCd); // nobody saves up shots by waiting
@@ -583,13 +583,14 @@ export class Match {
       look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
       p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
     }
-    if (s.last && p.ammo === 1 && s.ammo > 1) {
-      power *= times(POWER.lastMore * (s.ammo - 1), s.last);
+    if (s.last && p.ammo === 1 && (s.ammo > 1 || s.one)) {
+      power *= times(POWER.lastMore * Math.max(1, s.ammo - 1), s.last); // the only bullet of One and Done counts like the last of two
       look = LOOK.last;
     }
     if (p.ammo > 0) p.ammo--;
     else { // Blank Cheque
       p.hp = Math.max(POWER.chequeStop, p.hp - POWER.chequeCost);
+      if (s.one) power /= POWER.oneDamage; // only the one bullet is loud
       look = LOOK.paid;
     }
     p.fireCd += s.fireInterval;
@@ -944,7 +945,8 @@ export class Match {
         }
         if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
         const whole = b.owner === b.by ? flight : flightOf(Math.min(BLOCK.fastest, maker.bulletSpeed)); // a blocked one may come back slower
-        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, whole - b.life), maker.bloom);
+        const pace = Math.max(1, Math.min(maker.bulletSpeed, b.back === 2 ? 0 : b.owner === b.by ? Infinity : BLOCK.fastest) / GUN.bulletSpeed); // a fast bullet has less time, so its metres count
+        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * pace * Math.max(0, whole - b.life), maker.bloom);
         const damage = b.damage * grown;
         this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], b);

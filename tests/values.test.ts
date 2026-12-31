@@ -92,7 +92,7 @@ test('MAX stands beside a value at its limit, and nowhere else', () => {
   assert.equal(max([]), '');
   assert.equal(max(['big.e', 'glass', 'tank.e', 'guard.r', 'guard.r', 'vampire.r', 'shoes.r', 'jump.e', 'mag.r', 'mag.r', 'bounce.r', 'boom.e']), '');
   assert.equal(max(['guard.r', 'guard.r', 'guard.r']), 'blockCooldown');
-  assert.deepEqual([max(['one']), max(['one'], 'reload.r')], ['ammo', 'ammo,reload']);
+  assert.deepEqual([max(['one']), max(['one', 'reload.r'], 'reload.r')], ['ammo', 'ammo,reload']);
   assert.equal(max(['rapid.e', 'rapid.e', 'rapid.e'], 'rapid.e'), 'fireInterval');
   assert.equal(max(Array(5).fill('sniper')), 'bulletSpeed');
   assert.equal(max(Array(12).fill('shoes.r')), 'speed');
