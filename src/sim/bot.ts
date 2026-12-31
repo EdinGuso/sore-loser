@@ -50,6 +50,7 @@ export class Bot {
   /** The end of that way, null while it walks straight to its goal. */
   private way: V3 | null = null;
   private hunts = false; // on the way to somebody it does not see
+  private blind = 0; // seconds since it saw its opponent
   private wayT = 0;
   private goalT = 0;
   private backT = 0; // so long it backs away from somebody near, without a look at the ground behind it
@@ -106,7 +107,7 @@ export class Bot {
       this.target = null;
       this.pickT = 0;
       this.goal = this.way = null;
-      this.held = this.backT = 0;
+      this.held = this.blind = this.backT = 0;
       this.judged.clear();
       this.fallPlan = 'none';
       pathsOf(m, me.stats.size); // takes some milliseconds, so before the fight begins
@@ -323,7 +324,9 @@ export class Bot {
     this.goalT = 1 + this.rng() * 1.6 + (this.goal?.pad ? way(this.goal.pad) / m.speed : 0); // time to get to the pad
     // Around walls it needs a way, but glass breaks and hides nobody. When it does not get to see anybody from here, it goes to where they are.
     this.hunts = !good;
-    this.way = good ? ((straight && !leap) || !this.goal ? null : v3(this.goal.x, this.goal.floor.max.y, this.goal.z)) : copy(foe.pos);
+    // Two who go to where the other one was would run around the same block after each other for ever, so after a while it goes somewhere else half of the time.
+    const elsewhere = !good && this.blind > BOT.search && this.rng() < 0.5;
+    this.way = good || elsewhere ? ((good && straight && !leap) || !this.goal ? null : v3(this.goal.x, this.goal.floor.max.y, this.goal.z)) : copy(foe.pos);
     this.follow(m, me);
   }
 
@@ -331,6 +334,7 @@ export class Bot {
     const boxes = m.boxes, rnd = this.rng;
     this.goalT -= DT;
     this.backT -= DT;
+    this.blind = sees ? 0 : this.blind + DT;
     if (this.goal?.floor.src !== undefined) { // it moves, and the goal with it
       const { x, z, floor } = this.goal, now = boxes.find((b) => b.src === floor.src);
       this.goal = now ? { ...this.goal, x: x + now.min.x - floor.min.x, z: z + now.min.z - floor.min.z, floor: now } : null;
