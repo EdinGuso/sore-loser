@@ -10,9 +10,9 @@ import { block, sized } from './surfaces.ts';
  * hide behind when nothing is there: see tests/props.test.ts. Everything is dull, only real blocks and platforms have edges of light.
  */
 
-/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. soft: a box with round edges. plain: one with sharp edges. bead, spot: a ball and a tube with fewer corners. All three for many small ones. */
+/** x, z: its middle. y: its lowest point. along: for what lies on its side. taper: narrower at the top. ring: lies flat. soft: a box with round edges. plain: one with sharp edges. bead, spot: a ball and a tube with fewer corners. spike: four sides that point down, open at the top. All four for many small ones. */
 export interface Prop {
-  shape: 'box' | 'plain' | 'soft' | 'ball' | 'bead' | 'tube' | 'spot' | 'taper' | 'cone' | 'ring'; color: string;
+  shape: 'box' | 'plain' | 'soft' | 'ball' | 'bead' | 'tube' | 'spot' | 'taper' | 'cone' | 'spike' | 'ring'; color: string;
   x: number; y: number; z: number; w: number; h: number; d: number; along?: 'x' | 'z';
 }
 export const prop = (shape: Prop['shape'], color: string, x: number, y: number, z: number, w: number, h: number, d: number, along?: 'x' | 'z'): Prop => ({ shape, color, x, y, z, w, h, d, along });
@@ -1469,7 +1469,7 @@ const village = (version: number): Prop[] => {
     const long = nx ? max.z - min.z : max.x - min.x, n = Math.floor((long - 0.4) / 2), ice = Math.round(long / 0.7);
     for (let i = 0; i < ice; i++) {
       const at = ((i + 0.5) / ice - 0.5) * long, h = 0.25 + ((i * 7) % 5) * 0.12, x = nx ? (nx > 0 ? max.x : min.x) + nx * 0.03 : (min.x + max.x) / 2 + at, z = nx ? (min.z + max.z) / 2 + at : (nz > 0 ? max.z : min.z) + nz * 0.03;
-      if (!shaft(x + nx * 0.4, z + nz * 0.4) && !shut(x + nx * 0.4, max.y - 0.6, z + nz * 0.4)) out.push(...[[0.14, 0.5], [0.07, 1]].map(([w, k]) => prop('plain', '#e8f0ec', x, max.y - 0.42 - h * k, z, w, h * k + 0.1, w)));
+      if (!shaft(x + nx * 0.4, z + nz * 0.4) && !shut(x + nx * 0.4, max.y - 0.6, z + nz * 0.4)) out.push(prop('spike', '#e8f0ec', x, max.y - 0.42 - h, z, 0.24, h + 0.1, 0.24));
     }
     for (let i = 0; i < n; i++) for (let k = 0; 1.2 + k * 2.4 < max.y - 1.7; k++) {
       const at = ((i + 0.5) / n - 0.5) * long, y = 1.2 + k * 2.4, x = nx ? (nx > 0 ? max.x : min.x) : (min.x + max.x) / 2 + at, z = nx ? (min.z + max.z) / 2 + at : nz > 0 ? max.z : min.z;
@@ -1684,6 +1684,7 @@ const UNIT: Record<Exclude<Prop['shape'], 'box' | 'soft'>, () => THREE.BufferGeo
   spot: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
   taper: () => new THREE.CylinderGeometry(0.3, 0.5, 1, 24),
   cone: () => new THREE.ConeGeometry(0.5, 1, 16),
+  spike: () => new THREE.ConeGeometry(0.5, 1, 4, 1, true).rotateX(Math.PI),
   ring: () => new THREE.TorusGeometry(0.41, 0.09, 6, 28).rotateX(Math.PI / 2).scale(1, 1 / 0.18, 1),
 };
 /** Its shape, already in place. */

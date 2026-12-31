@@ -19,6 +19,9 @@ const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
 /** What moves without the noise of a machine. */
 const ALIVE = ['paw', 'flamingo', 'neck', 'fan', 'face', 'fanatic'];
 
+/** Their parts fill them, so what would be inside is not built. */
+const FILLED = ['home', 'mantel', 'shed', 'present'];
+
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
 const replaced = (b: Box): boolean => !!b.skin && !!SKINS[b.skin].instead;
@@ -41,8 +44,8 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
   if (['layers', 'lastpiece', 'cakeplate'].includes(b.skin!)) return [['glow', block(w + 0.05, 0.15, d + 0.05, 1, 0.05).translate(0, top - 0.42, 0)]]; // many, and their parts fill them
   if (b.kind === 'cover' && b.skin !== 'pit') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
   if (b.skin === 'book') return [['body', block(w - 0.1, h - 0.3, d - 0.1, 2, 0.06).translate(0, -0.12, 0)], ['page', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)]];
-  const list: Piece[] = [
-    ['body', block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2).translate(0, -0.12, 0)],
+  const filled = FILLED.includes(b.skin!), list: Piece[] = [
+    ...(filled ? [] : [['body', block(w - 0.2, h - 0.3, d - 0.2, 3, 0.2).translate(0, -0.12, 0)] satisfies Piece]),
     [b.ice ? 'ice' : b.move ? 'moving' : 'top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
     ['glow', block(w - 0.04, 0.15, d - 0.04, 2, 0.05).translate(0, top - 0.42, 0)],
   ];
@@ -54,7 +57,7 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
     return list;
   }
   // A hanging step with a second line of light, only where nobody walks below.
-  if (b.min.y < 1.5) list.push(['body', block(w * 0.62, 0.8, d * 0.62, 3, 0.25).translate(0, -top - 0.35, 0)], ['glow', block(w * 0.63, 0.12, d * 0.63, 2, 0.05).translate(0, -top - 0.4, 0)]);
+  if (b.min.y < 1.5 && !(filled && b.min.y === 0)) list.push(['body', block(w * 0.62, 0.8, d * 0.62, 3, 0.25).translate(0, -top - 0.35, 0)], ['glow', block(w * 0.63, 0.12, d * 0.63, 2, 0.05).translate(0, -top - 0.4, 0)]);
   return list;
 }
 
@@ -308,10 +311,10 @@ export class ArenaView {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
       mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh', 'steam'].includes(kind);
+      if (kind === 'prop') mesh.renderOrder = -1; // it lies on floors and walls, so what it covers is never worked out
       if (kind === 'steam') mesh.renderOrder = -1; // before all else that one can see through, or it would cover the shields in front of it
       to.add(mesh);
     }
-      if (kind === 'prop') mesh.renderOrder = -1; // it lies on floors and walls, so what it covers is never worked out
   }
 
   /** Shows the arena as it is after this many steps of the fight. */
