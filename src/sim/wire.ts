@@ -26,6 +26,8 @@ interface Io {
   f64(x: number): number;
   /** Metres to the millimetre, up to 8 km. Also for seconds, times ten: to a tenth of a millisecond, up to 14 minutes. */
   mm(x: number): number;
+  /** Short, and only plain letters, digits and signs. */
+  text(x: string): string;
   list<T>(items: T[], blank: T, max: number, each: (x: T) => T): T[];
 }
 
@@ -54,6 +56,7 @@ class Writer implements Io {
     this.view.setUint8(at + 2, n);
     return x;
   }
+  text(x: string): string { this.u8(x.length); for (let i = 0; i < x.length; i++) this.u8(x.charCodeAt(i)); return x; }
   list<T>(items: T[], _blank: T, max: number, each: (x: T) => T): T[] {
     this.u16(Math.min(items.length, max));
     for (let i = 0; i < items.length && i < max; i++) each(items[i]);
@@ -77,6 +80,7 @@ class Reader implements Io {
   f32(): number { return this.view.getFloat32(this.skip(4)); }
   f64(): number { return this.view.getFloat64(this.skip(8)); }
   mm(): number { const at = this.skip(3); return (this.view.getInt16(at) * 256 + this.view.getUint8(at + 2)) / 1000; }
+  text(): string { return String.fromCharCode(...Array.from({ length: this.u8() }, () => this.u8())); }
   list<T>(_items: T[], blank: T, max: number, each: (x: T) => T): T[] {
     const n = this.u16();
     if (n > max) throw new RangeError('list too long');
@@ -163,21 +167,20 @@ const NO_STATE: MatchState = {
 
 const EVENTS = Object.keys(ONLY_HOST) as GameEvent['type'][];
 const NO_EVENT = {
-  type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, i: 0, broken: false, card: CARD_IDS[0], look: 0, to: v3(),
+  type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, key: '', i: 0, broken: false, card: CARD_IDS[0], look: 0, to: v3(),
 };
-/** Without the key: it is only needed on the side where an event happens. */
 function event(io: Io, given: GameEvent): GameEvent {
-  const e = { ...NO_EVENT, ...given }, type = EVENTS[io.u8(EVENTS.indexOf(given.type))], key = '';
-  const id = (): number => io.u8(e.id), owner = (): number => io.u8(e.owner), pos = (): V3 => point(io, e.pos);
+  const e = { ...NO_EVENT, ...given }, type = EVENTS[io.u8(EVENTS.indexOf(given.type))];
+  const key = (): string => io.text(e.key), id = (): number => io.u8(e.id), owner = (): number => io.u8(e.owner), pos = (): V3 => point(io, e.pos);
   switch (type) {
-    case 'shoot': return { type, id: id(), pos: pos(), look: io.u8(e.look), key };
-    case 'reflect': return { type, id: id(), pos: pos(), key };
+    case 'shoot': return { type, id: id(), pos: pos(), look: io.u8(e.look), key: key() };
+    case 'reflect': return { type, id: id(), pos: pos(), key: key() };
     case 'effect': return { type, id: id(), card: CARD_IDS[io.u8(CARD_IDS.indexOf(e.card))] as Family, pos: pos(), to: point(io, e.to) };
     case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded': case 'pad': return { type, id: id(), pos: pos() };
     case 'bump': return { type, id: id(), pos: pos(), n: direction(io, e.n) };
     case 'hit': return { type, id: id(), by: orNull(io, e.by), pos: pos(), dir: direction(io, e.dir), damage: io.f32(e.damage) };
-    case 'impact': case 'bounce': return { type, owner: owner(), pos: pos(), n: direction(io, e.n), size: io.f32(e.size), key };
-    case 'explode': return { type, owner: owner(), pos: pos(), radius: io.f32(e.radius), direct: !!io.u8(Number(e.direct)), key };
+    case 'impact': case 'bounce': return { type, owner: owner(), pos: pos(), n: direction(io, e.n), size: io.f32(e.size), key: key() };
+    case 'explode': return { type, owner: owner(), pos: pos(), radius: io.f32(e.radius), direct: !!io.u8(Number(e.direct)), key: key() };
     case 'fallBounce': return { type, id: id(), pos: pos(), saved: !!io.u8(Number(e.saved)) };
     case 'death': return { type, id: id(), by: orNull(io, e.by), pos: pos() };
     case 'glass': return { type, i: io.u8(e.i), pos: pos(), broken: !!io.u8(Number(e.broken)) };
