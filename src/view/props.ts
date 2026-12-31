@@ -916,7 +916,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     twice(...flatSock(-17.6, 0, -5.4, 0, 1), ...flatSock(-13.6, 0, 16, 2, -1), ...flatSock(-14.4, 0, -14, 4, 1), ...flatSock(0.6, 0, 9, 3, 1)),
   ],
   'Laundry Day': [lines('Laundry Day', 0), lines('Laundry Day', 1)],
-  'Flamingo Crossing': [river(0, 14.6, 12.4, -7.2, 5, 13), river(1, 17.5, 14.6, -8, 6, 15.4)],
+  'Flamingo Crossing': [river(0, 17.3, 12.4, -7.2, 5, 13), river(1, 19.7, 14.6, -8, 6, 15.4)],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
