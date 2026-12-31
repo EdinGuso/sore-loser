@@ -217,8 +217,9 @@ export class GuestSync {
     const events = match.events.filter((e) => {
       if (this.fromHost(e)) return false;
       if (!('key' in e)) return !replay;
-      if (this.shown.has(e.key)) return false;
-      this.shown.add(e.key);
+      const key = match.fight + e.key; // the number of a last shot that the host no longer had is used again in the next fight
+      if (this.shown.has(key)) return false;
+      this.shown.add(key);
       return true;
     });
     match.events = [];
