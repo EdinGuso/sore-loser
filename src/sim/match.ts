@@ -827,7 +827,7 @@ export class Match {
 
   /** Puts a player somewhere else at once, or where they do not fit there, as near as they do. */
   moveTo(p: Player, pos: V3): void {
-    p.pos = copy(this.roomNear(p, copy(pos)));
+    p.pos = copy(this.roomNear(p, pos));
     p.prev = copy(p.pos);
     p.vel = v3();
     // Shots of delayed players must not count at the old place.

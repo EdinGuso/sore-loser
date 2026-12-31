@@ -413,6 +413,7 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
 | Pop-up Book | 3v3 | 10, 16, 23 | 31 | 48% |
 
 - How long somebody who does not know the way needs until they first see an opponent, median of 40 tries: Cinnamon Roll (taken out in 0.26.0) 11 s in the small one, 32 s in the large one with closed walls and 7.5 s with a gap in each arm. In other arenas 0.1 to 4.3 s.
+- Bad Neighbours has two pads in the street since 0.31.0, which makes its fights 7 to 12% shorter than in the table: 14.4 instead of 16.3 s on average at 1v1 (1500 fights, first side 49%).
 - Bad Neighbours, 30 fights for each size: 59 to 65% of the bots went over to the other house, and 61 to 65% of the knock-outs came from inside the same house.
 - A picture with 8 players at 1600 x 900, all arenas in turn in one browser on a busy PC, median of 6, against Treehouse: The Archive and Overpacked 1.1 times as long, Bad Neighbours and Checkout 1.2.
   Before small parts got sharp edges, The Archive and Bad Neighbours took 1.4 times as long.
