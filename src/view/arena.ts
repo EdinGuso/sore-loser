@@ -8,12 +8,14 @@ import { MAT, RANGE } from '../sim/range.ts';
 import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
 import { Leaf } from './leaf.ts';
-import { partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
+import { AHEAD, partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
 import { additive, block, disc, KINDS, SHARED, shared, sized, surface, tinted } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
+/** What moves without the noise of a machine. */
+const ALIVE = ['paw', 'flamingo', 'neck', 'fan', 'face', 'fanatic'];
 
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
@@ -114,7 +116,7 @@ export class ArenaView {
   /** Only in Pop-up Book. */
   private leaf = new Leaf();
   private turns = false;
-  private movers: { box: Box; at: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
+  private movers: { box: Box; at: THREE.Group; ahead: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
 
   constructor() {
     this.mats = Object.fromEntries(KINDS.map((k) => [k, surface(k)])) as Record<Kind, THREE.MeshLambertMaterial>;
@@ -211,6 +213,7 @@ export class ArenaView {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
       return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...[...partsOf(b, team), ...partsOf(b, team, 'beyond')].map((p) => decor(p))];
     });
+    const first = boxes.map((b): Piece[] => partsOf(b, team, 'ahead').map((p) => decor(p)));
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
@@ -223,10 +226,12 @@ export class ArenaView {
     const way = boxes.map((b) => JSON.stringify(b.move));
     this.movers = boxes.flatMap((box, i) => {
       if (!box.move) return [];
-      const at = new THREE.Group(), lamp = new THREE.MeshBasicMaterial();
+      const at = new THREE.Group(), ahead = new THREE.Group(), lamp = new THREE.MeshBasicMaterial();
       if (way.indexOf(way[i]) === i) {
-        const [x, y, z] = mid(box);
-        this.join(at, boxes.flatMap((b, k) => (way[k] === way[i] ? parts[k].map(([kind, geo]): Piece => { const m = mid(b); return [kind, geo.translate(m[0] - x, m[1] - y, m[2] - z)]; }) : [])));
+        const [x, y, z] = mid(box), place = (all: Piece[][]): Piece[] => boxes.flatMap((b, k) => (way[k] === way[i] ? all[k].map(([kind, geo]): Piece => { const m = mid(b); return [kind, geo.translate(m[0] - x, m[1] - y, m[2] - z)]; }) : []));
+        this.join(at, place(parts));
+        this.join(ahead, place(first));
+        at.add(ahead);
       }
       this.built.add(at);
       if (isGate(box)) {
@@ -236,7 +241,7 @@ export class ArenaView {
         lamps.position.set((box.min.x + box.max.x) / 2, box.min.y + 3.27, (box.min.z + box.max.z) / 2);
         this.built.add(lamps);
       }
-      return [{ box, at, lamp, mid: new THREE.Vector3(...mid(box)), rests: 9 }];
+      return [{ box, at, ahead, lamp, mid: new THREE.Vector3(...mid(box)), rests: 9 }];
     });
     this.clear = boxes.flatMap((b, i) => (b.glass && !replaced(b) ? [i] : []));
     const glass = this.clear.map((i) => boxes[i]).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
@@ -296,6 +301,7 @@ export class ArenaView {
     for (const m of this.movers) {
       const move = m.box.move!, { f, rests } = progress(move, clock);
       m.at.position.set(m.mid.x + move.x * f, m.mid.y + move.y * f, m.mid.z + move.z * f);
+      if (m.ahead.children.length) m.ahead.position.y = SKINS[m.box.skin!].ahead!.far * progress(move, clock + AHEAD).f;
       if ((rests === 0) !== (m.rests === 0) && clock > 1 && !this.turns) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
       if (isGate(m.box)) {
         if (blink(rests) && !blink(m.rests)) this.alarms.push(m.at.position);
@@ -326,7 +332,7 @@ export class ArenaView {
   /** How loud the machines of the arena are at this place, from 0 to 1. */
   noise({ x, y, z }: V3): number {
     const far = this.belts.map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    for (const { at, rests, box } of this.movers) if (!rests && !['paw', 'flamingo', 'neck'].includes(box.skin!)) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
+    for (const { at, rests, box } of this.movers) if (!rests && !ALIVE.includes(box.skin!)) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
     return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 }

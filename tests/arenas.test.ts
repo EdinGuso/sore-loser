@@ -381,6 +381,20 @@ test('no drawer pushes anybody against something, however large they are', () =>
   assert.ok(tested > 20);
 });
 
+test('the wave of The Wave is as fast as people run, on each side towards the other team, and nobody gets below a fan who stands', () => {
+  let tested = 0;
+  for (const { boxes } of ARENAS.filter((a) => a.name === 'The Wave').flatMap(layouts)) for (const side of [-1, 1]) {
+    const fans = boxes.filter((b) => b.skin === 'face' && b.min.z * side > 0).sort((a, b) => side * (b.min.x - a.min.x)); // in the order in which they get up
+    for (let i = 1; i < fans.length; i++) {
+      const [a, b] = [fans[i - 1], fans[i]], later = (a.move!.phase - b.move!.phase + 1) % 1;
+      assert.ok(Math.abs(Math.abs(b.min.x - a.min.x) / (later * a.move!.period) - MOVE.speed) < 0.01, `${JSON.stringify(a)} then ${JSON.stringify(b)}`);
+      tested++;
+    }
+    for (const b of boxes) if (b.move) assert.ok(boxes.some((o) => !o.move && o.min.y <= b.min.y && o.max.y >= b.min.y + b.move!.y && o.min.x <= b.min.x && o.max.x >= b.max.x && o.min.z <= b.min.z && o.max.z >= b.max.z), `a gap below ${JSON.stringify(b)}`);
+  }
+  assert.ok(tested > 18);
+});
+
 test('who stands on something that moves goes along, small or large', () => {
   movers((arena, b, i) => {
     const { name, boxes } = arena;

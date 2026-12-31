@@ -495,6 +495,33 @@ const trunk = (z: number, half: number, d: number): Box[] => [...pair(skin('trun
 /** The crown is the highest place, and there is one for each side. The way up starts from the nest or the hill. Below it there is room for the largest player. */
 const palm = (x: number, z: number, w: number): Box[] => [...pair(skin('palm', cover(x, 1.8, z, 1, 4.6, 1))), ...pair(skin('fronds', floor(x, 7, z, w, w, 0.6)))];
 
+/**
+ * The Wave: a stadium. Every fan stands up a little after the one before, so that the wave goes along a stand as fast as people run: whoever runs with it stays
+ * at the same place of it, and the heads are nearly level. Every part of a fan reaches down into the floor, also when it stands, so nobody gets below one.
+ */
+const FANS = { wide: 4.6, up: 2.6, period: 3.4 };
+/** x: with whom it stands up. The back row does it together with the front one, because what moves as one is drawn as one. */
+const cheer = (x: number, b: Box): Box => { const at = 0.8 - x / (MOVE.speed * FANS.period); return move(b, 0, FANS.up, 0, FANS.period, at - Math.floor(at)); };
+/** n: fans in the front row. deep: from the middle of the pitch to the stands. grumpy: the places x of the two in the front and in the back row who never get up. */
+function stadium(n: number, deep: number, entry: number, grumpy: [number, number]): Box[] {
+  const { wide } = FANS, half = (n * wide) / 2 + 0.7, z = -deep - 1.3, row = (many: number): number[] => Array.from({ length: many }, (_, i) => (i - (many - 1) / 2) * wide);
+  return [
+    skin('pitch', floor(0, 0, 0, 2 * half, 2 * deep, 1.8)),
+    ...[
+      floor(0, 0, z, 2 * half, 2.6, 3.4), floor(0, 4, z - 2.8, 2 * half, 3, 5), skin('banner', cover(0, 4, z - 4, 2 * half, 2.2, 0.6)),
+      ...row(n).flatMap((x) => (x === grumpy[0] ? [skin('grump', cover(x, 0, z, 3, 1.2, 2.4)), skin('frown', floor(x, 3, z, 2.4, 2.4, 1.8))]
+        : [cheer(x, skin('fan', cover(x, -3, z, 3, 4.2, 2.4))), cheer(x, skin('face', floor(x, 3, z, 2.4, 2.4, 6)))])),
+      ...row(n - 1).map((x) => (x === grumpy[1] ? skin('grouch', floor(x, 5.6, z - 2.5, 2.7, 2.3, 3)) : cheer(x - wide / 2, skin('fanatic', floor(x, 5.6, z - 2.5, 2.7, 2.3, 5.4))))),
+      floor(-half - entry / 2, 1.8, 0, entry, 21.2, 3.6), skin('goal', cover(-half + 0.4, 0, 0, 0.8, 5.4, 10.4)),
+    ].flatMap(pair),
+  ];
+}
+/** A wall of players before a free kick. So high that nobody gets over it from the pitch, only from the heads of the fans. */
+const freeKick = (x: number, deep: number): Box[] => pair(skin('kickers', cover(x, 0, -1.5, 1.4, 5.4, 2 * deep - 4.2)));
+const football = (x: number, z: number, s: number): Box => skin('football', cover(x, 0, z, s, s, s));
+/** He is not hurt. */
+const faker = (x: number, z: number): Box[] => pair(skin('faker', cover(x, 0, z, 1.5, 1.4, 3.6)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -1355,6 +1382,17 @@ export const ARENAS: Arena[] = [
         ...bush(-21.4, 0, 6.4), ...bush(-21.4, 10.4, 3.6), ...bush(-21.4, -10.4, 3.6),
       ],
       spawns: spawns([-22.9, 0, -1.8], [-22.9, 0, 1.8], [-22.9, 0, -10.4], [-22.9, 0, 10.4]),
+    },
+  },
+  {
+    name: 'The Wave', fits: [1, 4],
+    text: 'Giant fans do the wave. Run over their heads with it, not against it.',
+    palette: { sky: '#6a5ab8', low: '#e6d8f0', body: '#5a3a4a', top: '#c8c49c', cover: '#7a2a6a', glow: '#fffbe0', accent: '#ffe23d', field: '#d0208a' },
+    boxes: [...stadium(6, 8, 7.4, [2.3, 0]), ...freeKick(-3.6, 8), football(0, 0, 2.2), ...faker(-9, -2.6), ...pair(football(-9.4, 4.6, 1.5))],
+    spawns: spawns([-19.4, 1.8, -1.2], [-19.4, 1.8, 1.2], [-19.4, 1.8, -3.6], [-19.4, 1.8, 3.6]),
+    large: {
+      boxes: [...stadium(9, 9, 7.8, [4.6, -6.9]), ...freeKick(-5, 9), football(0, 0, 2.2), ...faker(-11.6, 1.6), ...faker(-17.6, -5), ...pair(football(-9.6, -4.4, 1.5)), ...pair(football(-14.6, 6.2, 1.5))],
+      spawns: spawns([-26, 1.8, -1.2], [-26, 1.8, 1.2], [-26, 1.8, -3.6], [-26, 1.8, 3.6]),
     },
   },
 ];
