@@ -54,8 +54,6 @@ const namesOf = (test: (a: Arena) => boolean): string[] => ARENAS.filter(test).m
 /** Groups of arenas to choose with one click. */
 const ARENA_SETS: { name: string; text: string; arenas?: string[] }[] = [
   { name: 'All', text: 'Everything that fits your teams' },
-  { name: 'Small', text: 'Made for one or two players a side', arenas: namesOf((a) => a.fits[1] <= 2 || !!a.large) },
-  { name: 'Large', text: 'Made for up to four players a side', arenas: namesOf((a) => a.fits[1] === 4) },
   { name: 'Calm', text: 'Nothing moves, breaks or slips', arenas: namesOf(calm) },
   { name: 'Wild', text: 'Belts, glass, ice, jelly, light air, sheets and platforms that move', arenas: namesOf((a) => !calm(a)) },
 ];

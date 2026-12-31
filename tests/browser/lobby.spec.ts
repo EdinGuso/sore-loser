@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { ARENAS } from '../../src/sim/arenas.ts';
 import { CARDS } from '../../src/sim/cards.ts';
 import type { CardId } from '../../src/sim/cards.ts';
 import { guest, host, open } from './page.ts';
@@ -87,6 +88,31 @@ test('Laundry Day is not calm but wild', async ({ page }) => {
   expect(calm).not.toContain('Laundry Day');
   expect(wild).toContain('Laundry Day');
   expect(calm.length + wild.length).toBe(await page.locator('.arenaList label').count());
+});
+
+// Bug (2026-12-30): pointing at the chosen word made it as yellow as the paper behind it.
+test('the chosen word in the options can be read while the mouse is on it', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  for (const tile of ['arenas', 'bots', 'speed']) {
+    await page.click(`#tile-${tile}`);
+    await page.hover('.pop:not([hidden]) .choices label:has(:checked)');
+    expect(await page.evaluate(`(({ color, backgroundColor }) => [color, backgroundColor])(getComputedStyle(document.querySelector('.pop:not([hidden]) label:hover :checked + span')))`), tile).toEqual(['rgb(27, 18, 12)', 'rgb(255, 221, 31)']);
+  }
+});
+
+// The groups Small and Large are gone, but browsers still remember what was chosen with them.
+test('arenas that were chosen with a group that is gone stay chosen', async ({ page }) => {
+  const small = ARENAS.filter((a) => a.fits[1] <= 2 || a.large).map((a) => a.name);
+  await page.addInitScript((s) => localStorage.setItem('sore-loser', s), JSON.stringify({ options: { arenas: small } }));
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  await expect(page.locator('#tile-arenas b')).toHaveText(`${small.length} of ${ARENAS.length}`);
+  await page.click('#tile-arenas');
+  await expect(page.locator('.sets :checked')).toHaveCount(0);
+  await expect(page.locator('.arenaList :checked')).toHaveCount(small.length);
 });
 
 // Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
