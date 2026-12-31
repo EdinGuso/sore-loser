@@ -467,6 +467,38 @@ const basket = (x: number, z: number, w = 2.4, h = 1.4): Box => skin('basket', c
 const washer = (x: number, z: number): Box => skin('washer', cover(x, 0, z, 2.4, 2.4, 2.4));
 const powder = (x: number, z: number, w: number, d: number): Box => skin('powder', cover(x, 0, z, w, 2.4, d));
 
+/**
+ * Walk the Plank: a ship from x to x2, z deep to both sides, with a bow that is narrower at its nose and a stern of steps. The other one comes after half a turn.
+ * All planks, yards and steps lie so that a whole metre runs along both of a pair, because bots look for ways only there.
+ */
+const galleon = (x: number, x2: number, z: number, bow: number, stern: number): Box[] => {
+  const mid = (x + x2) / 2, w = x2 - x;
+  return [
+    skin('galleon', floor(mid, 0, 0, w, 2 * z, 7)), skin('prow', floor(mid, 2.4, bow / 2 - z / 2, w, z + bow, 2.4)), skin('nose', floor(mid, 2.4, -z - 1.7, w - 5, 3.4, 9.4)),
+    skin('quarter', floor(mid, 2.4, (z + stern) / 2, w, z - stern, 2.4)), skin('bulwark', cover(x + 0.25, 0, (stern + bow) / 2, 0.5, 0.9, stern - bow)),
+  ].flatMap(pair);
+};
+/** Its top is the first step to a yard. */
+const cabin = (x: number, z: number, d: number): Box[] => pair(skin('cabin', floor(x, 2.6, z, 4, d, 2.6)));
+/** A mast that stands on a cabin and ends in its crow's nest, so that nobody can stand on its top. The yard runs past it, high enough for the largest players below. */
+const rigging = (x: number, z: number, out: number, from: number, tip: number): Box[] => [
+  skin('timber', cover(x, 2.6, z - 2 * out, 1.1, 4.8, 1.1)), skin('nest', floor(x, 7.8, z - 2 * out, 3.4, 3.4, 0.4)), skin('yard', floor((from + tip) / 2, 5.2, z, tip - from, 2, 0.4)),
+].flatMap(pair);
+const gangplank = (x: number, tip: number, z: number): Box[] => pair(skin('gangplank', floor((x + tip) / 2, 0, z, tip - x, 1.8, 0.4)));
+/** A piece of the sea monster that looks out of the sea, w wide and d long. */
+const hump = (z: number, top: number, w: number, d: number): Box[] => { const b = skin('hump', floor(0, top, z, w, d, 6)); return z ? pair(b) : [b]; };
+/** The rest of it: its back just below the humps, and its head at one end, which is as large as its tail at the other. */
+const monster = (z: number, w: number): Box[] => [skin('spine', floor(0, -4, 0, 3.2, 2 * z - 4, 4.5)), ...pair(skin('monster', floor(0, 1, -z, w, 4.8, 9.5)))];
+/** A rowing boat. In the large arena it is one long one, because who jumps from boat to boat hits the plank above. */
+const dinghy = (x: number, z: number, d: number): Box[] => pair(skin('dinghy', floor(x, -2.4, z, 3.2, d, 0.9)));
+const bulwark = (x: number, from: number, to: number): Box[] => pair(skin('bulwark', cover(x, 0, (from + to) / 2, 0.5, 0.9, to - from)));
+const cannon = (x: number, z: number, y = 0): Box[] => pair(skin('cannon', cover(x, y, z, 1.9, 1.3, 1.3)));
+const keg = (x: number, z: number, y = 0): Box[] => pair(skin('keg', cover(x, y, z, 1.4, 1.7, 1.4)));
+const loot = (x: number, z: number, y = 0): Box[] => pair(skin('loot', cover(x, y, z, 1.5, 1.3, 2.2)));
+const bananas = (x: number, z: number, w = 2, h = 1.4, d = 2): Box[] => pair(skin('bananas', cover(x, 0, z, w, h, d)));
+/** What gave the poop deck its name. */
+const privy = (x: number, z: number, y: number): Box[] => pair(skin('privy', cover(x, y, z, 1.7, 2.4, 1.7)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -1272,6 +1304,31 @@ export const ARENAS: Arena[] = [
       ],
       sheets: [...line(-20, -0.4, 'z', 2), ...line(-14, -11, 'x', 2), ...line(-12.8, 1.6, 'z', 1), ...line(-9.4, 10, 'x', 2), ...line(-5.4, -0.6, 'z', 1), ...line(1.4, -13, 'z', 1)],
       spawns: spawns([-23.8, 0, 0], [-23.8, 0, 3.4], [-23.8, 0, -3.4], [-23.8, 0, -6]),
+    },
+  },
+  {
+    name: 'Walk the Plank', fits: [1, 4],
+    text: 'A monster ate the middle of every plank.',
+    palette: { sky: '#2c1a68', low: '#f0a0a8', body: '#4a1c34', top: '#a89080', cover: '#8a2f4a', glow: '#fff2c0', accent: '#ff5fb0', field: '#10a088' },
+    boxes: [
+      ...galleon(-19, -7, 14, -10, 10), ...cabin(-13, 0, 11.2), ...rigging(-12, 0, 1, -14, -1.7), ...gangplank(-7, -1.5, 6.5), ...gangplank(-7, -1.5, -5.5),
+      ...monster(13.2, 4.6), ...hump(0, -2, 5.6, 5.4), ...hump(6.2, -2.2, 6.6, 5.6), ...dinghy(-5.2, 3.4, 5),
+      ...bulwark(-7.25, -10, -7.2), ...bulwark(-7.25, -3.8, -0.8), ...bulwark(-7.25, 8.2, 10), ...cannon(-7, 0),
+      ...keg(-10.3, -2.4), ...keg(-17.4, 8.6), ...bananas(-13, 7.7), ...bananas(-13.6, -7.9), ...loot(-13.4, 12.4, 2.4), ...privy(-17.4, 12.4, 2.4),
+    ],
+    pads: [{ x: 0, y: -2, z: 0, w: 2, d: 2, up: 21 }],
+    spawns: spawns([-16.8, 0, -1.6], [-16.8, 0, 1.6], [-16.8, 0, -4.8], [-16.8, 0, 4.8]),
+    large: {
+      boxes: [
+        ...galleon(-20, -8, 20, -15.6, 14), ...pair(skin('quarter', floor(-14, 4.8, 18.5, 12, 3, 2.4))), ...cabin(-14, 6.5, 7), ...cabin(-14, -6.5, 7),
+        ...rigging(-13.4, 7, 1, -15, -2), ...rigging(-13.4, -7, -1, -15, -2), ...pair(skin('yard', floor(-10, 5.2, 0, 1.6, 12, 0.4))),
+        ...gangplank(-8, -2.2, 12.5), ...gangplank(-8, -2.2, 0.5), ...gangplank(-8, -2.2, -11.5),
+        ...monster(17.6, 5.2), ...hump(0, -2, 6.8, 5.6), ...hump(6.5, -2.2, 6, 3.8), ...hump(11.8, -2.4, 7.2, 5), ...dinghy(-6.2, 0, 13),
+        ...bulwark(-8.25, -15.6, -13.2), ...bulwark(-8.25, -9.8, -7.9), ...bulwark(-8.25, 6, 8.7), ...cannon(-8, -7.2), ...cannon(-8, 9.4),
+        ...bananas(-13.8, 0, 2.4, 2.6, 2.6), ...keg(-12.6, 15.4, 2.4), ...keg(-13, -14.6), ...keg(-18.4, -12.6), ...bananas(-15.6, 12.7), ...loot(-17, 15.4, 2.4), ...privy(-18.4, 18.4, 4.8),
+      ],
+      pads: pads(0, -2.2, 7, 21),
+      spawns: spawns([-17.8, 0, 4.8], [-17.8, 0, -4.8], [-17.8, 0, 8], [-17.8, 0, -8]),
     },
   },
 ];
