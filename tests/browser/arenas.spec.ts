@@ -18,7 +18,7 @@ for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every
       if (size > 1 && !large) continue;
       const before = await page.evaluate<number>(`{
         const m = game.match, { world } = game.view;
-        world.current = null;
+        world.current = { ...world.current }; // not the same any more, so it is built again. Not null: a frame without a step still draws the old one
         world.arena.built.clear(); // so that nothing is left of the arena before
         m.load({ ...m.save(), arenaIndex: ${index} });
         m.placePlayers(); // the picture of an arena is made when a fight starts
