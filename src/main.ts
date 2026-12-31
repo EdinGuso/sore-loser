@@ -172,7 +172,7 @@ function applySettings(): void {
 const showSlider = (e: HTMLInputElement): void => e.style.setProperty('--v', `${(100 * (Number(e.value) - Number(e.min))) / (Number(e.max) - Number(e.min))}%`);
 const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(t(settings.calm ? 'Calm effects on' : 'Calm effects off')); };
 const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
-/** Everything on the screen says it in the other language at once, also behind the pause. Nothing else changes. */
+/** Everything on the screen says it in the other language at once, also behind the pause. Only a toast stays as it is until it goes away. */
 function setLanguage(to: Language): void {
   settings.language = to;
   speak(to);
