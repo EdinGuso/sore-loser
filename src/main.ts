@@ -235,8 +235,11 @@ for (const { e, of } of SLIDERS) e.oninput = () => {
 for (const id of ['name', 'myName']) {
   $(id).onchange = () => { settings.name = cleanName($<HTMLInputElement>(id).value) || settings.name; applySettings(); lobby?.rename(settings.name); };
   $(id).onfocus = () => $<HTMLInputElement>(id).select(); // typing replaces the old name
+  // The host can press GO in the middle of typing. Not at every letter, or the host ends the connection because of too many messages.
+  let later = 0;
+  $(id).oninput = () => { later ||= window.setTimeout(() => { later = 0; lobby?.rename(cleanName($<HTMLInputElement>(id).value) || settings.name); }, 400); };
   $(id).onkeydown = (e) => {
-    if (e.key === 'Escape') { $<HTMLInputElement>(id).value = settings.name; e.stopPropagation(); }
+    if (e.key === 'Escape') { $<HTMLInputElement>(id).value = settings.name; lobby?.rename(settings.name); e.stopPropagation(); }
     if (e.key === 'Escape' || e.key === 'Enter') $(id).blur();
   };
 }

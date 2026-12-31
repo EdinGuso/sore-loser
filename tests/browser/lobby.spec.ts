@@ -588,6 +588,34 @@ test('everybody can change their name in the lobby, also who came by a link', as
   await expect(mia.locator('#name')).toHaveValue('Zoe 1');
 });
 
+// Bug (2026-12-31): only Enter or a click beside the field sent a new name. Whoever still typed when the host pressed GO had the old one for the whole match.
+test('a name that somebody is still typing counts when the host starts the match', async ({ page, browser }) => {
+  await host(page);
+  const mia = await guest(browser, page), tooth = page.locator('.jaw li.guest'), typed = (name: string): Promise<void> => expect(tooth).toHaveAttribute('title', name);
+  await mia.click('#joinGo');
+  await expect(mia.locator('#ready')).toBeVisible();
+  const before = await mia.inputValue('#myName');
+  await mia.click('#myName');
+  await mia.keyboard.type('Oops');
+  await typed('Oops');
+  await expect(tooth).not.toHaveClass(/fresh/); // it does not grow again with every letter
+  await mia.keyboard.press('Escape');
+  await typed(before);
+  await mia.click('#myName');
+  await mia.keyboard.type('Zo');
+  await typed('Zo');
+  await mia.keyboard.type('e');
+  await expect(mia.locator('#myName')).toHaveValue('Zoe');
+  await typed('Zoe');
+  await page.click('#go');
+  await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
+  for (const p of [page, mia]) expect(await p.evaluate('game.lobby.names')).toContain('Zoe');
+  await page.evaluate('game.lobby.stop()');
+  await expect(mia.locator('#myName')).toHaveValue('Zoe');
+  await mia.reload();
+  await expect(mia.locator('#name')).toHaveValue('Zoe'); // and next time, too
+});
+
 // Bug (2026-12-31): the note was only on the start screen, but counted as read with every page that was opened.
 test('whoever comes by a link is warned about the flashes too, and can open the settings there', async ({ page, browser }) => {
   await host(page);
