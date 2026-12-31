@@ -7,6 +7,7 @@ import { Bot } from '../../src/sim/bot.ts';
 import { DT } from '../../src/sim/config.ts';
 import { v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
+import type { Match } from '../../src/sim/match.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
 import { fight } from '../fight.ts';
 
@@ -57,4 +58,13 @@ test('a bot that has fallen under a platform comes up beside it, and nobody aims
     if (goal) { beams++; assert.ok(Math.abs(goal.z) <= 0.3, `seed ${seed}: ${goal.z}`); }
   }
   assert.ok(beams > 20, `${beams} goals`);
+});
+
+test('a bot that has fallen does not come up where another platform covers a part of it', () => {
+  // The nearest side of the platform is 1.27 m from the next one. A body that comes up 0.8 m beside it touches that one with 3 cm. In Big Numbers a bot fell 40 times in a row there.
+  const at = (x: number, x2: number): Box => ({ kind: 'floor', min: v3(x, -1, -10), max: v3(x2, 0, 10) });
+  const m = fight({ ...ARENAS[0], boxes: [at(-10, 0), at(1.27, 11.27)], pads: undefined }), [me] = m.players, bot = new Bot(1) as unknown as { recover(m: Match, me: Match['players'][0]): { x: number; z: number } };
+  Object.assign(me, { pos: v3(0.6, -5, 9), vel: v3(0, -4), grounded: false });
+  const { x, z } = bot.recover(m, me);
+  assert.ok(z > 0.5 && Math.abs(x) < 0.1, `it goes to ${x.toFixed(2)}, ${z.toFixed(2)} and not to the free side`);
 });

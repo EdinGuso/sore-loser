@@ -599,12 +599,12 @@ Measured on 2026-12-31 against the bots of 0.28.3. All arenas, both layouts, wit
 | Teams | 4 s on one spot, before and after | 2 s on one spot | Falls | Thinking |
 | --- | --- | --- | --- | --- |
 | 1v1 | 1, 1 | 74, 7 | 0.23, 0.03 | 5.6, 8.2 us |
-| 2v2 | 5, 2 | 113, 32 | 0.42, 0.08 | 4.2, 6.1 us |
-| 3v3 | 61, 4 | 299, 39 | 0.43, 0.06 | 5.1, 7.7 us |
-| 4v4 | 61, 4 | 316, 53 | 0.54, 0.13 | 5.0, 7.8 us |
-| all | 128, 11 | 802, 131 | | |
+| 2v2 | 5, 2 | 113, 30 | 0.42, 0.08 | 4.2, 6.1 us |
+| 3v3 | 61, 1 | 299, 34 | 0.43, 0.06 | 5.1, 7.7 us |
+| 4v4 | 61, 4 | 316, 50 | 0.54, 0.12 | 5.0, 7.8 us |
+| all | 128, 8 | 802, 121 | | |
 
-- What is left is The Cat, where bots wait on a paw until it comes up (8 of the 11 fights). The other three are one fight each in Pop-up Book, Kitchen Scales and Sock Drawer.
+- What is left is The Cat, where bots wait on a paw until it comes up (5 of the 8 fights). The other three are one fight each in Pop-up Book, Kitchen Scales and Sock Drawer.
 - Falls in Springs two against two: 185 and 23 in 40 fights. In Bad Neighbours four against four, with the pads in its street: 5.3 and 0.1 a fight.
 - Everybody 150, 190 or 240% large, 68 layouts, 8 fights each: no fight over 60 s. Before, 22 of 3264 fights lasted that long (16 fights each). At exactly 300%, 12 of 544 do, all in Bad Neighbours one against one and Cheese three against three.
 - A new bot against an old one of the same level, whole matches with real cards, every fight played twice with sides changed, 3000 fights a line, share the new one wins (+- 1.7):
@@ -612,7 +612,7 @@ Measured on 2026-12-31 against the bots of 0.28.3. All arenas, both layouts, wit
 | Level | 1v1 | 2v2 | 3v3 | 4v4 |
 | --- | --- | --- | --- | --- |
 | Easy | 51.4% | 52.5% | 52.0% | 52.2% |
-| Normal | 48.0% | 51.4% | 52.2% | 52.5% |
+| Normal | 49.0% | 51.5% | 52.0% | 52.7% |
 | Hard | 50.9% | 49.6% | 50.6% | 51.3% |
 
 - The first version braked before every landing. In the air it flew 5.3 instead of 6.4 m/s, and normal and hard bots won only 46 to 47%. Without any braking on open ground, easy and normal ones won 53 to 54%. So each level keeps another part of its speed there (`swift` in `BOT`).
