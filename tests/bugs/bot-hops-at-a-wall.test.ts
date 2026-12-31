@@ -1,6 +1,7 @@
 // Bug (2026-12-31): bots stayed on one spot for seconds. At a wall that needs both jumps they used only the first one, again and again (holes of Waffle, goods
 // of Snack Machine, stalls of Market Day). In front of a low block on the way up they slid along it instead of jumping, and came back (Treehouse). And when
-// nothing helped, they never tried something else (two giants on both sides of a shelf in The Archive).
+// nothing helped, they never tried something else (two giants on both sides of a shelf in The Archive). A way that leaves just enough room for the body held them up
+// at corners like that of the trunk in Treehouse.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../../src/sim/arenas.ts';
@@ -58,4 +59,11 @@ test('a bot jumps over the low block in front of a branch of Treehouse', () => {
   const tree = ARENAS.findIndex((a) => a.name === 'Treehouse'), to = v3(-7.7, 3, -3.9);
   const up = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((seed) => look(tree, v3(-12, 0, 0.8), to, seed, 6, (p) => p.y > 2.9 && dist(p, to) < 6).done);
   assert.ok(up.length >= 8, `only ${up.length} of 10 got up`);
+});
+
+test('a bot does not hop at the corner of the trunk in Treehouse', () => {
+  // It stands where the wall is 20 cm too near to walk past the corner.
+  const tree = ARENAS.findIndex((a) => a.name === 'Treehouse');
+  const past = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((seed) => look(tree, v3(-3.6, 0, -2.8), v3(11, 0, -1), seed, 2, (p) => p.x > -1).done);
+  assert.ok(past.length >= 9, `only ${past.length} of 10 got past`);
 });

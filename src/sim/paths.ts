@@ -18,7 +18,7 @@ const WALK = 0, JUMP = 1, DROP = 2, PAD = 3, KINDS = ['walk', 'jump', 'drop', 'p
 /** How far two jumps carry somebody in normal air, with some room left. A jump up reaches less. */
 const REACH = 9.2;
 /** What a way costs, in fifths of a metre. A high jump costs so much that bots go to a lift pad when one is near. */
-const COST = { metre: 5, jump: 12, high: 60, gate: 25 };
+const COST = { metre: 5, jump: 12, high: 60, gate: 25, tight: 6 };
 
 /**
  * The places in an arena where somebody can stand, one for each square metre and floor, and the ways between them: walking,
@@ -29,6 +29,7 @@ export class Paths {
   private x: number[] = []; private y: number[] = []; private z: number[] = [];
   private floor: Box[] = [];
   private pad: (Pad | undefined)[] = [];
+  private tight: boolean[] = []; // room for the body and hardly more
   private gate: boolean[] = []; // a block passes here
   /** Half the width and depth of the grid. The middle of the arena is the middle of a square. */
   private w: number; private d: number;
@@ -70,6 +71,12 @@ export class Paths {
         this.pad.push(arena.pads?.find((p) => Math.abs(p.y - y) < 0.05 && Math.abs(p.x - x) < p.w / 2 + 0.3 && Math.abs(p.z - z) < p.d / 2 + 0.3));
       }
     }
+    // Who only just fits is held up by the next corner, so ways keep away from there where they can.
+    const wide = 0.6 * size;
+    this.x.forEach((x, i) => {
+      const y = this.y[i], z = this.z[i];
+      this.tight[i] = still.some(({ min, max }) => max.y > y + 0.05 && min.y < y + this.tall && x > min.x - wide && x < max.x + wide && z > min.z - wide && z < max.z + wide);
+    });
     for (const { min, max, move, kind } of arena.boxes) {
       if (!move || kind === 'floor') continue;
       const reach = (k: 'x' | 'y' | 'z', at: number, low: number, high: number): boolean => at + high > min[k] + Math.min(0, move[k]) && at - low < max[k] + Math.max(0, move[k]);
@@ -117,7 +124,7 @@ export class Paths {
     for (const [dx, dz] of DIRS) {
       const metres = dx && dz ? 1.4 : 1, beside = this.spot(x + dx, y, z + dz);
       if (beside >= 0) {
-        if (this.spot(x + dx, y, z) >= 0 && this.spot(x, y, z + dz) >= 0) this.link(i, beside, WALK, metres * COST.metre + (this.gate[beside] ? COST.gate : 0));
+        if (this.spot(x + dx, y, z) >= 0 && this.spot(x, y, z + dz) >= 0) this.link(i, beside, WALK, metres * COST.metre + (this.gate[beside] ? COST.gate : 0) + (this.tight[beside] ? COST.tight : 0));
         continue;
       }
       let there = false, below = false;
@@ -203,7 +210,7 @@ export class Paths {
     return next;
   }
 
-  /** Whether somebody can walk straight from place a to b, on the same height and past every pad and gate. */
+  /** Whether somebody can walk straight from place a to b, on the same height and past every pad, gate and tight place. */
   private straight(a: number, b: number): boolean {
     const dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], n = Math.ceil(hypot(dx, dz) * 3);
     for (let k = 1; k < n; k++) {
@@ -211,7 +218,7 @@ export class Paths {
       // Between places, the body reaches into all squares around it.
       for (const x of [Math.floor(px), Math.ceil(px)]) for (const z of [Math.floor(pz), Math.ceil(pz)]) {
         const i = this.spot(x, this.y[a], z);
-        if (i < 0 || this.gate[i] || (this.pad[i] && this.pad[i] !== this.pad[b])) return false;
+        if (i < 0 || this.gate[i] || (this.tight[i] && i !== a && i !== b) || (this.pad[i] && this.pad[i] !== this.pad[b])) return false;
       }
     }
     return true;
