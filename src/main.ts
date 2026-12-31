@@ -186,7 +186,7 @@ void document.fonts.ready.then(showPencil);
 /** How much of the line of a slider is orange. */
 const showSlider = (e: HTMLInputElement): void => e.style.setProperty('--v', `${(100 * (Number(e.value) - Number(e.min))) / (Number(e.max) - Number(e.min))}%`);
 const setCamera = (firstPerson: boolean): void => { settings.firstPerson = firstPerson; applySettings(); };
-const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(t(settings.calm ? 'Calm effects on' : 'Calm effects off')); };
+const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = $('joinFlash').hidden = true; hud.toast(t(settings.calm ? 'Calm effects on' : 'Calm effects off')); };
 const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
 /** Everything on the screen says it in the other language at once, also behind the pause. Only a toast stays as it is until it goes away. */
 function setLanguage(to: Language): void {
@@ -277,7 +277,8 @@ function show(m: Mode): void {
   if (m !== 'play' && m !== 'paused') { fullAgain = false; showFull(); }
   if (m !== 'lobby' && !$('options').hidden) showOptions(false);
   if (m === 'menu') showPencil();
-  if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
+  if (m === 'join') { $('joinFlash').hidden = settings.warned; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
+  if (!settings.warned && (m === 'menu' || m === 'join')) { settings.warned = true; saveSettings(settings); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') { pausedAt = performance.now(); showPause(); }
   if (m === 'end') {
@@ -760,15 +761,12 @@ writePage();
 showLanguage();
 $('flashNote').hidden = settings.warned;
 $('version').textContent = VERSION;
-settings.warned = true;
 applySettings();
 setPlay(play);
-show('menu');
-requestAnimationFrame(frame);
 // A link must not connect by itself: the host would see the internet address before anybody has read about it.
 const first = invited();
 let joined: string | null = null;
 try { joined = sessionStorage.getItem(JOINED); } catch { /* not available */ }
-if (first && first === joined) join(first);
-else if (first) { $<HTMLInputElement>('code').value = first; show('join'); }
-else if (joined) $<HTMLInputElement>('code').value = joined; // for whoever has lost the connection and then loads the page again
+if (first ?? joined) $<HTMLInputElement>('code').value = (first ?? joined)!; // the last game for whoever has lost the connection and then loads the page again
+if (first && first === joined) join(first); else show(first ? 'join' : 'menu');
+requestAnimationFrame(frame);

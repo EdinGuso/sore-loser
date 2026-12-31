@@ -588,6 +588,32 @@ test('everybody can change their name in the lobby, also who came by a link', as
   await expect(mia.locator('#name')).toHaveValue('Zoe 1');
 });
 
+// Bug (2026-12-31): the note was only on the start screen, but counted as read with every page that was opened.
+test('whoever comes by a link is warned about the flashes too, and can open the settings there', async ({ page, browser }) => {
+  await host(page);
+  const mia = await guest(browser, page), note = mia.locator('.flashNote:visible'), warned = (): Promise<unknown> => mia.evaluate('JSON.parse(localStorage.getItem("sore-loser")).warned');
+  await expect(mia.locator('#join')).toBeVisible();
+  await expect(note).toContainText('This game flashes and shakes');
+  expect(await warned()).toBe(true);
+  await mia.click('#join [data-panel=settings]');
+  await expect(note).toHaveCount(0); // the settings lie there now
+  await mia.check('#calm');
+  await mia.keyboard.press('Escape');
+  await expect(mia.locator('#settings')).toBeHidden();
+  await expect(note).toHaveCount(0); // calm was what it is about
+  await mia.click('#joinGo');
+  await expect(mia.locator('#ready')).toBeVisible();
+  // On the start screen as before, once.
+  const tom = await (await browser.newContext()).newPage();
+  await open(tom, '/');
+  await expect(tom.locator('.flashNote:visible')).toHaveCount(1);
+  await tom.click('#toJoin');
+  await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
+  await tom.reload();
+  await expect(tom.locator('#play')).toBeVisible();
+  await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
+});
+
 // Bugs (2026-12-29): when the host ended the match, guests were in the lobby in the middle of a fight without a word. And they read
 // that "the others" see their internet address, but only the host does.
 test('a guest is told that the host has ended the match, and who can see the internet address', async ({ page, browser }) => {
