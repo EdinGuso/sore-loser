@@ -115,6 +115,57 @@ test('arenas that were chosen with a group that is gone stay chosen', async ({ p
   await expect(page.locator('.arenaList :checked')).toHaveCount(small.length);
 });
 
+// Bug (2026-12-31): a click on a mode threw away the arenas and the strength of the bots.
+test('a mode keeps the arenas and the bots that the host has chosen, and a guest sees both', async ({ page, browser }) => {
+  await host(page);
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Ring', 'Ferry'], bots: 2, rounds: 9 })`);
+  await page.click('button:has-text("Hockey")');
+  expect(await page.evaluate('game.lobby.options')).toEqual({ fun: ['ice'], speed: 130, fallDamage: 100, arenas: ['Ring', 'Ferry'], bots: 2 });
+  await expect(page.locator('#presets [aria-pressed=true]')).toHaveText('Hockey');
+  const mia = await guest(browser, page);
+  await mia.click('#joinGo');
+  await expect(mia.locator('#changed .mode b')).toHaveText('Hockey');
+  await expect(mia.locator('.change b')).toHaveText(['Hard', `2 of ${ARENAS.length}`]);
+  // Somebody opens the page again the next day.
+  await page.reload();
+  await page.click('#play');
+  await page.click('button:has-text("Classic")');
+  expect(await page.evaluate('game.lobby.options')).toEqual({ arenas: ['Ring', 'Ferry'], bots: 2 });
+});
+
+// Bug (2026-12-31): the lower edge of the names was cut off, so a Turkish s with its tail looked like a plain s.
+test('names on the teeth have room for the tails of their letters', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#fill-4');
+  await page.evaluate(`{ const { lobby } = game; ['\u015f\u00e7gyj', '\u015e\u00e7gy \u015f\u00e7gyj\u015f', '\u015f\u00e7gyjpq\u015f\u00e7gyj\u015f\u00e7g'].forEach((n, i) => { lobby.places[i].name = n; }); lobby.changed(); }`);
+  // What is left of the last line below the lowest point of its letters. Below that the text is cut off.
+  const room = await page.evaluate<{ text: string; left: number }[]>(`[...document.querySelectorAll('.jaw b')].slice(0, 8).map((b) => {
+    const { font, lineHeight } = getComputedStyle(b), c = document.createElement('canvas').getContext('2d');
+    c.font = font;
+    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down, actualBoundingBoxDescent: tail } = c.measureText(b.textContent);
+    return { text: b.textContent, left: (parseFloat(lineHeight) + down - up) / 2 - tail };
+  })`);
+  expect(room.length).toBe(8);
+  for (const { text, left } of room) expect(left, text).toBeGreaterThan(0);
+});
+
+test('a code without a game stays on the page, and says so until somebody types', async ({ page }) => {
+  await open(page, '/?intro=0&peer=9199');
+  await page.click('#toJoin');
+  await page.locator('#code').pressSequentially('bcdfgh');
+  await page.click('#joinGo');
+  await expect(page.locator('#joinNote')).toHaveText('There is no open game with this code. Check it, or ask for a new link.');
+  expect(await page.evaluate('game.mode')).toBe('join');
+  await expect(page.locator('#letters')).toHaveText('BCDFGH');
+  await expect(page.locator('#code')).toBeFocused();
+  await expect(page.locator('#code')).toHaveAttribute('aria-invalid', 'true');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('#joinNote')).toHaveText('');
+  await expect(page.locator('.address')).toBeVisible();
+});
+
 // Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
 test('a new list of players does not swallow a click', async ({ page }) => {
   await host(page);
@@ -160,16 +211,17 @@ test('very wide names stay in their place', async ({ page }) => {
 // Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
 test('a guest who reloads the page is back in the same game', async ({ page, browser }) => {
   await host(page);
-  // Bug (2026-12-30): GO covered what the host reads, before and after somebody has joined. And it must not push the note beside it into two lines.
-  const besideGo = async (): Promise<void> => {
+  // Bug (2026-12-30): GO covered what the host reads, before and after somebody has joined. Now it stands above, in the middle.
+  const aboveGo = async (): Promise<void> => {
     await page.hover('#go');
     await page.waitForTimeout(300); // it grows
-    const [text, go] = await page.evaluate<number[]>(`[document.querySelector('#lobbyText').getBoundingClientRect().right, document.querySelector('#go').getBoundingClientRect().left]`);
-    expect(text).toBeLessThan(go);
+    const [text, go] = await page.evaluate<{ top: number; bottom: number; middle: number }[]>(`['#lobbyText', '#go'].map((id) => { const r = document.querySelector(id).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, middle: r.left + r.width / 2 }; })`);
+    expect(text.bottom).toBeLessThan(go.top + 1);
+    expect(Math.abs(text.middle - go.middle)).toBeLessThan(1);
+    expect(text.top).toBeGreaterThan(await page.evaluate<number>(`document.querySelector('#strip').getBoundingClientRect().top`));
   };
   await expect(page.locator('#lobbyText')).toContainText('Keep this page open');
-  await besideGo();
-  expect(await page.evaluate(`document.querySelector('#lobbyNote').getBoundingClientRect().height / document.querySelector('#lobbyText').getBoundingClientRect().height`)).toBeLessThan(0.6);
+  await aboveGo();
   await page.click('button:has-text("Sniper")');
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
   await open(mia, '/?intro=0&peer=9199');
@@ -187,20 +239,21 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   await expect(mia.locator('#ready')).toBeVisible().catch(async (e: Error) => { throw new Error(`${await mia.evaluate('[game.mode, messageTitle.textContent, messageText.textContent].join(" | ")')}\n${e.message}`); });
   await expect(page.locator('#team1')).toContainText('Mia');
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
-  // Bugs (2026-12-30): GO covered "1 not ready", and with more than four changes a long name of an arena ran into the "+3".
-  await expect(page.locator('#lobbyText')).toHaveText('1 not ready');
-  await besideGo();
+  // Bugs (2026-12-30): GO covered this, and with more than four changes a long name of an arena ran into the "+3".
+  await expect(page.locator('#lobbyText')).toHaveText('Mia is still asleep');
+  await aboveGo();
   await page.evaluate(`game.lobby.setOptions({ rounds: 1, fights: 1, health: 150, arenas: ['Bad Neighbours'], quality: 1, gravity: 60 })`);
   await expect(mia.locator('.change.more')).toHaveText('+3');
   await expect(mia.locator('.change b').last()).toHaveText('Bad Neighbours');
   const [name, more] = await mia.evaluate<number[]>(`[[...document.querySelectorAll('.change b')].at(-1).getBoundingClientRect().right, document.querySelector('.change.more').getBoundingClientRect().left]`);
   expect(name).toBeLessThan(more);
-  // Four wide ones: the button for all options went below READY.
+  // Four wide ones: the button for all options went below READY, and they must not go below the button.
   await page.evaluate(`game.lobby.setOptions({ arenas: ['Bad Neighbours'], fun: ['rubber'], health: 150, bulletSpeed: 200 })`);
   await expect(mia.locator('.change')).toHaveCount(4);
   await expect(mia.locator('.change.more')).toHaveCount(0);
-  const [button, ready] = await mia.evaluate<number[]>(`[document.querySelector('#openOptions').getBoundingClientRect().right, document.querySelector('#ready').getBoundingClientRect().left]`);
-  expect(button).toBeLessThan(ready);
+  const [last, from, to, ready] = await mia.evaluate<number[]>(`{ const at = (id) => document.querySelector(id).getBoundingClientRect(); [at('.change:last-child').right, at('#openOptions').left, at('#openOptions').right, at('#ready').left]; }`);
+  expect(last).toBeLessThan(from);
+  expect(to).toBeLessThan(ready);
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
 });
@@ -234,7 +287,9 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   // The card is what the place has by then. With so much health the fight cannot end before the test wants it.
   await page.evaluate('game.match.players[1].cards = ["big"]; for (const p of game.match.players) p.hp = 1e6;');
   await mia.reload();
-  await expect(mia.locator('#lobbyText')).toHaveText('It stands 0 : 0. You play again in the next fight.');
+  await expect(mia.locator('#lobbyText')).toHaveText('You play again in the next fight.');
+  await expect(mia.locator('#stands')).toHaveText('0 : 0');
+  await expect(mia.locator('#stands')).toHaveAttribute('aria-label', 'It stands 0 : 0');
   await expect(mia.locator('#ready')).toBeHidden();
   expect(await page.evaluate('[game.lobby.names[1], game.match.fight, game.match.phase]')).toEqual(['Bot (Mia)', 1, 'fight']);
   await page.evaluate('game.match.hurt(game.match.players[0], 1e9, { x: 0, y: 1, z: 0 }, game.match.players[1])');

@@ -178,7 +178,11 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await page.click('#toJoin');
   await page.fill('#code', 'aaa');
   await page.press('#code', 'Enter');
+  const why = 'That is not a code. A code never has A, E, I, O, U, L, 0 or 1';
+  await expect(page.locator('#joinNote')).toHaveText(why); // it stands on the page now, until somebody types
+  await page.evaluate(`game.hud.toast(${JSON.stringify(why)})`);
   await page.clock.runFor(3500);
+  await expect(page.locator('#joinNote')).toHaveText(why);
   await expect(page.locator('#toast')).toHaveClass('on');
   await page.clock.runFor(1000);
   await expect(page.locator('#toast')).not.toHaveClass('on');

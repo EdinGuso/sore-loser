@@ -22,7 +22,7 @@ async function mark(page: Page): Promise<void> {
       const found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       while (walk.nextNode()) {
         const n = walk.currentNode;
-        if (n.nodeType === 3) { if (!n.parentElement.closest('script, style, #version, #roomCode, #letters')) found.push(n.data); }
+        if (n.nodeType === 3) { if (!n.parentElement.closest('script, style, #version, #roomCode, #letters, #stub')) found.push(n.data); }
         else for (const a of ['aria-label', 'title']) found.push(n.getAttribute(a) ?? '');
       }
       for (let s of found) {
