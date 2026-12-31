@@ -478,12 +478,13 @@ const deep = (name: string, x: number, top: number, z: number, w: number, d: num
 /**
  * A row that climbs towards more x: middle, thickness, width and top of each. The last one falls so far, at this second. Below the first three is a floor
  * that catches who misses, with two fallen ones as steps back to the start. from: where the table ends. step: where these steps are beside the row.
+ * The floor reaches past a whole metre, or bots do not find who hides at its edge.
  */
 const climb = (from: number, z: number, step: number, stones: number[][], far: number, at: number): Box[] => {
   const last = stones.length - 1, end = stones[2][0] + 1.4;
   return [
     ...stones.flatMap(([x, w, d, top], i) => pair(i < 3 ? skin('domino', floor(x, top, z, w, d, top + 3.2)) : i < last ? deep('domino', x, top, z, w, d) : falling(x, top, z, w, d, far, at))),
-    ...pair(skin('net', floor((from + end) / 2, -3, z + step * 0.2, end - from, 6.2))),
+    ...pair(skin('net', floor((from + end) / 2, -3, z + step * 0.125, end - from, 6.6))),
     ...pair(skin('fallen', floor(from + 1.7, -2.25, z + step, 3.4, 2.2, 0.85))), ...pair(skin('fallen', floor(from + 1.1, -1.5, z + step, 2.2, 2.2, 0.75))),
   ];
 };
