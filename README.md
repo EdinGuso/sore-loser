@@ -43,7 +43,7 @@ ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, 
 
 ## Play with friends
 
-PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. In the lobby it stands on your own tooth, there everybody can change it too. During a match it counts from the next lobby on, and for somebody new who still waits at once. Keep the page open. Up to 8 people fit in one game.
+PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. In the lobby it stands on your own tooth, there everybody can change it too, and what is typed counts when the host presses GO. During a match it counts from the next lobby on, and for somebody new who still waits at once. Keep the page open. Up to 8 people fit in one game.
 
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team. The host can move and remove anybody, add bots and mix the teams. One click on 1v1 to 4v4 fills both teams up with bots. Whoever was removed can come back with the same code in a new tab. To prevent that, leave and invite again: that makes a new code.
 - Everybody sees who is ready (white tooth with a tick) and who still sleeps (yellow tooth), and the words above GO and READY say it too. The host starts the match. When the host changes an option, everybody has to press Ready again.
@@ -116,7 +116,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 54. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a wall of photos, one by one or as a group: Calm (nothing moves, breaks or slips) or Wild. Those that fit the teams come first. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 54. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a wall of photos, one by one or as a group: Calm (nothing moves, breaks or slips) or Wild. A chosen group also gets the arenas that come with a later version. Those that fit the teams come first. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
@@ -246,7 +246,7 @@ What a new card, arena or text needs is in CLAUDE.md, under Content and Words. T
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
 | `src/sim/rules.ts` | Options of a match, and the fun modifiers |
 | `src/view/options.ts`, `choices.ts` | How the options are shown, and the pictures of the choices |
-| `src/view/modes.ts` | The five modes, and what they keep |
+| `src/view/modes.ts` | The five modes, what they keep, and which arenas are calm |
 | `src/view/who.ts` | The creature of each mode and fun modifier, arms and hands |
 | `src/photos`, `src/view/photos.ts`, `scripts/photos.ts` | The photo of every arena for the options, the name of its file, and the script that makes it |
 | `src/sim/bot.ts` | Bot behaviour |

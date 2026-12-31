@@ -3,6 +3,14 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
+- Whoever comes by a link sees the note about flashes and shaking on the page to join (0.34.2). It was only on the start screen, but counted as read there. Settings and controls can be opened on that page too, because the note names the settings.
+- The award Sore Loser goes to whoever has the most cards, with a tie to the team that lost. It was given last, and nobody gets two awards: in 30 of 150 matches between bots the number was not the highest, and in 60 the winner got it.
+- A name that is still being typed counts when the host presses GO. It is sent while typing, at most every 0.4 seconds, because the host ends a connection that sends too much.
+- Calm and Wild get the arenas that are new since they were chosen, also for whoever chose them before the nine arenas of 0.33.0. Their names are saved, not the group, so the number of arenas is saved with them. New arenas therefore have to come last in the list, and a test checks that.
+- People and animals that move give no sparks and dust like machines. In The Wave there were 56 bursts a second, which left less room for the sparks of hits, also with calm effects.
+- The introduction of an arena no longer says "Glass:" and "Ice:" about its floor and walls, because the fun modifiers are called that now. Two other ways were to give the modifiers longer names again, or to leave the name out of their line.
+- Bots remember the ways of large players only for the arena of now. The fight behind the start screen needed 216 MB after an hour, now 37.
+- Small ones: at match point the name of the fun modifier is no longer covered, the delay stands inside of the own tooth, "The energy field is rising" says which field, and a guest no longer reads "1 rounds to win", or "The match is over" after AGAIN.
 - New menus (0.34.1): start, lobby, options, pause, settings and the page to join, chosen by the owner from three sketches of each screen.
 - In the lobby both teams pull at the ticket with the code. Whoever is not ready sleeps, and the words above GO say who. Every mode has a face of its own, and rules of your own are a purple creature everywhere.
 - A mode keeps the arenas and the strength of the bots that the host has chosen (owner). No mode says anything about these two. Before, a click on a mode threw them away.
