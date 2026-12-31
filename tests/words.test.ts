@@ -63,6 +63,10 @@ test('no sentence in the code goes around the table', () => {
   assert.deepEqual(found, []);
 });
 
+test('the rules know no language, or friends with different ones would drift apart', () => {
+  for (const f of readdirSync(new URL('../src/sim', import.meta.url))) assert.doesNotMatch(read(`src/sim/${f}`), /from '\.\.\/|toLocale|Intl\./, f);
+});
+
 test('numbers are written as the language writes them, and a mark behind a line is never seen', () => {
   assert.deepEqual([num(0.35), percent(15), t('{n} s', { n: 1.5 }), t('All|people')], ['0.35', '15%', '1.5 s', 'All']);
   speak('tr');

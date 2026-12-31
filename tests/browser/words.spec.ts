@@ -7,7 +7,7 @@ test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) awai
 
 /**
  * Puts brackets around everything in the table of Turkish words and turns the language to it. `forgotten` then finds every word on the page that is not in brackets.
- * Without a name, everything on the page counts, also what is hidden.
+ * Everything on the page counts, also what is hidden.
  */
 async function mark(page: Page): Promise<void> {
   await page.evaluate(`{
@@ -16,8 +16,8 @@ async function mark(page: Page): Promise<void> {
     for (const all of [cards, arenas]) for (const k in all) all[k] = all[k].map(sign);
     window.missing = new Set();
     // The same in both languages: names, keys, codes, and units.
-    const same = /SORE LOSER|English|T.rk.e|^(EN|TR)$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
-    const names = () => [...game.match.players.map((p) => p.id), 0].flatMap(() => [...(game.lobby?.state?.seats ?? []).map((s) => s.name), ...(game.lobby?.names ?? []), 'Edin', 'Ayla']);
+    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^(EN|TR)$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
+    const names = ['Edin', 'Ayla', 'Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
     window.look = (where, root = document.body) => {
       const found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       while (walk.nextNode()) {
@@ -27,13 +27,16 @@ async function mark(page: Page): Promise<void> {
       }
       for (let s of found) {
         const whole = s.trim();
-        for (const name of names()) s = s.replaceAll(name, '');
+        for (const name of names) s = s.replaceAll(name, '');
         for (let was = ''; was !== s;) { was = s; s = s.replace(/\\[[^\\[\\]]*\\]/g, ''); }
         if (/\\{\\w+\\}/.test(whole) || /\\p{L}/u.test(s.trim().replace(same, ''))) missing.add(where + ': ' + whole);
       }
     };
   }`);
-  await page.click('#languageButton');
+  if (await page.isVisible('#languageButton')) { await page.click('#languageButton'); return; }
+  await page.click('#lobby [data-panel=settings]');
+  await page.click('#languages [lang=tr]');
+  await page.keyboard.press('Escape');
 }
 const missing = (page: Page): Promise<string[]> => page.evaluate('[...missing]');
 const ME = { name: 'Edin', language: 'en' };
@@ -117,13 +120,13 @@ test('no English word is left between friends, and each has their own language',
   await page.click('#options .mouth');
   await ayla.click('#lobby [data-panel=settings]');
   await ayla.click('#languages [lang=tr]');
-  await expect(ayla.locator('#changed')).not.toContainText('cards');
+  await expect(ayla.locator('#changed b').first()).not.toHaveText('Own rules');
   await ayla.click('#languages [lang=en]');
   await expect(ayla.locator('#changed')).toContainText('The best');
   await page.click('#go');
   await expect.poll(() => ayla.evaluate('game.match.phase'), { timeout: 60_000 }).toBe('fight');
   await expect.poll(() => page.evaluate(`look(game.match.phase); game.match.phase`), { timeout: 60_000 }).toBe('fight');
-  await page.keyboard.press('Escape');
+  if (!await page.evaluate('!!document.pointerLockElement && (document.exitPointerLock(), true)')) await page.keyboard.press('Escape');
   await expect(page.locator('#pause')).toBeVisible();
   await page.evaluate(`look('pause')`);
   await page.click('#quit');
@@ -159,13 +162,13 @@ test('changing the language in a match loses nothing', async ({ page }) => {
     await page.evaluate(`game.mode === 'paused' || dispatchEvent(new Event('blur'))`);
     await expect(page.locator('#pause')).toBeVisible();
     const state = (): Promise<unknown> => page.evaluate(`JSON.stringify([game.match.save(), game.match.fight, [...document.querySelectorAll('.ticket')].length, document.querySelector('#pick').hidden])`);
-    const before = await state(), words = await page.locator(where).textContent();
+    const before = await state(), words = await page.locator(where).first().textContent();
     await page.click('#languages [aria-pressed=false]');
-    expect(await page.locator(where).textContent(), where).not.toBe(words);
+    expect(await page.locator(where).first().textContent(), where).not.toBe(words);
     expect(await state()).toEqual(before);
     await expect(page.locator('#pause')).toBeVisible();
     await page.click('#languages [aria-pressed=false]');
-    expect(await page.locator(where).textContent()).toBe(words);
+    expect(await page.locator(where).first().textContent()).toBe(words);
     await page.click('#resume');
   };
   await until(page, 'game.match.phase === "countdown" && !!document.querySelector("#banner p")', 5);

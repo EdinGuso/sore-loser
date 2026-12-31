@@ -36,6 +36,10 @@ export function t<K extends Words | `${number}`>(english: K, ...[fill]: [Holes<K
 }
 export const percent = (n: number): string => t('{n}%', { n });
 
+const longest = (s: string): number => Math.max(...s.split('\n').map((line) => line.length));
+/** Font size in em for a word in a mouth, which is made for the English one. */
+export const fitting = (english: Plain): number => Math.min(1, (1.3 * longest(english)) / longest(t(english)));
+
 export const cardName = (id: CardId): string => (now === 'tr' ? CARD_NAMES[CARDS[id].family][0] : CARDS[id].name);
 export const cardText = (id: CardId): string => (now === 'tr' ? CARD_NAMES[CARDS[id].family][1] : CARDS[id].text);
 const arena = (name: string): readonly [string, string] | undefined => (now === 'tr' ? (ARENA_NAMES as Partial<Record<string, readonly [string, string]>>)[name] : undefined);

@@ -2,7 +2,7 @@ import { ARENAS, arenasFor, fits, layouts } from '../sim/arenas.ts';
 import type { Arena } from '../sim/arenas.ts';
 import { cleanRules, DEADLY, FUN, FUN_IDS } from '../sim/rules.ts';
 import type { Options } from '../sim/rules.ts';
-import { arenaName, arenaText, language, percent, t } from '../words/words.ts';
+import { arenaName, arenaText, fitting, language, percent, t } from '../words/words.ts';
 import type { Plain } from '../words/words.ts';
 import { headshot, scrap } from './draw.ts';
 import type { Skin } from './draw.ts';
@@ -148,7 +148,7 @@ export class OptionsPanel {
     }
     this.fields.replaceChildren(...listed(OFTEN).map((e, i) => this.option(e, i)), make('hr'), ...listed(FINE).map((e, i) => this.option(e, i)));
     const close = (): boolean => box.dispatchEvent(new Event('close'));
-    box.replaceChildren(this.title, this.fields, button('round', symbol('cross'), close, t('Close the options')), button('mouth', `<span>${t('OK')}</span>`, close, t('Done with the options')));
+    box.replaceChildren(this.title, this.fields, button('round', symbol('cross'), close, t('Close the options')), button('mouth', `<span style="font-size:${fitting('OK')}em">${t('OK')}</span>`, close, t('Done with the options')));
   }
 
   /** host: whether the person here may change something. size: players in the larger team. */
