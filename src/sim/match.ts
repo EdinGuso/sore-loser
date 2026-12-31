@@ -137,8 +137,8 @@ export class Match {
   predict = false;
   /** The arenas of the next fights. */
   private arenas: number[] = [];
-  /** Switcheroo: who changes places at the end of the step, with the caught bullet. */
-  swaps: [Player, Player, Bullet][] = [];
+  /** Switcheroo: who changes places at the end of the step, with the caught bullets. */
+  swaps: [Player, Player, Bullet[]][] = [];
   /** Bullets that others have broken into. They fly from the next step on. */
   born: Bullet[] = [];
   private lag: number[];
@@ -357,7 +357,7 @@ export class Match {
     }
     this.separate(only);
     this.stepBullets(only);
-    for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
+    for (const [a, b, bullets] of this.swaps) swapPlaces(this, a, b, bullets);
     this.swaps = [];
     // The guest does this by itself too. Otherwise it would show its first jump only after the host has told of the start, or never.
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
@@ -530,7 +530,7 @@ export class Match {
     p.blockCd = Math.max(0, p.blockCd - DT);
     if (live && c.block && p.blockCd <= 0) {
       p.blockT = s.blockTime;
-      p.fx.fed = p.fx.burn = 0;
+      p.fx.fed = p.fx.swapped = p.fx.burn = 0;
       p.blockCd = s.blockCooldown;
       if (s.shove) shove(this, p);
       this.events.push({ type: 'block', id: p.id, pos: centre(p) });
@@ -553,7 +553,7 @@ export class Match {
       const since = s.fireInterval - p.fireCd;
       p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
       if (s.sale && this.phase === 'fight') clearance(this, p);
-      if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
+      if (s.retreat) p.jumpsLeft = Math.max(s.retreat, p.jumpsLeft);
       this.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
     } else if ((loaded || pays) && this.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
       this.shoot(p, dir);

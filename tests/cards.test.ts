@@ -468,10 +468,20 @@ test('Switcheroo: both change places, and the bullet flies at the one who fired 
   assert.ok(lost(m, 1) > 0);
 });
 
+test('Switcheroo sends all bullets of a shot back from the new place', () => {
+  const m = fight([['swap']]);
+  wait(m, 1, { block: true });
+  for (let i = 0; i < 3; i++) hit(m, 1);
+  wait(m, 2);
+  assert.deepEqual([m.bullets.length, m.bullets.filter((b) => b.owner === 0 && b.vel.x < 0).length], [3, 3]);
+  wait(m, 40);
+  assert.equal(lost(m, 1), 3 * GUN.damage);
+});
+
 test('Switcheroo: nobody ends up inside a wall, however large they are', () => {
   const m = fight([['swap', 'tank.e', 'tank.e', 'tank.e']]), { boxes } = m.arena, wall = boxes[1];
   place(m, v3(10, 20, 0), v3(wall.min.x - 0.51, 0, wall.min.z + 1));
-  m.swaps.push([m.players[0], m.players[1], hit(m)]);
+  m.swaps.push([m.players[0], m.players[1], [hit(m)]]);
   wait(m);
   const p = m.players[0], h = 0.5 * p.stats.size;
   assert.ok(!boxes.some((b) => p.pos.x + h > b.min.x && p.pos.x - h < b.max.x && p.pos.z + h > b.min.z && p.pos.z - h < b.max.z && p.pos.y + 1.5 * p.stats.size > b.min.y && p.pos.y < b.max.y - 0.01));
@@ -559,6 +569,13 @@ test('Tactical Retreat: faster while reloading, and one more jump', () => {
   wait(m, 1, { reload: true });
   assert.equal(p.jumpsLeft, 1);
   assert.ok(pace(m, p) > MOVE.speed * 1.3);
+});
+
+test('Tactical Retreat: one more jump for each copy', () => {
+  const m = fight([['retreat', 'retreat']]), p = m.players[0];
+  Object.assign(p, { jumpsLeft: 0, ammo: 2 });
+  wait(m, 1, { reload: true });
+  assert.equal(p.jumpsLeft, 2);
 });
 
 // ---------- Body, risk ----------
@@ -755,6 +772,15 @@ test('Do Not Disturb: a block throws opponents nearby away, others not', () => {
   assert.deepEqual([b.players[1].vel.x, lost(b, 1)], [0, 0], 'a block helps, as against blasts');
 });
 
+test('Do Not Disturb with Switcheroo: whoever has changed places flies on, away from the new place', () => {
+  const m = fight([['shove', 'swap']]), [p, q] = m.players;
+  place(m, v3(0, 20, 0), v3(3, 20, 0));
+  wait(m, 1, { block: true });
+  hit(m, 1);
+  for (let i = 0; i < 5 && !m.events.some((e) => e.type === 'effect' && e.card === 'swap'); i++) wait(m);
+  assert.ok(q.pos.x < p.pos.x && q.vel.x < -10 && q.vel.y > 0 && !p.vel.x, `${q.pos.x} ${q.vel.x}`);
+});
+
 test('Keep the Change: blocked bullets fly out with the next shot, with their damage and without other cards', () => {
   const m = fight([['change', 'boom', 'parry']]), p = m.players[0];
   wait(m, 1, { block: true });
@@ -775,6 +801,18 @@ test('Keep the Change: blocked bullets fly out with the next shot, with their da
   assert.equal(p.fx.kept, POWER.bulletsEach);
 });
 
+test('Keep the Change: what was kept flies like the own shot, with Slow News, Seeker and Pep Talk', () => {
+  const m = fight([['change', 'orbs', 'pep']]), p = m.players[0], fall = (b: Bullet): number => { const { y } = b.vel; wait(m); return y - b.vel.y; };
+  Object.assign(p.fx, { kept: 1, keep: 25, pep: 1, pepT: 1 });
+  wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+  const [b] = m.bullets.filter((x) => x.look === LOOK.kept);
+  assert.deepEqual([b.damage, fall(b)], [25 * (1 + POWER.pepMore), 0]);
+  const n = fight([['change', 'homing']]);
+  Object.assign(n.players[0].fx, { kept: 1, keep: 25 });
+  wait(n, 1, { fire: true, aim: v3(0, 90, 0) });
+  assert.deepEqual(n.bullets.map((x) => x.homing), [1, 1]);
+});
+
 test('Power Nap: heals who stands still, only so much per fight', () => {
   const m = fight([['nap']]), p = m.players[0];
   place(m, v3(), v3(7, 0, 0));
@@ -786,6 +824,17 @@ test('Power Nap: heals who stands still, only so much per fight', () => {
   place(m, v3(), v3(7, 0, 0));
   wait(m, 10 / DT);
   assert.ok(Math.abs(p.hp - 60) < 1e-6, `${p.hp}`);
+});
+
+test('a second Power Nap heals twice as fast, and twice as much', () => {
+  const [one, two] = [1, 2].map((n) => {
+    const m = fight([Array(n).fill('nap') as CardId[]]), p = m.players[0];
+    place(m, v3(), v3(7, 0, 0));
+    p.hp = 1;
+    wait(m, 3 / DT);
+    return p.hp - 1;
+  });
+  assert.ok(one > 20 && Math.abs(two / one - 2) < 1e-6, `${one} ${two}`);
 });
 
 test('Excuse Me: running into somebody hurts and throws them, a block stops it', () => {
@@ -921,6 +970,11 @@ test('Special Delivery: one piano when an enemy drops below half health, however
   q.hp = 50;
   wait(m, 9);
   assert.equal(m.bullets.length, 0, 'half is not below half');
+  const n = fight([['piano', 'glass']]);
+  still(n, ...at);
+  n.players[1].hp = 50;
+  wait(n);
+  assert.equal(pianos(n).length, 1, 'half counts when the next shot is enough');
 
   q.stats.maxHp = 1000;
   q.hp = 499;

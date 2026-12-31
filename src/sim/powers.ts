@@ -19,7 +19,7 @@ export const FX = [
   'pep', 'pepT', // Pep Talk: how many copies of it
   'fly',
   'wrap', // hits that Bubble Wrap still softens
-  'fed', // 1 when this block has already healed
+  'fed', 'swapped', // 1 when this block has already healed, or changed places
   'ghost', 'ghosted', 'ghostBy', // ghosted: 1 when used in this fight. ghostBy: number of the player who did it + 1
   'angle', 'moon', // until the next one
   'lap', // 1 when the last fight was won
@@ -118,21 +118,32 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
     }
     m.effect('pep', p, centre(p));
   }
-  if (s.swap && from !== p && solid(from) && !m.swaps.some(([a]) => a === p)) m.swaps.push([p, from, b]);
+  const swap = m.swaps.find(([a, q]) => a === p && q === from);
+  if (swap) swap[2].push(b);
+  else if (s.swap && !fx.swapped && from !== p && solid(from)) {
+    fx.swapped = 1;
+    m.swaps.push([p, from, [b]]);
+  }
 }
 
-/** Two players change places, and the caught bullet flies on from the new one. */
-export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void {
+/** Two players change places, and the bullets caught in this step fly on from the new one, side by side as before. */
+export function swapPlaces(m: Match, a: Player, b: Player, bullets: Bullet[]): void {
   if (!a.alive || !b.alive) return;
   const was = copy(a.pos);
   m.effect('swap', a, centre(a), centre(b));
+  // Do Not Disturb has thrown them: they fly on, away from the new place of its owner.
+  const flies = a.stats.shove ? v3(-b.vel.x, b.vel.y, -b.vel.z) : v3();
   m.moveTo(a, b.pos);
   m.moveTo(b, was);
-  const speed = len(bullet.vel), from = centre(a), way = norm(sub(centre(b), from));
-  if (!speed) return; // on its way back to a delayed player it already sticks to a wall
-  bullet.pos = add(from, way, 1.2);
-  bullet.prev = copy(bullet.pos);
-  bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
+  b.vel = flies;
+  const from = centre(a), start = add(from, norm(sub(centre(b), from)), 1.2), first = copy(bullets[0].pos);
+  for (const x of bullets) {
+    const speed = len(x.vel);
+    if (!speed) continue; // on its way back to a delayed player it already sticks to a wall
+    x.pos = add(start, sub(x.pos, first));
+    x.prev = copy(x.pos);
+    x.vel = scale(norm(lob(sub(centre(b), x.pos), speed, fallOf(m, x))), speed);
+  }
 }
 
 /** A bullet, or its blast, has hit a player. Only its maker's cards count: a blocked one does nothing extra to them. */
@@ -205,7 +216,7 @@ export function onLand(m: Match, p: Player, speed: number): void {
   const { stomp } = p.stats, [least, most] = POWER.stompDamage;
   speed = Math.max(speed, Math.sqrt(2 * MOVE.gravity * m.gravityAt(p.pos) * Math.max(0, p.fx.top - p.pos.y)));
   if (!stomp || speed < POWER.stompFrom || m.predict || m.phase !== 'fight') return;
-  const damage = clamp(least + (speed - POWER.stompFrom) * POWER.stompMore, least, most) * (0.5 + stomp / 2) * shotDamage(p);
+  const damage = clamp(least + (speed - POWER.stompFrom) * POWER.stompMore, least, most) * stomp * shotDamage(p);
   m.effect('stomp', p, p.pos);
   for (const q of m.players) {
     const c = centre(q);
@@ -258,7 +269,7 @@ export function moonShot(m: Match, p: Player): void {
 /** How fast a bullet falls. Neither the option for gravity nor light air changes it, and what is steered does not fall. */
 export function fallOf(m: Match, b: Bullet): number {
   if (b.homing > 0 || b.back === 2) return 0;
-  return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child ? 1 : m.players[b.by].stats.gravity);
+  return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child && b.look !== LOOK.kept ? 1 : m.players[b.by].stats.gravity);
 }
 
 /** Whether this player's Rush Hour slows this bullet down. Not what lies in wait, or slime and an open Vacuum Cleaner would only stay longer. */
@@ -309,12 +320,12 @@ export function keep(p: Player, b: Bullet): void {
   fx.keep = (fx.keep * fx.kept + b.damage) / (fx.kept + 1);
   fx.kept++;
 }
-/** They fly out side by side with the next shot. */
+/** They fly out side by side with the next shot, and just like it. */
 export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): void {
   const { fx, stats: s } = p, n = Math.min(POWER.bulletsEach, fx.kept), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const d = norm(add(dir, right, (i - (n - 1) / 2) * 0.05));
-    m.bullets.push(plain(p, kin(id, 200 + i), from, scale(d, s.bulletSpeed), fx.keep, Math.max(0.2, s.bulletSize), { look: LOOK.kept }));
+    m.bullets.push(plain(p, kin(id, 200 + i), from, scale(d, s.bulletSpeed), fx.keep * bonus(p), Math.max(0.2, s.bulletSize), { look: LOOK.kept, homing: s.homing }));
   }
   fx.kept = fx.keep = 0;
   m.effect('change', p, from);
@@ -397,8 +408,9 @@ function above(m: Match, boxes: Box[], q: Player, run = v3()): [V3, V3] {
 export function pianoDrop(m: Match, p: Player): void {
   if (!p.stats.piano || m.predict || m.phase !== 'fight' || !p.alive) return;
   for (const q of m.enemies(p)) {
-    const c = centre(q);
-    if (!solid(q) || q.fx.piano & (1 << p.id) || q.hp >= q.stats.maxHp * POWER.pianoBelow || c.y < FALL.y + 2) continue;
+    const c = centre(q), half = q.stats.maxHp * POWER.pianoBelow;
+    // Exactly half counts when one more shot would be enough. Otherwise it never came for somebody who loses half with each hit.
+    if (!solid(q) || q.fx.piano & (1 << p.id) || q.hp > half || (q.hp === half && shotDamage(p) < q.hp) || c.y < FALL.y + 2) continue;
     q.fx.piano |= 1 << p.id;
     const [from] = above(m, m.boxes, q);
     m.bullets.push(plain(p, kin(2 ** 31 + m.clock * m.players.length + p.id, q.id), from, v3(), POWER.pianoDamage * shotDamage(p), POWER.pianoSize, { look: LOOK.piano, mode: MODE.hang, skip: q.id, life: POWER.pianoHang }));
@@ -441,7 +453,7 @@ export function nap(m: Match, p: Player): void {
   fx.still = p.grounded && hypot(p.vel.x, p.vel.z) < 0.5 && p.fireCd <= 0 && m.phase === 'fight' ? fx.still + DT : 0;
   if (fx.still < POWER.napAfter || fx.nap <= 0 || fx.ghost || p.hp >= s.maxHp || m.predict) return;
   if (was < POWER.napAfter) m.effect('nap', p, centre(p));
-  const part = Math.min(fx.nap, POWER.napHeal * DT, s.maxHp - p.hp);
+  const part = Math.min(fx.nap, s.nap * POWER.napHeal * DT, s.maxHp - p.hp);
   m.heal(p, part);
   fx.nap -= part; // exactly 0 at the end. Measured by the health, a tiny rest stayed for good
 }

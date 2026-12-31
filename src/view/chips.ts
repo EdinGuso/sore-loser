@@ -97,7 +97,7 @@ export const VALUES: Record<Value, Look> & { fireInterval: Row & { low: true } }
   echo: { chips: (v) => [good([['echo', pct(v)]], `Every shot comes again after ${POWER.echoAfter} s, from the same place`)] },
   ram: { chips: () => [good([['ram'], ['damage', `${POWER.ramDamage}x`]], `Run into enemies: ${POWER.ramDamage}x the damage of your shot, and they fly. A block stops you`)] },
   vacuum: { chips: () => [good([['vacuum', `${POWER.vacuumEvery}th`], ['damage', `${POWER.vacuumDamage * POWER.splash}x`]], `Every ${POWER.vacuumEvery}th shot pulls all enemies in, then bursts: up to ${POWER.vacuumDamage * POWER.splash}x the damage of your shot`)] },
-  piano: { chips: () => [good([['piano'], ['damage', `${POWER.pianoDamage}x`]], `An enemy drops below half health: a very fast piano with ${POWER.pianoDamage}x the damage of your shot, once for each`, 'foeHalf'), chip('flat', [['sendBack']], 'They can block it back', 'onBlock')] },
+  piano: { chips: () => [good([['piano'], ['damage', `${POWER.pianoDamage}x`]], `An enemy drops below half health, or to half when your next shot is enough: a very fast piano with ${POWER.pianoDamage}x the damage of your shot, once for each`, 'foeHalf'), chip('flat', [['sendBack']], 'They can block it back', 'onBlock')] },
   sale: { chips: () => [good([['allWays', `${POWER.saleEach}x`]], 'Bullets in all directions for each one you used', 'reload')] },
 };
 

@@ -162,7 +162,7 @@ test('what the special cards do grows with a whole shot: damage, bullets, bonuse
     same(dealt(card, ['buck.e']), one * 0.42 * 5, `${card} with Scatterbrain`);
     same(dealt(card, [], true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
   }
-  for (const card of ['shove', 'ram'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
+  for (const card of ['shove', 'ram', 'stomp'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
 });
 
 test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other cards', () => {
@@ -226,7 +226,7 @@ test('Switcheroo puts nobody into a platform or a gate that has moved', () => {
       const top = v3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2), [p, q] = m.players;
       Object.assign(p, { pos: top, vel: v3(), alive: true });
       Object.assign(q, { pos: v3(0, 30, 0), vel: v3(), alive: true });
-      m.swaps.push([p, q, bullet(m, 1, centre(p), v3(20))]);
+      m.swaps.push([p, q, [bullet(m, 1, centre(p), v3(20))]]);
       const h = 0.5 * q.stats.size;
       wait(m);
       assert.ok(!m.boxes.some((b) => Math.min(q.pos.x + h - b.min.x, b.max.x - q.pos.x + h, q.pos.z + h - b.min.z, b.max.z - q.pos.z + h, q.pos.y + 1.5 * q.stats.size - b.min.y, b.max.y - q.pos.y) > 0.01), `inside a box in ${arena}`);
