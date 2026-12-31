@@ -480,10 +480,10 @@ function stadium(n: number, deep: number, entry: number, grumpy: [number, number
   return [
     skin('pitch', floor(0, 0, 0, 2 * half, 2 * deep, 1.8)),
     ...[
-      floor(0, 0, z, 2 * half, 2.6, 3.4), floor(0, 3.4, z - 2.8, 2 * half, 3, 4), skin('banner', cover(0, 3.4, z - 4, 2 * half, 2.6, 0.6)),
+      floor(0, 0, z, 2 * half, 2.6, 3.4), floor(0, 4, z - 2.8, 2 * half, 3, 5), skin('banner', cover(0, 4, z - 4, 2 * half, 2.2, 0.6)),
       ...row(n).flatMap((x) => (x === grumpy[0] ? [skin('grump', cover(x, 0, z, 3, 1.2, 2.4)), skin('frown', floor(x, 3, z, 2.4, 2.4, 1.8))]
         : [cheer(x, skin('fan', cover(x, -3, z, 3, 4.2, 2.4))), cheer(x, skin('face', floor(x, 3, z, 2.4, 2.4, 6)))])),
-      ...row(n - 1).map((x) => (x === grumpy[1] ? skin('grouch', floor(x, 5.4, z - 2.5, 2.7, 2.3, 3)) : cheer(x - wide / 2, skin('fanatic', floor(x, 5.4, z - 2.5, 2.7, 2.3, 5.4))))),
+      ...row(n - 1).map((x) => (x === grumpy[1] ? skin('grouch', floor(x, 5.6, z - 2.5, 2.7, 2.3, 3)) : cheer(x - wide / 2, skin('fanatic', floor(x, 5.6, z - 2.5, 2.7, 2.3, 5.4))))),
       floor(-half - entry / 2, 1.8, 0, entry, 21.2, 3.6), skin('goal', cover(-half + 0.4, 0, 0, 0.8, 5.4, 10.4)),
     ].flatMap(pair),
   ];
