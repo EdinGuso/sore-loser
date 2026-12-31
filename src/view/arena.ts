@@ -8,7 +8,7 @@ import { MAT, RANGE } from '../sim/range.ts';
 import { progress } from '../sim/mechanics.ts';
 import type { Panes } from '../sim/mechanics.ts';
 import { Leaf } from './leaf.ts';
-import { partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
+import { AHEAD, partsOf, prop, propsOf, shapeOf, SKINS } from './props.ts';
 import type { Prop } from './props.ts';
 import { additive, block, disc, KINDS, SHARED, shared, sized, surface, tinted } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
@@ -16,6 +16,8 @@ import type { Kind } from './surfaces.ts';
 /** Metres of steam above the tiles of a washroom. */
 const STEAM = 5;
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
+/** What moves without the noise of a machine. */
+const ALIVE = ['paw', 'flamingo', 'neck', 'fan', 'face', 'fanatic'];
 
 /** One part of a box: its shape, already in place, and its surface. */
 type Piece = [Kind, THREE.BufferGeometry];
@@ -36,6 +38,7 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
     return b.skin === 'wall' ? [['wall', face], ['steam', plane(x ? d : w - 2 * d, STEAM, high)]] : [['flesh', tinted(face, new THREE.Color('#c23a5c'))], ...(x < 0 ? [decor(prop('ball', '#fff8e4', -w / 2, 0.6 - h / 2 - b.min.y, 0, 0.3, 8.8, d * 0.76), 'flesh')] : [])]; // daylight between the lips
   }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
+  if (['layers', 'lastpiece', 'cakeplate'].includes(b.skin!)) return [['glow', block(w + 0.05, 0.15, d + 0.05, 1, 0.05).translate(0, top - 0.42, 0)]]; // many, and their parts fill them
   if (b.kind === 'cover' && b.skin !== 'pit') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
   if (b.skin === 'book') return [['body', block(w - 0.1, h - 0.3, d - 0.1, 2, 0.06).translate(0, -0.12, 0)], ['page', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)]];
   const list: Piece[] = [
@@ -78,9 +81,9 @@ function cables({ min, max }: Box): Piece[] {
   }));
 }
 
-/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else, or in a chest. */
+/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else or in a chest, or what hangs on ropes or stands on legs. */
 function rails({ min, max, move, skin }: Box, _: number, all: Box[]): Piece[] {
-  if (!move || (!move.x && !move.z) || skin === 'drawer') return [];
+  if (!move || (!move.x && !move.z) || skin === 'drawer' || (skin && SKINS[skin].beyond)) return [];
   if (all.some((b) => b.move?.x === move.x && b.move.z === move.z && b.min.y < min.y && b.min.x < max.x && b.max.x > min.x && b.min.z - 0.1 < max.z && b.max.z + 0.1 > min.z)) return [];
   const long = Math.abs(move.x || move.z) + (move.x ? max.x - min.x : max.z - min.z), wide = move.x ? max.z - min.z : max.x - min.x;
   return [0.25, -0.25].map((k) => ['rail', block(move.x ? long : 0.1, 0.1, move.x ? 0.1 : long, 2, 0.02)
@@ -94,9 +97,9 @@ function laid(b: Belt, boxes: Box[]): Belt {
   return { ...b, x: (l + r) / 2, w: r - l, z: (n + f) / 2, d: f - n };
 }
 
-function strip({ x, y, z, w, d, vx, vz }: Belt): Piece {
+function strip({ x, y, z, w, d, vx, vz }: Belt, kind: Kind): Piece {
   const along = Math.abs(vx) > 0;
-  return ['belt', block(along ? w : d, 0.2, along ? d : w, 2, 0.04).rotateY(Math.atan2(-vz, vx)).translate(x, y - 0.06, z)];
+  return [kind, block(along ? w : d, 0.2, along ? d : w, 2, 0.04).rotateY(Math.atan2(-vz, vx)).translate(x, y - 0.06, z)];
 }
 
 /** The platforms and blocks of an arena, and everything in it that moves, carries, throws or breaks. */
@@ -129,7 +132,7 @@ export class ArenaView {
   private turns = false;
   /** What the lift hangs on. */
   private cables = new THREE.Group();
-  private movers: { box: Box; at: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
+  private movers: { box: Box; at: THREE.Group; ahead: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
 
   constructor() {
     this.mats = Object.fromEntries(KINDS.map((k) => [k, surface(k)])) as Record<Kind, THREE.MeshLambertMaterial>;
@@ -224,24 +227,27 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b, team).map((p) => decor(p))];
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...[...partsOf(b, team), ...partsOf(b, team, 'beyond')].map((p) => decor(p))];
     });
+    const first = boxes.map((b): Piece[] => partsOf(b, team, 'ahead').map((p) => decor(p)));
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.built, [
       ...boxes.flatMap((b, i) => (b.glass || b.move ? [] : parts[i].map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
-      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map((p) => decor(p)),
+      ...this.buildPads(pads), ...belts.map((b) => strip(b, boxes.some((o) => o.skin === 'pool') ? 'swim' : 'belt')), ...boxes.flatMap(rails), ...propsOf(arena).map((p) => decor(p)),
       ...(arena === RANGE ? [['mat', disc(MAT.w, 0.06).translate(MAT.x, 0.03, MAT.z)] satisfies Piece] : []),
     ]);
     // What moves in the same way is drawn together, in the group of the first of them.
     const way = boxes.map((b) => JSON.stringify(b.move));
     this.movers = boxes.flatMap((box, i) => {
       if (!box.move) return [];
-      const at = new THREE.Group(), lamp = new THREE.MeshBasicMaterial();
+      const at = new THREE.Group(), ahead = new THREE.Group(), lamp = new THREE.MeshBasicMaterial();
       if (way.indexOf(way[i]) === i) {
-        const [x, y, z] = mid(box);
-        this.join(at, boxes.flatMap((b, k) => (way[k] === way[i] ? parts[k].map(([kind, geo]): Piece => { const m = mid(b); return [kind, geo.translate(m[0] - x, m[1] - y, m[2] - z)]; }) : [])));
+        const [x, y, z] = mid(box), place = (all: Piece[][]): Piece[] => boxes.flatMap((b, k) => (way[k] === way[i] ? all[k].map(([kind, geo]): Piece => { const m = mid(b); return [kind, geo.translate(m[0] - x, m[1] - y, m[2] - z)]; }) : []));
+        this.join(at, place(parts));
+        this.join(ahead, place(first));
+        at.add(ahead);
       }
       this.built.add(at);
       if (isGate(box)) {
@@ -251,7 +257,7 @@ export class ArenaView {
         lamps.position.set((box.min.x + box.max.x) / 2, box.min.y + 3.27, (box.min.z + box.max.z) / 2);
         this.built.add(lamps);
       }
-      return [{ box, at, lamp, mid: new THREE.Vector3(...mid(box)), rests: 9 }];
+      return [{ box, at, ahead, lamp, mid: new THREE.Vector3(...mid(box)), rests: 9 }];
     });
     const lift = boxes.find((b) => b.skin === 'lift');
     this.cables = new THREE.Group();
@@ -286,6 +292,7 @@ export class ArenaView {
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
     mats.body.color.set(pal.body);
     mats.belt.color.set(pal.body).multiplyScalar(0.6);
+    mats.swim.color.set(pal.body);
     for (const m of [mats.pad, mats.mat]) m.color.set(pal.body).multiplyScalar(0.4);
     for (const m of [mats.top, mats.moving]) { m.color.set(pal.top); m.emissive.set(pal.top).multiplyScalar(0.08); }
     mats.ice.color.set(ICE);
@@ -321,6 +328,7 @@ export class ArenaView {
       const move = m.box.move!, { f, rests } = progress(move, clock);
       m.at.position.set(m.mid.x + move.x * f, m.mid.y + move.y * f, m.mid.z + move.z * f);
       if (m.box.skin === 'lift') this.cables.scale.y = this.cables.position.y - m.box.max.y - move.y * f;
+      if (m.ahead.children.length) m.ahead.position.y = SKINS[m.box.skin!].ahead!.far * progress(move, clock + AHEAD).f;
       if ((rests === 0) !== (m.rests === 0) && clock > 1 && !this.turns) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
       if (isGate(m.box)) {
         if (blink(rests) && !blink(m.rests)) this.alarms.push(m.at.position);
@@ -351,7 +359,7 @@ export class ArenaView {
   /** How loud the machines of the arena are at this place, from 0 to 1. */
   noise({ x, y, z }: V3): number {
     const far = this.belts.map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    for (const { at, rests, box } of this.movers) if (!rests && box.skin !== 'paw') far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
+    for (const { at, rests, box } of this.movers) if (!rests && !ALIVE.includes(box.skin!)) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
     return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 }
