@@ -1524,8 +1524,9 @@ export const ARENAS: Arena[] = [
     boxes: [
       // From the bank to the island it is further than two jumps carry, also from a bush. So nobody gets across the river without a flamingo.
       ...pair(floor(-20.1, 0, 0, 5.6, 33.6, 9)), ...trunk(15.4, 17.3, 2.6),
-      ...flamingo(-13, 0.6, -9.7, 8, 10, 0), ...flamingo(-13, 0.6, 1.7, 8, 10, 0, true),
-      ...flamingo(-6.9, 1.2, 9.7, -8, 8, 0.3), ...flamingo(-6.9, 1.2, -1.7, -8, 8, 0.3, true),
+      // At both ends of a lane there is room for the largest player, 3 m wide, or a bird would push them against the trunk.
+      ...flamingo(-13, 0.6, -8.4, 6.7, 9, 0), ...flamingo(-13, 0.6, 1.7, 6.7, 9, 0, true),
+      ...flamingo(-6.9, 1.2, 8.4, -6.7, 7.2, 0.3), ...flamingo(-6.9, 1.2, -1.7, -6.7, 7.2, 0.3, true),
       floor(0, 1.8, 0, 5.2, 10.4, 10.8), skin('nest', cover(0, 1.8, 0, 2, 2.2, 2)), ...palm(1.2, 4.6, 3.2), ...pair(floor(0, 0.6, 8.7, 4.6, 3.2, 9.6)),
       ...lilies(-9.95, -9.6, -3.2, 3.2, 9.6), ...bush(-19, 0, 5.6), ...bush(-19, 9.6, 3.4), ...bush(-19, -9.6, 3.4),
     ],
@@ -1533,7 +1534,7 @@ export const ARENAS: Arena[] = [
     large: {
       boxes: [
         ...pair(floor(-22.4, 0, 0, 5.4, 38.4, 9)), ...trunk(18, 19.7, 2.7),
-        ...[-12.2, -2.8, 6.6].flatMap((z, i) => [...flamingo(-15.4, 0.6, z, 5.6, 9, 0, i === 1), ...flamingo(-9.3, 1.2, -z, -5.6, 7.5, 0.3, i !== 1)]),
+        ...[-11, -2.45, 6.1].flatMap((z, i) => [...flamingo(-15.4, 0.6, z, 4.9, 8, 0, i === 1), ...flamingo(-9.3, 1.2, -z, -4.9, 6.6, 0.3, i !== 1)]),
         floor(0, 1.8, 0, 10, 12.4, 10.8), floor(0, 4, 0, 5, 5, 2.2), ...palm(-3, 5.6, 3.8), ...pair(floor(0, 0.6, 10.4, 10, 4, 9.6)),
         ...pair(skin('nest', cover(-3.95, 1.8, -2, 1.9, 1.5, 1.9))), ...lilies(-12.35, -11.4, -3.8, 3.8, 11.4),
         ...bush(-21.4, 0, 6.4), ...bush(-21.4, 10.4, 3.6), ...bush(-21.4, -10.4, 3.6),
