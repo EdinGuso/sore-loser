@@ -5,7 +5,7 @@ import type { SoundName } from './sounds.ts';
 /** Finished sounds by name. What is not here yet is not played. */
 export type Shelf = Map<string, AudioBuffer>;
 /** How many of one kind at once. More of them would only be noise. */
-const LIMITS: Partial<Record<Kind, number>> = { shot: 6, crack: 12, shotWild: 2, shotGlory: 1, cannon: 2, hit: 4, heavy: 1, impact: 3, bounce: 3, boom: 3, jump: 2, land: 2, reflect: 2, block: 2, bits: 2, ko: 2, glass: 2, glassTick: 2, pad: 2, moon: 2, wrap: 2, chill: 2, mark: 2 };
+const LIMITS: Partial<Record<Kind, number>> = { shot: 6, crack: 12, shotWild: 2, shotGlory: 1, cannon: 2, hit: 4, heavy: 1, impact: 3, bounce: 3, boom: 3, jump: 2, land: 2, reflect: 2, block: 2, bits: 2, ko: 2, gotEm: 4, glass: 2, glassTick: 2, pad: 2, moon: 2, wrap: 2, chill: 2, mark: 2 };
 const VOICES = 24, SLOW_VOICES = 12;
 /** The quietest sound that is worth a voice. */
 const FAINT = 0.05;
