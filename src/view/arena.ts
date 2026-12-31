@@ -65,9 +65,9 @@ function glazing(boxes: Box[]): THREE.BufferGeometry[] {
   return [...rooms, ...slopes];
 }
 
-/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else, or in a chest. */
+/** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else or in a chest, or what hangs on ropes or stands on legs. */
 function rails({ min, max, move, skin }: Box, _: number, all: Box[]): Piece[] {
-  if (!move || (!move.x && !move.z) || skin === 'drawer') return [];
+  if (!move || (!move.x && !move.z) || skin === 'drawer' || (skin && SKINS[skin].beyond)) return [];
   if (all.some((b) => b.move?.x === move.x && b.move.z === move.z && b.min.y < min.y && b.min.x < max.x && b.max.x > min.x && b.min.z - 0.1 < max.z && b.max.z + 0.1 > min.z)) return [];
   const long = Math.abs(move.x || move.z) + (move.x ? max.x - min.x : max.z - min.z), wide = move.x ? max.z - min.z : max.x - min.x;
   return [0.25, -0.25].map((k) => ['rail', block(move.x ? long : 0.1, 0.1, move.x ? 0.1 : long, 2, 0.02)
@@ -209,7 +209,7 @@ export class ArenaView {
     let blocks = 0; // blocks come in pairs, one for each side
     const parts = boxes.map((b): Piece[] => {
       const tone = b.kind === 'cover' ? tones[(blocks++ >> 1) % tones.length] : WHITE;
-      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...partsOf(b, team).map((p) => decor(p))];
+      return [...(b.glass || replaced(b) ? [] : pieces(b, tone)), ...[...partsOf(b, team), ...partsOf(b, team, 'beyond')].map((p) => decor(p))];
     });
     const mid = (b: Box): [number, number, number] => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
     this.buildZone(zones?.[0]);
@@ -326,7 +326,7 @@ export class ArenaView {
   /** How loud the machines of the arena are at this place, from 0 to 1. */
   noise({ x, y, z }: V3): number {
     const far = this.belts.map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    for (const { at, rests, box } of this.movers) if (!rests && box.skin !== 'paw') far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
+    for (const { at, rests, box } of this.movers) if (!rests && !['paw', 'flamingo', 'neck'].includes(box.skin!)) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
     return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 }

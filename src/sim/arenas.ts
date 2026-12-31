@@ -478,6 +478,23 @@ const basket = (x: number, z: number, w = 2.4, h = 1.4): Box => skin('basket', c
 const washer = (x: number, z: number): Box => skin('washer', cover(x, 0, z, 2.4, 2.4, 2.4));
 const powder = (x: number, z: number, w: number, d: number): Box => skin('powder', cover(x, 0, z, w, 2.4, d));
 
+/**
+ * Flamingo Crossing: two birds of a lane, which wade along z from there as far as it says, and the other two after half a turn. A back to stand on, a neck to hide
+ * behind. back: this one looks against the way of its lane. It starts at the other end and half a period later, so it still goes along with the others.
+ */
+const flamingo = (x: number, top: number, z: number, far: number, period: number, phase: number, back = false): Box[] => {
+  const at = back ? z + far : z, way = back ? -far : far, go = (b: Box): Box[] => pair(move(b, 0, 0, way, period, phase + (back ? 0.5 : 0), 0.06));
+  return [...go(skin('flamingo', floor(x, top, at, 3.6, 5.2, 0.9))), ...go(skin('neck', cover(x, top, at + Math.sign(way) * 1.8, 1.3, 2.6, 1.5)))];
+};
+/** Leaves on stalks for whoever misses a bird. Deep enough that people of a normal size are not pushed by the birds above, and high enough that two jumps lead back up. */
+const lilies = (x: number, ...z: number[]): Box[] => z.flatMap((at) => pair(skin('lily', floor(x, -2, at, 4.2, 3.6, 0.5))));
+/** So low that one sees and shoots over it from the birds, and only just hides behind it. */
+const bush = (x: number, z: number, d: number): Box[] => pair(skin('bush', cover(x, 0, z, 1.2, 1.55, d)));
+/** The trunk at the end of the river, where nothing moves, with two stumps. */
+const trunk = (z: number, half: number, d: number): Box[] => [...pair(skin('trunk', floor(0, 0, z, 2 * half, d, 1.2))), ...pair(skin('stump', cover(-half * 0.36, 0, z - 0.6, 1.3, 1.5, 1.3))), ...pair(skin('stump', cover(half * 0.36, 0, z + 0.6, 1.3, 1.5, 1.3)))];
+/** The crown is the highest place, and there is one for each side. The way up starts from the nest or the hill. Below it there is room for the largest player. */
+const palm = (x: number, z: number, w: number): Box[] => [...pair(skin('palm', cover(x, 1.8, z, 1, 4.6, 1))), ...pair(skin('fronds', floor(x, 7, z, w, w, 0.6)))];
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -1314,6 +1331,30 @@ export const ARENAS: Arena[] = [
         ...easy(14.4, -11.4, 4), ...pillows(-9.6, 0, 3, 3), ...pillows(-1, -7.4, 3, 2.4), ...pillows(2.8, -7.4, 2.6, 2.4), ...robot(-8.6, -13.1, 16.5, 12.5),
       ],
       spawns: spawns([-22, -2.2, 3], [-22, -2.2, -3], [-22, -2.2, 8], [-22, -2.2, -8]),
+    },
+  },
+  {
+    name: 'Flamingo Crossing', fits: [1, 4],
+    text: 'No bridge, but flamingos. Hop from back to back while they wade past.',
+    palette: { sky: '#1a9a94', low: '#ffd0f0', body: '#6a5a4a', top: '#d8cc94', cover: '#3f8a3a', glow: '#fff6d0', accent: '#ff4fa8', field: '#0aa88a' },
+    boxes: [
+      // From the bank to the island it is further than two jumps carry, also from a bush. So nobody gets across the river without a flamingo.
+      ...pair(floor(-20.1, 0, 0, 5.6, 33.6, 9)), ...trunk(15.4, 17.3, 2.6),
+      ...flamingo(-13, 0.6, -9.7, 8, 10, 0), ...flamingo(-13, 0.6, 1.7, 8, 10, 0, true),
+      ...flamingo(-6.9, 1.2, 9.7, -8, 8, 0.3), ...flamingo(-6.9, 1.2, -1.7, -8, 8, 0.3, true),
+      floor(0, 1.8, 0, 5.2, 10.4, 10.8), skin('nest', cover(0, 1.8, 0, 2, 2.2, 2)), ...palm(1.2, 4.6, 3.2), ...pair(floor(0, 0.6, 8.7, 4.6, 3.2, 9.6)),
+      ...lilies(-9.95, -9.6, -3.2, 3.2, 9.6), ...bush(-19, 0, 5.6), ...bush(-19, 9.6, 3.4), ...bush(-19, -9.6, 3.4),
+    ],
+    spawns: spawns([-20.5, 0, -1.4], [-20.5, 0, 1.4], [-20.5, 0, -9.6], [-20.5, 0, 9.6]),
+    large: {
+      boxes: [
+        ...pair(floor(-22.4, 0, 0, 5.4, 38.4, 9)), ...trunk(18, 19.7, 2.7),
+        ...[-12.2, -2.8, 6.6].flatMap((z, i) => [...flamingo(-15.4, 0.6, z, 5.6, 9, 0, i === 1), ...flamingo(-9.3, 1.2, -z, -5.6, 7.5, 0.3, i !== 1)]),
+        floor(0, 1.8, 0, 10, 12.4, 10.8), floor(0, 4, 0, 5, 5, 2.2), ...palm(-3, 5.6, 3.8), ...pair(floor(0, 0.6, 10.4, 10, 4, 9.6)),
+        ...pair(skin('nest', cover(-3.95, 1.8, -2, 1.9, 1.5, 1.9))), ...lilies(-12.35, -11.4, -3.8, 3.8, 11.4),
+        ...bush(-21.4, 0, 6.4), ...bush(-21.4, 10.4, 3.6), ...bush(-21.4, -10.4, 3.6),
+      ],
+      spawns: spawns([-22.9, 0, -1.8], [-22.9, 0, 1.8], [-22.9, 0, -10.4], [-22.9, 0, 10.4]),
     },
   },
 ];
