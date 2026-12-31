@@ -128,6 +128,7 @@ test('a card whose downside would cost nothing any more is not offered', () => {
   assert.ok(useful(guard, 'shove'));
   // The limits of One and Done are written on it.
   assert.ok(useful(['one'], 'sniper') && useful(['one'], 'big'));
+  assert.ok(!useful(['pierce'], 'pierce'), 'a second one hardly ever finds a third thing to go through');
   const r = makeRng(2);
   for (let i = 0; i < 200; i++) assert.ok(makeOffer(r, giant, [], 1, 0).offer.every((id) => useful(giant, id)));
 });
