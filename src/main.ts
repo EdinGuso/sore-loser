@@ -188,11 +188,6 @@ function setLanguage(to: Language): void {
   updatePhase(true);
 }
 function showLanguage(): void {
-  const other = settings.language === 'tr' ? 'en' : 'tr', b = $('languageButton');
-  b.textContent = other.toUpperCase();
-  b.lang = other;
-  b.setAttribute('aria-label', LANGUAGES[other]);
-  b.onclick = () => setLanguage(other);
   $('languages').replaceChildren(...(Object.keys(LANGUAGES) as Language[]).map((l) => {
     const e = button('', LANGUAGES[l], () => { setLanguage(l); $('languages').querySelector<HTMLElement>('[aria-pressed=true]')!.focus(); });
     e.lang = l;
