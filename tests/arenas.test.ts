@@ -144,6 +144,11 @@ test('the rising field ends every fight in a closed room, also up at the roof, a
   }
 }));
 
+// The last digit would decide whether the next throw comes one step earlier or later, so a guest and the host would not agree.
+test('no lift pad throws so that people come down on it exactly at the end of a step', () => each(({ pads = [] }) => {
+  for (const { up } of pads) { const steps = (2 * up) / MOVE.gravity / DT; assert.ok(Math.abs(steps - Math.round(steps)) > 0.01, `${up} takes ${steps} steps`); }
+}));
+
 test('a pad throws everyone who steps on it to its height with any gravity, but not in the countdown', () => {
   let tested = 0;
   each((arena) => {
