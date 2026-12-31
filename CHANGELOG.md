@@ -2,6 +2,10 @@
 
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
+## 2026-12-31
+- A hit has a new marker (0.28.4): one hard, thin tick of metal. The two dry clicks came too late and too quiet, the slap of the hit covered them. The own slap is a little quieter for it, and pellets within 0.07 s are one tick. Whoever knocks somebody out hears two short notes on top, higher with every quick one.
+  The owner chose both by ear, out of nine sounds for a hit and four for a knock-out.
+
 ## 2026-12-30
 - The second click of a double click counts only on the same button (0.28.3). It hit whatever the first click had just brought to this place: BACK after JOIN AGAIN, GO after OK in the options, and the next player after the cross that removes one. One rule for the whole page instead of an exception for each pair, so new screens have it, too. Fast clicks on the same button all count, whoever goes on clicking gets through after half a second, and keys and screen readers are not affected.
 - The arena group Calm no longer says that nothing throws you back, because 8 of its 12 arenas have lift pads.
