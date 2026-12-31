@@ -131,7 +131,7 @@ export const MENUS = {
   'LAST FIGHT': 'SON DÖVÜŞ',
   'MATCH POINT': 'MAÇ SAYISI',
   'UP UP': 'YUKARI',
-  'The field is rising': 'Enerji alanı yükseliyor',
+  'The energy field is rising': 'Enerji alanı yükseliyor',
   'FIGHT': 'DÖVÜŞ',
   '{fps} fps | slowest frame {ms} ms': '{fps} fps | en yavaş kare {ms} ms',
   'The host': 'Kurucu',

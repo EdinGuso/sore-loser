@@ -691,7 +691,7 @@ function updatePhase(again = false): void {
   if (p === 'fight') {
     const rising = match.overtime >= 0 && match.overtime < 2.5;
     if (rising && !lastCount) { lastCount = 1; sound.siren(); }
-    hud.banner(rising ? { word: t('UP UP'), who: 'me', size: 'fight', lines: [t('The field is rising')] } : match.phaseT < 0.6 ? { word: t('FIGHT'), who: 'me', size: 'go' } : null);
+    hud.banner(rising ? { word: t('UP UP'), who: 'me', size: 'fight', lines: [t('The energy field is rising')] } : match.phaseT < 0.6 ? { word: t('FIGHT'), who: 'me', size: 'go' } : null);
   }
 }
 
