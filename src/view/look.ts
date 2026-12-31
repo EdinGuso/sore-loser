@@ -28,7 +28,7 @@ export function startLooking(on: () => boolean): void {
 
 /** Opens or closes one of the dark panels, for example the settings. button: what has opened it, which gets the focus back. */
 let opener: HTMLElement | null = null;
-export const openPanel = (): string | null => ['settings', 'controls'].find((id) => !$(id).hidden && !(id === 'settings' && document.body.dataset.mode === 'paused')) ?? null;
+export const openPanel = (): string | null => ['settings', 'controls'].find((id) => !$(id).hidden) ?? null;
 export function togglePanel(id: string | null, button: HTMLElement | null = null): void {
   const was = openPanel();
   if (was) { $(was).hidden = true; opener?.setAttribute('aria-expanded', 'false'); }

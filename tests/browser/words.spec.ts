@@ -16,13 +16,13 @@ async function mark(page: Page): Promise<void> {
     for (const all of [cards, arenas]) for (const k in all) all[k] = all[k].map(sign);
     window.missing = new Set();
     // The same in both languages: names, keys, codes, and units.
-    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
+    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^[FT]PS$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
     const names = ['Edin', 'Ayla', 'Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
     window.look = (where, root = document.body) => {
       const found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       while (walk.nextNode()) {
         const n = walk.currentNode;
-        if (n.nodeType === 3) { if (!n.parentElement.closest('script, style, #version, #roomCode, #letters')) found.push(n.data); }
+        if (n.nodeType === 3) { if (!n.parentElement.closest('script, style, #version, #roomCode, #letters, #stub')) found.push(n.data); }
         else for (const a of ['aria-label', 'title']) found.push(n.getAttribute(a) ?? '');
       }
       for (let s of found) {
@@ -33,7 +33,7 @@ async function mark(page: Page): Promise<void> {
       }
     };
   }`);
-  await page.click('[data-panel=settings]:visible');
+  await page.click('.screen:not([hidden]) [data-panel=settings]');
   await page.click('#languages [lang=tr]');
   await page.keyboard.press('Escape');
 }
@@ -55,15 +55,18 @@ test('no English word is left on the screens, in the options, on the cards and i
   await page.click('#joinBack');
   await page.click('#play');
   await page.click('#openOptions');
-  // Every choice of every option is on the page, also while it is closed. The words of an arena and what stands on the tiles need more.
+  // Every choice of every option is on the page, also while the drawer and the wall are closed. The words for whoever points at something need more.
   await page.evaluate(`{
     look('options');
-    for (const e of document.querySelectorAll('.arenaList label')) { e.dispatchEvent(new MouseEvent('mouseenter')); look('options', document.querySelector('#options .words')); }
+    for (const e of document.querySelectorAll('.photos label')) { e.dispatchEvent(new MouseEvent('mouseenter')); look('options', document.querySelector('.wall .words')); }
+    let hints = 0;
+    for (const e of document.querySelectorAll('.option, #options [data-hint]')) { e.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); for (const w of document.querySelectorAll('.optionHint, .wall .words')) { hints += w.textContent !== ''; look('hint', w); } }
+    if (hints < 20) missing.add('the words of the choices were not found');
     for (const e of document.querySelectorAll('#presets button')) { e.click(); look('mode'); }
     for (const o of [{ arenas: ['Ring'] }, { arenas: ['Ring', 'Cheese'], fun: ['moon', 'ice'], timeLimit: 45, health: 60 }, { arenas: ['Slap Shot'] }]) { game.lobby.setOptions(o); look('own options'); }
     game.lobby.setOptions({});
   }`);
-  await page.click('#options .mouth');
+  await page.click('.stage > .mouth');
   for (const { name, large, fits: [least, most] } of ARENAS) for (const size of large ? [least, most] : [least]) {
     await page.evaluate(`game.lobby.fill(${size}); game.lobby.setOptions({ arenas: [${JSON.stringify(name)}], fun: ['glass'] }); game.lobby.start()`);
     await page.clock.runFor(100);
@@ -116,7 +119,7 @@ test('no English word is left between friends, and each has their own language',
   await page.evaluate(`game.lobby.setOptions({ arenas: ['Ring'], quality: 4 })`);
   await expect(ayla.locator('#changed')).toContainText('Ring');
   await expect(ayla.locator('#toast')).toContainText('The host changed: arenas, cards');
-  await page.click('#options .mouth');
+  await page.click('.stage > .mouth');
   await ayla.click('#lobby [data-panel=settings]');
   await ayla.click('#languages [lang=tr]');
   await expect(ayla.locator('#changed b').first()).not.toHaveText('Own rules');
@@ -181,6 +184,7 @@ test('changing the language in a match loses nothing', async ({ page }) => {
     await expect(page.locator('#pause')).toBeVisible();
     const state = (): Promise<unknown> => page.evaluate(`JSON.stringify([game.match.save(), game.match.fight, [...document.querySelectorAll('.ticket')].length, document.querySelector('#pick').hidden])`);
     const before = await state(), words = await page.locator(where).first().textContent();
+    await page.click('#pause [data-panel=settings]');
     await page.click('#languages [aria-pressed=false]');
     expect(await page.locator(where).first().textContent(), where).not.toBe(words);
     expect(await state()).toEqual(before);

@@ -8,6 +8,8 @@ import type { Language } from './words/words.ts';
 /** What this browser remembers for the person who plays here. Online the others get the name, and as host the options and the teams. */
 export interface Settings {
   name: string; calm: boolean; muted: boolean; language: Language;
+  /** The camera in the head instead of behind it. */
+  firstPerson: boolean;
   /** In percent. volume: of everything. */
   volume: number; effects: number; music: number; mouse: number; crosshair: number;
   /** The last match against bots, and the last options. */
@@ -29,7 +31,7 @@ export function loadSettings(): Settings {
   return {
     name: cleanName(s.name) || t('Player {n}', { n: 1000 + Math.floor(Math.random() * 9000) }), language,
     calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
-    muted: s.muted === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300), crosshair: num(s.crosshair, 100, 50, 150),
+    muted: s.muted === true, firstPerson: s.firstPerson === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300), crosshair: num(s.crosshair, 100, 50, 150),
     options: cleanOptions(s.options), sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], warned: s.warned === true, knowsAddress: s.knowsAddress === true,
   };
 }

@@ -1,10 +1,11 @@
 import type { LobbyState, Seat } from '../sim/lobby.ts';
 import { TEAM_SIZE } from '../sim/rules.ts';
 import { language, t } from '../words/words.ts';
-import { headshot, skinOf } from './draw.ts';
+import { FOE, headshot, ME, skinOf } from './draw.ts';
 import { $, button, draw, make } from './hud.ts';
 import { symbol } from './symbols.ts';
 import type { SymbolId } from './symbols.ts';
+import { arm, hand, scene } from './who.ts';
 
 /** What the person here wants to change. i: the place in the list of seats. */
 export interface LobbyUse {
@@ -14,6 +15,21 @@ export interface LobbyUse {
   fill(size: number): void;
   shuffle(): void;
 }
+
+// ---------- Arms and hands, drawn once ----------
+// Down to 2600, for windows that are higher than wide.
+const flip = (what: string): string => `<g transform="translate(1536) scale(-1 1)">${what}</g>`;
+$('lobby').prepend(draw('div', 'split', scene('', `<path d="M-1500-400H806L594 2600H-1500z" fill="${ME[0]}"/><path d="M806-400H3000V2600H594z" fill="${FOE[0]}"/><path d="M806-400 594 2600h-26L780-400z" fill="${ME[1]}"/><path d="M806-400 594 2600h14L820-400z" fill="${FOE[1]}" opacity=".7"/>`)));
+const PULL = 'M724 2600L738 1100C742 900 744 700 746 598 756 500 756 380 752 262 748 158 560 226 534 100';
+$('invitation').insertAdjacentHTML('beforebegin', scene('arms', arm(PULL, ME, 36) + flip(arm(PULL, FOE, 36))));
+$('invitation').insertAdjacentHTML('beforeend', scene('hands', hand(530, 84, ME, 0, 0.94) + flip(hand(530, 84, FOE, 0, 0.94))));
+const REACH = 'M-900 716H-80C60 700 40 560 134 452';
+$('joinForm').insertAdjacentHTML('beforebegin', scene('arms', arm(REACH, FOE, 40) + flip(arm(REACH, FOE, 40))));
+$('joinForm').insertAdjacentHTML('beforeend', scene('hands', hand(128, 436, FOE, -14, 1.15) + flip(hand(128, 436, FOE, -14, 1.15))));
+const HOLD = 'M-900 800H-80C160 800 250 560 446 400';
+$('stub').insertAdjacentHTML('beforebegin', scene('arms', `<g class="one">${arm(HOLD, FOE, 40)}</g><g class="other">${flip(arm(HOLD, FOE, 40))}</g>`));
+$('stub').insertAdjacentHTML('afterend', scene('hands', `<g class="one">${hand(450, 376, FOE, -8, 1.15)}</g><g class="other">${flip(hand(450, 376, FOE, -8, 1.15))}</g>`));
+$('bench').innerHTML = headshot({ look: [-0.8, -0.6] });
 
 const SLOW = 150; // ms, below that nobody has a disadvantage
 
@@ -38,16 +54,19 @@ export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
     const seats = s.seats.map((seat, i) => ({ seat, i })).filter((x) => x.seat.team === team);
     $(`team${side}`).setAttribute('aria-label', s.me < 0 ? t('Team {n}', { n: side + 1 }) : t(side ? 'Other team' : 'Your team'));
     $(`team${side}`).replaceChildren(...seats.map(({ seat, i }) => {
-      const { name, kind, ready } = seat, me = i === s.me, waits = kind === 'guest' && !ready && !s.playing, tooth = make('li', kind), title = name;
+      const { name, kind, ready } = seat, me = i === s.me, waits = kind === 'guest' && !ready && !s.playing, tooth = make('li', kind);
       tooth.classList.toggle('me', me);
       tooth.classList.toggle('waits', waits);
       tooth.classList.toggle('fresh', !known.includes(name));
       tooth.title = name;
-      const who = make('b', title.split(' ').some((word) => word.length > 12) ? 'long longer' : title.length > 8 ? 'long' : '', title), state = make('span', 'state'), ping = make('small', '', delay(seat));
+      const who = make('b', name.split(' ').some((word) => word.length > 11) ? 'long longer' : name.length > 8 ? 'long' : '', name), state = make('span', 'state'), ping = make('small', '', delay(seat));
       ping.id = `ping-${i}`;
-      if (kind === 'guest' && !s.playing) state.append(...(ready ? [draw('span', '', symbol('tick'))] : [make('span', '', 'zz')]), make('span', 'hush', t(ready ? 'ready' : 'not ready')));
+      // On your own tooth is the pencil instead, see #nameTag.
+      if (kind === 'guest' && !s.playing) state.append(...(ready && !me ? [draw('span', '', symbol('tick'))] : []), make('span', 'hush', t(ready ? 'ready' : 'not ready')));
       if (kind === 'bot') state.append(make('span', 'hush', t('bot')));
-      tooth.append(draw('span', '', headshot({ skin: skinOf(!side), hat: duel ? null : numbers.indexOf(seat), bot: kind === 'bot', mood: waits ? 'sleep' : 'ready', look: [side ? -0.7 : 0.7, 0] })), who, state, ping);
+      state.append(ping);
+      const head = headshot({ skin: skinOf(!side), hat: duel ? null : numbers.indexOf(seat), bot: kind === 'bot', mood: waits ? 'sleep' : 'ready', look: [side ? -0.7 : 0.7, 0] });
+      tooth.append(draw('span', '', waits ? head.replace('</svg>', '<circle class="snot" cx="34" cy="68" r="26" fill="#d8f3ff" stroke="#8cc6de" stroke-width="5"/></svg>') : head), who, state);
       const tools = make('span', 'tools');
       if (host || me) tools.append(tool(`swap-${i}`, 'swap', me ? t('Switch team') : t('Move {name} to the other team', { name }), () => use.switchTeam(i)));
       if (host && !me) tools.append(tool(`kick-${i}`, 'cross', t('Remove {name}', { name }), () => use.remove(i)));
@@ -56,6 +75,10 @@ export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
     }), ...(host && seats.length < TEAM_SIZE ? [make('li', 'free', '', tool(`bot-${team}`, 'plus', t('Add a bot'), () => use.addBot(team)))] : []));
   });
   known = s.seats.map((x) => x.name);
+  // The field for the name lies over the own tooth, and not in it, because that one is new after every change.
+  const all = [...$('team0').children], at = all.findIndex((x) => x.classList.contains('me'));
+  $('nameTag').style.setProperty('--at', String(at - (all.length - 1) / 2));
+  $('lobby').style.setProperty('--name', `${all[at]?.querySelector('b')?.offsetHeight ?? 0}px`); // one line or two
   if (host && $('teamTools').lang !== language()) {
     $('teamTools').lang = language();
     $('teamTools').replaceChildren(...Array.from({ length: TEAM_SIZE }, (_, i) => Object.assign(button('', `${i + 1}v${i + 1}`, () => use.fill(i + 1)), { id: `fill-${i + 1}` })),

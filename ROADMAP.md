@@ -3,11 +3,10 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first.
-2. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
-3. Four rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, and one more quick gun can make
+1. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
+2. Four rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, and one more quick gun can make
     a storm of bullets weaker.
-4. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+3. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 Also play the nine arenas for moving around with friends. Bots cannot tell whether the hopping is fun, whether the ups and downs of The Wave disturb while aiming, and whether Stuck Again feels like a search.
@@ -61,4 +60,3 @@ The most noticeable first.
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A recording does not replay correctly any more after a basic value of the gun or the shield in `src/sim/config.ts` was changed, although the recording holds the old values, because `src/sim/cards.ts` copies them when it is loaded. (found 2026-12-30)
 - Extreme values, such as explosions of 32 m, run off the paper of the receipts. (found 2026-12-31)
-- Names in the lobby are slightly cut off at the bottom. (found 2026-12-31)

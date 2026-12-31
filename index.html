@@ -62,15 +62,23 @@
   <div id="grab" hidden><span data-symbol="mouse"></span>Click</div>
 
   <div id="menu" class="screen">
-    <div class="ball third"><div class="look" data-eyes="third"></div></div>
+    <div class="ball third">
+      <svg viewBox="0 0 372 372" aria-hidden="true"><g fill="#fff"><circle class="puff" cx="6" cy="104" r="24"/><circle class="puff" cx="-12" cy="72" r="28"/><circle class="puff" cx="-26" cy="36" r="20"/><circle class="puff" cx="366" cy="104" r="24"/><circle class="puff" cx="384" cy="72" r="28"/><circle class="puff" cx="398" cy="36" r="20"/></g>
+        <clipPath id="pot"><circle cx="186" cy="186" r="186"/></clipPath><g clip-path="url(#pot)"><path d="M0 0h372v372H0z" fill="#d9a400"/><circle cx="179" cy="178" r="186" fill="#ffdd1f"/><path d="M-14 202q34-26 67 0t67 0 67 0 67 0 67 0 67 0V386H-14z" fill="#ff6a4d"/></g>
+        <g fill="#ff6a4d"><circle class="bubble" cx="82" cy="152" r="11"/><circle class="bubble" cx="304" cy="140" r="8"/><circle class="bubble" cx="50" cy="124" r="6"/></g></svg>
+      <div class="look" data-eyes="anger"></div>
+    </div>
+    <svg id="wave" viewBox="0 0 1536 864" aria-hidden="true"><g><path d="M1480 640C1560 560 1530 440 1448 366" fill="none" stroke="#0c83c9" stroke-width="52"/><path d="M1477 637C1557 557 1527 437 1445 363" fill="none" stroke="#38bdff" stroke-width="32"/>
+      <g transform="translate(1436 340)" fill="#38bdff" stroke="#0c83c9" stroke-width="5"><circle r="47"/><rect x="-15" y="-92" width="30" height="66" rx="15" transform="rotate(-38)"/><rect x="-15" y="-92" width="30" height="66" rx="15" transform="rotate(-8)"/><rect x="-15" y="-92" width="30" height="66" rx="15" transform="rotate(22)"/><circle r="37" stroke="none"/><rect x="-14" y="-74" width="28" height="56" rx="14" transform="rotate(-84)"/><circle r="34" stroke="none"/></g></g></svg>
     <div class="ball foe"><div class="look" data-eyes="foe"></div></div>
     <div class="ball me">
-      <svg id="band" viewBox="0 0 1180 1180" aria-hidden="true"><path d="M-20 274C250 54 930 54 1200 274" fill="none" stroke="#1b120c" stroke-width="74"/><path d="M-20 238C250 18 930 18 1200 238" fill="none" stroke="#fff" stroke-width="10"/>
-        <path id="bandLine" d="M-20 289C250 69 930 69 1200 289" fill="none"/><text font-size="46" fill="#fff" text-anchor="middle"><textPath id="bandName" href="#bandLine" startOffset="50%"></textPath></text></svg>
+      <svg id="band" viewBox="0 0 1180 1180" aria-hidden="true"><path d="M-20 274C250 54 930 54 1200 274" fill="none" stroke="#1b120c" stroke-width="80"/><path d="M-20 235C250 15 930 15 1200 235" fill="none" stroke="#fff" stroke-width="11"/>
+        <path id="bandLine" d="M-20 290C250 70 930 70 1200 290" fill="none"/><text id="bandText" font-size="50" fill="#fff" text-anchor="middle"><textPath id="bandName" href="#bandLine" startOffset="50%"></textPath></text></svg>
+      <span id="pencil" data-symbol="pencil"></span>
       <div class="look" data-eyes="me"></div>
     </div>
     <h1>SORE LOSER</h1>
-    <label id="nameRow"><input id="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label>
+    <label id="nameRow"><input id="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /></label>
     <button type="button" class="mouth" id="play"><span>PLAY</span></button>
     <button type="button" class="mouth" id="toJoin"><span>JOIN</span></button>
     <button type="button" class="mouth" id="toRange"><span>ANGER&#10;MANAGEMENT</span></button>
@@ -87,49 +95,71 @@
     <button type="button" class="round start" id="joinBack" data-symbol="back" aria-label="Back to start"></button>
     <div class="look" data-eyes="foe"></div>
     <form id="joinForm">
-      <label id="jawCode"><input id="code" type="text" autocomplete="off" spellcheck="false" aria-label="Code of a friend's game, 6 letters and numbers" /><span id="letters" aria-hidden="true"></span></label>
+      <label id="jawCode"><input id="code" type="text" autocomplete="off" spellcheck="false" aria-label="Code of a friend's game, 6 letters and numbers" aria-describedby="joinNote" /><span id="letters" aria-hidden="true"></span></label>
       <button type="submit" id="joinGo" class="mouth"><span>JOIN</span></button>
     </form>
     <p class="address"></p>
+    <p id="joinNote" role="alert"></p>
   </div>
 
   <div id="message" class="screen" hidden>
-    <div class="look" data-eyes="foe"></div>
+    <div class="look" data-eyes="foe"></div><div class="look sad" data-eyes="sad"></div>
+    <div id="stub" aria-hidden="true"><b></b><b></b></div>
     <h2 id="messageTitle"></h2>
     <p id="messageText"></p>
-    <button id="messageBack" type="button" class="mouth"><span>BACK</span></button>
-    <button id="joinAgain" type="button" class="mouth" hidden><span>JOIN AGAIN</span></button>
+    <button id="messageBack" type="button" class="mouth" aria-describedby="messageTitle messageText"><span>BACK</span></button>
+    <button id="joinAgain" type="button" class="mouth" aria-describedby="messageTitle messageText" hidden><span>JOIN AGAIN</span></button>
   </div>
 
+  <!-- Both teams pull at the ticket with the code. lobby.ts draws the arms and hands. -->
   <div id="lobby" class="screen" hidden>
     <button id="leave" type="button" class="round start" data-symbol="back"></button>
-    <div id="tab">
-      <button type="button" id="invite"><span data-symbol="plus"></span>INVITE</button>
-      <div id="codeBox"><button id="copy" type="button" aria-label="Copy the link for friends"><output id="roomCode"></output><span data-symbol="copyLink"></span></button><input id="link" type="text" readonly aria-label="Invitation link" hidden /></div>
-      <div id="teamTools"></div>
+    <section class="half me"><div class="look" data-eyes="me"></div><ul id="team0" class="jaw"></ul></section>
+    <section class="half foe"><div class="look" data-eyes="rival"></div><ul id="team1" class="jaw"></ul></section>
+    <label id="nameTag"><input id="myName" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label>
+    <div id="invitation">
+      <div class="slip">
+        <button type="button" id="invite"><span data-symbol="plus"></span>INVITE</button>
+        <div id="codeBox"><button id="copy" type="button" aria-label="Copy the link for friends"><output id="roomCode"></output><span><i data-symbol="copyLink"></i>copy the link</span></button><input id="link" type="text" readonly aria-label="Invitation link" hidden /></div>
+        <p id="lobbyNote"></p>
+      </div>
     </div>
-    <section class="half me"><div class="look" data-eyes="me"></div><ul id="team0" class="jaw"></ul><label id="tongue"><input id="myName" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label></section>
-    <section class="half foe"><div class="look" data-eyes="foe"></div><ul id="team1" class="jaw"></ul></section>
+    <div id="teamTools" class="pill"></div>
+    <div id="stands" class="pill" role="img" hidden></div>
     <div id="strip">
       <div id="presets" role="group" aria-label="Game modes"></div>
       <div id="changed"></div>
+      <p id="queue"></p>
       <button type="button" id="openOptions" class="round" data-symbol="sliders" aria-label="All options"></button>
-      <div id="lobbyNotes"><p id="lobbyText" role="status"></p><p id="lobbyNote"></p></div>
+      <p id="lobbyText" role="status"></p>
       <button id="ready" type="button" class="mouth"><span>READY</span></button>
       <button id="go" type="button" class="mouth"><span>GO</span></button>
+      <div id="bench"></div>
     </div>
-    <div class="corner"><button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button></div>
+    <div class="corner">
+      <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
+      <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
+    </div>
     <section id="options" aria-label="Options" hidden></section>
   </div>
 
   <div id="pause" class="screen" hidden>
-    <div class="ball me"><div class="look awake" data-eyes="me"></div><div class="look asleep" data-eyes="shut"></div><b class="zz" aria-hidden="true">zz</b></div>
+    <div id="rascal" class="asleep"><svg viewBox="0 0 432 432" aria-hidden="true">
+      <path d="M142 204q84 26 172-6-2 92-84 94-78 0-88-88z" fill="#1b120c"/><path d="M158 208q70 18 140-4l-4 24q-66 18-130 2z" fill="#fff"/><path d="M174 264q52-44 104-8-18 34-48 36-34 0-56-28z" fill="#ff4a4a"/></svg><div class="look" data-eyes="foe"></div></div>
+    <div class="ball me"><div class="look awake" data-eyes="me"></div><div class="look asleep" data-eyes="shut"></div><svg id="doodles" class="asleep" viewBox="-62 242 1244 1244" aria-hidden="true"></svg></div>
+    <svg id="pen" class="asleep" viewBox="0 0 1536 864" aria-hidden="true"></svg>
+    <b class="zz asleep" aria-hidden="true">zz</b>
     <button id="resume" type="button" class="mouth"><span>GO ON</span></button>
-    <p id="pauseText"></p>
-    <div class="corner">
-      <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
-      <button type="button" class="round" id="toLobby" data-symbol="sliders"></button>
-      <button type="button" class="round out" id="quit" data-symbol="door"></button>
+    <div id="pauseInfo"></div>
+    <div id="desk">
+      <div class="setting"><button type="button" id="pauseMute" data-symbol="sound" aria-label="Sound"></button><input data-of="volume" type="range" min="0" max="100" step="5" aria-label="Volume" /></div>
+      <label class="setting"><span data-symbol="mouse"></span><input data-of="mouse" type="range" min="25" max="300" step="5" aria-label="Mouse speed" /></label>
+      <div id="doors">
+        <button type="button" data-panel="settings"><span class="round" data-symbol="gear"></span>Settings</button>
+        <button type="button" data-panel="controls"><span class="round" data-symbol="help"></span>Controls</button>
+        <button type="button" id="toLobby"><span class="round" data-symbol="team"></span>Lobby</button>
+        <button type="button" id="quit"><span class="round out" data-symbol="door"></span>Leave</button>
+      </div>
     </div>
   </div>
 
@@ -147,15 +177,20 @@
     <div id="tableBox" hidden><table id="table"></table></div>
   </div>
 
-  <!-- Opens on the start screen and in the lobby with the gear, and is always there in the pause. A row is a symbol and a plain slider or switch. -->
+  <!-- Opens with the gear: on the start screen, in the lobby and in the pause. A row is a symbol, a word, and what one can change. data-of: the setting of a slider. -->
   <div id="settings" class="panel" hidden>
-    <div class="setting"><button type="button" id="muteButton" data-symbol="sound" aria-label="Sound"></button><input id="volume" type="range" min="0" max="100" step="5" aria-label="Volume" /></div>
-    <label class="setting"><span data-symbol="bang"></span><input id="effects" type="range" min="0" max="100" step="5" aria-label="Volume of effects" /></label>
-    <label class="setting"><span data-symbol="note"></span><input id="music" type="range" min="0" max="100" step="5" aria-label="Volume of music" /></label>
-    <label class="setting"><span data-symbol="mouse"></span><input id="mouse" type="range" min="25" max="300" step="5" aria-label="Mouse speed" /></label>
-    <label class="setting"><span class="cross"><i></i><i></i><i></i><i></i></span><input id="crosshair" type="range" min="50" max="150" step="5" aria-label="Size of the crosshair" /></label>
-    <label class="setting"><span data-symbol="flash"></span><input id="calm" type="checkbox" class="switch" />calm effects</label>
-    <div class="setting"><span data-symbol="language"></span><div id="languages" role="group" aria-label="Language"></div></div>
+    <div class="setting"><button type="button" id="muteButton" data-symbol="sound" aria-label="Sound"></button><b>volume</b><input id="volume" data-of="volume" type="range" min="0" max="100" step="5" aria-label="Volume" /></div>
+    <label class="setting"><span data-symbol="bang"></span><b>effects</b><input id="effects" data-of="effects" type="range" min="0" max="100" step="5" aria-label="Volume of effects" /></label>
+    <label class="setting"><span data-symbol="note"></span><b>music</b><input id="music" data-of="music" type="range" min="0" max="100" step="5" aria-label="Volume of music" /></label>
+    <hr />
+    <label class="setting"><span data-symbol="mouse"></span><b>mouse</b><input id="mouse" data-of="mouse" type="range" min="25" max="300" step="5" aria-label="Mouse speed" /></label>
+    <label class="setting"><span class="cross"><i></i><i></i><i></i><i></i></span><b>crosshair</b><input id="crosshair" data-of="crosshair" type="range" min="50" max="150" step="5" aria-label="Size of the crosshair" /></label>
+    <hr />
+    <div class="setting"><span data-symbol="camera"></span><b>camera</b><div id="cameras" class="pair" role="group" aria-label="Camera"><button type="button" data-camera="fps" title="First person">FPS</button><button type="button" data-camera="tps" title="Third person">TPS</button></div></div>
+    <label class="setting" id="fullRow"><span data-symbol="full"></span><b>full screen</b><input id="full" type="checkbox" class="switch" /></label>
+    <label class="setting"><span data-symbol="flash"></span><b>calm effects</b><input id="calm" type="checkbox" class="switch" /></label>
+    <hr />
+    <div class="setting"><span data-symbol="language"></span><b>language</b><div id="languages" class="pair" role="group" aria-label="Language"></div></div>
   </div>
   <div id="controls" class="panel" hidden>
     <dl>
@@ -166,7 +201,7 @@
       <dt>R</dt><dd>Reload</dd>
       <dt>1 2 3</dt><dd>Pick a card</dd>
       <dt>Tab</dt><dd>Everybody's cards. In Anger Management: all cards</dd>
-      <dt>V</dt><dd>Through your own eyes</dd>
+      <dt>V</dt><dd>Camera: FPS or TPS</dd>
       <dt>M</dt><dd>Sound on or off</dd>
       <dt>F</dt><dd>Frame rate</dd>
       <dt>F8</dt><dd>Save a recording for a bug report</dd>

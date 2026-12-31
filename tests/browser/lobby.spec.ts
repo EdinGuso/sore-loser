@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { ARENAS } from '../../src/sim/arenas.ts';
+import { ARENAS, fits } from '../../src/sim/arenas.ts';
 import { CARDS } from '../../src/sim/cards.ts';
 import type { CardId } from '../../src/sim/cards.ts';
+import { FUN_IDS } from '../../src/sim/rules.ts';
 import { guest, host, open } from './page.ts';
 
 /** Waits until the list of players has arrived again. */
@@ -43,7 +44,6 @@ test('a lobby is only on this PC until somebody is invited, and stays when that 
 test('a new list of players does not disturb the options', async ({ page }) => {
   await host(page);
   await page.click('#openOptions');
-  await page.click('#tile-rounds');
   await page.fill('#opt-rounds', '');
   await page.locator('#opt-rounds').pressSequentially('1');
   await nextList(page);
@@ -59,31 +59,123 @@ test('a new list of players does not disturb the options', async ({ page }) => {
   await expect(page.locator('#opt-rounds')).toHaveValue('1');
 });
 
-// Bug (2026-12-29): with 46 arenas the open list lay over the OK button.
-test('the list of arenas leaves room for the OK button', async ({ page }) => {
+/** The wall with the photos of all arenas. */
+async function openWall(page: Page): Promise<void> {
   await open(page, '/?intro=0');
   await page.click('#play');
   await page.click('#openOptions');
-  await page.click('#tile-arenas');
-  for (const [width, height] of [[1366, 768], [1024, 640]]) {
+  await page.click('#pickArenas');
+}
+
+// Bug (2026-12-29): with 46 arenas the open list lay over the OK button. The wall scrolls, so it has room for any number.
+test('the wall of arenas leaves room for the OK button and scrolls, also with 100 of them', async ({ page }) => {
+  await openWall(page);
+  for (const [width, height] of [[1366, 768], [1024, 640], [2560, 1300]]) {
     await page.setViewportSize({ width, height });
     // The page hears about its new size a little later.
-    await expect.poll(() => page.evaluate("document.querySelector('.arenas').getBoundingClientRect().bottom - document.querySelector('#options > .mouth').getBoundingClientRect().top")).toBeLessThan(0);
+    await expect.poll(() => page.evaluate(`{
+      const wall = document.querySelector('.photos'), all = wall.querySelectorAll('label');
+      for (let i = all.length; i < 100; i++) wall.append(all[0].cloneNode(true));
+      const { top, right, bottom } = wall.getBoundingClientRect(), mouth = document.querySelector('.wall > .mouth').getBoundingClientRect(), last = wall.lastElementChild;
+      last.scrollIntoView();
+      const end = last.getBoundingClientRect(), hit = document.elementFromPoint(end.left + end.width / 2, end.top + end.height / 2);
+      [mouth.bottom <= top + 1, right <= innerWidth, bottom <= innerHeight, wall.scrollHeight > wall.clientHeight, wall.scrollWidth <= wall.clientWidth, last.contains(hit)];
+    }`), { message: `${width} x ${height}` }).toEqual([true, true, true, true, true, true]);
   }
+});
+
+test('the photos are loaded only when somebody opens the options, and a missing one breaks nothing', async ({ page }) => {
+  const asked: string[] = [], ring = /ring-[^/]*\.webp/;
+  page.on('request', (r) => { if (r.url().includes('.webp')) asked.push(r.url()); });
+  await page.route(ring, (r) => r.fulfill({ status: 404 }));
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await expect(page.locator('#go')).toBeVisible();
+  expect(asked).toEqual([]);
+  await page.click('#openOptions');
+  await page.click('#pickArenas');
+  await expect.poll(() => page.evaluate(`[...document.querySelectorAll('.photos img')].filter((i) => i.naturalWidth > 0).length`)).toBeGreaterThan(8);
+  const card = page.locator('.photos label', { hasText: /^Ring$/ });
+  await card.scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.some((x) => ring.test(x))).toBe(true);
+  await expect(card.locator('img')).toHaveCount(0);
+  await card.click();
+  expect(await page.evaluate('game.lobby.options')).toEqual({ arenas: ['Ring'] });
+});
+
+test('the wall shows first what fits the teams, and the rest can be chosen too', async ({ page }) => {
+  await openWall(page);
+  const order = async (size: number): Promise<void> => {
+    const shown = await page.locator('.photos > *').allTextContents(), at = shown.indexOf(`Not made for ${size}v${size}`), fit = ARENAS.filter((a) => fits(a, size)).map((a) => a.name);
+    expect([...shown.slice(0, at)].sort()).toEqual([...fit].sort());
+    expect(shown.length).toBe(ARENAS.length + 1);
+  };
+  await order(1);
+  await page.click('.wall > .mouth');
+  await page.click('.stage > .mouth');
+  await page.click('#fill-4');
+  await page.click('#openOptions');
+  await page.click('#pickArenas');
+  await order(4);
+  await page.locator('.photos label', { hasText: /^Ring$/ }).click();
+  await expect(page.locator('.wall .note')).toHaveText('Not made for 4v4, but you can play there.');
+  await expect(page.locator('.wall .picked')).toHaveText('Picked: 1');
+  // On the paper the photo of the first one stands for the choice.
+  await page.click('.wall > .mouth');
+  await expect(page.locator('#pickArenas')).toBeFocused();
+  await expect(page.locator('#pickArenas')).toHaveText('Ring');
+  await expect(page.locator('#pickArenas img')).toHaveAttribute('src', /ring/);
+  // Of several it is one that is played, and Ring is not made for 4v4.
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Ring', 'Bad Neighbours'] })`);
+  await expect(page.locator('#pickArenas img')).toHaveAttribute('src', /bad-neighbours/);
+  // With the keyboard the words belong to the group that is chosen, wherever the mouse has been.
+  await page.click('#pickArenas');
+  await page.click('.sets label:nth-child(2)');
+  await expect(page.locator('.wall .words')).toContainText('Nothing moves');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.wall .words')).toContainText('Belts');
+});
+
+// Bug (2026-12-31): when a friend came, the photos changed their places under the mouse, and a click chose another arena.
+test('the photos stay where they are while the wall is open, also when the teams get larger', async ({ page }) => {
+  await openWall(page);
+  const names = (): Promise<string[]> => page.locator('.photos label').allTextContents(), line = page.locator('.photos .rest'), first = await names();
+  await expect(line).toHaveText('Not made for 1v1');
+  await page.locator('.photos input').nth(5).focus();
+  await page.evaluate('game.lobby.fill(4)');
+  await expect(page.locator('.wall .note')).toContainText('4v4');
+  expect(await names()).toEqual(first);
+  await expect(page.locator('.photos input').nth(5)).toBeFocused();
+  // What is above and below the line is no longer right for these teams, so it says nothing.
+  await expect(line).toHaveText('');
+  const small = ARENAS.filter((a) => !fits(a, 4)).length;
+  await expect(page.locator('.photos .unfit')).toHaveCount(small);
+  await page.click('.sets label:nth-child(3)');
+  await expect(line).toHaveText('Not made for 4v4');
+  await expect(page.locator('.photos .rest ~ label')).toHaveCount(small);
+  await page.evaluate('game.lobby.fill(1)');
+  await page.click('.wall > .mouth');
+  await page.click('#pickArenas');
+  expect(await names()).toEqual(first);
+});
+
+test('in a window that is higher than wide the colours of the teams still reach the modes', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 });
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  const [colours, arms, strip] = await page.evaluate<number[]>(`[...['.split path', '#lobby .arms path'].map((x) => document.querySelector(x).getBoundingClientRect().bottom), document.querySelector('#strip').getBoundingClientRect().top]`);
+  expect(Math.min(colours, arms)).toBeGreaterThan(strip);
 });
 
 // Bug (2026-12-29): the group Calm says that nothing moves, but Laundry Day was in it, where a gust lifts the sheets again and again.
 test('Laundry Day is not calm but wild', async ({ page }) => {
-  await open(page, '/?intro=0');
-  await page.click('#play');
-  await page.click('#openOptions');
-  await page.click('#tile-arenas');
-  const chosen = async (group: string): Promise<string[]> => { await page.click(`.sets label:has-text("${group}")`); return page.locator('.arenaList label:has(input:checked)').allTextContents(); };
+  await openWall(page);
+  const chosen = async (group: string): Promise<string[]> => { await page.click(`.sets label:has-text("${group}")`); return page.locator('.photos label:has(input:checked)').allTextContents(); };
   const calm = await chosen('Calm'), wild = await chosen('Wild');
   expect(calm).toContain('Crossing');
   expect(calm).not.toContain('Laundry Day');
   expect(wild).toContain('Laundry Day');
-  expect(calm.length + wild.length).toBe(await page.locator('.arenaList label').count());
+  expect(calm.length + wild.length).toBe(await page.locator('.photos label').count());
 });
 
 // Bug (2026-12-30): pointing at the chosen word made it as yellow as the paper behind it.
@@ -91,10 +183,14 @@ test('the chosen word in the options can be read while the mouse is on it', asyn
   await open(page, '/?intro=0');
   await page.click('#play');
   await page.click('#openOptions');
-  for (const tile of ['arenas', 'bots', 'speed']) {
-    await page.click(`#tile-${tile}`);
-    await page.hover('.pop:not([hidden]) .choices label:has(:checked)');
-    expect(await page.evaluate(`(({ color, backgroundColor }) => [color, backgroundColor])(getComputedStyle(document.querySelector('.pop:not([hidden]) label:hover :checked + span')))`), tile).toEqual(['rgb(27, 18, 12)', 'rgb(255, 221, 31)']);
+  await page.click('.handle');
+  for (const [where, paper] of [['#set-bots', '::before'], ['#set-fallDamage', ''], ['.wall .sets', '']]) {
+    if (where.startsWith('.wall')) { await page.keyboard.press('Escape'); await page.click('#pickArenas'); }
+    await page.hover(`${where} label:has(:checked)`);
+    expect(await page.evaluate(`(() => {
+      const label = document.querySelector('${where} label:hover:has(:checked)'), word = label.querySelector('.called'), papers = [getComputedStyle(label, '${paper}' || null), getComputedStyle(word)].map((s) => s.backgroundColor);
+      return [getComputedStyle(word).color, papers.includes('rgb(255, 221, 31)')];
+    })()`), where).toEqual(['rgb(27, 18, 12)', true]);
   }
 });
 
@@ -102,13 +198,78 @@ test('the chosen word in the options can be read while the mouse is on it', asyn
 test('arenas that were chosen with a group that is gone stay chosen', async ({ page }) => {
   const small = ARENAS.filter((a) => a.fits[1] <= 2 || a.large).map((a) => a.name);
   await page.addInitScript((s) => localStorage.setItem('sore-loser', s), JSON.stringify({ options: { arenas: small } }));
+  await openWall(page);
+  await expect(page.locator('#pickArenas')).toHaveText(`${small.length} of ${ARENAS.length}`);
+  await expect(page.locator('.sets :checked')).toHaveCount(0);
+  await expect(page.locator('.photos :checked')).toHaveCount(small.length);
+});
+
+// The options are other fields now. A number between two steps of a slider, or one that no button has, must not turn into the nearest one by itself.
+test('values that an older version has saved are shown as they are and stay', async ({ page }) => {
+  const options = { health: 60, timeLimit: 45, fallDamage: 40, startCards: 5, fun: ['moon', 'ice'] };
+  await page.addInitScript((s) => localStorage.setItem('sore-loser', s), JSON.stringify({ options }));
   await open(page, '/?intro=0');
   await page.click('#play');
   await page.click('#openOptions');
-  await expect(page.locator('#tile-arenas b')).toHaveText(`${small.length} of ${ARENAS.length}`);
-  await page.click('#tile-arenas');
-  await expect(page.locator('.sets :checked')).toHaveCount(0);
-  await expect(page.locator('.arenaList :checked')).toHaveCount(small.length);
+  await expect(page.locator('#set-fun :checked')).toHaveId(`opt-fun-${FUN_IDS.length + 1}`);
+  await page.click('.handle');
+  await expect(page.locator('#set-health .optionLabel')).toContainText('60%');
+  await expect(page.locator('#set-timeLimit .optionLabel')).toContainText('45');
+  await expect(page.locator('#set-fallDamage .optionLabel')).toContainText('40');
+  await page.click('.stage > .mouth');
+  expect(await page.evaluate('game.lobby.options')).toEqual(options);
+});
+
+// Bug (2026-12-31): a click on a mode threw away the arenas and the strength of the bots.
+test('a mode keeps the arenas and the bots that the host has chosen, and a guest sees both', async ({ page, browser }) => {
+  await host(page);
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Ring', 'Ferry'], bots: 2, rounds: 9 })`);
+  await page.click('button:has-text("Hockey")');
+  expect(await page.evaluate('game.lobby.options')).toEqual({ fun: ['ice'], speed: 130, fallDamage: 100, arenas: ['Ring', 'Ferry'], bots: 2 });
+  await expect(page.locator('#presets [aria-pressed=true]')).toHaveText('Hockey');
+  const mia = await guest(browser, page);
+  await mia.click('#joinGo');
+  await expect(mia.locator('#changed .mode b')).toHaveText('Hockey');
+  await expect(mia.locator('.change b')).toHaveText(['Hard', `2 of ${ARENAS.length}`]);
+  // Somebody opens the page again the next day.
+  await page.reload();
+  await page.click('#play');
+  await page.click('button:has-text("Classic")');
+  expect(await page.evaluate('game.lobby.options')).toEqual({ arenas: ['Ring', 'Ferry'], bots: 2 });
+});
+
+// Bug (2026-12-31): the lower edge of the names was cut off, so a Turkish s with its tail looked like a plain s.
+test('names on the teeth have room for the tails of their letters', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#fill-4');
+  await page.evaluate(`{ const { lobby } = game; ['\u015f\u00e7gyj', '\u015e\u00e7gy \u015f\u00e7gyj\u015f', '\u015f\u00e7gyjpq\u015f\u00e7gyj\u015f\u00e7g'].forEach((n, i) => { lobby.places[i].name = n; }); lobby.changed(); }`);
+  // What is left of the last line below the lowest point of its letters. Below that the text is cut off.
+  const room = await page.evaluate<{ text: string; left: number }[]>(`[...document.querySelectorAll('.jaw b')].slice(0, 8).map((b) => {
+    const { font, lineHeight } = getComputedStyle(b), c = document.createElement('canvas').getContext('2d');
+    c.font = font;
+    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down, actualBoundingBoxDescent: tail } = c.measureText(b.textContent);
+    return { text: b.textContent, left: (parseFloat(lineHeight) + down - up) / 2 - tail };
+  })`);
+  expect(room.length).toBe(8);
+  for (const { text, left } of room) expect(left, text).toBeGreaterThan(0);
+});
+
+test('a code without a game stays on the page, and says so until somebody types', async ({ page }) => {
+  await open(page, '/?intro=0&peer=9199');
+  await page.click('#toJoin');
+  await page.locator('#code').pressSequentially('bcdfgh');
+  await page.click('#joinGo');
+  await expect(page.locator('#joinNote')).toHaveText('There is no open game with this code. Check it, or ask for a new link.');
+  expect(await page.evaluate('game.mode')).toBe('join');
+  await expect(page.locator('#letters')).toHaveText('BCDFGH');
+  await expect(page.locator('#code')).toBeFocused();
+  await expect(page.locator('#code')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#joinGo')).toBeVisible(); // to try once more
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('#joinNote')).toHaveText('');
+  await expect(page.locator('.address')).toBeVisible();
 });
 
 // Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
@@ -156,16 +317,17 @@ test('very wide names stay in their place', async ({ page }) => {
 // Bug (2026-12-28): the link was forgotten as soon as somebody joined, so reloading the page ended on the start screen.
 test('a guest who reloads the page is back in the same game', async ({ page, browser }) => {
   await host(page);
-  // Bug (2026-12-30): GO covered what the host reads, before and after somebody has joined. And it must not push the note beside it into two lines.
-  const besideGo = async (): Promise<void> => {
+  // Bug (2026-12-30): GO covered what the host reads, before and after somebody has joined. Now it stands above, in the middle.
+  const aboveGo = async (): Promise<void> => {
     await page.hover('#go');
     await page.waitForTimeout(300); // it grows
-    const [text, go] = await page.evaluate<number[]>(`[document.querySelector('#lobbyText').getBoundingClientRect().right, document.querySelector('#go').getBoundingClientRect().left]`);
-    expect(text).toBeLessThan(go);
+    const [text, go] = await page.evaluate<{ top: number; bottom: number; middle: number }[]>(`['#lobbyText', '#go'].map((id) => { const r = document.querySelector(id).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, middle: r.left + r.width / 2 }; })`);
+    expect(text.bottom).toBeLessThan(go.top + 1);
+    expect(Math.abs(text.middle - go.middle)).toBeLessThan(1);
+    expect(text.top).toBeGreaterThan(await page.evaluate<number>(`document.querySelector('#strip').getBoundingClientRect().top`));
   };
   await expect(page.locator('#lobbyText')).toContainText('Keep this page open');
-  await besideGo();
-  expect(await page.evaluate(`document.querySelector('#lobbyNote').getBoundingClientRect().height / document.querySelector('#lobbyText').getBoundingClientRect().height`)).toBeLessThan(0.6);
+  await aboveGo();
   await page.click('button:has-text("Sniper")');
   const mia = await (await browser.newContext()).newPage(), code = (await page.locator('#roomCode').textContent())!;
   await open(mia, '/?intro=0&peer=9199');
@@ -177,26 +339,27 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   // Bug (2026-12-28): it said "The host changed: ..." to everybody who had just come in.
   await expect(mia.locator('#toast')).toHaveText('');
   await page.click('button:has-text("Quick")');
-  await expect(mia.locator('#toast')).toContainText('The host changed: rounds');
+  await expect(mia.locator('#toast')).toHaveText('The host changed: Quick');
   await mia.reload();
   // Failed once on GitHub (2026-12-28) for an unknown reason, so it tells what the guest saw.
   await expect(mia.locator('#ready')).toBeVisible().catch(async (e: Error) => { throw new Error(`${await mia.evaluate('[game.mode, messageTitle.textContent, messageText.textContent].join(" | ")')}\n${e.message}`); });
   await expect(page.locator('#team1')).toContainText('Mia');
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
-  // Bugs (2026-12-30): GO covered "1 not ready", and with more than four changes a long name of an arena ran into the "+3".
-  await expect(page.locator('#lobbyText')).toHaveText('1 not ready');
-  await besideGo();
+  // Bugs (2026-12-30): GO covered this, and with more than four changes a long name of an arena ran into the "+3".
+  await expect(page.locator('#lobbyText')).toHaveText('Mia is still asleep');
+  await aboveGo();
   await page.evaluate(`game.lobby.setOptions({ rounds: 1, fights: 1, health: 150, arenas: ['Bad Neighbours'], quality: 1, gravity: 60 })`);
   await expect(mia.locator('.change.more')).toHaveText('+3');
   await expect(mia.locator('.change b').last()).toHaveText('Bad Neighbours');
   const [name, more] = await mia.evaluate<number[]>(`[[...document.querySelectorAll('.change b')].at(-1).getBoundingClientRect().right, document.querySelector('.change.more').getBoundingClientRect().left]`);
   expect(name).toBeLessThan(more);
-  // Four wide ones: the button for all options went below READY.
+  // Four wide ones: the button for all options went below READY, and they must not go below the button.
   await page.evaluate(`game.lobby.setOptions({ arenas: ['Bad Neighbours'], fun: ['rubber'], health: 150, bulletSpeed: 200 })`);
   await expect(mia.locator('.change')).toHaveCount(4);
   await expect(mia.locator('.change.more')).toHaveCount(0);
-  const [button, ready] = await mia.evaluate<number[]>(`[document.querySelector('#openOptions').getBoundingClientRect().right, document.querySelector('#ready').getBoundingClientRect().left]`);
-  expect(button).toBeLessThan(ready);
+  const [last, from, to, ready] = await mia.evaluate<number[]>(`{ const at = (id) => document.querySelector(id).getBoundingClientRect(); [at('.change:last-child').right, at('#openOptions').left, at('#openOptions').right, at('#ready').left]; }`);
+  expect(last).toBeLessThan(from);
+  expect(to).toBeLessThan(ready);
   await mia.click('#leave');
   expect(await mia.evaluate('location.hash')).toBe('');
 });
@@ -230,7 +393,10 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   // The card is what the place has by then. With so much health the fight cannot end before the test wants it.
   await page.evaluate('game.match.players[1].cards = ["big"]; for (const p of game.match.players) p.hp = 1e6;');
   await mia.reload();
-  await expect(mia.locator('#lobbyText')).toHaveText('It stands 0 : 0. You play again in the next fight.');
+  await expect(mia.locator('#lobbyText')).toHaveText('You play again in the next fight.');
+  await expect(mia.locator('#stands')).toHaveText('0 : 0');
+  for (const id of ['#stands', '#bench']) await expect(mia.locator(id)).toBeVisible();
+  await expect(mia.locator('#stands')).toHaveAttribute('aria-label', 'It stands 0 : 0');
   await expect(mia.locator('#ready')).toBeHidden();
   expect(await page.evaluate('[game.lobby.names[1], game.match.fight, game.match.phase]')).toEqual(['Bot (Mia)', 1, 'fight']);
   await page.evaluate('game.match.hurt(game.match.players[0], 1e9, { x: 0, y: 1, z: 0 }, game.match.players[1])');
@@ -431,37 +597,66 @@ test('a guest is told that the host has ended the match, and who can see the int
   await expect(mia.locator('.address')).toContainText('The host can see your internet address');
   await mia.click('#joinGo');
   await expect(mia.locator('#lobbyNote button')).toHaveAttribute('aria-label', 'The host can see your internet address');
+  await mia.click('#openOptions');
   await page.click('#go');
   await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
   await page.evaluate('game.lobby.stop()');
+  await expect(mia.locator('#options')).toBeHidden(); // it does not lie over the lobby after the match
   await expect(mia.locator('#ready')).toBeVisible();
   await expect(mia.locator('#toast')).toHaveText('The host has ended the match');
   await expect(page.locator('#toast')).not.toContainText('ended');
 });
 
+test('the options close the settings, which would lie over them', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#lobby [data-panel=settings]');
+  await expect(page.locator('#settings')).toBeVisible();
+  await page.click('#openOptions');
+  await expect(page.locator('#settings')).toBeHidden();
+  await expect(page.locator('.stage > .mouth')).toBeFocused();
+});
+
 // Bug (2026-12-29): the Tab key went on to buttons that were under the open list, after the arenas to nearly all of them.
-test('an open list in the options closes when the Tab key leaves it, and the mouse still works', async ({ page }) => {
+test('the Tab key never reaches what lies under the open drawer or behind the wall', async ({ page }) => {
   await open(page, '/?intro=0');
   await page.click('#play');
   await page.click('#openOptions');
-  const list = page.locator('.pop:visible');
-  await page.focus('#tile-gravity');
+  /** Whether each place that the Tab key reaches can be seen, on one way round. */
+  const walk = async (): Promise<string[]> => {
+    const seen: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      const [id, hidden] = await page.evaluate<[string, boolean]>(`(() => {
+        const at = document.activeElement, shown = at.closest('label, button, .count') ?? at, { left, top, width, height } = shown.getBoundingClientRect(), hit = document.elementFromPoint(left + width / 2, top + height / 2);
+        return [at.id || at.className || [at.closest('.option')?.id, at.getAttribute('aria-label')].join(' ').trim() || at.tagName, at !== document.body && !shown.contains(hit)];
+      })()`);
+      expect(hidden, `${id} is covered`).toBe(false);
+      if (seen.includes(id)) break;
+      if (id !== 'BODY') seen.push(id);
+    }
+    return seen;
+  };
+  await page.focus('.handle');
   await page.keyboard.press('Enter');
-  await expect(list).toHaveCount(1);
+  await expect(page.locator('.handle')).toHaveAttribute('aria-expanded', 'true');
+  const drawer = await walk();
+  expect(drawer).toContain('opt-gravity');
+  expect(drawer).not.toContain('pickArenas');
+  await page.focus('#opt-gravity');
   await page.keyboard.press('ArrowLeft');
-  await expect(list).toHaveCount(1);
-  await page.keyboard.press('Tab');
-  await expect(page.locator('#tile-fallDamage')).toBeFocused();
-  await expect(list).toHaveCount(0);
-  await expect(page.locator('#tile-gravity')).toHaveAttribute('aria-expanded', 'false');
-  // From one list to the next, a choice, and the same button twice.
-  await page.click('#tile-health');
-  await page.click('#tile-fallDamage');
-  await expect(list).toHaveAttribute('aria-label', 'falling costs');
-  await page.click('label:has(#opt-fallDamage-0)');
-  await expect(list).toHaveCount(0);
-  expect(await page.evaluate('game.lobby.options')).toEqual({ gravity: 90, fallDamage: 0 });
-  for (const n of [1, 0]) { await page.click('#tile-health'); await expect(list).toHaveCount(n); }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.drawer')).toBeHidden();
+  await expect(page.locator('.handle')).toBeFocused();
+  expect(await page.evaluate('game.lobby.options')).toEqual({ gravity: 90 });
+  // Of the photos only one is on the way, the arrows go to the others.
+  await page.focus('#pickArenas');
+  await page.keyboard.press('Enter');
+  const wall = await walk();
+  expect(wall.filter((id) => id.startsWith('arena-')).length).toBe(1);
+  expect(wall).not.toContain('opt-rounds');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pickArenas')).toBeFocused();
 });
 
 // Bug (2026-12-29): on French keyboards the keys 1 2 3 give & e-acute " without Shift, and took no card.
@@ -477,4 +672,49 @@ test('the keys 1 2 3 take a card by their place, and the number block by its dig
   expect(await press('\u00e9', 'Digit2', 0)).toBe(1);
   expect(await press('3', 'Numpad3', 1)).toBe(2);
   expect(await press('1', 'Digit1', 2)).toBe(0);
+});
+
+test('the button of the options is yellow when something is different beside the mode, and the pause says what is played', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('button:has-text("Hockey")');
+  await expect(page.locator('#openOptions')).not.toHaveClass(/new/);
+  await page.evaluate(`game.lobby.setOptions({ ...game.lobby.options, arenas: ['Ring'] })`);
+  await expect(page.locator('#openOptions')).toHaveClass(/new/);
+  await page.click('#go');
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await expect(page.locator('#pauseInfo')).toHaveText('HockeyRingIce');
+});
+
+test('a new list of players does not move a slider that somebody is dragging', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  await page.click('.handle');
+  await page.evaluate(`{ const e = document.querySelector('#opt-health'); e.value = '150'; e.dispatchEvent(new Event('input')); game.lobby.addBot(0); }`);
+  await expect(page.locator('.jaw li:not(.free)')).toHaveCount(3);
+  await expect(page.locator('#opt-health')).toHaveValue('150');
+});
+
+test('with calm effects nothing moves on the screens around the match', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sore-loser', JSON.stringify({ calm: true })));
+  await open(page, '/?intro=0');
+  const quiet = async (where: string): Promise<void> => expect(await page.evaluate(`document.getAnimations().map((a) => a.animationName).filter((n) => n && !['fade', 'caret'].includes(n))`), where).toEqual([]);
+  await quiet('start');
+  await page.click('#toJoin');
+  await page.locator('#code').pressSequentially('aaa');
+  await page.press('#code', 'Enter');
+  await expect(page.locator('#join')).toHaveClass(/wrong/);
+  await quiet('join');
+  await page.click('#joinBack');
+  await page.click('#play');
+  await page.click('button:has-text("Chaos")');
+  await quiet('lobby');
+  await page.click('#openOptions');
+  await quiet('options');
+  await page.click('.stage > .mouth');
+  await page.click('#go');
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await expect(page.locator('#pause')).toBeVisible();
+  await quiet('pause');
 });
