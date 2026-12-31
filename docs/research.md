@@ -536,6 +536,34 @@ Measured on 2026-12-29. A fight between bots in sketches of planned arenas with 
 - A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 15 ms in most arenas and 20 to 30 ms in the large Dirty Dishes. It is made once, in the introduction before the fight.
   One search takes 0.05 to 0.3 ms, about one for each bot every two seconds at most.
 
+### Bots that get around better (0.32.0)
+
+Measured on 2026-12-31 against the bots of 0.28.3. All arenas, both layouts, with all team sizes they are made for, 40 fights each, 5520 fights of normal bots without cards. Number of fights in which a bot stayed on one spot without a shot, falls a fight, and the time to think for one step of one bot (in five arenas, 680 fights):
+
+| Teams | 4 s on one spot, before and after | 2 s on one spot | Falls | Thinking |
+| --- | --- | --- | --- | --- |
+| 1v1 | 1, 0 | 74, 4 | 0.23, 0.04 | 5.6, 8.2 us |
+| 2v2 | 5, 1 | 113, 37 | 0.42, 0.11 | 4.2, 6.1 us |
+| 3v3 | 61, 4 | 299, 52 | 0.43, 0.09 | 5.1, 7.7 us |
+| 4v4 | 61, 2 | 316, 46 | 0.54, 0.14 | 5.0, 7.8 us |
+| all | 128, 7 | 802, 139 | | |
+
+- What is left is The Cat, where bots wait on a paw until it comes up (6 of the 7 fights).
+- Falls in Springs two against two: 185 and 24 in 40 fights. In Bad Neighbours four against four, with the pads in its street: 5.3 and 0.1 a fight.
+- Everybody 150, 190 or 240% large, 68 layouts, 8 fights each: no fight over 60 s. Before, 22 of 3264 fights lasted that long (16 fights each). At exactly 300%, 11 of 544 do: Bad Neighbours one against one, Cheese three against three and one in Snack Machine.
+- A new bot against an old one of the same level, whole matches with real cards, every fight played twice with sides changed, 3000 fights a line, share the new one wins (+- 1.7):
+
+| Level | 1v1 | 2v2 | 3v3 | 4v4 |
+| --- | --- | --- | --- | --- |
+| Easy | 51.3% | 50.8% | 51.8% | 51.7% |
+| Normal | 51.3% | 51.3% | 51.9% | 51.2% |
+| Hard | 51.7% | 51.4% | 51.4% | 51.5% |
+
+- Normal three against three is from 12,000 fights, because its first 3000 said 53.8%.
+- The first version braked before every landing. In the air it flew 5.3 instead of 6.4 m/s, and normal and hard bots won only 46 to 47%. Without any braking on open ground, easy and normal ones won 53 to 54%. So each level keeps another part of its speed there (`swift` in `BOT`).
+- Most damage of slime and Vacuum Cleaners cannot be avoided, because slime near somebody bursts at once and a hole pulls almost as fast as people run: 114 and 105 damage a minute from slime, 88 and 78 from a Vacuum Cleaner.
+- Time that bots press against glass in Overpacked: 4.5% and 1.9%. A detour of 8 m instead of 16 m for a wall of glass made it 2.3%.
+
 ## Testing
 
 - Replaying commands alone matched 0 of 40 matches while the bots shared the match's random numbers, and 40 of 40 with their own.
