@@ -114,7 +114,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 45. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Calm (nothing moves, breaks or slips) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 54. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Calm (nothing moves, breaks or slips) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
@@ -148,6 +148,15 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Waffle | 1v1 to 4v4, two sizes | Deep square holes and thin edges between them. The holes at the rim have no ground |
 | Under the Bed | 1v1 to 4v4, two sizes | Below the bed you cannot jump twice, on top springs throw you high and there is hardly any cover |
 | Squeeze Box | 1v1 to 4v4, two sizes | An accordion is pulled apart and pushed together. You can hide in its folds until they close |
+| The Carpet Is Lava | 1v1 to 4v4, two sizes | A living room where only the furniture is safe. A robot in rubber boots carries you along the shelves |
+| Flamingo Crossing | 1v1 to 4v4, two sizes | A river without a bridge. Hop over the backs of flamingos, or go round over the logs |
+| The Wave | 1v1 to 4v4, two sizes | A stadium of giant fans who stand up one after the other. Run over their heads with the wave |
+| Stuck Again | 1v1 to 4v4, two sizes | Snowy roofs. In at the fireplace, out at the chimney, and somebody is stuck in the one in the middle |
+| Who Ate the Middle? | 1v1 to 4v4, two sizes | An eaten birthday cake: hop through its layers, run across on the candles, or let the cream throw you up |
+| Domino Effect | 1v1 to 4v4, two sizes | White dominoes are stairs, red ones sink one after the other when the finger pushes |
+| Flying Trapeze | 1v1 to 4v4, two sizes | Swings that meet in the middle, a net below and a wire above |
+| Walk the Plank | 1v1 to 4v4, two sizes | Two pirate ships with a sea monster between them, which has eaten the middle of every plank |
+| Belly Flop | 1v1 to 4v4, two sizes | A pool with boards at 3, 6 and 9 m. The green end of each one throws you to the next |
 | Night Shift | 2v2, 3v3 | Two belts carry you along |
 | Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
 | Pinball | 2v2, 3v3 | Bumpers throw you across the table, three of them come and go |

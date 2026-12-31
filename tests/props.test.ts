@@ -33,6 +33,13 @@ test('the parts of a box stay close to it, and when they stand for it, they fill
   }
 });
 
+test('what reaches far beyond a box belongs to one that moves, and is too thin to stand on or to hide behind', () => {
+  for (const a of ALL) for (const b of a.boxes) for (const p of partsOf(b, 0, 'beyond')) {
+    const [thin, thick] = [p.w, p.h, p.d].sort((x, y) => x - y);
+    assert.ok(b.move && thin <= 0.5 && thick <= 0.5, `${named(a)}, ${b.skin}: ${JSON.stringify(p)}`);
+  }
+});
+
 // Bug (2026-12-30): two sides of the walls in Hourglass were in the same place, and the tops of the walls in Going Up, so the picture changed between them all the time.
 test('no two large sides or tops of different colours are in the same place', () => {
   const wrong = new Set<string>();
@@ -66,7 +73,7 @@ test('nothing beside the boxes looks like a place to stand or to hide', () => {
 
 test('parts go along with a box that moves, and are gone with a pane that breaks', () => {
   const base = { ...ARENAS[0], name: 'Test' }, at = (x: number, more: Partial<Box>): Box => ({ min: v3(x, 0, 0), max: v3(x + 2, 2, 2), kind: 'cover', skin: 'test', ...more });
-  SKINS.test = { instead: true, parts: ({ w, h, d }) => [{ shape: 'ball', color: '#ffffff', x: 0, y: 0, z: 0, w, h, d }] };
+  SKINS.test = { instead: true, parts: ({ w, h, d }) => [{ shape: 'ball', color: '#ffffff', x: 0, y: 0, z: 0, w, h, d }], beyond: () => [{ shape: 'box', color: '#ffffff', x: 0, y: -7, z: 0, w: 0.2, h: 7, d: 0.2 }] };
   try {
     const arena = { ...base, boxes: [at(0, { move: { x: 8, y: 0, z: 0, period: 4, phase: 0, rest: 0 } }), at(20, { glass: 50 }), at(30, { glass: 50 }), at(-20, {})] }, view = new ArenaView(), boxes = new Boxes();
     view.build(arena);
@@ -91,6 +98,7 @@ test('parts go along with a box that moves, and are gone with a pane that breaks
     view.group.updateMatrixWorld(true);
     view.group.traverse((o) => { if (o instanceof THREE.Mesh && o.parent instanceof THREE.Group && o.parent.position.x === 9) ball.expandByObject(o, true); });
     assert.ok(Math.abs(ball.min.x - 8) < 0.1 && Math.abs(ball.max.x - 10) < 0.1, `the part is at ${ball.min.x} to ${ball.max.x}`);
+    assert.ok(Math.abs(ball.min.y + 7) < 0.1, `what hangs below it ends at ${ball.min.y}`);
   } finally { delete SKINS.test; }
 });
 
