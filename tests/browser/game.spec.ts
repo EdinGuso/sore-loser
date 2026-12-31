@@ -1001,6 +1001,17 @@ test('health is a row of teeth: two rows above 100, and lost teeth fall out', as
   expect(await show(250, 400)).toEqual({ '#fff': 10, '#ffdd1f': 5, '#8fd3ff': 5 });
 });
 
+// A letter that a font does not have comes from the next font in the list, and then its width changes with that one.
+test('both fonts have all letters of Turkish', async ({ page }) => {
+  await page.goto('/');
+  for (const font of ['Bagel Fat One', 'Sore Loser Small']) {
+    expect(await page.evaluate(`document.fonts.load('100px "${font}"').then(() => {
+      const pen = document.createElement('canvas').getContext('2d'), width = (letter, next) => { pen.font = '100px "${font}", ' + next; return pen.measureText(letter).width; };
+      return [...'abc\u00e7defg\u011fh\u0131ijklmno\u00f6prs\u015ftu\u00fcvyz\u00e2\u00ee\u00fbABC\u00c7DEFG\u011eHI\u0130JKLMNO\u00d6PRS\u015eTU\u00dcVYZ\u00c2\u00ce\u00db'].filter((x) => width(x, 'monospace') !== width(x, 'serif'));
+    })`), font).toEqual([]);
+  }
+});
+
 test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
@@ -1009,11 +1020,11 @@ test('the published version starts a match', async ({ page, request }) => {
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);
   expect(await page.evaluate('typeof window.game')).toBe('undefined');
-  expect(await page.evaluate(`['Bagel Fat One', 'Londrina Solid'].map((f) => [...document.fonts].some((x) => x.family.includes(f) && x.status !== 'error'))`)).toEqual([true, true]);
+  expect(await page.evaluate(`['Bagel Fat One', 'Sore Loser Small'].map((f) => [...document.fonts].some((x) => x.family.includes(f) && x.status !== 'error'))`)).toEqual([true, true]);
   const script = await page.locator('script[type=module]').getAttribute('src');
   const code = await (await request.get(address + script)).text();
   expect(/get\(.peer.\)/.test(code), 'the "?peer" option is in the build').toBe(false);
   const licenses = await (await request.get(address + 'licenses.md')).text();
-  for (const name of ['three', 'peerjs', 'eventemitter3', 'Bagel Fat One', 'Londrina Solid']) expect(licenses).toContain(`## ${name} `);
+  for (const name of ['three', 'peerjs', 'eventemitter3', 'Bagel Fat One', 'Sore Loser Small']) expect(licenses).toContain(`## ${name} `);
   expect(errors).toEqual([]);
 });

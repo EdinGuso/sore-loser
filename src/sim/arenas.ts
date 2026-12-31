@@ -691,7 +691,9 @@ const cabins = (x: number, z: number, d: number): Box[] => pair(skin('cabins', c
 const coolbox = (x: number, z: number): Box[] => pair(skin('coolbox', cover(x, 0, z, 2, 1.4, 1.4)));
 const penguin = (x: number, y: number, z: number): Box[] => pair(skin('afraid', cover(x, y, z, 1.4, 1.9, 1.4)));
 
-export const ARENAS: Arena[] = [
+/** Keeps the names as a type, so that the type-check names an arena without Turkish words. */
+const named = <N extends string>(all: (Arena & { name: N })[]): (Arena & { name: N })[] => all;
+const LIST = named([
   {
     name: 'Crossing', fits: [1, 2],
     text: 'One middle with a roof, and many ways in.',
@@ -1703,7 +1705,9 @@ export const ARENAS: Arena[] = [
       spawns: spawns([-21.6, 0, 1.6], [-21.6, 0, -1.6], [-18.4, 0, 1.6], [-18.4, 0, -1.6]),
     },
   },
-];
+]);
+export type ArenaName = (typeof LIST)[number]['name'];
+export const ARENAS: Arena[] = LIST;
 
 /** Scores that stand for all others in the checks: the start, the least ground, usual ones, and what comes after 9. */
 export const SCORES: [number, number][] = [[0, 0], [1, 1], [2, 1], [4, 7], [8, 8], [9, 9], [10, 12]];

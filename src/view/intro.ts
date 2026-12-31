@@ -1,5 +1,6 @@
 import type { Match } from '../sim/match.ts';
 import { FUN } from '../sim/rules.ts';
+import { arenaName, t } from '../words/words.ts';
 import { $, draw, make } from './hud.ts';
 import { linesOf } from './lines.ts';
 import type { Line } from './lines.ts';
@@ -12,8 +13,8 @@ export function showIntro(m: Match | null): void {
   if (!m) return;
   const box = make('div', 'about'), row = ([sign, text]: Line, cls = ''): HTMLElement => make('p', cls, '', draw('span', '', symbol(sign)), text);
   box.role = 'status';
-  box.append(make('h2', '', m.arena.name), ...linesOf(m.arena).map((l) => row(l)));
-  if (m.fun) box.append(row(['dice', `${FUN[m.fun].name}: ${FUN[m.fun].text}`], 'fun'));
+  box.append(make('h2', '', arenaName(m.arena.name)), ...linesOf(m.arena).map((l) => row(l)));
+  if (m.fun) box.append(row(['dice', `${t(FUN[m.fun].name)}: ${t(FUN[m.fun].text)}`], 'fun'));
   const left = make('b', 'left');
   left.ariaHidden = 'true';
   $('intro').replaceChildren(box, left);

@@ -1,5 +1,6 @@
 import { CARDS } from '../sim/cards.ts';
 import type { Family } from '../sim/cards.ts';
+import type { Plain } from '../words/words.ts';
 import type { Worn } from './looks.ts';
 
 /** Cards that look special together. Only the picture changes. The first time in a match, a banner shows the name. */
@@ -18,7 +19,7 @@ export const PAIRS = {
   holy: ['Holy Geometry', 'angle', 'parry'],
   rocket: ['Rocket Poultry', 'recoil', 'jump'],
   burning: ['Unfinished Business', 'sore', ''],
-} satisfies Record<string, [string, Family, Family | '']>;
+} satisfies Record<string, [Plain, Family, Family | '']>;
 export type Pair = keyof typeof PAIRS;
 
 export function pairsOf(worn: Map<Family, Worn>): Set<Pair> {
