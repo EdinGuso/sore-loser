@@ -221,10 +221,23 @@ const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: nu
 /** The number of a bullet that comes from another one. The same on host and guest, and practically never one that is in use. */
 const kin = (id: number, k: number): number => Math.imul(id * 1024 + k + 1, 0x9e3779b1) >>> 0;
 
+/** How far up from here something can float: this high, or below a roof, and glass is one too. gap: how far from the roof, but at most half of the way. */
+function room(boxes: Box[], at: V3, high: number, gap: number, pad = 0): number {
+  const up = high * (segBoxes(at, v3(0, high, 0), boxes, pad)?.t ?? 1);
+  return up < high ? Math.max(up - gap, up / 2) : up;
+}
+
+const MOON = 0.12; // size of its bullets
+/** How far above the feet the moon of Unpaid Intern floats, in sizes of the player: this high, or below the roof. */
+export function moonUp(m: Match, p: Player, high = 2.4): number {
+  const c = centre(p), up = p.pos.y + high * p.stats.size - c.y, free = room(m.boxes, c, up, 0.25 * p.stats.size, MOON * 0.6);
+  return free < up ? (c.y + free - p.pos.y) / p.stats.size : high;
+}
+
 /** The little moon of Unpaid Intern shoots by itself, on the host only. Its bullets trigger no other card. */
 export function moonShot(m: Match, p: Player): void {
   if (!p.stats.moon || p.fx.moon > 0 || m.predict || m.phase !== 'fight' || !p.alive) return;
-  const from = v3(p.pos.x, p.pos.y + 2.4 * p.stats.size, p.pos.z);
+  const from = v3(p.pos.x, p.pos.y + moonUp(m, p) * p.stats.size, p.pos.z);
   const walls = m.boxes.filter((b) => !b.glass); // it shoots at whoever it sees, and glass breaks
   let best = POWER.moonReach, to = null;
   for (const q of m.enemies(p)) {
@@ -236,7 +249,7 @@ export function moonShot(m: Match, p: Player): void {
   p.fx.moon = POWER.moonEvery;
   const speed = (POWER.moonSpeed * m.rules.bulletSpeed) / 100;
   // Numbers that a guest never gives to its own shots.
-  m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(lob(sub(to, from), speed, GUN.bulletGravity)), speed), POWER.moonDamage * shotDamage(p), 0.12));
+  m.bullets.push(plain(p, 2 ** 31 + m.clock * m.players.length + p.id, from, scale(norm(lob(sub(to, from), speed, GUN.bulletGravity)), speed), POWER.moonDamage * shotDamage(p), MOON));
   m.effect('moon', p, from, to);
 }
 
@@ -373,9 +386,9 @@ function above(m: Match, boxes: Box[], q: Player, run = v3()): [V3, V3] {
   const c = centre(q);
   /** The free way from here, at most this far. */
   const free = (from: V3, way: V3): number => segBoxes(from, way, boxes)?.t ?? 1;
-  const room = (at: V3): number => { const up = POWER.pianoHeight * free(at, v3(0, POWER.pianoHeight, 0)); return up < POWER.pianoHeight ? Math.max(up - 1, up / 2) : up; };
-  const lead = scale(v3(run.x, 0, run.z), (room(c) / pianoSpeed(m)) * 0.8), at = add(c, lead, Math.max(0, free(c, lead) - 0.4 / (len(lead) || 1)));
-  return [add(at, v3(0, room(at), 0)), at];
+  const high = (at: V3): number => room(boxes, at, POWER.pianoHeight, 1);
+  const lead = scale(v3(run.x, 0, run.z), (high(c) / pianoSpeed(m)) * 0.8), at = add(c, lead, Math.max(0, free(c, lead) - 0.4 / (len(lead) || 1)));
+  return [add(at, v3(0, high(at), 0)), at];
 }
 
 /** Special Delivery: one piano for each opponent below half health, on the host only. It hangs above them first. */

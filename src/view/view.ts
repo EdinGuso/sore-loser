@@ -11,7 +11,7 @@ import { segBoxes, v3 } from '../sim/math.ts';
 import type { V3 } from '../sim/math.ts';
 import { MODE } from '../sim/match.ts';
 import type { Match, Player } from '../sim/match.ts';
-import { noFx } from '../sim/powers.ts';
+import { moonUp, noFx } from '../sim/powers.ts';
 import { Cat } from './cat.ts';
 import { Character, GUN_X } from './character.ts';
 import { Crowd } from './crowd.ts';
@@ -274,9 +274,9 @@ export class View {
         : p.team === mine.team && covers(this.camera.position, spot, p.stats.size));
       let foe: THREE.Vector3 | null = null;
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
-      const char = this.chars[p.id];
+      const char = this.chars[p.id], high = 1.82 + char.rise; // where the helper is drawn
       char.followed = !menu && p.id === this.watch && !this.lens.air && !this.lens.paradeT;
-      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team);
+      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team, p.stats.moon ? high - moonUp(m, p, high) : 0);
       const posing = !menu && hidden(m, p, this.me);
       char.bar.visible = !posing;
       char.draw(this.crowd, p, !hide, posing);
