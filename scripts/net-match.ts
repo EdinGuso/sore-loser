@@ -57,9 +57,10 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
     count(g.told, list);
     for (const e of list) {
       if (e.type !== 'shoot' || e.id !== g.id) continue;
-      if (g.keys.has(e.key)) g.seen.twice++;
-      g.keys.add(e.key);
-      if (host.phase !== 'fight' || !host.players[g.id].alive) g.late.add(e.key);
+      const key = `${g.match.fight} ${e.key}`; // the numbers of shots that came too late are used again in the next fight
+      if (g.keys.has(key)) g.seen.twice++;
+      g.keys.add(key);
+      if (host.phase !== 'fight' || !host.players[g.id].alive) g.late.add(key);
     }
   };
   for (; host.phase !== 'matchOver' || guests.some((g) => g.match.phase !== 'matchOver'); i++) {
@@ -83,7 +84,7 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       host.events = [];
       count(told, events);
       for (const e of events) {
-        if (e.type === 'shoot') guests[e.id - 1]?.used.add(e.key);
+        if (e.type === 'shoot') guests[e.id - 1]?.used.add(`${host.fight} ${e.key}`);
         // What a guest fires until it hears that it is out, or that the fight is over, cannot count.
         for (const g of guests) if (e.type === 'fightOver' || (e.type === 'death' && e.id === g.id)) for (const k of g.keys) if (!g.used.has(k)) g.late.add(k);
       }
