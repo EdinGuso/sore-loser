@@ -1020,7 +1020,8 @@ export class Match {
       const d = Math.max(0, dist(c, b.pos) - hitRadius(p));
       if (d > b.blast) continue;
       const f = 1 - (d / b.blast) * 0.7;
-      const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
+      const home = p === direct && b.back === 2 && this.players[b.by].stats.knock > 1; // Personal Space: away from the shooter, as the hit itself
+      const dir = norm(add(scale(sub(c, b.pos), home ? -1 : 1), v3(0, 0.6, 0)));
       this.push(p, dir, (5 + damage * 0.15) * f * (own ? 1 : this.players[b.by].stats.knock));
       if (p === direct) continue;
       const part = damage * f * (own ? 0.15 : POWER.splash);

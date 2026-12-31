@@ -890,6 +890,7 @@ test('Boomerang Tax: a slow bullet gets as far as a normal one before it turns',
 test('Personal Space with Boomerang Tax: also a hit from behind pushes away from the shooter', () => {
   const push = (...cards: CardId[]): number => { const m = fight([cards]), q = m.players[1], c = centre(q); hit(m, 0, { back: 2, pos: v3(c.x + 2, c.y, c.z), vel: v3(-40, 0, 0) }); wait(m, 5); return q.vel.x; };
   assert.ok(push('back', 'knock') > 1 && push('back') < -1, `${push('back', 'knock')} ${push('back')}`);
+  assert.ok(push('back', 'knock', 'boom') > push('back', 'knock'), 'the blast of Boom pulls them back');
 });
 
 test('Rubber Rounds: a bullet leaves a blast, small ones and one slime at the first wall, and bounces on', () => {
