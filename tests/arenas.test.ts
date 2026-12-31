@@ -349,7 +349,9 @@ test('nobody is squeezed between two things that move, from the smallest to the 
         m.events = [];
         // By itself, with what carries or pushes it (5 m/s at most, see above), and up a step of less than 0.3 m, maybe with a jump. Down is fine: whose head is touched goes below.
         const far = Math.max(Math.abs(me.pos.x - was.x) - Math.abs(x) * DT, Math.abs(me.pos.z - was.z) - Math.abs(z) * DT), up = me.pos.y - was.y - Math.abs(y) * DT, b = inside();
-        if (b || far > 0.2 || up > 0.5) all.push(`size ${size} at ${JSON.stringify(was)}, then ${JSON.stringify(me.pos)}${b ? ', inside a box' : ''}`);
+        // Lifted against a floor that does not move, they step out from under it, see lifted-into-the-floor-beside.test.ts.
+        const under = m.boxes.some((o) => !o.move && Math.abs(o.min.y - was.y - tall) < 0.1 && was.x + h > o.min.x && was.x - h < o.max.x && was.z + h > o.min.z && was.z - h < o.max.z);
+        if (b || far > (under ? size + 0.1 : 0.2) || up > 0.5) all.push(`size ${size} at ${JSON.stringify(was)}, then ${JSON.stringify(me.pos)}${b ? ', inside a box' : ''}`);
       }
     }
     return all;
@@ -455,8 +457,9 @@ const linear = (hex: string): number[] => [1, 3, 5].map((i) => (parseInt(hex.sli
 
 test('no arena has the colours of the players, not even where its lights mix', () => {
   const players = ['#ff8a3c', '#3cc4ff'].map(linear), near = (c: number[]): number => Math.min(...players.map((p) => apart(c, p)));
-  each(({ name, palette: { top, cover, covers = [], glow, accent, field } }) => {
+  each(({ name, palette: { low, top, cover, covers = [], glow, accent, field, sun } }) => {
     for (const c of [top, cover, ...covers]) assert.ok(near(linear(c)) > 52, `${name}: ${c} is only ${near(linear(c))} away`);
+    if (sun) for (const c of [low, sun]) assert.ok(near(linear(c)) > 44, `${name}: the bright sky ${c} is only ${near(linear(c))} away`);
     for (const [a, b] of [[glow, accent], [glow, field], [accent, field]]) assert.ok(apart(linear(a), linear(b)) > 35, `${name}: ${a} and ${b} look alike`);
     assert.ok(near(linear(field)) > 32, `${name}: ${field}`);
     const rim = linear(accent).map((x, i) => (x + linear(field)[i]) / 2); // the light from behind

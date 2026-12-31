@@ -294,7 +294,7 @@ export const SKINS: Record<string, Skin> = {
     instead: true,
     parts: ({ w, h, d }, b) => {
       const c = b.min.x + b.max.x < 0 ? '#2f9a7a' : '#c02a50', light = b.min.x + b.max.x < 0 ? '#5fc09a' : '#e06080';
-      return [prop('box', c, 0, 0, 0, w, 0.5, d), prop('box', c, w / 2 - 0.25, 0, 0, 0.5, h, d), ...[-1, 1].flatMap((s) => [prop('box', c, 0, 0, s * (d / 2 - 0.2), w, 0.95, 0.4), prop('box', light, -0.25, 0.45, s * 0.67, w - 0.5, 0.25, 1.26), prop('box', light, w / 2 - 0.55, 0.65, s * 0.67, 0.3, 0.7, 1.2)]), prop('box', GOLD, w / 2 - 0.75, 0.68, -0.8, 0.2, 0.5, 0.5)];
+      return [prop('box', c, 0, 0, 0, w, 0.5, d), prop('box', c, w / 2 - 0.25, 0, 0, 0.5, h, d), ...[-1, 1].flatMap((s) => [prop('box', c, 0, 0, s * (d / 2 - 0.2), w, 1.25, 0.4), prop('box', light, -0.25, 0.45, s * 0.67, w - 0.5, 0.65, 1.26), prop('box', light, w / 2 - 0.55, 0.65, s * 0.67, 0.3, 0.7, 1.2)]), prop('box', GOLD, w / 2 - 0.75, 1.05, -0.8, 0.5, 0.3, 0.5)];
     },
   },
   wardrobe: { instead: true, parts: ({ w, h, d }) => [prop('box', WOOD, 0, 0.1, 0, w - 0.06, h - 0.2, d - 0.06), prop('box', '#6a3a2a', 0, h - 0.16, 0, w, 0.16, d), prop('box', '#6a3a2a', 0, 0, 0, w, 0.14, d), ...[-1, 1].flatMap((s) => [prop('box', '#a86a48', 0, 0.3, s * d * 0.24, w, h - 0.65, d * 0.4), prop('ball', GOLD, 0, 1.2, s * 0.12, w + 0.12, 0.14, 0.14)])] },
@@ -408,6 +408,8 @@ export const SKINS: Record<string, Skin> = {
       ...(h > 3 ? times(Math.floor(d / 2.6), (i) => { const z = ((i + 0.5) / Math.floor(d / 2.6) - 0.5) * d; return [prop('box', IVORY, 0, 1.4, z, w + 0.06, 1.7, 1.5), prop('box', '#ffe890', 0, 1.52, z, w + 0.1, 1.46, 1.26), prop('box', IVORY, 0, 1.4, z, w + 0.12, 1.7, 0.1)]; }) : []),
     ],
   },
+  lift: { parts: ({ w, h, d }) => [-1, 1].flatMap((x) => [-1, 1].map((z) => prop('box', GOLD, x * (w / 2 - 0.3), h, z * (d / 2 - 0.3), 0.3, 0.08, 0.3))) }, // where its cables end, see cables in arena.ts
+  pit: { parts: () => [] }, // the plate in the shaft, drawn like a platform that moves
   winch: { instead: true, parts: ({ w, h, d }) => [prop('box', GOLD, 0, 0, 0, w, h, d), ...(w > 3 ? [prop('tube', INK, 0, -0.38, 0, 1.4, 1.2, 1.2, 'x')] : [])] },
   crate: { instead: true, parts: ({ w, h, d }) => [prop('box', '#b89a6a', 0, 0, 0, w, h, d), prop('box', RED, 0, 0, 0, 0.3, h + 0.02, d + 0.04), prop('box', IVORY, 0.7, h - 0.01, 0.2, 0.7, 0.04, 0.5)] },
   bed: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7a4a2a', 0, 0, 0, w, h * 0.45, d), prop('box', IVORY, 0, h * 0.4, 0, w - 0.1, h * 0.45, d - 0.1), prop('box', '#8a5ae0', 0, h * 0.42, d * 0.14, w + 0.04, h * 0.5, d * 0.7), prop('box', '#ffffff', 0, h * 0.82, -d * 0.36, w * 0.75, h * 0.18, 0.8)] },
@@ -767,8 +769,6 @@ const grains = (x: number): Prop[] => times(260, (i) => {
   const far = 0.42 * Math.sqrt((i * 0.618) % 1), s = 0.16 + (i % 4) * 0.04;
   return [prop('plain', ['#fff6d0', '#f2e2a0', '#e8d080'][i % 3], x + Math.sin(i * 2.4) * far, 3 + (i / 260) * 11, Math.cos(i * 2.4) * far, s, s * 1.7, s)];
 });
-/** Four cables at the corners of the lift, which has half this size. */
-const cables = (x: number, z: number): Prop[] => twice(...[-1, 1].map((s) => prop('tube', INK, -x - 0.13, 0, s * (z - 0.6), 0.1, 16.6, 0.1)));
 
 /** Blueberry syrup that runs over an edge of the waffle and down on both sides. x, z: the middle of that edge. */
 const syrup = (x: number, z: number, along: 'x' | 'z'): Prop[] => {
@@ -789,6 +789,23 @@ const springs = (version: number): Prop[] => arena('Under the Bed', version).pad
 
 /** Music in the air. s: how large. */
 const note = (color: string, x: number, y: number, z: number, s: number): Prop[] => twice(prop('ball', color, x, y, z, 1.6 * s, 1.1 * s, 1.1 * s), prop('box', color, x + 0.7 * s, y + 0.5 * s, z, 0.25 * s, 3.4 * s, 0.25 * s), prop('box', color, x + 1.2 * s, y + 3.3 * s, z, 1.2 * s, 0.6 * s, 0.25 * s));
+
+const FRUIT = ['#f4e04a', '#d8203c', '#7ac03a', '#8a3ac0'], FLAGS = ['#d8203c', CREAM, '#8a3ac0', '#f06aa8'];
+/** Market Day: a striped cloth over every high block, and fruit in the low ones. The block itself is every other stripe. */
+const stalls = (): Prop[] => arena('Market Day').boxes.filter((b) => b.kind === 'cover').flatMap(({ min, max }, k) => {
+  const w = max.x - min.x, d = max.z - min.z, x = (min.x + max.x) / 2, z = (min.z + max.z) / 2, long = Math.max(w, d);
+  if (max.y - min.y > 2) {
+    const n = Math.round(long / 1.1), wide = long / (2 * n + 1);
+    return times(n, (i) => { const at = (2 * i - n + 1) * wide; return [w < d ? prop('box', '#fff6e4', x, max.y - 0.5, z + at, w + 0.16, 0.56, wide) : prop('box', '#fff6e4', x + at, max.y - 0.5, z, wide, 0.56, d + 0.16)]; });
+  }
+  const [cols, rows] = [w, d].map((size) => Math.floor((size - 0.3) / 0.5));
+  return times(rows, (j) => times(cols, (i) => [prop('bead', FRUIT[(k + (i < cols / 2 ? 0 : 1)) % 4], x + (i - (cols - 1) / 2) * 0.5, max.y - 0.4, z + (j - (rows - 1) / 2) * 0.5, 0.5, 0.5, 0.5)]));
+});
+/** A line with small flags high above the square, from one balcony to the other. */
+const flags = (x: number): Prop[] => twice(
+  prop('box', CREAM, x, 9, 0, 0.05, 0.05, 28), ...[-1, 1].map((s) => prop('tube', CREAM, x, 3.2, s * 14, 0.16, 5.9, 0.16)),
+  ...times(26, (i) => [prop('plain', FLAGS[i % 4], x, 8.4, i - 12.5, 0.04, 0.6, 0.5)]),
+);
 
 /** The poles, the lines and the pegs that hold the sheets, see sheets.ts. */
 const lines = (name: string, version: number): Prop[] => {
@@ -853,12 +870,12 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   ],
   'Kitchen Scales': [chains(6.1, 8.5, 10.4, 9.8), chains(8.8, 11.6, 13.8, 15.2)],
   Hourglass: [[...frame(15, 12), ...grains(0)], [...frame(22, 15), ...twice(...grains(-4.2))]],
-  'Going Up': [cables(4, 4.3), cables(5, 5.5)],
   'Sock Drawer': [
     twice(...flatSock(-14.6, 0, 9.4, 0, 1), ...flatSock(-10, 0, -1.6, 2, -1), ...flatSock(-10.6, 0, -13, 4, 1)),
     twice(...flatSock(-17.6, 0, -5.4, 0, 1), ...flatSock(-13.6, 0, 16, 2, -1), ...flatSock(-14.4, 0, -14, 4, 1), ...flatSock(0.6, 0, 9, 3, 1)),
   ],
   'Laundry Day': [lines('Laundry Day', 0), lines('Laundry Day', 1)],
+  'Market Day': [[...stalls(), ...flags(-8)]],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;

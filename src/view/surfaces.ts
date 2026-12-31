@@ -7,6 +7,7 @@ export const shared = {
   time: { value: 0 },
   flow: { value: 0 }, // like time, but runs faster when the match is hot
   heat: { value: 0 },
+  calm: { value: 0 }, // 1 for people who are sensitive to motion
   glow: { value: new THREE.Color() },
   accent: { value: new THREE.Color() },
   field: { value: new THREE.Color() },
@@ -18,7 +19,7 @@ export const shared = {
 };
 /** For everything that only adds light. */
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
-export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
+export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform float calm; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
   uniform int pattern; uniform float run; uniform float page; uniform float mat; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){
     float k = 0.;
@@ -100,6 +101,22 @@ const LOOKS = {
     float line = smoothstep(.46, .48, max(g.x, g.y)), row = step(3., t.y) * step(t.y, 4.), rim = smoothstep(ext.y * 2. - .16, ext.y * 2. - .14, y);
     diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .3 * line) * (.92 + .12 * step(.5, fract((floor(t.x) + floor(t.y)) * .5))), accent, row * (1. - line) * .55);
     totalEmissiveRadiance += diffuseColor.rgb * .16 + glow * rim * (.5 + .4 * heat);`,
+  // Steam: five rows of round puffs that rise, one after the other, and fade on their way. Not bright, or nobody would see bullets in front of it.
+  steam: `float u = ext.x > ext.z ? place.x : place.z, y = at.y + ext.y, high = 2. * ext.y, light = 0., a = .6 * pow(1. - y / high, 2.), aa = fwidth(y) * 1.5 + .02;
+    for (int i = 0; i < 5; i++) {
+      float way = time * mix(.09, .03, calm) + float(i) * .2, up = fract(way), row = floor(way) * 5. + float(i), top = up * high - 1.42, deep = top - y;
+      if (deep < -1.42) continue; // above all puffs of this row, and below them no puff matters
+      if (deep < 1.1) for (int k = 0; k < 2; k++) {
+        float q = u / 1.9 + float(k) * .5 + row * .37, id = floor(q);
+        vec2 r = fract(sin(id * 12.9 + row * 78.2 + float(k) * 5.1) * vec2(4375.85, 1297.31));
+        deep = max(deep, .5 + .42 * r.x - length(vec2((fract(q) - .5) * 1.9, y - top - .5 * r.y)));
+      }
+      float puff = smoothstep(0., aa + .25 * up, deep) * .6 * pow(1. - up, 1.4);
+      light = mix(light, smoothstep(1.1, 0., deep), puff);
+      a += (1. - a) * puff;
+    }
+    diffuseColor = vec4(0., 0., 0., a * mix(1., .7, calm));
+    totalEmissiveRadiance = vec3(.74, .47, .5) * (.8 + .2 * light);`,
   // The inside of a mouth: wet, with veins, and folds across the roof. Nearly white is the daylight behind the lips.
   flesh: `bool roof = ext.y < .1; vec2 p = roof ? place.xz : vec2(place.x + place.z, place.y * 1.3);
     vec2 k = p + .9 * sin(p.yx * .7 + 1.) + .4 * sin(p.yx * 1.9);
@@ -147,6 +164,7 @@ export function surface(kind: Kind): THREE.MeshLambertMaterial {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 at; varying vec3 ext; varying vec3 place;\n${SHARED}`)
       .replace('#include <emissivemap_fragment>', LOOKS[kind]);
   };
+  if (kind === 'steam') Object.assign(m, { transparent: true, depthWrite: false });
   if (kind === 'glass') {
     Object.assign(m, { transparent: true, depthWrite: false });
     const compile = m.onBeforeCompile;

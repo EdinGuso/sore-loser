@@ -11,28 +11,33 @@ const WHITE = new THREE.Color('#ffffff');
 const col = new THREE.Color();
 
 // Players and bullets have to stand out, so the sky and the field stay darker than the platforms and hardly move.
-const SKY = `uniform vec3 sky; uniform vec3 low; uniform vec3 cover; uniform vec3 moon; varying vec3 d;
+// late: 1 in an arena with a low sun. There the sky is bright, but pale, see the test of the colours.
+const SKY = `uniform vec3 sky; uniform vec3 low; uniform vec3 cover; uniform vec3 moon; uniform vec3 sun; uniform float late; varying vec3 d;
   float h(vec3 p){ return fract(sin(dot(p, vec3(12.9,78.2,37.7))) * 43758.5); }
   void main(){
     vec3 v = normalize(d);
     float up = v.y;
-    vec3 c = mix(low * (.45 + .1 * heat), sky, smoothstep(-.05, .45, up));
-    c = mix(c, sky * .3 + field * .03, smoothstep(.02, -.3, up)); // dark below, so that the energy field stands out
+    vec3 c = mix(low * mix(.45 + .1 * heat, 1., late), sky, smoothstep(-.05, .45, up));
+    c = mix(c, mix(sky * .3, mix(sky, low, .08) * .62, late) + field * .03, smoothstep(.02, -.3, up)); // dark below, so that the energy field stands out
+    c = mix(c, sun, late * .6 * smoothstep(.01, .13, up) * smoothstep(.45, .13, up)); // gold above the horizon. The horizon itself is low, which has to differ from the floor, or nobody sees where that ends
     if (up > 0.) {
       // Soft clouds made of bent waves
       vec3 n = v * 2.3 + vec3(0., 0., time * .01);
       n += .6 * sin(n.yzx * 1.7);
       n += .6 * sin(n.yzx * 1.7 + 2.);
       float cloud = .5 + .5 * sin(n.x * 1.4 + n.y * 1.1);
-      c += mix(field, cover, .5 + .5 * sin(n.z * 1.3)) * cloud * cloud * smoothstep(.04, .4, up) * (.08 + .1 * heat);
+      c += mix(mix(field, cover, .5 + .5 * sin(n.z * 1.3)), sun, late) * cloud * cloud * smoothstep(.04, .4, up) * (.08 + .1 * heat);
       // A dim planet
       vec3 side = normalize(cross(moon, vec3(0., 1., 0.)));
       vec2 b = vec2(dot(v, side), dot(v, cross(side, moon))) / .17;
       float r = dot(b, b), ball = smoothstep(1., .96, r) * step(0., dot(v, moon));
-      c = mix(c, mix(sky, cover, .05 + .2 * smoothstep(-.4, 1., dot(vec3(b, sqrt(max(0., 1. - r))), vec3(-.6, .55, .45)))), ball);
+      c = mix(c, mix(sky, cover, .05 + .2 * smoothstep(-.4, 1., dot(vec3(b, sqrt(max(0., 1. - r))), vec3(-.6, .55, .45)))), ball * (1. - late));
+      // Or a late sun
+      float near = max(0., dot(v, moon));
+      c = mix(c, sun, late * max(smoothstep(.9955, .9965, near), .35 * pow(near, 5.) + .4 * pow(near, 60.)));
       // A few stars
       vec3 g = floor(v * 80.);
-      c += step(.998, h(g)) * smoothstep(.4, .05, length(fract(v * 80.) - .5)) * .5 * smoothstep(0., .2, up) * (1. - ball);
+      c += step(.998, h(g)) * smoothstep(.4, .05, length(fract(v * 80.) - .5)) * .5 * smoothstep(0., .2, up) * (1. - ball) * (1. - late);
     }
     gl_FragColor = vec4(c + (h(v * 900.) - .5) * .004, 1.); // a trace of noise hides steps in the dark colours
   }`;
@@ -77,7 +82,7 @@ export class World {
     scene.fog = new THREE.Fog(0x000000, 40, 140);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 20), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { ...shared, sky: { value: new THREE.Color() }, low: { value: new THREE.Color() }, cover: { value: new THREE.Color() }, moon: { value: new THREE.Vector3() } },
+      uniforms: { ...shared, sky: { value: new THREE.Color() }, low: { value: new THREE.Color() }, cover: { value: new THREE.Color() }, moon: { value: new THREE.Vector3() }, sun: { value: new THREE.Color() }, late: { value: 0 } },
       vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
       fragmentShader: SHARED + SKY,
     }));
@@ -95,7 +100,7 @@ export class World {
       fragmentShader: SHARED + FIELD,
     }));
     this.field.frustumCulled = false;
-    this.field.renderOrder = 2;
+    this.field.renderOrder = -2; // behind the steam, see arena.ts
 
     // Dark, far away and above eye level, so that nobody takes them for a player or a platform.
     this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true, fog: false }), ROCKS);
@@ -161,14 +166,20 @@ export class World {
     shared.accent.value.set(pal.accent);
     shared.field.value.set(pal.field);
     shared.pattern.value = index % 3;
-    const { sky, low, cover, moon } = this.sky.material.uniforms, a = index * 2.4 + 0.6;
+    const { sky, low, cover, moon, sun, late } = this.sky.material.uniforms, a = index * 2.4 + 0.6;
     sky.value.set(pal.sky).multiplyScalar(0.7);
     low.value.set(pal.low);
     cover.value.set(pal.cover);
-    moon.value.set(Math.cos(a), 0.55, Math.sin(a)).normalize();
+    late.value = pal.sun ? 1 : 0;
+    sun.value.set(pal.sun ?? '#fff0dd');
+    this.sunColor.copy(sun.value);
+    this.sun.intensity = pal.sun ? 2.8 : 2.5;
+    if (pal.sun) { moon.value.set(0.3, 0.2, 1).normalize(); this.sun.position.set(9, 24, 30); } // beside the arena, so that it is behind neither team
+    else { moon.value.set(Math.cos(a), 0.55, Math.sin(a)).normalize(); this.sun.position.set(14, 34, 10); }
     this.rocks.material.color.set(pal.body).multiplyScalar(0.8);
-    this.hemiColor.set(pal.glow).lerp(WHITE, 0.7);
-    this.hemi.groundColor.set(pal.field).multiplyScalar(0.7);
+    this.hemiColor.set(pal.sun ? pal.sky : pal.glow).lerp(WHITE, pal.sun ? 0.55 : 0.7);
+    this.hemi.intensity = pal.sun ? 1.4 : 1.1;
+    this.hemi.groundColor.set(pal.sun ? pal.sky : pal.field).lerp(WHITE, pal.sun ? 0.4 : 0).multiplyScalar(0.7);
     this.rim.color.set(pal.accent).lerp(col.set(pal.field), 0.5);
     (this.scene.fog as THREE.Fog).color.set(pal.low).multiplyScalar(0.8);
   }
