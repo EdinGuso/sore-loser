@@ -1296,7 +1296,7 @@ export const ARENAS: Arena[] = [
     text: 'No bridge, but flamingos. Hop from back to back while they wade past.',
     palette: { sky: '#1a9a94', low: '#ffd0f0', body: '#6a5a4a', top: '#d8cc94', cover: '#3f8a3a', glow: '#fff6d0', accent: '#ff4fa8', field: '#0aa88a' },
     boxes: [
-      // From the bank to the island it is further than two jumps carry, also from a bush. So nobody gets across the river without a flamingo.
+      // From the bank to the island it is further than two jumps carry, also from a bush. So a flamingo is always the quickest way.
       ...pair(floor(-20.1, 0, 0, 5.6, 33.6, 9)), ...trunk(15.4, 17.3, 2.6),
       // At both ends of a lane there is room for the largest player, 3 m wide, or a bird would push them against the trunk.
       ...flamingo(-13, 0.6, -8.4, 6.7, 9, 0), ...flamingo(-13, 0.6, 1.7, 6.7, 9, 0, true),
