@@ -3,6 +3,16 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
+- New menus (0.34.1): start, lobby, options, pause, settings and the page to join, chosen by the owner from three sketches of each screen.
+- In the lobby both teams pull at the ticket with the code. Whoever is not ready sleeps, and the words above GO say who. Every mode has a face of its own, and rules of your own are a purple creature everywhere.
+- A mode keeps the arenas and the strength of the bots that the host has chosen (owner). No mode says anything about these two. Before, a click on a mode threw them away.
+- The options are a page of pictures that the creature of the mode holds, one click each. What is rarely changed is in a drawer. Four fun modifiers have shorter names (Ice, Rubber, Boom, Glass), because they stand under a small face.
+- Arenas are chosen from a wall of photos that scrolls, first those that fit the teams: a list of names said nothing about an arena, and 100 have room. The photos come from a script (`npm run photos`), so a new arena costs one command, and are loaded only when they come on the screen. While the wall is open they keep their places, or a friend who joins would push another photo under the mouse.
+- In the pause the opponent draws on your sleeping face, more the longer it lasts, and every pause begins with a clean face. Online nobody sleeps, because the match goes on. The word LOSER on the forehead was left out (owner).
+- The settings have a word for every row, and new ones for the camera (FPS or TPS, remembered) and full screen. Escape always ends full screen, that is a rule of the browser, so GO ON brings it back after a pause. Not built: a slider for the loudness of hits (owner).
+- A code without a game says so on the page to join, where it can be mended. Before, a message came and then the start screen.
+- The button for the controls shows a controller instead of a question mark, so that it is clear what it is about.
+- Fix: names on the teeth of the lobby are no longer cut off at the bottom.
 - After a draw in which nobody did anything, the match waits until somebody does something (0.34.0). Both sides fell in the same step at the time limit, so it was a draw again and again, for good. Ending the match was the other way, but then two people who went to get a drink would lose their score and cards.
   Nothing is recorded meanwhile, or the recording would grow by 200 MB an hour with 8 players, and what moves in the arena stands still.
 - Keep the Change: kept bullets fly in a fan that is never wider than with three of them, about as wide as Scatterbrain. Before, each one made it wider: of 25 bullets 44% arrived 3.5 m away and 12% at 10 m, now all of them. The damage is the same, and bots win as often as before.

@@ -21,7 +21,7 @@ If `node_modules` is missing, run `npm ci` first. Packages and the npm cache sta
 | R | Reload |
 | Tab | Hold to see all players and their cards. In Anger Management: open and close the drawer with all cards. In the menus: go to the next button |
 | Left, right mouse while out | Watch another teammate |
-| V | Switch between third and first person |
+| V | Camera: behind you (TPS) or through your own eyes (FPS), also in the settings. It is remembered |
 | 1 2 3 | Pick a card. Point at a card, or go there with Tab, to read what it does |
 | M | Mute |
 | F | Show or hide the frame rate |
@@ -41,10 +41,10 @@ ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, 
 
 ## Play with friends
 
-PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. In the lobby it stands on the tongue of your own team, there everybody can change it too. During a match it counts from the next lobby on, and for somebody new who still waits at once. Keep the page open. Up to 8 people fit in one game.
+PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. In the lobby it stands on your own tooth, there everybody can change it too. During a match it counts from the next lobby on, and for somebody new who still waits at once. Keep the page open. Up to 8 people fit in one game.
 
 - Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code in a new tab. To prevent that, leave and invite again: that makes a new code.
-- The host sees who is ready (white tooth with a tick) and who is not (yellow tooth), and starts the match. When the host changes an option, everybody has to press Ready again.
+- Everybody sees who is ready (white tooth with a tick) and who still sleeps (yellow tooth), and the words above GO and READY say it too. The host starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match takes over a bot at the start of the next fight, with everything it has: cards, points and team. New people go to the team with fewer people. Without a bot they wait in the lobby for the next match. In a match of two they come in only when they are not looking at another window, because the match would wait for them. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody. So the game asks the host first, also before ending a match for everybody.
 - Whoever drops out of a match and joins again gets the place back from the bot before the next fight, with the cards it has by then and the name from before. One against one, too, and also when 8 people are there by now. This works after a reload, after a lost connection (press JOIN AGAIN) and in a new tab of the same browser. The place is only given to somebody new when a fight begins and there is no other bot. Then whoever comes back later counts as new, too.
 - When there are more than 8 people at the end of a match, those who were in it stay, and whoever came last reads that the game is full.
@@ -114,7 +114,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 
 ## Arenas
 
-There are 54. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a list by name, one by one or as a group: Calm (nothing moves, breaks or slips) or Wild. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
+There are 54. A match plays all that fit the larger team in a random order, and starts over when all were played. In the options you can choose arenas from a wall of photos, one by one or as a group: Calm (nothing moves, breaks or slips) or Wild. Those that fit the teams come first. Chosen arenas that do not fit the larger team are left out, unless none fits: then they are played anyway.
 
 An arena can have a small version for teams of up to two and a large one for teams of three and four. The larger team decides before the match. Both have the same name and colours.
 
@@ -196,16 +196,16 @@ An arena can have a small version for teams of up to two and a large one for tea
 
 In the lobby, for whoever opened it. The options are the same alone and online, and the browser remembers them.
 
-- Five presets: Classic, Quick, Sniper (Glass bones and fast bullets, one hit is enough, also for a smaller team), Hockey and Chaos. A preset only fills in options, so everything can be changed afterwards.
-- The five modes are always visible. The button with the sliders opens all options on one page, in two groups with a line between them:
-  - What people change often: rounds to win (1 to 100), fights per round, strength of the bots, arenas, one fun modifier (Moon, Ice floor, Rubber world, Boom party, Glass bones, Tiny, Vampires, or another one every round), how good the cards are, starting cards and who gets cards.
-  - Fine tuning: health (50 to 300%), running speed, bullet speed, gravity (60 to 120%), fall damage, time to pick, time limit of a fight, friendly fire and help for the smaller team.
+- Five modes, always visible, each with its own face: Classic, Quick, Sniper (Glass and fast bullets, one hit is enough, also for a smaller team), Hockey and Chaos. A mode sets all options but the arenas and the strength of the bots, which stay as you have chosen them. Everything can be changed afterwards.
+- The button with the sliders opens all options on one page. It is yellow when something is chosen beside the mode.
+  - As pictures, what people change often: rounds to win (1 to 100), fights per round, strength of the bots, arenas, one fun modifier (Moon, Ice, Rubber, Boom, Glass, Tiny, Vampires, or another one every round), how good the cards are, starting cards and who gets cards.
+  - In a drawer, behind "9 more": health (50 to 300%), running speed, bullet speed, gravity (60 to 120%), fall damage, time to pick, time limit of a fight, friendly fire and help for the smaller team.
 - The cards have five steps: Simple (only common ones), No yellow (no legendary ones), Normal, Better (epic and legendary ones more often) and The best (only those two).
-- What is different from the normal game is yellow with a dot. Guests can open and read all options, but only the host changes them.
+- An orange dot marks what is different from the normal game. Guests can open and read all options, but only the host changes them.
 
 The game speaks English and Turkish. The first time it takes the language of your browser. Change it in the settings.
 
-Language, calm effects, sound, mouse speed, the size of the crosshair (50 to 150%) and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+Language, calm effects, sound, mouse speed, the size of the crosshair (50 to 150%), the camera and the name belong to each person and stay in their browser. Full screen is in the settings too, but a browser allows it only after a click, so it is not remembered. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
 Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. The background stays calm and only gets a few beams of light and a little more colour. Every new round starts a bit calmer than the last one ended.
 
@@ -241,12 +241,16 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
 | `src/sim/match.ts` | Game rules, 60 fixed steps per second |
 | `src/sim/rules.ts` | Options of a match, and the fun modifiers |
-| `src/view/options.ts` | How the options are shown, and the presets |
+| `src/view/options.ts`, `choices.ts` | How the options are shown, and the pictures of the choices |
+| `src/view/modes.ts` | The five modes, and what they keep |
+| `src/view/who.ts` | The creature of each mode and fun modifier, arms and hands |
+| `src/photos`, `src/view/photos.ts`, `scripts/photos.ts` | The photo of every arena for the options, the name of its file, and the script that makes it |
 | `src/sim/bot.ts` | Bot behaviour |
 | `src/sim/paths.ts` | How bots find their way: where somebody can stand in an arena, and the ways between these places |
 | `src/sim/play.ts` | Runs a match: behind the menu, solo, as host or as guest |
 | `src/sim/range.ts`, `src/view/range.ts` | The shooting range: its place, the dummies and the damage per second, and the drawer with all cards |
 | `src/view/lobby.ts` | The two teams in the lobby |
+| `src/view/pause.ts` | What the opponent draws on your face in the pause |
 | `src/view/sure.ts` | The pop-up that asks the host before something ends for friends |
 | `src/sim/lobby.ts` | Who plays with whom: joining, teams, bots, ready, start, leaving, rematch |
 | `src/sim/tally.ts`, `src/view/end.ts` | Numbers and awards for the end screen, and how they are shown |
@@ -298,6 +302,8 @@ Pictures, sound and music get wilder with the share of the match that is played,
 `node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
 
 `check:fingerprints` also fails when the rules, cards, tickets, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows what changed. In `tests/numbers.txt` it shows each changed number and ticket as one line: read them, because a typing mistake is saved like any other change.
+
+`npm run photos` makes the photos of the arenas for the options, or only some: `npm run photos -- "Ring" "The Cat"`. Run it after a new arena or when one looks different. It needs Microsoft Edge.
 
 The browser tests take several minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
 
