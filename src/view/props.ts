@@ -1636,7 +1636,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...village(1), ...garland(-12, 4.2, -5.2, -0.6), ...garland(-11, 5.6, 8, 10.9), ...garland(1.4, 5, -10, -3.8), ...lantern(-5.3, 18.4), ...lantern(-24.6, 15), ...lantern(-24.6, -14.6), ...lantern(-5.3, -17), ...lantern(-18.2, -5)],
   ],
   'Who Ate the Middle?': [[...eaten(0), ...hamster(-30, 1)], [...eaten(1), ...hamster(-36, 1.2)]],
-  'Flying Trapeze': [circus(14, 16.4, [-2.2, 2.2], [-20, 8]), circus(19, 21, [-7.2, 0, 7.2], [-26, 13])],
+  'Flying Trapeze': [circus(14, 16.4, [-3.1, 3.1], [-20, 8]), circus(19, 21, [-7.2, 0, 7.2], [-26, 13])],
   'Walk the Plank': [
     [...blowholes(0), ...rig(-12, -2), ...undies(-18.2, 6.8, 0, 8), ...ends(-13, -17.4, 14, 2.4), ...fins([-5, 9.4], [-4.6, -9.6], [-3, 18])],
     [...blowholes(1), ...rig(-13.4, 5), ...rig(-13.4, -5), ...undies(-19.2, 6.8, 0, 8), ...ends(-14, -23.4, 20, 4.8), ...fins([-5.6, 10], [-5.2, -14], [-4, 24])],
