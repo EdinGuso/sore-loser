@@ -55,6 +55,7 @@
 .value { position: relative; display: flex; align-items: center; gap: 4px; height: 35px; font-size: 28px; white-space: nowrap; word-spacing: -3px; } .value .sym { width: 28px; height: 28px; margin-right: 2px; } .value.plain { color: #806d5b; } .value s { text-decoration: none; font-size: 20px; opacity: .8; }
 /* The new number is on a label like those on the tickets: a roof for better, a tip for worse, and an arrow. */
 .value:is(.up, .down) b { display: flex; align-items: center; gap: 2px; height: 33px; padding: 3px 4px 0; font-size: 26px; background: var(--good); clip-path: polygon(0 5px, 50% 0, 100% 5px, 100% 100%, 0 100%); } .value.down b { padding: 0 4px 3px; color: #fff; background: var(--bad); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), 50% 100%, 0 calc(100% - 5px)); }
+.value:lang(tr):is(.up, .down) { gap: 2px; } .value:lang(tr):is(.up, .down) b { gap: 0; padding-inline: 3px; letter-spacing: -1px; } /* "0,77 sn" is longer than "0.77s" */
 .value i { width: 13px; height: 13px; background: currentColor; clip-path: polygon(50% 0, 100% 55%, 68% 55%, 68% 100%, 32% 100%, 32% 55%, 0 55%); } .value.down i { rotate: 180deg; } .value em { padding: 2px 4px 3px; font-size: 20px; font-style: normal; background: var(--gold); }
 .owned { position: absolute; left: 220px; right: 220px; bottom: 16px; height: var(--size); display: flex; justify-content: center; align-items: center; gap: 12px; --size: 70px; } .owned.small { --size: 56px; gap: 8px; } .owned .rest { font-size: 26px; }
 

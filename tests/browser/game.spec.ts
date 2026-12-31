@@ -310,8 +310,10 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
 });
 
 // The owner wants every value in a fixed place: only numbers change while somebody looks at the cards.
-test('the receipts beside the cards: nothing moves, touches or gets too small while pointing', async ({ page }) => {
+// Turkish has the longer units.
+for (const language of ['en', 'tr']) test(`the receipts beside the cards: nothing moves, touches or gets too small while pointing (${language})`, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
+  await page.addInitScript((l) => localStorage.setItem('sore-loser', JSON.stringify({ language: l })), language);
   await openFrozen(page);
   await play(page);
   await page.evaluate(`{
