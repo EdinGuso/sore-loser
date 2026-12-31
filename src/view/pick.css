@@ -100,12 +100,12 @@
 
 .calm .open { transition: none; } .calm :is(.ticket, .ticket.sticks, #board .ticket, .receipt) { animation: fade .5s backwards; } .calm .ticket.chosen { animation: none; } .calm .ticket.lost { translate: none; opacity: 0; transition: opacity .3s; } .calm #rays i, .calm .thinking, .calm #look, .calm #look .ticket, .calm .open small, .calm.calm .hurry :is(#pickTime, .lip) { animation: none; }
 
-/* Small windows: at 1000 x 563 the smallest words above are 13 pixels high. Below that they get larger than the rest of the screen, so that they stay readable. */
-@media (max-width: 999px), (max-height: 562px) {
+/* Small windows: at 1152 x 648 the smallest words above are 13 pixels high. Below that they are larger than the rest of the screen, so that they stay readable. */
+@media (max-width: 1151px), (max-height: 647px) {
   #pick .chip { font-size: 34px; } #offer .chip { font-size: 32px; } #offer .on.many .chip { font-size: 37px; }
   .rows em, .words .rows em { font-size: 27px; } .ticket q { font-size: 27px; } #offer :is(q, .rows em) { font-size: 32px; } .hang .rows em { font-size: 27px; }
   /* Room for them. */
   #offer .on .body { padding: 28px 20px 10px; } #offer .on .strip { padding: 16px 20px 12px; } #offer .on .picture { width: 138px; height: 138px; }
-  .value :is(s, em) { font-size: 25px; } #pickOthers b, #pickOthers.crowd b { font-size: 26px; } #pickValues .mini b { padding: 0 3px 2px; font-size: 25px; } #legend b { font-size: 48px; }
+  .value :is(s, em) { font: 400 26px/1 var(--small); } #pickOthers b, #pickOthers.crowd b { font: 400 26px/1.1 var(--small); } #pickValues .mini b { padding: 0 3px 2px; font-size: 25px; } #legend b { font-size: 48px; }
   .crowd .cell .ticket::after { font-size: 27px; } #pickOthers [tabindex] .mini:last-child::after { width: 30px; height: 30px; font-size: 25px; line-height: 28px; }
 }

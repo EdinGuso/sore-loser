@@ -433,7 +433,7 @@ test('every text of the card pick can be read in a small window', async ({ page 
     expect(seen, `${where}: there are texts`).toBeGreaterThan(10);
     expect(small, where).toEqual([]);
   };
-  for (const [width, height] of [[800, 600], [960, 540]]) for (const n of [2, 4, 8]) {
+  for (const [width, height] of [[800, 600], [960, 540], [1024, 576]]) for (const n of [2, 4, 8]) {
     const at = `${n} people in ${width} x ${height}`;
     await page.setViewportSize({ width, height });
     await page.mouse.move(5, height - 5);
