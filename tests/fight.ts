@@ -40,5 +40,5 @@ export function inside(m: Match, { pos: { x, y, z }, stats: { size } }: Player, 
 }
 /** Player 0 has fired it, unless `more` says something else. */
 export const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({
-  id: 900, owner: 0, by: 0, pos, prev: { ...pos }, vel, damage: GUN.damage, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, ...more,
+  id: 900, owner: 0, by: 0, pos, prev: { ...pos }, vel, damage: GUN.damage, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, ...more,
 });

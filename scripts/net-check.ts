@@ -48,6 +48,7 @@ for (const { rules, pings, late, matches, stall, cards } of cases) {
     limit(own < (pings.length > 1 ? 0.03 : 0.01), 'The guest\'s own movement gets corrected.');
     limit(foe < (ping > 150 ? 0.4 : 0.25), 'The others jump too much on the guest\'s screen.');
     limit(total('twice') === 0, 'The guest sees own shots twice.');
+    limit(total('shots') >= total('usedByHost'), 'The guest does not see all of its own shots.');
     limit(total('usedByHost') >= total('shots') * 0.99 - 2, 'The host does not use all shots of the guest.');
   });
 }
