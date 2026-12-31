@@ -142,4 +142,7 @@ export const BOT = {
   preferredDistance: 12,
   keepTarget: 1, // seconds before it looks for another opponent
   elbowRoom: 3, // distance it likes to keep from teammates
+  heed: 0.5, // seconds before it does something about slime, an open Vacuum Cleaner, or a wall of glass in its way
+  burstJump: 0.7, // seconds before a Vacuum Cleaner bursts that it jumps
+  paneFrom: 6, // so near it shoots at that glass
 };
