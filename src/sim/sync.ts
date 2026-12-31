@@ -223,9 +223,13 @@ export class GuestSync {
     return isNew;
   }
 
+  /** The start of a fight comes once in each, so its name is enough. */
+  private keyOf(e: GameEvent): string | null { return 'key' in e ? e.key : e.type === 'go' ? 'go' : null; }
+
   /** Whether the host tells of an own event that was not shown here, because the prediction was wrong. */
   private missed(e: GameEvent, { ack, s }: StateMsg): boolean {
-    if ('key' in e) return this.isNew(e.key, s?.fight);
+    const key = this.keyOf(e);
+    if (key) return this.isNew(key, s?.fight);
     const first = Math.min(this.used, ack), off = (n: number): number => Math.max(first - n, n - ack, 0); // it belongs to a command between these two
     const kind = (type: string): string => (type === 'doubleJump' ? 'jump' : type); // at an edge, one side can take a jump for the other kind
     const same = this.noted.filter((x) => !x.told && kind(x.type) === kind(e.type) && off(x.n) <= AROUND).sort((a, b) => off(a.n) - off(b.n))[0];
@@ -237,13 +241,14 @@ export class GuestSync {
   private own(match: Match, replay: boolean): GameEvent[] {
     const events = match.events.filter((e) => {
       if (!this.isOwn(e) || (e.type === 'explode' && e.direct)) return false; // only the host knows whether a bullet has hit
-      if (!('key' in e)) {
+      const key = this.keyOf(e);
+      if (!key) {
         // After a correction the same one can come again a moment later. Only jumps in the air really follow each other so fast.
         if (replay || this.noted.some((x) => x.type === e.type && this.n - x.n < (e.type === 'doubleJump' ? 4 : APART))) return false;
         this.noted = [...this.noted, { type: e.type, n: this.n, told: false }].slice(-50);
         return true;
       }
-      return this.isNew(e.key, match.fight);
+      return this.isNew(key, match.fight);
     });
     match.events = [];
     return events;
