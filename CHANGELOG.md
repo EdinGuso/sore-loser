@@ -3,7 +3,7 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
-- Bots get around much better (0.32.0). Each level is nearly as strong as before: against those of 0.28.3 it wins 48 to 53% of 3000 fights, depending on the size of the teams, and the approved numbers for reaction, aim, block and dodge are the same. A first version was weaker, because it braked before every landing and whoever is slow in the air gets hit.
+- Bots get around much better (0.32.0). Each level is nearly as strong as before: against those of 0.28.3 it wins 49 to 53% of 3000 fights, depending on the size of the teams, and the approved numbers for reaction, aim, block and dodge are the same. A first version was weaker, because it braked before every landing and whoever is slow in the air gets hit.
   Now normal bots keep 85% of their speed where nobody can fall off, hard ones all of it. Easy ones brake, or they would have become too strong.
 - Bots no longer hop on one spot. Their ways kept too little distance to the ends of walls, at a wall for two jumps they used only one, and they never gave up. After 1.2 seconds on one spot they now go back a little and try something else. They also saw an edge where two floors meet exactly at a whole metre, and hopped there, worst with 1 against 4 in Overpacked.
 - Bots fall far less often. They look along the straight line to their goal instead of measuring from box to box, brake before an edge, keep the second jump until they need it, and come up beside a platform after a fall. A hop on the way to a lift pad no longer carries them past it, which happened above all at the new pads in the street of Bad Neighbours.

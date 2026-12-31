@@ -8,7 +8,7 @@ import { BODY, DT } from '../../src/sim/config.ts';
 import { hypot, makeRng, v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
 import { Paths } from '../../src/sim/paths.ts';
-import { fight, put } from '../fight.ts';
+import { fight, put, step } from '../fight.ts';
 
 const block = (x: number, z: number, w: number, d: number, high: number): Box => ({ kind: 'cover', min: v3(x - w / 2, 0, z - d / 2), max: v3(x + w / 2, high, z + d / 2) });
 const floor: Box = { kind: 'floor', min: v3(-14, -1, -6), max: v3(14, 0, 6) };
@@ -86,4 +86,18 @@ test('a large body is not sent on foot between two blocks where it has no room',
     }
   }
   assert.ok(steps > 150, `only ${steps} steps`);
+});
+
+test('a wide body goes on over the edge of a step until its feet are down', () => {
+  // Baguette: its middle was already where it wanted to drop, but its side still stood on the edge. So it turned back to the last place, and came again, for 12 seconds.
+  for (const size of [1.4, 1.5, 1.7]) for (let seed = 1; seed <= 6; seed++) {
+    const m = fight('Baguette'), bot = new Bot(seed), [me] = m.players;
+    for (const p of m.players) p.stats = { ...p.stats, size };
+    put(m, v3(8, 6, -1), v3(-8, 9, 0));
+    for (let i = 0; i < 60; i++) step(m);
+    assert.ok(me.grounded && me.pos.x > 7.5, 'it does not stand above the step');
+    let i = 0;
+    while (me.pos.x > 3 && i < 5 / DT) { me.hp = 100; step(m, { ...bot.think(m, 0), fire: false }); i++; }
+    assert.ok(i * DT < 3, `size ${size}, seed ${seed}: still at ${me.pos.x.toFixed(1)}, ${me.pos.z.toFixed(1)}`);
+  }
 });

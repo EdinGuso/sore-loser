@@ -271,7 +271,7 @@ export class Bot {
     const step = this.way && pathsOf(m, me.stats.size).next(me.pos, this.way, on(me.pos), on(this.way));
     if (!step) { this.way = null; return false; }
     this.goal = step;
-    this.wayT = step.how === 'ride' ? 3 : 0.3; // it stays with the floor for which it waits
+    this.wayT = step.how === 'ride' ? 3 : step.how === 'drop' ? 1 : 0.3; // it stays with the floor for which it waits, and until it is down
     if (step.floor.move) {
       const src = m.arena.boxes.indexOf(step.floor), floor = m.boxes.find((b) => b.src === src)!, { min, max } = floor, a = margin(min.x, max.x), b = margin(min.z, max.z);
       this.goal = { ...step, floor, x: clamp(me.pos.x, min.x + a, max.x - a), z: clamp(me.pos.z, min.z + b, max.z - b) };
@@ -353,7 +353,9 @@ export class Bot {
     this.wayT -= DT;
     if (this.way && this.hunts && sees) this.goalT = Math.min(this.goalT, 0); // not later than that in the air
     const over = !me.grounded && this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
-    const there = !this.goal || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8;
+    // A wide body still stands on the edge when its middle is there already.
+    const drops = this.goal?.how === 'drop' && me.grounded && me.pos.y > this.goal.floor.max.y + 0.5;
+    const there = !this.goal || (!drops && hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8);
     // Somebody whom a pad throws up again and again never stands anywhere, so it thinks again in the air.
     const thrown = me.vel.y > 0 && there && !this.goal?.pad && !!this.way && !!m.arena.pads?.some((p) => Math.abs(p.x - me.pos.x) < p.w / 2 && Math.abs(p.z - me.pos.z) < p.d / 2);
     if (me.grounded || (over && (!this.goal || this.goalT < -1 || thrown))) {
@@ -517,7 +519,7 @@ export class Bot {
       const ways = above ? [[clamp(x, min.x, max.x), clamp(z, min.z, max.z)]] : inside(f, x, z, pad) ? [[min.x - pad, z], [max.x + pad, z], [x, min.z - pad], [x, max.z + pad]] : [[px, pz]];
       for (const [wx, wz] of ways) {
         const far = hypot(wx - x, wz - z), score = far + high;
-        if (score >= best || (!above && segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.35))) continue;
+        if (score >= best || (!above && segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.29))) continue;
         best = score;
         this.goal = { x: cx, z: cz, floor: f };
         dir = above ? this.fly(m, me, cx, cz) : this.fly(m, me, wx, wz);
