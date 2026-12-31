@@ -267,6 +267,9 @@ Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel 
 | Pistons | 9.8, 9.9 ms | 9.3, 9.2 ms |
 | Market Day | 9.8, 9.9 ms | 9.5, 9.5 ms |
 
+## Letters
+Turkish needs ğ, ş, İ (and ı in the small font), which were missing. They are built from parts of the same fonts with fontTools 4.65.0 (`scripts/letters.py`): the bow of ğ is the capital U with short arms, hook and dot come from ç and i. The 237 and 211 old letters have the same outline and width as before, and about 59,000 pairs of letters the same distance. Bagel Fat One grew from 24,376 to 24,916 bytes, the small font from 30,892 to 31,288. The license of Londrina Solid (SIL OFL) reserves its name, the one of Bagel Fat One reserves none.
+
 ## Host advantage
 
 Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 points:
