@@ -72,7 +72,7 @@ function validEvent(e: GameEvent | null, players: number): boolean {
   const isId = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < players, any = (): boolean => true;
   const good: Record<Fields<GameEvent>, (x: unknown) => boolean> = {
     id: isId, owner: isId, by: (n) => n === null || isId(n), pos: isVec, to: isVec, dir: isVec, n: isVec, damage: finite, size: finite, radius: finite,
-    card: isCardId, i: Number.isInteger, look: any, key: any, direct: any, saved: any, broken: any, shot: any,
+    card: isCardId, i: Number.isInteger, look: any, key: (k) => /^[a-z]\d+(:\d+)*$/.test(String(k)), direct: any, saved: any, broken: any, shot: any,
   };
   return !!e && Object.hasOwn(ONLY_HOST, e.type) && Object.entries(e).every(([k, x]) => k === 'type' || good[k as Fields<GameEvent>]?.(x));
 }
