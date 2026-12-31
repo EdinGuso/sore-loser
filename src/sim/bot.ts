@@ -21,6 +21,7 @@ const gap = (a: Box, b: Box): number =>
 
 /** How near to its sides somebody wants to stand on a platform. In the middle of a narrow one. */
 const margin = (low: number, high: number): number => Math.min(1.2, (high - low) / 2);
+
 /** It keeps so far away from slime. */
 const CLEAR = POWER.clingNear + 0.3;
 /** The turns it tries to get around slime, and away from a Vacuum Cleaner. */
@@ -33,9 +34,9 @@ const flat = (dx: number, dz: number): { x: number; z: number } => {
 
 /** By Rules.bots: easy, normal, hard. */
 const LEVELS = [
-  { ...BOT, reactionTicks: 18, aimError: 0.12, aimFollow: 6, blockChance: 0.15, fallBlockChance: 0.2, dodgeChance: 0.1, careless: 0.6, heed: 1.2 },
+  { ...BOT, reactionTicks: 18, aimError: 0.12, aimFollow: 6, blockChance: 0.15, fallBlockChance: 0.2, dodgeChance: 0.1, careless: 0.6, heed: 1.2, swift: 0 },
   BOT,
-  { ...BOT, reactionTicks: 7, aimError: 0.035, aimFollow: 13, blockChance: 0.6, fallBlockChance: 0.8, dodgeChance: 0.45, careless: 0.2, heed: 0.25 },
+  { ...BOT, reactionTicks: 7, aimError: 0.035, aimFollow: 13, blockChance: 0.6, fallBlockChance: 0.8, dodgeChance: 0.45, careless: 0.2, heed: 0.25, swift: 1 },
 ];
 
 export class Bot {
@@ -106,7 +107,7 @@ export class Bot {
       this.target = null;
       this.pickT = 0;
       this.goal = this.way = null;
-      this.held = this.blind = 0;
+      this.held = this.blind = this.backT = 0;
       this.judged.clear();
       this.fallPlan = 'none';
       pathsOf(m, me.stats.size); // takes some milliseconds, so before the fight begins
@@ -477,9 +478,9 @@ export class Bot {
     this.goalT = 0.8;
   }
 
-  /** Through the air to x, z. It brakes at the end, to land there and not behind it, but only where nothing is behind it: whoever is slow gets hit. */
+  /** Through the air to x, z. It brakes at the end, to land there and not behind it. Where nobody can fall off, good bots hardly do: whoever is slow gets hit. */
   private fly(m: Match, me: Player, x: number, z: number): { x: number; z: number } {
-    const dx = x - me.pos.x, dz = z - me.pos.z, dir = flat(dx, dz), part = this.groundBelow(m.boxes, x + dir.x * 4, me.pos.y, z + dir.z * 4, 12) ? 1 : Math.min(1, Math.sqrt(1.7 * MOVE.airAccel * hypot(dx, dz)) / pace(m, me));
+    const dx = x - me.pos.x, dz = z - me.pos.z, dir = flat(dx, dz), part = clamp(Math.sqrt(1.7 * MOVE.airAccel * hypot(dx, dz)) / pace(m, me), this.groundBelow(m.boxes, x + dir.x * 4, me.pos.y, z + dir.z * 4, 12) ? this.skill.swift : 0, 1);
     return { x: dir.x * part, z: dir.z * part };
   }
 

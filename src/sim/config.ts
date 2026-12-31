@@ -148,4 +148,5 @@ export const BOT = {
   heed: 0.5, // seconds before it does something about slime, an open Vacuum Cleaner, or a wall of glass in its way
   burstJump: 0.7, // seconds before a Vacuum Cleaner bursts that it jumps
   paneFrom: 6, // so near it shoots at that glass
+  swift: 0.85, // the part of its speed that it keeps in the air before it lands where nobody can fall off
 };
