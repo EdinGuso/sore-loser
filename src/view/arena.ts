@@ -39,6 +39,7 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
     [b.ice ? 'ice' : b.move ? 'moving' : 'top', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)],
     ['glow', block(w - 0.04, 0.15, d - 0.04, 2, 0.05).translate(0, top - 0.42, 0)],
   ];
+  if (b.skin === 'lift') return list; // it hangs, see cables
   if (b.move?.y) {
     // The rod that pushes it up out of the energy field
     const long = b.max.y - FALL.y + b.move.y;
@@ -63,6 +64,14 @@ function glazing(boxes: Box[]): THREE.BufferGeometry[] {
     block(b.max.x - b.min.x, h, b.max.z - b.min.z, 2, 0.04).translate((b.min.x + b.max.x) / 2, y + h / 2, (b.min.z + b.max.z) / 2)));
   const slopes = [-1, 1].map((s) => sized(new THREE.CylinderGeometry((s > 0 ? w : neck) * Math.SQRT2, (s > 0 ? neck : w) * Math.SQRT2, long, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed().scale(1, 1, d / w), 2 * w, long, 2 * d).translate(0, middle + (s * long) / 2, 0));
   return [...rooms, ...slopes];
+}
+
+/** What the lift hangs on: a cable from each corner to the drum of its winch, drawn one metre high. So thin that nobody hides behind them. */
+function cables({ min, max }: Box): Piece[] {
+  return [-1, 1].flatMap((x) => [-1, 1].map((z): Piece => {
+    const [kind, geo] = decor(prop('tube', '#1c1a26', x * 0.5, -1, z * 0.3, 0.09, 1, 0.09)), w = (max.x - min.x) / 2 - 0.3, d = (max.z - min.z) / 2 - 0.3;
+    return [kind, geo.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, x * (0.5 - w), z * (0.3 - d), 0, 0))]; // its lower end moves out to the corner
+  }));
 }
 
 /** Two lines below something that moves sideways, from one end of its way to the other. Not for what rides on something else, or in a chest. */
@@ -114,6 +123,8 @@ export class ArenaView {
   /** Only in Pop-up Book. */
   private leaf = new Leaf();
   private turns = false;
+  /** What the lift hangs on. */
+  private cables = new THREE.Group();
   private movers: { box: Box; at: THREE.Group; mid: THREE.Vector3; lamp: THREE.MeshBasicMaterial; rests: number }[] = [];
 
   constructor() {
@@ -238,6 +249,13 @@ export class ArenaView {
       }
       return [{ box, at, lamp, mid: new THREE.Vector3(...mid(box)), rests: 9 }];
     });
+    const lift = boxes.find((b) => b.skin === 'lift');
+    this.cables = new THREE.Group();
+    if (lift) {
+      this.cables.position.y = boxes.find((b) => b.skin === 'winch' && b.kind === 'floor')!.min.y - 0.1; // in the drum
+      this.join(this.cables, cables(lift));
+      this.built.add(this.cables);
+    }
     this.clear = boxes.flatMap((b, i) => (b.glass && !replaced(b) ? [i] : []));
     const glass = this.clear.map((i) => boxes[i]).map((b) => block(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 2, 0.04).translate(...mid(b)));
     const clear = (list: THREE.BufferGeometry[]): THREE.Mesh | null => {
@@ -296,6 +314,7 @@ export class ArenaView {
     for (const m of this.movers) {
       const move = m.box.move!, { f, rests } = progress(move, clock);
       m.at.position.set(m.mid.x + move.x * f, m.mid.y + move.y * f, m.mid.z + move.z * f);
+      if (m.box.skin === 'lift') this.cables.scale.y = this.cables.position.y - m.box.max.y - move.y * f;
       if ((rests === 0) !== (m.rests === 0) && clock > 1 && !this.turns) this.kicks.push(new THREE.Vector3(m.at.position.x, isGate(m.box) ? 0.1 : m.at.position.y, m.at.position.z));
       if (isGate(m.box)) {
         if (blink(rests) && !blink(m.rests)) this.alarms.push(m.at.position);

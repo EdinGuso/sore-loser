@@ -355,7 +355,7 @@ function doors(x: number, storey: number, z: number, at: number[]): Box[] {
 }
 /** The lift of w by d in the middle with two boxes to hide behind, and the beam above it. x: where its posts stand on the roofs. */
 const lift = (w: number, d: number, x: number, period: number): Box[] => [
-  ...[floor(0, 0, 0, w, d, 0.8), ...pair(skin('crate', cover(-1.6, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
+  ...[skin('lift', floor(0, 0, 0, w, d, 0.8)), ...pair(skin('crate', cover(-1.6, 0, 2.4, 2.4, 1.4, 1.4)))].map((b) => move(b, 0, 2 * STOREY, 0, period, 0, 0.16)),
   skin('winch', floor(0, 16.95, 0, 2 * x + 0.8, 1.2, 0.5)), ...pair(skin('winch', cover(-x, 2 * STOREY, 0, 0.8, 16.45 - 2 * STOREY, 0.8))),
 ];
 /** A floor of both houses, from x to x2. */
