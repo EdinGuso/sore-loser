@@ -647,7 +647,7 @@ test('whoever came during a match does not read after AGAIN that the match is ov
   await host(page);
   await page.evaluate('game.lobby.setOptions({ rounds: 1, fights: 2, startCards: 1, arenas: ["Crossing"] })');
   await page.click('#go');
-  await page.waitForFunction('game.match.phase === "pick"');
+  await page.waitForFunction('game.match.phase === "pick" && game.match.phaseT > 0.5');
   await page.keyboard.press('Digit1');
   await page.waitForFunction('game.match.phase === "fight"');
   await page.evaluate('for (const p of game.match.players) p.hp = 1e6');
