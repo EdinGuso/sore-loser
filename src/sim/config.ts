@@ -137,9 +137,15 @@ export const BOT = {
   blockChance: 0.4,
   fallBlockChance: 0.5,
   dodgeChance: 0.3,
+  careless: 0.4, pressed: 7, careful: 5, // how often it backs away without a look behind from somebody nearer than so many metres, and for how many seconds not again
   feetFrom: 9, // so near it notices feet below a sheet
   dollChance: 0.4, // in Doll Shop, to shoot at what may be a doll
   preferredDistance: 12,
   keepTarget: 1, // seconds before it looks for another opponent
+  patience: 1.2, // seconds on one spot before it tries something else
   elbowRoom: 3, // distance it likes to keep from teammates
+  heed: 0.5, // seconds before it does something about slime, an open Vacuum Cleaner, or a wall of glass in its way
+  burstJump: 0.7, // seconds before a Vacuum Cleaner bursts that it jumps
+  paneFrom: 6, // so near it shoots at that glass
+  swift: 0.85, // the part of its speed that it keeps in the air before it lands where nobody can fall off
 };
