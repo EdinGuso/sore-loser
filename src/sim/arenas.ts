@@ -741,7 +741,7 @@ export const ARENAS: Arena[] = [
       ...NEAR.boxes, ...basin(-6.6, 1.4, 4.4), ...sign(-2.4, -1.4), ...pair(skin('cupboard', floor(-11.4, 2.4, 7.3, 3.2, 2.4, 2.4))),
     ],
     pads: NEAR.pads, belts: belts(-11.6, 0, 1.4, 2.4, 9, 0, 5),
-    spawns: spawns([-8.2, 0, -5.5], [-1.8, 0, -5.5], [-11.4, 0, -5.5], [-5, 0, -5.5]),
+    spawns: spawns([-8.2, 0, -5.5], [-5, 0, -5.5], [-11.4, 0, -5.5], [-1.8, 0, -5.5]), // two in the last one would see each other
     large: {
       boxes: [
         ...pair(floor(-16.5, 0, 0, 3, 25)), ...pair(floor(-11, 0, -7.75, 8, 9.5)), ...pair(floor(-11, 0, 7.75, 8, 9.5)), floor(0, 0, 0, 14, 25), ...pair(ice(floor(-11, 0, 0, 8, 6))),
