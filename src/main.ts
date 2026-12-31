@@ -26,7 +26,7 @@ import { countIntro, showIntro } from './view/intro.ts';
 import { showTeams } from './view/lobby.ts';
 import { openPanel, startLooking, togglePanel } from './view/look.ts';
 import { modeOf } from './view/modes.ts';
-import { changes, describe, hasMore, OptionsPanel, showChanges } from './view/options.ts';
+import { changes, hasMore, OptionsPanel, showChanges } from './view/options.ts';
 import { DONE, scribble } from './view/pause.ts';
 import { PickScreen } from './view/pick.ts';
 import { RangeScreen } from './view/range.ts';

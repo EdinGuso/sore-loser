@@ -20,7 +20,7 @@ export interface LobbyUse {
 const flip = (what: string): string => `<g transform="translate(1536) scale(-1 1)">${what}</g>`;
 /** A picture as large as the screen, which stays in the middle. */
 const scene = (name: string, what: string): string => `<svg class="scene ${name}" viewBox="0 0 1536 864" aria-hidden="true">${what}</svg>`;
-$('lobby').prepend(draw('div', 'wall', scene('', `<path d="M-1500-400H806L704 1040H-1500z" fill="${ME[0]}"/><path d="M806-400H3000V1040H704z" fill="${FOE[0]}"/><path d="M806-400 704 1040h-26L780-400z" fill="${ME[1]}"/><path d="M806-400 704 1040h14L820-400z" fill="${FOE[1]}" opacity=".7"/>`)));
+$('lobby').prepend(draw('div', 'split', scene('', `<path d="M-1500-400H806L704 1040H-1500z" fill="${ME[0]}"/><path d="M806-400H3000V1040H704z" fill="${FOE[0]}"/><path d="M806-400 704 1040h-26L780-400z" fill="${ME[1]}"/><path d="M806-400 704 1040h14L820-400z" fill="${FOE[1]}" opacity=".7"/>`)));
 const PULL = 'M738 1100C742 900 744 700 746 598 756 500 756 380 752 262 748 158 560 226 534 100';
 $('invitation').insertAdjacentHTML('beforebegin', scene('arms', arm(PULL, ME, 36) + flip(arm(PULL, FOE, 36))));
 $('invitation').insertAdjacentHTML('beforeend', scene('hands', hand(530, 84, ME, 0, 0.94) + flip(hand(530, 84, FOE, 0, 0.94))));
@@ -67,7 +67,7 @@ export function showTeams(s: LobbyState, host: boolean, use: LobbyUse): void {
       if (kind === 'bot') state.append(make('span', 'hush', t('bot')));
       state.append(ping);
       const head = headshot({ skin: skinOf(!side), hat: duel ? null : numbers.indexOf(seat), bot: kind === 'bot', mood: waits ? 'sleep' : 'ready', look: [side ? -0.7 : 0.7, 0] });
-      tooth.append(draw('span', '', waits ? head.replace('</svg>', '<circle class="bubble" cx="34" cy="68" r="26" fill="#d8f3ff" stroke="#8cc6de" stroke-width="5"/></svg>') : head), who, state);
+      tooth.append(draw('span', '', waits ? head.replace('</svg>', '<circle class="snot" cx="34" cy="68" r="26" fill="#d8f3ff" stroke="#8cc6de" stroke-width="5"/></svg>') : head), who, state);
       const tools = make('span', 'tools');
       if (host || me) tools.append(tool(`swap-${i}`, 'swap', me ? t('Switch team') : t('Move {name} to the other team', { name }), () => use.switchTeam(i)));
       if (host && !me) tools.append(tool(`kick-${i}`, 'cross', t('Remove {name}', { name }), () => use.remove(i)));

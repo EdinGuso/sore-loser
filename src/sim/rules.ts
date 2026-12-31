@@ -51,10 +51,10 @@ export const DEADLY = 100;
 /** Small changes of the rules that turn a round upside down. */
 export const FUN = {
   moon: { name: 'Moon', text: 'Hardly any gravity' },
-  ice: { name: 'Ice floor', text: 'Nobody can stop' },
-  rubber: { name: 'Rubber world', text: 'All bullets bounce' },
-  boom: { name: 'Boom party', text: 'All bullets explode' },
-  glass: { name: 'Glass bones', text: '25% of the health. Do not fall' },
+  ice: { name: 'Ice', text: 'Nobody can stop' },
+  rubber: { name: 'Rubber', text: 'All bullets bounce' },
+  boom: { name: 'Boom', text: 'All bullets explode' },
+  glass: { name: 'Glass', text: '25% of the health. Do not fall' },
   tiny: { name: 'Tiny', text: 'Everybody is small' },
   vampires: { name: 'Vampires', text: 'Damage heals you' },
 } as const;
