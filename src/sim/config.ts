@@ -137,6 +137,7 @@ export const BOT = {
   blockChance: 0.4,
   fallBlockChance: 0.5,
   dodgeChance: 0.3,
+  careless: 0.4, pressed: 7, careful: 5, // how often it backs away without a look behind from somebody nearer than so many metres, and for how many seconds not again
   feetFrom: 9, // so near it notices feet below a sheet
   dollChance: 0.4, // in Doll Shop, to shoot at what may be a doll
   preferredDistance: 12,

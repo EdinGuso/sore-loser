@@ -10,6 +10,7 @@ import type { Cmd, Match, Player } from './match.ts';
 import { pathsOf } from './paths.ts';
 import type { Step } from './paths.ts';
 import { fallOf, pace } from './powers.ts';
+import { DEADLY } from './rules.ts';
 
 const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
   x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
@@ -25,9 +26,9 @@ const flat = (dx: number, dz: number): { x: number; z: number } => {
 
 /** By Rules.bots: easy, normal, hard. */
 const LEVELS = [
-  { ...BOT, reactionTicks: 18, aimError: 0.12, aimFollow: 6, blockChance: 0.15, fallBlockChance: 0.2, dodgeChance: 0.1 },
+  { ...BOT, reactionTicks: 18, aimError: 0.12, aimFollow: 6, blockChance: 0.15, fallBlockChance: 0.2, dodgeChance: 0.1, careless: 0.6 },
   BOT,
-  { ...BOT, reactionTicks: 7, aimError: 0.035, aimFollow: 13, blockChance: 0.6, fallBlockChance: 0.8, dodgeChance: 0.45 },
+  { ...BOT, reactionTicks: 7, aimError: 0.035, aimFollow: 13, blockChance: 0.6, fallBlockChance: 0.8, dodgeChance: 0.45, careless: 0.2 },
 ];
 
 export class Bot {
@@ -43,6 +44,7 @@ export class Bot {
   private hunts = false; // on the way to somebody it does not see
   private wayT = 0;
   private goalT = 0;
+  private backT = 0; // so long it backs away from somebody near, without a look at the ground behind it
   private stuck = 0;
   private burst = 0;
   private rest = 0.5;
@@ -208,6 +210,14 @@ export class Bot {
     const here = floors
       .filter((f) => inside(f, me.pos.x, me.pos.z, 0.5) && f.max.y <= me.pos.y + 0.5)
       .sort((a, b) => b.max.y - a.max.y)[0];
+    // On a large floor, whoever is pressed looks at the opponent and not behind, unless the edge is very near. Not again soon, and not when a fall would be the end.
+    const back = flat(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z), pressed = here && Math.min(here.max.x - here.min.x, here.max.z - here.min.z) > 15 && me.grounded && sees && dist(foe.pos, me.pos) < BOT.pressed && this.wanted(me, foe) > BOT.pressed;
+    if (pressed && this.backT < -BOT.careful && m.rules.fallDamage < Math.min(DEADLY, me.hp) && this.groundBelow(m.boxes, me.pos.x + back.x * 3, me.pos.y, me.pos.z + back.z * 3, 1.6) && this.rng() < this.skill.careless) {
+      this.goal = { x: me.pos.x + back.x * 9, z: me.pos.z + back.z * 9, floor: here };
+      this.way = null;
+      this.goalT = this.backT = 0.5 + this.rng() * 0.5;
+      return;
+    }
     // How far and high two jumps reach. Slower or heavier players reach less, but always the next island. Light air on the way helps.
     const weight = m.gravityAt(me.pos), climb = 3.3 / weight;
     const far = (f: Box): number => clamp((7.5 * m.rules.speed) / 100 / Math.min(weight, m.gravityAt(v3((f.min.x + f.max.x) / 2, f.max.y, (f.min.z + f.max.z) / 2))), 5.5, 14);
@@ -252,6 +262,7 @@ export class Bot {
   private move(m: Match, me: Player, foe: Player, sees: boolean, cmd: Cmd): void {
     const boxes = m.boxes, rnd = this.rng;
     this.goalT -= DT;
+    this.backT -= DT;
     if (this.goal?.floor.src !== undefined) { // it moves, and the goal with it
       const { x, z, floor } = this.goal, now = boxes.find((b) => b.src === floor.src);
       this.goal = now ? { ...this.goal, x: x + now.min.x - floor.min.x, z: z + now.min.z - floor.min.z, floor: now } : null;
@@ -280,7 +291,7 @@ export class Bot {
       let look = Math.max(1, pace(m, me) / MOVE.speed);
       if (this.goal.how === 'walk') look = Math.min(look, hypot(to.x - me.pos.x, to.z - me.pos.z));
       const ax = me.pos.x + dir.x * look, az = me.pos.z + dir.z * look;
-      if (!this.groundBelow(boxes, ax, me.pos.y, az, 1.6)) {
+      if (this.backT <= 0 && !this.groundBelow(boxes, ax, me.pos.y, az, 1.6)) {
         if (inside(this.goal.floor, me.pos.x, me.pos.z)) this.goal = null;
         else if (this.goal.how !== 'drop') cmd.jump = true;
       } else if (inside(this.goal.floor, me.pos.x, me.pos.z) && onIce(boxes, me)) {
@@ -292,7 +303,7 @@ export class Bot {
       if (this.stuck > 0.2) { cmd.jump = true; this.stuck = 0; }
       const near = me.stats.stomp > 0 && foe.alive && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
       if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
-    } else {
+    } else if (this.backT <= 0 || over) {
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
       const { floor, pad, how } = this.goal, climbs = how !== 'drop' && floor.max.y > me.pos.y - 0.2 && (how === 'jump' || inside(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.

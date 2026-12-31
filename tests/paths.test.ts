@@ -100,3 +100,25 @@ test('both sides of an arena have the same ways', () => {
     assert.ok(ways > 10, `${a.name}: only ${ways} ways`);
   }
 });
+
+test('a bot that is pressed towards the edge sometimes steps over it, but never when a fall would knock it out', () => {
+  const boxes = [box('floor', 0, 0, 44, 30, -1, 0)], falls = (fallDamage: number): number => {
+    const index = ARENAS.push({ ...ARENAS[0], boxes, name: `Test ${ARENAS.length}` }) - 1;
+    let n = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const m = new Match(cleanRules({ timeLimit: 0, fallDamage }), seed), bot = new Bot(seed), start = m.save(), [me, foe] = m.players;
+      m.load({ ...start, arenaIndex: index, phase: 'fight', players: start.players.map((p, i) => ({ ...p, pos: v3(i ? 0 : 6, 0, 0) })) });
+      for (let i = 0; i < 40 / DT; i++) {
+        for (const p of m.players) p.hp = p.stats.maxHp;
+        m.events = [];
+        const d = hypot(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z) || 1; // it walks after the bot all the time, and stops 4 m before it
+        m.step([{ ...bot.think(m, 0), fire: false }, { ...idleCmd(), moveX: d > 4 && hypot(foe.pos.x, foe.pos.z) < 14 ? (me.pos.x - foe.pos.x) / d : 0, moveZ: d > 4 && Math.abs(foe.pos.z) < 13 ? (me.pos.z - foe.pos.z) / d : 0 }]);
+        n += m.events.filter((e) => e.type === 'fallBounce' && e.id === 0).length;
+      }
+    }
+    return n;
+  };
+  const some = falls(30);
+  assert.ok(some >= 2 && some <= 40, `${some} falls in 4 minutes`);
+  assert.equal(falls(100), 0);
+});
