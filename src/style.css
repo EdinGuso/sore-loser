@@ -1,10 +1,10 @@
 /* The screens are drawn for 1536 x 864. --ui makes everything larger or smaller, and what is left over goes to the edges. */
 @font-face { font-family: "Bagel Fat One"; src: url("./fonts/bagel-fat-one.woff2") format("woff2"); font-weight: 400 900; font-display: block; }
-@font-face { font-family: "Londrina Solid"; src: url("./fonts/londrina-solid.woff2") format("woff2"); font-weight: 400 900; font-display: block; }
+@font-face { font-family: "Sore Loser Small"; src: url("./fonts/sore-loser-small.woff2") format("woff2"); font-weight: 400 900; font-display: block; }
 :root {
   --ink: #1b120c; --me: #ff8a2b; --me2: #d9600a; --foe: #38bdff; --foe2: #0c83c9; --good: #7dff9a; --bad: #b3001e; --gold: #ffdd1f; --cream: #fff0d9; --red: #ff4a4a;
   /* Names in other scripts fall back to the heaviest letters of the system. */
-  --fat: "Bagel Fat One", "Segoe UI Black", "Arial Black", "Arial Rounded MT Bold", system-ui, sans-serif; --small: "Londrina Solid", "Arial Narrow", system-ui, sans-serif;
+  --fat: "Bagel Fat One", "Segoe UI Black", "Arial Black", "Arial Rounded MT Bold", system-ui, sans-serif; --small: "Sore Loser Small", "Arial Narrow", system-ui, sans-serif;
   font-family: var(--fat); font-weight: 900; color: var(--ink);
 }
 * { box-sizing: border-box; margin: 0; }
