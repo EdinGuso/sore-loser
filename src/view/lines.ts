@@ -17,7 +17,7 @@ const by = (boxes: Box[], other: Plain, ...own: [skin: string, text: Plain][]): 
 const LINES: Record<Mechanic, Text | ((boxes: Box[]) => Text | null)> = {
   pads: (boxes) => ['pad', by(boxes, 'Lift pads: step on one and fly', ['gouda', 'Lift pads: they lead to the tunnels above'], ['springboard', 'Green ends: run on, fly to the next board'],
     ['stuck', 'Step into the fire and fly up the chimney'], ['lastpiece', 'Cream throws you up. Candles lead across'], ['safetynet', 'Trampolines bring you back up'], ['gangplank', 'Jump the gaps, or let the monster throw you'])],
-  belts: (boxes) => ['belt', boxes.some((b) => b.skin === 'floater') ? 'Water: stand still and go down the drain' : boxes.some((b) => b.skin === 'pool') ? 'Waves: they carry you back to your side' : 'Belts: stand still and travel anyway'],
+  belts: (boxes) => ['belt', by(boxes, 'Belts: stand still and travel anyway', ['floater', 'Water: stand still and go down the drain'], ['pool', 'Waves: they carry you back to your side'])],
   ice: ['ice', 'Ice: hard to start, harder to stop'],
   bouncy: (boxes) => ['bounces', boxes.some((b) => b.skin === 'tongue') ? 'The tongue throws you and all bullets back' : 'Diamond walls throw you and all bullets back'],
   glass: (boxes) => (boxes.every((b) => NOT_PANES.includes(b.skin!)) ? null : ['pane', boxes.every((b) => b.kind === 'floor' && !b.skin) ? 'Glass in the floor: two hits, and it is gone' : 'Glass: two hits, and it is gone']),
