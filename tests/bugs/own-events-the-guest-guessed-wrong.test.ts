@@ -50,6 +50,6 @@ test('a guest sees its explosion once, also when it guessed a wall and the host 
 
 test('a key that is none does not reach the picture, which reads the pitch of a bounce from it', () => {
   const o = begin(), hop = (key: string): GameEvent => ({ type: 'bounce', owner: 0, pos: v3(), n: v3(0, 1, 0), size: 0.1, key });
-  o.gs.receive(sent({ t: 'st', g: 1, n: 0, ack: 0, s: o.host.save(), e: [hop('b1:x'), hop('b1:2:0'), hop('')] }));
+  o.gs.receive(sent({ t: 'st', g: 1, n: 0, ack: 0, s: o.host.save(), e: [hop('b1:x'), hop('b1'), hop('b1:2:0'), hop('')] }));
   assert.deepEqual(o.step().shown.flatMap((e) => (e.type === 'bounce' ? [e.key] : [])), ['b1:2:0']);
 });

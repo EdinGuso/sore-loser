@@ -67,6 +67,9 @@ class Writer implements Io {
 }
 
 /** Throws a RangeError at the end of the data. */
+/** One of the limits for what a guest accepts from a host. Real ones are at most about 23 signs long. */
+export const LONGEST_KEY = 40;
+
 class Reader implements Io {
   private view: DataView;
   private at = 0;
@@ -80,7 +83,11 @@ class Reader implements Io {
   f32(): number { return this.view.getFloat32(this.skip(4)); }
   f64(): number { return this.view.getFloat64(this.skip(8)); }
   mm(): number { const at = this.skip(3); return (this.view.getInt16(at) * 256 + this.view.getUint8(at + 2)) / 1000; }
-  text(): string { return String.fromCharCode(...Array.from({ length: this.u8() }, () => this.u8())); }
+  text(): string {
+    const length = this.u8();
+    if (length > LONGEST_KEY) throw new RangeError('text too long');
+    return String.fromCharCode(...Array.from({ length }, () => this.u8()));
+  }
   list<T>(_items: T[], blank: T, max: number, each: (x: T) => T): T[] {
     const n = this.u16();
     if (n > max) throw new RangeError('list too long');
