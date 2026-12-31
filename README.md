@@ -129,7 +129,7 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Thin Ice | 1v1, 2v2 | A frozen pond with a middle of glass |
 | Lanes | 1v1 to 3v3 | Two lanes and a bridge |
 | Doll Shop | 1v1 to 4v4, two sizes | The dolls look like the players of the match. Stand still and you pass for one |
-| Occupied | 1v1 to 3v3, two sizes | A washroom. Doors hide you but not your feet, toilets throw you over the walls |
+| Occupied | 1v1 to 3v3, two sizes | A washroom. Doors hide you but not your feet, toilets throw you over the walls. Steam shows where the walls go on |
 | Last Bus | 1v1 to 4v4, two sizes | An empty square, only the buses that drive back and forth are cover. You can ride on them |
 | Chessboard | 1v1 to 4v4, two sizes | Only the dark squares are there, and rooks slide across |
 | Dirty Dishes | 1v1 to 4v4, two sizes | Three layers of plates that break, pads lead back up |
@@ -141,7 +141,7 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Plughole | 1v1 to 4v4, two sizes | A bathtub. The water takes whoever stands still down the drain, ducks and soap stay where they are |
 | Kitchen Scales | 1v1 to 4v4, two sizes | Two scales with huge pans. When one pan goes up, the other one on its beam comes down |
 | Hourglass | 1v1 to 4v4, two sizes | Two rooms, one above the other, and a hole between them. Thin spots of glass become new holes |
-| Going Up | 1v1 to 4v4, two sizes | Two houses with three floors and a big lift between them. Pads outside are the stairs |
+| Going Up | 1v1 to 4v4, two sizes | Two houses with three floors and a big lift between them. Pads outside are the stairs, and a plate in the shaft brings back who falls in |
 | Cheese | 1v1 to 4v4, two sizes | Inside a block of cheese. Tunnels go along below and across above |
 | Sock Drawer | 1v1 to 4v4, two sizes | Drawers slide right through a huge chest and take you to the other side |
 | Snack Machine | 1v1 to 4v4, two sizes | Three narrow shelves behind glass, which keeps you in until somebody shoots it |

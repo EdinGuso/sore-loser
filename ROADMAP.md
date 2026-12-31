@@ -5,13 +5,12 @@ What is planned and which bugs are known, in order. One line each where possible
 ## Next
 1. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first.
 2. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
-3. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
-4. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
-5. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
+3. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
+4. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
     a storm of bullets weaker, Switcheroo sometimes puts large players on a roof, and players above 240% cannot leave the street in Bad Neighbours.
-6. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
-7. Guests miss some of their own sounds and effects, see the known bugs.
-8. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+5. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
+6. Guests miss some of their own sounds and effects, see the known bugs.
+7. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
@@ -54,7 +53,6 @@ Whenever there is time: play online with friends on different networks, each hos
 The most noticeable first.
 - Guests miss some of their own events online, so a sound or an effect is sometimes missing for them. In three matches they got 6 to 23% fewer of their own jumps than the host, and in one match 21 of 63 and 18 of 63 of their own reflections. The cause is in src/sim. (found 2026-12-28)
 - With 3 or 4 in a team, a bot hops at the end of a wall for 4 to 14 seconds in about every fourth fight in Under the Bed and Cheese. Rarer and shorter also at the start in Kitchen Scales, at the trunk of Treehouse and with giants in The Archive. (found 2026-12-29)
-- In Going Up, whoever falls into the shaft while the lift is up is thrown under a house, hits it and falls again, which often costs 60 health or more. (found 2026-12-29)
 - In first person, the camera of the introduction jumps instead of flying down at 4 of 8 places in Two Castles. (found 2026-12-28)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one
