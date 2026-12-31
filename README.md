@@ -59,7 +59,7 @@ PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and sen
 
 ## Privacy
 
-There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, settings and options on your own PC, and the code of the last game you joined with a random number, so that you get your place back.
+There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, language, settings and options on your own PC, and the code of the last game you joined with a random number, so that you get your place back.
 
 - GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
 - When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
@@ -203,7 +203,9 @@ In the lobby, for whoever opened it. The options are the same alone and online, 
 - The cards have five steps: Simple (only common ones), No yellow (no legendary ones), Normal, Better (epic and legendary ones more often) and The best (only those two).
 - What is different from the normal game is yellow with a dot. Guests can open and read all options, but only the host changes them.
 
-Calm effects, sound, mouse speed, the size of the crosshair (50 to 150%) and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+The game speaks English and Turkish. The first time it takes the language of your browser. Change it in the settings.
+
+Language, calm effects, sound, mouse speed, the size of the crosshair (50 to 150%) and the name belong to each person and stay in their browser. Only the name is sent to others, see Privacy. Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
 
 Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. The background stays calm and only gets a few beams of light and a little more colour. Every new round starts a bit calmer than the last one ended.
 
@@ -229,7 +231,9 @@ Pictures, sound and music get wilder with the share of the match that is played,
 | `src/view/shots.ts`, `pairs.ts` | How the cards change bullets, and pairs of cards with a special look |
 | `src/view/crowd.ts` | Draws all parts of all characters, one call per shape |
 | `src/style.css`, `src/view/hud.css`, `pick.css`, `intro.css`, `range.css` | How the menus, the fight, the card pick, the introduction and the shooting range look |
-| `src/fonts/` | The two fonts and their licenses |
+| `src/fonts/` | The two fonts and their licenses. `scripts/letters.py` added the Turkish letters |
+| `src/words/words.ts`, `page.ts` | The two languages: `t`, and the texts of index.html |
+| `src/words/tr-*.ts` | All Turkish words: cards, what they do, arenas, menus. `tests/words.test.ts` checks that every text is in both languages |
 | `src/view/dolls.ts` | Doll Shop: the dolls, and opponents who pass for one |
 | `src/view/sheets.ts` | The bed sheets of Laundry Day |
 | `src/view/character.ts` | A character: the body, and everything that the cards put on it |
@@ -322,4 +326,4 @@ The version stands in the corner of the start screen, for example 0.9.0. Two peo
 
 Each push to `main` publishes the game with GitHub Pages (`.github/workflows/pages.yml`). Before that all checks run, except when the files are exactly those that have passed them on the pull request (`.github/tested.sh`). Starting the workflow by hand always runs them. The rule on GitHub that a branch has to be up to date before a merge must stay on for this. Only the newest commit of `main` is published: a run that was overtaken by a later merge skips the last step and still counts as passed. If the checks of the newest commit fail, nothing is published until that is fixed.
 
-The build writes the license notices of the used packages and fonts to `licenses.md`, which is published with the game. The fonts are Bagel Fat One and Londrina Solid, both under the SIL Open Font License.
+The build writes the license notices of the used packages and fonts to `licenses.md`, which is published with the game. The fonts are Bagel Fat One and Sore Loser Small, both changed: letters for Turkish were added. Sore Loser Small was made from Londrina Solid, whose name is reserved for the original. Both are under the SIL Open Font License.
