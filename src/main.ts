@@ -1,5 +1,5 @@
 import { Input } from './input.ts';
-import { codeIn, joinRoom, openRoom } from './net.ts';
+import { codeIn, joinRoom, NO_GAME, openRoom } from './net.ts';
 import type { Line } from './net.ts';
 import { loadSettings, saveSettings } from './settings.ts';
 import { Bot } from './sim/bot.ts';
@@ -25,7 +25,7 @@ import type { Banner } from './view/hud.ts';
 import { countIntro, showIntro } from './view/intro.ts';
 import { showTeams } from './view/lobby.ts';
 import { openPanel, startLooking, togglePanel } from './view/look.ts';
-import { changes, describe, OptionsPanel, showChanges } from './view/options.ts';
+import { changes, describe, hasMore, OptionsPanel, showChanges } from './view/options.ts';
 import { PickScreen } from './view/pick.ts';
 import { RangeScreen } from './view/range.ts';
 import { ask, stopAsking } from './view/sure.ts';
@@ -281,9 +281,10 @@ function showPause(): void {
 function showNumbers(on: boolean): void { $('tableBox').hidden = !on; $('numbers').setAttribute('aria-expanded', String(on)); }
 const lobbyOptions = (): Options => (lobby?.role === 'guest' ? lobby.state?.options : lobby?.options) ?? {};
 /** again: the code of a game that another try can lead to. */
-function message(title: Plain, text: Plain, again = ''): void {
+function message(title: Plain, text: Plain | '', again = ''): void {
   $('messageTitle').textContent = t(title);
-  $('messageText').textContent = t(text);
+  $('messageText').textContent = text && t(text);
+  $('message').classList.toggle('torn', !!text);
   $('joinAgain').hidden = !again;
   $('joinAgain').onclick = () => join(again);
   show('message');
@@ -398,6 +399,8 @@ const asHost = (run: (l: HostLobby) => void): void => {
   run(lobby);
   if (!lobby.online) { const { sizes, state } = lobby, own = state.seats[0].team; settings.sizes = [sizes[own], sizes[1 - own]]; saveSettings(settings); }
 };
+/** A code as people read it. */
+const spaced = (c: string): string => `${c.slice(0, 3)} ${c.slice(3)}`.toUpperCase();
 let waited = false; // whether this guest was waiting for the match when the list was drawn last
 let lastOptions: Options | null = null; // null until a guest has seen them for the first time
 
@@ -410,7 +413,7 @@ function showLobby(): void {
   $('lobby').classList.toggle('guest', !host);
   $('codeBox').hidden = !online;
   $('invite').hidden = online;
-  $('roomCode').textContent = code ? `${code.slice(0, 3)} ${code.slice(3)}`.toUpperCase() : '... ...';
+  $('roomCode').textContent = code ? spaced(code) : '... ...';
   $<HTMLButtonElement>('copy').disabled = !code;
   $<HTMLInputElement>('link').value = code ? `${location.origin}${location.pathname}#join=${code}` : '';
   showTeams(s, host, {
@@ -422,24 +425,33 @@ function showLobby(): void {
   });
   options.update(s.options, host, Math.max(1, ...[0, 1].map((t) => s.seats.filter((x) => x.team === t).length)));
   if (!host) showChanges($('changed'), s.options);
-  $('openOptions').classList.toggle('new', host && describe(s.options).length > 0);
-  const guests = s.seats.filter((x) => x.kind === 'guest'), missing = guests.filter((x) => !x.ready).length, empty = [0, 1].some((t) => !s.seats.some((x) => x.team === t));
-  if (s.waiting.length) { $('lobbyNote').textContent = t('Waiting for the next match: {names}', { names: s.waiting.join(', ') }); $('lobbyNote').dataset.key = ''; }
-  else if (online) showAddress($('lobbyNote'));
-  $('lobbyNote').hidden = !online && !s.waiting.length;
+  $('openOptions').classList.toggle('new', host && hasMore(s.options));
+  const guests = s.seats.filter((x) => x.kind === 'guest'), asleep = guests.filter((x) => !x.ready), empty = [0, 1].some((t) => !s.seats.some((x) => x.team === t));
+  if (online) showAddress($('lobbyNote'));
+  $('lobbyNote').hidden = !online;
+  const alone = Number(waits && s.back === null && s.joins === null); // then the only name would be your own
+  $('queue').textContent = s.waiting.length > alone ? t('Waiting for the next match: {names}', { names: s.waiting.join(', ') }) : '';
+  // Who waits sits on the bench and sees how the match stands.
+  $('lobby').classList.toggle('waiting', waits);
+  $('bench').hidden = $('stands').hidden = !waits;
+  if (waits) {
+    const [own, other] = [s.score[team], s.score[1 - team]];
+    $('stands').textContent = `${own} : ${other}`;
+    $('stands').ariaLabel = t('It stands {own} : {other}', { own, other });
+  }
   $('leave').setAttribute('aria-label', t(online ? 'Leave' : 'Back to start'));
   $('ready').hidden = host || waits;
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('lobbyText').textContent = waits ? t(s.back !== null ? 'It stands {own} : {other}. You play again in the next fight.' : s.joins !== null ? 'It stands {own} : {other}. You play in the next fight.' : 'It stands {own} : {other}. You play in the next match.', { own: s.score[team], other: s.score[1 - team] })
+  $('lobbyText').textContent = waits ? t(s.back !== null ? 'You play again in the next fight.' : s.joins !== null ? 'You play in the next fight.' : 'You play in the next match.')
     : empty ? t('Each team needs somebody.')
-    : !host ? (me!.ready ? t('Waiting for the host.') : '')
     : !online ? '' : !guests.length ? t('Send friends the code. Keep this page open.')
-    : missing ? t('{n} not ready', { n: missing }) : t('Everybody is ready');
+    : !host && !me!.ready ? t('You are still asleep')
+    : asleep.length ? (asleep.length > 1 ? t('{n} are still asleep', { n: asleep.length }) : t('{name} is still asleep', { name: asleep[0].name }))
+    : host ? t('Everybody is ready') : t('Waiting for {name}', { name: s.seats.find((x) => x.kind === 'host')?.name ?? t('The host') });
   if (waited && !waits && !s.playing) hud.toast(t('The match is over'));
   waited = waits;
-  $('lobbyText').classList.toggle('beside', host && !empty); // not below GO
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
   if (!host && changed.length) hud.toast(t('The host changed: {what}', { what: changed.join(', ') }));
   lastOptions = s.options;
@@ -483,7 +495,8 @@ function join(c: string): void {
   history.replaceState(null, '', `${location.pathname}${location.search}#join=${c}`);
   lastOptions = null;
   waited = false;
-  message('Joining', 'Looking for the game...');
+  [...$('stub').children].forEach((half, i) => { half.textContent = spaced(c).split(' ')[i]; });
+  message('Looking for the game...', '');
   const mine: Line = line = joinRoom(c, {
     open: (to) => {
       link = to;
@@ -491,7 +504,11 @@ function join(c: string): void {
       l.hello(settings.name, token(), document.hidden, browserToken());
     },
     message: (m) => { if (line === mine && lobby?.role === 'guest') lobby.receive(m); },
-    closed: (reason, again) => { if (line === mine) { toMenu(); message('Not connected', reason, again ? c : ''); } },
+    closed: (reason, again) => {
+      if (line !== mine) return;
+      toMenu();
+      if (reason === NO_GAME) { show('join'); showLetters(reason); } else message('Not connected', reason, again ? c : '');
+    },
   });
 }
 /** The same for this tab and this game until the tab is closed. It tells the host who is back, and whom to send away for good. Another host must not learn it. */
@@ -523,21 +540,24 @@ $('toRange').onclick = () => {
 $('invite').onclick = invite;
 $('toJoin').onclick = () => show('join');
 $('joinBack').onclick = toMenu;
-/** The letters of the code are teeth. The field itself is there, but cannot be seen. */
-function showLetters(): void {
+/** The letters of the code are teeth. The field itself is there, but cannot be seen. wrong: why this code does not work. */
+function showLetters(wrong: Plain | '' = ''): void {
   const field = $<HTMLInputElement>('code'), whole = codeIn(field.value), letters = [...(whole ?? field.value.replace(/[^a-z0-9]/gi, ''))].slice(0, 6);
   if (whole && field.value.length > 7) field.value = whole; // somebody has pasted the whole link
   const teeth = $('letters').children, n = letters.length;
   while (teeth.length < 6) $('letters').append(document.createElement('i'));
   [...teeth].forEach((t, i) => { t.textContent = letters[i]?.toUpperCase() ?? ''; t.className = i < n ? '' : i === n ? 'gap next' : 'gap'; });
   $('join').classList.toggle('full', n === 6);
+  $('join').classList.toggle('wrong', !!wrong);
+  $('code').ariaInvalid = String(!!wrong);
+  $('joinNote').textContent = wrong && t(wrong);
 }
-$('code').oninput = showLetters;
+$('code').oninput = () => showLetters();
 $('joinForm').addEventListener('submit', (e) => {
   e.preventDefault();
   sound.unlock();
   const c = codeIn($<HTMLInputElement>('code').value);
-  if (c) { settings.knowsAddress = true; saveSettings(settings); join(c); } /* the note is on this page */ else hud.toast(t('That is not a code. A code never has A, E, I, O, U, L, 0 or 1'));
+  if (c) { settings.knowsAddress = true; saveSettings(settings); join(c); } /* the note is on this page */ else showLetters('That is not a code. A code never has A, E, I, O, U, L, 0 or 1');
 });
 $('messageBack').onclick = toMenu;
 $('leave').onclick = out;
@@ -698,7 +718,7 @@ function frame(now: number): void {
   surround(match, { view, sound }, running && !attract());
 }
 if (import.meta.env.DEV) Object.assign(window, { game: { TURKISH, get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });
-const EYES = { me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), third: bigEyes('#d9a400', -8), shut: shutEyes(ME[1]) };
+const EYES = { me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), rival: bigEyes(FOE[1], 17), sad: bigEyes(FOE[1], -16), third: bigEyes('#d9a400', -8), shut: shutEyes(ME[1]) };
 for (const e of document.querySelectorAll<HTMLElement>('[data-symbol]')) e.innerHTML = symbol(e.dataset.symbol as SymbolId);
 for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHTML = EYES[e.dataset.eyes as keyof typeof EYES];
 startLooking(() => mode !== 'play' || picking());

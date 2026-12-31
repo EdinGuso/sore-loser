@@ -4,11 +4,12 @@ import { cleanRules, DEADLY, FUN, FUN_IDS } from '../sim/rules.ts';
 import type { Options } from '../sim/rules.ts';
 import { arenaName, arenaText, fitting, language, percent, t } from '../words/words.ts';
 import type { Plain } from '../words/words.ts';
-import { headshot, scrap } from './draw.ts';
-import type { Skin } from './draw.ts';
+import { scrap } from './draw.ts';
 import { button, draw, make } from './hud.ts';
+import { modeOf, MODES, withMode } from './modes.ts';
 import { symbol } from './symbols.ts';
 import type { SymbolId } from './symbols.ts';
+import { who } from './who.ts';
 
 type Key = keyof Options;
 type Value = Options[Key];
@@ -44,14 +45,6 @@ type Entry = Setting & { key: Key };
 const listed = (all: object): Entry[] => Object.entries(all).map(([key, setting]) => ({ key, ...setting }));
 const LIST = listed({ ...OFTEN, ...FINE });
 
-const PRESETS: { name: Plain; text: Plain; skin: Skin; options: Options }[] = [
-  { name: 'Classic', text: 'The normal game', skin: ['#ff8a2b', '#d9600a'], options: {} },
-  { name: 'Quick', text: 'Over in a few minutes', skin: ['#ffdd1f', '#cf9f00'], options: { rounds: 3, fights: 1 } },
-  { name: 'Sniper', text: 'One hit is enough', skin: ['#5fe07c', '#249a48'], options: { fun: ['glass'], bulletSpeed: 200, fallDamage: 15, help: false } },
-  { name: 'Hockey', text: 'Ice, and falling off is the end', skin: ['#aef3ff', '#4fafc9'], options: { fun: ['ice'], speed: 130, fallDamage: DEADLY } },
-  { name: 'Chaos', text: 'Another surprise every round', skin: ['#ff62c0', '#c01f83'], options: { fun: FUN_IDS, startCards: 3, cardsForAll: true, quality: 3 } },
-];
-
 const calm = (a: Arena): boolean => layouts(a).every((l) => !l.belts && !l.zones && !l.sheets && !l.boxes.some((b) => b.move || b.glass || b.ice || b.bouncy));
 const namesOf = (test: (a: Arena) => boolean): string[] => ARENAS.filter(test).map((a) => a.name);
 /** Groups of arenas to choose with one click. */
@@ -66,8 +59,6 @@ const COLUMNS = 7;
 
 const same = (a: unknown, b: unknown): boolean => String(a) === String(b);
 const NORMAL = cleanRules({});
-const sorted = (o: Options): [string, unknown][] => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
-const presetOf = (o: Options): (typeof PRESETS)[number] | null => PRESETS.find((p) => same(JSON.stringify(sorted(p.options)), JSON.stringify(sorted(o)))) ?? null;
 const choicesOf = ({ choices, range }: Entry): Choice[] => choices ?? (range ? Array.from({ length: (range[1] - range[0]) / range[2] + 1 }, (_, i): Choice => [range[0] + i * range[2], () => percent(range[0] + i * range[2])]) : []);
 const textOf = ([, text]: Choice): string => (typeof text === 'function' ? text() : t(text));
 /** Which of the choices is on. */
@@ -89,15 +80,19 @@ export const describe = (o: Options): string[] => changed(o).map((e) => `${t(e.l
 /** Names of the options that are different, for a note to the guests. */
 export const changes = (a: Options, b: Options): string[] => LIST.filter((e) => !same(a[e.key], b[e.key])).map((e) => t(e.label));
 
-/** The mode as a face with its name. Own mixes have none, so they get the symbol for options. */
+/** The mode as a creature with its name. Own rules look like a bit of every mode. */
 function modeTitle(o: Options): HTMLElement {
-  const p = presetOf(o);
-  return draw('div', 'mode', p ? headshot({ skin: p.skin, look: [0.5, 0.2] }) : symbol('sliders'), make('b', '', t(p?.name ?? 'Own rules')));
+  const m = modeOf(o);
+  return draw('div', 'mode', who(m?.name ?? 'own'), make('b', '', t(m?.name ?? 'Own rules')));
 }
+/** What the host has chosen beside the mode, or everything that is different when it is none. */
+const beside = (o: Options): Entry[] => { const m = modeOf(o); return changed(o).filter((e) => !m || !(e.key in m.options)); };
+export const hasMore = (o: Options): boolean => beside(o).length > 0;
 /** What a guest sees of the options: the mode, and the first things that are different. */
 export function showChanges(box: HTMLElement, o: Options): void {
-  const all = changed(o), most = all.length > 4 ? 3 : 4;
-  box.replaceChildren(modeTitle(o), ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', t(e.label)))),
+  const m = modeOf(o), title = modeTitle(o), all = beside(o), most = all.length > 4 ? 3 : 4;
+  if (m) title.append(make('small', '', t(m.text)));
+  box.replaceChildren(title, ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', t(e.label)))),
     ...(all.length > most ? [make('span', 'change more', `+${all.length - most}`)] : []));
 }
 
@@ -138,8 +133,8 @@ export class OptionsPanel {
     this.presets = [];
     this.drawn = '';
     modes.replaceChildren();
-    for (const p of PRESETS) {
-      const b = button('mode', `<b>${t(p.name)}</b>`, () => this.change(p.options));
+    for (const p of MODES) {
+      const b = button('mode', `<b>${t(p.name)}</b>`, () => this.change(withMode(p, this.options)));
       b.title = t(p.text);
       modes.append(b);
       this.presets.push(b);
@@ -159,11 +154,11 @@ export class OptionsPanel {
     this.size = size;
     this.host = host;
     this.title.replaceChildren(modeTitle(o));
-    const preset = presetOf(o);
+    const mode = modeOf(o);
     this.presets.forEach((b, i) => {
-      const on = PRESETS[i] === preset;
+      const on = MODES[i] === mode;
       b.querySelector('svg')?.remove();
-      b.insertAdjacentHTML('afterbegin', headshot({ skin: PRESETS[i].skin, mood: on ? 'ready' : 'sleep', look: [0.4, -0.6] }));
+      b.insertAdjacentHTML('afterbegin', who(MODES[i].name, on));
       b.setAttribute('aria-pressed', String(on));
     });
     for (const { entry, tile, pop, show } of this.rows) {

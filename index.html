@@ -86,38 +86,51 @@
     <button type="button" class="round start" id="joinBack" data-symbol="back" aria-label="Back to start"></button>
     <div class="look" data-eyes="foe"></div>
     <form id="joinForm">
-      <label id="jawCode"><input id="code" type="text" autocomplete="off" spellcheck="false" aria-label="Code of a friend's game, 6 letters and numbers" /><span id="letters" aria-hidden="true"></span></label>
+      <label id="jawCode"><input id="code" type="text" autocomplete="off" spellcheck="false" aria-label="Code of a friend's game, 6 letters and numbers" aria-describedby="joinNote" /><span id="letters" aria-hidden="true"></span></label>
       <button type="submit" id="joinGo" class="mouth"><span>JOIN</span></button>
     </form>
     <p class="address"></p>
+    <p id="joinNote" role="alert"></p>
   </div>
 
   <div id="message" class="screen" hidden>
-    <div class="look" data-eyes="foe"></div>
+    <div class="look" data-eyes="foe"></div><div class="look sad" data-eyes="sad"></div>
+    <div id="stub" aria-hidden="true"><b></b><b></b></div>
     <h2 id="messageTitle"></h2>
     <p id="messageText"></p>
-    <button id="messageBack" type="button" class="mouth"><span>BACK</span></button>
-    <button id="joinAgain" type="button" class="mouth" hidden><span>JOIN AGAIN</span></button>
+    <button id="messageBack" type="button" class="mouth" aria-describedby="messageTitle messageText"><span>BACK</span></button>
+    <button id="joinAgain" type="button" class="mouth" aria-describedby="messageTitle messageText" hidden><span>JOIN AGAIN</span></button>
   </div>
 
+  <!-- Both teams pull at the ticket with the code. lobby.ts draws the arms and hands. -->
   <div id="lobby" class="screen" hidden>
     <button id="leave" type="button" class="round start" data-symbol="back"></button>
-    <div id="tab">
-      <button type="button" id="invite"><span data-symbol="plus"></span>INVITE</button>
-      <div id="codeBox"><button id="copy" type="button" aria-label="Copy the link for friends"><output id="roomCode"></output><span data-symbol="copyLink"></span></button><input id="link" type="text" readonly aria-label="Invitation link" hidden /></div>
-      <div id="teamTools"></div>
+    <section class="half me"><div class="look" data-eyes="me"></div><ul id="team0" class="jaw"></ul></section>
+    <section class="half foe"><div class="look" data-eyes="rival"></div><ul id="team1" class="jaw"></ul></section>
+    <label id="nameTag"><input id="myName" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label>
+    <div id="invitation">
+      <div class="sheet">
+        <button type="button" id="invite"><span data-symbol="plus"></span>INVITE</button>
+        <div id="codeBox"><button id="copy" type="button" aria-label="Copy the link for friends"><output id="roomCode"></output><span><i data-symbol="copyLink"></i>copy the link</span></button><input id="link" type="text" readonly aria-label="Invitation link" hidden /></div>
+        <p id="lobbyNote"></p>
+      </div>
     </div>
-    <section class="half me"><div class="look" data-eyes="me"></div><ul id="team0" class="jaw"></ul><label id="tongue"><input id="myName" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label></section>
-    <section class="half foe"><div class="look" data-eyes="foe"></div><ul id="team1" class="jaw"></ul></section>
+    <div id="teamTools" class="pill"></div>
+    <div id="stands" class="pill" role="img" hidden></div>
     <div id="strip">
       <div id="presets" role="group" aria-label="Game modes"></div>
       <div id="changed"></div>
+      <p id="queue"></p>
       <button type="button" id="openOptions" class="round" data-symbol="sliders" aria-label="All options"></button>
-      <div id="lobbyNotes"><p id="lobbyText" role="status"></p><p id="lobbyNote"></p></div>
+      <p id="lobbyText" role="status"></p>
       <button id="ready" type="button" class="mouth"><span>READY</span></button>
       <button id="go" type="button" class="mouth"><span>GO</span></button>
+      <div id="bench"></div>
     </div>
-    <div class="corner"><button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button></div>
+    <div class="corner">
+      <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
+      <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
+    </div>
     <section id="options" aria-label="Options" hidden></section>
   </div>
 

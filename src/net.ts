@@ -6,6 +6,9 @@ import type { Message } from './sim/sync.ts';
 import { decode, encode } from './sim/wire.ts';
 import type { Plain } from './words/words.ts';
 
+/** The only reason that the code itself can be mended for. */
+export const NO_GAME: Plain = 'There is no open game with this code. Check it, or ask for a new link.';
+
 /** Direct connections between the browser of the host and those of the guests. PeerJS is only loaded when it is needed. */
 
 const PREFIX = 'sore-loser-';
@@ -194,7 +197,7 @@ export function joinRoom(code: string, on: { open: (link: Link) => void; message
       const p = await register();
       peer = p;
       if (over) { p.destroy(); return; }
-      p.on('error', (e) => { if (e.type === 'peer-unavailable') end('There is no open game with this code. Check it, or ask for a new link.'); });
+      p.on('error', (e) => { if (e.type === 'peer-unavailable') end(NO_GAME); });
       const connect = (): void => {
         const l: Link = new Link(p.connect(PREFIX + code, { reliable: false, serialization: 'raw' }), false, {
           open: () => {
