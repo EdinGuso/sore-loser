@@ -212,6 +212,7 @@ export class ArenaView {
 
   private buildPads(pads: Pad[]): Piece[] {
     const RINGS = 6, geo = this.springs.geometry, list = pads.flatMap((p) => Array.from({ length: RINGS }, (_, i) => [p.x, p.y, p.z, p.w, padHeight(p), i / RINGS]));
+    geo.dispose(); // or three.js never draws more rings than in the first arena
     this.springs.visible = pads.length > 0;
     geo.setAttribute('pad', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(0, 4))), 4));
     geo.setAttribute('high', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.slice(4))), 2));
