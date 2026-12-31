@@ -326,7 +326,7 @@ export class ArenaView {
   /** How loud the machines of the arena are at this place, from 0 to 1. */
   noise({ x, y, z }: V3): number {
     const far = this.belts.map((b) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), y - b.y, Math.max(0, Math.abs(z - b.z) - b.d / 2)));
-    for (const { at, rests, box } of this.movers) if (!rests && box.skin !== 'paw') far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
+    for (const { at, rests, box } of this.movers) if (!rests && !['paw', 'flamingo', 'neck'].includes(box.skin!)) far.push(Math.max(0, Math.hypot(x - at.position.x, y - at.position.y, z - at.position.z) - 3));
     return Math.max(0, 1 - Math.min(...far) / 9) * 0.6;
   }
 }

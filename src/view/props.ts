@@ -100,6 +100,10 @@ const snack = ({ min }: Box): string => SNACKS[Math.round(Math.abs(min.x) * 0.9 
 const coil = (w: number, d: number): Prop[] => [-0.24, 0.24].map((k) => prop('ring', STEEL, 0, -0.2, k * d, w + 0.5, w * 0.7, 0.14, 'z'));
 const priceTag = (x: number, y: number, z: number, i: number, s: number): Prop[] => [prop('box', '#f4f4e0', x, y, z, 0.9, 0.4, 0.1), prop('box', INK, x - 0.08, y + 0.1, z + s * 0.04, i % 2 ? 0.42 : 0.26, 0.2, 0.06)];
 
+const PINK = '#f0509c', LILY = '#3a9a4a';
+/** A flat block with round corners, for leaves. */
+const plate = (color: string, w: number, h: number, d: number, r = 0.7): Prop[] => [prop('box', color, 0, 0, 0, w - 2 * r, h, d), prop('box', color, 0, 0, 0, w, h - 0.01, d - 2 * r), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => prop('spot', color, x * (w / 2 - r), 0, z * (d / 2 - r), 2 * r, h, 2 * r)))];
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -676,6 +680,45 @@ export const SKINS: Record<string, Skin> = {
       return [at('#6a3ab8', 'box', 0, 0, l, h, m), at('#e8c83a', 'box', 0, h * 0.62, l + 0.06, 0.24, m + 0.06), at('#d8d2c0', 'ball', 0, h * 0.18, l * 0.62, h * 0.44, m + 0.3), at('#e8307a', 'ball', 0, h * 0.27, l * 0.4, h * 0.26, m + 0.4), ...[-0.32, 0, 0.32].map((k) => at('#d8d2c0', 'ball', k * l, h * 0.78, 0.4, 0.34, m + 0.12))];
     },
   },
+  // Flamingo Crossing. One leg stands in the water and the other one is bent. Both are far enough from the leaves below.
+  flamingo: {
+    instead: true,
+    beyond: (_, { min }) => {
+      const long = min.y + 9.5, knee = -long * 0.45, leg = (x: number, y: number, z: number, high: number): Prop => prop('tube', '#e0327e', x, y, z, 0.2, high, 0.2);
+      return [leg(-0.35, -long, 0.4, long), leg(0.35, knee, -0.3, -knee), prop('tube', '#e0327e', 0.35, knee, -0.95, 0.2, 0.2, 1.5, 'z'), ...[[-0.35, 0.4], [0.35, -0.3]].map(([x, z]) => prop('bead', '#c02468', x, knee - 0.12, z, 0.42, 0.42, 0.42))];
+    },
+    parts: ({ w, h, d }) => [
+      prop('soft', PINK, 0, 0, 0, w, h, d), prop('box', '#ff9cc8', 0, h - 0.05, -0.35, w - 0.7, 0.08, d - 1.3), ...[-1, 0, 1].map((k) => prop('box', '#f27ab0', k * 0.95, h - 0.04, -1.1, 0.12, 0.09, 2.2)),
+      ...[-1, 1].flatMap((s) => [prop('ball', '#d83a88', s * (w / 2 - 0.1), 0.02, -0.4, 0.8, h - 0.1, d * 0.72), prop('ball', '#3a2030', s * (w / 2 - 0.12), 0.2, -d / 2 + 0.75, 0.6, 0.36, 1.5)]), prop('ball', '#ff9cc8', 0, 0.2, -d / 2 + 0.05, 1.7, 0.7, 0.8),
+    ],
+  },
+  neck: {
+    instead: true,
+    beyond: () => [prop('soft', '#fff0d4', 0, 1.8, 0.95, 0.5, 0.48, 0.7), prop('soft', '#201420', 0, 1.62, 1.4, 0.48, 0.5, 0.5), prop('soft', '#201420', 0, 1.4, 1.48, 0.4, 0.4, 0.34)],
+    parts: ({ w, h, d }) => [
+      prop('soft', '#ffd2e4', 0, -0.1, 0.02, w, 0.95, d - 0.05), prop('soft', '#ffd2e4', 0, 0.5, -0.1, w - 0.1, 0.95, d - 0.2), prop('soft', '#ffd2e4', 0, 1.05, -0.02, w - 0.05, 0.8, d - 0.1), prop('soft', PINK, 0, 1.6, 0, w, h - 1.6, d),
+      ...[-1, 1].flatMap((s) => [prop('ball', '#ffffff', s * w * 0.46, 1.95, 0.22, 0.34, 0.5, 0.5), prop('ball', '#181018', s * (w * 0.46 + 0.12), 2.08, 0.27, 0.16, 0.22, 0.22)]),
+    ],
+  },
+  lily: { instead: true, parts: ({ w, h, d }, { min }) => [
+    ...plate(LILY, w, h - 0.03, d), ...plate('#8ed668', w - 0.7, h, d - 0.7), ...[-1, 1].flatMap((s) => [prop('box', LILY, s * 0.75, h - 0.02, 0, 0.9, 0.04, 0.1), prop('box', LILY, 0, h - 0.02, s * 0.75, 0.1, 0.04, 0.9)]), prop('spot', LILY, 0, h - 0.03, 0, 0.6, 0.05, 0.6),
+    ...(Math.abs(min.z) % 2 > 1 ? [prop('bead', '#fff8ec', w / 2 - 0.6, h - 0.06, d / 2 - 0.6, 0.9, 0.36, 0.9), prop('bead', '#ffe23d', w / 2 - 0.6, h + 0.1, d / 2 - 0.6, 0.4, 0.26, 0.4)] : []),
+  ] },
+  bush: { instead: true, parts: ({ w, h, d }) => [
+    prop('soft', '#3f8a3a', 0, 0, 0, w, h, d), ...times(Math.round(d / 0.85), (i) => { const z = ((i + 0.5) / Math.round(d / 0.85) - 0.5) * d, s = i % 2 ? 1 : -1; return [prop('bead', i % 3 ? '#4f9c42' : '#347a34', s * w * 0.42, 0.15 + (i % 3) * 0.3, z, 0.8, 0.8, 1), prop('bead', '#5fae4c', -s * w * 0.4, 0.55 - (i % 2) * 0.35, z, 0.75, 0.75, 0.95), prop('bead', '#ffe85a', s * w * 0.62, 0.5 + (i % 2) * 0.4, z + 0.2, 0.22, 0.22, 0.22)]; }),
+  ] },
+  // A trunk and a zebra crossing at once
+  trunk: { instead: true, parts: ({ w, h, d }) => [prop('box', '#7a5c48', 0, 0, 0, w, h - 0.02, d), ...[0.2, 0.55].map((y) => prop('box', '#644838', 0, y, 0, w - 0.3, 0.1, d + 0.06)), prop('box', '#94765c', 0, h - 0.06, 0, w - 0.02, 0.06, d - 0.3), ...times(Math.floor(w / 2), (i) => [prop('box', '#c4c0b2', (i - (Math.floor(w / 2) - 1) / 2) * 2, h - 0.04, 0, 1, 0.06, d - 0.6)])] },
+  stump: { instead: true, parts: ({ w, h, d }) => [prop('tube', '#7a5c48', 0, 0, 0, w, h - 0.02, d), prop('tube', '#c8b08a', 0, h - 0.06, 0, w - 0.2, 0.07, d - 0.2), prop('ring', '#94765c', 0, h - 0.02, 0, w * 0.6, 0.05, d * 0.6), prop('tube', '#644838', 0, 0, 0, w + 0.24, 0.24, d + 0.24)] },
+  nest: { instead: true, parts: ({ w, h, d }) => [
+    prop('soft', '#a89e64', 0, 0, 0, w, h - 0.02, d), ...times(5, (i) => [prop('ring', i % 2 ? '#8e7c4a' : '#c8b478', 0, (i / 5) * h, 0, w + 0.5 - i * 0.03, 0.2, d + 0.5 - i * 0.03)]), prop('tube', '#6e6040', 0, h - 0.06, 0, w - 0.3, 0.08, d - 0.3), prop('ball', '#fff4f4', 0, h - 0.95, 0, 1.3, 1.33, 1.15), ...[[-0.32, 0.15], [0.34, -0.1], [0.05, 0.36], [0, -0.38]].map(([x, z]) => prop('bead', '#ff8abc', x, h + 0.08, z, 0.24, 0.2, 0.24)),
+  ] },
+  palm: { instead: true, parts: ({ w, h, d }) => times(7, (i) => [prop('taper', i % 2 ? '#8a705a' : '#735a48', 0, (i / 7) * h, 0, w + 0.1, h / 7 + 0.02, d + 0.1)]) },
+  fronds: { instead: true, parts: ({ w, h, d }) => [
+    ...plate('#46a852', w - 0.2, h - 0.03, d - 0.2), ...[-1, 1].flatMap((s) => [prop('ball', '#46a852', s * w * 0.3, -0.2, 0, w * 0.6, h, 1.5), prop('ball', '#46a852', 0, -0.2, s * d * 0.3, 1.5, h, d * 0.6)]),
+    prop('box', '#7cc455', 0, h - 0.05, 0, w - 0.5, 0.06, 0.7), prop('box', '#7cc455', 0, h - 0.05, 0, 0.7, 0.07, d - 0.5), ...[-1, 1].flatMap((s) => [-1, 1].map((k) => prop('box', '#5aa84c', s * w * 0.27, h - 0.05, k * d * 0.27, w * 0.32, 0.05, d * 0.32))),
+    ...[[-0.6, 0.3], [0.5, 0.5], [0.2, -0.65]].map(([x, z]) => prop('bead', '#5a4034', x, -0.38, z, 0.6, 0.6, 0.6)),
+  ] },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
@@ -802,6 +845,18 @@ const lines = (name: string, version: number): Prop[] => {
   }), ...[...poles.values()].flat()];
 };
 
+/** Flamingo Crossing: a stalk below each leaf, reeds along both banks, and a sign for whoever does not see what crosses here. bank: its edge. */
+const river = (version: number, bank: number, sign: number, ...reeds: number[]): Prop[] => [
+  ...arena('Flamingo Crossing', version).boxes.filter((b) => b.skin === 'lily').map(({ min, max }) => prop('tube', '#2f7a3a', (min.x + max.x) / 2, -9.4, (min.z + max.z) / 2, 0.3, 6.95, 0.3)),
+  ...twice(
+    ...reeds.flatMap((z) => times(6, (i) => { const x = -bank + 0.25 + ((i * 7) % 5) * 0.12, h = 9.4 + 0.5 + (i % 3) * 0.55; return [prop('spot', i % 2 ? '#4a9a3a' : '#6cb048', x, -9.4, z + i * 0.42, 0.12, h, 0.12), prop('spot', '#6a4838', x, h - 9.6, z + i * 0.42, 0.24, 0.65, 0.24)]; })),
+    ...[-sign, sign].flatMap((z) => [
+      prop('tube', '#a8a8b8', -bank - 0.6, 0, z, 0.16, 2.8, 0.16), prop('tube', '#e02a4a', -bank - 0.6, 2.7, z, 0.14, 1.9, 1.9, 'x'), prop('tube', '#fff8ec', -bank - 0.6, 2.9, z, 0.18, 1.5, 1.5, 'x'),
+      ...([['ball', -0.12, 3.42, 0.24, 0.44, 0.8], ['box', 0.2, 3.62, 0.22, 0.56, 0.13], ['ball', 0.28, 4, 0.24, 0.24, 0.36], ['box', -0.08, 3, 0.22, 0.5, 0.09], ['box', -0.22, 3.2, 0.22, 0.09, 0.32]] as const).map(([shape, k, y, w, h, d]) => prop(shape, '#e8307a', -bank - 0.6, y, z + k, w, h, d)),
+    ]),
+  ),
+];
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -861,6 +916,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     twice(...flatSock(-17.6, 0, -5.4, 0, 1), ...flatSock(-13.6, 0, 16, 2, -1), ...flatSock(-14.4, 0, -14, 4, 1), ...flatSock(0.6, 0, 9, 3, 1)),
   ],
   'Laundry Day': [lines('Laundry Day', 0), lines('Laundry Day', 1)],
+  'Flamingo Crossing': [river(0, 14.6, 12.4, -7.2, 5, 13), river(1, 17.5, 14.6, -8, 6, 15.4)],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
