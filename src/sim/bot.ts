@@ -103,6 +103,11 @@ export class Bot {
     const me = m.players[id], rnd = this.rng;
     const cmd: Cmd = { moveX: 0, moveZ: 0, aim: this.aim, fire: false, jump: false, block: false, reload: false };
 
+    // The introduction is the time to work out the ways. All at once would stop the picture, so every bot does a little of it in turn.
+    if (m.phase === 'intro') {
+      if (Math.round(m.phaseT / DT) % m.players.length === id) pathsOf(m, me.stats.size, true);
+      return cmd;
+    }
     const fresh = this.fight !== m.fight;
     if (fresh) {
       this.fight = m.fight;
@@ -112,7 +117,7 @@ export class Bot {
       this.held = this.blind = this.backT = 0;
       this.judged.clear();
       this.fallPlan = 'none';
-      pathsOf(m, me.stats.size); // takes some milliseconds, so before the fight begins
+      pathsOf(m, me.stats.size); // what is left of it
     }
     if (!me.alive) return cmd;
     this.solid = m.boxes.filter((b) => !b.glass || b.skin === 'door');

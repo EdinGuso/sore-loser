@@ -50,7 +50,7 @@ export class Paths {
   private through: (Box[] | undefined)[] = [];
   /** The links that end at place i are into[first[i]] to into[first[i + 1] - 1]. Those from whole on are only there since some glass is broken. */
   private first!: Int32Array; private into!: Int32Array;
-  private whole: number;
+  private whole = 0;
   /** The place of each floor that moves. */
   private rides = new Map<Box, number>();
   /** Places whose floor of glass is broken, all that is broken, and the panes of the match that say so. */
@@ -63,8 +63,11 @@ export class Paths {
   /** By target: for each place the link to take, -1 if there is none. */
   private known = new Map<number, Int32Array>();
 
-  /** size: of the player who wants to walk here. */
-  constructor(arena: Arena, size: number) {
+  /** The rest of the work, a few milliseconds at a time. */
+  private work: Generator;
+
+  /** size: of the player who wants to walk here. later: `go` does the work bit by bit. */
+  constructor(arena: Arena, size: number, later = false) {
     const { boxes } = arena;
     this.arena = arena;
     const still = this.still = boxes.filter((b) => !b.move), far = (k: 'x' | 'z'): number => Math.ceil(Math.max(...still.map((b) => Math.max(-b.min[k], b.max[k]))));
@@ -73,13 +76,24 @@ export class Paths {
     this.d = far('z');
     this.tall = BODY.height * size;
     this.large = size > 1;
-    const half = this.half = this.large ? BODY.half * size + 0.01 : 0.45, across = 2 * this.w + 1;
+    this.half = this.large ? BODY.half * size + 0.01 : 0.45;
+    const across = 2 * this.w + 1;
     for (let i = 0; i < across * (2 * this.d + 1); i++) { this.near.push([]); this.at.push([]); }
     for (const b of still) {
       const room = this.room(b) + (this.large ? 0.5 : 0);
       for (let z = Math.floor(b.min.z - room) + 1; z < b.max.z + room; z++) for (let x = Math.floor(b.min.x - room) + 1; x < b.max.x + room; x++) this.near[this.square(x, z)]?.push(b);
     }
+    this.work = this.build(arena, size);
+    if (!later) this.finish();
+  }
+
+  go(): void { this.work.next(); }
+  finish(): void { while (!this.work.next().done); }
+
+  private *build(arena: Arena, size: number): Generator {
+    const { still, half } = this;
     for (let z = -this.d; z <= this.d; z++) for (let x = -this.w; x <= this.w; x++) {
+      if (x === -this.w && z % 8 === 0) yield;
       const near = this.near[this.square(x, z)], floors = near.filter((b) => b.kind === 'floor');
       for (const f of floors.sort((a, b) => b.max.y - a.max.y)) {
         const y = f.max.y, on = (px: number, pz: number): boolean => near.some((b) => Math.abs(b.max.y - y) < 0.05 && px >= b.min.x && px <= b.max.x && pz >= b.min.z && pz <= b.max.z);
@@ -94,6 +108,7 @@ export class Paths {
         this.pad.push(arena.pads?.find((p) => Math.abs(p.y - y) < 0.05 && Math.abs(p.x - place[0]) < p.w / 2 + over(p) && Math.abs(p.z - place[1]) < p.d / 2 + over(p)));
       }
     }
+    yield;
     // Who only just fits is held up by the next corner, so ways keep away from there where they can.
     const wide = 0.6 * size;
     this.x.forEach((x, i) => {
@@ -105,9 +120,14 @@ export class Paths {
       const reach = (k: 'x' | 'y' | 'z', at: number, low: number, high: number): boolean => at + high > min[k] + Math.min(0, move[k]) && at - low < max[k] + Math.max(0, move[k]);
       this.x.forEach((x, i) => { this.gate[i] ||= reach('x', x, half, half) && reach('z', this.z[i], half, half) && reach('y', this.y[i], -0.05, this.tall); });
     }
-    for (let i = 0; i < this.x.length; i++) if (!this.pad[i]) this.walks(i, arena);
+    for (let i = 0; i < this.x.length; i++) {
+      if (i % 200 === 0) yield;
+      if (!this.pad[i]) this.walks(i, arena);
+    }
+    yield;
     for (const p of arena.pads ?? []) this.flights(p, still, 0.45 * size);
-    this.boarding(arena, 0.45 * size);
+    yield;
+    yield* this.boarding(arena, 0.45 * size);
     this.whole = this.to.length;
     this.sort();
   }
@@ -259,7 +279,7 @@ export class Paths {
   }
 
   /** Ways onto each floor that moves and off it, from every edge, from right beside it and from the others that move. */
-  private boarding(arena: Arena, half: number): void {
+  private *boarding(arena: Arena, half: number): Generator {
     const others = this.x.flatMap((_, i) => (this.pad[i] ? [] : [i])), ends = this.x.map((x, i) => { const p = v3(x, this.y[i], this.z[i]); return [p, p]; });
     const reach = this.x.map((x, i) => (DIRS.some(([dx, dz]) => this.spot(nearest(x) + dx, this.y[i], nearest(this.z[i]) + dz) < 0) ? 6 : 1.5));
     /** Two corners of a floor at one of so many moments of a time. */
@@ -299,6 +319,7 @@ export class Paths {
         if (off) this.link(i, j, RIDE, cost(off));
       }
       others.push(i);
+      yield;
     }
   }
 
@@ -395,13 +416,15 @@ export class Paths {
 }
 
 const made = new WeakMap<Arena, Map<number, Paths>>();
-/** The ways for somebody of this size through the arena as it is now. */
-export function pathsOf(m: Match, size: number): Paths {
+/** The ways for somebody of this size through the arena as it is now. ahead: only does a part of the work for them, before anybody needs them. */
+export function pathsOf(m: Match, size: number, ahead = false): Paths {
   const room = Math.max(1, Math.ceil(size * 10) / 10);
   let all = made.get(m.arena);
   if (!all) made.set(m.arena, all = new Map());
   let paths = all.get(room);
-  if (!paths) all.set(room, paths = new Paths(m.arena, room));
+  if (!paths) all.set(room, paths = new Paths(m.arena, room, true));
+  if (ahead) { paths.go(); return paths; }
+  paths.finish();
   paths.leaveOut(m.panes);
   return paths;
 }

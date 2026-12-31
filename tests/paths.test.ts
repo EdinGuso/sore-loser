@@ -4,12 +4,12 @@ import { after, test } from 'node:test';
 import { ARENAS, layouts, padHeight } from '../src/sim/arenas.ts';
 import type { Layout } from '../src/sim/arenas.ts';
 import { Bot } from '../src/sim/bot.ts';
-import { DT } from '../src/sim/config.ts';
+import { DT, ROUND } from '../src/sim/config.ts';
 import { hypot, makeRng, v3 } from '../src/sim/math.ts';
 import type { Box, V3 } from '../src/sim/math.ts';
 import { Match } from '../src/sim/match.ts';
-import { Paths } from '../src/sim/paths.ts';
-import { cleanRules } from '../src/sim/rules.ts';
+import { Paths, pathsOf } from '../src/sim/paths.ts';
+import { cleanRules, teamsOf } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
 import { fight, put } from './fight.ts';
 
@@ -203,4 +203,21 @@ test('what a bot does at a gap and above it', () => {
   assert.ok(act(v3(6, -4, 0), v3(2, -12), 12).moveX < 0, 'it has fallen, and the platform that it wanted to is far away');
   assert.ok(act(v3(6, -0.5, 0), v3(2, -5), 5).moveX > 0, 'it can still get there');
   assert.ok(act(v3(6, 0.4, 0), v3(5, -1), 5, false, 0).moveX > 0, 'to a goal right on the edge');
+});
+
+test('bots work out their ways bit by bit during the introduction, and have them all when it ends', () => {
+  const { intro } = ROUND;
+  ROUND.intro = 5;
+  try {
+    for (const name of ['Sock Drawer', 'Under the Bed', 'Going Up']) {
+      const m = new Match(cleanRules({ teams: teamsOf(4, 4), arenas: [name] }), 1), bots = m.players.map((p) => new Bot(p.id));
+      m.players.forEach((p, i) => { p.stats = { ...p.stats, size: i === 7 ? 1.7 : i > 4 ? 1.2 : 1 }; }); // the last one alone needs ways of its own
+      assert.equal(m.phase, 'intro');
+      const left = (size: number): boolean => !(pathsOf(m, size, true) as unknown as { work: Generator }).work.next().done;
+      m.step(bots.map((b, id) => b.think(m, id)));
+      assert.ok(left(1), `${name}: all at once`);
+      while (m.phase === 'intro') m.step(bots.map((b, id) => b.think(m, id)));
+      for (const { stats: { size } } of m.players) assert.ok(!left(size), `${name}: not ready for size ${size}`);
+    }
+  } finally { ROUND.intro = intro; }
 });
