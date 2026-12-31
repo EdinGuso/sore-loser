@@ -58,3 +58,13 @@ test('the camera of the introduction flies down to every place, without a jump a
   }
   assert.equal(wrong.length, 0, `${wrong.length} flights:\n${wrong.join('\n')}`);
 });
+
+// Bug (2026-12-31): the camera turned the shorter way to where the player looks. Whoever turned the mouse during the flight saw it change sides, half a turn in one picture.
+test('the camera does not change its side when the player turns during the flight', () => {
+  const m = new Start(cleanRules({}), 1);
+  m.begin(ARENAS.findIndex((a) => a.name === 'Crossing'), [0, 0], 1);
+  for (const p of m.players) for (const first of [false, true]) for (const mouse of [-5, 5]) {
+    const { spin } = fly(m, p, first, mouse);
+    assert.ok(spin > 5 && spin < 20, `${first ? 'first' : 'third'} person, ${mouse}: ${spin.toFixed(0)} degrees in a picture`);
+  }
+});
