@@ -205,10 +205,14 @@ export class Paths {
 
   /** Whether somebody can walk straight from place a to b, on the same height and past every pad and gate. */
   private straight(a: number, b: number): boolean {
-    const dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], n = Math.ceil(hypot(dx, dz) * 2);
+    const dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], n = Math.ceil(hypot(dx, dz) * 3);
     for (let k = 1; k < n; k++) {
-      const i = this.spot(nearest(this.x[a] + (dx * k) / n), this.y[a], nearest(this.z[a] + (dz * k) / n));
-      if (i < 0 || this.gate[i] || (this.pad[i] && this.pad[i] !== this.pad[b])) return false;
+      const px = this.x[a] + (dx * k) / n, pz = this.z[a] + (dz * k) / n;
+      // Between places, the body reaches into all squares around it.
+      for (const x of [Math.floor(px), Math.ceil(px)]) for (const z of [Math.floor(pz), Math.ceil(pz)]) {
+        const i = this.spot(x, this.y[a], z);
+        if (i < 0 || this.gate[i] || (this.pad[i] && this.pad[i] !== this.pad[b])) return false;
+      }
     }
     return true;
   }
