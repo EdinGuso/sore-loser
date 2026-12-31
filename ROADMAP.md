@@ -29,8 +29,8 @@ Whenever there is time: play online with friends on different networks, each hos
 - For any new arena: only with what the game has (lift pads, belts, light air, glass, ice, jelly, sheets, and platforms that move by the clock), or the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody
   moves everywhere. No place may need a jump card, no two may feel alike, and there are four fair places to start, so that free-for-all can use it.
 - The gust in Laundry Day has no sound yet.
-- Bots do not run from an open Vacuum Cleaner and do not avoid slime.
-- Bots do not plan ways over platforms that move, and do not shoot a wall of glass that is in their way. When a floor of glass has broken, they do not plan a jump across the hole. They jump at gaps that are too wide, above all in Springs.
+- Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
+- A setting for the field of view, and one for the picture quality (low, normal, high) for weak computers.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.
@@ -49,8 +49,8 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Known bugs
 The most noticeable first.
-- With 3 or 4 in a team, a bot hops at the end of a wall for 4 to 14 seconds in about every fourth fight in Under the Bed and Cheese. Rarer and shorter also at the start in Kitchen Scales, at the trunk of Treehouse and with giants in The Archive. (found 2026-12-29)
 - In Going Up, whoever falls off the outer edge where the street meets a house (0.75 m at four places) can be thrown under the ground and lose 60 health or more. (found 2026-12-29)
+- Thin Ice at two against two: opponents see each other at the start, and in 45% of the fights somebody is hit in the first second. Occupied was mended by swapping two places. (found 2026-12-31)
 - In first person, the camera of the introduction jumps instead of flying down at 4 of 8 places in Two Castles. (found 2026-12-28)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one
@@ -61,5 +61,5 @@ The most noticeable first.
 - If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A recording does not replay correctly any more after a basic value of the gun or the shield in `src/sim/config.ts` was changed, although the recording holds the old values, because `src/sim/cards.ts` copies them when it is loaded. (found 2026-12-30)
-- In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
-- Bots hardly ever fall off the arenas with a large floor. (found 2026-12-28)
+- Extreme values, such as explosions of 32 m, run off the paper of the receipts. (found 2026-12-31)
+- Names in the lobby are slightly cut off at the bottom. (found 2026-12-31)

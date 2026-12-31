@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { ARENAS, layouts } from '../../src/sim/arenas.ts';
 import { Bot } from '../../src/sim/bot.ts';
 import { BODY, DT } from '../../src/sim/config.ts';
-import { hypot, v3 } from '../../src/sim/math.ts';
+import { hypot, makeRng, v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
 import { Paths } from '../../src/sim/paths.ts';
 import { fight, put } from '../fight.ts';
@@ -53,4 +53,37 @@ test('large bots meet in Snack Machine', () => {
       assert.equal(m.players[0].stats.size, size);
     }
   }
+});
+
+test('a large body that does not fit on the middle of a lift pad goes to where it still stands on the pad', () => {
+  // Bad Neighbours: a gnome beside the pad in the garden. The way led to the rim, where the pad does not throw anybody up.
+  const yard = v3(12, 0, -1.4), roof = v3(7, 8, 0), [arena] = layouts(ARENAS.find((a) => a.name === 'Bad Neighbours')!), paths = new Paths(arena, 2.4);
+  let step = paths.next(yard, roof);
+  for (let i = 0; step && step.how !== 'pad' && i < 20; i++) step = paths.next(v3(step.x, step.floor.max.y, step.z), roof);
+  assert.ok(step?.pad, 'the way to the roof has no pad');
+  const pads = arena.pads!.filter((p) => Math.abs(p.x - step.pad!.x) < p.w / 2 - 0.04 && Math.abs(p.z - step.pad!.z) < p.d / 2 - 0.04);
+  assert.equal(pads.length, 1, `it goes to ${step.pad.x}, ${step.pad.z}`);
+  const { x, z } = step.pad, half = 2.4 * BODY.half, inTheWay = arena.boxes.filter((b) => b.max.y > 0.05 && b.min.y < 2.4 * BODY.height && x + half > b.min.x && x - half < b.max.x && z + half > b.min.z && z - half < b.max.z);
+  assert.equal(inTheWay.length, 0, `it has no room at ${x}, ${z}`);
+});
+
+test('a large body is not sent on foot between two blocks where it has no room', () => {
+  const rng = makeRng(3), size = 1.9, half = size * BODY.half - 0.02;
+  let steps = 0;
+  for (const a of layouts(ARENAS.find((b) => b.name === 'Overpacked')!)) {
+    const paths = new Paths(a, size), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z)), some = (): V3 => v3((rng() * 2 - 1) * wide, 0.1, (rng() * 2 - 1) * deep);
+    const goals = Array.from({ length: 8 }, some); // few, because every new one takes a search
+    for (let i = 0; i < 400; i++) {
+      const first = paths.next(some(), goals[i % 8]), from = first && v3(first.x, first.floor.max.y, first.z), next = from && paths.next(from, v3(from.x + rng() * 3 - 1.5, from.y, from.z + rng() * 3 - 1.5));
+      if (!from || next?.how !== 'walk' || next.pane || hypot(next.x - from.x, next.z - from.z) > 2) continue;
+      const free = (x: number, z: number, x2: number, z2: number): boolean => [0.35, 0.7, 1].every((t) => { // also around a corner, when a block pushes it aside
+        const px = x + (x2 - x) * t, pz = z + (z2 - z) * t;
+        return !a.boxes.some((b) => !b.move && b.max.y > from.y + 0.3 && b.min.y < from.y + size * BODY.height - 0.1 && px + half > b.min.x && px - half < b.max.x && pz + half > b.min.z && pz - half < b.max.z);
+      });
+      const { x, z } = next;
+      steps++;
+      assert.ok(free(from.x, from.z, x, z) || (free(from.x, from.z, x, from.z) && free(x, from.z, x, z)) || (free(from.x, from.z, from.x, z) && free(from.x, z, x, z)), `from ${from.x}, ${from.z} to ${x}, ${z}`);
+    }
+  }
+  assert.ok(steps > 150, `only ${steps} steps`);
 });
