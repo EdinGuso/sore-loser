@@ -85,6 +85,7 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/powers.ts), where the other cards are in.
 - New effects need a weaker version for `calm`.
 - A new mechanic of an arena needs a line in src/view/lines.ts. The type-check names it when it is missing.
+- A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. A test names an arena without one, not one with an old photo.
 - The papers beside the card pick show a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
   Then its entry in `VALUES` also gets `part`, `words` and `say`. Nothing names it when they are missing.
 
