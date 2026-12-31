@@ -9,8 +9,7 @@ What is planned and which bugs are known, in order. One line each where possible
 4. Six rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, one more quick gun can make
     a storm of bullets weaker, Switcheroo sometimes puts large players on a roof, and players above 240% cannot leave the street in Bad Neighbours.
 5. Unpaid Intern shoots through ceilings, because it floats so high that it is already on the next floor.
-6. Guests miss some of their own sounds and effects, see the known bugs.
-7. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+6. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
@@ -51,7 +50,6 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Known bugs
 The most noticeable first.
-- Guests miss some of their own events online, so a sound or an effect is sometimes missing for them. In three matches they got 6 to 23% fewer of their own jumps than the host, and in one match 21 of 63 and 18 of 63 of their own reflections. The cause is in src/sim. (found 2026-12-28)
 - With 3 or 4 in a team, a bot hops at the end of a wall for 4 to 14 seconds in about every fourth fight in Under the Bed and Cheese. Rarer and shorter also at the start in Kitchen Scales, at the trunk of Treehouse and with giants in The Archive. (found 2026-12-29)
 - In first person, the camera of the introduction jumps instead of flying down at 4 of 8 places in Two Castles. (found 2026-12-28)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
@@ -61,7 +59,6 @@ The most noticeable first.
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
 - In windows under 1000 pixels wide, some text of the card pick is only about 12 pixels high. (found 2026-12-29)
 - If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)
-- The guest very rarely sees one of its own explosions twice: 1 of 535 in a test with explosive cards. Only the picture is affected. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A recording does not replay correctly any more after a basic value of the gun or the shield in `src/sim/config.ts` was changed, although the recording holds the old values, because `src/sim/cards.ts` copies them when it is loaded. (found 2026-12-30)
 - In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
