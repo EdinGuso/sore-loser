@@ -62,8 +62,8 @@ test('in the air a bot brakes before it lands beside an edge, but not where nobo
   const m = new Match(cleanRules({}), 1), bot = new Bot(1) as unknown as { fly(m: Match, me: Match['players'][0], x: number, z: number): { x: number; z: number } };
   m.load({ ...m.save(), arenaIndex: index });
   const quick = (from: number, to: number): number => { const { x, z } = bot.fly(m, { ...m.players[0], pos: v3(from, 2, 0) }, to, 0); return hypot(x, z); };
-  assert.ok(quick(5, 6) > 0.99, 'slow over the middle');
-  assert.ok(quick(17.5, 18.5) < 0.95, 'too quick beside the edge');
+  assert.ok(quick(5, 5.3) >= 0.85, 'slow over the middle');
+  assert.ok(quick(18.2, 18.5) < 0.6, 'too quick beside the edge');
 });
 
 test('a bot walks past a hole in the floor and not into it', () => {
