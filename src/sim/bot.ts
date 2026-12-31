@@ -1,15 +1,15 @@
 import { padHeight } from './arenas.ts';
 import type { Pad } from './arenas.ts';
 import { CARDS, TIERS } from './cards.ts';
-import { BODY, BOT, DOLLS, DT, GUN, MOVE, ROUND } from './config.ts';
-import { add, clamp, copy, dist, hypot, lerp, lob, makeRng, scale, segBoxes, segSphere, sub, v3 } from './math.ts';
+import { BODY, BOT, DOLLS, DT, GUN, MOVE, POWER, ROUND } from './config.ts';
+import { add, clamp, copy, cos, dist, hypot, lerp, lob, makeRng, norm, scale, segBoxes, segSphere, sin, sub, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { feetOf, fools, onIce, progress, sheetsAt } from './mechanics.ts';
+import { feetOf, fools, onIce, progress, sheetsAt, standsOn } from './mechanics.ts';
 import { centre, eye, MODE, solid } from './match.ts';
-import type { Cmd, Match, Player } from './match.ts';
+import type { Bullet, Cmd, Match, Player } from './match.ts';
 import { pathsOf } from './paths.ts';
 import type { Step } from './paths.ts';
-import { fallOf, pace } from './powers.ts';
+import { fallOf, pace, wind } from './powers.ts';
 import { DEADLY } from './rules.ts';
 
 const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
@@ -21,6 +21,10 @@ const gap = (a: Box, b: Box): number =>
 
 /** How near to its sides somebody wants to stand on a platform. In the middle of a narrow one. */
 const margin = (low: number, high: number): number => Math.min(1.2, (high - low) / 2);
+/** It keeps so far away from slime. */
+const CLEAR = POWER.clingNear + 0.3;
+/** The turns it tries to get around slime, and away from a Vacuum Cleaner. */
+const TURNS = [0, 0.5, -0.5, 1, -1, 1.57, -1.57, 2.1, -2.1, 2.6, -2.6, Math.PI];
 
 const flat = (dx: number, dz: number): { x: number; z: number } => {
   const l = hypot(dx, dz) || 1;
@@ -29,9 +33,9 @@ const flat = (dx: number, dz: number): { x: number; z: number } => {
 
 /** By Rules.bots: easy, normal, hard. */
 const LEVELS = [
-  { ...BOT, reactionTicks: 18, aimError: 0.12, aimFollow: 6, blockChance: 0.15, fallBlockChance: 0.2, dodgeChance: 0.1, careless: 0.6 },
+  { ...BOT, reactionTicks: 18, aimError: 0.12, aimFollow: 6, blockChance: 0.15, fallBlockChance: 0.2, dodgeChance: 0.1, careless: 0.6, heed: 1.2 },
   BOT,
-  { ...BOT, reactionTicks: 7, aimError: 0.035, aimFollow: 13, blockChance: 0.6, fallBlockChance: 0.8, dodgeChance: 0.45, careless: 0.2 },
+  { ...BOT, reactionTicks: 7, aimError: 0.035, aimFollow: 13, blockChance: 0.6, fallBlockChance: 0.8, dodgeChance: 0.45, careless: 0.2, heed: 0.25 },
 ];
 
 export class Bot {
@@ -65,6 +69,11 @@ export class Bot {
   /** Which doll it takes for its target, or by chance the right one, and whether it shoots at it. */
   private guess = { pos: v3(), shoots: false, time: 0 };
   private pickT = 0;
+  private paneT = 0; // how long a wall of glass has been in its way
+  /** Slime and open Vacuum Cleaners of enemies that it has noticed, which way it goes because of them, and how long until it thinks about that again. */
+  private perils: Bullet[] = [];
+  private away: { x: number; z: number } | null = null;
+  private awayT = 0;
   private skill = BOT;
   private aims: V3[] = []; // where it aimed lately, seen from the target, to know whether the aim is steady
   private rng: () => number; // its own sequence, so a recorded match replays without the bot
@@ -113,10 +122,12 @@ export class Bot {
     const target = this.seen[0];
     const from = eye(me);
     const d = dist(from, target.pos);
-    const sees = this.sees(m, me, foe, target.pos);
+    const sees = this.sees(m, me, foe, target.pos), pane = sees ? null : this.paneAhead(m, from);
+    this.perils = m.bullets.filter((b) => ((b.mode === MODE.stuck && b.life < POWER.clingTime - this.skill.heed) || (b.mode === MODE.hole && b.life < POWER.vacuumTime - this.skill.heed)) && m.canHit(b.owner, me));
 
-    this.aimAt(me, target, d, cmd);
-    this.move(m, me, foe, sees, cmd);
+    if (pane) this.aimAt(me, { pos: pane.at, vel: v3() }, dist(from, pane.at), cmd);
+    else this.aimAt(me, target, d, cmd);
+    this.move(m, me, foe, sees, !!pane && dist(from, pane.at) < 1.5 * me.stats.size, cmd);
     this.aims.push(sub(this.aim, target.pos));
     if (this.aims.length > 6) this.aims.shift();
     this.defend(m, me, cmd);
@@ -130,8 +141,17 @@ export class Bot {
         this.burst -= DT;
         if (this.burst <= 0) { this.burst = 0.4 + rnd() * 0.9; this.rest = 0.25 + rnd() * 0.7; }
       }
-    } else if (me.ammo < me.stats.ammo * 0.5) cmd.reload = true;
+    } else if (pane) cmd.fire = me.ammo > 0 && segBoxes(from, scale(norm(sub(this.aim, from)), 10), m.boxes)?.box === pane.box && !this.mateInLine(m, me, pane.at);
+    else if (me.ammo < me.stats.ammo * 0.5) cmd.reload = true;
     return cmd;
+  }
+
+  /** The wall of glass that it has to shoot away to go on, and where. */
+  private paneAhead(m: Match, from: V3): { box: Box; at: V3 } | null {
+    const box = this.goal?.pane, inner = (k: 'x' | 'y' | 'z'): number => clamp(from[k], box!.min[k] + 0.15, box!.max[k] - 0.15), at = box && v3(inner('x'), inner('y'), inner('z'));
+    if (!at || dist(from, at) > BOT.paneFrom || !m.boxes.includes(box)) { this.paneT = 0; return null; }
+    this.paneT += DT;
+    return this.paneT > this.skill.heed ? { box, at } : null;
   }
 
   /** Whether it sees somebody, who is or was at this place. */
@@ -257,7 +277,7 @@ export class Bot {
       .sort((a, b) => b.max.y - a.max.y)[0];
     // On a large floor, whoever is pressed looks at the opponent and not behind, unless the edge is very near. Not again soon, and not when a fall would be the end.
     const back = flat(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z), pressed = here && Math.min(here.max.x - here.min.x, here.max.z - here.min.z) > 15 && me.grounded && sees && dist(foe.pos, me.pos) < BOT.pressed && this.wanted(me, foe) > BOT.pressed;
-    if (pressed && this.backT < -BOT.careful && m.rules.fallDamage < Math.min(DEADLY, me.hp) && this.groundBelow(m.boxes, me.pos.x + back.x * 3, me.pos.y, me.pos.z + back.z * 3, 1.6) && this.rng() < this.skill.careless) {
+    if (pressed && !this.perils.length && this.backT < -BOT.careful && m.rules.fallDamage < Math.min(DEADLY, me.hp) && this.groundBelow(m.boxes, me.pos.x + back.x * 3, me.pos.y, me.pos.z + back.z * 3, 1.6) && this.rng() < this.skill.careless) {
       this.goal = { x: me.pos.x + back.x * 9, z: me.pos.z + back.z * 9, floor: here };
       this.way = null;
       this.goalT = this.backT = 0.5 + this.rng() * 0.5;
@@ -283,18 +303,18 @@ export class Bot {
       const a = margin(f.min.x, f.max.x), b = margin(f.min.z, f.max.z), x = lerp(f.min.x + a, f.max.x - a, this.rng()), z = lerp(f.min.z + b, f.max.z - b, this.rng());
       if (m.boxes.some((b) => b !== f && inside(b, x, z, 0.7) && b.max.y > f.max.y + 0.1 && b.min.y < f.max.y + BODY.height * me.stats.size)) continue; // no room to stand
       if (m.arena.pads?.some((q) => q.y === f.max.y && Math.abs(q.x - x) < q.w / 2 + 0.5 && Math.abs(q.z - z) < q.d / 2 + 0.5)) continue; // nobody stays on a pad
-      const p = v3(x, f.max.y + 1, z), c = centre(foe);
+      const p = v3(x, f.max.y + 1, z), c = centre(foe), slimy = this.perils.some((b) => dist(b.pos, p) < CLEAR) ? 5 : 0;
       const clear = !segBoxes(p, sub(c, p), this.solid) && !segBoxes(p, sub(c, p), sheetsAt(m.arena, m.clock));
       const pad = lifts.get(f), to = pad ?? { x, z };
       if (pad && hypot(x - pad.x, z - pad.z) > 10) continue; // too far for the flight
       const score = -Math.abs(dist(p, c) - this.wanted(me, foe)) * 0.5 + (clear ? 4 : 0) + f.max.y * 0.4 + this.rng() * 6 - (f === here || lifts.has(f) ? 0 : 1.5);
       const bumps = bouncy.length > 0 && !!segBoxes(v3(me.pos.x, f.max.y + 0.7, me.pos.z), v3(x - me.pos.x, 0, z - me.pos.z), bouncy, 0.6) ? 6 : 0; // a wall on the way would throw it back
       const crowd = m.players.some((q) => q !== me && q.team === me.team && q.alive && dist(q.pos, p) < BOT.elbowRoom) ? 5 : 0;
-      if (score - crowd - bumps <= best) continue;
-      best = score - crowd - bumps;
+      if (score - crowd - bumps - slimy <= best) continue;
+      best = score - crowd - bumps - slimy;
       const chest = Math.max(me.pos.y, pad ? pad.y : f.max.y) + 0.8;
       this.goal = { x, z, floor: f, pad };
-      straight = !segBoxes(v3(me.pos.x, chest, me.pos.z), v3(to.x - me.pos.x, 0, to.z - me.pos.z), this.solid, 0.4);
+      straight = !segBoxes(v3(me.pos.x, chest, me.pos.z), v3(to.x - me.pos.x, 0, to.z - me.pos.z), m.boxes, 0.4);
       const hole = pad ? 0 : this.hole(m.boxes, me.pos, x, Math.max(me.pos.y, f.max.y), z);
       leap = hole > 2.5 || hole > far(f) || (hole > 1 && !!segBoxes(v3(me.pos.x, chest, me.pos.z), v3(x - me.pos.x, 0, z - me.pos.z), m.boxes, 0.4)); // glass does not break in time for a jump
       good = sees || (clear && straight);
@@ -306,7 +326,7 @@ export class Bot {
     this.follow(m, me);
   }
 
-  private move(m: Match, me: Player, foe: Player, sees: boolean, cmd: Cmd): void {
+  private move(m: Match, me: Player, foe: Player, sees: boolean, shoots: boolean, cmd: Cmd): void {
     const boxes = m.boxes, rnd = this.rng;
     this.goalT -= DT;
     this.backT -= DT;
@@ -315,7 +335,7 @@ export class Bot {
       this.goal = now ? { ...this.goal, x: x + now.min.x - floor.min.x, z: z + now.min.z - floor.min.z, floor: now } : null;
     }
     if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
-    this.held += m.clock ? DT : 0;
+    this.held = !m.clock || shoots || this.away ? 0 : this.held + DT;
     if (hypot(me.pos.x - this.last.x, me.pos.z - this.last.z) > 1.5) { this.last = copy(me.pos); this.held = 0; }
     if (this.held > BOT.patience && me.grounded && this.goal) this.giveUp(boxes, me, this.goal);
     this.wayT -= DT;
@@ -332,9 +352,13 @@ export class Bot {
     // Excuse Me: straight at whoever stands on the same floor.
     if (me.stats.ram && !me.fx.ram && sees && Math.abs(foe.pos.y - me.pos.y) < 1.5 && inside(this.goal.floor, foe.pos.x, foe.pos.z)) this.goal = { ...this.goal, x: foe.pos.x, z: foe.pos.z, pad: undefined };
     // Power Nap: rests while nobody looks.
-    if (me.stats.nap && me.fx.nap && me.grounded && !sees && me.hp < me.stats.maxHp * 0.7 && m.overtime < 0) return;
+    if (me.stats.nap && me.fx.nap && me.grounded && !sees && me.hp < me.stats.maxHp * 0.7 && m.overtime < 0 && !this.perils.length) return;
     const to = (me.grounded && this.goal.pad) || this.goal;
     let dir = flat(to.x - me.pos.x, to.z - me.pos.z);
+    if (this.perils.length && (me.grounded || (over && !this.goal.pad))) dir = this.getAway(m, me, dir);
+    else this.away = null;
+    // Up in the air it is further from where a Vacuum Cleaner bursts, unless that one is above.
+    const bursts = this.perils.some((b) => b.mode === MODE.hole && b.life < BOT.burstJump && b.pos.y < centre(me).y + 0.5 && dist(b.pos, centre(me)) < b.blast + BODY.height * me.stats.size);
 
     // How far the head is below the underside of the goal, and how far the body is beside it.
     const lift = this.goal.floor.min.y - me.pos.y - BODY.height * me.stats.size, beside = this.goal.pad ? -1 : gap(this.goal.floor, { ...this.goal.floor, min: me.pos, max: me.pos }) - BODY.half * me.stats.size;
@@ -370,13 +394,14 @@ export class Bot {
       const rise = (this.goal?.floor.max.y ?? 0) - me.pos.y, up = this.goal?.floor.bouncy ? rise + 0.5 : Math.max(0, lift + 0.1);
       if (rise > 0.6 && rise < 3.3 / m.gravityAt(me.pos) && beside > (lift > -0.1 ? 0 : -0.1) && beside < 0.3 + pace(m, me) * up * 0.1) cmd.jump = true;
       this.stuck = hypot(me.vel.x, me.vel.z) < 2 ? this.stuck + DT : 0;
-      if (this.stuck > 0.2) { cmd.jump = this.barred = true; this.stuck = 0; }
+      if (this.stuck > (shoots ? 3 : 0.2)) { cmd.jump = true; this.barred = !wind(m, me); this.stuck = 0; } // it does not hop at glass that it shoots at
+      if (bursts) cmd.jump = true;
       const near = me.stats.stomp > 0 && foe.alive && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
       if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
     } else if (this.backT <= 0 || over) {
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
       const { x, z, floor, pad, how } = this.goal;
-      dir = this.fly(m, me, x, z);
+      dir = this.away ?? this.fly(m, me, x, z);
       const climbs = how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || inside(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
       if (!over && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) this.fell = true;
@@ -388,7 +413,7 @@ export class Bot {
       // It keeps the second jump when it arrives without. Under a ceiling, where a jump is lost, it waits as long as it can.
       const to = this.goal.floor, g = MOVE.gravity * m.gravityAt(me.pos), left = (me.vel.y + Math.sqrt(Math.max(0, me.vel.y ** 2 + 2 * g * (me.pos.y - to.max.y)))) / g;
       const arrives = gap(to, { ...to, min: me.pos, max: me.pos }) < pace(m, me) * (left - 0.05), low = me.pos.y < to.max.y + 0.3, roof = !low && !!segBoxes(centre(me), v3(0, 1.5 + BODY.height * me.stats.size * 0.5, 0), boxes, 0.4);
-      if (me.vel.y < 0 && me.jumpsLeft > 0 && ((!over && !roof && !arrives) || climbs || slam || this.barred) && (me.pos.y > m.fieldY + 5 || me.pos.y > to.max.y - 1.9)) cmd.jump = true;
+      if (me.vel.y < 0 && me.jumpsLeft > 0 && ((!over && !roof && !arrives) || climbs || slam || this.barred || bursts) && (me.pos.y > m.fieldY + 5 || me.pos.y > to.max.y - 1.9)) cmd.jump = true;
       // Recoil Therapy carries it back up.
       if (me.stats.recoil && !over && me.vel.y < 0 && !me.jumpsLeft && me.ammo > 0) {
         cmd.aim = v3(me.pos.x - dir.x, me.pos.y - 10, me.pos.z - dir.z);
@@ -397,6 +422,38 @@ export class Bot {
     }
     cmd.moveX = dir.x;
     cmd.moveZ = dir.z;
+  }
+
+  /**
+   * Which way to go because of slime and open Vacuum Cleaners. It tries some directions in its mind, with walls, edges, belts and the pull.
+   * Slime: only a way around it that still goes on, otherwise straight through. A Vacuum Cleaner: wherever it will be furthest away when that bursts.
+   */
+  private getAway(m: Match, me: Player, dir: { x: number; z: number }): { x: number; z: number } {
+    this.awayT -= DT;
+    if (this.awayT > 0) return this.away ?? dir;
+    this.awayT = 0.1;
+    const y = centre(me).y, body = BODY.height * me.stats.size, holes = this.perils.filter((b) => b.mode === MODE.hole && dist(b.pos, centre(me)) < POWER.vacuumReach), slime = this.perils.filter((b) => b.mode === MODE.stuck && dist(b.pos, centre(me)) < 9);
+    const time = holes.length ? Math.max(...holes.map((b) => b.life)) : 0.6, top = pace(m, me), boxes = m.boxes.filter((b) => b.max.y > me.pos.y + 0.1 && b.min.y < me.pos.y + body);
+    let least = Infinity, best: { x: number; z: number } | null = null;
+    for (const turn of TURNS) {
+      if (!holes.length && Math.abs(turn) > 1.2) break;
+      const s = sin(turn), c = cos(turn), way = { x: dir.x * c - dir.z * s, z: dir.x * s + dir.z * c }, at = copy(me.pos);
+      let cost = Math.abs(turn) * 0.5 - (this.away ? way.x * this.away.x + way.z * this.away.z : 0) * 0.4;
+      for (let t = 0; t < time; t += 0.1) {
+        const pull = wind(m, { ...me, pos: at }), belt = standsOn(m.arena.belts, { pos: at, grounded: me.grounded });
+        for (const k of ['x', 'z'] as const) {
+          const step = v3();
+          step[k] = (way[k] * top + (pull?.[k] ?? 0) + (belt?.[k === 'x' ? 'vx' : 'vz'] ?? 0)) * 0.1;
+          at[k] += step[k] * (segBoxes(v3(at.x, y, at.z), step, boxes, 0.45 * me.stats.size) ? 0 : 1);
+        }
+        if (slime.some((b) => dist(b.pos, v3(at.x, y, at.z)) < CLEAR)) { cost += 8; break; }
+        if (turn && !this.groundBelow(m.boxes, at.x, me.pos.y, at.z, 1.6)) { cost += 20; break; }
+      }
+      for (const b of holes) cost += 4 * Math.max(0, b.blast + body - dist(b.pos, v3(at.x, y, at.z)));
+      if (!turn && cost < 1) { best = null; break; } // nothing in the way
+      if (cost < least) { least = cost; best = turn ? way : null; }
+    }
+    return (this.away = best) ?? dir;
   }
 
   /** It does not get on, for example because somebody pushes the same block from the other side. So it goes back a little, and then looks for another way. */

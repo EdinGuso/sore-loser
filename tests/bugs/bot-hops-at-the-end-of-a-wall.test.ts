@@ -20,7 +20,7 @@ test('nothing stands beside a straight stretch of a way so near that it stops th
       at = v3(step.x, step.floor.max.y, step.z); // the middle of a square, where a stretch begins
       step = paths.next(at, to);
       if (step?.how !== 'walk') continue;
-      const chest = v3(at.x, at.y + 0.6, at.z), hit = segBoxes(chest, sub(v3(step.x, chest.y, step.z), chest), still, 0.35);
+      const chest = v3(at.x, at.y + 0.6, at.z), hit = segBoxes(chest, sub(v3(step.x, chest.y, step.z), chest), still.filter((b) => b !== step!.pane), 0.35);
       assert.equal(hit, null, `${a.name}: from ${JSON.stringify(at)} to ${step.x}, ${step.z}`);
       if (hypot(step.x - at.x, step.z - at.z) > 3) long++;
     }
