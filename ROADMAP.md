@@ -51,6 +51,7 @@ Whenever there is time: play online with friends on different networks, each hos
 ## Known bugs
 The most noticeable first.
 - With 3 or 4 in a team, a bot hops at the end of a wall for 4 to 14 seconds in about every fourth fight in Under the Bed and Cheese. Rarer and shorter also at the start in Kitchen Scales, at the trunk of Treehouse and with giants in The Archive. (found 2026-12-29)
+- In Going Up, whoever falls off the outer edge where the street meets a house (0.75 m at four places) can be thrown under the ground and lose 60 health or more. (found 2026-12-29)
 - In first person, the camera of the introduction jumps instead of flying down at 4 of 8 places in Two Castles. (found 2026-12-28)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one
