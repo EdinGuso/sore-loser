@@ -16,6 +16,7 @@ while (walk.nextNode()) {
 
 /** Writes them in the language that is on. */
 export function writePage(): void {
-  document.documentElement.lang = language(); // screen readers, and the style's upper case, need it
+  document.documentElement.lang = language(); // for screen readers, and because the large font joins f and i, but not in Turkish
   for (const { words, write } of texts) write(t(words));
+  document.documentElement.classList.remove('untranslated');
 }

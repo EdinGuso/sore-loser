@@ -11,7 +11,7 @@ export const CARD_NAMES: Record<Family, readonly [name: string, joke: string]> =
   last: ['Son Lokma', 'Bırakma, arkandan ağlar.'],
   echo: ['Ses Deneme', 'Ses bir ki. Ses bir ki.'],
   bounce: ['Gelinim Sen Anla', 'Duvara söylüyorum, sana geliyor.'],
-  homing: ['Eski Sevgili', 'Numaranı değiştirsen de bulur.'],
+  homing: ['Kredi Teklifi', 'Numaranı değiştirsen de bulur.'],
   boom: ['Düdüklü Tencere', 'Kapağını erken açma dedik.'],
   pierce: ['Kulaktan Kulağa', 'Birinden girer, öbüründen çıkar.'],
   bloom: ['Çiçeği Burnunda', 'Daha yeni çıktı, yolda açılır.'],

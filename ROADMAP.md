@@ -4,13 +4,13 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Next
 1. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first.
-2. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
-3. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
-4. Four rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, and one more quick gun can make
+2. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
+3. Four rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, and one more quick gun can make
     a storm of bullets weaker.
-5. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+4. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
+Also play the nine arenas for moving around with friends. Bots cannot tell whether the hopping is fun, whether the ups and downs of The Wave disturb while aiming, and whether Stuck Again feels like a search.
 
 ## Later
 - Free-for-all with up to 4 players.
@@ -24,13 +24,13 @@ Whenever there is time: play online with friends on different networks, each hos
 - Watch in real matches, because bots cannot tell: epic Big Shot (two of them knock out somebody with 100 health in one hit), Umbrella Policy (in most of the strongest builds), Scatterbrain with Umbrella Policy, Excuse Me with Scatterbrain (154 damage a touch with two epic ones), Cold Feet (three copies leave 34% of the speed), giants, long matches now that percentages multiply, Seeker, One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), all block cards together, Rush Hour, Blank Cheque with Vampire, and in 4 against 4 whether the losing team catches up too easily. First knobs are in `src/sim/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research.md.
 - Watch among the new cards: Do Not Disturb and Clearance Sale (people can push off edges and choose the moment, bots do not), Vacuum Cleaner with a high
   fire rate, Clingy at narrow places, Echo Chamber with One and Done. And Special Delivery: whether the 0.65 seconds in which its piano hangs are enough for people to get away or block, also below low roofs.
-- Ideas for arenas that would need new mechanics or lose their joke without them: a room whose ceiling is the floor of the others, a tower without a bottom, the inside of a washing machine, a box that turns, foam up to the ears, a giant pudding, a seesaw, a lens that makes people bigger, falling dominoes.
+- Ideas for arenas that would need new mechanics or lose their joke without them: a room whose ceiling is the floor of the others, a tower without a bottom, the inside of a washing machine, a box that turns, foam up to the ears, a giant pudding, a seesaw, a lens that makes people bigger.
 - More card ideas: Group Hug (slow healing near teammates, needs a limit per fight), and hits that pull the enemy closer.
 - For any new arena: only with what the game has (lift pads, belts, light air, glass, ice, jelly, sheets, and platforms that move by the clock), or the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody
   moves everywhere. No place may need a jump card, no two may feel alike, and there are four fair places to start, so that free-for-all can use it.
 - The gust in Laundry Day has no sound yet.
-- Bots do not run from an open Vacuum Cleaner and do not avoid slime.
-- Bots do not plan ways over platforms that move, and do not shoot a wall of glass that is in their way. When a floor of glass has broken, they do not plan a jump across the hole. They jump at gaps that are too wide, above all in Springs.
+- Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
+- A setting for the field of view, and one for the picture quality (low, normal, high) for weak computers.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.
@@ -49,17 +49,16 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Known bugs
 The most noticeable first.
-- With 3 or 4 in a team, a bot hops at the end of a wall for 4 to 14 seconds in about every fourth fight in Under the Bed and Cheese. Rarer and shorter also at the start in Kitchen Scales, at the trunk of Treehouse and with giants in The Archive. (found 2026-12-29)
 - In Going Up, whoever falls off the outer edge where the street meets a house (0.75 m at four places) can be thrown under the ground and lose 60 health or more. (found 2026-12-29)
-- In first person, the camera of the introduction jumps instead of flying down at 4 of 8 places in Two Castles. (found 2026-12-28)
+- Thin Ice at two against two: opponents see each other at the start, and in 45% of the fights somebody is hit in the first second. Occupied was mended by swapping two places. (found 2026-12-31)
+- Whoever falls between the houses of Bad Neighbours often does not get back up. (found 2026-12-31)
+- Bots hardly hit somebody who stands on a lift pad and only lets it throw them up and down: in the chimneys of Stuck Again, on most pads of Flying Trapeze, also in Hourglass and Treehouse. The end of a long fight stops it. (found 2026-12-31)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - Guests with a very high delay are at a disadvantage: against bots of the same strength, the host's team won 65% of the fights one
   against one at 250 ms and 59% when two guests with 200 ms played against two without delay. At 200 ms one against one it was 54%. (found 2026-12-28)
-- Keep the Change throws many kept bullets in a wide fan: with 25 of them, 92 of 163 damage arrive 3.5 m away. (found 2026-12-29)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
-- In windows under 1000 pixels wide, some text of the card pick is only about 12 pixels high. (found 2026-12-29)
-- If nobody does anything at all, both sides fall in the same step at the time limit. That is a draw, and it repeats for good. (found 2026-12-28)
+- In Flying Trapeze and Walk the Plank the player with delay has an advantage: with 150 ms a guest won 57% of the fights between two equal bots, without delay both are even. (found 2026-12-31)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A recording does not replay correctly any more after a basic value of the gun or the shield in `src/sim/config.ts` was changed, although the recording holds the old values, because `src/sim/cards.ts` copies them when it is loaded. (found 2026-12-30)
-- In Snack Machine, bots do not find their way when everybody is larger than about 190%, so some of these fights last until the energy field rises. People can get everywhere. (found 2026-12-29)
-- Bots hardly ever fall off the arenas with a large floor. (found 2026-12-28)
+- Extreme values, such as explosions of 32 m, run off the paper of the receipts. (found 2026-12-31)
+- Names in the lobby are slightly cut off at the bottom. (found 2026-12-31)

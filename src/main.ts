@@ -188,7 +188,7 @@ const showSlider = (e: HTMLInputElement): void => e.style.setProperty('--v', `${
 const setCamera = (firstPerson: boolean): void => { settings.firstPerson = firstPerson; applySettings(); };
 const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(t(settings.calm ? 'Calm effects on' : 'Calm effects off')); };
 const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
-/** Everything on the screen says it in the other language at once, also behind the pause. Nothing else changes. */
+/** Everything on the screen says it in the other language at once, also behind the pause. Only a toast stays as it is until it goes away. */
 function setLanguage(to: Language): void {
   settings.language = to;
   speak(to);
@@ -672,7 +672,7 @@ function updatePhase(again = false): void {
       sound.result(won);
     }
   }
-  if (match.waits) hud.banner({ word: 'DRAW', who: 'both', size: 'round', lines: ['Nobody moved. Move to go on'] });
+  if (match.waits) hud.banner({ word: t('DRAW'), who: 'both', size: 'round', lines: [t('Nobody moved. Move to go on')] });
   if (picking()) pick.update(match, me);
   if (p === 'intro') countIntro(ROUND.intro - match.phaseT);
   if (p === 'countdown') {

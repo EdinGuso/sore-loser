@@ -13,11 +13,20 @@ config BOT dropGuess: 0.6667
 config BOT blockChance: 0.4
 config BOT fallBlockChance: 0.5
 config BOT dodgeChance: 0.3
+config BOT careless: 0.4
+config BOT pressed: 7
+config BOT careful: 5
 config BOT feetFrom: 9
 config BOT dollChance: 0.4
 config BOT preferredDistance: 12
 config BOT keepTarget: 1
+config BOT patience: 1.2
+config BOT search: 6
 config BOT elbowRoom: 3
+config BOT heed: 0.5
+config BOT burstJump: 0.7
+config BOT paneFrom: 6
+config BOT swift: 0.85
 config BOUNCY least: 15
 config BOUNCY most: 26
 config BOUNCY more: 1.1
@@ -775,8 +784,8 @@ Gatehouse: 2x cover 2.4 x 2.4 at x -12.5, z -2.5, from y 0 to 1.4
 Gatehouse: 2x floor 7 x 5 at x -16.5, z 10, from y 0 to 2.4
 Gatehouse: places of team 0 {x: -18.5, y: 0, z: 0} {x: -18.5, y: 0, z: 3.5} {x: -18.5, y: 0, z: -3.5} {x: -18.5, y: 0, z: -7}
 Gatehouse: places of team 1 {x: 18.5, y: 0, z: 0} {x: 18.5, y: 0, z: -3.5} {x: 18.5, y: 0, z: 3.5} {x: 18.5, y: 0, z: 7}
-Gatehouse: pads {x: -3.8, y: 0, z: 11, w: 2, d: 2, up: 14}
-Gatehouse: pads {x: 3.8, y: 0, z: -11, w: 2, d: 2, up: 14}
+Gatehouse: pads {x: -3.8, y: 0, z: 11, w: 2, d: 2, up: 14.1}
+Gatehouse: pads {x: 3.8, y: 0, z: -11, w: 2, d: 2, up: 14.1}
 Pistons: for teams of 2 to 4
 Pistons: 2x floor 10 x 22 at x -24, z 0, from y -0.4 to 1
 Pistons: 2x cover 1.4 x 5 at x -21.5, z -5.5, from y 1 to 3.4
@@ -1181,10 +1190,10 @@ Dirty Dishes: 2x cover sponge 4.5 x 3 at x -10, z 5, from y 0 to 1.4
 Dirty Dishes: 2x cover sponge 1.6 x 3 at x -10, z -6, from y 0 to 2.4
 Dirty Dishes: places of team 0 {x: -11.7, y: 11.1, z: -2.8} {x: -11.7, y: 11.1, z: 2.8} {x: -9.3, y: 11.1, z: -2.8} {x: -9.3, y: 11.1, z: 2.8}
 Dirty Dishes: places of team 1 {x: 11.7, y: 11.1, z: 2.8} {x: 11.7, y: 11.1, z: -2.8} {x: 9.3, y: 11.1, z: 2.8} {x: 9.3, y: 11.1, z: -2.8}
-Dirty Dishes: pads {x: -16.4, y: 0, z: 0, w: 2, d: 2, up: 24.5}
-Dirty Dishes: pads {x: 16.4, y: 0, z: 0, w: 2, d: 2, up: 24.5}
-Dirty Dishes: pads {x: -7.5, y: 0, z: 11.6, w: 2, d: 2, up: 24.5}
-Dirty Dishes: pads {x: 7.5, y: 0, z: -11.6, w: 2, d: 2, up: 24.5}
+Dirty Dishes: pads {x: -16.4, y: 0, z: 0, w: 2, d: 2, up: 24.6}
+Dirty Dishes: pads {x: 16.4, y: 0, z: 0, w: 2, d: 2, up: 24.6}
+Dirty Dishes: pads {x: -7.5, y: 0, z: 11.6, w: 2, d: 2, up: 24.6}
+Dirty Dishes: pads {x: 7.5, y: 0, z: -11.6, w: 2, d: 2, up: 24.6}
 Dirty Dishes: pads {x: -16.4, y: 0, z: 10, w: 2, d: 2, up: 16}
 Dirty Dishes: pads {x: 16.4, y: 0, z: -10, w: 2, d: 2, up: 16}
 Dirty Dishes large: for teams of 3 to 4
@@ -1224,10 +1233,10 @@ Dirty Dishes large: 2x cover sponge 5 x 3 at x -6, z 7, from y 0 to 1.4
 Dirty Dishes large: 2x cover sponge 1.6 x 4 at x -16, z -7, from y 0 to 2.4
 Dirty Dishes large: places of team 0 {x: -17.4, y: 11.1, z: -2.8} {x: -17.4, y: 11.1, z: 2.8} {x: -10.8, y: 11.1, z: -2.8} {x: -10.8, y: 11.1, z: 2.8}
 Dirty Dishes large: places of team 1 {x: 17.4, y: 11.1, z: 2.8} {x: 17.4, y: 11.1, z: -2.8} {x: 10.8, y: 11.1, z: 2.8} {x: 10.8, y: 11.1, z: -2.8}
-Dirty Dishes large: pads {x: -24.3, y: 0, z: 7, w: 2, d: 2, up: 24.5}
-Dirty Dishes large: pads {x: 24.3, y: 0, z: -7, w: 2, d: 2, up: 24.5}
-Dirty Dishes large: pads {x: -14, y: 0, z: -13.1, w: 2, d: 2, up: 24.5}
-Dirty Dishes large: pads {x: 14, y: 0, z: 13.1, w: 2, d: 2, up: 24.5}
+Dirty Dishes large: pads {x: -24.3, y: 0, z: 7, w: 2, d: 2, up: 24.6}
+Dirty Dishes large: pads {x: 24.3, y: 0, z: -7, w: 2, d: 2, up: 24.6}
+Dirty Dishes large: pads {x: -14, y: 0, z: -13.1, w: 2, d: 2, up: 24.6}
+Dirty Dishes large: pads {x: 14, y: 0, z: 13.1, w: 2, d: 2, up: 24.6}
 Dirty Dishes large: pads {x: 0, y: 0, z: 13.1, w: 2, d: 2, up: 20}
 Dirty Dishes large: pads {x: 0, y: 0, z: -13.1, w: 2, d: 2, up: 20}
 Baguette: for teams of 1 to 2
@@ -2471,3 +2480,641 @@ Laundry Day large: sheets {x: -5.4, z: -0.6, w: 5, along: z}
 Laundry Day large: sheets {x: 5.4, z: 0.6, w: 5, along: z}
 Laundry Day large: sheets {x: 1.4, z: -13, w: 5, along: z}
 Laundry Day large: sheets {x: -1.4, z: 13, w: 5, along: z}
+The Carpet Is Lava: for teams of 1 to 2
+The Carpet Is Lava: 2x floor couch 5.6 x 15 at x -16.2, z 0, from y -9.2 to -2.2
+The Carpet Is Lava: 2x floor backrest 1.2 x 15 at x -12.8, z 0, from y -9.2 to -0.6
+The Carpet Is Lava: 2x floor armrest 6.8 x 1.4 at x -15.6, z -8.2, from y -9.2 to -1
+The Carpet Is Lava: 2x floor armrest 6.8 x 1.4 at x -15.6, z 8.2, from y -9.2 to -1
+The Carpet Is Lava: floor coffee 7.6 x 5.6 at x 0, z 0, from y -3.3 to -2.6
+The Carpet Is Lava: cover lavalamp 1.6 x 1.6 at x 0, z 0, from y -2.6 to -0.6
+The Carpet Is Lava: 2x floor pouf 3.6 x 3.6 at x -7.4, z 1.5, from y -9.2 to -2.8
+The Carpet Is Lava: 2x floor sidetable 2.8 x 2.8 at x -9.4, z -11.9, from y -9.2 to -1.6
+The Carpet Is Lava: 2x floor bookcase 4 x 3 at x -4.6, z -12, from y -9.2 to -1
+The Carpet Is Lava: 2x floor bookcase 3.6 x 3 at x -0.8, z -12, from y -9.2 to 1.4
+The Carpet Is Lava: 2x floor bookcase 4.4 x 3 at x 3.2, z -12, from y -9.2 to 3.8
+The Carpet Is Lava: 2x floor shade 3.4 x 3.4 at x 9.4, z -12.4, from y 1.6 to 3.8
+The Carpet Is Lava: 2x cover telly 2.6 x 0.5 at x -4.4, z -13.2, from y -1 to 0.7
+The Carpet Is Lava: 2x floor easy 3.6 x 3.6 at x 8.8, z -7.6, from y -9.2 to -2.4
+The Carpet Is Lava: 2x floor easy 3.6 x 1.2 at x 8.8, z -10, from y -9.2 to -0.2
+The Carpet Is Lava: 2x floor pillows 3.6 x 3.4 at x -8.6, z -2.7, from y -9.2 to -4.4
+The Carpet Is Lava: 2x floor pillows 4.4 x 1.6 at x -3.4, z 3.6, from y -9.2 to -4.4
+The Carpet Is Lava: 2x floor robot 3 x 3 at x -7.6, z -8.9, from y -9.2 to -4.6, moves {x: 10, y: 0, z: 0, period: 7.6, phase: 0, rest: 0.1}
+The Carpet Is Lava: places of team 0 {x: -16.2, y: -2.2, z: 1.7} {x: -16.2, y: -2.2, z: -1.7} {x: -16.2, y: -2.2, z: 5.1} {x: -16.2, y: -2.2, z: -5.1}
+The Carpet Is Lava: places of team 1 {x: 16.2, y: -2.2, z: -1.7} {x: 16.2, y: -2.2, z: 1.7} {x: 16.2, y: -2.2, z: -5.1} {x: 16.2, y: -2.2, z: 5.1}
+The Carpet Is Lava large: for teams of 3 to 4
+The Carpet Is Lava large: 2x floor couch 5.6 x 20 at x -22, z 0, from y -9.2 to -2.2
+The Carpet Is Lava large: 2x floor backrest 1.2 x 20 at x -18.6, z 0, from y -9.2 to -0.6
+The Carpet Is Lava large: 2x floor armrest 6.8 x 1.4 at x -21.4, z -10.7, from y -9.2 to -1
+The Carpet Is Lava large: 2x floor armrest 6.8 x 1.4 at x -21.4, z 10.7, from y -9.2 to -1
+The Carpet Is Lava large: floor coffee 8 x 11.4 at x 0, z 0, from y -1.6 to -0.8
+The Carpet Is Lava large: cover lavalamp 1.8 x 1.8 at x 0, z 0, from y -0.8 to 1.4
+The Carpet Is Lava large: 2x floor coffee 5 x 7 at x -12.2, z -4.6, from y -3.3 to -2.6
+The Carpet Is Lava large: 2x cover novels 1.6 x 1.8 at x -12.6, z -6.2, from y -2.6 to -1.2
+The Carpet Is Lava large: 2x cover novels 1.8 x 1.4 at x -1.2, z 4.9, from y -0.8 to 1
+The Carpet Is Lava large: 2x floor pouf 3.8 x 3.8 at x -13, z 4.4, from y -9.2 to -2.8
+The Carpet Is Lava large: 2x floor pouf 3 x 3 at x -9, z 7.1, from y -9.2 to -3.2
+The Carpet Is Lava large: 2x floor diner 1.2 x 3 at x -8.5, z -3.2, from y -9.2 to -0.2
+The Carpet Is Lava large: 2x floor diner 2.8 x 3 at x -6.5, z -3.2, from y -9.2 to -2.8
+The Carpet Is Lava large: 2x floor diner 1.2 x 3 at x -8.5, z 3.2, from y -9.2 to -0.2
+The Carpet Is Lava large: 2x floor diner 2.8 x 3 at x -6.5, z 3.2, from y -9.2 to -2.8
+The Carpet Is Lava large: 2x floor sidetable 3 x 3 at x -14.6, z -13, from y -9.2 to -1.6
+The Carpet Is Lava large: 2x floor bookcase 7 x 3.4 at x -8.4, z -16.4, from y -9.2 to -1
+The Carpet Is Lava large: 2x floor bookcase 5 x 3.4 at x -2.4, z -16.4, from y -9.2 to 1.4
+The Carpet Is Lava large: 2x floor bookcase 6.6 x 3.4 at x 3.4, z -16.4, from y -9.2 to 3.6
+The Carpet Is Lava large: 2x floor bookcase 4.6 x 3.4 at x 9, z -16.4, from y -9.2 to 5.6
+The Carpet Is Lava large: 2x floor shade 3.8 x 3.8 at x 14.8, z -16.6, from y 3.2 to 5.6
+The Carpet Is Lava large: 2x cover telly 3.6 x 0.7 at x -7.4, z -17.6, from y -1 to 1
+The Carpet Is Lava large: 2x floor easy 4 x 4 at x 14.4, z -11.4, from y -9.2 to -2.4
+The Carpet Is Lava large: 2x floor easy 4 x 1.2 at x 14.4, z -14, from y -9.2 to -0.2
+The Carpet Is Lava large: 2x floor pillows 3 x 3 at x -9.6, z 0, from y -9.2 to -4.4
+The Carpet Is Lava large: 2x floor pillows 3 x 2.4 at x -1, z -7.4, from y -9.2 to -4.4
+The Carpet Is Lava large: 2x floor pillows 2.6 x 2.4 at x 2.8, z -7.4, from y -9.2 to -4.4
+The Carpet Is Lava large: 2x floor robot 3 x 3 at x -8.6, z -13.1, from y -9.2 to -4.6, moves {x: 16.5, y: 0, z: 0, period: 12.5, phase: 0, rest: 0.1}
+The Carpet Is Lava large: places of team 0 {x: -22, y: -2.2, z: 3} {x: -22, y: -2.2, z: -3} {x: -22, y: -2.2, z: 8} {x: -22, y: -2.2, z: -8}
+The Carpet Is Lava large: places of team 1 {x: 22, y: -2.2, z: -3} {x: 22, y: -2.2, z: 3} {x: 22, y: -2.2, z: -8} {x: 22, y: -2.2, z: 8}
+Flamingo Crossing: for teams of 1 to 2
+Flamingo Crossing: 2x floor 5.6 x 33.6 at x -20.1, z 0, from y -9 to 0
+Flamingo Crossing: 2x floor trunk 34.6 x 2.6 at x 0, z 15.4, from y -1.2 to 0
+Flamingo Crossing: 2x cover stump 1.3 x 1.3 at x -6.228, z 14.8, from y 0 to 1.5
+Flamingo Crossing: 2x cover stump 1.3 x 1.3 at x 6.228, z 16, from y 0 to 1.5
+Flamingo Crossing: 2x floor flamingo 3.6 x 5.2 at x -13, z -8.4, from y -0.3 to 0.6, moves {x: 0, y: 0, z: 6.7, period: 9, phase: 0, rest: 0.06}
+Flamingo Crossing: 2x cover neck 1.3 x 1.5 at x -13, z -6.6, from y 0.6 to 3.2, moves {x: 0, y: 0, z: 6.7, period: 9, phase: 0, rest: 0.06}
+Flamingo Crossing: 2x floor flamingo 3.6 x 5.2 at x -13, z 8.4, from y -0.3 to 0.6, moves {x: 0, y: 0, z: -6.7, period: 9, phase: 0.5, rest: 0.06}
+Flamingo Crossing: 2x cover neck 1.3 x 1.5 at x -13, z 6.6, from y 0.6 to 3.2, moves {x: 0, y: 0, z: -6.7, period: 9, phase: 0.5, rest: 0.06}
+Flamingo Crossing: 2x floor flamingo 3.6 x 5.2 at x -6.9, z 8.4, from y 0.3 to 1.2, moves {x: 0, y: 0, z: -6.7, period: 7.2, phase: 0.3, rest: 0.06}
+Flamingo Crossing: 2x cover neck 1.3 x 1.5 at x -6.9, z 6.6, from y 1.2 to 3.8, moves {x: 0, y: 0, z: -6.7, period: 7.2, phase: 0.3, rest: 0.06}
+Flamingo Crossing: 2x floor flamingo 3.6 x 5.2 at x -6.9, z -8.4, from y 0.3 to 1.2, moves {x: 0, y: 0, z: 6.7, period: 7.2, phase: 0.8, rest: 0.06}
+Flamingo Crossing: 2x cover neck 1.3 x 1.5 at x -6.9, z -6.6, from y 1.2 to 3.8, moves {x: 0, y: 0, z: 6.7, period: 7.2, phase: 0.8, rest: 0.06}
+Flamingo Crossing: floor 5.2 x 10.4 at x 0, z 0, from y -9 to 1.8
+Flamingo Crossing: cover nest 2 x 2 at x 0, z 0, from y 1.8 to 4
+Flamingo Crossing: 2x cover palm 1 x 1 at x 1.2, z 4.6, from y 1.8 to 6.4
+Flamingo Crossing: 2x floor fronds 3.2 x 3.2 at x 1.2, z 4.6, from y 6.4 to 7
+Flamingo Crossing: 2x floor 4.6 x 3.2 at x 0, z 8.7, from y -9 to 0.6
+Flamingo Crossing: 2x floor lily 5 x 4.8 at x -9.95, z -10.6, from y -2.5 to -2
+Flamingo Crossing: 2x floor lily 5 x 4.8 at x -9.95, z -5.3, from y -2.5 to -2
+Flamingo Crossing: 2x floor lily 5 x 4.8 at x -9.95, z 0, from y -2.5 to -2
+Flamingo Crossing: 2x floor lily 5 x 4.8 at x -9.95, z 5.3, from y -2.5 to -2
+Flamingo Crossing: 2x floor lily 5 x 4.8 at x -9.95, z 10.6, from y -2.5 to -2
+Flamingo Crossing: 2x cover bush 1.2 x 5.6 at x -19, z 0, from y 0 to 1.55
+Flamingo Crossing: 2x cover bush 1.2 x 3.4 at x -19, z 9.6, from y 0 to 1.55
+Flamingo Crossing: 2x cover bush 1.2 x 3.4 at x -19, z -9.6, from y 0 to 1.55
+Flamingo Crossing: places of team 0 {x: -20.5, y: 0, z: -1.4} {x: -20.5, y: 0, z: 1.4} {x: -20.5, y: 0, z: -9.6} {x: -20.5, y: 0, z: 9.6}
+Flamingo Crossing: places of team 1 {x: 20.5, y: 0, z: 1.4} {x: 20.5, y: 0, z: -1.4} {x: 20.5, y: 0, z: 9.6} {x: 20.5, y: 0, z: -9.6}
+Flamingo Crossing large: for teams of 3 to 4
+Flamingo Crossing large: 2x floor 5.4 x 38.4 at x -22.4, z 0, from y -9 to 0
+Flamingo Crossing large: 2x floor trunk 39.4 x 2.7 at x 0, z 18, from y -1.2 to 0
+Flamingo Crossing large: 2x cover stump 1.3 x 1.3 at x -7.092, z 17.4, from y 0 to 1.5
+Flamingo Crossing large: 2x cover stump 1.3 x 1.3 at x 7.092, z 18.6, from y 0 to 1.5
+Flamingo Crossing large: 2x floor flamingo 3.6 x 5.2 at x -15.4, z -11, from y -0.3 to 0.6, moves {x: 0, y: 0, z: 4.9, period: 8, phase: 0, rest: 0.06}
+Flamingo Crossing large: 2x cover neck 1.3 x 1.5 at x -15.4, z -9.2, from y 0.6 to 3.2, moves {x: 0, y: 0, z: 4.9, period: 8, phase: 0, rest: 0.06}
+Flamingo Crossing large: 2x floor flamingo 3.6 x 5.2 at x -9.3, z 6.1, from y 0.3 to 1.2, moves {x: 0, y: 0, z: 4.9, period: 6.6, phase: 0.8, rest: 0.06}
+Flamingo Crossing large: 2x cover neck 1.3 x 1.5 at x -9.3, z 7.9, from y 1.2 to 3.8, moves {x: 0, y: 0, z: 4.9, period: 6.6, phase: 0.8, rest: 0.06}
+Flamingo Crossing large: 2x floor flamingo 3.6 x 5.2 at x -15.4, z 2.45, from y -0.3 to 0.6, moves {x: 0, y: 0, z: -4.9, period: 8, phase: 0.5, rest: 0.06}
+Flamingo Crossing large: 2x cover neck 1.3 x 1.5 at x -15.4, z 0.65, from y 0.6 to 3.2, moves {x: 0, y: 0, z: -4.9, period: 8, phase: 0.5, rest: 0.06}
+Flamingo Crossing large: 2x floor flamingo 3.6 x 5.2 at x -9.3, z 2.45, from y 0.3 to 1.2, moves {x: 0, y: 0, z: -4.9, period: 6.6, phase: 0.3, rest: 0.06}
+Flamingo Crossing large: 2x cover neck 1.3 x 1.5 at x -9.3, z 0.65, from y 1.2 to 3.8, moves {x: 0, y: 0, z: -4.9, period: 6.6, phase: 0.3, rest: 0.06}
+Flamingo Crossing large: 2x floor flamingo 3.6 x 5.2 at x -15.4, z 6.1, from y -0.3 to 0.6, moves {x: 0, y: 0, z: 4.9, period: 8, phase: 0, rest: 0.06}
+Flamingo Crossing large: 2x cover neck 1.3 x 1.5 at x -15.4, z 7.9, from y 0.6 to 3.2, moves {x: 0, y: 0, z: 4.9, period: 8, phase: 0, rest: 0.06}
+Flamingo Crossing large: 2x floor flamingo 3.6 x 5.2 at x -9.3, z -11, from y 0.3 to 1.2, moves {x: 0, y: 0, z: 4.9, period: 6.6, phase: 0.8, rest: 0.06}
+Flamingo Crossing large: 2x cover neck 1.3 x 1.5 at x -9.3, z -9.2, from y 1.2 to 3.8, moves {x: 0, y: 0, z: 4.9, period: 6.6, phase: 0.8, rest: 0.06}
+Flamingo Crossing large: floor 10 x 12.4 at x 0, z 0, from y -9 to 1.8
+Flamingo Crossing large: floor 5 x 5 at x 0, z 0, from y 1.8 to 4
+Flamingo Crossing large: 2x cover palm 1 x 1 at x -3, z 5.6, from y 1.8 to 6.4
+Flamingo Crossing large: 2x floor fronds 3.8 x 3.8 at x -3, z 5.6, from y 6.4 to 7
+Flamingo Crossing large: 2x floor 10 x 4 at x 0, z 10.4, from y -9 to 0.6
+Flamingo Crossing large: 2x cover nest 1.9 x 1.9 at x -3.95, z -2, from y 1.8 to 3.3
+Flamingo Crossing large: 2x floor lily 5 x 4.8 at x -12.35, z -11.4, from y -2.5 to -2
+Flamingo Crossing large: 2x floor lily 5 x 4.8 at x -12.35, z -5.7, from y -2.5 to -2
+Flamingo Crossing large: 2x floor lily 5 x 4.8 at x -12.35, z 0, from y -2.5 to -2
+Flamingo Crossing large: 2x floor lily 5 x 4.8 at x -12.35, z 5.7, from y -2.5 to -2
+Flamingo Crossing large: 2x floor lily 5 x 4.8 at x -12.35, z 11.4, from y -2.5 to -2
+Flamingo Crossing large: 2x cover bush 1.2 x 6.4 at x -21.4, z 0, from y 0 to 1.55
+Flamingo Crossing large: 2x cover bush 1.2 x 3.6 at x -21.4, z 10.4, from y 0 to 1.55
+Flamingo Crossing large: 2x cover bush 1.2 x 3.6 at x -21.4, z -10.4, from y 0 to 1.55
+Flamingo Crossing large: places of team 0 {x: -22.9, y: 0, z: -1.8} {x: -22.9, y: 0, z: 1.8} {x: -22.9, y: 0, z: -10.4} {x: -22.9, y: 0, z: 10.4}
+Flamingo Crossing large: places of team 1 {x: 22.9, y: 0, z: 1.8} {x: 22.9, y: 0, z: -1.8} {x: 22.9, y: 0, z: 10.4} {x: 22.9, y: 0, z: -10.4}
+The Wave: for teams of 1 to 2
+The Wave: floor pitch 29 x 16 at x 0, z 0, from y -1.8 to 0
+The Wave: 2x floor 29 x 2.6 at x 0, z -9.3, from y -3.4 to 0
+The Wave: 2x floor 29 x 3 at x 0, z -12.1, from y -1 to 4
+The Wave: 2x cover banner 29 x 0.6 at x 0, z -13.3, from y 4 to 5.4
+The Wave: 2x cover fan 3 x 2.4 at x -11.5, z -9.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1758, rest: 0.1}
+The Wave: 2x floor face 2.4 x 2.4 at x -11.5, z -9.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1758, rest: 0.1}
+The Wave: 2x cover fan 3 x 2.4 at x -6.9, z -9.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.0255, rest: 0.1}
+The Wave: 2x floor face 2.4 x 2.4 at x -6.9, z -9.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.0255, rest: 0.1}
+The Wave: 2x cover fan 3 x 2.4 at x -2.3, z -9.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.8752, rest: 0.1}
+The Wave: 2x floor face 2.4 x 2.4 at x -2.3, z -9.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.8752, rest: 0.1}
+The Wave: 2x cover grump 3 x 2.4 at x 2.3, z -9.3, from y 0 to 1.2
+The Wave: 2x floor frown 2.4 x 2.4 at x 2.3, z -9.3, from y 1.2 to 3
+The Wave: 2x cover fan 3 x 2.4 at x 6.9, z -9.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.5745, rest: 0.1}
+The Wave: 2x floor face 2.4 x 2.4 at x 6.9, z -9.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.5745, rest: 0.1}
+The Wave: 2x cover fan 3 x 2.4 at x 11.5, z -9.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4242, rest: 0.1}
+The Wave: 2x floor face 2.4 x 2.4 at x 11.5, z -9.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4242, rest: 0.1}
+The Wave: 2x floor fanatic 2.7 x 2.3 at x -9.2, z -11.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1758, rest: 0.1}
+The Wave: 2x floor fanatic 2.7 x 2.3 at x -4.6, z -11.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.0255, rest: 0.1}
+The Wave: 2x floor grouch 2.7 x 2.3 at x 0, z -11.8, from y 2.6 to 5.6
+The Wave: 2x floor fanatic 2.7 x 2.3 at x 4.6, z -11.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.7248, rest: 0.1}
+The Wave: 2x floor fanatic 2.7 x 2.3 at x 9.2, z -11.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.5745, rest: 0.1}
+The Wave: 2x floor 7.4 x 21.2 at x -18.2, z 0, from y -1.8 to 1.8
+The Wave: 2x cover goal 0.8 x 10.4 at x -14.1, z 0, from y 0 to 5.4
+The Wave: 2x cover kickers 1.4 x 11.8 at x -3.6, z -1.5, from y 0 to 5.4
+The Wave: cover football 2.2 x 2.2 at x 0, z 0, from y 0 to 2.2
+The Wave: 2x cover faker 1.5 x 3.6 at x -9, z -2.6, from y 0 to 1.4
+The Wave: 2x cover football 1.5 x 1.5 at x -9.4, z 4.6, from y 0 to 1.5
+The Wave: places of team 0 {x: -19.4, y: 1.8, z: -1.2} {x: -19.4, y: 1.8, z: 1.2} {x: -19.4, y: 1.8, z: -3.6} {x: -19.4, y: 1.8, z: 3.6}
+The Wave: places of team 1 {x: 19.4, y: 1.8, z: 1.2} {x: 19.4, y: 1.8, z: -1.2} {x: 19.4, y: 1.8, z: 3.6} {x: 19.4, y: 1.8, z: -3.6}
+The Wave large: for teams of 3 to 4
+The Wave large: floor pitch 42.8 x 18 at x 0, z 0, from y -1.8 to 0
+The Wave large: 2x floor 42.8 x 2.6 at x 0, z -10.3, from y -3.4 to 0
+The Wave large: 2x floor 42.8 x 3 at x 0, z -13.1, from y -1 to 4
+The Wave large: 2x cover banner 42.8 x 0.6 at x 0, z -14.3, from y 4 to 5.4
+The Wave large: 2x cover fan 3 x 2.4 at x -18.4, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4013, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x -18.4, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4013, rest: 0.1}
+The Wave large: 2x cover fan 3 x 2.4 at x -13.8, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.251, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x -13.8, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.251, rest: 0.1}
+The Wave large: 2x cover fan 3 x 2.4 at x -9.2, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1007, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x -9.2, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1007, rest: 0.1}
+The Wave large: 2x cover fan 3 x 2.4 at x -4.6, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.9503, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x -4.6, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.9503, rest: 0.1}
+The Wave large: 2x cover fan 3 x 2.4 at x 0, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.8, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x 0, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.8, rest: 0.1}
+The Wave large: 2x cover grump 3 x 2.4 at x 4.6, z -10.3, from y 0 to 1.2
+The Wave large: 2x floor frown 2.4 x 2.4 at x 4.6, z -10.3, from y 1.2 to 3
+The Wave large: 2x cover fan 3 x 2.4 at x 9.2, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4993, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x 9.2, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4993, rest: 0.1}
+The Wave large: 2x cover fan 3 x 2.4 at x 13.8, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.349, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x 13.8, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.349, rest: 0.1}
+The Wave large: 2x cover fan 3 x 2.4 at x 18.4, z -10.3, from y -3 to 1.2, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1987, rest: 0.1}
+The Wave large: 2x floor face 2.4 x 2.4 at x 18.4, z -10.3, from y -3 to 3, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1987, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x -16.1, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4013, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x -11.5, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.251, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x -6.9, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.1007, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x -2.3, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.9503, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x 2.3, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.8, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x 6.9, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.6497, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x 11.5, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.4993, rest: 0.1}
+The Wave large: 2x floor fanatic 2.7 x 2.3 at x 16.1, z -12.8, from y 0.2 to 5.6, moves {x: 0, y: 2.6, z: 0, period: 3.4, phase: 0.349, rest: 0.1}
+The Wave large: 2x floor 7.8 x 21.2 at x -25.3, z 0, from y -1.8 to 1.8
+The Wave large: 2x cover goal 0.8 x 10.4 at x -21, z 0, from y 0 to 5.4
+The Wave large: 2x cover kickers 1.4 x 13.8 at x -5, z -1.5, from y 0 to 5.4
+The Wave large: cover football 2.2 x 2.2 at x 0, z 0, from y 0 to 2.2
+The Wave large: 2x cover faker 1.5 x 3.6 at x -11.6, z 1.6, from y 0 to 1.4
+The Wave large: 2x cover faker 1.5 x 3.6 at x -17.6, z -5, from y 0 to 1.4
+The Wave large: 2x cover football 1.5 x 1.5 at x -9.6, z -4.4, from y 0 to 1.5
+The Wave large: 2x cover football 1.5 x 1.5 at x -14.6, z 6.2, from y 0 to 1.5
+The Wave large: places of team 0 {x: -26, y: 1.8, z: -1.2} {x: -26, y: 1.8, z: 1.2} {x: -26, y: 1.8, z: -3.6} {x: -26, y: 1.8, z: 3.6}
+The Wave large: places of team 1 {x: 26, y: 1.8, z: 1.2} {x: 26, y: 1.8, z: -1.2} {x: 26, y: 1.8, z: 3.6} {x: 26, y: 1.8, z: -3.6}
+Stuck Again: for teams of 1 to 2
+Stuck Again: floor home 6.4 x 6.4 at x 0, z 0, from y -9.4 to 5.4
+Stuck Again: cover rim 2.4 x 2.4 at x 0, z 0, from y 5.4 to 6.3
+Stuck Again: cover stuck 1.9 x 1.5 at x 0, z 0, from y 6.3 to 8.7
+Stuck Again: 2x floor street 15.4 x 29 at x -11.9, z 0, from y -1.8 to 0
+Stuck Again: 2x floor home 8.2 x 2.8 at x -10.3, z 2.9, from y 0 to 6.6
+Stuck Again: 2x floor home 8.2 x 1.6 at x -10.3, z 8.9, from y 0 to 6.6
+Stuck Again: 2x floor home 3.6 x 3.8 at x -8, z 6.2, from y 0 to 6.6
+Stuck Again: 2x floor mantel 0.8 x 3.8 at x -14, z 6.2, from y 4.7 to 6.6
+Stuck Again: 2x cover rim 5 x 0.6 at x -11.7, z 4, from y 6.6 to 7.3
+Stuck Again: 2x cover rim 5 x 0.6 at x -11.7, z 8.4, from y 6.6 to 7.3
+Stuck Again: 2x cover rim 0.6 x 3.8 at x -13.9, z 6.2, from y 6.6 to 7.3
+Stuck Again: 2x cover rim 0.6 x 3.8 at x -9.5, z 6.2, from y 6.6 to 7.3
+Stuck Again: 2x floor home 7.6 x 7.6 at x -10.2, z -6.2, from y 0 to 4.4
+Stuck Again: 2x floor home 5.2 x 5.2 at x 0, z -11, from y -9.4 to 9
+Stuck Again: 2x floor balcony 2.6 x 2.6 at x -3.9, z -10.6, from y 6.2 to 6.7
+Stuck Again: 2x floor boat 3.4 x 3.2 at x 0, z -5.8, from y -1 to 0
+Stuck Again: 2x floor shed 3 x 3.9 at x -12.6, z -0.45, from y 0 to 2.8
+Stuck Again: 2x floor present 2.6 x 2.6 at x -9.2, z -11.3, from y 0 to 1.5
+Stuck Again: 2x cover sack 1.9 x 1.9 at x -13.3, z 2.6, from y 6.6 to 8.1
+Stuck Again: 2x cover chimney 1.8 x 1.8 at x -12, z -7.8, from y 4.4 to 6.8
+Stuck Again: 2x cover snowman 1.7 x 1.7 at x -5.7, z -13.2, from y 0 to 2.3
+Stuck Again: 2x cover fir 1.9 x 1.9 at x -18.5, z 0.6, from y 0 to 2.6
+Stuck Again: places of team 0 {x: -17.6, y: 0, z: 4} {x: -17.6, y: 0, z: -3.6} {x: -17.6, y: 0, z: 8.4} {x: -17.6, y: 0, z: -9.6}
+Stuck Again: places of team 1 {x: 17.6, y: 0, z: -4} {x: 17.6, y: 0, z: 3.6} {x: 17.6, y: 0, z: -8.4} {x: 17.6, y: 0, z: 9.6}
+Stuck Again: pads {x: -11.7, y: 0, z: 6.2, w: 2.8, d: 2.8, up: 23.5}
+Stuck Again: pads {x: 11.7, y: 0, z: -6.2, w: 2.8, d: 2.8, up: 23.5}
+Stuck Again large: for teams of 3 to 4
+Stuck Again large: floor home 7.6 x 7.6 at x 0, z 0, from y -9.4 to 5.8
+Stuck Again large: cover rim 2.4 x 2.4 at x 0, z 0, from y 5.8 to 6.7
+Stuck Again large: cover stuck 1.9 x 1.5 at x 0, z 0, from y 6.7 to 9.1
+Stuck Again large: 2x floor street 20.4 x 38 at x -15, z 0, from y -1.8 to 0
+Stuck Again large: 2x floor home 9 x 3.1 at x -13.1, z 0.95, from y 0 to 7
+Stuck Again large: 2x floor home 9 x 1.7 at x -13.1, z 7.15, from y 0 to 7
+Stuck Again large: 2x floor home 4.4 x 3.8 at x -10.8, z 4.4, from y 0 to 7
+Stuck Again large: 2x floor mantel 0.8 x 3.8 at x -17.2, z 4.4, from y 4.7 to 7
+Stuck Again large: 2x cover rim 5 x 0.6 at x -14.9, z 2.2, from y 7 to 7.7
+Stuck Again large: 2x cover rim 5 x 0.6 at x -14.9, z 6.6, from y 7 to 7.7
+Stuck Again large: 2x cover rim 0.6 x 3.8 at x -17.1, z 4.4, from y 7 to 7.7
+Stuck Again large: 2x cover rim 0.6 x 3.8 at x -12.7, z 4.4, from y 7 to 7.7
+Stuck Again large: 2x floor home 8 x 2.6 at x -10.6, z 12.2, from y 0 to 6.6
+Stuck Again large: 2x floor home 8 x 1.2 at x -10.6, z 17.9, from y 0 to 6.6
+Stuck Again large: 2x floor home 3.4 x 3.8 at x -8.3, z 15.4, from y 0 to 6.6
+Stuck Again large: 2x floor mantel 0.8 x 3.8 at x -14.2, z 15.4, from y 4.7 to 6.6
+Stuck Again large: 2x cover rim 5 x 0.6 at x -11.9, z 13.2, from y 6.6 to 7.3
+Stuck Again large: 2x cover rim 5 x 0.6 at x -11.9, z 17.6, from y 6.6 to 7.3
+Stuck Again large: 2x cover rim 0.6 x 3.8 at x -14.1, z 15.4, from y 6.6 to 7.3
+Stuck Again large: 2x cover rim 0.6 x 3.8 at x -9.7, z 15.4, from y 6.6 to 7.3
+Stuck Again large: 2x floor home 9 x 8.4 at x -12.7, z -9.4, from y 0 to 4.6
+Stuck Again large: 2x floor home 6 x 6 at x 0, z -13, from y -9.4 to 9.3
+Stuck Again large: 2x floor balcony 2.8 x 2.8 at x -4.4, z -12.4, from y 6.4 to 6.9
+Stuck Again large: 2x floor boat 3.4 x 3.4 at x 0, z -6.9, from y -1 to 0
+Stuck Again large: 2x floor shed 3 x 4.6 at x -15.6, z -2.9, from y 0 to 2.8
+Stuck Again large: 2x floor present 2.6 x 2.6 at x -18.5, z -9.8, from y 0 to 1.5
+Stuck Again large: 2x floor present 2.6 x 2.6 at x -11, z -14.9, from y 0 to 1.5
+Stuck Again large: 2x cover sack 1.9 x 1.9 at x -16.4, z 0.5, from y 7 to 8.5
+Stuck Again large: 2x cover sack 1.9 x 1.9 at x -13.4, z 11.9, from y 6.6 to 8.1
+Stuck Again large: 2x cover chimney 1.8 x 1.8 at x -15, z -11.4, from y 4.6 to 7
+Stuck Again large: 2x cover snowman 1.7 x 1.7 at x -20.6, z -1.5, from y 0 to 2.3
+Stuck Again large: 2x cover snowman 1.7 x 1.7 at x -5.9, z 9.4, from y 0 to 2.3
+Stuck Again large: 2x cover fir 1.9 x 1.9 at x -20.4, z 10.4, from y 0 to 2.6
+Stuck Again large: places of team 0 {x: -23.2, y: 0, z: 4.4} {x: -23.2, y: 0, z: -7.6} {x: -23.2, y: 0, z: 1.4} {x: -23.2, y: 0, z: -10.8}
+Stuck Again large: places of team 1 {x: 23.2, y: 0, z: -4.4} {x: 23.2, y: 0, z: 7.6} {x: 23.2, y: 0, z: -1.4} {x: 23.2, y: 0, z: 10.8}
+Stuck Again large: pads {x: -14.9, y: 0, z: 4.4, w: 2.8, d: 2.8, up: 23.5}
+Stuck Again large: pads {x: 14.9, y: 0, z: -4.4, w: 2.8, d: 2.8, up: 23.5}
+Stuck Again large: pads {x: -11.9, y: 0, z: 15.4, w: 2.8, d: 2.8, up: 23.5}
+Stuck Again large: pads {x: 11.9, y: 0, z: -15.4, w: 2.8, d: 2.8, up: 23.5}
+Who Ate the Middle?: for teams of 1 to 2
+Who Ate the Middle?: floor cakeplate 36 x 28 at x 0, z 0, from y -4.2 to -3
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -16, z -12, from y -3 to 2.7
+Who Ate the Middle?: 2x floor layers 4 x 12 at x -12, z -8, from y -3 to 4.6
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -8, z -12, from y -3 to -1.1
+Who Ate the Middle?: 2x floor layers 8 x 4 at x -2, z -12, from y -3 to 4.6
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 4, z -12, from y -3 to 2.7
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -12, from y -3 to -1.1
+Who Ate the Middle?: 2x floor layers 8 x 4 at x 14, z -12, from y -3 to 4.6
+Who Ate the Middle?: 2x floor layers 4 x 12 at x -16, z -4, from y -3 to 4.6
+Who Ate the Middle?: 2x floor layers 4 x 8 at x -8, z -6, from y -3 to 0.8
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -4, z -8, from y -3 to 2.7
+Who Ate the Middle?: 2x floor layers 8 x 4 at x 2, z -8, from y -3 to -1.1
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -8, from y -3 to 0.8
+Who Ate the Middle?: 2x floor layers 4 x 8 at x 12, z -6, from y -3 to 2.7
+Who Ate the Middle?: 2x floor layers 4 x 8 at x 16, z -6, from y -3 to 4.6
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -4, z -4, from y -3 to -1.1
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -4, from y -3 to -1.1
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -12, z 0, from y -3 to 2.7
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -8, z 0, from y -3 to -1.1
+Who Ate the Middle?: floor lastpiece 4 x 4 at x 0, z 0, from y -3 to 6.5
+Who Ate the Middle?: 2x floor candle 2.4 x 2.4 at x -6, z -3, from y -1.1 to 6.5
+Who Ate the Middle?: 2x floor candle 2.4 x 2.4 at x 0, z -7, from y -1.1 to 6.5
+Who Ate the Middle?: 2x cover wafer 0.8 x 7.6 at x -14.6, z 0, from y 4.6 to 7.2
+Who Ate the Middle?: 2x cover cherry 1.8 x 1.8 at x -12.6, z -11.6, from y 4.6 to 6.2
+Who Ate the Middle?: 2x cover cherry 1.8 x 1.8 at x 1.4, z -12.6, from y 4.6 to 6.2
+Who Ate the Middle?: 2x cover chocolate 1 x 2.4 at x -11, z 6, from y 2.7 to 4.1
+Who Ate the Middle?: 2x cover chocolate 1 x 2.4 at x -6.6, z 3, from y -1.1 to 0.3
+Who Ate the Middle?: 2x cover chocolate 2.2 x 1 at x 2.6, z -6.6, from y -1.1 to 0.3
+Who Ate the Middle?: places of team 0 {x: -16.6, y: 4.6, z: -1.2} {x: -16.6, y: 4.6, z: 1.2} {x: -16.6, y: 4.6, z: -3.4} {x: -16.6, y: 4.6, z: 3.4}
+Who Ate the Middle?: places of team 1 {x: 16.6, y: 4.6, z: 1.2} {x: 16.6, y: 4.6, z: -1.2} {x: 16.6, y: 4.6, z: 3.4} {x: 16.6, y: 4.6, z: -3.4}
+Who Ate the Middle?: pads {x: -4, y: -3, z: 4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle?: pads {x: 4, y: -3, z: -4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: for teams of 3 to 4
+Who Ate the Middle? large: floor cakeplate 52 x 36 at x 0, z 0, from y -4.2 to -3
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -24, z -16, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor layers 8 x 8 at x -18, z -14, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x -12, z -14, from y -3 to -1.1
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x -8, z -14, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x -4, z -14, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x 0, z -14, from y -3 to 0.8
+Who Ate the Middle? large: 2x floor layers 8 x 8 at x 6, z -14, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 12 at x 12, z -12, from y -3 to -1.1
+Who Ate the Middle? large: 2x floor layers 8 x 8 at x 18, z -14, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 24, z -16, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor layers 4 x 16 at x -24, z -6, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 12 at x 24, z -8, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 12 at x -20, z -4, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z -8, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor layers 8 x 4 at x -10, z -8, from y -3 to 0.8
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -4, z -8, from y -3 to -1.1
+Who Ate the Middle? large: 2x floor layers 8 x 4 at x 6, z -8, from y -3 to -1.1
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 16, z -8, from y -3 to 0.8
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 20, z -8, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z -4, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -12, z -4, from y -3 to 0.8
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -8, z -4, from y -3 to -1.1
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 8, z -4, from y -3 to -1.1
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 12, z -4, from y -3 to 0.8
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 16, z -4, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 20, z -4, from y -3 to 4.6
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z 0, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -12, z 0, from y -3 to -1.1
+Who Ate the Middle? large: floor lastpiece 5 x 5 at x 0, z 0, from y -3 to 6.5
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x -9, z -4, from y -1.1 to 6.5
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 0, z -9, from y -3 to 6.5
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 6, z -4, from y -3 to 2.7
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 7, z 1, from y -3 to 4.6
+Who Ate the Middle? large: 2x cover wafer 0.8 x 11.6 at x -21.6, z 0, from y 4.6 to 7.2
+Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -21, z -9, from y 4.6 to 6.2
+Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -19.6, z 10, from y 4.6 to 6.2
+Who Ate the Middle? large: 2x cover chocolate 1 x 3 at x -15, z -14, from y 4.6 to 6
+Who Ate the Middle? large: 2x cover chocolate 3 x 1 at x 7, z -13, from y 4.6 to 6
+Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -7.6, z -15, from y 4.6 to 6.2
+Who Ate the Middle? large: 2x cover chocolate 1 x 2.6 at x -14.6, z 0, from y 2.7 to 4.1
+Who Ate the Middle? large: 2x cover chocolate 1 x 2.6 at x -10.8, z 1, from y -1.1 to 0.3
+Who Ate the Middle? large: 2x cover chocolate 2.6 x 1 at x 10, z -6.7, from y -1.1 to 0.3
+Who Ate the Middle? large: places of team 0 {x: -24.4, y: 4.6, z: -1.4} {x: -24.4, y: 4.6, z: 1.4} {x: -24.4, y: 4.6, z: -4.2} {x: -24.4, y: 4.6, z: 4.2}
+Who Ate the Middle? large: places of team 1 {x: 24.4, y: 4.6, z: 1.4} {x: 24.4, y: 4.6, z: -1.4} {x: 24.4, y: 4.6, z: 4.2} {x: 24.4, y: 4.6, z: -4.2}
+Who Ate the Middle? large: pads {x: 4.6, y: -3, z: 4.4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: pads {x: -4.6, y: -3, z: -4.4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: pads {x: -1.6, y: -3, z: 4.8, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: pads {x: 1.6, y: -3, z: -4.8, w: 2, d: 2, up: 24.6}
+Domino Effect: for teams of 1 to 2
+Domino Effect: 2x floor 8.8 x 24 at x -16.4, z 0, from y -2 to 0
+Domino Effect: floor doubleSix 4.6 x 3.8 at x 0, z 0, from y -9.4 to 4.8
+Domino Effect: 2x floor domino 1.6 x 2.4 at x -9.6, z -8.4, from y -3.2 to 1.5
+Domino Effect: 2x floor domino 1.8 x 2.9 at x -6, z -8.4, from y -3.2 to 3.1
+Domino Effect: 2x floor domino 2 x 3.4 at x -2, z -8.4, from y -3.2 to 4.8
+Domino Effect: 2x floor domino 2.2 x 3.9 at x 2.4, z -8.4, from y -9.4 to 6.5
+Domino Effect: 2x floor falling 2.4 x 4.4 at x 7.2, z -8.4, from y -3.6 to 8.2, moves {x: 0, y: -5.8, z: 0, period: 12, phase: 0.0002, rest: 0.3502}
+Domino Effect: 2x cover lowerpart 2.4 x 4.4 at x 7.2, z -8.4, from y -9.6 to -3.6
+Domino Effect: 2x floor net 11.4 x 6.6 at x -6.3, z -8.075, from y -4.4 to -3
+Domino Effect: 2x floor fallen 3.4 x 2.2 at x -10.3, z -5.8, from y -3.1 to -2.25
+Domino Effect: 2x floor fallen 2.2 x 2.2 at x -10.9, z -5.8, from y -2.25 to -1.5
+Domino Effect: 2x floor falling 1.6 x 2 at x -10, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.2534, rest: 0.4034}
+Domino Effect: 2x cover lowerpart 1.6 x 2 at x -10, z -3.6, from y -9.6 to -5.66
+Domino Effect: 2x floor falling 1.6 x 2 at x -6, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.22, rest: 0.4034}
+Domino Effect: 2x cover lowerpart 1.6 x 2 at x -6, z -3.6, from y -9.6 to -5.66
+Domino Effect: 2x floor falling 1.6 x 2 at x -2, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.1867, rest: 0.4034}
+Domino Effect: 2x cover lowerpart 1.6 x 2 at x -2, z -3.6, from y -9.6 to -5.66
+Domino Effect: 2x floor falling 1.6 x 2 at x 2, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.1534, rest: 0.4034}
+Domino Effect: 2x cover lowerpart 1.6 x 2 at x 2, z -3.6, from y -9.6 to -5.66
+Domino Effect: 2x floor falling 1.6 x 2 at x 6, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.12, rest: 0.4034}
+Domino Effect: 2x cover lowerpart 1.6 x 2 at x 6, z -3.6, from y -9.6 to -5.66
+Domino Effect: 2x floor falling 1.6 x 2 at x 10, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.0867, rest: 0.4034}
+Domino Effect: 2x cover lowerpart 1.6 x 2 at x 10, z -3.6, from y -9.6 to -5.66
+Domino Effect: 2x cover fist 2.4 x 2.6 at x -16.4, z -3.6, from y 0 to 2.3, moves {x: 1.2, y: 0, z: 0, period: 12, phase: 0.344, rest: 0.469}
+Domino Effect: 2x cover finger 3.2 x 1.1 at x -13.8, z -3.6, from y 0.9 to 1.9, moves {x: 1.2, y: 0, z: 0, period: 12, phase: 0.344, rest: 0.469}
+Domino Effect: 2x cover toybox 1.4 x 3.8 at x -14, z 8.4, from y 0 to 3.2
+Domino Effect: 2x cover die 2 x 2 at x -14.8, z 3.6, from y 0 to 2
+Domino Effect: 2x cover die 1.6 x 1.6 at x -15.6, z -8.4, from y 0 to 1.6
+Domino Effect: places of team 0 {x: -19.2, y: 0, z: -3.6} {x: -18, y: 0, z: 3.6} {x: -17, y: 0, z: 8.4} {x: -18.4, y: 0, z: -8.4}
+Domino Effect: places of team 1 {x: 19.2, y: 0, z: 3.6} {x: 18, y: 0, z: -3.6} {x: 17, y: 0, z: -8.4} {x: 18.4, y: 0, z: 8.4}
+Domino Effect large: for teams of 3 to 4
+Domino Effect large: 2x floor 8 x 38 at x -21, z 0, from y -2 to 0
+Domino Effect large: 2x floor 1 x 3.4 at x -16.5, z -3.6, from y -2 to 0
+Domino Effect large: floor doubleSix 4.6 x 3.8 at x 0, z 0, from y -9.4 to 5.4
+Domino Effect large: 2x floor domino 1.6 x 2.4 at x -14.4, z -8.4, from y -3.2 to 1.5
+Domino Effect large: 2x floor domino 1.7 x 2.7 at x -10.8, z -8.4, from y -3.2 to 3.1
+Domino Effect large: 2x floor domino 1.8 x 3 at x -6.8, z -8.4, from y -3.2 to 4.7
+Domino Effect large: 2x floor domino 1.9 x 3.3 at x -2.6, z -8.4, from y -9.4 to 6.3
+Domino Effect large: 2x floor domino 2 x 3.6 at x 2, z -8.4, from y -9.4 to 7.9
+Domino Effect large: 2x floor domino 2.1 x 4 at x 6.8, z -8.4, from y -9.4 to 9.5
+Domino Effect large: 2x floor falling 2.2 x 4.4 at x 12, z -8.4, from y -2.6 to 11.2, moves {x: 0, y: -6.8, z: 0, period: 12, phase: -0.0923, rest: 0.3243}
+Domino Effect large: 2x cover lowerpart 2.2 x 4.4 at x 12, z -8.4, from y -9.6 to -2.6
+Domino Effect large: 2x floor net 11.6 x 6.6 at x -11.2, z -8.075, from y -4.4 to -3
+Domino Effect large: 2x floor fallen 3.4 x 2.2 at x -15.3, z -5.8, from y -3.1 to -2.25
+Domino Effect large: 2x floor fallen 2.2 x 2.2 at x -15.9, z -5.8, from y -2.25 to -1.5
+Domino Effect large: 2x floor domino 1.6 x 2.4 at x -14.4, z 15.8, from y -3.2 to 1.5
+Domino Effect large: 2x floor domino 1.7 x 2.7 at x -10.8, z 15.8, from y -3.2 to 3.1
+Domino Effect large: 2x floor domino 1.8 x 3 at x -6.8, z 15.8, from y -3.2 to 4.7
+Domino Effect large: 2x floor domino 1.9 x 3.3 at x -2.6, z 15.8, from y -9.4 to 6.3
+Domino Effect large: 2x floor domino 2 x 3.6 at x 2, z 15.8, from y -9.4 to 7.9
+Domino Effect large: 2x floor domino 2.1 x 4 at x 6.8, z 15.8, from y -9.4 to 9.5
+Domino Effect large: 2x floor falling 2.2 x 4.4 at x 12, z 15.8, from y -2.6 to 11.2, moves {x: 0, y: -6.8, z: 0, period: 12, phase: -0.5923, rest: 0.3243}
+Domino Effect large: 2x cover lowerpart 2.2 x 4.4 at x 12, z 15.8, from y -9.6 to -2.6
+Domino Effect large: 2x floor net 11.6 x 6.6 at x -11.2, z 15.475, from y -4.4 to -3
+Domino Effect large: 2x floor fallen 3.4 x 2.2 at x -15.3, z 13.2, from y -3.1 to -2.25
+Domino Effect large: 2x floor fallen 2.2 x 2.2 at x -15.9, z 13.2, from y -2.25 to -1.5
+Domino Effect large: 2x floor falling 1.6 x 2 at x -14, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.2534, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x -14, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x floor falling 1.6 x 2 at x -10, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.22, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x -10, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x floor falling 1.6 x 2 at x -6, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.1867, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x -6, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x floor falling 1.6 x 2 at x -2, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.1534, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x -2, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x floor falling 1.6 x 2 at x 2, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.12, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x 2, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x floor falling 1.6 x 2 at x 6, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.0867, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x 6, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x floor falling 1.6 x 2 at x 10, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.0534, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x 10, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x floor falling 1.6 x 2 at x 14, z -3.6, from y -5.66 to 0.8, moves {x: 0, y: -3.74, z: 0, period: 12, phase: 0.02, rest: 0.4034}
+Domino Effect large: 2x cover lowerpart 1.6 x 2 at x 14, z -3.6, from y -9.6 to -5.66
+Domino Effect large: 2x cover fist 2.4 x 2.6 at x -20.4, z -3.6, from y 0 to 2.3, moves {x: 1.2, y: 0, z: 0, period: 12, phase: 0.344, rest: 0.469}
+Domino Effect large: 2x cover finger 3.2 x 1.1 at x -17.8, z -3.6, from y 0.9 to 1.9, moves {x: 1.2, y: 0, z: 0, period: 12, phase: 0.344, rest: 0.469}
+Domino Effect large: 2x cover toybox 1.4 x 3.8 at x -19, z 8.4, from y 0 to 3.2
+Domino Effect large: 2x cover toybox 1.4 x 3.8 at x -19, z -15.8, from y 0 to 3.2
+Domino Effect large: 2x cover die 2 x 2 at x -19.8, z 3.6, from y 0 to 2
+Domino Effect large: 2x cover die 1.6 x 1.6 at x -20.6, z -9, from y 0 to 1.6
+Domino Effect large: 2x cover die 1.6 x 1.6 at x -20.6, z 15.8, from y 0 to 1.6
+Domino Effect large: places of team 0 {x: -23.6, y: 0, z: -3.6} {x: -22.8, y: 0, z: 3.6} {x: -22, y: 0, z: 8.4} {x: -22, y: 0, z: -15.8}
+Domino Effect large: places of team 1 {x: 23.6, y: 0, z: 3.6} {x: 22.8, y: 0, z: -3.6} {x: 22, y: 0, z: -8.4} {x: 22, y: 0, z: 15.8}
+Flying Trapeze: for teams of 1 to 2
+Flying Trapeze: floor safetynet 28 x 20 at x 0, z 0, from y -0.8 to 0
+Flying Trapeze: cover elephant 3.6 x 2.2 at x 0, z 0, from y 0 to 2.8
+Flying Trapeze: 2x floor stand 7.5 x 20 at x -17.75, z 0, from y -1 to 4
+Flying Trapeze: 2x floor drum 3 x 9.2 at x -15.5, z 0, from y 4 to 6.6
+Flying Trapeze: 2x floor stool 3.2 x 3.2 at x -12.4, z -8, from y 0 to 2
+Flying Trapeze: 2x floor perch 3.2 x 3.2 at x -15.6, z -8.3, from y 8.8 to 9.4
+Flying Trapeze: 2x cover pole 0.8 x 0.8 at x -15.6, z -8.3, from y 4 to 8.8
+Flying Trapeze: 2x floor perch 3.2 x 3.2 at x -15.6, z 8.3, from y 8.8 to 9.4
+Flying Trapeze: 2x cover pole 0.8 x 0.8 at x -15.6, z 8.3, from y 4 to 8.8
+Flying Trapeze: 2x floor wire 11.7 x 1.2 at x -8.15, z 8.3, from y 9 to 9.4
+Flying Trapeze: 2x floor wire 11.7 x 1.2 at x 8.15, z 8.3, from y 9 to 9.4
+Flying Trapeze: 2x cover popcorn 1.9 x 1.9 at x -20.4, z -8.9, from y 4 to 5.8
+Flying Trapeze: 2x cover ball 1.8 x 1.8 at x -8.6, z -1.8, from y 0 to 1.7
+Flying Trapeze: 2x floor trapeze 3 x 3 at x -9.3, z -3.1, from y 6.2 to 6.6, moves {x: 1.5, y: 0, z: 0, period: 2.8, phase: 0, rest: 0.1}
+Flying Trapeze: 2x floor trapeze 3 x 3 at x -1.6, z -3.1, from y 6.2 to 6.6, moves {x: 3.2, y: 0, z: 0, period: 2.8, phase: 0.5, rest: 0.1}
+Flying Trapeze: 2x floor trapeze 3 x 3 at x -9.3, z 3.1, from y 6.2 to 6.6, moves {x: 1.5, y: 0, z: 0, period: 2.8, phase: 0.5, rest: 0.1}
+Flying Trapeze: places of team 0 {x: -19.4, y: 4, z: -1.2} {x: -19.4, y: 4, z: 1.2} {x: -19.4, y: 4, z: -3.4} {x: -19.4, y: 4, z: 3.4}
+Flying Trapeze: places of team 1 {x: 19.4, y: 4, z: 1.2} {x: 19.4, y: 4, z: -1.2} {x: 19.4, y: 4, z: 3.4} {x: 19.4, y: 4, z: -3.4}
+Flying Trapeze: pads {x: -4.7, y: 0, z: 6.15, w: 2, d: 2, up: 24}
+Flying Trapeze: pads {x: 4.7, y: 0, z: -6.15, w: 2, d: 2, up: 24}
+Flying Trapeze: pads {x: 4.7, y: 0, z: 6.15, w: 2, d: 2, up: 24}
+Flying Trapeze: pads {x: -4.7, y: 0, z: -6.15, w: 2, d: 2, up: 24}
+Flying Trapeze: pads {x: -20, y: 4, z: 8, w: 2, d: 2, up: 20}
+Flying Trapeze: pads {x: 20, y: 4, z: -8, w: 2, d: 2, up: 20}
+Flying Trapeze large: for teams of 3 to 4
+Flying Trapeze large: floor safetynet 39 x 29 at x 0, z 0, from y -0.8 to 0
+Flying Trapeze large: floor perch 4 x 4.6 at x 0, z 0, from y 6 to 6.6
+Flying Trapeze large: cover pole 1.2 x 1.2 at x 0, z 0, from y 0 to 6
+Flying Trapeze large: 2x floor stand 8.4 x 30 at x -23.7, z 0, from y -1 to 4
+Flying Trapeze large: 2x floor drum 3 x 3.4 at x -21, z 0, from y 4 to 6.6
+Flying Trapeze large: 2x floor drum 3 x 4 at x -21, z 7.2, from y 4 to 6.6
+Flying Trapeze large: 2x floor drum 3 x 4 at x -21, z -7.2, from y 4 to 6.6
+Flying Trapeze large: 2x floor stool 3.2 x 3.2 at x -17.9, z 13, from y 0 to 2
+Flying Trapeze large: 2x floor perch 3.2 x 3.2 at x -21.1, z 13, from y 8.8 to 9.4
+Flying Trapeze large: 2x cover pole 0.8 x 0.8 at x -21.1, z 13, from y 4 to 8.8
+Flying Trapeze large: 2x floor perch 3.2 x 3.2 at x -21.1, z -13, from y 8.8 to 9.4
+Flying Trapeze large: 2x cover pole 0.8 x 0.8 at x -21.1, z -13, from y 4 to 8.8
+Flying Trapeze large: 2x floor perch 3.2 x 3.2 at x 0, z 13, from y 8.8 to 9.4
+Flying Trapeze large: 2x cover pole 0.8 x 0.8 at x 0, z 13, from y 0 to 8.8
+Flying Trapeze large: 2x floor wire 13.4 x 1.2 at x -12.8, z 13, from y 9 to 9.4
+Flying Trapeze large: 2x floor wire 13.4 x 1.2 at x 12.8, z 13, from y 9 to 9.4
+Flying Trapeze large: 2x cover elephant 3.6 x 2.2 at x -4.4, z 3.6, from y 0 to 2.8
+Flying Trapeze large: 2x cover ball 1.8 x 1.8 at x -12.6, z 10.4, from y 0 to 1.7
+Flying Trapeze large: 2x cover ball 1.8 x 1.8 at x -13, z -9.6, from y 0 to 1.7
+Flying Trapeze large: 2x cover popcorn 1.9 x 1.9 at x -3, z -10.8, from y 0 to 1.8
+Flying Trapeze large: 2x cover popcorn 1.9 x 1.9 at x -26.8, z 10, from y 4 to 5.8
+Flying Trapeze large: 2x cover popcorn 1.9 x 1.9 at x -26.8, z -10.4, from y 4 to 5.8
+Flying Trapeze large: 2x cover popcorn 1.9 x 1.9 at x -26.8, z -4.2, from y 4 to 5.8
+Flying Trapeze large: 2x floor trapeze 3.2 x 3 at x -14.7, z -7.2, from y 6.2 to 6.6, moves {x: 1.9, y: 0, z: 0, period: 2.8, phase: 0, rest: 0.1}
+Flying Trapeze large: 2x floor trapeze 3.2 x 3 at x -6.4, z -7.2, from y 6.2 to 6.6, moves {x: 3.2, y: 0, z: 0, period: 2.8, phase: 0.5, rest: 0.1}
+Flying Trapeze large: 2x floor trapeze 3.2 x 3 at x -14.7, z 7.2, from y 6.2 to 6.6, moves {x: 1.9, y: 0, z: 0, period: 2.8, phase: 0, rest: 0.1}
+Flying Trapeze large: 2x floor trapeze 3.2 x 3 at x -6.4, z 7.2, from y 6.2 to 6.6, moves {x: 3.2, y: 0, z: 0, period: 2.8, phase: 0.5, rest: 0.1}
+Flying Trapeze large: 2x floor trapeze 2.8 x 3 at x -14.9, z 0, from y 6.2 to 6.6, moves {x: 0.9, y: 0, z: 0, period: 2.8, phase: 0.25, rest: 0.1}
+Flying Trapeze large: 2x floor trapeze 2.8 x 3 at x -8, z 0, from y 6.2 to 6.6, moves {x: 1.4, y: 0, z: 0, period: 2.8, phase: 0.75, rest: 0.1}
+Flying Trapeze large: places of team 0 {x: -25.4, y: 4, z: -1.1} {x: -25.4, y: 4, z: 1.1} {x: -25.4, y: 4, z: 7.2} {x: -25.4, y: 4, z: -7.2}
+Flying Trapeze large: places of team 1 {x: 25.4, y: 4, z: 1.1} {x: 25.4, y: 4, z: -1.1} {x: 25.4, y: 4, z: -7.2} {x: 25.4, y: 4, z: 7.2}
+Flying Trapeze large: pads {x: -10, y: 0, z: -3.6, w: 2, d: 2, up: 21.1}
+Flying Trapeze large: pads {x: 10, y: 0, z: 3.6, w: 2, d: 2, up: 21.1}
+Flying Trapeze large: pads {x: -8.4, y: 0, z: 10.55, w: 2, d: 2, up: 24}
+Flying Trapeze large: pads {x: 8.4, y: 0, z: -10.55, w: 2, d: 2, up: 24}
+Flying Trapeze large: pads {x: -10, y: 0, z: -10.55, w: 2, d: 2, up: 24}
+Flying Trapeze large: pads {x: 10, y: 0, z: 10.55, w: 2, d: 2, up: 24}
+Flying Trapeze large: pads {x: -26, y: 4, z: 13, w: 2, d: 2, up: 20}
+Flying Trapeze large: pads {x: 26, y: 4, z: -13, w: 2, d: 2, up: 20}
+Walk the Plank: for teams of 1 to 2
+Walk the Plank: 2x floor galleon 12 x 28 at x -13, z 0, from y -7 to 0
+Walk the Plank: 2x floor prow 12 x 4 at x -13, z -12, from y 0 to 2.4
+Walk the Plank: 2x floor nose 7 x 3.4 at x -13, z -15.7, from y -7 to 2.4
+Walk the Plank: 2x floor quarter 12 x 4 at x -13, z 12, from y 0 to 2.4
+Walk the Plank: 2x cover bulwark 0.5 x 20 at x -18.75, z 0, from y 0 to 0.9
+Walk the Plank: 2x floor cabin 4 x 11.2 at x -13, z 0, from y 0 to 2.6
+Walk the Plank: 2x cover timber 1.1 x 1.1 at x -12, z -2, from y 2.6 to 7.4
+Walk the Plank: 2x floor crowsnest 3.4 x 3.4 at x -12, z -2, from y 7.4 to 7.8
+Walk the Plank: 2x floor yard 12.3 x 2 at x -7.85, z 0, from y 4.8 to 5.2
+Walk the Plank: 2x floor gangplank 5.5 x 1.8 at x -4.25, z 6.5, from y -0.4 to 0
+Walk the Plank: 2x floor gangplank 5.5 x 1.8 at x -4.25, z -5.5, from y -0.4 to 0
+Walk the Plank: floor spine 3.2 x 22.4 at x 0, z 0, from y -8.5 to -4
+Walk the Plank: 2x floor monster 4.6 x 4.8 at x 0, z -13.2, from y -8.5 to 1
+Walk the Plank: floor hump 5.6 x 5.4 at x 0, z 0, from y -8 to -2
+Walk the Plank: 2x floor hump 6.6 x 5.6 at x 0, z 6.2, from y -8.2 to -2.2
+Walk the Plank: 2x floor dinghy 3.2 x 5 at x -5.2, z 3.4, from y -3.3 to -2.4
+Walk the Plank: 2x cover bulwark 0.5 x 2.8 at x -7.25, z -8.6, from y 0 to 0.9
+Walk the Plank: 2x cover bulwark 0.5 x 3 at x -7.25, z -2.3, from y 0 to 0.9
+Walk the Plank: 2x cover bulwark 0.5 x 1.8 at x -7.25, z 9.1, from y 0 to 0.9
+Walk the Plank: 2x cover cannon 1.9 x 1.3 at x -7, z 0, from y 0 to 1.3
+Walk the Plank: 2x cover keg 1.4 x 1.4 at x -10.3, z -2.4, from y 0 to 1.7
+Walk the Plank: 2x cover keg 1.4 x 1.4 at x -17.4, z 8.6, from y 0 to 1.7
+Walk the Plank: 2x cover bananas 2 x 2 at x -13, z 7.7, from y 0 to 1.4
+Walk the Plank: 2x cover bananas 2 x 2 at x -13.6, z -7.9, from y 0 to 1.4
+Walk the Plank: 2x cover loot 1.5 x 2.2 at x -13.4, z 12.4, from y 2.4 to 3.7
+Walk the Plank: 2x cover privy 1.7 x 1.7 at x -17.4, z 12.4, from y 2.4 to 4.8
+Walk the Plank: places of team 0 {x: -16.8, y: 0, z: -1.6} {x: -16.8, y: 0, z: 1.6} {x: -16.8, y: 0, z: -4.8} {x: -16.8, y: 0, z: 4.8}
+Walk the Plank: places of team 1 {x: 16.8, y: 0, z: 1.6} {x: 16.8, y: 0, z: -1.6} {x: 16.8, y: 0, z: 4.8} {x: 16.8, y: 0, z: -4.8}
+Walk the Plank: pads {x: 0, y: -2, z: 0, w: 2, d: 2, up: 21.1}
+Walk the Plank large: for teams of 3 to 4
+Walk the Plank large: 2x floor galleon 12 x 40 at x -14, z 0, from y -7 to 0
+Walk the Plank large: 2x floor prow 12 x 4.4 at x -14, z -17.8, from y 0 to 2.4
+Walk the Plank large: 2x floor nose 7 x 3.4 at x -14, z -21.7, from y -7 to 2.4
+Walk the Plank large: 2x floor quarter 12 x 6 at x -14, z 17, from y 0 to 2.4
+Walk the Plank large: 2x cover bulwark 0.5 x 29.6 at x -19.75, z -0.8, from y 0 to 0.9
+Walk the Plank large: 2x floor quarter 12 x 3 at x -14, z 18.5, from y 2.4 to 4.8
+Walk the Plank large: 2x floor cabin 4 x 7 at x -14, z 6.5, from y 0 to 2.6
+Walk the Plank large: 2x floor cabin 4 x 7 at x -14, z -6.5, from y 0 to 2.6
+Walk the Plank large: 2x cover timber 1.1 x 1.1 at x -13.4, z 5, from y 2.6 to 7.4
+Walk the Plank large: 2x floor crowsnest 3.4 x 3.4 at x -13.4, z 5, from y 7.4 to 7.8
+Walk the Plank large: 2x floor yard 13 x 2 at x -8.5, z 7, from y 4.8 to 5.2
+Walk the Plank large: 2x cover timber 1.1 x 1.1 at x -13.4, z -5, from y 2.6 to 7.4
+Walk the Plank large: 2x floor crowsnest 3.4 x 3.4 at x -13.4, z -5, from y 7.4 to 7.8
+Walk the Plank large: 2x floor yard 13 x 2 at x -8.5, z -7, from y 4.8 to 5.2
+Walk the Plank large: 2x floor yard 1.6 x 12 at x -10, z 0, from y 4.8 to 5.2
+Walk the Plank large: 2x floor gangplank 5.8 x 1.8 at x -5.1, z 12.5, from y -0.4 to 0
+Walk the Plank large: 2x floor gangplank 5.8 x 1.8 at x -5.1, z 0.5, from y -0.4 to 0
+Walk the Plank large: 2x floor gangplank 5.8 x 1.8 at x -5.1, z -11.5, from y -0.4 to 0
+Walk the Plank large: floor spine 3.2 x 31.2 at x 0, z 0, from y -8.5 to -4
+Walk the Plank large: 2x floor monster 5.2 x 4.8 at x 0, z -17.6, from y -8.5 to 1
+Walk the Plank large: floor hump 6.8 x 5.6 at x 0, z 0, from y -8 to -2
+Walk the Plank large: 2x floor hump 6 x 3.8 at x 0, z 6.5, from y -8.2 to -2.2
+Walk the Plank large: 2x floor hump 7.2 x 5 at x 0, z 11.8, from y -8.4 to -2.4
+Walk the Plank large: 2x floor dinghy 3.2 x 13 at x -6.2, z 0, from y -3.3 to -2.4
+Walk the Plank large: 2x cover bulwark 0.5 x 2.4 at x -8.25, z -14.4, from y 0 to 0.9
+Walk the Plank large: 2x cover bulwark 0.5 x 1.9 at x -8.25, z -8.85, from y 0 to 0.9
+Walk the Plank large: 2x cover bulwark 0.5 x 2.7 at x -8.25, z 7.35, from y 0 to 0.9
+Walk the Plank large: 2x cover cannon 1.9 x 1.3 at x -8, z -7.2, from y 0 to 1.3
+Walk the Plank large: 2x cover cannon 1.9 x 1.3 at x -8, z 9.4, from y 0 to 1.3
+Walk the Plank large: 2x cover bananas 2.4 x 2.6 at x -13.8, z 0, from y 0 to 2.6
+Walk the Plank large: 2x cover keg 1.4 x 1.4 at x -12.6, z 15.4, from y 2.4 to 4.1
+Walk the Plank large: 2x cover keg 1.4 x 1.4 at x -13, z -14.6, from y 0 to 1.7
+Walk the Plank large: 2x cover keg 1.4 x 1.4 at x -18.4, z -12.6, from y 0 to 1.7
+Walk the Plank large: 2x cover bananas 2 x 2 at x -15.6, z 12.7, from y 0 to 1.4
+Walk the Plank large: 2x cover loot 1.5 x 2.2 at x -17, z 15.4, from y 2.4 to 3.7
+Walk the Plank large: 2x cover privy 1.7 x 1.7 at x -18.4, z 18.4, from y 4.8 to 7.2
+Walk the Plank large: places of team 0 {x: -17.8, y: 0, z: 4.8} {x: -17.8, y: 0, z: -4.8} {x: -17.8, y: 0, z: 8} {x: -17.8, y: 0, z: -8}
+Walk the Plank large: places of team 1 {x: 17.8, y: 0, z: -4.8} {x: 17.8, y: 0, z: 4.8} {x: 17.8, y: 0, z: -8} {x: 17.8, y: 0, z: 8}
+Walk the Plank large: pads {x: 0, y: -2.2, z: 7, w: 2, d: 2, up: 21.1}
+Walk the Plank large: pads {x: 0, y: -2.2, z: -7, w: 2, d: 2, up: 21.1}
+Belly Flop: for teams of 1 to 2
+Belly Flop: floor pool 18 x 24 at x 0, z 0, from y -2.4 to -1.5
+Belly Flop: 2x floor poolside 10.6 x 27.2 at x -14.3, z 0, from y -2.4 to 0
+Belly Flop: 2x floor poolrim 18 x 1.6 at x 0, z 12.8, from y -2.4 to 0
+Belly Flop: 2x floor jury 9 x 3.6 at x 0, z 13, from y -1.5 to 1.2
+Belly Flop: 2x cover penguin 1.4 x 1.4 at x -2.5, z 14.1, from y 1.2 to 3.1
+Belly Flop: 2x cover penguin 1.4 x 1.4 at x 0, z 14.1, from y 1.2 to 3.1
+Belly Flop: 2x cover penguin 1.4 x 1.4 at x 2.5, z 14.1, from y 1.2 to 3.1
+Belly Flop: 2x floor landing 5.6 x 5.6 at x -14.8, z 6, from y 2.4 to 3
+Belly Flop: 2x floor landing 7.2 x 5.6 at x -15.6, z -6, from y 5.4 to 6
+Belly Flop: 2x floor landing 7.2 x 5.6 at x -15.6, z 6, from y 8.4 to 9
+Belly Flop: 2x cover pillar 1.6 x 3 at x -18.4, z 6, from y 0 to 8.4
+Belly Flop: 2x cover pillar 1.6 x 3 at x -18.4, z -6, from y 0 to 5.4
+Belly Flop: 2x floor springboard 8 x 2.4 at x -8, z 6, from y 2.6 to 3
+Belly Flop: 2x floor springboard 14 x 2.4 at x -5, z -6, from y 5.6 to 6
+Belly Flop: 2x floor springboard 5.5 x 2.4 at x -9.25, z 6, from y 8.6 to 9
+Belly Flop: 2x cover height 0.5 x 1.3 at x -12.4, z 8.15, from y 3 to 5
+Belly Flop: 2x cover height 0.5 x 1.3 at x -12.4, z -8.15, from y 6 to 8
+Belly Flop: 2x cover height 0.5 x 1.3 at x -12.4, z 8.15, from y 9 to 11
+Belly Flop: 2x floor stair 3 x 3 at x -14.6, z 12.1, from y 1 to 1.5
+Belly Flop: 2x floor stair 3 x 3 at x -10.4, z 0, from y 4 to 4.5
+Belly Flop: 2x floor stair 3 x 3 at x -17.2, z 0, from y 7 to 7.5
+Belly Flop: 2x cover afraid 1.4 x 1.4 at x -18, z 4.2, from y 9 to 10.9
+Belly Flop: 2x cover cabins 1.4 x 8 at x -10.6, z 0, from y 0 to 2.6
+Belly Flop: 2x cover coolbox 2 x 1.4 at x -11.4, z -10.6, from y 0 to 1.4
+Belly Flop: 2x floor crocodile 4.6 x 3.8 at x -5, z -2, from y -1.5 to 0
+Belly Flop: 2x floor snout 2.4 x 2.4 at x -1.5, z -2, from y -1.5 to 0
+Belly Flop: 2x cover eyes 1.4 x 1.6 at x -3.6, z -2, from y 0 to 1.3
+Belly Flop: places of team 0 {x: -15, y: 0, z: -1.4} {x: -15, y: 0, z: 1.4} {x: -12.8, y: 0, z: -1.4} {x: -12.8, y: 0, z: 1.4}
+Belly Flop: places of team 1 {x: 15, y: 0, z: 1.4} {x: 15, y: 0, z: -1.4} {x: 12.8, y: 0, z: 1.4} {x: 12.8, y: 0, z: -1.4}
+Belly Flop: pads {x: -4.6, y: 3, z: 6, w: 1.2, d: 2.4, up: 15.5}
+Belly Flop: pads {x: 4.6, y: 3, z: -6, w: 1.2, d: 2.4, up: 15.5}
+Belly Flop: pads {x: 1.4, y: 6, z: -6, w: 1.2, d: 2.4, up: 15.5}
+Belly Flop: pads {x: -1.4, y: 6, z: 6, w: 1.2, d: 2.4, up: 15.5}
+Belly Flop: pads {x: -7.1, y: 9, z: 6, w: 1.2, d: 2.4, up: 15.5}
+Belly Flop: pads {x: 7.1, y: 9, z: -6, w: 1.2, d: 2.4, up: 15.5}
+Belly Flop: belts {x: -4.5, y: -1.5, z: -6, w: 9, d: 12, vx: -5, vz: 0}
+Belly Flop: belts {x: 4.5, y: -1.5, z: 6, w: 9, d: 12, vx: 5, vz: 0}
+Belly Flop: belts {x: -4.5, y: -1.5, z: 6, w: 9, d: 12, vx: -5, vz: 0}
+Belly Flop: belts {x: 4.5, y: -1.5, z: -6, w: 9, d: 12, vx: 5, vz: 0}
+Belly Flop large: for teams of 3 to 4
+Belly Flop large: floor pool 24 x 34 at x 0, z 0, from y -2.4 to -1.5
+Belly Flop large: 2x floor poolside 13 x 37.2 at x -18.5, z 0, from y -2.4 to 0
+Belly Flop large: 2x floor poolrim 24 x 1.6 at x 0, z 17.8, from y -2.4 to 0
+Belly Flop large: 2x floor jury 14 x 3.6 at x 0, z 18, from y -1.5 to 1.2
+Belly Flop large: 2x cover penguin 1.4 x 1.4 at x -5, z 19.1, from y 1.2 to 3.1
+Belly Flop large: 2x cover penguin 1.4 x 1.4 at x -2.5, z 19.1, from y 1.2 to 3.1
+Belly Flop large: 2x cover penguin 1.4 x 1.4 at x 0, z 19.1, from y 1.2 to 3.1
+Belly Flop large: 2x cover penguin 1.4 x 1.4 at x 2.5, z 19.1, from y 1.2 to 3.1
+Belly Flop large: 2x cover penguin 1.4 x 1.4 at x 5, z 19.1, from y 1.2 to 3.1
+Belly Flop large: 2x floor landing 6 x 6 at x -18.4, z 8, from y 2.4 to 3
+Belly Flop large: 2x floor landing 7.6 x 6 at x -19.2, z -8, from y 5.4 to 6
+Belly Flop large: 2x floor landing 7.6 x 6 at x -19.2, z 8, from y 8.4 to 9
+Belly Flop large: 2x cover pillar 1.6 x 3 at x -22.2, z 8, from y 0 to 8.4
+Belly Flop large: 2x cover pillar 1.6 x 3 at x -22.2, z -8, from y 0 to 5.4
+Belly Flop large: 2x floor springboard 11.4 x 2.8 at x -9.7, z 8, from y 2.6 to 3
+Belly Flop large: 2x floor springboard 17.4 x 2.8 at x -6.7, z -8, from y 5.6 to 6
+Belly Flop large: 2x floor springboard 8.9 x 2.8 at x -10.95, z 8, from y 8.6 to 9
+Belly Flop large: 2x cover height 0.5 x 1.3 at x -15.8, z 10.35, from y 3 to 5
+Belly Flop large: 2x cover height 0.5 x 1.3 at x -15.8, z -10.35, from y 6 to 8
+Belly Flop large: 2x cover height 0.5 x 1.3 at x -15.8, z 10.35, from y 9 to 11
+Belly Flop large: 2x floor stair 3.4 x 3.4 at x -18.4, z 15.4, from y 1 to 1.5
+Belly Flop large: 2x floor stair 3.4 x 3.4 at x -13.6, z 0, from y 4 to 4.5
+Belly Flop large: 2x floor stair 3.4 x 3.4 at x -21.6, z 0, from y 7 to 7.5
+Belly Flop large: 2x cover afraid 1.4 x 1.4 at x -22, z 6, from y 9 to 10.9
+Belly Flop large: 2x cover cabins 1.4 x 11.2 at x -14, z 0, from y 0 to 2.6
+Belly Flop large: 2x cover cabins 1.4 x 3 at x -20, z 9.5, from y 0 to 2.6
+Belly Flop large: 2x cover coolbox 2 x 1.4 at x -15.4, z 11.6, from y 0 to 1.4
+Belly Flop large: 2x cover coolbox 2 x 1.4 at x -16.4, z -13.4, from y 0 to 1.4
+Belly Flop large: 2x floor crocodile 4.6 x 3.8 at x -7, z -2.6, from y -1.5 to 0
+Belly Flop large: 2x floor snout 2.4 x 2.4 at x -3.5, z -2.6, from y -1.5 to 0
+Belly Flop large: 2x cover eyes 1.4 x 1.6 at x -5.6, z -2.6, from y 0 to 1.3
+Belly Flop large: 2x floor melon 4.4 x 3 at x -6.4, z 4, from y -1.5 to 0
+Belly Flop large: 2x floor melon 4.4 x 3 at x -4.6, z -12, from y -1.5 to 0
+Belly Flop large: places of team 0 {x: -21.6, y: 0, z: 1.6} {x: -21.6, y: 0, z: -1.6} {x: -18.4, y: 0, z: 1.6} {x: -18.4, y: 0, z: -1.6}
+Belly Flop large: places of team 1 {x: 21.6, y: 0, z: -1.6} {x: 21.6, y: 0, z: 1.6} {x: 18.4, y: 0, z: -1.6} {x: 18.4, y: 0, z: 1.6}
+Belly Flop large: pads {x: -4.6, y: 3, z: 8, w: 1.2, d: 2.8, up: 15.5}
+Belly Flop large: pads {x: 4.6, y: 3, z: -8, w: 1.2, d: 2.8, up: 15.5}
+Belly Flop large: pads {x: 1.4, y: 6, z: -8, w: 1.2, d: 2.8, up: 15.5}
+Belly Flop large: pads {x: -1.4, y: 6, z: 8, w: 1.2, d: 2.8, up: 15.5}
+Belly Flop large: pads {x: -7.1, y: 9, z: 8, w: 1.2, d: 2.8, up: 15.5}
+Belly Flop large: pads {x: 7.1, y: 9, z: -8, w: 1.2, d: 2.8, up: 15.5}
+Belly Flop large: belts {x: -6, y: -1.5, z: -8.5, w: 12, d: 17, vx: -5, vz: 0}
+Belly Flop large: belts {x: 6, y: -1.5, z: 8.5, w: 12, d: 17, vx: 5, vz: 0}
+Belly Flop large: belts {x: -6, y: -1.5, z: 8.5, w: 12, d: 17, vx: -5, vz: 0}
+Belly Flop large: belts {x: 6, y: -1.5, z: -8.5, w: 12, d: 17, vx: 5, vz: 0}

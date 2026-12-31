@@ -33,6 +33,11 @@ test('the words about glass and pads are true', () => {
   for (const a of ARENAS) assert.doesNotMatch(a.text, /jump pad/i, a.name);
 });
 
+test('each arena for jumping tells its own trick, small and large', () => {
+  const jumpy = ['The Carpet Is Lava', 'Flamingo Crossing', 'The Wave', 'Stuck Again', 'Who Ate the Middle?', 'Domino Effect', 'Flying Trapeze', 'Walk the Plank', 'Belly Flop'];
+  for (const a of ARENAS.filter((x) => jumpy.includes(x.name)).flatMap(layouts)) for (const [, text] of linesOf(a)) assert.doesNotMatch(text, /^(Lift pads: step|Platforms move|Blocks move)/, a.name);
+});
+
 /** Where the camera is behind a player who has just been placed, and above the arena. */
 function places(a: Arena, at: { x: number; y: number; z: number }) {
   const out = Math.hypot(at.x, at.z), back = v3(at.x / out, 0, at.z / out), pivot = add(at, v3(0, BODY.height * 0.68 + 0.55, 0)), away = add(scale(back, 5), v3(0, 0.4, 0));

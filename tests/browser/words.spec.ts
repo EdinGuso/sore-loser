@@ -147,12 +147,30 @@ test('the first visit is in the language of the browser, and the other one stays
     await open(page, '/');
     await expect(lang).toHaveAttribute('lang', first);
     expect((await page.locator('#play').textContent())!.trim() === 'PLAY').toBe(first === 'en');
-    const other = first === 'en' ? 'tr' : 'en';
     await page.click('#menu [data-panel=settings]');
+    await expect(page.locator('#languages button')).toHaveText(['English', 'Türkçe']);
+    const other = first === 'en' ? 'tr' : 'en';
     await page.click(`#languages [lang=${other}]`);
     await expect(lang).toHaveAttribute('lang', other);
     await page.reload();
     await expect(lang).toHaveAttribute('lang', other);
+  }
+});
+
+test('Turkish players see no English words while the game still loads', async ({ browser }) => {
+  for (const locale of ['tr-TR', 'en-US']) {
+    const page = await (await browser.newContext({ locale })).newPage();
+    let load = (): void => {};
+    const waits = new Promise<void>((done) => { load = done; });
+    await page.route(/\.js$/, async (route) => { await waits; await route.continue(); });
+    await page.goto('/', { waitUntil: 'commit' });
+    const word = page.locator('#play span');
+    await expect(page.locator('#play')).toBeVisible();
+    if (locale === 'tr-TR') await expect(word).toBeHidden(); else await expect(word).toBeVisible();
+    await expect(word).toHaveText('PLAY');
+    load();
+    await expect(word).toHaveText(locale === 'tr-TR' ? 'OYNA' : 'PLAY');
+    await expect(word).toBeVisible();
   }
 });
 

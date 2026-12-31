@@ -8,7 +8,7 @@ import { Match } from '../../src/sim/match.ts';
 import type { Player } from '../../src/sim/match.ts';
 import { segBoxes, sub } from '../../src/sim/math.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
-import { solid } from '../../src/view/flight.ts';
+import { inTheWay } from '../../src/view/flight.ts';
 import { Lens, plain } from '../../src/view/lens.ts';
 
 /** A fight that begins there, with everybody in this size. */
@@ -22,7 +22,7 @@ class Start extends Match {
 
 /** How far the camera moves at most in a picture on its way down, how far it turns (in degrees), and what it goes through. mouse: how fast the player turns meanwhile. */
 function fly(m: Match, p: Player, first: boolean, mouse = 0): { step: number; spin: number; through: string } {
-  const lens = new Lens(), radius = Math.max(...m.arena.boxes.flatMap((b) => [Math.hypot(b.min.x, b.min.z), Math.hypot(b.max.x, b.max.z)])), boxes = solid(m.boxes);
+  const lens = new Lens(), radius = Math.max(...m.arena.boxes.flatMap((b) => [Math.hypot(b.min.x, b.min.z), Math.hypot(b.max.x, b.max.z)])), boxes = inTheWay(m.boxes);
   Object.assign(lens, { firstPerson: first, inside: Number(first) });
   lens.start(p.yaw);
   let step = 0, spin = 0, through = '', from = null, looked = null;
@@ -46,14 +46,14 @@ function fly(m: Match, p: Player, first: boolean, mouse = 0): { step: number; sp
   return { step, spin, through };
 }
 
-test('the camera of the introduction flies down to every place, without a jump and not through a wall', () => {
+test('the camera of the introduction flies down to every place, without a jump, without a turn the long way round and not through a wall', () => {
   const wrong: string[] = [];
   for (const [i, a] of ARENAS.entries()) for (const most of a.large ? [2, 4] : [4]) for (const score of a.score ? SCORES : [[0, 0]]) for (const size of [1, 0.1, 0.6, 1.7, 3]) {
     const m = new Start(cleanRules({ teams: [...Array(most).fill(0), ...Array(most).fill(1)] }), 1);
     m.begin(i, score, size);
     for (const p of m.players) for (const first of [false, true]) {
-      const { step, through } = fly(m, p, first);
-      if (step > 3.5 || through) wrong.push(`${a.name}, ${most} in a team, score ${score.join()}, size ${size}, at ${Object.values(p.pos).join()}, ${first ? 'first' : 'third'} person: ${step.toFixed(1)} m in a picture, through ${through || 'nothing'}`);
+      const { step, spin, through } = fly(m, p, first);
+      if (step > 3.5 || spin > 10 || through) wrong.push(`${a.name}, ${most} in a team, score ${score.join()}, size ${size}, at ${Object.values(p.pos).join()}, ${first ? 'first' : 'third'} person: ${step.toFixed(1)} m and ${spin.toFixed(0)} degrees in a picture, through ${through || 'nothing'}`);
     }
   }
   assert.equal(wrong.length, 0, `${wrong.length} flights:\n${wrong.join('\n')}`);

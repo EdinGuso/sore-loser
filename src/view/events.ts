@@ -194,6 +194,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
     case 'land':
       char(e.id).bounce(-4.5);
       fx.land(e.pos, color(e.id));
+      if (match.arena.boxes.some((b) => b.skin === 'pool' && b.max.y === e.pos.y)) fx.burst(e.pos, 22, 9, 0.15, '#e6f2ff', { dir: { x: 0, y: 1.2, z: 0 }, glow: 1.1, life: 0.7, g: 20 });
       break;
     case 'block': fx.block(e.pos); char(e.id).bounce(3); break;
     case 'reflect':

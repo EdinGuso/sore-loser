@@ -5,7 +5,7 @@ import { afterEach, test } from 'node:test';
 import { ARENAS, layouts } from '../src/sim/arenas.ts';
 import { CARD_IDS, CARDS } from '../src/sim/cards.ts';
 import { FUN } from '../src/sim/rules.ts';
-import { chipsOf } from '../src/view/chips.ts';
+import { chipsOf, whole } from '../src/view/chips.ts';
 import { linesOf } from '../src/view/lines.ts';
 import { LINES } from '../src/words/tr-arenas.ts';
 import { DOES } from '../src/words/tr-does.ts';
@@ -72,6 +72,7 @@ test('numbers are written as the language writes them, and a mark behind a line 
   speak('tr');
   assert.deepEqual([num(0.35), percent(15)], ['0,35', '%15']);
   assert.match(t('{n} s', { n: 1.5 }), /1,5/);
+  assert.deepEqual([12_345, 1.2e6].map((n) => whole(n).replace(/\s/, ' ')), ['12 bin', '1,2 Mn']);
 });
 
 test('cards and arenas say everything in Turkish, in as much room', () => {

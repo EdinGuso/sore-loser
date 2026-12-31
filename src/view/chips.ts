@@ -20,13 +20,15 @@ type Value = Exclude<keyof Stats, 'fireInterval'>;
 const pct = (v: number): string => percent(Math.round(Math.abs(v) * 100));
 const sec = (n: number | string): string => t('{n} s', { n });
 const meters = (n: number | string): string => t('{n} m', { n });
-const by = (n: number | string): string => t('{n}x', { n });
+/** Without the x behind the Turkish thousand, or "140 binx" leaves the screen. */
+const by = (n: number | string): string => t('{n}x', { n }).replace('binx', 'bin');
 const chip = (kind: Chip['kind'], parts: Chip['parts'], words: string, when?: SymbolId): Chip => ({ kind, parts, words, when });
 const good = (parts: Chip['parts'], words: string, when?: SymbolId): Chip => chip('good', parts, words, when);
 
 /** The parts of the receipts, from top to bottom. */
 export const PARTS = [['Gun', 'You'], ['Bullets', 'Block']] as const;
-const short = (v: number): string => new Intl.NumberFormat(language(), { notation: 'compact', maximumSignificantDigits: 2 }).format(v);
+/** The short Turkish B is bin, a thousand, but many players would read a billion. */
+const short = (v: number): string => { const s = new Intl.NumberFormat(language(), { notation: 'compact', maximumSignificantDigits: 2 }).format(v); return language() === 'tr' ? s.replace('B', 'bin') : s; };
 /** Few signs, because every number has only one small place: 0.35, 7.5, 1250, 12K. */
 const digits = (v: number): string => (v < 10_000 ? num(Number(v.toFixed(v < 1 ? 2 : v < 100 ? 1 : 0))) : short(v));
 export const whole = (v: number): string => (v < 10 ? digits(v) : digits(Math.round(v)));

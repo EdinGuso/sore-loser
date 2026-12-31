@@ -232,6 +232,22 @@ test('every bullet is drawn', async ({ page }) => {
   expect(drawn).toBe(1200);
 });
 
+// Bug (2026-12-31): while a match waited for somebody, lifts and buses went back and forth by up to 6 cm on screens with more than 60 pictures a second.
+test('nothing in the arena trembles while a match waits for somebody', async ({ page }) => {
+  await fight(page);
+  const places = await page.evaluate<number[]>(`{
+    const { view, match } = game, { arena } = view.world, follow = arena.follow.bind(arena), seen = [];
+    arena.follow = (clock, ...more) => { seen.push(clock); follow(clock, ...more); };
+    match.step = () => {};
+    for (const phaseT of [0, 99]) {
+      Object.assign(match, { phase: 'fightOver', winner: null, phaseT, clock: 100 });
+      for (const alpha of [0.2, 0.8]) view.render(match, alpha, 0, 0, 0, false);
+    }
+    seen.map((clock) => clock - match.clock);
+  }`);
+  expect(places.map((x) => Math.round(x * 10) / 10)).toEqual([-0.8, -0.2, 0, 0]);
+});
+
 test('four against four: names, watching a teammate after going down, and cards for the whole team', async ({ page }) => {
   const errors = watch(page), text = (id: string): Promise<string | null> => page.locator(id).textContent();
   await fight(page, '/?intro=0&auto&teams=4&fights=1');
@@ -299,8 +315,10 @@ test('the card pick in a team: costs are never covered, and Tab goes around the 
 });
 
 // The owner wants every value in a fixed place: only numbers change while somebody looks at the cards.
-test('the receipts beside the cards: nothing moves, touches or gets too small while pointing', async ({ page }) => {
+// Turkish has the longer units.
+for (const language of ['en', 'tr']) test(`the receipts beside the cards: nothing moves, touches or gets too small while pointing (${language})`, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
+  await page.addInitScript((l) => localStorage.setItem('sore-loser', JSON.stringify({ language: l })), language);
   await openFrozen(page);
   await play(page);
   await page.evaluate(`{

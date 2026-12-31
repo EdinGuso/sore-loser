@@ -30,7 +30,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 /* A mouth is a button, and its teeth are the word. */
 .mouth { --w: 440px; --h: 176px; position: absolute; width: var(--w); height: var(--h); overflow: hidden; display: grid; place-items: center; line-height: 1; white-space: nowrap; color: #fff; background: var(--ink); border-radius: calc(var(--h) * .32) calc(var(--h) * .32) calc(var(--h) * .82) calc(var(--h) * .82); transition: transform .16s cubic-bezier(.3, 1.8, .5, 1); }
 .mouth::before { content: ""; position: absolute; left: 28%; width: 44%; top: 68%; height: 70%; border-radius: 50%; background: linear-gradient(90deg, transparent calc(50% - 2px), #d92b2b 0 calc(50% + 2px), transparent 0) var(--red); transition: top .16s; }
-.mouth span { position: relative; transition: transform .16s; }
+.mouth span { position: relative; transition: transform .16s; } .untranslated .mouth span { visibility: hidden; }
 .mouth:is(:hover, :focus-visible):not(:disabled) { transform: scale(1.05, 1.17); } .mouth:is(:hover, :focus-visible):not(:disabled)::before { top: 58%; }
 .mouth:active:not(:disabled) { transform: scale(1.08, .5); transition-duration: .06s; }
 .mouth:disabled { opacity: .35; }
@@ -92,7 +92,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 @keyframes caret { to { opacity: 0; } } @keyframes grow { from { translate: 0 -100%; } }
 /* A code that does not work: the teeth hang loose. */
 #join.wrong #letters i:not(.gap) { background: #dcc9a8; box-shadow: inset -9px -11px 0 #c4ae89; animation: loose .5s; transform-origin: 50% 0; rotate: 3deg; } #join.wrong #letters i:not(.gap):nth-child(2n) { rotate: -4deg; } @keyframes loose { 25% { rotate: -9deg; } 60% { rotate: 8deg; } }
-#joinGo { --w: 380px; --h: 150px; right: 60px; bottom: 30px; font-size: 110px; } #join:not(.full) #joinGo { visibility: hidden; }
+#joinGo { --w: 380px; --h: 150px; right: 60px; bottom: 30px; font-size: 110px; } #joinGo:lang(tr) { font-size: 100px; } #join:not(.full) #joinGo { visibility: hidden; }
 .address, #joinNote { position: absolute; left: 50%; bottom: 34px; width: 560px; translate: -50% 0; font: 400 30px/1.1 var(--small); text-align: center; text-wrap: balance; } .address .round { margin: auto; } #joinNote { width: 640px; bottom: 60px; font-size: 38px; } #join.wrong .address { display: none; }
 #message .look { left: 50%; top: 26px; width: 380px; translate: -50% 0; } #message .sad, #message.torn .look { display: none; } #message.torn .sad { display: block; }
 #message:not(.torn) .pupil { animation: search 2.4s infinite ease-in-out; } @keyframes search { 0%, 100% { translate: -24px 8px; } 50% { translate: 24px 8px; } }
