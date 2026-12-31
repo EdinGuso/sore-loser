@@ -467,6 +467,35 @@ const basket = (x: number, z: number, w = 2.4, h = 1.4): Box => skin('basket', c
 const washer = (x: number, z: number): Box => skin('washer', cover(x, 0, z, 2.4, 2.4, 2.4));
 const powder = (x: number, z: number, w: number, d: number): Box => skin('powder', cover(x, 0, z, w, 2.4, d));
 
+/**
+ * Stuck Again: houses with snow on flat roofs. A chimney is a shaft from a fireplace up to the roof, with a lift pad in it. It has room for the largest player.
+ * wide: the shaft. door: how high the fireplace is. wall: how thick the house is above it. rim: the bricks around the hole in the roof. up: so fast does the fire throw people out.
+ */
+const SHAFT = { wide: 3.8, door: 4.7, wall: 0.8, rim: 0.7, up: 23.5 };
+/** deep: how far it goes down into the canal. */
+const home = (x: number, top: number, z: number, w: number, d: number, deep = 0): Box => skin('home', floor(x, top, z, w, d, top + deep));
+/** A house with a fireplace in the wall on the side of its team. at: the middle of that along z. */
+function fireside(x: number, top: number, z: number, w: number, d: number, at: number): Box[] {
+  const { wide, door, wall, rim } = SHAFT, left = x - w / 2, right = x + w / 2, back = left + wall + wide, mid = back - wide / 2, [lo, a, b, hi] = [z - d / 2, at - wide / 2, at + wide / 2, z + d / 2];
+  return [
+    home(x, top, (lo + a) / 2, w, a - lo), home(x, top, (b + hi) / 2, w, hi - b), home((back + right) / 2, top, at, right - back, wide), skin('mantel', floor(left + wall / 2, top, at, wall, wide, top - door)),
+    ...[a - 0.3, b + 0.3].map((k) => skin('rim', cover(mid, top, k, wide + 1.2, rim, 0.6))), ...[left + wall - 0.3, back + 0.3].map((k) => skin('rim', cover(k, top, at, 0.6, rim, wide))),
+  ];
+}
+const fire = (x: number, w: number, at: number): Pad[] => pads(x - w / 2 + SHAFT.wall + SHAFT.wide / 2, 0, at, SHAFT.up, 2.8);
+/** Somebody took the chimney from above. */
+const stuck = (y: number): Box[] => [skin('rim', cover(0, y, 0, 2.4, 0.9, 2.4)), skin('stuck', cover(0, y + 0.9, 0, 1.9, 2.4, 1.5))];
+const street = (x: number, x2: number, z: number): Box => skin('street', floor((x + x2) / 2, 0, 0, x2 - x, 2 * z, 1.8));
+/** A step up to the roofs. */
+const present = (x: number, z: number): Box => skin('present', floor(x, 1.5, z, 2.6, 2.6, 1.5));
+/** Fills the lane between two houses, so that the street is the longer way and the roofs are the shorter one. */
+const shed = (x: number, z: number, z2: number): Box => skin('shed', floor(x, 2.8, (z + z2) / 2, 3, z2 - z, 2.8));
+const balcony = (x: number, top: number, z: number, w: number, d: number): Box => skin('balcony', floor(x, top, z, w, d, 0.5));
+const boat = (z: number, d = 3.4): Box => skin('boat', floor(0, 0, z, 3.4, d, 1));
+const snowman = (x: number, z: number): Box => skin('snowman', cover(x, 0, z, 1.7, 2.3, 1.7));
+const fir = (x: number, z: number): Box => skin('fir', cover(x, 0, z, 1.9, 2.6, 1.9));
+const sack = (x: number, y: number, z: number): Box => skin('sack', cover(x, y, z, 1.9, 1.5, 1.9));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -1272,6 +1301,31 @@ export const ARENAS: Arena[] = [
       ],
       sheets: [...line(-20, -0.4, 'z', 2), ...line(-14, -11, 'x', 2), ...line(-12.8, 1.6, 'z', 1), ...line(-9.4, 10, 'x', 2), ...line(-5.4, -0.6, 'z', 1), ...line(1.4, -13, 'z', 1)],
       spawns: spawns([-23.8, 0, 0], [-23.8, 0, 3.4], [-23.8, 0, -3.4], [-23.8, 0, -6]),
+    },
+  },
+  {
+    name: 'Stuck Again', fits: [1, 4],
+    text: 'In at the fireplace, out at the chimney. One of them is taken.',
+    palette: { sky: '#1c1248', low: '#c86a8a', body: '#4a3a5a', top: '#d0b8a8', cover: '#9a3048', glow: '#f0d8c0', accent: '#ffe23d', field: '#0f9a8a' },
+    boxes: [
+      home(0, 5.4, 0, 6.4, 6.4, 2.4), ...stuck(5.4),
+      ...[
+        street(-19.6, -4.2, 14.5), ...fireside(-10.3, 6.6, 5.6, 8.2, 8.2, 6.2), home(-10.2, 4.4, -6.2, 7.6, 7.6), home(0, 9, -11, 5.2, 5.2, 2.4), balcony(-3.9, 6.7, -10.6, 2.6, 2.6), boat(-5.8, 3.2),
+        shed(-12.6, -2.4, 1.5), present(-9.2, -11.3), sack(-13.3, 6.6, 2.6), ...chimney(-12, 4.4, -7.8).slice(0, 1), snowman(-5.7, -13.2), fir(-18.5, 0.6),
+      ].flatMap(pair),
+    ],
+    pads: fire(-10.3, 8.2, 6.2),
+    spawns: spawns([-17.6, 0, 4], [-17.6, 0, -3.6], [-17.6, 0, 8.4], [-17.6, 0, -9.6]),
+    large: {
+      boxes: [
+        home(0, 5.8, 0, 7.6, 7.6, 2.4), ...stuck(5.8),
+        ...[
+          street(-25.2, -4.8, 19), ...fireside(-13.1, 7, 3.7, 9, 8.6, 4.4), ...fireside(-10.6, 6.6, 14.7, 8, 7.6, 15.4), home(-12.7, 4.6, -9.4, 9, 8.4), home(0, 9.3, -13, 6, 6, 2.4), balcony(-4.4, 6.9, -12.4, 2.8, 2.8), boat(-6.9),
+          shed(-15.6, -5.2, -0.6), present(-18.5, -9.8), present(-11, -14.9), sack(-16.4, 7, 0.5), sack(-13.4, 6.6, 11.9), ...chimney(-15, 4.6, -11.4).slice(0, 1), snowman(-20.6, -1.5), snowman(-5.9, 9.4), fir(-20.4, 10.4),
+        ].flatMap(pair),
+      ],
+      pads: [...fire(-13.1, 9, 4.4), ...fire(-10.6, 8, 15.4)],
+      spawns: spawns([-23.2, 0, 4.4], [-23.2, 0, -7.6], [-23.2, 0, 1.4], [-23.2, 0, -10.8]),
     },
   },
 ];
