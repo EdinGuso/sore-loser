@@ -11,7 +11,7 @@ import { Match } from '../src/sim/match.ts';
 import { Paths } from '../src/sim/paths.ts';
 import { cleanRules } from '../src/sim/rules.ts';
 import { idleCmd } from '../src/sim/sync.ts';
-import './no-intro.ts';
+import { fight, put } from './fight.ts';
 
 const box = (kind: Box['kind'], x: number, z: number, w: number, d: number, low: number, high: number): Box => ({ kind, min: v3(x - w / 2, low, z - d / 2), max: v3(x + w / 2, high, z + d / 2) });
 const real = ARENAS.length;
@@ -183,4 +183,24 @@ test('a bot that is pressed towards the edge sometimes steps over it, but never 
   const some = falls(30);
   assert.ok(some >= 2 && some <= 40, `${some} falls in 4 minutes`);
   assert.equal(falls(100), 0);
+});
+
+test('what a bot does at a gap and above it', () => {
+  // Two platforms, the second one 5 or 12 m to the right. The bot wants to get there. Returns its command.
+  const act = (at: V3, vel: V3, gap: number, grounded = false, inwards = 1.5): { moveX: number; jump: boolean } => {
+    const arena = { ...ARENAS[0], boxes: [box('floor', 0, 0, 8, 8, -1, 0), box('floor', 4 + gap + 4, 0, 8, 8, -1, 0)], pads: undefined, belts: undefined, zones: undefined };
+    const m = fight(arena), bot = new Bot(3), [me] = m.players;
+    put(m, at, v3(-3, 0, 3));
+    bot.think(m, 0);
+    Object.assign(me, { vel, grounded, jumpsLeft: 1 });
+    Object.assign(bot, { goal: { x: 4 + gap + inwards, z: 0, floor: m.boxes[1] }, way: null, goalT: 5, wayT: 5, held: 0, last: { ...at } });
+    return bot.think(m, 0);
+  };
+  assert.equal(act(v3(3.9, 0, 0), v3(9), 5, true).jump, true, 'a gap of 5 m');
+  assert.equal(act(v3(3.9, 0, 0), v3(9), 12, true).jump, false, 'a gap of 12 m, a jump does not arrive');
+  assert.equal(act(v3(8.3, 1.2, 0), v3(9, -2), 5).jump, false, 'it arrives without the second jump');
+  assert.equal(act(v3(6, 0.4, 0), v3(9, -5), 5).jump, true, 'it does not arrive without');
+  assert.ok(act(v3(6, -4, 0), v3(2, -12), 12).moveX < 0, 'it has fallen, and the platform that it wanted to is far away');
+  assert.ok(act(v3(6, -0.5, 0), v3(2, -5), 5).moveX > 0, 'it can still get there');
+  assert.ok(act(v3(6, 0.4, 0), v3(5, -1), 5, false, 0).moveX > 0, 'to a goal right on the edge');
 });

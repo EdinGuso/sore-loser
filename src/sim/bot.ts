@@ -54,6 +54,7 @@ export class Bot {
   private wayT = 0;
   private goalT = 0;
   private backT = 0; // so long it backs away from somebody near, without a look at the ground behind it
+  private slipT = 0; // since when it has been beyond an edge that it backed over
   private stuck = 0;
   private barred = false; // it jumps because something is in the way
   /** Where it was when it last got on, and for how long it has not since. */
@@ -278,9 +279,9 @@ export class Bot {
     const here = floors
       .filter((f) => inside(f, me.pos.x, me.pos.z, 0.5) && f.max.y <= me.pos.y + 0.5)
       .sort((a, b) => b.max.y - a.max.y)[0];
-    // On a large floor, whoever is pressed looks at the opponent and not behind, unless the edge is very near. Not again soon, and not when a fall would be the end.
+    // On a large floor, whoever is pressed looks at the opponent and not behind, unless the edge is very near. Not again soon, not in overtime, and not when a fall costs half of its health.
     const back = flat(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z), pressed = here && Math.min(here.max.x - here.min.x, here.max.z - here.min.z) > 15 && me.grounded && sees && dist(foe.pos, me.pos) < BOT.pressed && this.wanted(me, foe) > BOT.pressed;
-    if (pressed && !this.perils.length && this.backT < -BOT.careful && m.rules.fallDamage < Math.min(DEADLY, me.hp) && this.groundBelow(m.boxes, me.pos.x + back.x * 3, me.pos.y, me.pos.z + back.z * 3, 1.6) && this.rng() < this.skill.careless) {
+    if (pressed && !this.perils.length && this.backT < -BOT.careful && m.overtime < 0 && 2 * m.rules.fallDamage * me.stats.field < Math.min(DEADLY, me.hp) && this.groundBelow(m.boxes, me.pos.x + back.x * 3, me.pos.y, me.pos.z + back.z * 3, 1.6) && this.rng() < this.skill.careless) {
       this.goal = { x: me.pos.x + back.x * 9, z: me.pos.z + back.z * 9, floor: here };
       this.way = null;
       this.goalT = this.backT = 0.5 + this.rng() * 0.5;
@@ -343,7 +344,7 @@ export class Bot {
     if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
     this.held = !m.clock || shoots || this.away ? 0 : this.held + DT;
     if (hypot(me.pos.x - this.last.x, me.pos.z - this.last.z) > 1.5) { this.last = copy(me.pos); this.held = 0; }
-    if (this.held > BOT.patience && me.grounded && this.goal) this.giveUp(boxes, me, this.goal);
+    if (this.held > BOT.patience && me.grounded && this.goal && hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) >= 0.8) this.giveUp(boxes, me, this.goal);
     this.wayT -= DT;
     if (this.way && this.hunts && sees) this.goalT = Math.min(this.goalT, 0); // not later than that in the air
     const over = !me.grounded && this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
@@ -353,6 +354,18 @@ export class Bot {
     if (me.grounded || (over && (!this.goal || this.goalT < -1 || thrown))) {
       const goesOn = this.goalT > 0 && this.way && (there || this.wayT <= 0) ? this.follow(m, me) : !there;
       if (this.goalT <= 0 || !goesOn) this.chooseGoal(m, me, foe, sees);
+    }
+    // It backed over an edge. At first it only stops in the air, so it drops close to the edge, and a jump saves it only if it is quick.
+    const slips = !!this.goal && !me.grounded && !over && !inside(this.goal.floor, this.goal.x, this.goal.z, 0.1);
+    this.slipT = slips ? this.slipT + DT : 0;
+    if (slips) {
+      if (this.slipT < this.skill.heed) {
+        const speed = hypot(me.vel.x, me.vel.z);
+        if (speed > 1) { cmd.moveX = (-0.1 * me.vel.x) / speed; cmd.moveZ = (-0.1 * me.vel.z) / speed; } // the least that brakes
+        return;
+      }
+      this.goal = null;
+      this.backT = 0;
     }
     if (!this.goal && !me.grounded && !over) this.recover(m, me); // knocked off an edge with nothing in mind
     if (!this.goal) return;
@@ -376,12 +389,13 @@ export class Bot {
       let look = Math.max(1, pace(m, me) / MOVE.speed);
       if (this.goal.how === 'walk') look = Math.min(look, hypot(to.x - me.pos.x, to.z - me.pos.z));
       const ax = me.pos.x + dir.x * look, az = me.pos.z + dir.z * look;
-      if (this.backT <= 0 && !this.groundBelow(boxes, ax, me.pos.y, az, 1.6)) {
+      if (this.backT <= 0 && !this.groundBelow(boxes, ax, me.pos.y, az, 1.6, 0.05)) { // 0.05: where two floors meet, that is in neither of them
         const { x, z, floor, how } = this.goal;
         if (inside(floor, me.pos.x, me.pos.z)) this.goal = null;
         else if ((floor.src !== undefined || how === 'ride') && !this.ready(m, me, floor)) {
           // Waits until it comes near, but not below its edge.
-          this.stuck = this.held = 0;
+          this.stuck = 0;
+          if (how === 'ride') this.held = 0; // otherwise it gives up after a while, as everywhere
           const side = Math.floor(m.clock / 40 + me.id) % 2 ? 1 : -1, along = { x: dir.z * side, z: -dir.x * side };
           if (lift > -0.1 && beside < 0.2) { cmd.moveX = -dir.x; cmd.moveZ = -dir.z; }
           else if (sees && this.groundBelow(boxes, me.pos.x + along.x, me.pos.y, me.pos.z + along.z, 1.6)) { cmd.moveX = along.x; cmd.moveZ = along.z; } // nobody stands still while somebody shoots
@@ -501,7 +515,7 @@ export class Bot {
         if (score >= best || (!above && segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.35))) continue;
         best = score;
         this.goal = { x: cx, z: cz, floor: f };
-        dir = above ? this.fly(m, me, cx, cz) : far < 0.3 ? { x: 0, z: 0 } : flat(wx - x, wz - z);
+        dir = above ? this.fly(m, me, cx, cz) : this.fly(m, me, wx, wz);
       }
     }
     return dir;

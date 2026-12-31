@@ -84,3 +84,25 @@ test('a bot does not give up again and again before it has looked for another wa
   }
   assert.ok(stops.filter((s) => s > 5).length <= 1, `stood there for ${stops.map((s) => s.toFixed(1)).join(', ')} s`);
 });
+
+test('a bot waits at an edge only for a floor that it is about to ride on', () => {
+  // The floor on the other side comes and goes, always too far away. In Sock Drawer a bot stood on a drawer for 5.6 seconds, because its goal was on another one.
+  const floor = (x: number, w: number): Box => ({ kind: 'floor', min: v3(x - w / 2, -1, -4), max: v3(x + w / 2, 0, 4) });
+  const arena = { ...ARENAS[0], boxes: [floor(-6, 12), box('cover', -5, 1, 0, 9), { ...floor(20, 6), move: { x: 6, y: 0, z: 0, period: 8, phase: 0, rest: 0 } }], pads: undefined, spawns: [Array<V3>(4).fill(v3(-6, 0, 0)), Array<V3>(4).fill(v3(-10, 0, 0))] as [V3[], V3[]] };
+  const waits = ([undefined, 'ride'] as const).map((how) => {
+    const m = fight(arena), bot = new Bot(1), [me] = m.players;
+    put(m, v3(-0.6, 0, 0), v3(-10, 0, 0));
+    step(m);
+    bot.think(m, 0);
+    let left = false, i = 0;
+    Object.assign(bot, { giveUp: () => { left = true; } });
+    for (; i < 5 / DT && !left; i++) {
+      const other = m.boxes.find((b) => b.src === 2)!;
+      Object.assign(bot, { goal: { x: other.min.x + 1, z: 0, floor: other, how }, goalT: 9, wayT: 9, way: null });
+      step(m, { ...bot.think(m, 0), fire: false });
+      assert.ok(me.grounded && me.pos.x < 0.1, 'it does not wait at the edge');
+    }
+    return i * DT;
+  });
+  assert.ok(waits[0] < 2 && waits[1] > 4.9, `waits ${waits[0].toFixed(1)} s, and ${waits[1].toFixed(1)} s for a ride`);
+});

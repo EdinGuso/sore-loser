@@ -266,8 +266,10 @@ export class Paths {
     const at = ({ min, max, move }: Box, k: number, time: number): V3[] => { const by = scale(move!, progress(move!, Math.round((time * k) / MOMENTS / DT)).f); return [add(min, by), add(max, by)]; };
     /** Everywhere it comes to, seen from above. */
     const all = ({ min, max, move }: Box): V3[] => [v3(min.x + Math.min(0, move!.x), 0, min.z + Math.min(0, move!.z)), v3(max.x + Math.max(0, move!.x), 0, max.z + Math.max(0, move!.z))];
+    // Stairs of floors that lie on each other and move together, as in Squeeze Box: nobody rides one of their steps, people just walk over them.
+    const stair = (b: Box): boolean => arena.boxes.some((o) => o !== b && o.move && o.kind === 'floor' && (['x', 'y', 'z', 'period', 'phase'] as const).every((k) => o.move![k] === b.move![k]) && o.min.x < b.max.x && o.max.x > b.min.x && o.min.z < b.max.z && o.max.z > b.min.z);
     for (const b of arena.boxes) {
-      if (!b.move || b.kind !== 'floor') continue;
+      if (!b.move || b.kind !== 'floor' || stair(b)) continue;
       const i = this.x.length, { period } = b.move, [from, to] = all(b), own = Array.from({ length: MOMENTS }, (_, k) => at(b, k, period));
       this.x.push((b.min.x + b.max.x) / 2); this.y.push(b.max.y); this.z.push((b.min.z + b.max.z) / 2); this.floor.push(b); this.pad.push(undefined);
       this.rides.set(b, i);
