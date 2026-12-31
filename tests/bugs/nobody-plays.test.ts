@@ -65,8 +65,9 @@ test('nobody waits for a certain person: a bot that takes a place goes on', () =
   assert.deepEqual(at(match), NEXT);
 });
 
-test('a guest sees the same, and can go on too', () => {
-  const o = online(6), seen = new Set<number>();
+test('a guest sees the same, and can go on too, also when both have played before', () => {
+  const o = online(6), seen = new Set<number>(), does = { ...idleCmd(), reload: true };
+  while (o.host.fight < 2) o.step(does, does);
   while (o.host.phase !== 'fightOver') o.step();
   assert.equal(o.host.winner, null, 'no draw, so this test shows nothing');
   for (let i = 0; i < 10 / DT; i++) o.step();
@@ -74,7 +75,7 @@ test('a guest sees the same, and can go on too', () => {
   assert.equal(seen.size, 1, 'what moves in the arena trembles for the guest');
   o.step({ ...idleCmd(), jump: true });
   for (let i = 0; i < 20; i++) o.step();
-  assert.deepEqual([at(o.host), at(o.guest)], [NEXT, NEXT]);
+  assert.deepEqual([at(o.host), at(o.guest)], [{ ...NEXT, fight: 3 }, { ...NEXT, fight: 3 }]);
   assert.ok(!o.host.waits && !o.guest.waits);
 });
 
