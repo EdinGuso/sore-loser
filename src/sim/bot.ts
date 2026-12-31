@@ -62,7 +62,8 @@ export class Bot {
   private burst = 0;
   private rest = 0.5;
   private judged = new Set<number>();
-  private fell = false; // since then it has not stood anywhere
+  private lifted = false; // since a pad threw it up, it has not stood anywhere
+  private fell = false; // since it fell, it has not stood anywhere
   private fallPlan: 'none' | 'block' | 'panic' = 'none';
   private fight = -1;
   private solid: Box[] = []; // what it cannot see through
@@ -369,7 +370,7 @@ export class Bot {
     // How far the head is below the underside of the goal, and how far the body is beside it.
     const lift = this.goal.floor.min.y - me.pos.y - BODY.height * me.stats.size, beside = this.goal.pad ? -1 : gap(this.goal.floor, { ...this.goal.floor, min: me.pos, max: me.pos }) - BODY.half * me.stats.size;
     if (me.grounded) {
-      this.fell = false;
+      this.fell = this.lifted = false;
       this.fallPlan = 'none';
       this.barred = false;
       let look = Math.max(1, pace(m, me) / MOVE.speed);
@@ -409,8 +410,10 @@ export class Bot {
     } else if (this.backT <= 0 || over) {
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
       const { x, z, floor, pad, how } = this.goal;
-      dir = this.away ?? this.fly(m, me, x, z);
-      const climbs = how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || !!pad || inside(floor, me.pos.x, me.pos.z, 2.5));
+      this.lifted ||= !!m.arena.pads?.some((p) => me.vel.y > p.up * Math.sqrt(m.gravity) * 0.9 && Math.abs(p.x - me.pos.x) < p.w && Math.abs(p.z - me.pos.z) < p.d);
+      const hops = pad && !this.lifted && me.pos.y < floor.max.y, to = hops ? pad : { x, z }; // after a hop on its way to the pad, it still has to get there
+      dir = this.away ?? this.fly(m, me, to.x, to.z);
+      const climbs = !hops && how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || !!pad || inside(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
       if (!over && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) this.fell = true;
       if (this.fell && !over) dir = this.recover(m, me);
@@ -470,7 +473,7 @@ export class Bot {
   private giveUp(boxes: Box[], me: Player, { x, z }: { x: number; z: number }): void {
     const under = (pad: number): Box | undefined => boxes.find((b) => inside(b, me.pos.x, me.pos.z, pad) && Math.abs(b.max.y - me.pos.y) < 0.1);
     const floor = under(0) ?? under(BODY.half * me.stats.size), dir = flat(x - me.pos.x, z - me.pos.z);
-    this.held = 0;
+    this.held = -BOT.patience; // long enough to look for another way before it gives up again
     if (!floor) return;
     const back = (at: number, d: number, low: number, high: number): number => clamp(at - d * 4 + (this.rng() - 0.5) * 4, low + 0.7, high - 0.7);
     this.goal = { x: back(me.pos.x, dir.x, floor.min.x, floor.max.x), z: back(me.pos.z, dir.z, floor.min.z, floor.max.z), floor };
