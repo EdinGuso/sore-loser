@@ -225,7 +225,7 @@ test('light air slows the fall of players inside it with any gravity, not of bul
   assert.ok(tested);
 });
 
-const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, ...more });
+const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, ...more });
 const floors = (m: Match): Box[] => m.boxes.filter((b) => b.glass && b.kind === 'floor');
 
 test('glass stops two bullets, then it is gone until the next fight', () => {

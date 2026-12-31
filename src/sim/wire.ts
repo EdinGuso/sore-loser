@@ -26,6 +26,8 @@ interface Io {
   f64(x: number): number;
   /** Metres to the millimetre, up to 8 km. Also for seconds, times ten: to a tenth of a millisecond, up to 14 minutes. */
   mm(x: number): number;
+  /** Short, and only plain letters, digits and signs. */
+  text(x: string): string;
   list<T>(items: T[], blank: T, max: number, each: (x: T) => T): T[];
 }
 
@@ -54,6 +56,7 @@ class Writer implements Io {
     this.view.setUint8(at + 2, n);
     return x;
   }
+  text(x: string): string { this.u8(x.length); for (let i = 0; i < x.length; i++) this.u8(x.charCodeAt(i)); return x; }
   list<T>(items: T[], _blank: T, max: number, each: (x: T) => T): T[] {
     this.u16(Math.min(items.length, max));
     for (let i = 0; i < items.length && i < max; i++) each(items[i]);
@@ -64,6 +67,9 @@ class Writer implements Io {
 }
 
 /** Throws a RangeError at the end of the data. */
+/** One of the limits for what a guest accepts from a host. Real ones are at most about 23 signs long. */
+export const LONGEST_KEY = 40;
+
 class Reader implements Io {
   private view: DataView;
   private at = 0;
@@ -77,6 +83,11 @@ class Reader implements Io {
   f32(): number { return this.view.getFloat32(this.skip(4)); }
   f64(): number { return this.view.getFloat64(this.skip(8)); }
   mm(): number { const at = this.skip(3); return (this.view.getInt16(at) * 256 + this.view.getUint8(at + 2)) / 1000; }
+  text(): string {
+    const length = this.u8();
+    if (length > LONGEST_KEY) throw new RangeError('text too long');
+    return String.fromCharCode(...Array.from({ length }, () => this.u8()));
+  }
   list<T>(_items: T[], blank: T, max: number, each: (x: T) => T): T[] {
     const n = this.u16();
     if (n > max) throw new RangeError('list too long');
@@ -126,8 +137,8 @@ const NO_PLAYER: NetPlayer = {
 
 type NetBullet = MatchState['bullets'][0];
 /** What many bullets of the same gun have in common. */
-type Kind = Pick<Bullet, 'owner' | 'by' | 'child' | 'look' | 'damage' | 'size' | 'homing' | 'blast' | 'pierce' | 'skip' | 'back' | 'mode'>;
-const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size: 0, homing: 0, blast: 0, pierce: 0, skip: -1, back: 0, mode: 0 };
+type Kind = Pick<Bullet, 'owner' | 'by' | 'child' | 'look' | 'damage' | 'size' | 'homing' | 'blast' | 'pierce' | 'skip' | 'back' | 'mode' | 'thrown'>;
+const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size: 0, homing: 0, blast: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0 };
 const KIND = Object.keys(NO_KIND) as (keyof Kind)[];
 const NO_BULLET: NetBullet = { id: 0, pos: v3(), vel: v3(), bounces: 0, life: 0, ...NO_KIND };
 function bullets(io: Io, all: NetBullet[]): NetBullet[] {
@@ -139,7 +150,7 @@ function bullets(io: Io, all: NetBullet[]): NetBullet[] {
   }
   const kinds = io.list(found, NO_KIND, MAX_BULLETS, (k) => ({
     owner: io.u8(k.owner), by: io.u8(k.by), child: !!io.u8(Number(k.child)), look: io.u8(k.look), damage: io.f32(k.damage), size: io.f32(k.size),
-    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u16(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode),
+    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u16(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode), thrown: io.u16(k.thrown),
   }));
   return io.list(all, NO_BULLET, MAX_BULLETS, (b) => ({
     ...(kinds[io.u16(index.get(b) ?? 0)] ?? NO_KIND),
@@ -149,7 +160,7 @@ function bullets(io: Io, all: NetBullet[]): NetBullet[] {
 
 const NO_PICK: CardPick = { id: 0, offer: [], box: [], fallback: 0, chosen: null };
 const state = (io: Io, s: MatchState): MatchState => ({
-  phase: PHASES[io.u8(PHASES.indexOf(s.phase))], phaseT: io.f32(s.phaseT), clock: io.u32(s.clock),
+  phase: PHASES[io.u8(PHASES.indexOf(s.phase))], phaseT: io.f64(s.phaseT), clock: io.u32(s.clock),
   fight: io.u32(s.fight), arenaIndex: io.u8(s.arenaIndex), winner: orNull(io, s.winner), opened: io.u8(s.opened),
   score: io.list(s.score, 0, 8, (x) => io.u16(x)), fights: io.list(s.fights, 0, 8, (x) => io.u8(x)),
   picks: io.list(s.picks, NO_PICK, 2 * TEAM_SIZE, (p) => ({ id: io.u8(p.id), offer: cards(io, p.offer), box: cards(io, p.box), fallback: io.u8(p.fallback), chosen: orNull(io, p.chosen) })),
@@ -163,21 +174,20 @@ const NO_STATE: MatchState = {
 
 const EVENTS = Object.keys(ONLY_HOST) as GameEvent['type'][];
 const NO_EVENT = {
-  type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, i: 0, broken: false, card: CARD_IDS[0], look: 0, to: v3(),
+  type: 'go', id: 0, by: null as number | null, owner: 0, pos: v3(), dir: v3(), n: v3(), damage: 0, size: 0, radius: 0, direct: false, saved: false, key: '', i: 0, broken: false, card: CARD_IDS[0], look: 0, to: v3(),
 };
-/** Without the key: it is only needed on the side where an event happens. */
 function event(io: Io, given: GameEvent): GameEvent {
-  const e = { ...NO_EVENT, ...given }, type = EVENTS[io.u8(EVENTS.indexOf(given.type))], key = '';
-  const id = (): number => io.u8(e.id), owner = (): number => io.u8(e.owner), pos = (): V3 => point(io, e.pos);
+  const e = { ...NO_EVENT, ...given }, type = EVENTS[io.u8(EVENTS.indexOf(given.type))];
+  const key = (): string => io.text(e.key), id = (): number => io.u8(e.id), owner = (): number => io.u8(e.owner), pos = (): V3 => point(io, e.pos);
   switch (type) {
-    case 'shoot': return { type, id: id(), pos: pos(), look: io.u8(e.look), key };
-    case 'reflect': return { type, id: id(), pos: pos(), key };
+    case 'shoot': return { type, id: id(), pos: pos(), look: io.u8(e.look), key: key() };
+    case 'reflect': return { type, id: id(), pos: pos(), key: key() };
     case 'effect': return { type, id: id(), card: CARD_IDS[io.u8(CARD_IDS.indexOf(e.card))] as Family, pos: pos(), to: point(io, e.to) };
     case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded': case 'pad': return { type, id: id(), pos: pos() };
     case 'bump': return { type, id: id(), pos: pos(), n: direction(io, e.n) };
     case 'hit': return { type, id: id(), by: orNull(io, e.by), pos: pos(), dir: direction(io, e.dir), damage: io.f32(e.damage) };
-    case 'impact': case 'bounce': return { type, owner: owner(), pos: pos(), n: direction(io, e.n), size: io.f32(e.size), key };
-    case 'explode': return { type, owner: owner(), pos: pos(), radius: io.f32(e.radius), direct: !!io.u8(Number(e.direct)), key };
+    case 'impact': case 'bounce': return { type, owner: owner(), pos: pos(), n: direction(io, e.n), size: io.f32(e.size), key: key() };
+    case 'explode': return { type, owner: owner(), pos: pos(), radius: io.f32(e.radius), direct: !!io.u8(Number(e.direct)), key: key() };
     case 'fallBounce': return { type, id: id(), pos: pos(), saved: !!io.u8(Number(e.saved)) };
     case 'death': return { type, id: id(), by: orNull(io, e.by), pos: pos() };
     case 'glass': return { type, i: io.u8(e.i), pos: pos(), broken: !!io.u8(Number(e.broken)) };

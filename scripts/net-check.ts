@@ -36,7 +36,7 @@ for (const { rules, pings, late, matches, stall, cards } of cases) {
   })}`);
   pings.forEach((ping, k) => {
     const mine = all.map((r) => r.guests[k]), join = (key: 'own' | 'foe' | 'ahead'): number[] => mine.flatMap((g) => g[key]);
-    const total = (key: keyof Seen & ('twice' | 'shots' | 'usedByHost' | 'picks')): number => mine.reduce((a, g) => a + g[key], 0);
+    const total = (key: keyof Seen & ('twice' | 'unseen' | 'shots' | 'usedByHost' | 'picks')): number => mine.reduce((a, g) => a + g[key], 0);
     const own = q(join('own'), 0.95), foe = q(join('foe'), 0.95);
     console.log(`  guest ${k + 1}: ${JSON.stringify({
       ownCorrectionCm: +(own * 100).toFixed(1), othersCorrectionCm: +(foe * 100).toFixed(1), stepsAhead: q(join('ahead'), 0.5),
@@ -48,6 +48,7 @@ for (const { rules, pings, late, matches, stall, cards } of cases) {
     limit(own < (pings.length > 1 ? 0.03 : 0.01), 'The guest\'s own movement gets corrected.');
     limit(foe < (ping > 150 ? 0.4 : 0.25), 'The others jump too much on the guest\'s screen.');
     limit(total('twice') === 0, 'The guest sees own shots twice.');
+    limit(total('unseen') === 0, 'The guest does not see all of its own shots.');
     limit(total('usedByHost') >= total('shots') * 0.99 - 2, 'The host does not use all shots of the guest.');
   });
 }

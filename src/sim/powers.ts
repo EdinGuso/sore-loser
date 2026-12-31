@@ -216,7 +216,7 @@ export function onLand(m: Match, p: Player, speed: number): void {
 /** A bullet made by a card. It triggers no other card. */
 const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: number, more: Partial<Bullet> = {}): Bullet => ({
   id, owner: p.id, by: p.id, child: true, look: LOOK.normal, pos: copy(pos), prev: copy(pos), vel, damage, size, bounces: 0, homing: 0, blast: 0, life: GUN.bulletLife,
-  pierce: 0, skip: -1, back: 0, mode: MODE.fly, ...more,
+  pierce: 0, skip: -1, back: 0, mode: MODE.fly, thrown: 0, ...more,
 });
 /** The number of a bullet that comes from another one. The same on host and guest, and practically never one that is in use. */
 const kin = (id: number, k: number): number => Math.imul(id * 1024 + k + 1, 0x9e3779b1) >>> 0;
