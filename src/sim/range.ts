@@ -102,7 +102,7 @@ class RangeMatch extends Match {
     p.cards = cards;
     p.stats = this.statsNext(p);
     this.ready(p);
-    this.moveTo(p, p.pos); // whoever has grown in a narrow place goes up until there is room
+    this.moveTo(p, p.pos); // whoever has grown in a narrow place goes aside
   }
 }
 
