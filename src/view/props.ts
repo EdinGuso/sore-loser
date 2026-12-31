@@ -26,6 +26,8 @@ interface Skin {
   instead?: true;
   /** Places count from the middle of its underside, for a box that starts on the side of the first team or moves towards more x or z. The other one gets them after half a turn. */
   parts: (size: { w: number; h: number; d: number }, b: Box) => Prop[];
+  /** What a block that moves takes along far outside of itself, like ropes or legs. Nobody bumps into it, so only thin things. It gets no rails. */
+  beyond?: Skin['parts'];
 }
 const DARK = '#2a2c3a', PANE = '#dff0e8', WHITE = '#b9b3a2', IVORY = '#e2d6b6', SIGN = '#ffe84a', GOLD = '#ffe23d', STEEL = '#a8a8b8';
 const CERAMIC = '#efe9d6', RED = '#c8243a', MAROON = '#8e1830', MIRROR = '#a8e8c8', YELLOW = '#f2dc30', GREY = '#8c90a0', INK = '#30303c', DUCK = '#f6ea30';
@@ -863,11 +865,11 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
 
-/** The parts of a box around its own centre. team: whose screen it is. */
-export function partsOf(b: Box, team = 0): Prop[] {
+/** The parts of a box around its own centre, or what reaches far beyond it. team: whose screen it is. */
+export function partsOf(b: Box, team = 0, which: 'parts' | 'beyond' = 'parts'): Prop[] {
   const { min, max, move } = b, w = max.x - min.x, h = max.y - min.y, d = max.z - min.z;
   const back = (move && (move.x || move.z) ? -(move.x || move.z) : min.x + max.x || min.z + max.z) > 0;
-  return b.skin ? SKINS[(team && OTHER[b.skin]) || b.skin].parts({ w, h, d }, b).map((p) => ({ ...(back ? turned(p) : p), y: p.y - h / 2 })) : [];
+  return ((b.skin && SKINS[(team && OTHER[b.skin]) || b.skin][which]?.({ w, h, d }, b)) || []).map((p) => ({ ...(back ? turned(p) : p), y: p.y - h / 2 }));
 }
 
 const lying = (geo: THREE.BufferGeometry, along?: 'x' | 'z'): THREE.BufferGeometry => (along === 'x' ? geo.rotateZ(Math.PI / 2) : along ? geo.rotateX(Math.PI / 2) : geo);
