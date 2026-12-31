@@ -164,6 +164,7 @@ function applySettings(): void {
   const { calm, muted, firstPerson, volume, effects, music, mouse, crosshair, name } = settings;
   view.lens.firstPerson = firstPerson;
   view.world.calm = view.fx.calm = hud.calm = calm;
+  hud.hasBlocked = settings.hasBlocked;
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
@@ -735,7 +736,11 @@ function frame(now: number): void {
   acc += online && running ? real : dt;
   if (running) play.refresh(dt).forEach(onEvent);
   view.offset = play.offset;
-  for (; acc >= DT; acc -= DT) play.step(command).forEach(onEvent);
+  for (; acc >= DT; acc -= DT) for (const e of play.step(command)) {
+    onEvent(e);
+    // Only a block of this person comes from here. When a bot helps out for a guest, the host tells of its blocks, see refresh.
+    if (e.type === 'block' && e.id === play.me && mode === 'play' && !auto && !settings.hasBlocked) { settings.hasBlocked = hud.hasBlocked = true; saveSettings(settings); }
+  }
   const { match, me } = play;
   if (auto && mode === 'play') {
     view.lens.yaw = match.players[me].yaw;

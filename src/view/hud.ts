@@ -39,6 +39,8 @@ export const stutterSign = (): HTMLElement => draw('span', 'stutter', symbol('st
 const MOST_BALLS = 7, MOST_BULLETS = 16, MOST_WORDS = 14, MOST_CALLOUTS = 2;
 const LOW = 25; // health from which the whole mouth turns red
 const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
+/** Stands on the shield until somebody has blocked for the first time: a mouse, and its right button is the one to press. */
+const RIGHT_MOUSE = `<g class="hint"><g transform="translate(9 -84) rotate(10) scale(.88)" stroke="${INK}" stroke-width="9" stroke-linejoin="round"><path d="M0-62c24 0 36 15 36 37v28c0 22-12 37-36 37s-36-15-36-37v-28c0-22 12-37 36-37z" fill="#fff"/><path d="M0-62c24 0 36 15 36 37v9H0z" fill="${RED}"/><path d="M-36-16H0"/></g></g>`;
 
 /** The cards of a player as small scraps of paper with a picture. names: with the name below. */
 export function miniCards(p: Player, names = false): HTMLElement[] {
@@ -74,6 +76,8 @@ export class Hud {
   calm = false;
   /** How wild the match is, from 0 to 1. */
   heat = 0;
+  /** See Settings.hasBlocked. */
+  hasBlocked = false;
   private last: Record<string, string> = {};
   private toastTimer = 0;
   private names: string[] = [];
@@ -232,12 +236,16 @@ export class Hud {
   }
 
   private showShield({ blockT, blockCd, stats }: Player): void {
-    const state = blockT > 0 ? 'active' : blockCd > 0 ? 'charging' : 'ready', d = 'M0-50 42-35v29c0 30-18 45-42 56-24-11-42-26-42-56v-29z';
+    const state = blockT > 0 ? 'active' : blockCd > 0 ? 'charging' : 'ready', hint = state === 'ready' && !this.hasBlocked, d = 'M0-50 42-35v29c0 30-18 45-42 56-24-11-42-26-42-56v-29z';
     const rays = (width: number, color: string): string => Array.from({ length: 12 }, (_, i) => `<path d="M0-64v-16" transform="rotate(${i * 30})" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`).join('');
-    const drawn = this.set('shield', state, state === 'active' ? `${rays(20, INK)}${rays(10, GOLD)}<path d="${d}" fill="${GOLD}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`
-      : state === 'ready' ? `<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>`
+    const drawn = this.set('shield', state + hint, state === 'active' ? `${rays(20, INK)}${rays(10, GOLD)}<path d="${d}" fill="${GOLD}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`
+      : state === 'ready' ? `<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>${hint ? RIGHT_MOUSE : ''}`
         : `<clipPath id="shieldForm"><path d="${d}"/></clipPath><path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/><g clip-path="url(#shieldForm)"><rect x="-50" y="52" width="100" height="104" fill="#a99e94"/></g><text y="24" font-size="70" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="13" paint-order="stroke"></text>`);
-    if (drawn) $('shield').setAttribute('class', state);
+    if (drawn) {
+      $('shield').setAttribute('class', state);
+      $('shield').ariaHidden = String(!hint);
+      $('shield').ariaLabel = hint ? `${t('Right mouse, E')}: ${t('Block bullets and falls')}` : null;
+    }
     if (state !== 'charging') return;
     // In steps, so that it is not drawn again for every picture.
     const step = Math.round(40 * (1 - blockCd / stats.blockCooldown)), seconds = String(Math.ceil(blockCd));
@@ -377,7 +385,10 @@ export class Hud {
 
   hurt(damage: number): void {
     if (this.calm) $('vignette').animate([{ opacity: 0 }, { opacity: 0.35, offset: 0.4 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out' });
-    else $('vignette').animate([{ opacity: Math.min(1, 0.35 + damage / 60) }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+    else {
+      $('vignette').animate([{ opacity: Math.min(1, 0.35 + damage / 60) }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+      $('shield').querySelector('.hint')?.animate([0, -16, 13, -8, 0].map((r) => ({ transform: `rotate(${r}deg)` })), 450);
+    }
   }
 
   toast(text: string): void {
