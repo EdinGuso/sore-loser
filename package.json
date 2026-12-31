@@ -17,6 +17,7 @@
     "check:browser": "playwright test",
     "check": "npm run typecheck && npm run check:balance && node --test scripts/arena-check.ts scripts/fingerprint-check.ts scripts/net-check.ts scripts/rules-check.ts \"tests/**/*.test.ts\" && npm run check:fair",
     "fingerprints:update": "node scripts/fingerprint-check.ts --update",
+    "photos": "node scripts/photos.ts",
     "replay": "node scripts/replay.ts"
   },
   "dependencies": {
