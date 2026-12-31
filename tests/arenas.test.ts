@@ -255,6 +255,14 @@ test('whoever falls beside a house in the canal of Stuck Again, or behind the fa
   assert.equal(tested, 8);
 });
 
+test('in Domino Effect, the hole below the finger is too narrow for large players, who were thrown against it again and again', () => {
+  for (const { boxes, fits } of ARENAS.filter((a) => a.name === 'Domino Effect').flatMap(layouts)) {
+    const z = boxes.find((b) => b.skin === 'finger' && b.max.x < 0)!.max.z - 0.5, inRow = boxes.filter((b) => b.kind === 'floor' && b.min.z < z && b.max.z > z);
+    const table = Math.max(...inRow.filter((b) => b.max.y === 0 && b.max.x < 0).map((b) => b.max.x)), first = Math.min(...inRow.filter((b) => b.skin === 'falling').map((b) => b.min.x));
+    assert.ok(first - table > 0.5 && first - table < 1.5, `${fits}: ${first - table} m`);
+  }
+});
+
 test('in Belly Flop, whoever just runs off a board is thrown to the next one, small or large, and lands behind its end', () => {
   for (const arena of ARENAS.filter((a) => a.name === 'Belly Flop').flatMap(layouts)) for (const start of arena.boxes.filter((b) => b.skin === 'springboard' && b.max.y === 3 && b.min.x < 0)) for (const size of [0.35, 1, 2, 3]) {
     const m = fightIn(arena, [v3(start.min.x + 1, 3, (start.min.z + start.max.z) / 2)], { timeLimit: 0 }), me = m.players[0];

@@ -1627,7 +1627,8 @@ export const ARENAS: Arena[] = [
     spawns: spawns([-19.2, 0, -3.6], [-18, 0, 3.6], [-17, 0, 8.4], [-18.4, 0, -8.4]),
     large: {
       boxes: [
-        ...pair(floor(-21, 0, 0, 8, 38, 2)), deep('doubleSix', 0, 5.4, 0, 4.6, 3.8),
+        // The step below the finger leaves a hole as narrow as in the small one. The largest fell into a wider one and were thrown against the finger again and again.
+        ...pair(floor(-21, 0, 0, 8, 38, 2)), ...pair(floor(-16.5, 0, -3.6, 1, 3.4, 2)), deep('doubleSix', 0, 5.4, 0, 4.6, 3.8),
         ...[[-8.4, 2.6, 5], [15.8, -2.6, 11]].flatMap(([z, step, at]) => climb(-17, z, step, [[-14.4, 1.6, 2.4, 1.5], [-10.8, 1.7, 2.7, 3.1], [-6.8, 1.8, 3, 4.7], [-2.6, 1.9, 3.3, 6.3], [2, 2, 3.6, 7.9], [6.8, 2.1, 4, 9.5], [12, 2.2, 4.4, 11.2]], 6.8, at)),
         ...topple(8, -3.6), ...toybox(-19, 8.4), ...toybox(-19, -15.8), ...die(-19.8, 3.6, 2), ...die(-20.6, -9, 1.6), ...die(-20.6, 15.8, 1.6),
       ],
