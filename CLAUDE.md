@@ -88,6 +88,14 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - The papers beside the card pick show a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
   Then its entry in `VALUES` also gets `part`, `words` and `say`. Nothing names it when they are missing.
 
+## Words
+- The game speaks English and Turkish. English stands in the code and is the key to its Turkish in src/words. Every text that somebody can see or a screen reader can read goes
+  through `t('English {hole}', { hole })`, or has the type `Plain` in data and goes through `t` where it is shown. Names of cards and arenas: `cardName`, `arenaName`.
+- The type-check names a card, arena, line, option or text of `t` without Turkish. `tests/words.test.ts` names the texts of index.html and sentences that go around `t`.
+- Turkish has its own jokes, never word for word. Casual, with "sen". No ending behind a hole, because it changes with the word before it.
+- src/sim knows no language, and nothing about it is sent: friends with different languages play together. Browser tests run in English.
+- What draws a text has to draw it again when the language changes, also behind the pause: `setLanguage` in src/main.ts.
+
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.
 - After adding one, check that dist/licenses.md lists it. Packages packed inside others need an entry in

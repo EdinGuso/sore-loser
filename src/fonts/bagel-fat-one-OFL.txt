@@ -1,3 +1,5 @@
+The file bagel-fat-one.woff2 is a changed version of Bagel Fat One: letters for Turkish were added for the game Sore Loser in 2026.
+
 Copyright 2022 The Bagel Fat Project Authors (https://github.com/JAMO-TYPEFACE/BagelFat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

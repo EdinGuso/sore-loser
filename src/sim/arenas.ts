@@ -9,6 +9,8 @@ interface Palette {
   covers?: string[];
   /** A low sun of this colour instead of the planet. It also lights everything. */
   sun?: string;
+  /** The energy field looks like a carpet of lava. */
+  lava?: true;
 }
 /** The same in every arena, so that everybody knows it at once. */
 export const ICE = '#1b4264';
@@ -137,6 +139,38 @@ const numbers = (first: number, second: number): Layout => ({
   pads: pads(0, 1, 7.6, 15),
   spawns: spawns(...[-AT, AT].flatMap((at): [number, number, number][] => [[at + 4.1, 0, 20.4], [at + 3.2, 0, 12.7]])),
 });
+
+/** The Carpet Is Lava: furniture that stands in the energy field, given by its top. Nobody gets below it. */
+const stand = (name: string, x: number, top: number, z: number, w: number, d: number): Box => skin(name, floor(x, top, z, w, d, top + 9.2));
+/** Its back is towards the middle and hides the places to start: nobody on the seat sees over it. */
+const couch = (x: number, long: number): Box[] => [stand('couch', x, -2.2, 0, 5.6, long), stand('backrest', x + 3.4, -0.6, 0, 1.2, long), ...[-1, 1].map((s) => stand('armrest', x + 0.6, -1, s * (long / 2 + 0.7), 6.8, 1.4))].flatMap(pair);
+const easy = (x: number, z: number, s: number): Box[] => [stand('easy', x, -2.4, z, s, s), stand('easy', x, -0.2, z - s / 2 - 0.6, s, 1.2)].flatMap(pair);
+const pillows = (x: number, z: number, w: number, d: number): Box[] => pair(stand('pillows', x, -4.4, z, w, d));
+/** Nothing is nearer to its way than 3 m, the width of the largest player, but along its side. Or it would press somebody against that. */
+const robot = (x: number, z: number, far: number, period: number): Box[] => pair(move(stand('robot', x, -4.6, z, 3, 3), far, 0, 0, period));
+
+/** Who Ate the Middle?: the heights of the plate and of the four layers, one jump apart, and the top of the tall candles and of the last piece. */
+const LAYERS = [-3, -1.1, 0.8, 2.7, 4.6], TALL = 6.5;
+/** How many layers are left of each piece of 4 by 4 m, seen from above. Rows up to the one in the middle, the rest is the same after half a turn. The last piece is a box of its own. */
+const cake = (...rows: string[]): Box[] => {
+  const many = rows[0].length, half = (many - 1) / 2, last = rows.length - 1, at = (r: number, c: number): string => (r < last || (r === last && c < half) ? rows[r][c] : '0'), done = new Set<number>(), out: Box[] = [];
+  rows.forEach((row, r) => [...row].forEach((_, c) => {
+    const n = at(r, c), same = (y: number, x: number): boolean => at(y, x) === n && !done.has(y * many + x);
+    if (n === '0' || !same(r, c)) return;
+    let x = c + 1, z = r + 1;
+    while (x < many && same(r, x)) x++;
+    while (z <= last && Array.from({ length: x - c }, (_, i) => c + i).every((i) => same(z, i))) z++;
+    for (let i = r; i < z; i++) for (let k = c; k < x; k++) done.add(i * many + k);
+    out.push(...pair(skin('layers', floor(((c + x - 1) / 2 - half) * 4, LAYERS[+n], ((r + z - 1) / 2 - last) * 4, (x - c) * 4, (z - r) * 4, LAYERS[+n] - LAYERS[0]))));
+  }));
+  return [skin('cakeplate', floor(0, LAYERS[0], 0, many * 4, (2 * last + 1) * 4, 1.2)), ...out];
+};
+const lastPiece = (w: number): Box => skin('lastpiece', floor(0, TALL, 0, w, w, TALL - LAYERS[0]));
+/** It stands on this layer and still reaches so high. */
+const candle = (x: number, z: number, top: number, on = 0): Box[] => pair(skin('candle', floor(x, top, z, 2.4, 2.4, top - LAYERS[on])));
+const wafer = (x: number, z: number, d: number): Box[] => pair(skin('wafer', cover(x, LAYERS[4], z, 0.8, 2.6, d)));
+const chocolate = (x: number, z: number, on: number, w: number, d: number, h = 1.4): Box[] => pair(skin('chocolate', cover(x, LAYERS[on], z, w, h, d)));
+const cherry = (x: number, z: number, on: number): Box[] => pair(skin('cherry', cover(x, LAYERS[on], z, 1.8, 1.6, 1.8)));
 
 const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
@@ -476,7 +510,193 @@ const basket = (x: number, z: number, w = 2.4, h = 1.4): Box => skin('basket', c
 const washer = (x: number, z: number): Box => skin('washer', cover(x, 0, z, 2.4, 2.4, 2.4));
 const powder = (x: number, z: number, w: number, d: number): Box => skin('powder', cover(x, 0, z, w, 2.4, d));
 
-export const ARENAS: Arena[] = [
+/**
+ * Flamingo Crossing: two birds of a lane, which wade along z from there as far as it says, and the other two after half a turn. A back to stand on, a neck to hide
+ * behind. back: this one looks against the way of its lane. It starts at the other end and half a period later, so it still goes along with the others.
+ */
+const flamingo = (x: number, top: number, z: number, far: number, period: number, phase: number, back = false): Box[] => {
+  const at = back ? z + far : z, way = back ? -far : far, go = (b: Box): Box[] => pair(move(b, 0, 0, way, period, phase + (back ? 0.5 : 0), 0.06));
+  return [...go(skin('flamingo', floor(x, top, at, 3.6, 5.2, 0.9))), ...go(skin('neck', cover(x, top, at + Math.sign(way) * 1.8, 1.3, 2.6, 1.5)))];
+};
+/**
+ * Leaves on stalks for whoever misses a bird. Deep enough that people of a normal size are not pushed by the birds above, and high enough that two jumps lead back up.
+ * They lie so close that nobody falls between two of them, and reach below the birds, or whoever misses the next jump lands in the river.
+ */
+const lilies = (x: number, ...z: number[]): Box[] => z.flatMap((at) => pair(skin('lily', floor(x, -2, at, 5, 4.8, 0.5))));
+/** So low that one sees and shoots over it from the birds, and only just hides behind it. */
+const bush = (x: number, z: number, d: number): Box[] => pair(skin('bush', cover(x, 0, z, 1.2, 1.55, d)));
+/** The trunk at the end of the river, where nothing moves, with two stumps. */
+const trunk = (z: number, half: number, d: number): Box[] => [...pair(skin('trunk', floor(0, 0, z, 2 * half, d, 1.2))), ...pair(skin('stump', cover(-half * 0.36, 0, z - 0.6, 1.3, 1.5, 1.3))), ...pair(skin('stump', cover(half * 0.36, 0, z + 0.6, 1.3, 1.5, 1.3)))];
+/** The crown is the highest place, and there is one for each side. The way up starts from the nest or the hill. Below it there is room for the largest player. */
+const palm = (x: number, z: number, w: number): Box[] => [...pair(skin('palm', cover(x, 1.8, z, 1, 4.6, 1))), ...pair(skin('fronds', floor(x, 7, z, w, w, 0.6)))];
+
+/**
+ * The Wave: a stadium. Every fan stands up a little after the one before, so that the wave goes along a stand as fast as people run: whoever runs with it stays
+ * at the same place of it, and the heads are nearly level. Every part of a fan reaches down into the floor, also when it stands, so nobody gets below one.
+ */
+const FANS = { wide: 4.6, up: 2.6, period: 3.4 };
+/** x: with whom it stands up. The back row does it together with the front one, because what moves as one is drawn as one. */
+const cheer = (x: number, b: Box): Box => { const at = 0.8 - x / (MOVE.speed * FANS.period); return move(b, 0, FANS.up, 0, FANS.period, at - Math.floor(at)); };
+/** n: fans in the front row. The banner behind the last row is so low that whoever fell off there gets back over it. deep: from the middle of the pitch to the stands. grumpy: the places x of the two in the front and in the back row who never get up. */
+function stadium(n: number, deep: number, entry: number, grumpy: [number, number]): Box[] {
+  const { wide } = FANS, half = (n * wide) / 2 + 0.7, z = -deep - 1.3, row = (many: number): number[] => Array.from({ length: many }, (_, i) => (i - (many - 1) / 2) * wide);
+  return [
+    skin('pitch', floor(0, 0, 0, 2 * half, 2 * deep, 1.8)),
+    ...[
+      floor(0, 0, z, 2 * half, 2.6, 3.4), floor(0, 4, z - 2.8, 2 * half, 3, 5), skin('banner', cover(0, 4, z - 4, 2 * half, 1.4, 0.6)),
+      ...row(n).flatMap((x) => (x === grumpy[0] ? [skin('grump', cover(x, 0, z, 3, 1.2, 2.4)), skin('frown', floor(x, 3, z, 2.4, 2.4, 1.8))]
+        : [cheer(x, skin('fan', cover(x, -3, z, 3, 4.2, 2.4))), cheer(x, skin('face', floor(x, 3, z, 2.4, 2.4, 6)))])),
+      ...row(n - 1).map((x) => (x === grumpy[1] ? skin('grouch', floor(x, 5.6, z - 2.5, 2.7, 2.3, 3)) : cheer(x - wide / 2, skin('fanatic', floor(x, 5.6, z - 2.5, 2.7, 2.3, 5.4))))),
+      floor(-half - entry / 2, 1.8, 0, entry, 21.2, 3.6), skin('goal', cover(-half + 0.4, 0, 0, 0.8, 5.4, 10.4)),
+    ].flatMap(pair),
+  ];
+}
+/** A wall of players before a free kick. So high that nobody gets over it from the pitch, only from the heads of the fans. */
+const freeKick = (x: number, deep: number): Box[] => pair(skin('kickers', cover(x, 0, -1.5, 1.4, 5.4, 2 * deep - 4.2)));
+const football = (x: number, z: number, s: number): Box => skin('football', cover(x, 0, z, s, s, s));
+/** He is not hurt. */
+const faker = (x: number, z: number): Box[] => pair(skin('faker', cover(x, 0, z, 1.5, 1.4, 3.6)));
+
+/**
+ * Stuck Again: houses with snow on flat roofs. A chimney is a shaft from a fireplace up to the roof, with a lift pad in it. It has room for the largest player.
+ * wide: the shaft. door: how high the fireplace is. wall: how thick the house is above it. rim: the bricks around the hole in the roof. up: so fast does the fire throw people out.
+ */
+const SHAFT = { wide: 3.8, door: 4.7, wall: 0.8, rim: 0.7, up: 23.5 };
+/** deep: how far it goes down into the canal. To the field, or whoever falls beside it is thrown up below it, again and again. */
+const home = (x: number, top: number, z: number, w: number, d: number, deep = 0): Box => skin('home', floor(x, top, z, w, d, top + deep));
+/** A house with a fireplace in the wall on the side of its team. at: the middle of that along z. */
+function fireside(x: number, top: number, z: number, w: number, d: number, at: number): Box[] {
+  const { wide, door, wall, rim } = SHAFT, left = x - w / 2, right = x + w / 2, back = left + wall + wide, mid = back - wide / 2, [lo, a, b, hi] = [z - d / 2, at - wide / 2, at + wide / 2, z + d / 2];
+  return [
+    home(x, top, (lo + a) / 2, w, a - lo), home(x, top, (b + hi) / 2, w, hi - b), home((back + right) / 2, top, at, right - back, wide), skin('mantel', floor(left + wall / 2, top, at, wall, wide, top - door)),
+    ...[a - 0.3, b + 0.3].map((k) => skin('rim', cover(mid, top, k, wide + 1.2, rim, 0.6))), ...[left + wall - 0.3, back + 0.3].map((k) => skin('rim', cover(k, top, at, 0.6, rim, wide))),
+  ];
+}
+const fire = (x: number, w: number, at: number): Pad[] => pads(x - w / 2 + SHAFT.wall + SHAFT.wide / 2, 0, at, SHAFT.up, 2.8);
+/** Somebody took the chimney from above. */
+const stuck = (y: number): Box[] => [skin('rim', cover(0, y, 0, 2.4, 0.9, 2.4)), skin('stuck', cover(0, y + 0.9, 0, 1.9, 2.4, 1.5))];
+const street = (x: number, x2: number, z: number): Box => skin('street', floor((x + x2) / 2, 0, 0, x2 - x, 2 * z, 1.8));
+/** A step up to the roofs. */
+const present = (x: number, z: number): Box => skin('present', floor(x, 1.5, z, 2.6, 2.6, 1.5));
+/** Fills the lane between two houses, so that the street is the longer way and the roofs are the shorter one. */
+const shed = (x: number, z: number, z2: number): Box => skin('shed', floor(x, 2.8, (z + z2) / 2, 3, z2 - z, 2.8));
+const balcony = (x: number, top: number, z: number, w: number, d: number): Box => skin('balcony', floor(x, top, z, w, d, 0.5));
+const boat = (z: number, d = 3.4): Box => skin('boat', floor(0, 0, z, 3.4, d, 1));
+const snowman = (x: number, z: number): Box => skin('snowman', cover(x, 0, z, 1.7, 2.3, 1.7));
+const fir = (x: number, z: number): Box => skin('fir', cover(x, 0, z, 1.9, 2.6, 1.9));
+const sack = (x: number, y: number, z: number): Box => skin('sack', cover(x, y, z, 1.9, 1.5, 1.9));
+
+/** Domino Effect: seconds from one push to the next. */
+const PUSH = 12;
+/** Goes this far along x or down, at seconds after the start of a fight, as fast as anything may. Half a PUSH later it comes back. */
+const pushed = (b: Box, x: number, y: number, at: number): Box => { const rest = 0.5 - (0.31 * Math.abs(x + y)) / PUSH; return move(b, x, y, 0, PUSH, rest - at / PUSH, rest); };
+/** A red one that falls so far, and its lower part that stands still. It slides over that one, so that nobody can be below it. */
+const falling = (x: number, top: number, z: number, w: number, d: number, far: number, at: number): Box[] => [
+  ...pair(pushed(skin('falling', floor(x, top, z, w, d, top + 9.4 - far)), 0, -far, at)), ...pair(skin('lowerpart', cover(x, -9.6, z, w, far + 0.2, d))),
+];
+/** One that stands in the energy field. */
+const deep = (name: string, x: number, top: number, z: number, w: number, d: number): Box => skin(name, floor(x, top, z, w, d, top + 9.4));
+/**
+ * A row that climbs towards more x: middle, thickness, width and top of each. The last one falls so far, at this second. Below the first three is a floor
+ * that catches who misses, with two fallen ones as steps back to the start. from: where the table ends. step: where these steps are beside the row.
+ * The floor reaches past a whole metre, or bots do not find who hides at its edge.
+ */
+const climb = (from: number, z: number, step: number, stones: number[][], far: number, at: number): Box[] => {
+  const last = stones.length - 1, end = stones[2][0] + 1.4;
+  return [
+    ...stones.flatMap(([x, w, d, top], i) => (i < last ? pair(i < 3 ? skin('domino', floor(x, top, z, w, d, top + 3.2)) : deep('domino', x, top, z, w, d)) : falling(x, top, z, w, d, far, at))),
+    ...pair(skin('net', floor((from + end) / 2, -3, z + step * 0.125, end - from, 6.6))),
+    ...pair(skin('fallen', floor(from + 1.7, -2.25, z + step, 3.4, 2.2, 0.85))), ...pair(skin('fallen', floor(from + 1.1, -1.5, z + step, 2.2, 2.2, 0.75))),
+  ];
+};
+/** A row of n equal ones between the tables. A finger pushes the first, and the others fall after it, about as fast as people run. */
+const topple = (n: number, z: number): Box[] => [
+  ...Array.from({ length: n }, (_, i) => falling((i - (n - 1) / 2) * 4, 0.8, z, 1.6, 2, 3.74, 1.8 + i * 0.4)).flat(),
+  ...pair(pushed(skin('fist', cover(-2 * n - 4.4, 0, z, 2.4, 2.3, 2.6)), 1.2, 0, 1.5)), ...pair(pushed(skin('finger', cover(-2 * n - 1.8, 0.9, z, 3.2, 1, 1.1)), 1.2, 0, 1.5)),
+];
+const die = (x: number, z: number, s: number): Box[] => pair(skin('die', cover(x, 0, z, s, s, s)));
+const toybox = (x: number, z: number): Box[] => pair(skin('toybox', cover(x, 0, z, 1.4, 3.2, 3.8)));
+
+/**
+ * Flying Trapeze: a net at 0, a stage for each team at 4, drums and swings at 6.6 and wires at 9.4. Every swing stays more than 3 m away from what stands still
+ * and from the swing it meets, so that the largest player, who is 3 m wide, always fits in between. For the same reason nobody on the net reaches up to it.
+ */
+const trapeze = (x: number, z: number, w: number, far: number, phase: number): Box[] => pair(move(skin('trapeze', floor(x, 6.6, z, w, 3, 0.4)), far, 0, 0, 2.8, phase));
+const drum = (x: number, z: number, d: number): Box => skin('drum', floor(x, 6.6, z, 3, d, 2.6));
+const stool = (x: number, z: number): Box => skin('stool', floor(x, 2, z, 3.2, 3.2, 2));
+/** A small platform on a pole, where a wire ends or rests. base: where the pole stands. */
+const perch = (x: number, z: number, base: number): Box[] => [skin('perch', floor(x, 9.4, z, 3.2, 3.2, 0.6)), skin('pole', cover(x, base, z, 0.8, 8.8 - base, 0.8))];
+const popcorn = (x: number, y: number, z: number): Box => skin('popcorn', cover(x, y, z, 1.9, 1.8, 1.9));
+const elephant = (x: number, z: number): Box => skin('elephant', cover(x, 0, z, 3.6, 2.8, 2.2));
+const ball = (x: number, z: number): Box => skin('ball', cover(x, 0, z, 1.8, 1.7, 1.8));
+
+/**
+ * Walk the Plank: a ship from x to x2, z deep to both sides, with a bow that is narrower at its nose and a stern of steps. The other one comes after half a turn.
+ * All planks, yards and steps lie so that a whole metre runs along both of a pair, because bots look for ways only there.
+ */
+const galleon = (x: number, x2: number, z: number, bow: number, stern: number): Box[] => {
+  const mid = (x + x2) / 2, w = x2 - x;
+  return [
+    skin('galleon', floor(mid, 0, 0, w, 2 * z, 7)), skin('prow', floor(mid, 2.4, bow / 2 - z / 2, w, z + bow, 2.4)), skin('nose', floor(mid, 2.4, -z - 1.7, w - 5, 3.4, 9.4)),
+    skin('quarter', floor(mid, 2.4, (z + stern) / 2, w, z - stern, 2.4)), skin('bulwark', cover(x + 0.25, 0, (stern + bow) / 2, 0.5, 0.9, stern - bow)),
+  ].flatMap(pair);
+};
+/** Its top is the first step to a yard. */
+const cabin = (x: number, z: number, d: number): Box[] => pair(skin('cabin', floor(x, 2.6, z, 4, d, 2.6)));
+/** A mast that stands on a cabin and ends in its crow's nest, so that nobody can stand on its top. The yard runs past it, high enough for the largest players below. */
+const rigging = (x: number, z: number, out: number, from: number, tip: number): Box[] => [
+  skin('timber', cover(x, 2.6, z - 2 * out, 1.1, 4.8, 1.1)), skin('crowsnest', floor(x, 7.8, z - 2 * out, 3.4, 3.4, 0.4)), skin('yard', floor((from + tip) / 2, 5.2, z, tip - from, 2, 0.4)),
+].flatMap(pair);
+const gangplank = (x: number, tip: number, z: number): Box[] => pair(skin('gangplank', floor((x + tip) / 2, 0, z, tip - x, 1.8, 0.4)));
+/** A piece of the sea monster that looks out of the sea, w wide and d long. */
+const hump = (z: number, top: number, w: number, d: number): Box[] => { const b = skin('hump', floor(0, top, z, w, d, 6)); return z ? pair(b) : [b]; };
+/** The rest of it: its back just below the humps, and its head at one end, which is as large as its tail at the other. */
+const monster = (z: number, w: number): Box[] => [skin('spine', floor(0, -4, 0, 3.2, 2 * z - 4, 4.5)), ...pair(skin('monster', floor(0, 1, -z, w, 4.8, 9.5)))];
+/** A rowing boat. In the large arena it is one long one, because who jumps from boat to boat hits the plank above. */
+const dinghy = (x: number, z: number, d: number): Box[] => pair(skin('dinghy', floor(x, -2.4, z, 3.2, d, 0.9)));
+const bulwark = (x: number, from: number, to: number): Box[] => pair(skin('bulwark', cover(x, 0, (from + to) / 2, 0.5, 0.9, to - from)));
+const cannon = (x: number, z: number, y = 0): Box[] => pair(skin('cannon', cover(x, y, z, 1.9, 1.3, 1.3)));
+const keg = (x: number, z: number, y = 0): Box[] => pair(skin('keg', cover(x, y, z, 1.4, 1.7, 1.4)));
+const loot = (x: number, z: number, y = 0): Box[] => pair(skin('loot', cover(x, y, z, 1.5, 1.3, 2.2)));
+const bananas = (x: number, z: number, w = 2, h = 1.4, d = 2): Box[] => pair(skin('bananas', cover(x, 0, z, w, h, d)));
+/** What gave the poop deck its name. */
+const privy = (x: number, z: number, y: number): Box[] => pair(skin('privy', cover(x, y, z, 1.7, 2.4, 1.7)));
+
+/**
+ * Belly Flop: the boards of one tower, all given for the first team. 3 and 9 run over the water at z, 6 at -z, so that below the end of each board, on the other side, the next one of the
+ * other tower lies in the same line. The last metre throws everybody up to it. The ends are chosen so that whoever just runs on lands behind the end of the next board and not on it, and so that the
+ * largest player does not hit the board above. x: the front of the platforms, w: how wide the boards are, s: the size of a platform.
+ */
+const THROW = 15.5, TIP = 1.2, ENDS = { three: -4, six: 2, nine: -6.5 };
+const springboard = (x: number, end: number, y: number, z: number, w: number): Box[] => pair(skin('springboard', floor((x + end) / 2, y, z, end - x, w, 0.4)));
+const tip = (end: number, y: number, z: number, w: number): Pad[] => [1, -1].map((s) => ({ x: s * (end - TIP / 2), y, z: s * z, w: TIP, d: w, up: THROW }));
+const tips = (z: number, w: number): Pad[] => [...tip(ENDS.three, 3, z, w), ...tip(ENDS.six, 6, -z, w), ...tip(ENDS.nine, 9, z, w)];
+const landing = (x: number, y: number, z: number, w: number, d = w): Box[] => pair(skin('landing', floor(x, y, z, w, d, 0.6)));
+const stair = (x: number, y: number, z: number, w: number): Box[] => pair(skin('stair', floor(x, y, z, w, w, 0.5)));
+/** Shows how high its platform is, and hides one person. */
+const height = (x: number, y: number, z: number): Box[] => pair(skin('height', cover(x, y, z, 0.5, 2, 1.3)));
+const diving = (x: number, z: number, w: number, s: number): Box[] => [
+  ...landing(x - s / 2, 3, z, s), ...landing(x - s / 2 - 0.8, 6, -z, s + 1.6, s), ...landing(x - s / 2 - 0.8, 9, z, s + 1.6, s),
+  ...[8.4, 5.4].flatMap((h, i) => pair(skin('pillar', cover(x - s - 0.8, 0, i ? -z : z, 1.6, h, 3)))),
+  ...springboard(x, ENDS.three, 3, z, w), ...springboard(x, ENDS.six, 6, -z, w), ...springboard(x, ENDS.nine, 9, z, w),
+  ...[3, 6, 9].flatMap((y) => height(x - 0.4, y, (y === 6 ? -1 : 1) * (z + s / 2 - 0.65))),
+];
+/** Its water and what is around it. X, Z: half of the water, back: how far the ground behind it goes. The jury sits in the way of whoever walks around. */
+const pool = (X: number, Z: number, back: number, jury: number): Box[] => [
+  skin('pool', floor(0, -1.5, 0, 2 * X, 2 * Z, 0.9)), ...pair(skin('poolside', floor(-(X + back) / 2, 0, 0, back - X, 2 * Z + 3.2, 2.4))), ...pair(skin('poolrim', floor(0, 0, Z + 0.8, 2 * X, 1.6, 2.4))),
+  ...pair(skin('jury', floor(0, 1.2, Z + 1, 2.5 * jury + 1.5, 3.6, 2.7))), ...Array.from({ length: jury }, (_, i) => pair(skin('penguin', cover((i - (jury - 1) / 2) * 2.5, 1.2, Z + 2.1, 1.4, 1.9, 1.4)))).flat(),
+];
+const waves = (X: number, Z: number): Belt[] => [-Z / 2, Z / 2].flatMap((z) => belts(-X / 2, -1.5, z, X, Z, -5, 0));
+/** An air mattress that looks towards the other side. */
+const crocodile = (x: number, z: number): Box[] => [...pair(skin('crocodile', floor(x, 0, z, 4.6, 3.8, 1.5))), ...pair(skin('snout', floor(x + 3.5, 0, z, 2.4, 2.4, 1.5))), ...pair(skin('eyes', cover(x + 1.4, 0, z, 1.4, 1.3, 1.6)))];
+const melon = (x: number, z: number): Box[] => pair(skin('melon', floor(x, 0, z, 4.4, 3, 1.5)));
+const cabins = (x: number, z: number, d: number): Box[] => pair(skin('cabins', cover(x, 0, z, 1.4, 2.6, d)));
+const coolbox = (x: number, z: number): Box[] => pair(skin('coolbox', cover(x, 0, z, 2, 1.4, 1.4)));
+const penguin = (x: number, y: number, z: number): Box[] => pair(skin('afraid', cover(x, y, z, 1.4, 1.9, 1.4)));
+
+/** Keeps the names as a type, so that the type-check names an arena without Turkish words. */
+const named = <N extends string>(all: (Arena & { name: N })[]): (Arena & { name: N })[] => all;
+const LIST = named([
   {
     name: 'Crossing', fits: [1, 2],
     text: 'One middle with a roof, and many ways in.',
@@ -603,7 +823,7 @@ export const ARENAS: Arena[] = [
       ...pair(cover(-6, 0, -7, 1.4, 2.4, 4)), ...pair(cover(-6, 0, 2, 3, 1.3, 1.4)), ...pair(cover(-10.2, 0, 6.5, 1.4, 2.4, 5)), ...pair(cover(-12.5, 0, -2.5, 2.4, 1.4, 2.4)),
       ...pair(floor(-16.5, 2.4, 10, 7, 5, 2.4)),
     ],
-    pads: pads(-3.8, 0, 11, 14),
+    pads: pads(-3.8, 0, 11, 14.1),
     spawns: spawns([-18.5, 0, 0], [-18.5, 0, 3.5], [-18.5, 0, -3.5], [-18.5, 0, -7]),
   },
   {
@@ -827,7 +1047,7 @@ export const ARENAS: Arena[] = [
       ...pot(-2.5, -7.5), ...cups(0, 0), ...bottle(-6.6, 3.3), ...bottle(-6.6, -3.3),
       ...pair(skin('sponge', cover(-10, 0, 5, 4.5, 1.4, 3))), ...pair(skin('sponge', cover(-10, 0, -6, 1.6, 2.4, 3))),
     ],
-    pads: [...pads(-16.4, 0, 0, 24.5), ...pads(-7.5, 0, 11.6, 24.5), ...pads(-16.4, 0, 10, 16)],
+    pads: [...pads(-16.4, 0, 0, 24.6), ...pads(-7.5, 0, 11.6, 24.6), ...pads(-16.4, 0, 10, 16)],
     spawns: spawns([-11.7, 11.1, -2.8], [-11.7, 11.1, 2.8], [-9.3, 11.1, -2.8], [-9.3, 11.1, 2.8]),
     large: {
       boxes: [
@@ -837,7 +1057,7 @@ export const ARENAS: Arena[] = [
         ...pot(-8.4, -8.4), ...pot(-19.6, 2.8), ...cups(0, 0), ...cups(-14, 0), ...bottle(-7.4, 3.3), ...bottle(-7.4, -3.3),
         ...pair(skin('sponge', cover(-6, 0, 7, 5, 1.4, 3))), ...pair(skin('sponge', cover(-16, 0, -7, 1.6, 2.4, 4))),
       ],
-      pads: [...pads(-24.3, 0, 7, 24.5), ...pads(-14, 0, -13.1, 24.5), ...pads(0, 0, 13.1, 20)],
+      pads: [...pads(-24.3, 0, 7, 24.6), ...pads(-14, 0, -13.1, 24.6), ...pads(0, 0, 13.1, 20)],
       spawns: spawns([-17.4, 11.1, -2.8], [-17.4, 11.1, 2.8], [-10.8, 11.1, -2.8], [-10.8, 11.1, 2.8]),
     },
   },
@@ -1283,7 +1503,215 @@ export const ARENAS: Arena[] = [
       spawns: spawns([-23.8, 0, 0], [-23.8, 0, 3.4], [-23.8, 0, -3.4], [-23.8, 0, -6]),
     },
   },
-];
+  // The energy field is the lava. All tops are at least 4.4 m above it, or bots think that they are falling, see defend in bot.ts.
+  {
+    name: 'The Carpet Is Lava', fits: [1, 4],
+    text: 'Hop over the furniture. Nobody may touch the carpet, but the robot has boots.',
+    palette: { sky: '#0a2c3c', low: '#2f6a74', body: '#3a2430', top: '#b8a484', cover: '#8a4ad0', glow: '#ead2a0', accent: '#5dffa8', field: '#ff2a08', lava: true },
+    boxes: [
+      ...couch(-16.2, 15), skin('coffee', floor(0, -2.6, 0, 7.6, 5.6, 0.7)), skin('lavalamp', cover(0, -2.6, 0, 1.6, 2, 1.6)),
+      ...[
+        stand('pouf', -7.4, -2.8, 1.5, 3.6, 3.6), stand('sidetable', -9.4, -1.6, -11.9, 2.8, 2.8),
+        stand('bookcase', -4.6, -1, -12, 4, 3), stand('bookcase', -0.8, 1.4, -12, 3.6, 3), stand('bookcase', 3.2, 3.8, -12, 4.4, 3), skin('shade', floor(9.4, 3.8, -12.4, 3.4, 3.4, 2.2)),
+        skin('telly', cover(-4.4, -1, -13.2, 2.6, 1.7, 0.5)),
+      ].flatMap(pair),
+      ...easy(8.8, -7.6, 3.6), ...pillows(-8.6, -2.7, 3.6, 3.4), ...pillows(-3.4, 3.6, 4.4, 1.6), ...robot(-7.6, -8.9, 10, 7.6),
+    ],
+    spawns: spawns([-16.2, -2.2, 1.7], [-16.2, -2.2, -1.7], [-16.2, -2.2, 5.1], [-16.2, -2.2, -5.1]),
+    large: {
+      boxes: [
+        ...couch(-22, 20), skin('coffee', floor(0, -0.8, 0, 8, 11.4, 0.8)), skin('lavalamp', cover(0, -0.8, 0, 1.8, 2.2, 1.8)),
+        ...[
+          skin('coffee', floor(-12.2, -2.6, -4.6, 5, 7, 0.7)), skin('novels', cover(-12.6, -2.6, -6.2, 1.6, 1.4, 1.8)), skin('novels', cover(-1.2, -0.8, 4.9, 1.8, 1.8, 1.4)),
+          stand('pouf', -13, -2.8, 4.4, 3.8, 3.8), stand('pouf', -9, -3.2, 7.1, 3, 3),
+          ...[-3.2, 3.2].flatMap((z) => [stand('diner', -8.5, -0.2, z, 1.2, 3), stand('diner', -6.5, -2.8, z, 2.8, 3)]),
+          stand('sidetable', -14.6, -1.6, -13, 3, 3), stand('bookcase', -8.4, -1, -16.4, 7, 3.4), stand('bookcase', -2.4, 1.4, -16.4, 5, 3.4),
+          stand('bookcase', 3.4, 3.6, -16.4, 6.6, 3.4), stand('bookcase', 9, 5.6, -16.4, 4.6, 3.4), skin('shade', floor(14.8, 5.6, -16.6, 3.8, 3.8, 2.4)),
+          skin('telly', cover(-7.4, -1, -17.6, 3.6, 2, 0.7)),
+        ].flatMap(pair),
+        ...easy(14.4, -11.4, 4), ...pillows(-9.6, 0, 3, 3), ...pillows(-1, -7.4, 3, 2.4), ...pillows(2.8, -7.4, 2.6, 2.4), ...robot(-8.6, -13.1, 16.5, 12.5),
+      ],
+      spawns: spawns([-22, -2.2, 3], [-22, -2.2, -3], [-22, -2.2, 8], [-22, -2.2, -8]),
+    },
+  },
+  {
+    name: 'Flamingo Crossing', fits: [1, 4],
+    text: 'No bridge, but flamingos. Hop from back to back while they wade past.',
+    palette: { sky: '#1a9a94', low: '#ffd0f0', body: '#6a5a4a', top: '#d8cc94', cover: '#3f8a3a', glow: '#fff6d0', accent: '#ff4fa8', field: '#0aa88a' },
+    boxes: [
+      // From the bank to the island it is further than two jumps carry, also from a bush. So a flamingo is always the quickest way.
+      ...pair(floor(-20.1, 0, 0, 5.6, 33.6, 9)), ...trunk(15.4, 17.3, 2.6),
+      // At both ends of a lane there is room for the largest player, 3 m wide, or a bird would push them against the trunk.
+      ...flamingo(-13, 0.6, -8.4, 6.7, 9, 0), ...flamingo(-13, 0.6, 1.7, 6.7, 9, 0, true),
+      ...flamingo(-6.9, 1.2, 8.4, -6.7, 7.2, 0.3), ...flamingo(-6.9, 1.2, -1.7, -6.7, 7.2, 0.3, true),
+      floor(0, 1.8, 0, 5.2, 10.4, 10.8), skin('nest', cover(0, 1.8, 0, 2, 2.2, 2)), ...palm(1.2, 4.6, 3.2), ...pair(floor(0, 0.6, 8.7, 4.6, 3.2, 9.6)),
+      ...lilies(-9.95, -10.6, -5.3, 0, 5.3, 10.6), ...bush(-19, 0, 5.6), ...bush(-19, 9.6, 3.4), ...bush(-19, -9.6, 3.4),
+    ],
+    spawns: spawns([-20.5, 0, -1.4], [-20.5, 0, 1.4], [-20.5, 0, -9.6], [-20.5, 0, 9.6]),
+    large: {
+      boxes: [
+        ...pair(floor(-22.4, 0, 0, 5.4, 38.4, 9)), ...trunk(18, 19.7, 2.7),
+        ...[-11, -2.45, 6.1].flatMap((z, i) => [...flamingo(-15.4, 0.6, z, 4.9, 8, 0, i === 1), ...flamingo(-9.3, 1.2, -z, -4.9, 6.6, 0.3, i !== 1)]),
+        floor(0, 1.8, 0, 10, 12.4, 10.8), floor(0, 4, 0, 5, 5, 2.2), ...palm(-3, 5.6, 3.8), ...pair(floor(0, 0.6, 10.4, 10, 4, 9.6)),
+        ...pair(skin('nest', cover(-3.95, 1.8, -2, 1.9, 1.5, 1.9))), ...lilies(-12.35, -11.4, -5.7, 0, 5.7, 11.4),
+        ...bush(-21.4, 0, 6.4), ...bush(-21.4, 10.4, 3.6), ...bush(-21.4, -10.4, 3.6),
+      ],
+      spawns: spawns([-22.9, 0, -1.8], [-22.9, 0, 1.8], [-22.9, 0, -10.4], [-22.9, 0, 10.4]),
+    },
+  },
+  {
+    name: 'The Wave', fits: [1, 4],
+    text: 'Giant fans do the wave. Run over their heads with it, not against it.',
+    palette: { sky: '#6a5ab8', low: '#e6d8f0', body: '#5a3a4a', top: '#c8c49c', cover: '#7a2a6a', glow: '#fffbe0', accent: '#ffe23d', field: '#d0208a' },
+    boxes: [...stadium(6, 8, 7.4, [2.3, 0]), ...freeKick(-3.6, 8), football(0, 0, 2.2), ...faker(-9, -2.6), ...pair(football(-9.4, 4.6, 1.5))],
+    spawns: spawns([-19.4, 1.8, -1.2], [-19.4, 1.8, 1.2], [-19.4, 1.8, -3.6], [-19.4, 1.8, 3.6]),
+    large: {
+      boxes: [...stadium(9, 9, 7.8, [4.6, -6.9]), ...freeKick(-5, 9), football(0, 0, 2.2), ...faker(-11.6, 1.6), ...faker(-17.6, -5), ...pair(football(-9.6, -4.4, 1.5)), ...pair(football(-14.6, 6.2, 1.5))],
+      spawns: spawns([-26, 1.8, -1.2], [-26, 1.8, 1.2], [-26, 1.8, -3.6], [-26, 1.8, 3.6]),
+    },
+  },
+  {
+    name: 'Stuck Again', fits: [1, 4],
+    text: 'In at the fireplace, out at the chimney. One of them is taken.',
+    palette: { sky: '#1c1248', low: '#c86a8a', body: '#4a3a5a', top: '#dacbbd', cover: '#9a3048', glow: '#f0d8c0', accent: '#ffe23d', field: '#0f9a8a' },
+    boxes: [
+      home(0, 5.4, 0, 6.4, 6.4, 9.4), ...stuck(5.4),
+      ...[
+        street(-19.6, -4.2, 14.5), ...fireside(-10.3, 6.6, 5.6, 8.2, 8.2, 6.2), home(-10.2, 4.4, -6.2, 7.6, 7.6), home(0, 9, -11, 5.2, 5.2, 9.4), balcony(-3.9, 6.7, -10.6, 2.6, 2.6), boat(-5.8, 3.2),
+        shed(-12.6, -2.4, 1.5), present(-9.2, -11.3), sack(-13.3, 6.6, 2.6), ...chimney(-12, 4.4, -7.8).slice(0, 1), snowman(-5.7, -13.2), fir(-18.5, 0.6),
+      ].flatMap(pair),
+    ],
+    pads: fire(-10.3, 8.2, 6.2),
+    spawns: spawns([-17.6, 0, 4], [-17.6, 0, -3.6], [-17.6, 0, 8.4], [-17.6, 0, -9.6]),
+    large: {
+      boxes: [
+        home(0, 5.8, 0, 7.6, 7.6, 9.4), ...stuck(5.8),
+        ...[
+          street(-25.2, -4.8, 19), ...fireside(-13.1, 7, 3.7, 9, 8.6, 4.4), ...fireside(-10.6, 6.6, 14.7, 8, 7.6, 15.4), home(-12.7, 4.6, -9.4, 9, 8.4), home(0, 9.3, -13, 6, 6, 9.4), balcony(-4.4, 6.9, -12.4, 2.8, 2.8), boat(-6.9),
+          shed(-15.6, -5.2, -0.6), present(-18.5, -9.8), present(-11, -14.9), sack(-16.4, 7, 0.5), sack(-13.4, 6.6, 11.9), ...chimney(-15, 4.6, -11.4).slice(0, 1), snowman(-20.6, -1.5), snowman(-5.9, 9.4), fir(-20.4, 10.4),
+        ].flatMap(pair),
+      ],
+      pads: [...fire(-13.1, 9, 4.4), ...fire(-10.6, 8, 15.4)],
+      spawns: spawns([-23.2, 0, 4.4], [-23.2, 0, -7.6], [-23.2, 0, 1.4], [-23.2, 0, -10.8]),
+    },
+  },
+  {
+    name: 'Who Ate the Middle?', fits: [1, 4],
+    text: 'Somebody did, and left the candles. Climb through the layers or run across on top.',
+    palette: { sky: '#126a58', low: '#c4f0c0', body: '#8a4a6a', top: '#e8e0cc', cover: '#5a3020', glow: '#fff4d8', accent: '#ff4fb0', field: '#8a20b8' },
+    boxes: [
+      ...cake('341443144', '442311234', '442100134', '4310'), lastPiece(4),
+      ...candle(-6, -3, TALL, 1), ...candle(0, -7, TALL, 1),
+      ...wafer(-14.6, 0, 7.6), ...cherry(-12.6, -11.6, 4), ...cherry(1.4, -12.6, 4), ...chocolate(-11, 6, 3, 1, 2.4), ...chocolate(-6.6, 3, 1, 1, 2.4), ...chocolate(2.6, -6.6, 1, 2.2, 1),
+    ],
+    pads: pads(-4, -3, 4, 24.6),
+    spawns: spawns([-16.6, 4.6, -1.2], [-16.6, 4.6, 1.2], [-16.6, 4.6, -3.4], [-16.6, 4.6, 3.4]),
+    large: {
+      boxes: [
+        ...cake('3441432441443', '4441432441444', '4432210111234', '4442100012344', '443100'), lastPiece(5),
+        ...candle(-9, -4, TALL, 1), ...candle(0, -9, TALL), ...candle(6, -4, 2.7), ...candle(7, 1, 4.6),
+        ...wafer(-21.6, 0, 11.6), ...cherry(-21, -9, 4), ...cherry(-19.6, 10, 4),
+        ...chocolate(-15, -14, 4, 1, 3), ...chocolate(7, -13, 4, 3, 1), ...cherry(-7.6, -15, 4), ...chocolate(-14.6, 0, 3, 1, 2.6), ...chocolate(-10.8, 1, 1, 1, 2.6), ...chocolate(10, -6.7, 1, 2.6, 1),
+      ],
+      pads: [...pads(4.6, -3, 4.4, 24.6), ...pads(-1.6, -3, 4.8, 24.6)],
+      spawns: spawns([-24.4, 4.6, -1.4], [-24.4, 4.6, 1.4], [-24.4, 4.6, -4.2], [-24.4, 4.6, 4.2]),
+    },
+  },
+  {
+    name: 'Domino Effect', fits: [1, 4],
+    text: 'The white dominoes stand. The red ones sink.',
+    palette: { sky: '#145048', low: '#a8d8b8', body: '#3a2a30', top: '#3f7f5a', cover: '#7a3cc0', glow: '#fff4d0', accent: '#ffe23d', field: '#7a2ad0' },
+    boxes: [
+      ...pair(floor(-16.4, 0, 0, 8.8, 24, 2)), deep('doubleSix', 0, 4.8, 0, 4.6, 3.8),
+      ...climb(-12, -8.4, 2.6, [[-9.6, 1.6, 2.4, 1.5], [-6, 1.8, 2.9, 3.1], [-2, 2, 3.4, 4.8], [2.4, 2.2, 3.9, 6.5], [7.2, 2.4, 4.4, 8.2]], 5.8, 4.2),
+      ...topple(6, -3.6), ...toybox(-14, 8.4), ...die(-14.8, 3.6, 2), ...die(-15.6, -8.4, 1.6),
+    ],
+    spawns: spawns([-19.2, 0, -3.6], [-18, 0, 3.6], [-17, 0, 8.4], [-18.4, 0, -8.4]),
+    large: {
+      boxes: [
+        // The step below the finger leaves a hole as narrow as in the small one. The largest fell into a wider one and were thrown against the finger again and again.
+        ...pair(floor(-21, 0, 0, 8, 38, 2)), ...pair(floor(-16.5, 0, -3.6, 1, 3.4, 2)), deep('doubleSix', 0, 5.4, 0, 4.6, 3.8),
+        ...[[-8.4, 2.6, 5], [15.8, -2.6, 11]].flatMap(([z, step, at]) => climb(-17, z, step, [[-14.4, 1.6, 2.4, 1.5], [-10.8, 1.7, 2.7, 3.1], [-6.8, 1.8, 3, 4.7], [-2.6, 1.9, 3.3, 6.3], [2, 2, 3.6, 7.9], [6.8, 2.1, 4, 9.5], [12, 2.2, 4.4, 11.2]], 6.8, at)),
+        ...topple(8, -3.6), ...toybox(-19, 8.4), ...toybox(-19, -15.8), ...die(-19.8, 3.6, 2), ...die(-20.6, -9, 1.6), ...die(-20.6, 15.8, 1.6),
+      ],
+      spawns: spawns([-23.6, 0, -3.6], [-22.8, 0, 3.6], [-22, 0, 8.4], [-22, 0, -15.8]),
+    },
+  },
+  {
+    name: 'Flying Trapeze', fits: [1, 4],
+    text: 'Swing out, change in the middle, and smile. There is a net.',
+    palette: { sky: '#7a0f30', low: '#f4b4c4', body: '#2a2a6a', top: '#e4dcc8', cover: '#b01850', glow: '#ffe9a0', accent: '#50ffb0', field: '#4030e8' },
+    boxes: [
+      skin('safetynet', floor(0, 0, 0, 28, 20, 0.8)), elephant(0, 0),
+      ...[
+        skin('stand', floor(-17.75, 4, 0, 7.5, 20, 5)), drum(-15.5, 0, 9.2), stool(-12.4, -8), ...perch(-15.6, -8.3, 4), ...perch(-15.6, 8.3, 4),
+        ...[-8.15, 8.15].map((x) => skin('wire', floor(x, 9.4, 8.3, 11.7, 1.2, 0.4))), popcorn(-20.4, 4, -8.9), ball(-8.6, -1.8),
+      ].flatMap(pair),
+      ...trapeze(-9.3, -3.1, 3, 1.5, 0), ...trapeze(-1.6, -3.1, 3, 3.2, 0.5), ...trapeze(-9.3, 3.1, 3, 1.5, 0.5),
+    ],
+    pads: [...pads(-4.7, 0, 6.15, 24), ...pads(4.7, 0, 6.15, 24), ...pads(-20, 4, 8, 20)],
+    spawns: spawns([-19.4, 4, -1.2], [-19.4, 4, 1.2], [-19.4, 4, -3.4], [-19.4, 4, 3.4]),
+    large: {
+      boxes: [
+        skin('safetynet', floor(0, 0, 0, 39, 29, 0.8)), skin('perch', floor(0, 6.6, 0, 4, 4.6, 0.6)), skin('pole', cover(0, 0, 0, 1.2, 6, 1.2)),
+        ...[
+          skin('stand', floor(-23.7, 4, 0, 8.4, 30, 5)), drum(-21, 0, 3.4), drum(-21, 7.2, 4), drum(-21, -7.2, 4), stool(-17.9, 13), ...perch(-21.1, 13, 4), ...perch(-21.1, -13, 4), ...perch(0, 13, 0),
+          ...[-12.8, 12.8].map((x) => skin('wire', floor(x, 9.4, 13, 13.4, 1.2, 0.4))),
+          elephant(-4.4, 3.6), ball(-12.6, 10.4), ball(-13, -9.6), popcorn(-3, 0, -10.8), popcorn(-26.8, 4, 10), popcorn(-26.8, 4, -10.4), popcorn(-26.8, 4, -4.2),
+        ].flatMap(pair),
+        ...[-7.2, 7.2].flatMap((z) => [...trapeze(-14.7, z, 3.2, 1.9, 0), ...trapeze(-6.4, z, 3.2, 3.2, 0.5)]), ...trapeze(-14.9, 0, 2.8, 0.9, 0.25), ...trapeze(-8, 0, 2.8, 1.4, 0.75),
+      ],
+      pads: [...pads(-10, 0, -3.6, 21.1), ...pads(-8.4, 0, 10.55, 24), ...pads(-10, 0, -10.55, 24), ...pads(-26, 4, 13, 20)],
+      spawns: spawns([-25.4, 4, -1.1], [-25.4, 4, 1.1], [-25.4, 4, 7.2], [-25.4, 4, -7.2]),
+    },
+  },
+  {
+    name: 'Walk the Plank', fits: [1, 4],
+    text: 'A monster ate the middle of every plank.',
+    palette: { sky: '#2c1a68', low: '#f0a0a8', body: '#4a1c34', top: '#a89080', cover: '#8a2f4a', glow: '#fff2c0', accent: '#ff5fb0', field: '#10a088' },
+    boxes: [
+      ...galleon(-19, -7, 14, -10, 10), ...cabin(-13, 0, 11.2), ...rigging(-12, 0, 1, -14, -1.7), ...gangplank(-7, -1.5, 6.5), ...gangplank(-7, -1.5, -5.5),
+      ...monster(13.2, 4.6), ...hump(0, -2, 5.6, 5.4), ...hump(6.2, -2.2, 6.6, 5.6), ...dinghy(-5.2, 3.4, 5),
+      ...bulwark(-7.25, -10, -7.2), ...bulwark(-7.25, -3.8, -0.8), ...bulwark(-7.25, 8.2, 10), ...cannon(-7, 0),
+      ...keg(-10.3, -2.4), ...keg(-17.4, 8.6), ...bananas(-13, 7.7), ...bananas(-13.6, -7.9), ...loot(-13.4, 12.4, 2.4), ...privy(-17.4, 12.4, 2.4),
+    ],
+    pads: [{ x: 0, y: -2, z: 0, w: 2, d: 2, up: 21.1 }],
+    spawns: spawns([-16.8, 0, -1.6], [-16.8, 0, 1.6], [-16.8, 0, -4.8], [-16.8, 0, 4.8]),
+    large: {
+      boxes: [
+        ...galleon(-20, -8, 20, -15.6, 14), ...pair(skin('quarter', floor(-14, 4.8, 18.5, 12, 3, 2.4))), ...cabin(-14, 6.5, 7), ...cabin(-14, -6.5, 7),
+        ...rigging(-13.4, 7, 1, -15, -2), ...rigging(-13.4, -7, -1, -15, -2), ...pair(skin('yard', floor(-10, 5.2, 0, 1.6, 12, 0.4))),
+        ...gangplank(-8, -2.2, 12.5), ...gangplank(-8, -2.2, 0.5), ...gangplank(-8, -2.2, -11.5),
+        ...monster(17.6, 5.2), ...hump(0, -2, 6.8, 5.6), ...hump(6.5, -2.2, 6, 3.8), ...hump(11.8, -2.4, 7.2, 5), ...dinghy(-6.2, 0, 13),
+        ...bulwark(-8.25, -15.6, -13.2), ...bulwark(-8.25, -9.8, -7.9), ...bulwark(-8.25, 6, 8.7), ...cannon(-8, -7.2), ...cannon(-8, 9.4),
+        ...bananas(-13.8, 0, 2.4, 2.6, 2.6), ...keg(-12.6, 15.4, 2.4), ...keg(-13, -14.6), ...keg(-18.4, -12.6), ...bananas(-15.6, 12.7), ...loot(-17, 15.4, 2.4), ...privy(-18.4, 18.4, 4.8),
+      ],
+      pads: pads(0, -2.2, 7, 21.1),
+      spawns: spawns([-17.8, 0, 4.8], [-17.8, 0, -4.8], [-17.8, 0, 8], [-17.8, 0, -8]),
+    },
+  },
+  {
+    name: 'Belly Flop', fits: [1, 4],
+    text: 'Run to the end of a board. It throws you to the next one, on the other side.',
+    palette: { sky: '#1c4a9a', low: '#b8e888', body: '#4a2fd0', top: '#ccc4a8', cover: '#c02850', glow: '#fffbe0', accent: '#7dff5a', field: '#c0209a' },
+    boxes: [
+      ...pool(9, 12, 19.6, 3), ...diving(-12, 6, 2.4, 5.6), ...stair(-14.6, 1.5, 12.1, 3), ...stair(-10.4, 4.5, 0, 3), ...stair(-17.2, 7.5, 0, 3), ...penguin(-18, 9, 4.2),
+      ...cabins(-10.6, 0, 8), ...coolbox(-11.4, -10.6), ...crocodile(-5, -2),
+    ],
+    belts: waves(9, 12), pads: tips(6, 2.4),
+    spawns: spawns([-15, 0, -1.4], [-15, 0, 1.4], [-12.8, 0, -1.4], [-12.8, 0, 1.4]),
+    large: {
+      boxes: [
+        ...pool(12, 17, 25, 5), ...diving(-15.4, 8, 2.8, 6), ...stair(-18.4, 1.5, 15.4, 3.4), ...stair(-13.6, 4.5, 0, 3.4), ...stair(-21.6, 7.5, 0, 3.4), ...penguin(-22, 9, 6),
+        ...cabins(-14, 0, 11.2), ...cabins(-20, 9.5, 3), ...coolbox(-15.4, 11.6), ...coolbox(-16.4, -13.4), ...crocodile(-7, -2.6), ...melon(-6.4, 4), ...melon(-4.6, -12),
+      ],
+      belts: waves(12, 17), pads: tips(8, 2.8),
+      spawns: spawns([-21.6, 0, 1.6], [-21.6, 0, -1.6], [-18.4, 0, 1.6], [-18.4, 0, -1.6]),
+    },
+  },
+]);
+export type ArenaName = (typeof LIST)[number]['name'];
+export const ARENAS: Arena[] = LIST;
 
 /** Scores that stand for all others in the checks: the start, the least ground, usual ones, and what comes after 9. */
 export const SCORES: [number, number][] = [[0, 0], [1, 1], [2, 1], [4, 7], [8, 8], [9, 9], [10, 12]];

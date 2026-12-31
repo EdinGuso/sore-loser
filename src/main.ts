@@ -32,6 +32,9 @@ import { ask, stopAsking } from './view/sure.ts';
 import { symbol } from './view/symbols.ts';
 import type { SymbolId } from './view/symbols.ts';
 import { COLORS, View } from './view/view.ts';
+import { writePage } from './words/page.ts';
+import { arenaName, LANGUAGES, speak, t, TURKISH } from './words/words.ts';
+import type { Language, Plain } from './words/words.ts';
 
 type Mode = 'menu' | 'join' | 'message' | 'lobby' | 'play' | 'paused' | 'end';
 
@@ -88,7 +91,7 @@ const input = new Input($<HTMLCanvasElement>('view'), {
   },
   key: (key, e) => {
     if (key === 'F8' && !e.repeat) { e.preventDefault(); void saveRecording(); return true; }
-    if (key === 'KeyM' && !e.repeat) { settings.muted = !settings.muted; applySettings(); hud.toast(settings.muted ? 'Sound off' : 'Sound on'); return true; }
+    if (key === 'KeyM' && !e.repeat) { settings.muted = !settings.muted; applySettings(); hud.toast(t(settings.muted ? 'Sound off' : 'Sound on')); return true; }
     if (key === 'KeyF' && !e.repeat) { $('fps').hidden = !$('fps').hidden; return true; }
     if (key === 'Escape' && goBack()) return true;
     if (mode !== 'play') return false;
@@ -103,7 +106,7 @@ const input = new Input($<HTMLCanvasElement>('view'), {
       if (key !== 'Escape') return true;
     }
     if (key === 'Escape' && !input.locked) { pause(); return true; }
-    if (key === 'KeyV' && !e.repeat) { view.lens.firstPerson = !view.lens.firstPerson; hud.toast(view.lens.firstPerson ? 'First person' : 'Third person'); return true; }
+    if (key === 'KeyV' && !e.repeat) { view.lens.firstPerson = !view.lens.firstPerson; hud.toast(t(view.lens.firstPerson ? 'First person' : 'Third person')); return true; }
     return false;
   },
   released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && !range.open && play.match.phase !== 'matchOver') pause(); },
@@ -138,8 +141,8 @@ const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot
 
 /** Saves the match as a file that replays it exactly, for bug reports. It holds no names or addresses. */
 async function saveRecording(): Promise<void> {
-  if (range.play) { hud.toast('Anger Management is not recorded'); return; }
-  if (!rec) { hud.toast(lobby?.role === 'guest' ? 'Only the host can save a recording' : 'Nothing to save yet, start a match first'); return; }
+  if (range.play) { hud.toast(t('Anger Management is not recorded')); return; }
+  if (!rec) { hud.toast(t(lobby?.role === 'guest' ? 'Only the host can save a recording' : 'Nothing to save yet, start a match first')); return; }
   const r = rec.save();
   const zip = new Blob([JSON.stringify(r)]).stream().pipeThrough(new CompressionStream('gzip'));
   const a = document.createElement('a');
@@ -147,7 +150,7 @@ async function saveRecording(): Promise<void> {
   a.download = `sore-loser-${r.date.slice(0, 19).replaceAll(':', '-')}.json.gz`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  hud.toast('Recording saved in your downloads');
+  hud.toast(t('Recording saved in your downloads'));
 }
 
 // ---------- Personal settings ----------
@@ -161,14 +164,37 @@ function applySettings(): void {
   document.body.style.setProperty('--crosshair', String(crosshair / 100));
   $<HTMLInputElement>('name').value = $<HTMLInputElement>('myName').value = $('bandName').textContent = name;
   $<HTMLInputElement>('calm').checked = calm;
-  for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); }
+  for (const id of ['soundButton', 'muteButton']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', t(muted ? 'Sound is off' : 'Sound is on')); }
   for (const id of SLIDERS) { const e = $<HTMLInputElement>(id); e.value = String(settings[id]); showSlider(e); }
   saveSettings(settings);
 }
 /** How much of the line of a slider is orange. */
 const showSlider = (e: HTMLInputElement): void => e.style.setProperty('--v', `${(100 * (Number(e.value) - Number(e.min))) / (Number(e.max) - Number(e.min))}%`);
-const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(settings.calm ? 'Calm effects on' : 'Calm effects off'); };
+const toggleCalm = (): void => { settings.calm = !settings.calm; applySettings(); $('flashNote').hidden = true; hud.toast(t(settings.calm ? 'Calm effects on' : 'Calm effects off')); };
 const toggleSound = (): void => { settings.muted = !settings.muted; applySettings(); sound.unlock(); sound.tick(); };
+/** Everything on the screen says it in the other language at once, also behind the pause. Only a toast stays as it is until it goes away. */
+function setLanguage(to: Language): void {
+  settings.language = to;
+  speak(to);
+  writePage();
+  applySettings();
+  showLanguage();
+  options.build();
+  if (mode === 'lobby') showLobby();
+  if (mode !== 'paused') return;
+  showPause();
+  rename();
+  range.setup(range.play);
+  updatePhase(true);
+}
+function showLanguage(): void {
+  $('languages').replaceChildren(...(Object.keys(LANGUAGES) as Language[]).map((l) => {
+    const e = button('', LANGUAGES[l], () => { setLanguage(l); $('languages').querySelector<HTMLElement>('[aria-pressed=true]')!.focus(); });
+    e.lang = l;
+    e.setAttribute('aria-pressed', String(l === settings.language));
+    return e;
+  }));
+}
 $('calm').oninput = toggleCalm;
 $('soundButton').onclick = $('muteButton').onclick = toggleSound;
 for (const id of SLIDERS) $(id).oninput = () => {
@@ -189,7 +215,7 @@ for (const id of ['name', 'myName']) {
 for (const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick = () => togglePanel(b.dataset.panel!, b);
 /** In words until somebody has read it once, then a symbol. Guests are connected only to the host. */
 function showAddress(box: HTMLElement): void {
-  const see = `${lobby?.role === 'host' ? 'The others' : 'The host'} can see your internet address`, text = `You connect directly. ${see}, so play with people you know.`, key = see + settings.knowsAddress;
+  const see = t(lobby?.role === 'host' ? 'The others can see your internet address' : 'The host can see your internet address'), text = t('You connect directly. {see}, so play with people you know.', { see }), key = see + settings.knowsAddress;
   if (box.dataset.key === key) return; // the lobby is drawn again and again, and somebody may be about to click
   box.dataset.key = key;
   if (!settings.knowsAddress) { box.textContent = text; return; }
@@ -222,17 +248,10 @@ function show(m: Mode): void {
   stopAsking();
   if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
   if (m === 'lobby') showLobby();
-  if (m === 'paused') {
-    const online = !!lobby?.online, stop = online ? 'End the match for everybody' : 'Teams and options';
-    $('pause').classList.toggle('online', online);
-    $('pauseText').textContent = [online ? 'The match goes on.' : '', ...describe(lobbyOptions())].filter(Boolean).join('\n');
-    $('toLobby').hidden = lobby?.role !== 'host';
-    $('toLobby').setAttribute('aria-label', stop);
-    $('quit').setAttribute('aria-label', online ? 'Leave the game' : 'Back to start');
-  }
+  if (m === 'paused') showPause();
   if (m === 'end') {
     $('endLobby').hidden = !!lobby?.online;
-    $('toMenu').setAttribute('aria-label', lobby?.online ? 'Leave the game' : 'Back to start');
+    $('toMenu').setAttribute('aria-label', t(lobby?.online ? 'Leave the game' : 'Back to start'));
     showNumbers(false);
   }
   // So that the keyboard works right away.
@@ -245,13 +264,21 @@ function show(m: Mode): void {
     setTimeout(() => { again.disabled = false; if (mode === 'end' && document.activeElement === document.body) again.focus(); }, 1000);
   }
 }
+function showPause(): void {
+  const online = !!lobby?.online;
+  $('pause').classList.toggle('online', online);
+  $('pauseText').textContent = [online ? t('The match goes on.') : '', ...describe(lobbyOptions())].filter(Boolean).join('\n');
+  $('toLobby').hidden = lobby?.role !== 'host';
+  $('toLobby').setAttribute('aria-label', t(online ? 'End the match for everybody' : 'Teams and options'));
+  $('quit').setAttribute('aria-label', t(online ? 'Leave the game' : 'Back to start'));
+}
 /** All numbers of the match, on the end screen. */
 function showNumbers(on: boolean): void { $('tableBox').hidden = !on; $('numbers').setAttribute('aria-expanded', String(on)); }
 const lobbyOptions = (): Options => (lobby?.role === 'guest' ? lobby.state?.options : lobby?.options) ?? {};
 /** again: the code of a game that another try can lead to. */
-function message(title: string, text: string, again = ''): void {
-  $('messageTitle').textContent = title;
-  $('messageText').textContent = text;
+function message(title: Plain, text: Plain, again = ''): void {
+  $('messageTitle').textContent = t(title);
+  $('messageText').textContent = t(text);
   $('joinAgain').hidden = !again;
   $('joinAgain').onclick = () => join(again);
   show('message');
@@ -309,7 +336,7 @@ function toMenu(): void { leave(); show('menu'); }
 /** Whether a friend is in the game of the host who sits here. */
 const hasFriends = (): boolean => lobby?.role === 'host' && lobby.hasGuests;
 /** For the buttons that take the host out of the game, and with them everybody else. */
-function out(): void { if (hasFriends()) ask('Close the game for everybody?', 'CLOSE IT', toMenu); else toMenu(); }
+function out(): void { if (hasFriends()) ask(t('Close the game for everybody?'), t('CLOSE IT'), toMenu); else toMenu(); }
 function pause(): void {
   input.clear();
   if (range.open) range.toggle(false);
@@ -331,16 +358,17 @@ const events: LobbyEvents = {
     if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby');
   },
   start: begin,
-  stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); if (lobby?.role === 'guest') hud.toast('The host has ended the match'); },
+  stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); if (lobby?.role === 'guest') hud.toast(t('The host has ended the match')); },
   left: (name) => {
     const inMatch = lobby?.play && mode !== 'end' && !attract();
-    hud.toast(inMatch ? `${name} has left. A bot plays on.` : `${name} has left`);
+    hud.toast(inMatch ? t('{name} has left. A bot plays on.', { name }) : t('{name} has left', { name }));
     if (inMatch) rename();
   },
   back: (back, fresh) => {
     const many = back.length + fresh.length > 2; // so many names would not fit
-    const say = (who: string[], one: string, more: string): string[] => (who.length ? [`${many && who.length > 1 ? `${who.length} friends` : who.join(' and ')} ${who.length > 1 ? more : one}`] : []);
-    hud.toast([...say(back, 'is back', 'are back'), ...say(fresh, 'plays now', 'play now')].join('. '));
+    const list = (who: string[]): string => (who.length < 2 ? who[0] : many ? t('{n} friends', { n: who.length }) : t('{a} and {b}', { a: who[0], b: who[1] }));
+    const say = (who: string[], one: '{who} is back' | '{who} plays now', more: '{who} are back' | '{who} play now'): string[] => (who.length ? [t(who.length > 1 ? more : one, { who: list(who) })] : []);
+    hud.toast([...say(back, '{who} is back', '{who} are back'), ...say(fresh, '{who} plays now', '{who} play now')].join('. '));
     rename();
   },
   rows: (r) => { rows = r; if (mode === 'end') showResults(play.match, play.me, names, rows, hud); },
@@ -381,7 +409,7 @@ function showLobby(): void {
   $<HTMLButtonElement>('copy').disabled = !code;
   $<HTMLInputElement>('link').value = code ? `${location.origin}${location.pathname}#join=${code}` : '';
   showTeams(s, host, {
-    switchTeam: (i) => { if (lobby?.role === 'guest') lobby.switchTeam(); else asHost((l) => { if (!l.switchTeam(i)) hud.toast('The other team is full'); }); },
+    switchTeam: (i) => { if (lobby?.role === 'guest') lobby.switchTeam(); else asHost((l) => { if (!l.switchTeam(i)) hud.toast(t('The other team is full')); }); },
     remove: (i) => asHost((l) => l.remove(i)),
     addBot: (team) => asHost((l) => l.addBot(team)),
     fill: (n) => asHost((l) => l.fill(n)),
@@ -391,24 +419,24 @@ function showLobby(): void {
   if (!host) showChanges($('changed'), s.options);
   $('openOptions').classList.toggle('new', host && describe(s.options).length > 0);
   const guests = s.seats.filter((x) => x.kind === 'guest'), missing = guests.filter((x) => !x.ready).length, empty = [0, 1].some((t) => !s.seats.some((x) => x.team === t));
-  if (s.waiting.length) { $('lobbyNote').textContent = `Waiting for the next match: ${s.waiting.join(', ')}`; $('lobbyNote').dataset.key = ''; }
+  if (s.waiting.length) { $('lobbyNote').textContent = t('Waiting for the next match: {names}', { names: s.waiting.join(', ') }); $('lobbyNote').dataset.key = ''; }
   else if (online) showAddress($('lobbyNote'));
   $('lobbyNote').hidden = !online && !s.waiting.length;
-  $('leave').setAttribute('aria-label', online ? 'Leave' : 'Back to start');
+  $('leave').setAttribute('aria-label', t(online ? 'Leave' : 'Back to start'));
   $('ready').hidden = host || waits;
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
-  $('lobbyText').textContent = waits ? `It stands ${s.score[team]} : ${s.score[1 - team]}. You play ${s.back !== null ? 'again in the next fight' : s.joins !== null ? 'in the next fight' : 'in the next match'}.`
-    : empty ? 'Each team needs somebody.'
-    : !host ? (me!.ready ? 'Waiting for the host.' : '')
-    : !online ? '' : !guests.length ? 'Send friends the code. Keep this page open.'
-    : missing ? `${missing} not ready` : 'Everybody is ready';
-  if (waited && !waits && !s.playing) hud.toast('The match is over');
+  $('lobbyText').textContent = waits ? t(s.back !== null ? 'It stands {own} : {other}. You play again in the next fight.' : s.joins !== null ? 'It stands {own} : {other}. You play in the next fight.' : 'It stands {own} : {other}. You play in the next match.', { own: s.score[team], other: s.score[1 - team] })
+    : empty ? t('Each team needs somebody.')
+    : !host ? (me!.ready ? t('Waiting for the host.') : '')
+    : !online ? '' : !guests.length ? t('Send friends the code. Keep this page open.')
+    : missing ? t('{n} not ready', { n: missing }) : t('Everybody is ready');
+  if (waited && !waits && !s.playing) hud.toast(t('The match is over'));
   waited = waits;
   $('lobbyText').classList.toggle('beside', host && !empty); // not below GO
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
-  if (!host && changed.length) hud.toast(`The host changed: ${changed.join(', ')}`);
+  if (!host && changed.length) hud.toast(t('The host changed: {what}', { what: changed.join(', ') }));
   lastOptions = s.options;
 }
 
@@ -431,7 +459,7 @@ function invite(): void {
       if (lobby !== l) return;
       l.online = false;
       line = null;
-      hud.toast(`Inviting did not work. ${reason}`);
+      hud.toast(t('Inviting did not work. {reason}', { reason: t(reason) }));
       if (mode === 'lobby') showLobby();
     },
     message: (m, from) => { if (lobby === l) l.receive(m, from); },
@@ -504,7 +532,7 @@ $('joinForm').addEventListener('submit', (e) => {
   e.preventDefault();
   sound.unlock();
   const c = codeIn($<HTMLInputElement>('code').value);
-  if (c) { settings.knowsAddress = true; saveSettings(settings); join(c); } /* the note is on this page */ else hud.toast('That is not a code. A code never has A, E, I, O, U, L, 0 or 1');
+  if (c) { settings.knowsAddress = true; saveSettings(settings); join(c); } /* the note is on this page */ else hud.toast(t('That is not a code. A code never has A, E, I, O, U, L, 0 or 1'));
 });
 $('messageBack').onclick = toMenu;
 $('leave').onclick = out;
@@ -512,13 +540,13 @@ $('ready').onclick = () => { sound.unlock(); if (lobby?.role === 'guest') lobby.
 $('go').onclick = () => asHost((l) => { l.start(); });
 $('copy').onclick = async () => {
   const f = $<HTMLInputElement>('link');
-  try { await navigator.clipboard.writeText(f.value); hud.toast('Link copied. Send it to your friends'); } catch { f.hidden = false; f.select(); hud.toast('Press Ctrl+C to copy'); }
+  try { await navigator.clipboard.writeText(f.value); hud.toast(t('Link copied. Send it to your friends')); } catch { f.hidden = false; f.select(); hud.toast(t('Press Ctrl+C to copy')); }
 };
 $('resume').onclick = resume;
 $('quit').onclick = out;
 $('toLobby').onclick = () => {
   const stop = (): void => asHost((l) => l.stop());
-  if (hasFriends()) ask('End the match for everybody?', 'END IT', stop); else stop();
+  if (hasFriends()) ask(t('End the match for everybody?'), t('END IT'), stop); else stop();
 };
 $('numbers').onclick = () => showNumbers(!!$('tableBox').hidden);
 $('toMenu').onclick = out;
@@ -543,23 +571,24 @@ setInterval(() => { if (lobby?.role === 'host' && lobby.online && !document.hidd
 
 // ---------- Banners and the card choice ----------
 let lastScene = '', lastCount = 0, drawn = false;
-/** Overlays and banners that depend on the phase of the match. */
-function updatePhase(): void {
+/** Overlays and banners that depend on the phase of the match. again: only writes them anew, without sound and without leaving the pause. */
+function updatePhase(again = false): void {
   if (range.play) return;
-  if (mode !== 'play' && !(lobby?.online && mode === 'paused')) return;
+  if (!again && mode !== 'play' && !(lobby?.online && mode === 'paused')) return;
   const { match, me } = play, { phase: p, score, fights, rules } = match, mine = match.players[me].team, other = 1 - mine;
   if (lobby?.role === 'guest' && !lobby.play?.started) return; // until then the match here is made up
   // A guest can miss what is in between, for example how the starting cards were taken.
   const scene = [p, match.fight, ...(p === 'pick' ? match.picks.map((x) => x.offer) : [])].join();
-  if (scene !== lastScene) {
+  if (scene !== lastScene || again) {
+    if (scene !== lastScene) lastCount = 0;
     lastScene = scene;
-    lastCount = 0;
     hud.heat = heatOf(match, false); // without the calmer start, because it only changes here
     if (p === 'pick' || p === 'intro') hud.banner(null);
     showIntro(p === 'intro' ? match : null);
     $('hud').classList.toggle('touring', p === 'intro');
-    if (p === 'countdown') announce(match, { view, hud, sound }, names);
-    if (p === 'pick') {
+    if (p === 'countdown' && !again) announce(match, { view, hud, sound }, names);
+    if (again && picking()) pick.show(match, me, names, choose);
+    else if (p === 'pick') {
       if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
       sound.deal(pick.show(match, me, names, choose));
       if (pointing()) { input.clear(); input.release(); }
@@ -568,14 +597,14 @@ function updatePhase(): void {
     hud.largeScore(p === 'fightOver');
     if (p === 'fightOver') {
       const w = match.winner, who = w === null ? 'both' : w === mine ? 'me' : 'foe';
-      hud.banner({ word: w === null ? 'DRAW' : w === mine ? 'WON' : 'LOST', who, size: match.roundWon || w === null ? 'round' : 'fight' });
-      if (match.roundWon) hud.confetti([COLORS[w === mine ? 0 : 1], ...match.players.filter((q) => q.team === w).flatMap((q) => q.cards.map((c) => CARDS[c].color)), '#ffffff']);
+      hud.banner({ word: t(w === null ? 'DRAW' : w === mine ? 'WON' : 'LOST'), who, size: match.roundWon || w === null ? 'round' : 'fight' });
+      if (match.roundWon && !again) hud.confetti([COLORS[w === mine ? 0 : 1], ...match.players.filter((q) => q.team === w).flatMap((q) => q.cards.map((c) => CARDS[c].color)), '#ffffff']);
     }
     if (p === 'matchOver') {
       const won = score[mine] > score[other];
       $('end').classList.toggle('lost', !won);
-      $('endTitle').textContent = won ? (duel() ? 'You win' : 'Your team wins') : `${duel() ? names[1 - me] : 'The other team'} wins`;
-      $('endScore').textContent = `Final score ${score[mine]} : ${score[other]}`;
+      $('endTitle').textContent = won ? t(duel() ? 'You win' : 'Your team wins') : duel() ? t('{name} wins', { name: names[1 - me] }) : t('The other team wins');
+      $('endScore').textContent = t('Final score {own} : {other}', { own: score[mine], other: score[other] });
       showResults(match, me, names, rows, hud);
       hud.showScore(match, me);
       view.showPodium(won ? mine : other);
@@ -592,19 +621,19 @@ function updatePhase(): void {
     const n = Math.ceil((ROUND.countdown - match.phaseT) / (ROUND.countdown / 3));
     // Teams that need just one more fight to win the match.
     const last = [0, 1].filter((t) => fights[t] === rules.fights - 1 && score[t] === rules.rounds - 1);
-    if (n !== lastCount && n > 0) {
+    if ((n !== lastCount || again) && n > 0) {
       lastCount = n;
-      sound.tick(heatOf(match));
-      if (last.length) sound.heartbeat();
-      const say: Banner = { word: String(n), who: 'me', size: 'count', lines: [match.arena.name, ...(match.fun ? [FUN[match.fun].name] : [])] };
-      if (last.length && rules.rounds * rules.fights > 1) say.gold = last.length > 1 ? 'LAST FIGHT' : 'MATCH POINT';
+      if (!again) sound.tick(heatOf(match));
+      if (last.length && !again) sound.heartbeat();
+      const say: Banner = { word: String(n), who: 'me', size: 'count', lines: [arenaName(match.arena.name), ...(match.fun ? [t(FUN[match.fun].name)] : [])] };
+      if (last.length && rules.rounds * rules.fights > 1) say.gold = t(last.length > 1 ? 'LAST FIGHT' : 'MATCH POINT');
       hud.banner(say);
     }
   }
   if (p === 'fight') {
     const rising = match.overtime >= 0 && match.overtime < 2.5;
     if (rising && !lastCount) { lastCount = 1; sound.siren(); }
-    hud.banner(rising ? { word: 'UP UP', who: 'me', size: 'fight', lines: ['The field is rising'] } : match.phaseT < 0.6 ? { word: 'FIGHT', who: 'me', size: 'go' } : null);
+    hud.banner(rising ? { word: t('UP UP'), who: 'me', size: 'fight', lines: [t('The field is rising')] } : match.phaseT < 0.6 ? { word: t('FIGHT'), who: 'me', size: 'go' } : null);
   }
 }
 
@@ -621,7 +650,7 @@ function frame(now: number): void {
   last = now;
   frames++; fpsT += real; worst = Math.max(worst, real);
   if (fpsT >= 0.5) {
-    $('fps').textContent = `${Math.round(frames / fpsT)} fps | slowest frame ${(worst * 1000).toFixed(0)} ms${link?.ping ? ` | ping ${link.ping} ms` : ''}`;
+    $('fps').textContent = t('{fps} fps | slowest frame {ms} ms', { fps: Math.round(frames / fpsT), ms: (worst * 1000).toFixed(0) }) + (link?.ping ? ` | ping ${link.ping} ms` : '');
     frames = fpsT = worst = 0;
   }
   if (!document.hidden && real < 0.1) view.watchSpeed(real);
@@ -630,9 +659,9 @@ function frame(now: number): void {
   const online = lobby?.online && !attract(), waiting = online && mode !== 'end' ? lobby!.waitFor : null;
   // The first picture of a match takes a moment. Nothing may happen before somebody can see it.
   const running = drawn && mode !== 'end' && (online ? !waiting : mode !== 'paused');
-  const who = lobby?.role === 'guest' ? 'The host' : names[1 - play.me];
+  const who = lobby?.role === 'guest' ? t('The host') : names[1 - play.me];
   $('notice').hidden = !waiting;
-  $('notice').textContent = !waiting ? '' : waiting === 'away' ? `${who} has switched to another window` : `Waiting for the connection: ${who}`;
+  $('notice').textContent = !waiting ? '' : waiting === 'away' ? t('{who} has switched to another window', { who }) : t('Waiting for the connection: {who}', { who });
   $('grab').hidden = mode !== 'play' || input.locked || auto || picking() || range.open;
   const { phase, phaseT, rules, score } = play.match;
   // Short slow motion on a kill, longer when it decides the match.
@@ -663,11 +692,13 @@ function frame(now: number): void {
   if (!drawn) { drawn = true; last = performance.now(); }
   surround(match, { view, sound }, running && !attract());
 }
-if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });
+if (import.meta.env.DEV) Object.assign(window, { game: { TURKISH, get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });
 const EYES = { me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), third: bigEyes('#d9a400', -8), shut: shutEyes(ME[1]) };
 for (const e of document.querySelectorAll<HTMLElement>('[data-symbol]')) e.innerHTML = symbol(e.dataset.symbol as SymbolId);
 for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHTML = EYES[e.dataset.eyes as keyof typeof EYES];
 startLooking(() => mode !== 'play' || picking());
+writePage();
+showLanguage();
 $('flashNote').hidden = settings.warned;
 $('version').textContent = VERSION;
 settings.warned = true;

@@ -6,6 +6,8 @@
   <title>Sore Loser</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/src/style.css" />
+  <!-- Turkish players see no words before main.ts has translated them. -->
+  <script>{ let l = navigator.language; try { l = JSON.parse(localStorage.getItem('sore-loser')).language || l; } catch { /* first visit */ } if (String(l).startsWith('tr')) document.documentElement.classList.add('untranslated'); }</script>
 </head>
 <!-- data-symbol and data-eyes are filled in by main.ts. The words of a symbol are its aria-label, which shows when somebody points at it. -->
 <body>
@@ -71,14 +73,14 @@
     <label id="nameRow"><input id="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Your name" /><span data-symbol="pencil"></span></label>
     <button type="button" class="mouth" id="play"><span>PLAY</span></button>
     <button type="button" class="mouth" id="toJoin"><span>JOIN</span></button>
-    <button type="button" class="mouth" id="toRange"><span>ANGER<br />MANAGEMENT</span></button>
+    <button type="button" class="mouth" id="toRange"><span>ANGER&#10;MANAGEMENT</span></button>
     <div class="corner">
       <button type="button" class="round" id="soundButton" data-symbol="sound" aria-label="Sound"></button>
       <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
       <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
     </div>
     <p id="version"></p>
-    <p id="flashNote" hidden>This game flashes and shakes.<br />Calm effects are in the settings.</p>
+    <p id="flashNote" hidden>This game flashes and shakes.&#10;Calm effects are in the settings.</p>
   </div>
 
   <div id="join" class="screen" hidden>
@@ -153,6 +155,7 @@
     <label class="setting"><span data-symbol="mouse"></span><input id="mouse" type="range" min="25" max="300" step="5" aria-label="Mouse speed" /></label>
     <label class="setting"><span class="cross"><i></i><i></i><i></i><i></i></span><input id="crosshair" type="range" min="50" max="150" step="5" aria-label="Size of the crosshair" /></label>
     <label class="setting"><span data-symbol="flash"></span><input id="calm" type="checkbox" class="switch" />calm effects</label>
+    <div class="setting"><span data-symbol="language"></span><div id="languages" role="group" aria-label="Language"></div></div>
   </div>
   <div id="controls" class="panel" hidden>
     <dl>

@@ -5,6 +5,8 @@ import { gravityAt } from '../sim/mechanics.ts';
 import type { V3 } from '../sim/math.ts';
 import { centre, LOOK } from '../sim/match.ts';
 import type { GameEvent, Match, Player } from '../sim/match.ts';
+import { cardName, t } from '../words/words.ts';
+import type { Plain } from '../words/words.ts';
 import type { Sound } from './audio.ts';
 import type { Hud } from './hud.ts';
 import { heatOf } from './heat.ts';
@@ -28,8 +30,8 @@ export function surround(match: Match, { view, sound }: { view: View; sound: Sou
 }
 
 type Screen = { view: View; hud: Hud; sound: Sound };
-const STAGES = ['Warming up', 'Getting silly', 'Out of hand', 'Nobody is in control'];
-const WORDS = ['POW', 'OUCH', 'RUDE', 'BONK', 'WHAM', 'SPLAT', 'YIKES'];
+const STAGES: Plain[] = ['Warming up', 'Getting silly', 'Out of hand', 'Nobody is in control'];
+const WORDS: Plain[] = ['POW', 'OUCH', 'RUDE', 'BONK', 'WHAM', 'SPLAT', 'YIKES'];
 /** What has already been announced in a match. */
 const told = new WeakMap<Match, { names: Set<string>; stage: number }>();
 
@@ -38,15 +40,15 @@ export function announce(match: Match, { view, hud }: Screen, names: string[]): 
   const seen = told.get(match) ?? { names: new Set<string>(), stage: 0 };
   told.set(match, seen);
   const stage = Math.floor(heatOf(match, false) * 4 + 0.1);
-  if (stage > seen.stage) { seen.stage = stage; hud.callout(STAGES[stage - 1], '', '#ffd23d'); }
+  if (stage > seen.stage) { seen.stage = stage; hud.callout(t(STAGES[stage - 1]), '', '#ffd23d'); }
   for (const p of match.players) {
     const cards = match.cardsOf(p), color = view.color(p.id), copied = cards.length > p.cards.length ? cards.at(-1)! : null;
-    if (copied) hud.callout(CARDS[copied].name, `${names[p.id]} copied it`, CARDS[copied].color);
+    if (copied) hud.callout(cardName(copied), t('{name} copied it', { name: names[p.id] }), CARDS[copied].color);
     for (const pair of pairsOf(wornBy(cards))) {
       if (seen.names.has(p.id + pair)) continue;
       seen.names.add(p.id + pair);
       const [name, a, b] = PAIRS[pair];
-      hud.callout(name, `${names[p.id]}: ${CARDS[a].name} + ${b ? CARDS[b].name : 'a legendary'}`, color);
+      hud.callout(t(name), `${names[p.id]}: ${cardName(a)} + ${b ? cardName(b) : t('a legendary')}`, color);
     }
   }
 }
@@ -60,7 +62,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'parry':
       fx.pop(e.pos, '#ffffff', 1.4, true);
       if (pairs.has('holy')) for (const [i, c] of ['#ffe89a', '#ffffff', '#8fa8ff'].entries()) fx.sweep({ x: body.x, y: body.y - 0.5 + i * 0.5, z: body.z }, 2 + i, c, 0.6);
-      if (mine) { view.punch(1); hud.callout('PERFECT', '', '#ffffff', true); }
+      if (mine) { view.punch(1); hud.callout(t('PERFECT'), '', '#ffffff', true); }
       break;
     case 'swap':
       for (const q of [e.pos, e.to]) { fx.pop(q, color, 1.5); fx.burst(q, 14, 5, 0.3, '#d8d0f0', { glow: 0.7, life: 0.7, g: -1, drag: 3 }); }
@@ -86,12 +88,12 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
         fx.flow(e.to, e.pos, 30, '#ffd23d');
         fx.sweep(p.pos, 5, '#ffd23d', 0.6);
         char.bounce(9);
-        if (!quiet) { hud.callout('REVENGE', mine ? 'You are back' : 'The ghost is alive again', '#ffd23d', true); if (mine) view.punch(1); }
+        if (!quiet) { hud.callout(t('REVENGE'), t(mine ? 'You are back' : 'The ghost is alive again'), '#ffd23d', true); if (mine) view.punch(1); }
         break;
       }
       fx.pop(e.pos, '#b8c4ff', 2.6, true);
       fx.burst(e.pos, 30, 6, 0.2, '#cfd8ff', { glow: 1.2, life: 1.2, g: -4, drag: 2 });
-      if (!quiet) { hud.callout(mine ? 'YOU ARE A GHOST' : 'A GHOST', mine ? 'Knock somebody out to come back' : p.team === my.team ? 'On your side' : 'Run', '#b8c4ff', true); view.punch(0.7); }
+      if (!quiet) { hud.callout(t(mine ? 'YOU ARE A GHOST' : 'A GHOST'), t(mine ? 'Knock somebody out to come back' : p.team === my.team ? 'On your side' : 'Run|away'), '#b8c4ff', true); view.punch(0.7); }
       break;
     case 'moon': fx.pop(e.pos, pairs.has('redMoon') ? '#ff3d5a' : '#fff2a0', 0.4); break;
     case 'lap': fx.pop(e.pos, '#ffd83d', 1.5, true); fx.rain(e.pos, 26, '#ffe03d', 8); break;
@@ -110,7 +112,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'ram':
       fx.pop(e.pos, '#ffffff', 1.6, true);
       fx.burst(e.pos, 24, 14, 0.1, color, { dir: { x: p.vel.x * 0.1, y: 0.7, z: p.vel.z * 0.1 }, glow: 1.6, life: 0.7 });
-      hud.word('EXCUSE ME', view.onScreen(e.pos), '#ffe03d');
+      hud.word(t('EXCUSE ME'), view.onScreen(e.pos), '#ffe03d');
       if (mine) view.punch(0.6);
       if (!quiet) fx.shake(0.6 / (1 + dist(e.pos, match.players[view.watch].pos) * 0.16));
       break;
@@ -119,7 +121,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
       if (dist(e.pos, e.to) > 0.1) { fx.pop(e.to.y > e.pos.y ? e.to : e.pos, '#d8b08a', 0.8); break; } // it hangs up there, or lets go
       view.shots.crash(match, e.pos);
       // Nobody sees what falls on their own head. A meter more than it reaches, because a guest is already a little further.
-      if (!quiet && p.team !== my.team && dist(e.pos, centre(my)) < POWER.pianoSize * 0.6 + my.stats.size + 1) hud.callout('SPECIAL DELIVERY', `from ${names[e.id]}`, color);
+      if (!quiet && p.team !== my.team && dist(e.pos, centre(my)) < POWER.pianoSize * 0.6 + my.stats.size + 1) hud.callout(t('SPECIAL DELIVERY'), t('from {name}', { name: names[e.id] }), color);
       fx.pop(e.pos, '#ffe0a8', 2.2, true);
       fx.sweep(e.pos, 4, '#ffffff', 0.45);
       fx.burst(e.pos, 26, 11, 0.24, '#5a3a8a', { dir: { x: 0, y: 1, z: 0 }, glow: 0.6, life: 1.3, g: 18, shape: 'confetti' });
@@ -131,7 +133,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
       fx.sweep(p.pos, 6, color, 0.5);
       fx.pop(e.pos, '#ffe03d', 1.4, true);
       fx.rain(e.pos, 30, '#ff3d3d', 8, 0.16);
-      if (mine) hud.word('SALE', view.onScreen({ x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }), '#ffe03d');
+      if (mine) hud.word(t('SALE'), view.onScreen({ x: e.pos.x, y: e.pos.y + 1, z: e.pos.z }), '#ffe03d');
       break;
     default: break;
   }
@@ -192,6 +194,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
     case 'land':
       char(e.id).bounce(-4.5);
       fx.land(e.pos, color(e.id));
+      if (match.arena.boxes.some((b) => b.skin === 'pool' && b.max.y === e.pos.y)) fx.burst(e.pos, 22, 9, 0.15, '#e6f2ff', { dir: { x: 0, y: 1.2, z: 0 }, glow: 1.1, life: 0.7, g: 20 });
       break;
     case 'block': fx.block(e.pos); char(e.id).bounce(3); break;
     case 'reflect':
@@ -206,7 +209,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
         if (by.stats.lifesteal && by.alive) fx.flow(e.pos, centre(by), Math.min(60, 5 + e.damage * 0.12), '#ff2a4a');
         if (by.stats.knock > 1.5) char(e.id).bounce(10);
         if (from.pairs.has('dice')) fx.burst(e.pos, 8, 9, 0.16, '#ffffff', { glow: 1, life: 0.9, g: 16 });
-        if (!quiet && from.power >= 15 && Math.random() < 0.6) hud.word(WORDS[Math.floor(Math.random() * WORDS.length)], view.onScreen(e.pos), from.colors[Math.floor(Math.random() * from.colors.length)]);
+        if (!quiet && from.power >= 15 && Math.random() < 0.6) hud.word(t(WORDS[Math.floor(Math.random() * WORDS.length)]), view.onScreen(e.pos), from.colors[Math.floor(Math.random() * from.colors.length)]);
       }
       if (quiet) break;
       if (e.id === me) { fx.shake(0.3 + e.damage * 0.006); hud.hurt(e.damage); }
@@ -232,7 +235,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.world.pulse(e.pos);
       fx.splash(e.pos, e.saved ? '#b9c9ff' : view.world.fieldColor());
       char(e.id).bounce(7);
-      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved) hud.toast('Fall blocked'); }
+      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved) hud.toast(t('Fall blocked')); }
       break;
     case 'death':
       fx.death(e.pos, color(e.id));
