@@ -166,6 +166,10 @@ const SNOW = '#d6ccc4', SUIT = '#d01c38', LIT = '#ffe27a', BRICK = '#9a3448', LO
 /** Stuck Again: the houses of both teams have other colours, those in the middle are the same for both. */
 const plaster = ({ min, max }: Box): string => { const mid = min.x + max.x; return mid > -8 && mid < 8 ? (max.y > 8 ? '#a8963a' : '#5a3a8a') : max.y > 6 ? (mid < 0 ? '#a83048' : '#2f7a4e') : mid < 0 ? '#7a4aa0' : '#8a7a2c'; };
 
+const ICING = '#d2c6b0', SPONGE = ['#58b45c', '#d8d23e', '#dc4a90', '#9a6cd8', '#dc4a90'];
+/** The layers of a birthday cake up to its top, with cream between them. From above, so that what is hidden costs no time: this takes a quarter off a picture. */
+const sponge = ({ w, h, d }: Parameters<Skin['parts']>[0]): Prop[] => times(Math.round(h / 1.9), (i) => [prop('plain', ICING, 0, i * 1.9 + 1.65, 0, w - 0.02, 0.24, d - 0.02), prop('plain', SPONGE[i], 0, i * 1.9, 0, w + 0.02, 1.66, d + 0.02)]).reverse();
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -938,6 +942,28 @@ export const SKINS: Record<string, Skin> = {
       prop('box', '#3fae5a', -0.4, h - 0.55, -0.1, 0.55, 0.55, 0.6), prop('box', GOLD, -0.4, h - 0.55, -0.1, 0.58, 0.57, 0.14), prop('ball', '#8a4ad8', 0.25, h - 0.5, -0.45, 0.5, 0.45, 0.5), prop('ball', SNOW, w / 2 - 0.12, 0.35, 0, 0.3, 0.5, 0.7),
     ],
   },
+  // Who Ate the Middle?: every layer has its own colour, so that one sees how deep one is
+  cakeplate: { parts: ({ w, h, d }) => [prop('plain', '#8f6cc8', 0, h - 0.3, 0, w + 0.02, 0.32, d + 0.02), prop('plain', ICING, 0, 0.05, 0, w + 0.5, 0.45, d + 0.5)] },
+  layers: { parts: ({ w, h, d }) => [prop('plain', h > 7 ? ICING : SPONGE[Math.round(h / 1.9) - 1], 0, h - 0.32, 0, w + 0.02, 0.34, d + 0.02), ...sponge({ w, h, d })] },
+  lastpiece: {
+    parts: ({ w, h, d }) => [
+      ...sponge({ w, h, d }), prop('plain', ICING, 0, h - 0.32, 0, w + 0.02, 0.34, d + 0.02),
+      ...[-1, 1].flatMap((s) => times(4, (i) => { const at = ((i + 0.5) / 4 - 0.5) * w, long = 0.5 + ((i * 7) % 4) * 0.2; return [prop('bead', ICING, at, h - 0.2 - long, (s * d) / 2, 1, long + 0.2, 0.24), prop('bead', ICING, (s * w) / 2, h - 0.2 - long, at, 0.24, long + 0.2, 1)]; })),
+    ],
+  },
+  candle: {
+    instead: true,
+    parts: ({ w, h }, { min, max }) => {
+      const c = ['#e8489a', '#d8d23e', '#a070e8', '#4fc07a'][Math.round(Math.abs(min.x + max.x) / 2 + Math.abs(min.z + max.z)) % 4], r = w * 1.1;
+      return [
+        prop('tube', c, 0, 0, 0, r, h - 0.02, r), ...times(Math.floor(h / 1.5), (i) => [prop('tube', '#dcd2c0', 0, h - 1.4 - i * 1.5, 0, r + 0.06, 0.55, r + 0.06)]),
+        prop('tube', '#dcd2c0', 0, h - 0.34, 0, r + 0.1, 0.36, r + 0.1), prop('tube', c, 0, h, 0, r - 0.5, 0.04, r - 0.5), prop('tube', INK, 0, h, 0, 0.14, 0.38, 0.14),
+        ...times(5, (i) => [prop('bead', '#dcd2c0', Math.cos(i * 1.2566) * r * 0.48, h - 0.75 - (i % 3) * 0.25, Math.sin(i * 1.2566) * r * 0.48, 0.42, 0.9, 0.42)]),
+      ];
+    },
+  },
+  wafer: { parts: ({ w, h, d }) => [...times(Math.round(d / 0.8) - 1, (i) => [prop('plain', '#a8743c', 0, 0.12, ((i + 1) / Math.round(d / 0.8) - 0.5) * d, w + 0.05, h - 0.24, 0.1)]), ...[1, 2].map((i) => prop('plain', '#a8743c', 0, (i * h) / 3, 0, w + 0.05, 0.1, d - 0.2))] },
+  chocolate: { parts: ({ w, h, d }) => { const n = Math.max(1, Math.round(w / 0.9)), m = Math.max(1, Math.round(d / 0.9)); return times(n * m, (i) => [prop('plain', '#74442a', (((i % n) + 0.5) / n - 0.5) * w, h - 0.06, ((Math.floor(i / n) + 0.5) / m - 0.5) * d, w / n - 0.16, 0.16, d / m - 0.16)]); } },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
@@ -1123,6 +1149,41 @@ const garland = (x: number, y: number, z: number, z2: number): Prop[] => {
 };
 const lantern = (x: number, z: number): Prop[] => twice(prop('tube', INK, x, 0, z, 0.16, 3.1, 0.16), prop('box', LIT, x, 3.1, z, 0.3, 0.4, 0.3), prop('box', INK, x, 3.5, z, 0.3, 0.1, 0.3), prop('box', SNOW, x, 3.6, z, 0.28, 0.1, 0.28));
 
+/** Who Ate the Middle?: icing that runs down outside, the marks of teeth around everything that was eaten, and coloured sugar. */
+const eaten = (version: number): Prop[] => {
+  const { boxes, pads } = arena('Who Ate the Middle?', version), pieces = boxes.filter((b) => b.skin === 'layers'), plate = boxes[0].max;
+  const out = pads!.flatMap(({ x, y, z, w }) => [prop('ring', ICING, x, y, z, w + 0.6, 0.34, w + 0.6)]);
+  const top = (x: number, z: number): number => pieces.find((b) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z)?.max.y ?? (Math.abs(x) < plate.x && Math.abs(z) < plate.z ? plate.y : -9);
+  let n = 0;
+  for (let x = 2 - plate.x; x < plate.x; x += 4) for (let z = 2 - plate.z; z < plate.z; z += 4) {
+    const y = top(x, z), high = y > 4, color = high ? SPONGE[3] : ['#48984c', '#bcb42c', '#be3678'][Math.round((y + 1.1) / 1.9)];
+    if (y === plate.y) continue;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const beside = top(x + a * 4, z + b * 4);
+      if (beside >= y) continue;
+      if (beside < -8) { if (high) out.push(...times(4, (i) => { const at = i - 1.5, long = 0.5 + ((n++ * 7) % 5) * 0.28; return [prop('bead', ICING, x + a * 2 + b * at, y - 0.15 - long, z + b * 2 + a * at, a ? 0.24 : 0.96, long + 0.15, a ? 0.96 : 0.24)]; })); continue; }
+      out.push(prop('plain', color, x + a * 1.72, y - 0.2, z + b * 1.72, a ? 0.56 : 4, 0.225, a ? 4 : 0.56), ...times(3, (i) => { const at = (i - 1) * 1.33, r = 1.33; return [prop('spot', color, x + a * (1.98 - r / 2) + b * at, y - 0.03, z + b * (1.98 - r / 2) + a * at, r, 0.056, r)]; }));
+    }
+    if (high) out.push(...times(5, () => { const k = n++; return [prop('plain', ['#e8489a', '#4fc07a', '#f2dc3c', '#a070e8'][k % 4], x + ((k * 0.618) % 1) * 3.4 - 1.7, y, z + ((k * 0.377) % 1) * 3.4 - 1.7, k % 2 ? 0.14 : 0.5, 0.06, k % 2 ? 0.5 : 0.14)]; }));
+  }
+  return out;
+};
+/** Who ate it: far away, with full cheeks, and looks somewhere else. */
+const hamster = (z: number, s: number): Prop[] => {
+  const at = (shape: Prop['shape'], color: string, x: number, y: number, back: number, w: number, h: number, d: number): Prop => prop(shape, color, x * s, -9 + y * s, z - back * s, w * s, h * s, d * s);
+  return [
+    at('ball', '#c89a5a', 0, -4, 1.5, 11, 13, 9), at('ball', '#f4e8d0', 0, -3, 0, 8, 10, 8), at('ball', '#c89a5a', 0, 5, 0, 8.6, 7.4, 7), at('ball', '#f4e8d0', 0, 5, -1.5, 5, 3.6, 4.8),
+    ...[-1, 1].flatMap((k) => [
+      at('ball', '#f4e8d0', k * 3, 4.4, -0.8, 4.4, 4, 4.6), at('ball', '#e8489a', k * 3.6, 5.2, -2.7, 1.5, 1, 0.8), // full cheeks
+      at('ball', '#c89a5a', k * 3, 11, 0.8, 2.6, 2.6, 1.2), at('ball', '#e890a8', k * 3, 11.3, 0.3, 1.7, 1.8, 0.8),
+      at('ball', '#ffffff', k * 1.5, 8.2, -2.4, 2, 2.2, 1.4), at('ball', '#1c1420', k * 1.5 + 0.5, 8.4, -2.9, 1.1, 1.3, 0.8), at('box', '#8a6434', k * 1.6, 10.7, -2.6, 1.6, 0.3, 0.5),
+      at('ball', '#f4b8b0', k * 1.6, 1.4, -4, 1.7, 1.3, 1.6),
+    ]),
+    at('ball', '#e87090', 0, 7.2, -3.8, 0.9, 0.7, 0.7), at('box', '#fff8e8', 0, 5, -3.7, 0.9, 1, 0.3), ...times(9, (i) => [at('ball', [ICING, ...SPONGE][i % 6], ((i * 0.618) % 1) * 5 - 2.5, 4.4 + ((i * 0.377) % 1) * 1.6, -3.4, 0.6, 0.5, 0.6)]),
+    at('cone', '#a070e8', 0, 11.6, 0.4, 3.4, 5, 3.4), at('ball', '#f2dc3c', 0, 16.2, 0.4, 1.2, 1.2, 1.2),
+  ];
+};
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -1189,6 +1250,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...village(0), ...garland(-10.4, 4, -2.4, 1.5), ...garland(1.2, 4.6, -8.4, -3.2), ...lantern(-4.7, 13.6), ...lantern(-14.8, -2.7), ...lantern(-19, 11.4), ...lantern(-4.7, -13.6)],
     [...village(1), ...garland(-12, 4.2, -5.2, -0.6), ...garland(-11, 5.6, 8, 10.9), ...garland(1.4, 5, -10, -3.8), ...lantern(-5.3, 18.4), ...lantern(-24.6, 15), ...lantern(-24.6, -14.6), ...lantern(-5.3, -17), ...lantern(-18.2, -5)],
   ],
+  'Who Ate the Middle?': [[...eaten(0), ...hamster(-30, 1)], [...eaten(1), ...hamster(-36, 1.2)]],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;

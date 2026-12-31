@@ -34,6 +34,7 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
     return b.skin === 'wall' ? [['wall', face]] : [['flesh', tinted(face, new THREE.Color('#c23a5c'))], ...(x < 0 ? [decor(prop('ball', '#fff8e4', -w / 2, 0.6 - h / 2 - b.min.y, 0, 0.3, 8.8, d * 0.76), 'flesh')] : [])]; // daylight between the lips
   }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
+  if (['layers', 'lastpiece', 'cakeplate'].includes(b.skin!)) return [['glow', block(w + 0.05, 0.15, d + 0.05, 1, 0.05).translate(0, top - 0.42, 0)]]; // many, and their parts fill them
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
   if (b.skin === 'book') return [['body', block(w - 0.1, h - 0.3, d - 0.1, 2, 0.06).translate(0, -0.12, 0)], ['page', block(w, 0.34, d, 3, 0.14).translate(0, top - 0.17, 0)]];
   const list: Piece[] = [
