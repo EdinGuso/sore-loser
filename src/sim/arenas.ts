@@ -467,6 +467,19 @@ const basket = (x: number, z: number, w = 2.4, h = 1.4): Box => skin('basket', c
 const washer = (x: number, z: number): Box => skin('washer', cover(x, 0, z, 2.4, 2.4, 2.4));
 const powder = (x: number, z: number, w: number, d: number): Box => skin('powder', cover(x, 0, z, w, 2.4, d));
 
+/**
+ * Flying Trapeze: a net at 0, a stage for each team at 4, drums and swings at 6.6 and wires at 9.4. Every swing stays more than 3 m away from what stands still
+ * and from the swing it meets, so that the largest player, who is 3 m wide, always fits in between. For the same reason nobody on the net reaches up to it.
+ */
+const trapeze = (x: number, z: number, far: number, period: number, phase: number): Box[] => pair(move(skin('trapeze', floor(x, 6.6, z, 3.2, 3, 0.4)), far, 0, 0, period, phase));
+const drum = (x: number, z: number, d: number): Box => skin('drum', floor(x, 6.6, z, 3, d, 2.6));
+const stool = (x: number, z: number, top = 2): Box => skin('stool', floor(x, top, z, 3.2, 3.2, top));
+/** A small platform on a pole, where a wire ends or rests. base: where the pole stands. */
+const perch = (x: number, z: number, base: number): Box[] => [skin('perch', floor(x, 9.4, z, 3.2, 3.2, 0.6)), skin('pole', cover(x, base, z, 0.8, 8.8 - base, 0.8))];
+const popcorn = (x: number, y: number, z: number): Box => skin('popcorn', cover(x, y, z, 1.9, 1.8, 1.9));
+const elephant = (x: number, z: number): Box => skin('elephant', cover(x, 0, z, 3.6, 2.8, 2.2));
+const ball = (x: number, z: number): Box => skin('ball', cover(x, 0, z, 1.8, 1.7, 1.8));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -1272,6 +1285,34 @@ export const ARENAS: Arena[] = [
       ],
       sheets: [...line(-20, -0.4, 'z', 2), ...line(-14, -11, 'x', 2), ...line(-12.8, 1.6, 'z', 1), ...line(-9.4, 10, 'x', 2), ...line(-5.4, -0.6, 'z', 1), ...line(1.4, -13, 'z', 1)],
       spawns: spawns([-23.8, 0, 0], [-23.8, 0, 3.4], [-23.8, 0, -3.4], [-23.8, 0, -6]),
+    },
+  },
+  {
+    name: 'Flying Trapeze', fits: [1, 4],
+    text: 'Swing out, change in the middle, and smile. There is a net.',
+    palette: { sky: '#7a0f30', low: '#f4b4c4', body: '#2a2a6a', top: '#e4dcc8', cover: '#b01850', glow: '#ffe9a0', accent: '#50ffb0', field: '#4030e8' },
+    boxes: [
+      skin('net', floor(0, 0, 0, 28, 20, 0.8)), elephant(0, 0),
+      ...[
+        skin('stand', floor(-17.75, 4, 0, 7.5, 20, 5)), drum(-15.5, 0, 8.4), stool(-12.4, -8), ...perch(-15.6, -8.3, 4), ...perch(-15.6, 8.3, 4),
+        skin('wire', floor(0, 9.4, 8.3, 28, 1.2, 0.4)), popcorn(-20.4, 4, -8.9), ball(-6.4, -5.8),
+      ].flatMap(pair),
+      ...trapeze(-9.2, -2.2, 6, 5, 0), ...trapeze(-9.2, 2.2, 6, 5, 0.5),
+    ],
+    pads: [...pads(-12.4, 0, 5.7, 21), ...pads(0, 0, 5.7, 24), ...pads(-20, 4, 8, 20)],
+    spawns: spawns([-19.4, 4, -1.2], [-19.4, 4, 1.2], [-19.4, 4, -3.4], [-19.4, 4, 3.4]),
+    large: {
+      boxes: [
+        skin('net', floor(0, 0, 0, 39, 29, 0.8)), skin('perch', floor(0, 6.6, 0, 4.6, 4.6, 0.6)), skin('pole', cover(0, 0, 0, 1.2, 6, 1.2)),
+        ...[
+          skin('stand', floor(-23.7, 4, 0, 8.4, 30, 5)), drum(-21, 0, 3.4), drum(-21, 7.2, 4), drum(-21, -7.2, 4), stool(-17.9, 13), stool(-17.9, -3.6, 1.6), ...perch(-21.1, 13, 4), ...perch(-21.1, -13, 4), ...perch(0, 13, 0),
+          skin('wire', floor(-10.55, 9.4, 13, 17.9, 1.2, 0.4)), skin('wire', floor(10.55, 9.4, 13, 17.9, 1.2, 0.4)),
+          elephant(-6.4, 3.6), ball(-10.6, 10.4), ball(-13, -9.6), popcorn(-3, 0, -10.8), popcorn(-26.8, 4, 10), popcorn(-26.8, 4, -10.4), popcorn(-26.8, 4, -4.2),
+        ].flatMap(pair),
+        ...trapeze(-14.7, -7.2, 4.9, 5.6, 0), ...trapeze(-3.4, -7.2, 6.8, 5.6, 0.5), ...trapeze(-14.7, 7.2, 4.9, 5.6, 0.5), ...trapeze(-14.7, 0, 7.2, 5.6, 0.25),
+      ],
+      pads: [...pads(-15.8, 0, 3.6, 21), ...pads(-10, 0, -3.6, 21), ...pads(-5.6, 0, 10.55, 24), ...pads(-16, 0, -10.55, 24), ...pads(-26, 4, 13, 20)],
+      spawns: spawns([-25.4, 4, -1.1], [-25.4, 4, 1.1], [-25.4, 4, 7.2], [-25.4, 4, -7.2]),
     },
   },
 ];
