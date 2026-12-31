@@ -1,29 +1,31 @@
 import { padHeight } from './arenas.ts';
 import type { Arena, Pad } from './arenas.ts';
-import { BODY } from './config.ts';
-import { hypot, segBoxes, v3 } from './math.ts';
+import { BODY, DT } from './config.ts';
+import { add, clamp, hypot, scale, segBoxes, v3 } from './math.ts';
 import type { Box, V3 } from './math.ts';
-import { gravityAt } from './mechanics.ts';
+import { gravityAt, progress } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import type { Match } from './match.ts';
 
 /** Math.round goes up from 1.5 and from -1.5. Both sides of an arena need the same. */
 const nearest = (x: number): number => Math.sign(x) * Math.round(Math.abs(x));
 
-/** The next stretch of a way: straight to x, z. drop: just walk over the edge. pad: the lift pad to step on first. */
-export interface Step { x: number; z: number; floor: Box; how: 'walk' | 'jump' | 'drop' | 'pad'; pad?: Pad }
+/** The next stretch of a way: straight to x, z. drop: just walk over the edge. pad: the lift pad to step on first. ride: onto a floor that moves or off it, as soon as it is near enough. */
+export interface Step { x: number; z: number; floor: Box; how: 'walk' | 'jump' | 'drop' | 'pad' | 'ride'; pad?: Pad }
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
-const WALK = 0, JUMP = 1, DROP = 2, PAD = 3, KINDS = ['walk', 'jump', 'drop', 'pad'] as const;
+const WALK = 0, JUMP = 1, DROP = 2, PAD = 3, RIDE = 4, KINDS = ['walk', 'jump', 'drop', 'pad', 'ride'] as const;
 /** How far two jumps carry somebody in normal air, with some room left. A jump up reaches less. */
 const REACH = 9.2;
+/** So many moments of its time decide how often a floor that moves is near enough. */
+const MOMENTS = 24;
 /** What a way costs, in fifths of a metre. A high jump costs so much that bots go to a lift pad when one is near. */
-const COST = { metre: 5, jump: 12, high: 60, gate: 25 };
+const COST = { metre: 5, jump: 12, high: 60, gate: 25, second: 45 };
 
 /**
  * The places in an arena where somebody can stand, one for each square metre and floor, and the ways between them: walking,
- * dropping, jumping and lift pads. Only for what stands still: floors that move are left out, and a way through a block that
- * moves is possible, but long.
+ * dropping, jumping and lift pads. A floor that moves is one more place, and to wait for it counts as a long way. So does a way
+ * through a block that moves.
  */
 export class Paths {
   private x: number[] = []; private y: number[] = []; private z: number[] = [];
@@ -38,10 +40,17 @@ export class Paths {
   private tall: number;
   private arena: Arena;
   private from: number[] = []; private to: number[] = []; private cost: number[] = []; private how: number[] = [];
-  /** The links that end at place i are into[first[i]] to into[first[i + 1] - 1]. */
+  /** The links that end at place i are into[first[i]] to into[first[i + 1] - 1]. Those from whole on are only there since some glass is broken. */
   private first!: Int32Array; private into!: Int32Array;
-  /** Places whose floor of glass is broken, and the panes of the match that say so. */
+  private whole: number;
+  /** The place of each floor that moves. */
+  private rides = new Map<Box, number>();
+  /** Places whose floor of glass is broken, all that is broken, and the panes of the match that say so. */
   private gone: boolean[] = [];
+  private broken: Box[] = [];
+  /** The boxes that stand still and are whole, and all the room that the others move through. */
+  private still: Box[];
+  private swept: Box[];
   private panes: Panes = [];
   /** By target: for each place the link to take, -1 if there is none. */
   private known = new Map<number, Int32Array>();
@@ -50,7 +59,8 @@ export class Paths {
   constructor(arena: Arena, size: number) {
     const { boxes } = arena;
     this.arena = arena;
-    const still = boxes.filter((b) => !b.move), far = (k: 'x' | 'z'): number => Math.ceil(Math.max(...still.map((b) => Math.max(-b.min[k], b.max[k]))));
+    const still = this.still = boxes.filter((b) => !b.move), far = (k: 'x' | 'z'): number => Math.ceil(Math.max(...still.map((b) => Math.max(-b.min[k], b.max[k]))));
+    this.swept = boxes.flatMap(({ min, max, move: d, kind }) => (d ? [{ kind, min: v3(min.x + Math.min(0, d.x), min.y + Math.min(0, d.y), min.z + Math.min(0, d.z)), max: v3(max.x + Math.max(0, d.x), max.y + Math.max(0, d.y), max.z + Math.max(0, d.z)) }] : []));
     this.w = far('x');
     this.d = far('z');
     this.tall = BODY.height * size;
@@ -77,7 +87,13 @@ export class Paths {
     }
     for (let i = 0; i < this.x.length; i++) if (!this.pad[i]) this.walks(i, arena);
     for (const p of arena.pads ?? []) this.flights(p, still, half);
-    // Sorted by where they end, because every search starts at the end.
+    this.boarding(arena, half);
+    this.whole = this.to.length;
+    this.sort();
+  }
+
+  /** Sorts the links by where they end, because every search starts at the end. */
+  private sort(): void {
     this.first = new Int32Array(this.x.length + 1);
     this.into = new Int32Array(this.to.length);
     for (const t of this.to) this.first[t + 1]++;
@@ -87,16 +103,28 @@ export class Paths {
   }
 
   /**
-   * Takes away the places on broken floors. shortcut: broken walls stay closed and nobody jumps across a new hole, because to search all
+   * Takes away the places on broken floors, and looks for jumps across the hole or down through it. shortcut: broken walls stay closed, because to search all
    * ways again takes too long for the middle of a fight. Without a way, bots go straight on and find that out themselves.
    */
   leaveOut(panes: Panes): void {
     if (panes === this.panes) return;
     this.panes = panes;
-    const broken = panes.flatMap(([i, hp]) => (hp <= 0 ? [this.arena.boxes[i]] : [])), gone = this.floor.map((f) => broken.includes(f));
+    const broken = this.broken = panes.flatMap(([i, hp]) => (hp <= 0 ? [this.arena.boxes[i]] : [])), gone = this.floor.map((f) => broken.includes(f));
     if (gone.every((g, i) => g === !!this.gone[i])) return;
-    this.gone = gone;
     this.known.clear();
+    if (this.gone.some((g, i) => g && !gone[i])) { // a new fight
+      for (const list of [this.from, this.to, this.how, this.cost]) list.length = this.whole;
+      this.gone = [];
+    }
+    const old = this.gone, again = new Set<number>(), side = (a: number, b: number): number => Math.sign(nearest(b) - nearest(a));
+    this.gone = gone;
+    this.still = this.arena.boxes.filter((b) => !b.move && !broken.includes(b));
+    // Every way that ended there now goes on in the same direction.
+    gone.forEach((g, t) => {
+      if (g && !old[t]) for (const l of this.into.subarray(this.first[t], this.first[t + 1])) { const f = this.from[l]; if (l < this.to.length && this.how[l] < PAD && !gone[f]) again.add(f * 9 + side(this.x[f], this.x[t]) * 3 + side(this.z[f], this.z[t]) + 4); }
+    });
+    for (const a of again) { const d = a % 9; this.walks((a - d) / 9, this.arena, [[Math.floor(d / 3) - 1, (d % 3) - 1]]); }
+    this.sort();
   }
 
   private square(x: number, z: number): number { return Math.abs(x) > this.w || Math.abs(z) > this.d ? -1 : x + this.w + (z + this.d) * (2 * this.w + 1); }
@@ -106,15 +134,15 @@ export class Paths {
 
   /** Whether a player has room in this square with the feet anywhere between these heights. */
   private free(x: number, z: number, low: number, high: number): boolean {
-    return !(this.near[this.square(x, z)] ?? []).some((b) => b.max.y > low + 0.05 && b.min.y < high + this.tall);
+    return !(this.near[this.square(x, z)] ?? []).some((b) => b.max.y > low + 0.05 && b.min.y < high + this.tall && !this.broken.includes(b));
   }
 
   private link(from: number, to: number, how: number, cost: number): void { this.from.push(from); this.to.push(to); this.how.push(how); this.cost.push(Math.round(cost)); }
 
   /** Where somebody gets from here on foot. */
-  private walks(i: number, arena: Arena): void {
+  private walks(i: number, arena: Arena, dirs: readonly (readonly [number, number])[] = DIRS): void {
     const x = this.x[i], y = this.y[i], z = this.z[i], air = gravityAt(arena, v3(x, y, z)), climb = 3.3 / air;
-    for (const [dx, dz] of DIRS) {
+    for (const [dx, dz] of dirs) {
       const metres = dx && dz ? 1.4 : 1, beside = this.spot(x + dx, y, z + dz);
       if (beside >= 0) {
         if (this.spot(x + dx, y, z) >= 0 && this.spot(x, y, z + dz) >= 0) this.link(i, beside, WALK, metres * COST.metre + (this.gate[beside] ? COST.gate : 0));
@@ -126,17 +154,19 @@ export class Paths {
         const to = this.at[this.square(x + dx * k, z + dz * k)];
         if (!to || (over > 1 && below)) break;
         for (const j of to) {
-          const rise = this.y[j] - y, high = Math.max(y, this.y[j]) + over, drop = rise < -0.5 && k <= 2;
-          if (rise > climb || k * metres + Math.max(0, rise * air) * 0.7 > REACH || (below && rise < -0.5) || (over > 1 && rise > 0.5)) continue;
+          const long = k * metres > 4.5, rise = this.y[j] - y, high = Math.max(y, this.y[j]) + over, drop = rise < -0.5 && k <= 2;
+          if (this.gone[j] || rise > climb || k * metres + Math.max(0, rise * air) * 0.7 > REACH || (below && rise < -0.5) || (over > 1 && rise > 0.5)) continue;
           // Either straight up, across and straight down, or in a curve, for a lower ceiling at the ends.
-          let across = this.free(x, z, y, high) && this.free(x + dx * k, z + dz * k, this.y[j], high), curve = rise > -2 && rise <= k * metres; // steeper than that it would go through the floor above
+          let across = this.free(x, z, y, high) && this.free(x + dx * k, z + dz * k, this.y[j], high), curve = rise > -2 && rise <= k * metres && !long; // steeper than that it would go through the floor above
           for (let n = 0; n <= k && (across || curve); n++) {
             const feet = Math.min(high, y + 0.1 + n * metres, this.y[j] + 0.1 + (k - n) * metres);
-            across &&= this.free(x + dx * n, z + dz * n, high, high);
+            across &&= this.free(x + dx * n, z + dz * n, high, long ? Math.max(high, y + 2) : high);
             curve &&= this.free(x + dx * n, z + dz * n, feet, feet);
           }
           if (!across && !curve) continue;
-          this.link(i, j, drop ? DROP : JUMP, k * metres * COST.metre + (drop ? 0 : COST.jump) + (rise > 1.9 / air || over > 1 ? COST.high : 0));
+          const from = v3(x, high + this.tall / 2, z), way = v3(dx * k, 0, dz * k);
+          if (across && !curve && segBoxes(from, way, this.still, this.tall / 3)) continue; // a corner between two squares
+          this.link(i, j, drop ? DROP : JUMP, k * metres * COST.metre + (drop ? 0 : COST.jump) + (rise > 1.9 / air || over > 1 || segBoxes(from, way, this.swept, this.tall / 3) ? COST.high : 0));
           if (rise < -0.5) below = true; else there = true;
           break;
         }
@@ -153,6 +183,48 @@ export class Paths {
       const high = Math.max(top - 0.5, y + 0.1), mid = v3(p.x, high + this.tall / 2, p.z);
       if (!this.free(x, z, y, high) || segBoxes(v3(p.x, p.y + 0.1, p.z), v3(0, high - p.y + this.tall), still) || segBoxes(mid, v3(x - p.x, 0, z - p.z), still, half)) continue;
       for (const i of starts) this.link(i, j, PAD, far * COST.metre);
+    }
+  }
+
+  /** Ways onto each floor that moves and off it, from every edge, from right beside it and from the others that move. */
+  private boarding(arena: Arena, half: number): void {
+    const others = this.x.flatMap((_, i) => (this.pad[i] ? [] : [i])), ends = this.x.map((x, i) => { const p = v3(x, this.y[i], this.z[i]); return [p, p]; });
+    const reach = this.x.map((x, i) => (DIRS.some(([dx, dz]) => this.spot(nearest(x) + dx, this.y[i], nearest(this.z[i]) + dz) < 0) ? 6 : 1.5));
+    /** Two corners of a floor at one of so many moments of a time. */
+    const at = ({ min, max, move }: Box, k: number, time: number): V3[] => { const by = scale(move!, progress(move!, Math.round((time * k) / MOMENTS / DT)).f); return [add(min, by), add(max, by)]; };
+    /** Everywhere it comes to, seen from above. */
+    const all = ({ min, max, move }: Box): V3[] => [v3(min.x + Math.min(0, move!.x), 0, min.z + Math.min(0, move!.z)), v3(max.x + Math.max(0, move!.x), 0, max.z + Math.max(0, move!.z))];
+    for (const b of arena.boxes) {
+      if (!b.move || b.kind !== 'floor') continue;
+      const i = this.x.length, { period } = b.move, [from, to] = all(b), own = Array.from({ length: MOMENTS }, (_, k) => at(b, k, period));
+      this.x.push((b.min.x + b.max.x) / 2); this.y.push(b.max.y); this.z.push((b.min.z + b.max.z) / 2); this.floor.push(b); this.pad.push(undefined);
+      this.rides.set(b, i);
+      for (const j of others) {
+        const other = this.floor[j], moves = other.move, wide = reach[j] ?? 6, [first, last] = moves ? all(other) : ends[j];
+        if (first.x > to.x + wide || last.x < from.x - wide || first.z > to.z + wide || last.z < from.z - wide) continue;
+        // How often one can jump on and off, and when the two are nearest.
+        const time = Math.max(period, (moves?.period ?? 0) * 2), can = (far: number, up: number): boolean => far < wide && up < 3 && up > -8 && far < 6 - Math.max(0, up);
+        let on = 0, off = 0, near = Infinity, line: V3[] = [], rise = 0;
+        for (let k = 0; k < MOMENTS; k++) {
+          const [min, max] = moves ? at(b, k, time) : own[k], [low, high] = moves ? at(other, k, time) : ends[j], up = max.y - high.y;
+          const far = hypot(Math.max(0, min.x - high.x, low.x - max.x), Math.max(0, min.z - high.z, low.z - max.z)), a = can(far, up), o = can(far, -up);
+          if (a) on++;
+          if (o) off++;
+          if (!(a || o) || far + Math.abs(up) >= near) continue;
+          near = far + Math.abs(up);
+          rise = up;
+          const x = clamp((min.x + max.x) / 2, low.x, high.x), z = clamp((min.z + max.z) / 2, low.z, high.z);
+          line = [v3(x, high.y + 0.2 + this.tall / 2, z), v3(clamp(x, min.x, max.x), max.y + 0.2 + this.tall / 2, clamp(z, min.z, max.z))];
+        }
+        if (near === Infinity) continue;
+        // Up beside the higher one, then across.
+        const [a, c] = line, y = Math.max(a.y, c.y), under = rise > 0 ? a : c;
+        if (segBoxes(under, v3(0, y - under.y, 0), this.still, half) || segBoxes(v3(a.x, y, a.z), v3(c.x - a.x, 0, c.z - a.z), this.still, half)) continue;
+        const cost = (often: number): number => near * COST.metre + COST.jump + (1 - often / MOMENTS) * time * 0.5 * COST.second;
+        if (on) this.link(j, i, RIDE, cost(on));
+        if (off) this.link(i, j, RIDE, cost(off));
+      }
+      others.push(i);
     }
   }
 
@@ -213,15 +285,19 @@ export class Paths {
     return true;
   }
 
-  /** What to do next on the way to a place. null: there is no way, or it is right here. */
-  next(from: V3, to: V3): Step | null {
-    const a = this.place(from), b = this.place(to);
+  /** What to do next on the way to a place. null: there is no way, or it is right here. on, there: the floors that move, as they are in the arena, on which the way begins and ends. */
+  next(from: V3, to: V3, on?: Box, there?: Box): Step | null {
+    const a = this.rides.get(on!) ?? this.place(from), b = this.rides.get(there!) ?? this.place(to);
     if (a < 0 || b < 0 || a === b) return null;
     const next = this.ways(b), step = (to: number, how: number, pad?: Pad): Step => ({ x: this.x[to], z: this.z[to], floor: this.floor[to], how: KINDS[how], ...(pad && { pad }) });
     let at = a;
     for (let l = next[a]; l >= 0; l = next[at]) {
       const to = this.to[l], how = this.how[l];
       if (how === PAD) return step(to, how, this.pad[at]);
+      if (how === JUMP && at === a) { // not right at the edge, when the way goes on in the same direction
+        const on = next[to] >= 0 && this.how[next[to]] === WALK ? this.to[next[to]] : to, same = (k: 'x' | 'z'): boolean => Math.sign(this[k][on] - this[k][to]) === Math.sign(this[k][to] - this[k][a]);
+        return step(same('x') && same('z') ? on : to, how);
+      }
       if (how !== WALK && at === a) return step(to, how);
       if (how !== WALK || (at !== a && !this.straight(a, to))) break;
       at = to;
