@@ -6,12 +6,13 @@ import { ARENAS } from '../../src/sim/arenas.ts';
 import { World } from '../../src/view/world.ts';
 
 test('the energy field is drawn as high as it is, also when it rises', () => {
-  const scene = new THREE.Scene(), world = new World(scene);
-  for (const arena of [ARENAS[0]]) {
+  const scene = new THREE.Scene(), world = new World(scene), drawn = new Set<string>();
+  for (const arena of [ARENAS[0], ARENAS.find((a) => a.palette.lava)!]) {
     world.build(arena, 0);
     const field = scene.children.find((o) => o instanceof THREE.Mesh && o.geometry instanceof THREE.PlaneGeometry) as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
     const { vertexShader } = field.material, height = /vec4\(p\.x, (.+), p\.y, 1\.\)/.exec(vertexShader)?.[1];
     assert.ok(height, 'the test does not find the height in the shader');
+    drawn.add(field.material.fragmentShader);
     for (const y of [-9, -4, 6]) {
       world.setField(y, y > -9);
       field.updateMatrixWorld();
@@ -19,4 +20,5 @@ test('the energy field is drawn as high as it is, also when it rises', () => {
       assert.ok(at <= y && at > y - 0.5, `${arena.name}: drawn at ${at} and not at ${y}`);
     }
   }
+  assert.equal(drawn.size, 2, 'the lava looks like the field of every arena');
 });
