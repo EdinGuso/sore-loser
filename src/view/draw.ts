@@ -86,8 +86,3 @@ export function shout(word: string, width: number, height: number, size: number,
 
 /** Numbers that look random and are always the same, so that a paper keeps its form. */
 export const steady = (seed: number) => (): number => { seed = (seed * 16807 + 11) % 2147483647; return seed / 2147483647; };
-/** A scrap of paper cut by hand, for the CSS property clip-path. */
-export function scrap(seed: number): string {
-  const r = steady(seed), at = (from: number, by: number): string => `${(from + r() * by).toFixed(1)}%`;
-  return `polygon(${at(0, 2)} ${at(0, 6)}, ${at(98, 2)} ${at(0, 6)}, ${at(98, 2)} ${at(94, 6)}, ${at(0, 2)} ${at(94, 6)})`;
-}

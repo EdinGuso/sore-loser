@@ -5,7 +5,7 @@ import { FOE, headshot, ME, skinOf } from './draw.ts';
 import { $, button, draw, make } from './hud.ts';
 import { symbol } from './symbols.ts';
 import type { SymbolId } from './symbols.ts';
-import { arm, hand } from './who.ts';
+import { arm, hand, scene } from './who.ts';
 
 /** What the person here wants to change. i: the place in the list of seats. */
 export interface LobbyUse {
@@ -18,8 +18,6 @@ export interface LobbyUse {
 
 // ---------- Arms and hands, drawn once ----------
 const flip = (what: string): string => `<g transform="translate(1536) scale(-1 1)">${what}</g>`;
-/** A picture as large as the screen, which stays in the middle. */
-const scene = (name: string, what: string): string => `<svg class="scene ${name}" viewBox="0 0 1536 864" aria-hidden="true">${what}</svg>`;
 $('lobby').prepend(draw('div', 'split', scene('', `<path d="M-1500-400H806L704 1040H-1500z" fill="${ME[0]}"/><path d="M806-400H3000V1040H704z" fill="${FOE[0]}"/><path d="M806-400 704 1040h-26L780-400z" fill="${ME[1]}"/><path d="M806-400 704 1040h14L820-400z" fill="${FOE[1]}" opacity=".7"/>`)));
 const PULL = 'M738 1100C742 900 744 700 746 598 756 500 756 380 752 262 748 158 560 226 534 100';
 $('invitation').insertAdjacentHTML('beforebegin', scene('arms', arm(PULL, ME, 36) + flip(arm(PULL, FOE, 36))));

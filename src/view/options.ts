@@ -12,7 +12,7 @@ import type { Mode } from './modes.ts';
 import { photoFile } from './photos.ts';
 import { symbol } from './symbols.ts';
 import type { SymbolId } from './symbols.ts';
-import { arm, hand, LOOKS, who } from './who.ts';
+import { arm, hand, LOOKS, scene, who } from './who.ts';
 import type { Look } from './who.ts';
 
 type Key = keyof Options;
@@ -228,15 +228,15 @@ export class OptionsPanel {
 
   /** The creature that holds the paper. */
   private keep(mode: Mode | null): void {
-    const id = mode?.name ?? 'own', name = t(mode?.name ?? 'Own rules'), look: Look = LOOKS[id], [skin, dark] = look.skin, svg = (what: string): string => `<svg viewBox="0 0 1536 864" aria-hidden="true">${what}</svg>`;
+    const id = mode?.name ?? 'own', name = t(mode?.name ?? 'Own rules'), look: Look = LOOKS[id], [skin, dark] = look.skin;
     if (this.keeper.dataset.mode === id) return; // or the flames begin again
     this.keeper.dataset.mode = id;
     this.box.style.setProperty('--back', dark);
-    this.keeper.innerHTML = svg(`${look.under ? `<g transform="translate(196 560) scale(3.35)"><g class="flames">${look.under}</g></g>` : ''}<circle cx="196" cy="590" r="372" fill="${dark}"/><clipPath id="keeperBall"><circle cx="196" cy="590" r="372"/></clipPath><circle cx="183" cy="573" r="372" fill="${skin}" clip-path="url(#keeperBall)"/>`)
-      + `<div class="look">${bigEyes(dark, 17, [0.9, -0.3])}</div>${WORN[id] ? svg(`<g transform="${WORN[id]}">${look.over}</g>`) : ''}`;
+    this.keeper.innerHTML = scene('', `${look.under ? `<g transform="translate(196 560) scale(3.35)"><g class="flames">${look.under}</g></g>` : ''}<circle cx="196" cy="590" r="372" fill="${dark}"/><clipPath id="keeperBall"><circle cx="196" cy="590" r="372"/></clipPath><circle cx="183" cy="573" r="372" fill="${skin}" clip-path="url(#keeperBall)"/>`)
+      + `<div class="look">${bigEyes(dark, 17, [0.9, -0.3])}</div>${WORN[id] ? scene('', `<g transform="${WORN[id]}">${look.over}</g>`) : ''}`;
     const title = make('h2', name.length > 8 ? 'long' : '', name);
     this.keeper.append(title);
-    this.box.querySelector('.arm')!.innerHTML = svg(arm('M270 820C330 850 396 810 388 700', look.skin, 44) + hand(372, 655, look.skin, 0, 1.05));
+    this.box.querySelector('.arm')!.innerHTML = scene('', arm('M270 820C330 850 396 810 388 700', look.skin, 44) + hand(372, 655, look.skin, 0, 1.05));
   }
 
   private set(key: Key, v: Value): void {
