@@ -13,12 +13,12 @@ import { decode, encode } from '../src/sim/wire.ts';
 Object.assign(ROUND, { intro: 0.5, reveal: 0.8, revealMore: 0 }); // nothing happens in them, and a check has to be quick
 type Wire = { at: number; data: string | ArrayBuffer }[];
 
-/** What only the host decides, so every guest has to hear of each one. Of the others, for example blocks, guests show their own guess. */
+/** What comes once for everybody: what only the host decides, and the start. Of the others, for example blocks, guests show their own guess. */
 export const TOLD = ['hit', 'death', 'glass', 'effect', 'picked', 'fightStart', 'go', 'fightOver', 'matchOver'] as const;
 const count = (all: Record<string, number>, events: GameEvent[]): void => { for (const e of events) all[e.type] = (all[e.type] ?? 0) + 1; };
 
 /** What is measured on the screen of one guest. */
-export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: number; shots: number; usedByHost: number; picks: number }
+export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: number; unseen: number; shots: number; usedByHost: number; picks: number }
 
 /**
  * The guests are the players from 1 on, one for each entry of rtts (ping in seconds). Bots play the rest at the host.
@@ -50,7 +50,7 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
     const id = k + 1, match = new Match(rules, seed + id), hs = new HostSync(1), gs = new GuestSync(1, id, rules.teams.length);
     match.predict = true;
     match.events = [];
-    const seen: Seen = { own: [], foe: [], ahead: [], twice: 0, shots: 0, usedByHost: 0, picks: 0 };
+    const seen: Seen = { own: [], foe: [], ahead: [], twice: 0, unseen: 0, shots: 0, usedByHost: 0, picks: 0 };
     return { id, rtt, match, hs, gs, seen, up: [] as Wire, down: [] as Wire, keys: new Set<string>(), used: new Set<string>(), late: new Set<string>(), told: {} as Record<string, number>, picked: 0 };
   });
   const show = (g: (typeof guests)[0], list: GameEvent[]): void => {
@@ -116,6 +116,7 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
   for (const { match, told: heard, id, keys, used, late, seen } of guests) {
     seen.shots = [...keys].filter((k) => used.has(k) || !late.has(k)).length;
     seen.usedByHost = used.size;
+    seen.unseen = [...used].filter((k) => !keys.has(k)).length;
     if (match.score.join() !== host.score.join()) throw new Error(`the score of guest ${id} differs`);
     for (const type of TOLD) if (heard[type] !== told[type]) throw new Error(`guest ${id} was told of ${heard[type] ?? 0} events "${type}", the host had ${told[type] ?? 0}`);
     if (match.players.some((p, k) => p.cards.join() !== host.players[k].cards.join())) throw new Error(`the cards of guest ${id} differ`);
