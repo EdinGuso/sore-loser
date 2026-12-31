@@ -154,6 +154,23 @@ test('the first visit is in the language of the browser, and the other one stays
   }
 });
 
+test('Turkish players see no English words while the game still loads', async ({ browser }) => {
+  for (const locale of ['tr-TR', 'en-US']) {
+    const page = await (await browser.newContext({ locale })).newPage();
+    let load = (): void => {};
+    const waits = new Promise<void>((done) => { load = done; });
+    await page.route(/\.js$/, async (route) => { await waits; await route.continue(); });
+    await page.goto('/', { waitUntil: 'commit' });
+    const word = page.locator('#play span');
+    await expect(page.locator('#play')).toBeVisible();
+    if (locale === 'tr-TR') await expect(word).toBeHidden(); else await expect(word).toBeVisible();
+    await expect(word).toHaveText('PLAY');
+    load();
+    await expect(word).toHaveText(locale === 'tr-TR' ? 'OYNA' : 'PLAY');
+    await expect(word).toBeVisible();
+  }
+});
+
 test('changing the language in a match loses nothing', async ({ page }) => {
   const errors = watch(page);
   await start(page);

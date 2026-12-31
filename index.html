@@ -6,6 +6,8 @@
   <title>Sore Loser</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/src/style.css" />
+  <!-- Turkish players see no words before main.ts has translated them. -->
+  <script>{ let l = navigator.language; try { l = JSON.parse(localStorage.getItem('sore-loser')).language || l; } catch { /* first visit */ } if (String(l).startsWith('tr')) document.documentElement.classList.add('untranslated'); }</script>
 </head>
 <!-- data-symbol and data-eyes are filled in by main.ts. The words of a symbol are its aria-label, which shows when somebody points at it. -->
 <body>
