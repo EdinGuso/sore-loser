@@ -112,7 +112,8 @@ export const SYMBOLS = {
   bang: f(POW),
   note: o(8, 25.5, 5) + o(24, 22.5, 5) + l('M11.5 25V8L27.5 5v17', 3) + f('M10 7.5 29 4v6.5L10 14z'),
   gear: Array.from({ length: 8 }, (_, i) => `<path d="M13.5 1.5h5l1 5h-7z" fill="currentColor" transform="rotate(${i * 45} 16 16)"/>`).join('') + o(16, 16, 10.5) + e(16, 16, 4.6),
-  help: l('M9.5 10.5q0-7 6.5-7t6.5 6q0 4-4 6-2.5 1.5-2.5 4.5', 4.6) + o(16, 27.5, 3),
+  // A controller, for the page with the keys.
+  help: f('M8.5 6.5q2-1.5 4 .5h7q2-2 4-.5c4 .8 6 4.5 7.2 11.5.8 5-.8 8.5-3.6 8.5-2.5 0-3.7-2.6-5.6-5h-11c-1.9 2.4-3.1 5-5.6 5-2.8 0-4.4-3.5-3.6-8.5C2.5 11 4.5 7.3 8.5 6.5z') + k('M9.8 10.5v6.4M6.6 13.7H13', 2.8) + e(20.6, 15.8, 2) + e(24.6, 11.8, 2),
   back: l('M28 16H7', 4.6) + f('M14 5v22L1.5 16z'),
   copyLink: '<rect x="3" y="3" width="17" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="3"/><rect x="11" y="9" width="18" height="21" rx="1.5" fill="currentColor"/>',
   sliders: l('M3 8h26M3 16h26M3 24h26', 3) + o(21, 8, 4.5) + o(9, 16, 4.5) + o(18, 24, 4.5),
