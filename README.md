@@ -4,6 +4,8 @@ Browser arena shooter where the losers of each round get upgrade cards, inspired
 
 Play: https://edinguso.github.io/sore-loser/
 
+It needs a keyboard and a mouse. The automatic tests run only in Microsoft Edge.
+
 ## Run it locally
 
 Needs Node.js 22.12 or newer. Run `npm start` in this folder, and the game opens at http://127.0.0.1:5173. Stop it with Ctrl+C.
@@ -43,7 +45,7 @@ ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, 
 
 PLAY opens a lobby, first only on your PC, with bots. Press INVITE there and send the link, or tell your friends the code of 6 letters and numbers. They choose JOIN and type it. The link opens the same page with the code filled in, and connects only after a click on JOIN. Your name is on the headband of the start screen: click it to change it. In the lobby it stands on your own tooth, there everybody can change it too. During a match it counts from the next lobby on, and for somebody new who still waits at once. Keep the page open. Up to 8 people fit in one game.
 
-- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team, the host can move and remove anybody. Whoever was removed can come back with the same code in a new tab. To prevent that, leave and invite again: that makes a new code.
+- Friends take the places of bots, and bots keep both teams equal. Everybody can switch their own team. The host can move and remove anybody, add bots and mix the teams. One click on 1v1 to 4v4 fills both teams up with bots. Whoever was removed can come back with the same code in a new tab. To prevent that, leave and invite again: that makes a new code.
 - Everybody sees who is ready (white tooth with a tick) and who still sleeps (yellow tooth), and the words above GO and READY say it too. The host starts the match. When the host changes an option, everybody has to press Ready again.
 - Who comes during a match takes over a bot at the start of the next fight, with everything it has: cards, points and team. New people go to the team with fewer people. Without a bot they wait in the lobby for the next match. In a match of two they come in only when they are not looking at another window, because the match would wait for them. When somebody leaves during a match, a bot plays on with their health and cards. When the host leaves, the game is over for everybody. So the game asks the host first, also before ending a match for everybody.
 - Whoever drops out of a match and joins again gets the place back from the bot before the next fight, with the cards it has by then and the name from before. One against one, too, and also when 8 people are there by now. This works after a reload, after a lost connection (press JOIN AGAIN) and in a new tab of the same browser. The place is only given to somebody new when a fight begins and there is no other bot. Then whoever comes back later counts as new, too.
@@ -211,6 +213,8 @@ Pictures, sound and music get wilder with the share of the match that is played,
 
 ## Where to change things
 
+What a new card, arena or text needs is in CLAUDE.md, under Content and Words. The type-check and the tests name most of what is missing.
+
 | File | Content |
 | --- | --- |
 | `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values, and the numbers of special cards (`POWER`) |
@@ -285,12 +289,12 @@ Pictures, sound and music get wilder with the share of the match that is played,
 
 ## Checks
 
-`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request.
+`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request. The checks need Node.js 22.18 or newer.
 
 | Command | Fails when |
 | --- | --- |
-| `typecheck` | Types do not fit, a card is incomplete, or `src/sim` uses something that only browsers have |
-| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, its ticket says something else than its numbers, it cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
+| `typecheck` | Types do not fit, a card is incomplete, a text has no Turkish, or `src/sim` uses something that only browsers have |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, its ticket says something else than its numbers, it cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has no photo, a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
 | `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
 | `check:balance` | One of the 12 strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
 | `check:fingerprints` | Eight fixed matches play differently than before, or a ticket or a number of a card, an arena or `src/sim/config.ts` is not the one in `tests/numbers.txt` |

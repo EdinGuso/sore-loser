@@ -1,6 +1,6 @@
 # Research
 
-Numbers behind the decisions, as of 2026-12-28. Prices and tools change, so check them again before relying on them.
+Numbers behind the decisions. They are from 2026-12-28 where no other date or version stands. Prices and tools change, so check them again before relying on them.
 
 ## More than two players
 
@@ -279,7 +279,7 @@ Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel 
 | Pistons | 9.8, 9.9 ms | 9.3, 9.2 ms |
 | Market Day | 9.8, 9.9 ms | 9.5, 9.5 ms |
 
-## Letters
+## Letters (0.33.1)
 Turkish needs ğ, ş, İ (and ı in the small font), which were missing. They are built from parts of the same fonts with fontTools 4.65.0 (`scripts/letters.py`): the bow of ğ is the capital U with short arms, hook and dot come from ç and i. The 237 and 211 old letters have the same outline and width as before, and about 59,000 pairs of letters the same distance. Bagel Fat One grew from 24,376 to 24,916 bytes, the small font from 30,892 to 31,288. The license of Londrina Solid (SIL OFL) reserves its name, the one of Bagel Fat One reserves none.
 
 ## Host advantage
@@ -307,6 +307,7 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 | 150 ms, bots that never block or dodge a bullet, 6,700 fights | 56.0% | 53.1% |
 
 - Single arenas still lean to one side at 150 ms: The Archive 57%, Glass House 40%. Without a network they are even, so it comes from the delay.
+- Two of the nine arenas for jumping (0.33.0) lean to the guest, measured with an early version of the bots of 0.32.0: at 150 ms the host won 42.3% of 1,317 fights in Flying Trapeze and 43.0% of 1,336 in Walk the Plank, without a network 50.6 and 49.0%. The other seven: 45.8 to 54.0%.
 - Not the cause: the new bots (with the bots of 0.17 still 58% in the six worst arenas), things that move, and who sees the other first.
 - In teams with 150, 0 and 80 ms for the guests, the host's team won 46.5% of 1,833 fights two against two (before 53.4% of 1,087), and 49.6% instead of 56.7% three against three (about 260 fights each).
 - Limits: above 150 ms the advantage returns. The furthest hits on a host who had reached cover, with a guest at 5 m who aims at the corner: 0.25 m behind it at 80 ms (before 0.10 m), 0.85 m at 150 ms (before 0.55 m), and 1 m at 250 ms or with many
