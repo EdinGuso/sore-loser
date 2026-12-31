@@ -891,7 +891,8 @@ const lines = (name: string, version: number): Prop[] => {
   }), ...[...poles.values()].flat()];
 };
 
-const cornerFlags = (x: number, z: number): Prop[] => twice(...[-1, 1].flatMap((s) => [prop('spot', '#fffdf0', x, 0, s * z, 0.12, 1.9, 0.12), prop('plain', '#ffe23d', x - 0.2, 1.4, s * z, 0.3, 0.46, 0.06)]));
+/** Low, or the camera of somebody who comes past the goal looks into one. */
+const cornerFlags = (x: number, z: number): Prop[] => twice(...[-1, 1].flatMap((s) => [prop('spot', '#fffdf0', x, 0, s * z, 0.1, 0.9, 0.1), prop('plain', '#ffe23d', x - 0.18, 0.55, s * z, 0.3, 0.32, 0.06)]));
 
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
