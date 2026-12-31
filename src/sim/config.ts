@@ -141,5 +141,6 @@ export const BOT = {
   dollChance: 0.4, // in Doll Shop, to shoot at what may be a doll
   preferredDistance: 12,
   keepTarget: 1, // seconds before it looks for another opponent
+  patience: 1.2, // seconds on one spot before it tries something else
   elbowRoom: 3, // distance it likes to keep from teammates
 };

@@ -44,6 +44,10 @@ export class Bot {
   private wayT = 0;
   private goalT = 0;
   private stuck = 0;
+  private barred = false; // it jumps because something is in the way
+  /** Where it was when it last got on, and for how long it has not since. */
+  private last = v3();
+  private held = 0;
   private burst = 0;
   private rest = 0.5;
   private judged = new Set<number>();
@@ -86,6 +90,7 @@ export class Bot {
       this.target = null;
       this.pickT = 0;
       this.goal = this.way = null;
+      this.held = 0;
       this.judged.clear();
       this.fallPlan = 'none';
       pathsOf(m, me.stats.size); // takes some milliseconds, so before the fight begins
@@ -257,6 +262,9 @@ export class Bot {
       this.goal = now ? { ...this.goal, x: x + now.min.x - floor.min.x, z: z + now.min.z - floor.min.z, floor: now } : null;
     }
     if (this.goal?.floor.glass && !boxes.includes(this.goal.floor)) this.goal = null; // it broke
+    this.held += m.clock ? DT : 0;
+    if (hypot(me.pos.x - this.last.x, me.pos.z - this.last.z) > 1.5) { this.last = copy(me.pos); this.held = 0; }
+    if (this.held > BOT.patience && me.grounded && this.goal) this.giveUp(boxes, me, this.goal);
     this.wayT -= DT;
     if (this.way && this.hunts && sees) this.goalT = 0;
     const over = !me.grounded && this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
@@ -277,19 +285,22 @@ export class Bot {
 
     if (me.grounded) {
       this.fallPlan = 'none';
+      this.barred = false;
       let look = Math.max(1, pace(m, me) / MOVE.speed);
       if (this.goal.how === 'walk') look = Math.min(look, hypot(to.x - me.pos.x, to.z - me.pos.z));
       const ax = me.pos.x + dir.x * look, az = me.pos.z + dir.z * look;
       if (!this.groundBelow(boxes, ax, me.pos.y, az, 1.6)) {
         if (inside(this.goal.floor, me.pos.x, me.pos.z)) this.goal = null;
         else if (this.goal.how !== 'drop') cmd.jump = true;
+      } else if (this.goal.how === 'jump' && segBoxes(v3(me.pos.x, me.pos.y + 0.5, me.pos.z), v3(dir.x * look, 0, dir.z * look), boxes, 0.4)) {
+        cmd.jump = true; // over what is in the way. On foot it would slide along it, to where another way begins, and come back again and again
       } else if (inside(this.goal.floor, me.pos.x, me.pos.z) && onIce(boxes, me)) {
         // It slides on for a while. When that ends beside the ice, it has to push back now.
         const speed = hypot(me.vel.x, me.vel.z), slide = speed / (2 * MOVE.iceAccel) + 0.12;
         if (speed > 2 && !this.groundBelow(boxes, me.pos.x + me.vel.x * slide, me.pos.y, me.pos.z + me.vel.z * slide, 1.6)) dir = flat(-me.vel.x, -me.vel.z);
       }
       this.stuck = hypot(me.vel.x, me.vel.z) < 2 ? this.stuck + DT : 0;
-      if (this.stuck > 0.2) { cmd.jump = true; this.stuck = 0; }
+      if (this.stuck > 0.2) { cmd.jump = this.barred = true; this.stuck = 0; }
       const near = me.stats.stomp > 0 && foe.alive && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
       if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
     } else {
@@ -300,7 +311,7 @@ export class Bot {
       // Thrown up by a pad, it stays above the pad until it is higher than its goal, or it would hit the underside.
       if (pad && me.vel.y > 0 && me.pos.y < floor.max.y) dir = { x: clamp(pad.x - me.pos.x, -1, 1), z: clamp(pad.z - me.pos.z, -1, 1) };
       const slam = me.stats.stomp > 0 && over && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
-      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || climbs || slam) && me.pos.y > m.fieldY + 5) cmd.jump = true;
+      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || climbs || slam || this.barred) && me.pos.y > m.fieldY + 5) cmd.jump = true;
       // Recoil Therapy carries it back up.
       if (me.stats.recoil && !over && me.vel.y < 0 && !me.jumpsLeft && me.ammo > 0) {
         cmd.aim = v3(me.pos.x - dir.x, me.pos.y - 10, me.pos.z - dir.z);
@@ -309,6 +320,18 @@ export class Bot {
     }
     cmd.moveX = dir.x;
     cmd.moveZ = dir.z;
+  }
+
+  /** It does not get on, for example because somebody pushes the same block from the other side. So it goes back a little, and then looks for another way. */
+  private giveUp(boxes: Box[], me: Player, { x, z }: { x: number; z: number }): void {
+    const under = (pad: number): Box | undefined => boxes.find((b) => inside(b, me.pos.x, me.pos.z, pad) && Math.abs(b.max.y - me.pos.y) < 0.1);
+    const floor = under(0) ?? under(BODY.half * me.stats.size), dir = flat(x - me.pos.x, z - me.pos.z);
+    this.held = 0;
+    if (!floor) return;
+    const back = (at: number, d: number, low: number, high: number): number => clamp(at - d * 4 + (this.rng() - 0.5) * 4, low + 0.7, high - 0.7);
+    this.goal = { x: back(me.pos.x, dir.x, floor.min.x, floor.max.x), z: back(me.pos.z, dir.z, floor.min.z, floor.max.z), floor };
+    this.way = null;
+    this.goalT = 0.8;
   }
 
   /** Steers to the nearest platform: beside it while below its top, onto it once above. */
