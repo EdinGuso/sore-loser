@@ -1466,6 +1466,8 @@ Bad Neighbours: pads {x: -11.6, y: 0, z: -6, w: 2, d: 2, up: 18}
 Bad Neighbours: pads {x: 11.6, y: 0, z: 6, w: 2, d: 2, up: 18}
 Bad Neighbours: pads {x: -11.2, y: 0, z: 5.8, w: 2, d: 2, up: 22.5}
 Bad Neighbours: pads {x: 11.2, y: 0, z: -5.8, w: 2, d: 2, up: 22.5}
+Bad Neighbours: pads {x: 0, y: 0, z: 2.2, w: 1.4, d: 1.4, up: 22.5}
+Bad Neighbours: pads {x: 0, y: 0, z: -2.2, w: 1.4, d: 1.4, up: 22.5}
 Bad Neighbours large: for teams of 3 to 4
 Bad Neighbours large: 2x floor lawn 11.6 x 34 at x -9.8, z 0, from y -1.2 to 0
 Bad Neighbours large: 2x floor 7 x 34 at x -7.5, z 0, from y 3.4 to 4
@@ -1510,6 +1512,8 @@ Bad Neighbours large: pads {x: -13, y: 0, z: 0, w: 2, d: 2, up: 22.5}
 Bad Neighbours large: pads {x: 13, y: 0, z: 0, w: 2, d: 2, up: 22.5}
 Bad Neighbours large: pads {x: -13.4, y: 0, z: 15, w: 2, d: 2, up: 18}
 Bad Neighbours large: pads {x: 13.4, y: 0, z: -15, w: 2, d: 2, up: 18}
+Bad Neighbours large: pads {x: 1.2, y: 0, z: -2.7, w: 1.6, d: 1.6, up: 22.5}
+Bad Neighbours large: pads {x: -1.2, y: 0, z: 2.7, w: 1.6, d: 1.6, up: 22.5}
 Say Aaah: for teams of 2 to 2
 Say Aaah: floor 34 x 24 at x 0, z 0, from y -1.8 to 0
 Say Aaah: cover palate 36 x 26 at x 0, z 0, from y 11 to 118.6
