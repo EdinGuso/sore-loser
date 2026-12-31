@@ -128,18 +128,40 @@ test('bots with many jumps still get down, and meet in every arena', () => {
 
 test('both sides of an arena have the same ways', () => {
   const r = makeRng(3), turn = ({ x, y, z }: V3): V3 => v3(0 - x, y, 0 - z);
-  for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
+  for (const size of [1, 2.4]) for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
     if (a.name === 'Ring') continue; // the only one whose sides differ
-    const paths = new Paths(a, 1), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z));
+    const paths = new Paths(a, size), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z));
     const some = (): V3 => v3(Math.round((r() * 2 - 1) * wide * 2) / 2, r() * 8, Math.round((r() * 2 - 1) * deep * 2) / 2); // often between two places
     let ways = 0;
     for (let i = 0; i < 300; i++) {
       const from = some(), to = some();
       if ([from, to].some((p) => !p.x && !p.z)) continue; // the middle is the same for both sides
-      const one = paths.next(from, to), two = paths.next(turn(from), turn(to)), what = `${a.name}, from ${JSON.stringify(from)} to ${JSON.stringify(to)}`;
+      const one = paths.next(from, to), two = paths.next(turn(from), turn(to)), what = `${a.name}, size ${size}, from ${JSON.stringify(from)} to ${JSON.stringify(to)}`;
       assert.deepEqual(two && [0 - two.x, two.floor.max.y, 0 - two.z, two.how], one && [0 + one.x, one.floor.max.y, 0 + one.z, one.how], what);
       if (one) ways++;
     }
     assert.ok(ways > 10, `${a.name}: only ${ways} ways`);
   }
+});
+
+test('a bot that is pressed towards the edge sometimes steps over it, but never when a fall would knock it out', () => {
+  const boxes = [box('floor', 0, 0, 44, 30, -1, 0)], falls = (fallDamage: number): number => {
+    const index = ARENAS.push({ ...ARENAS[0], boxes, name: `Test ${ARENAS.length}` }) - 1;
+    let n = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const m = new Match(cleanRules({ timeLimit: 0, fallDamage }), seed), bot = new Bot(seed), start = m.save(), [me, foe] = m.players;
+      m.load({ ...start, arenaIndex: index, phase: 'fight', players: start.players.map((p, i) => ({ ...p, pos: v3(i ? 0 : 6, 0, 0) })) });
+      for (let i = 0; i < 40 / DT; i++) {
+        for (const p of m.players) p.hp = p.stats.maxHp;
+        m.events = [];
+        const d = hypot(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z) || 1; // it walks after the bot all the time, and stops 4 m before it
+        m.step([{ ...bot.think(m, 0), fire: false }, { ...idleCmd(), moveX: d > 4 && hypot(foe.pos.x, foe.pos.z) < 14 ? (me.pos.x - foe.pos.x) / d : 0, moveZ: d > 4 && Math.abs(foe.pos.z) < 13 ? (me.pos.z - foe.pos.z) / d : 0 }]);
+        n += m.events.filter((e) => e.type === 'fallBounce' && e.id === 0).length;
+      }
+    }
+    return n;
+  };
+  const some = falls(30);
+  assert.ok(some >= 2 && some <= 40, `${some} falls in 4 minutes`);
+  assert.equal(falls(100), 0);
 });
