@@ -39,6 +39,7 @@ export interface Bullet {
   pierce: number; skip: number; // things it can still go through, and the player it went through last or -1. Of a piano that hangs: the player below it
   back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
   mode: number; // whether it flies at all, see MODE
+  thrown: number; // how often a shield has thrown it back
 }
 /** Values of Bullet.look. */
 export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4, kept: 5, kid: 6, piano: 7, sale: 8 };
@@ -476,7 +477,7 @@ export class Match {
     this.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
       const pos = place(b.pos);
       return {
-        id: num(b.id), owner: id(b.owner), by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), mode: num(b.mode), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
+        id: num(b.id), owner: id(b.owner), by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), mode: num(b.mode), thrown: num(b.thrown), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
         bounces: num(b.bounces), homing: num(b.homing), blast: num(b.blast), life: num(b.life),
       };
     });
@@ -601,7 +602,7 @@ export class Match {
       const b: Bullet = {
         id: ++p.shots * this.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
         damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
-        by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly,
+        by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0,
       };
       const all = s.echo ? [b, echoOf(b, s)] : [b];
       if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });
@@ -897,13 +898,14 @@ export class Match {
           b.owner = foe.id;
           b.life = b.child ? GUN.bulletLife : Math.max(flight, flightOf(speed)); // very fast ones come back slower
           b.back = 0;
+          b.thrown++;
           b.vel = scale(norm(lob(sub(centre(from), b.pos), speed, fallOf(this, b))), speed);
           b.skip = -1;
           if (foe.blockT <= 0) { // Guardian Angle, which triggers none of the cards for blocking
             foe.fx.angle = POWER.angleEvery;
             this.effect('angle', foe, b.pos);
           } else if (!this.predict) onCatch(this, foe, b, from);
-          this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos), key: `r${b.id}:${b.bounces}` });
+          this.events.push({ type: 'reflect', id: foe.id, pos: copy(b.pos), key: `r${b.id}:${b.thrown}` });
           if (foe.blockT > 0) keep(foe, b);
           return true;
         }
@@ -950,7 +952,7 @@ export class Match {
         return false;
       } else b.bounces--;
       b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
-      this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}` });
+      this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}:${b.back}` });
     }
     return true;
   }

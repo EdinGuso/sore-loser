@@ -237,8 +237,9 @@ export class GuestSync {
         this.noted = [...this.noted, { type: e.type, n: this.n, told: false }].slice(-50);
         return true;
       }
-      if (this.shown.has(e.key)) return false;
-      this.shown.add(e.key);
+      const key = match.fight + e.key; // the number of a last shot that the host no longer had is used again in the next fight
+      if (this.shown.has(key)) return false;
+      this.shown.add(key);
       return true;
     });
     match.events = [];

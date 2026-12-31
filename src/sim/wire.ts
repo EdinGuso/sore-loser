@@ -126,8 +126,8 @@ const NO_PLAYER: NetPlayer = {
 
 type NetBullet = MatchState['bullets'][0];
 /** What many bullets of the same gun have in common. */
-type Kind = Pick<Bullet, 'owner' | 'by' | 'child' | 'look' | 'damage' | 'size' | 'homing' | 'blast' | 'pierce' | 'skip' | 'back' | 'mode'>;
-const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size: 0, homing: 0, blast: 0, pierce: 0, skip: -1, back: 0, mode: 0 };
+type Kind = Pick<Bullet, 'owner' | 'by' | 'child' | 'look' | 'damage' | 'size' | 'homing' | 'blast' | 'pierce' | 'skip' | 'back' | 'mode' | 'thrown'>;
+const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size: 0, homing: 0, blast: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0 };
 const KIND = Object.keys(NO_KIND) as (keyof Kind)[];
 const NO_BULLET: NetBullet = { id: 0, pos: v3(), vel: v3(), bounces: 0, life: 0, ...NO_KIND };
 function bullets(io: Io, all: NetBullet[]): NetBullet[] {
@@ -139,7 +139,7 @@ function bullets(io: Io, all: NetBullet[]): NetBullet[] {
   }
   const kinds = io.list(found, NO_KIND, MAX_BULLETS, (k) => ({
     owner: io.u8(k.owner), by: io.u8(k.by), child: !!io.u8(Number(k.child)), look: io.u8(k.look), damage: io.f32(k.damage), size: io.f32(k.size),
-    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u16(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode),
+    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u16(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode), thrown: io.u16(k.thrown),
   }));
   return io.list(all, NO_BULLET, MAX_BULLETS, (b) => ({
     ...(kinds[io.u16(index.get(b) ?? 0)] ?? NO_KIND),
