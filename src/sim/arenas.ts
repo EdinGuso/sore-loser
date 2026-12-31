@@ -7,6 +7,8 @@ interface Palette {
   sky: string; low: string; body: string; top: string; cover: string; glow: string; accent: string; field: string;
   /** For arenas with blocks in several colours, which take turns. */
   covers?: string[];
+  /** A low sun of this colour instead of the planet. It also lights everything. */
+  sun?: string;
 }
 /** The same in every arena, so that everybody knows it at once. */
 export const ICE = '#1b4264';
@@ -626,7 +628,7 @@ export const ARENAS: Arena[] = [
   {
     name: 'Market Day', fits: [3, 4],
     text: 'A wide square full of stalls, with a balcony on two sides.',
-    palette: { sky: '#5a4a08', low: '#d8c030', body: '#4a3a1a', top: '#6a5468', cover: '#d82a5a', covers: ['#d82a5a', '#4aa03a', '#cfc79a', '#8a4de8'], glow: '#fff0a0', accent: '#ff3f8a', field: '#18b060' },
+    palette: { sky: '#a8589a', low: '#ffdc90', body: '#8a4a8a', top: '#f2e6b4', cover: '#c81e4a', covers: ['#c81e4a', '#34c488', '#8a4ae0'], glow: '#fff0b0', accent: '#ff3f8a', field: '#a02ab0', sun: '#ffe8a0' },
     boxes: [
       floor(0, 0, 0, 52, 32, 1.8), floor(0, 1.6, 0, 6, 6, 1.6), cover(0, 1.6, 0, 1.6, 2.6, 1.6),
       ...pair(floor(-10, 3.2, -12.5, 10, 5, 3.2)), ...pair(floor(8, 3.2, -12.5, 8, 5, 0.6)), ...pair(floor(-1, 3.2, -12.5, 4, 3, 0.6)),
