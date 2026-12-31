@@ -30,6 +30,7 @@ export interface Now {
   way: number; // direction to that opponent, seen from the character
   hp: number; // share of the health
   followed: boolean; // the camera looks over this one's shoulder
+  low: number; // how much lower the helper floats, below a roof
 }
 
 export interface Worn { n: number; level: number; form: 0 | 1 | 2; tier: number }
@@ -871,7 +872,15 @@ export const LOOKS: Record<Family, (w: Wearer, c: Worn) => void> = {
     w.add(moon, 'ball', 0.07, [0.18, 0.52, 0], { color: WHITE });
     const stars = group(moon);
     around(6, 0.55, (x, z) => w.add(stars, 'gem', 0.055, [x, sin(x * 9) * 0.2, z], { glow: 1.4, color: '#fff2a0' }));
-    w.moves.push((s) => { moon.rotation.y = s.way; moon.position.y = 0.2 + sin(s.time * 1.7) * 0.08; stars.rotation.y = s.time * 1.1; });
+    const all = moon.getObjectsByProperty('isObject3D', true).filter((o) => o instanceof Piece);
+    let low = 0;
+    w.moves.push((s) => {
+      low += (s.low - low) * min(1, s.dt * 15);
+      moon.rotation.y = s.way;
+      moon.position.y = 0.2 - low + sin(s.time * 1.7) * 0.08;
+      stars.rotation.y = s.time * 1.1;
+      for (const o of all) o.fade = s.followed && low > 0.1 ? 0.5 : 1; // below a roof it is right beside the crosshair
+    });
   },
   cheque: (w) => {
     w.add(w.gun, 'tube', [0.11, 0.22, 0.11], [0, w.width + 0.1, 0.08], { turn: [0, 0, PI / 2], color: WHITE });

@@ -152,8 +152,8 @@ export class Character {
     return added.length > 0;
   }
 
-  /** foe: where the nearest opponent stands. known: whether a mark on this player shows through walls. */
-  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean): void {
+  /** foe: where the nearest opponent stands. known: whether a mark on this player shows through walls. low: how much lower the helper floats. */
+  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean, low = 0): void {
     const size = p.stats.size, w = this.wear, ghost = p.fx.ghost > 0;
     this.time = time;
     this.root.visible = p.alive;
@@ -162,7 +162,7 @@ export class Character {
     const dx = foe ? foe.x - pos.x : 0, dz = foe ? foe.z - pos.z : 0;
     const now: Now = {
       p, time, dt, speed: run, up: p.grounded ? 0 : p.vel.y, kick: this.kick, shield: p.blockT / p.stats.blockTime, far: Math.hypot(dx, dz),
-      way: foe ? Math.atan2(-dx, -dz) - yaw : 0, hp: p.hp / p.stats.maxHp, followed: this.followed,
+      way: foe ? Math.atan2(-dx, -dz) - yaw : 0, hp: p.hp / p.stats.maxHp, followed: this.followed, low,
     };
     if (!p.alive) return;
 
