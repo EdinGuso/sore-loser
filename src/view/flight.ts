@@ -19,11 +19,11 @@ export function lookout(name: string, radius: number): { far: number; high: numb
 export const bend = (a: V3, c: V3, b: V3, t: number): V3 => add(add(scale(a, (1 - t) ** 2), scale(c, 2 * t * (1 - t))), scale(b, t * t));
 
 /** What the camera must fly around. It comes into a closed room through its walls and its roof, which are not there from outside, and into the snack machine through its glass. */
-export const solid = (boxes: Box[]): Box[] => boxes.filter((x) => !['wall', 'flesh', 'palate', 'pane', 'bulb', 'waist'].includes(x.skin!));
+export const inTheWay = (boxes: Box[]): Box[] => boxes.filter((x) => !['wall', 'flesh', 'palate', 'pane', 'bulb', 'waist'].includes(x.skin!));
 
 /** Whether nothing is in the way from a to b. size: of the player. */
 export function free(a: V3, c: V3, b: V3, all: Box[], size: number): boolean {
-  const boxes = solid(all);
+  const boxes = inTheWay(all);
   let from = a;
   for (let i = 1; i <= 24; i++) {
     const to = bend(a, c, b, i / 24);

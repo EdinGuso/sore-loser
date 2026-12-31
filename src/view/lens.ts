@@ -30,7 +30,6 @@ export class Lens {
   private lastSpot = new THREE.Vector3();
   private jumped = new THREE.Vector3(); // what is left of a sudden change of place
   private pull: V3 | null | undefined; // bends the way down. null: there is none, undefined: not worked out yet
-  private rounds = 0; // whole turns between the view from above and the one of the player, so that the camera goes on turning the same way
   private camYaw = 0;
   private camPitch = 0;
   private zoom = 0;
@@ -157,13 +156,10 @@ export class Lens {
     this.air = 1 - way;
     if (!flight) return;
     const above = plain(cam.position), back = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
-    if (this.pull === undefined) {
-      this.pull = pullOf(above, plain(there), plain(back), m.boxes, p.stats.size);
-      this.rounds = Math.round((turned.y - cam.rotation.y) / (2 * Math.PI)) * 2 * Math.PI;
-    }
+    if (this.pull === undefined) this.pull = pullOf(above, plain(there), plain(back), m.boxes, p.stats.size);
     if (!this.pull) { cam.position.copy(there); cam.rotation.copy(turned); this.air = 0; return; }
     const at = bend(above, this.pull, plain(there), way);
     cam.position.set(at.x, at.y, at.z);
-    cam.rotation.set(cam.rotation.x + (turned.x - cam.rotation.x) * way, cam.rotation.y + (turned.y - this.rounds - cam.rotation.y) * way, 0);
+    cam.rotation.set(cam.rotation.x + (turned.x - cam.rotation.x) * way, cam.rotation.y + (turned.y - cam.rotation.y) * way, 0);
   }
 }
