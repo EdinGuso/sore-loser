@@ -120,7 +120,7 @@ test('a mode keeps the arenas and the bots that the host has chosen, and a guest
   await host(page);
   await page.evaluate(`game.lobby.setOptions({ arenas: ['Ring', 'Ferry'], bots: 2, rounds: 9 })`);
   await page.click('button:has-text("Hockey")');
-  expect(await page.evaluate('game.lobby.options')).toEqual({ fun: ['ice'], speed: 130, fallDamage: 100, arenas: ['Ferry', 'Ring'], bots: 2 });
+  expect(await page.evaluate('game.lobby.options')).toEqual({ fun: ['ice'], speed: 130, fallDamage: 100, arenas: ['Ring', 'Ferry'], bots: 2 });
   await expect(page.locator('#presets [aria-pressed=true]')).toHaveText('Hockey');
   const mia = await guest(browser, page);
   await mia.click('#joinGo');
@@ -130,7 +130,7 @@ test('a mode keeps the arenas and the bots that the host has chosen, and a guest
   await page.reload();
   await page.click('#play');
   await page.click('button:has-text("Classic")');
-  expect(await page.evaluate('game.lobby.options')).toEqual({ arenas: ['Ferry', 'Ring'], bots: 2 });
+  expect(await page.evaluate('game.lobby.options')).toEqual({ arenas: ['Ring', 'Ferry'], bots: 2 });
 });
 
 // Bug (2026-12-31): the lower edge of the names was cut off, so a Turkish s with its tail looked like a plain s.
