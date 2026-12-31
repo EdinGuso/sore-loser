@@ -17,7 +17,7 @@ test('the energy field is drawn as high as it is, also when it rises', () => {
       world.setField(y, y > -9);
       field.updateMatrixWorld();
       const at: number = Number(new Function('modelMatrix', 'y', `return ${height}`)([0, 0, 0, { y: field.matrixWorld.elements[13] }], 0));
-      assert.ok(at <= y && at > y - 0.5, `${arena.name}: drawn at ${at} and not at ${y}`);
+      assert.ok(Math.abs(at - y) < 0.01, `${arena.name}: drawn at ${at} and not at ${y}`);
     }
   }
   assert.equal(drawn.size, 2, 'the lava looks like the field of every arena');

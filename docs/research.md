@@ -505,6 +505,62 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
 - A step of the rules with 8 players, version 0.20.0 and this one in turn on a busy PC, median of 6: Treehouse 106 and 117 us, Dirty Dishes 204 and 159, Pistons 120 and 156, The Archive 171 and 139. No difference beyond noise.
 - A picture with 8 players on a busy PC, against Treehouse: Squeeze Box 1.1 times as long, Under the Bed 1.2, Waffle between 0.95 and 1.3.
 
+### The nine arenas for jumping (0.33.0)
+
+Measured on 2026-12-31 with 400 fights between equal normal bots of 0.32.0 without cards for each size, sides changing, +- 2.5 points for the share of the first side. Seconds: median, 95% and the longest:
+
+| Arena | Teams | Boxes | Seconds | First side won | Falls a fight (deadly) |
+| --- | --- | --- | --- | --- | --- |
+| The Carpet Is Lava | 1v1 | 34 | 15, 29, 45 | 49.0% | 0.04 (0.00) |
+| | 2v2 | 34 | 18, 29, 44 | 50.8% | 0.15 (0.02) |
+| | 3v3 | 54 | 25, 39, 61 | 47.3% | 0.32 (0.04) |
+| | 4v4 | 54 | 25, 38, 62 | 50.0% | 0.52 (0.08) |
+| Flamingo Crossing | 1v1 | 48 | 18, 32, 50 | 50.3% | 0.19 (0.03) |
+| | 2v2 | 48 | 21, 34, 52 | 50.0% | 0.54 (0.07) |
+| | 3v3 | 58 | 23, 39, 54 | 49.5% | 0.33 (0.05) |
+| | 4v4 | 58 | 22, 38, 47 | 49.9% | 0.42 (0.07) |
+| The Wave | 1v1 | 52 | 15, 28, 43 | 51.3% | 0.00 (0.00) |
+| | 2v2 | 52 | 18, 33, 49 | 50.3% | 0.00 (0.00) |
+| | 3v3 | 74 | 26, 38, 52 | 53.3% | 0.01 (0.00) |
+| | 4v4 | 74 | 26, 40, 72 | 58.0% | 0.02 (0.00) |
+| Stuck Again | 1v1 | 41 | 19, 42, 60 | 49.3% | 0.02 (0.00) |
+| | 2v2 | 41 | 23, 40, 76 | 49.5% | 0.04 (0.00) |
+| | 3v3 | 63 | 28, 46, 66 | 51.8% | 0.06 (0.01) |
+| | 4v4 | 63 | 28, 45, 66 | 47.4% | 0.10 (0.02) |
+| Who Ate the Middle? | 1v1 | 54 | 20, 35, 54 | 51.0% | 0.00 (0.00) |
+| | 2v2 | 54 | 23, 40, 53 | 51.3% | 0.01 (0.00) |
+| | 3v3 | 84 | 26, 41, 51 | 49.5% | 0.00 (0.00) |
+| | 4v4 | 84 | 27, 42, 54 | 49.4% | 0.00 (0.00) |
+| Domino Effect | 1v1 | 55 | 15, 28, 43 | 50.4% | 0.15 (0.02) |
+| | 2v2 | 55 | 16, 27, 39 | 49.5% | 0.37 (0.07) |
+| | 3v3 | 95 | 17, 32, 42 | 47.5% | 1.10 (0.20) |
+| | 4v4 | 95 | 19, 32, 56 | 45.8% | 1.63 (0.25) |
+| Flying Trapeze | 1v1 | 30 | 17, 33, 46 | 49.3% | 0.00 (0.00) |
+| | 2v2 | 30 | 21, 35, 53 | 51.8% | 0.01 (0.00) |
+| | 3v3 | 55 | 25, 38, 58 | 51.5% | 0.01 (0.00) |
+| | 4v4 | 55 | 26, 38, 54 | 49.5% | 0.01 (0.00) |
+| Walk the Plank | 1v1 | 50 | 18, 34, 53 | 52.8% | 0.04 (0.01) |
+| | 2v2 | 50 | 20, 34, 48 | 54.8% | 0.10 (0.02) |
+| | 3v3 | 70 | 21, 34, 63 | 53.5% | 0.29 (0.06) |
+| | 4v4 | 70 | 21, 35, 65 | 48.5% | 0.42 (0.07) |
+| Belly Flop | 1v1 | 53 | 13, 30, 43 | 49.8% | 0.00 (0.00) |
+| | 2v2 | 53 | 16, 30, 42 | 49.5% | 0.01 (0.00) |
+| | 3v3 | 65 | 21, 33, 51 | 51.1% | 0.00 (0.00) |
+| | 4v4 | 65 | 20, 35, 56 | 49.5% | 0.00 (0.00) |
+
+- The most uneven lines again with other seeds: The Wave 4v4 49.1% (2,400 fights) and 3v3 47.9% (1,000), Walk the Plank 2v2 46.8% (1,000) and 3v3 51.1% (1,000), Domino Effect 4v4 49.1% (2,400) and 3v3 47.3% (1,200). Only Domino Effect 3v3 stays a little below the middle, although the arena is the same after half a turn.
+- No fight of normal bots lasted until the energy field rises. A few of easy ones in Stuck Again did, in teams, up to 100 s. Somebody stayed on one spot for 4 seconds in 6 (easy), 2 (normal) and 1 (hard) of 2,160 fights each.
+- A fall was the last hit in 6% (easy) and 5% (normal) of the fights one against one in Flamingo Crossing, in 0 to 2% in the other eight.
+- Domino Effect, large version, players of 173% (three epic Big Boys): in 69 of 120 fights somebody was thrown against the finger for 4 seconds and more, because the hole below it was 2.2 m wide. With 1.2 m, as in the small version, 1 of 120.
+- Does the brave way pay? Quickest runs that a search over real steps found, small and large version. The Wave: 4.4 and 6.0 s over the heads, 5.1 to 5.7 and 6.6 to 7.2 s on the pitch. Flamingo Crossing: 3.7 to 3.9 and 4.3 to 4.4 s over the birds, 4.2 to 4.4 and 4.7 to 4.9 s over the leaves. Walk the Plank: 2.0 s over the plank, 4 to 5 s over the monster (small).
+  Domino Effect: 3.0 to 3.1 against 3.2 to 3.3 s in the small one, 4.1 to 4.3 against 6.4 to 7.2 s in the large one. Who Ate the Middle?: 4.8 and 5.1 s over the candles, 6.2 and 8.3 s round.
+  Only as quick as the easy way: the swings of Flying Trapeze (6.2 and 7.7 to 8.1 s, net 6.1 and 8.2 s). Stuck Again saves 0.1 and 0.3 s and pays with height.
+- Flamingo Crossing, share of the fights one against one that end in the water, easy and normal bots, 150 fights each: 40 and 19% with four leaves of 4.2 x 3.6 m in a row and gaps between them, 21 and 9% without gaps, 6 and 5% with leaves of 5 x 4.8 m without gaps. Leaves half a metre higher gave 12 and 11%, but the birds would push people there.
+- Bots seldom use the brave ways: the 9 m board about 1% of the time, the robot 0.5 to 0.8%, the swings 5%.
+- Falls into the rising field at random places, 11 arenas, 5,458 tries: 20,305 times burnt and 262 steps inside a block, 20,275 and 262 with the old rule. The first try at the new rule had 20,514 and 338, because it left people in the holes of The Cat.
+- Time for a picture with 8 players at 1920 x 1080 on Intel UHD graphics, one run on a quiet PC: Treehouse 12.3 ms, Flamingo Crossing 12.6, Domino Effect 12.7, The Wave, Who Ate the Middle? and Belly Flop 13.3, The Carpet Is Lava 13.4, Stuck Again 13.7 to 13.8, Flying Trapeze 14.0, Walk the Plank 14.1, and The Cat, an older one, 14.2 to 14.4.
+- Stuck Again took 14.9 ms before it was made lighter, with The Cat at 14.1. 18% fewer triangles alone changed little. What cost time was a street and walls painted over surfaces that were worked out first. Decoration drawn first saves about 8% there.
+
 ### Bots that find their way (0.19.0)
 
 Measured on 2026-12-29. A fight between bots in sketches of planned arenas with many walls, 24 fights each, at most 90 s. Median and longest in seconds, and how many were not over:
@@ -533,8 +589,41 @@ Measured on 2026-12-29. A fight between bots in sketches of planned arenas with 
   are as far apart as before: normal wins 80% against easy (before 76%), hard 74% against normal (76%), 400 fights each.
 - Of equally long ways a bot takes the one on its left. With a fixed order, one side of Occupied won 53.7% of 2400 fights, now 49.6%, and 49.9% of 2000 in Glass House, +- 1.
 - When glass breaks, the grid is kept. The longest step in 20 fights of Dirty Dishes with 8 players was 5.4 ms, and 1 of 35,245 took more than 4 ms.
-- A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 15 ms in most arenas and 20 to 30 ms in the large Dirty Dishes. It is made once, in the introduction before the fight.
+- A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 15 ms in most arenas and 20 to 30 ms in the large Dirty Dishes. It is made once, in the introduction before the fight. Since 0.32.0 it takes about twice as long, see below.
   One search takes 0.05 to 0.3 ms, about one for each bot every two seconds at most.
+
+### Bots that get around better (0.32.0)
+
+Measured on 2026-12-31 against the bots of 0.28.3. All arenas, both layouts, with all team sizes they are made for, 40 fights each, 5520 fights of normal bots without cards. Number of fights in which a bot stayed on one spot without a shot, falls a fight, and the time to think for one step of one bot (in five arenas, 680 fights):
+
+| Teams | 4 s on one spot, before and after | 2 s on one spot | Falls | Thinking |
+| --- | --- | --- | --- | --- |
+| 1v1 | 1, 1 | 74, 7 | 0.23, 0.03 | 5.6, 8.2 us |
+| 2v2 | 5, 2 | 113, 30 | 0.42, 0.08 | 4.2, 6.1 us |
+| 3v3 | 61, 1 | 299, 34 | 0.43, 0.06 | 5.1, 7.7 us |
+| 4v4 | 61, 4 | 316, 50 | 0.54, 0.12 | 5.0, 7.8 us |
+| all | 128, 8 | 802, 121 | | |
+
+- What is left is The Cat, where bots wait on a paw until it comes up (5 of the 8 fights). The other three are one fight each in Pop-up Book, Kitchen Scales and Sock Drawer.
+- Falls in Springs two against two: 185 and 23 in 40 fights. In Bad Neighbours four against four, with the pads in its street: 5.3 and 0.1 a fight.
+- Everybody 150, 190 or 240% large, 68 layouts, 8 fights each: no fight over 60 s. Before, 22 of 3264 fights lasted that long (16 fights each). At exactly 300%, 12 of 544 do, all in Bad Neighbours one against one and Cheese three against three.
+- A new bot against an old one of the same level, whole matches with real cards, every fight played twice with sides changed, 3000 fights a line, share the new one wins (+- 1.7):
+
+| Level | 1v1 | 2v2 | 3v3 | 4v4 |
+| --- | --- | --- | --- | --- |
+| Easy | 51.4% | 52.5% | 52.0% | 52.2% |
+| Normal | 49.0% | 51.5% | 52.0% | 52.7% |
+| Hard | 50.9% | 49.6% | 50.6% | 51.3% |
+
+- The first version braked before every landing. In the air it flew 5.3 instead of 6.4 m/s, and normal and hard bots won only 46 to 47%. Without any braking on open ground, easy and normal ones won 53 to 54%. So each level keeps another part of its speed there (`swift` in `BOT`).
+- To work out the ways of an arena once takes 15 instead of 8 ms on average for normal size and 22 to 26 instead of 7 to 8 ms for large bodies (all arenas, shortest of 4 tries on a busy PC, longest 49 and 135 ms). Bit by bit in the introduction, the longest step there with 4 against 4 and 4 random cards each is 16 instead of 163 ms (60 fights),
+  and one against one 4 instead of 22 (29 fights). In the first step after it, all bots look for their first way at once: 8 ms in the middle, at most 38, before 1 and 4.
+- Somebody stands still for 45 s near something that moves or breaks, 30 places in each such arena, 1830 places in all: 9 were never hit before, 1 now (on the beam above the lift of Going Up). Shots a minute at them: 60 and 65 in Squeeze Box one against one. In Overpacked, Last Bus and Sock Drawer 3 to 5% fewer than before, in Going Up 11 to 15% more (150 places each).
+- Somebody who stays beside the end of the accordion in Squeeze Box: 16 to 34 shots a minute before, 0 with the first version, 27 to 50 now that its folds are no floors to ride on.
+- Steps over an edge, two against two, 336 fights a level: one fall in 11 (easy) and 42 fights (normal), none with hard ones, who all saved themselves. About 1.5 m beside the edge, and always up again after one fall. The first version went up to 6 m out, and 13% of its falls were two or three in a row.
+- A bot that did not get 7 m away from its start for more than 5 s, normal level, in Overpacked: 20% before, 60% in the first version and 0 of 200 now with 1 against 4, and 50%, 30% and 0 of 200 with 2 against 4 (200 fights each).
+- Most damage of slime and Vacuum Cleaners cannot be avoided, because slime near somebody bursts at once and a hole pulls almost as fast as people run: 114 and 105 damage a minute from slime, 88 and 78 from a Vacuum Cleaner.
+- Time that bots press against glass in Overpacked: 4.5% and 1.9%. A detour of 8 m instead of 16 m for a wall of glass made it 2.3%.
 
 ## Testing
 

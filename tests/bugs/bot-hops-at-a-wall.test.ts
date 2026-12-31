@@ -10,9 +10,9 @@ import { DT } from '../../src/sim/config.ts';
 import { dist, hypot, v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
 import { Match } from '../../src/sim/match.ts';
-import { cleanRules } from '../../src/sim/rules.ts';
+import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/sync.ts';
-import '../no-intro.ts';
+import { fight, put, step } from '../fight.ts';
 
 const box = (kind: Box['kind'], x: number, w: number, low: number, high: number): Box => ({ kind, min: v3(x - w / 2, low, -8), max: v3(x + w / 2, high, 8) });
 
@@ -66,4 +66,43 @@ test('a bot does not hop at the corner of the trunk in Treehouse', () => {
   const tree = ARENAS.findIndex((a) => a.name === 'Treehouse');
   const past = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((seed) => look(tree, v3(-3.6, 0, -2.8), v3(11, 0, -1), seed, 2, (p) => p.x > -1).done);
   assert.ok(past.length >= 9, `only ${past.length} of 10 got past`);
+});
+
+test('a bot does not give up again and again before it has looked for another way', () => {
+  // A ledge above a hole of Cheese, so narrow that every step back on it leads into the wall. The bot has not got on there for a while.
+  const from = v3(10.5, 5.5, 12.85), stops: number[] = [];
+  for (let seed = 1; seed <= 20; seed++) {
+    const m = fight('Cheese', [], { teams: teamsOf(3, 3) }), bot = new Bot(seed), [me] = m.players;
+    put(m, from, v3(16, 5.5, 0));
+    for (let i = 0; i < 20; i++) step(m);
+    bot.think(m, 0);
+    Object.assign(bot, { held: 2, last: { ...me.pos } });
+    assert.ok(me.grounded && me.pos.y > 5, `seed ${seed} does not stand on the ledge`);
+    let i = 0;
+    while (hypot(me.pos.x - from.x, me.pos.z - from.z) < 3 && me.pos.y > 4 && i < 12 / DT) { me.hp = 100; step(m, { ...bot.think(m, 0), fire: false }); i++; }
+    stops.push(i * DT);
+  }
+  assert.ok(stops.filter((s) => s > 5).length <= 1, `stood there for ${stops.map((s) => s.toFixed(1)).join(', ')} s`);
+});
+
+test('a bot waits at an edge only for a floor that it is about to ride on', () => {
+  // The floor on the other side comes and goes, always too far away. In Sock Drawer a bot stood on a drawer for 5.6 seconds, because its goal was on another one.
+  const floor = (x: number, w: number): Box => ({ kind: 'floor', min: v3(x - w / 2, -1, -4), max: v3(x + w / 2, 0, 4) });
+  const arena = { ...ARENAS[0], boxes: [floor(-6, 12), box('cover', -5, 1, 0, 9), { ...floor(20, 6), move: { x: 6, y: 0, z: 0, period: 8, phase: 0, rest: 0 } }], pads: undefined, spawns: [Array<V3>(4).fill(v3(-6, 0, 0)), Array<V3>(4).fill(v3(-10, 0, 0))] as [V3[], V3[]] };
+  const waits = ([undefined, 'ride'] as const).map((how) => {
+    const m = fight(arena), bot = new Bot(1), [me] = m.players;
+    put(m, v3(-0.6, 0, 0), v3(-10, 0, 0));
+    step(m);
+    bot.think(m, 0);
+    let left = false, i = 0;
+    Object.assign(bot, { giveUp: () => { left = true; } });
+    for (; i < 5 / DT && !left; i++) {
+      const other = m.boxes.find((b) => b.src === 2)!;
+      Object.assign(bot, { goal: { x: other.min.x + 1, z: 0, floor: other, how }, goalT: 9, wayT: 9, way: null });
+      step(m, { ...bot.think(m, 0), fire: false });
+      assert.ok(me.grounded && me.pos.x < 0.1, 'it does not wait at the edge');
+    }
+    return i * DT;
+  });
+  assert.ok(waits[0] < 2 && waits[1] > 4.9, `waits ${waits[0].toFixed(1)} s, and ${waits[1].toFixed(1)} s for a ride`);
 });

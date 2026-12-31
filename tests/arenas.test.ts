@@ -144,6 +144,11 @@ test('the rising field ends every fight in a closed room, also up at the roof, a
   }
 }));
 
+// The last digit would decide whether the next throw comes one step earlier or later, so a guest and the host would not agree.
+test('no lift pad throws so that people come down on it exactly at the end of a step', () => each(({ pads = [] }) => {
+  for (const { up } of pads) { const steps = (2 * up) / MOVE.gravity / DT; assert.ok(Math.abs(steps - Math.round(steps)) > 0.01, `${up} takes ${steps} steps`); }
+}));
+
 test('a pad throws everyone who steps on it to its height with any gravity, but not in the countdown', () => {
   let tested = 0;
   each((arena) => {
@@ -220,6 +225,42 @@ test('the fireplaces of Stuck Again bring everybody up onto the roof, small or l
     tested++;
   }
   assert.equal(tested, 24);
+});
+
+// Beside the houses in the canal people were thrown up below the house again and again, and behind the last row of the stadium nobody got over the banner.
+test('whoever falls beside a house in the canal of Stuck Again, or behind the fans of The Wave, gets back up', () => {
+  let tested = 0;
+  const burns = (arena: Arena, at: V3, to: Partial<Cmd>, jump = -1): number => {
+    const m = fightIn(arena, [at], { timeLimit: 0 }), me = m.players[0];
+    let burnt = 0;
+    for (let i = 0, since = 0; i < 400 && burnt < 4; i++, since++) {
+      m.players[1].pos = v3(0, 60, 0);
+      if (wait(m, 1, burnt && me.pos.y > 0 ? { ...to, jump: since === jump } : {}).some((e) => e.type === 'fallBounce' && e.id === 0)) { burnt++; since = 0; me.hp = me.stats.maxHp; }
+      if (me.grounded) return burnt;
+    }
+    return 9;
+  };
+  for (const arena of ARENAS.filter((a) => a.name === 'Stuck Again').flatMap(layouts)) {
+    const [street] = arena.boxes.filter((b) => b.skin === 'street' && b.min.x > 0), tower = arena.boxes.find((b) => b.skin === 'home' && b.max.z < -5 && b.min.x < 0 && b.max.x > 0)!;
+    for (const z of [tower.min.z + 1, (tower.min.z + tower.max.z) / 2, tower.max.z - 1]) {
+      assert.ok(burns(arena, v3((street.min.x + tower.max.x) / 2, 0, z), { moveX: 1 }) <= 2, `${arena.fits} at ${z}`);
+      tested++;
+    }
+  }
+  for (const arena of ARENAS.filter((a) => a.name === 'The Wave').flatMap(layouts)) {
+    const banner = arena.boxes.find((b) => b.skin === 'banner' && b.min.z > 0)!;
+    assert.ok(Array.from({ length: 12 }, (_, i) => burns(arena, v3(0, 0, banner.max.z + 0.8), { moveZ: -1 }, 36 + 2 * i)).some((n) => n === 1), `${arena.fits}`);
+    tested++;
+  }
+  assert.equal(tested, 8);
+});
+
+test('in Domino Effect, the hole below the finger is too narrow for large players, who were thrown against it again and again', () => {
+  for (const { boxes, fits } of ARENAS.filter((a) => a.name === 'Domino Effect').flatMap(layouts)) {
+    const z = boxes.find((b) => b.skin === 'finger' && b.max.x < 0)!.max.z - 0.5, inRow = boxes.filter((b) => b.kind === 'floor' && b.min.z < z && b.max.z > z);
+    const table = Math.max(...inRow.filter((b) => b.max.y === 0 && b.max.x < 0).map((b) => b.max.x)), first = Math.min(...inRow.filter((b) => b.skin === 'falling').map((b) => b.min.x));
+    assert.ok(first - table > 0.5 && first - table < 1.5, `${fits}: ${first - table} m`);
+  }
 });
 
 test('in Belly Flop, whoever just runs off a board is thrown to the next one, small or large, and lands behind its end', () => {
