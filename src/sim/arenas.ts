@@ -1311,14 +1311,14 @@ export const ARENAS: Arena[] = [
     text: 'Run to the end of a board. It throws you to the next one, on the other side.',
     palette: { sky: '#1c4a9a', low: '#b8e888', body: '#4a2fd0', top: '#ccc4a8', cover: '#c02850', glow: '#fffbe0', accent: '#7dff5a', field: '#c0209a' },
     boxes: [
-      ...pool(9, 12, 19.6, 3), ...diving(-12, 6, 2.4, 5.6), ...stair(-14.6, 1.5, 11, 3), ...stair(-10.4, 4.5, 0, 3), ...stair(-17.2, 7.5, 0, 3), ...penguin(-18, 9, 4.2),
+      ...pool(9, 12, 19.6, 3), ...diving(-12, 6, 2.4, 5.6), ...stair(-14.6, 1.5, 12.1, 3), ...stair(-10.4, 4.5, 0, 3), ...stair(-17.2, 7.5, 0, 3), ...penguin(-18, 9, 4.2),
       ...cabins(-10.6, 0, 8), ...coolbox(-11.4, -10.6), ...crocodile(-5, -2),
     ],
     belts: waves(9, 12), pads: tips(6, 2.4),
     spawns: spawns([-15, 0, -1.4], [-15, 0, 1.4], [-12.8, 0, -1.4], [-12.8, 0, 1.4]),
     large: {
       boxes: [
-        ...pool(12, 17, 25, 5), ...diving(-15.4, 8, 2.8, 6), ...stair(-18.4, 1.5, 14, 3.4), ...stair(-13.6, 4.5, 0, 3.4), ...stair(-21.6, 7.5, 0, 3.4), ...penguin(-22, 9, 6),
+        ...pool(12, 17, 25, 5), ...diving(-15.4, 8, 2.8, 6), ...stair(-18.4, 1.5, 15.4, 3.4), ...stair(-13.6, 4.5, 0, 3.4), ...stair(-21.6, 7.5, 0, 3.4), ...penguin(-22, 9, 6),
         ...cabins(-14, 0, 11.2), ...cabins(-20, 9.5, 3), ...coolbox(-15.4, 11.6), ...coolbox(-16.4, -13.4), ...crocodile(-7, -2.6), ...melon(-6.4, 4), ...melon(-4.6, -12),
       ],
       belts: waves(12, 17), pads: tips(8, 2.8),

@@ -219,6 +219,19 @@ test('in Belly Flop, whoever just runs off a board is thrown to the next one, sm
   }
 });
 
+// The step was so close to the platform above the way there that everybody hit their head and hopped below it for good.
+test('in Belly Flop, whoever runs from a start straight to the first step gets on it', () => {
+  for (const arena of ARENAS.filter((a) => a.name === 'Belly Flop').flatMap(layouts)) for (const at of arena.spawns[0]) for (const near of [0.3, 1, 1.8]) {
+    const { min, max } = arena.boxes.find((b) => b.skin === 'stair' && b.max.y === 1.5 && b.min.x < 0)!, m = fightIn(arena, [at], { timeLimit: 0 }), me = m.players[0];
+    for (let i = 0; i < 300 && !(me.grounded && me.pos.y === max.y); i++) {
+      const x = (min.x + max.x) / 2 - me.pos.x, z = (min.z + max.z) / 2 - me.pos.z, far = hypot(x, z);
+      m.players[1].pos = v3(0, 60, 0);
+      wait(m, 1, { moveX: x / far, moveZ: z / far, jump: me.grounded ? min.z - me.pos.z - BODY.half < near && i % 8 === 0 : me.vel.y < 0 });
+    }
+    assert.ok(me.grounded && me.pos.y === max.y, `for ${arena.fits}, jump at ${near} m: still at ${JSON.stringify(me.pos)}`);
+  }
+});
+
 test('light air slows the fall of players inside it with any gravity, not of bullets', () => {
   let tested = 0;
   each((arena) => {
