@@ -202,7 +202,7 @@ export class GuestSync {
   receive(m: StateMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Number.isInteger(m.ack) || m.n > this.newest + 3600) return;
     // Nobody takes them while the page is in the background.
-    if (Array.isArray(m.e)) this.remote = newest([...this.remote, ...m.e.filter((e) => validEvent(e, this.offset.length) && (this.fromHost(e) || this.missed(e, m.ack)))]);
+    if (Array.isArray(m.e)) this.remote = newest([...this.remote, ...m.e.filter((e) => validEvent(e, this.offset.length) && (!this.isOwn(e) || this.missed(e, m)))]);
     this.used = Math.max(this.used, m.ack);
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
@@ -211,15 +211,18 @@ export class GuestSync {
     this.state = m;
   }
 
-  /** Events that only the host decides, or that belong to somebody else. */
-  private fromHost(e: GameEvent): boolean {
-    const whose = 'owner' in e ? e.owner : 'id' in e ? e.id : null;
-    return ONLY_HOST[e.type] || (whose ?? this.me) !== this.me || (e.type === 'explode' && e.direct);
+  /** Events that are not up to the host alone, and that belong to nobody else. */
+  private isOwn(e: GameEvent): boolean { return !ONLY_HOST[e.type] && ('owner' in e ? e.owner : 'id' in e ? e.id : this.me) === this.me; }
+
+  /** True only once for each key. The number of a last shot that the host no longer had is used again in the next fight. */
+  private isNew(key: string, fight: number): boolean {
+    const size = this.shown.size;
+    return this.shown.add(fight + key).size > size;
   }
 
-  /** Whether the host tells of an own event that was not shown here, because the prediction was wrong. The ones with a key come from a replay. */
-  private missed(e: GameEvent, ack: number): boolean {
-    if ('key' in e) return false;
+  /** Whether the host tells of an own event that was not shown here, because the prediction was wrong. */
+  private missed(e: GameEvent, { ack, s }: StateMsg): boolean {
+    if ('key' in e) return this.isNew(e.key, s?.fight);
     const first = Math.min(this.used, ack), off = (n: number): number => Math.max(first - n, n - ack, 0); // it belongs to a command between these two
     const kind = (type: string): string => (type === 'doubleJump' ? 'jump' : type); // at an edge, one side can take a jump for the other kind
     const same = this.noted.filter((x) => !x.told && kind(x.type) === kind(e.type) && off(x.n) <= AROUND).sort((a, b) => off(a.n) - off(b.n))[0];
@@ -230,17 +233,14 @@ export class GuestSync {
   /** Own events from this side's prediction, each one only once. */
   private own(match: Match, replay: boolean): GameEvent[] {
     const events = match.events.filter((e) => {
-      if (this.fromHost(e)) return false;
+      if (!this.isOwn(e) || (e.type === 'explode' && e.direct)) return false; // only the host knows whether a bullet has hit
       if (!('key' in e)) {
         // After a correction the same one can come again a moment later. Only jumps in the air really follow each other so fast.
         if (replay || this.noted.some((x) => x.type === e.type && this.n - x.n < (e.type === 'doubleJump' ? 4 : APART))) return false;
         this.noted = [...this.noted, { type: e.type, n: this.n, told: false }].slice(-50);
         return true;
       }
-      const key = match.fight + e.key; // the number of a last shot that the host no longer had is used again in the next fight
-      if (this.shown.has(key)) return false;
-      this.shown.add(key);
-      return true;
+      return this.isNew(e.key, match.fight);
     });
     match.events = [];
     for (const k of this.shown) { if (this.shown.size <= 3000) break; this.shown.delete(k); }
