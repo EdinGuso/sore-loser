@@ -21,7 +21,7 @@ function lobby(size: number) {
   };
   const seat = (tab: Tab): string => { const s = l.state.seats[tab.list.me]; return s && `${s.name}${s.team}`; };
   /** The match begins with the introduction of a fight, so people take over from bots in the next step. */
-  const step = (): void => { l.play!.step(idleCmd); };
+  const step = (): void => { l.play!.step(() => ({ ...idleCmd(), reload: true })); }; // the host does something, or the match waits after a draw
   return { l, join, seat, step };
 }
 

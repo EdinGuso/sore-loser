@@ -119,7 +119,7 @@ export class Bot {
       this.fallPlan = 'none';
       pathsOf(m, me.stats.size); // what is left of it
     }
-    if (!me.alive) return cmd;
+    if (!me.alive) return { ...cmd, jump: m.waits }; // it may have taken over from somebody just now
     this.solid = m.boxes.filter((b) => !b.glass || b.skin === 'door');
     this.skill = LEVELS[m.rules.bots];
     const foe = this.among(m, this.chooseTarget(m, me));

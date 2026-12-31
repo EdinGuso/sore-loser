@@ -3,6 +3,13 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
+- After a draw in which nobody did anything, the match waits until somebody does something (0.34.0). Both sides fell in the same step at the time limit, so it was a draw again and again, for good. Ending the match was the other way, but then two people who went to get a drink would lose their score and cards.
+  Nothing is recorded meanwhile, or the recording would grow by 200 MB an hour with 8 players, and what moves in the arena stands still.
+- Keep the Change: kept bullets fly in a fan that is never wider than with three of them, about as wide as Scatterbrain. Before, each one made it wider: of 25 bullets 44% arrived 3.5 m away and 12% at 10 m, now all of them. The damage is the same, and bots win as often as before.
+- The camera of the introduction flies down to every player. In first person it jumped in Two Castles, because no way led below the roof, and for tiny players everywhere, because it wanted more room above the ground than their eyes have. It no longer goes on circling during the flight, because then it left the way that was found free, and it does not swing round when the player turns the mouse meanwhile.
+- In small windows (under 1152 x 648) the text of the card pick is larger than the rest of the screen, at least 13 pixels from 800 x 600 on. Before it was down to 10. The picture of an opened card is smaller there to make room.
+- Fix: new values stay on the papers beside the card pick in Turkish, too. "0,77 sn" is longer than "0.77s" and ran up to 14 units over the edge.
+- Fix: the red cap of Scatterbrain stays on. Its clip shape had the same name in every picture of the card, and a browser takes the first of that name, also from a hidden screen. Now each picture has its own.
 - The game speaks Turkish beside English (0.33.1). English stays in the code and is the key to its Turkish, so a new card, arena or text without Turkish does not build. The other way, ids and two tables, would have changed every line. The rules and the messages know no language: friends with different ones play together.
 - Turkish cards and arenas have names and jokes of their own, never word for word, and say "sen" as a friend does. Seeker is a credit offer that finds you after you change your number: the first idea, an ex who does that, is not funny for everybody. SORE LOSER stays the title.
 - The first visit is in the language of the browser: Turkish browsers get Turkish, all others English. It is changed only in the settings, not on the start screen (owner). The choices are always written English and Türkçe, so that everybody finds their own.

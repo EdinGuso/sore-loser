@@ -614,6 +614,7 @@ function updatePhase(again = false): void {
       sound.result(won);
     }
   }
+  if (match.waits) hud.banner({ word: t('DRAW'), who: 'both', size: 'round', lines: [t('Nobody moved. Move to go on')] });
   if (picking()) pick.update(match, me);
   if (p === 'intro') countIntro(ROUND.intro - match.phaseT);
   if (p === 'countdown') {

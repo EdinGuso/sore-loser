@@ -106,6 +106,7 @@ export const MENUS = {
   'End the match for everybody?': 'Maç herkes için bitsin mi?',
   'END IT': 'BİTİR',
   'DRAW': 'BERABERE',
+  'Nobody moved. Move to go on': 'Kimse kıpırdamadı. Devam için kıpırda',
   'WON': 'KAZANDIN',
   'LOST': 'KAYBETTİN',
   'You win': 'Kazandın',

@@ -48,9 +48,9 @@ function places(a: Arena, at: { x: number; y: number; z: number }) {
 test('the camera reaches every player without going through a wall', () => {
   let bent = 0;
   for (const a of ARENAS.flatMap(layouts)) for (const side of a.spawns) for (const at of side) {
-    const { above, there, back } = places(a, at), pull = pullOf(above, there, back, a.boxes), where = `${a.name} at ${Object.values(at).join()}`;
-    assert.ok(pull && free(above, pull, there, a.boxes), where);
-    if (!free(above, scale(add(above, there), 0.5), there, a.boxes)) bent++;
+    const { above, there, back } = places(a, at), pull = pullOf(above, there, back, a.boxes, 1), where = `${a.name} at ${Object.values(at).join()}`;
+    assert.ok(pull && free(above, pull, there, a.boxes, 1), where);
+    if (!free(above, scale(add(above, there), 0.5), there, a.boxes, 1)) bent++;
     assert.ok(len(there) > 1);
   }
   assert.ok(bent > 5, 'a straight way would do everywhere, so the test shows nothing');

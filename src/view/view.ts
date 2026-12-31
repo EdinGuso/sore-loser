@@ -246,6 +246,7 @@ export class View {
 
   /** alpha: how far the picture is between the last two game steps. dt follows slow motion, realDt does not. */
   render(m: Match, alpha: number, dt: number, realDt: number, time: number, menu: boolean): void {
+    if (m.waits) alpha = 1; // no step moves anything on, so between two steps it would go back and forth
     if (this.podium) {
       this.renderPodium(m, this.podium.winner, realDt, performance.now() / 1000);
       this.ring.visible = false;

@@ -1,5 +1,5 @@
 import * as config from './config.ts';
-import { Match } from './match.ts';
+import { does, Match } from './match.ts';
 import type { Cmd, MatchState } from './match.ts';
 import { cleanRules } from './rules.ts';
 import type { Rules } from './rules.ts';
@@ -46,6 +46,7 @@ export class Recorder {
   }
 
   step(cmds: Cmd[]): void {
+    if (this.match.waits && !cmds.some(does)) return; // nothing changes, and it can take hours until somebody is back
     this.cmds.push(cmds.map(row));
     this.match.step(cmds);
     addPrint(this.prints, this.match);

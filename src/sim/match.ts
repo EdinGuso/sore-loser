@@ -102,6 +102,8 @@ export const scoreBefore = ({ score, winner, roundWon, phase }: Pick<Match, 'sco
 export const solid = ({ alive, fx }: Player): boolean => alive && !fx.ghost;
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
 export const eye = (p: Player): V3 => v3(p.pos.x, p.pos.y + BODY.height * p.stats.size * 0.68, p.pos.z);
+/** Whether this is more than looking around. */
+export const does = (c: Cmd): boolean => !!(c.moveX || c.moveZ || c.fire || c.jump || c.block || c.reload);
 const hitRadius = (p: Player): number => BODY.height * p.stats.size * 0.5;
 
 export class Match {
@@ -142,6 +144,8 @@ export class Match {
   /** Bullets that others have broken into. They fly from the next step on. */
   born: Bullet[] = [];
   private lag: number[];
+  /** Whether anybody has done something since the start of this fight. */
+  private played = false;
   private dealt = ''; // the cards of everybody and the fun modifier when the values were worked out
   /** Where the players were after each of the last steps, newest last. Not kept on the guest. */
   private past: Pick<Player, 'pos' | 'blockT'>[][] = [];
@@ -201,6 +205,12 @@ export class Match {
 
   /** Whether the last fight has also decided the round. */
   get roundWon(): boolean { return this.winner !== null && !this.fights[this.winner]; }
+
+  /**
+   * Whether everything stands still until somebody does something. After a draw in which nobody has done anything the next fight would go
+   * the same way, and so on for good. A guest knows it from the time: any other draw is long over by then.
+   */
+  get waits(): boolean { return this.phase === 'fightOver' && this.winner === null && this.phaseT > ROUND.overTime + 1.5; }
 
   enemies(p: Player): Player[] { return this.players.filter((q) => q.team !== p.team); }
 
@@ -281,6 +291,7 @@ export class Match {
   private placePlayers(): void {
     this.setPhase(ROUND.intro > 0 ? 'intro' : 'countdown');
     this.clock = 0;
+    this.played = false;
     this.bullets = [];
     this.past = [];
     this.picks = [];
@@ -343,6 +354,8 @@ export class Match {
 
     const live = this.phase !== 'countdown';
     if (live) {
+      this.played ||= cmds.some(does);
+      if (this.waits && (this.predict || !this.played)) return;
       this.clock++;
       if (only !== null) { this.ahead = only; this.late++; }
     }
@@ -382,7 +395,7 @@ export class Match {
         this.setPhase('fightOver');
         this.events.push({ type: 'fightOver' });
       }
-    } else if (this.phase === 'fightOver' && this.phaseT >= ROUND.overTime) {
+    } else if (this.phase === 'fightOver' && this.phaseT >= ROUND.overTime && (this.played || this.winner !== null)) {
       this.bullets = [];
       if (!this.roundWon) this.startFight();
       else if (this.score[this.winner!] >= this.rules.rounds) {
