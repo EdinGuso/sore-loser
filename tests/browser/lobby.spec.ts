@@ -563,6 +563,16 @@ test('a guest is told that the host has ended the match, and who can see the int
   await expect(page.locator('#toast')).not.toContainText('ended');
 });
 
+test('the options close the settings, which would lie over them', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#lobby [data-panel=settings]');
+  await expect(page.locator('#settings')).toBeVisible();
+  await page.click('#openOptions');
+  await expect(page.locator('#settings')).toBeHidden();
+  await expect(page.locator('.stage > .mouth')).toBeFocused();
+});
+
 // Bug (2026-12-29): the Tab key went on to buttons that were under the open list, after the arenas to nearly all of them.
 test('the Tab key never reaches what lies under the open drawer or behind the wall', async ({ page }) => {
   await open(page, '/?intro=0');

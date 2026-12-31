@@ -413,6 +413,7 @@ const options = new OptionsPanel($('options'), $('presets'), (o) => {
   saveSettings(settings);
 });
 function showOptions(on: boolean): void {
+  togglePanel(null); // it would lie over the options
   options.closeChoices();
   $('options').hidden = !on;
   for (const e of $('lobby').children) (e as HTMLElement).inert = on && e.id !== 'options';
