@@ -16,7 +16,7 @@ async function mark(page: Page): Promise<void> {
     for (const all of [cards, arenas]) for (const k in all) all[k] = all[k].map(sign);
     window.missing = new Set();
     // The same in both languages: names, keys, codes, and units.
-    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^(EN|TR)$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
+    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^[FT]PS$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
     const names = ['Edin', 'Ayla', 'Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
     window.look = (where, root = document.body) => {
       const found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -33,8 +33,7 @@ async function mark(page: Page): Promise<void> {
       }
     };
   }`);
-  if (await page.isVisible('#languageButton')) { await page.click('#languageButton'); return; }
-  await page.click('#lobby [data-panel=settings]');
+  await page.click('.screen:not([hidden]) [data-panel=settings]');
   await page.click('#languages [lang=tr]');
   await page.keyboard.press('Escape');
 }
@@ -145,8 +144,9 @@ test('the first visit is in the language of the browser, and the other one stays
     await open(page, '/');
     await expect(lang).toHaveAttribute('lang', first);
     expect((await page.locator('#play').textContent())!.trim() === 'PLAY').toBe(first === 'en');
-    await page.click('#languageButton');
     const other = first === 'en' ? 'tr' : 'en';
+    await page.click('#menu [data-panel=settings]');
+    await page.click(`#languages [lang=${other}]`);
     await expect(lang).toHaveAttribute('lang', other);
     await page.reload();
     await expect(lang).toHaveAttribute('lang', other);
@@ -163,6 +163,7 @@ test('changing the language in a match loses nothing', async ({ page }) => {
     await expect(page.locator('#pause')).toBeVisible();
     const state = (): Promise<unknown> => page.evaluate(`JSON.stringify([game.match.save(), game.match.fight, [...document.querySelectorAll('.ticket')].length, document.querySelector('#pick').hidden])`);
     const before = await state(), words = await page.locator(where).first().textContent();
+    await page.click('#pause [data-panel=settings]');
     await page.click('#languages [aria-pressed=false]');
     expect(await page.locator(where).first().textContent(), where).not.toBe(words);
     expect(await state()).toEqual(before);

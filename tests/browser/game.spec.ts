@@ -865,6 +865,91 @@ test('sounds are made in the background, are never too many, and nothing plays w
   expect(errors).toEqual([]);
 });
 
+test('the camera is chosen in the settings or with V, and is remembered', async ({ page }) => {
+  const chosen = page.locator('#cameras [aria-pressed=true]'), inside = (): Promise<unknown> => page.evaluate('game.view.lens.firstPerson');
+  await openFrozen(page);
+  await page.click('#menu [data-panel=settings]');
+  await expect(chosen).toHaveText('TPS');
+  await page.click('#cameras button:has-text("FPS")');
+  await expect(chosen).toHaveText('FPS');
+  await page.reload();
+  expect(await inside()).toBe(true);
+  await play(page);
+  await until(page, 'game.match.phase === "fight"', 5);
+  expect(await inside()).toBe(true);
+  await page.keyboard.press('KeyV');
+  expect(await inside()).toBe(false);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.click('#pause [data-panel=settings]');
+  await expect(chosen).toHaveText('TPS');
+  await page.reload();
+  expect(await inside()).toBe(false);
+});
+
+test('the longer the pause, the more is drawn on the sleeping face, until it is finished', async ({ page }) => {
+  // How many of the seven lines are there, and where the pen is.
+  const lines = (): Promise<number> => page.evaluate(`[...document.querySelectorAll('#doodles path')].reduce((sum, p) => sum + 1 - Number(p.style.strokeDashoffset), 0)`), pen = (): Promise<string> => page.evaluate(`document.querySelector('#pen').innerHTML`);
+  const pause = (): Promise<unknown> => page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await fight(page);
+  await pause();
+  const seen: number[] = [];
+  for (const s of [0.5, 5, 6, 6, 10]) { await page.clock.runFor(1000 * s); seen.push(await lines()); } // after 0.5, 5.5, 11.5, 17.5 and 27.5 seconds
+  expect(seen).toEqual([0, 3, 4, 5, 7]);
+  const done = await pen();
+  await page.clock.runFor(10_000);
+  expect([await lines(), await pen()]).toEqual([7, done]);
+  // The next pause begins with a clean face.
+  await page.click('#resume');
+  await pause();
+  await page.clock.runFor(100);
+  expect(await lines()).toBe(0);
+  // With calm effects nothing moves, so all of it is there at once.
+  await page.click('#pause [data-panel=settings]');
+  await page.click('#calm');
+  await page.clock.runFor(100);
+  expect([await lines(), await pen()]).toEqual([7, done]);
+});
+
+test('the pause has volume and mouse at once, and the button Settings has the rest', async ({ page }) => {
+  await fight(page);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.fill('#desk [data-of=volume]', '20');
+  await page.click('#pause [data-panel=settings]');
+  await expect(page.locator('#volume')).toHaveValue('20');
+  await expect(page.locator('#desk [data-of=volume]')).toBeHidden(); // it would look out behind the panel
+  await page.fill('#mouse', '150');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#settings')).toBeHidden();
+  await expect(page.locator('#pause [data-panel=settings]')).toBeFocused();
+  await expect(page.locator('#desk [data-of=mouse]')).toHaveValue('150');
+  expect(await page.evaluate('game.mode')).toBe('paused');
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate('game.mode')).toBe('play');
+});
+
+test('full screen ends with the Escape for a pause, and GO ON brings it back', async ({ page }) => {
+  const full = (): Promise<unknown> => page.evaluate('!!document.fullscreenElement');
+  await fight(page);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.click('#pause [data-panel=settings]');
+  await page.click('#full');
+  await expect.poll(full).toBe(true);
+  await page.click('#resume');
+  await page.evaluate(`document.exitFullscreen().then(() => dispatchEvent(new Event('blur')))`);
+  await expect(page.locator('#full')).not.toBeChecked();
+  await page.click('#resume');
+  await expect.poll(full).toBe(true);
+  // Whoever switches it off means it.
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.clock.runFor(1000);
+  await page.click('#pause [data-panel=settings]');
+  await page.click('#full');
+  await expect.poll(full).toBe(false);
+  await page.click('#resume');
+  await page.clock.runFor(100);
+  expect(await full()).toBe(false);
+});
+
 test('options, teams and personal settings take effect and are remembered', async ({ page }) => {
   const errors = watch(page), choose = async (key: string, i: number): Promise<void> => { await page.click(`#tile-${key}`); await page.click(`label:has(#opt-${key}-${i})`); };
   await openFrozen(page);
