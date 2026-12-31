@@ -20,7 +20,8 @@ type Value = Exclude<keyof Stats, 'fireInterval'>;
 const pct = (v: number): string => percent(Math.round(Math.abs(v) * 100));
 const sec = (n: number | string): string => t('{n} s', { n });
 const meters = (n: number | string): string => t('{n} m', { n });
-const by = (n: number | string): string => t('{n}x', { n });
+/** Without the x behind the Turkish thousand, or "140 binx" leaves the screen. */
+const by = (n: number | string): string => t('{n}x', { n }).replace('binx', 'bin');
 const chip = (kind: Chip['kind'], parts: Chip['parts'], words: string, when?: SymbolId): Chip => ({ kind, parts, words, when });
 const good = (parts: Chip['parts'], words: string, when?: SymbolId): Chip => chip('good', parts, words, when);
 
