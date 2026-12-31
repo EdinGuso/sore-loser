@@ -84,9 +84,9 @@ function laid(b: Belt, boxes: Box[]): Belt {
   return { ...b, x: (l + r) / 2, w: r - l, z: (n + f) / 2, d: f - n };
 }
 
-function strip({ x, y, z, w, d, vx, vz }: Belt): Piece {
+function strip({ x, y, z, w, d, vx, vz }: Belt, kind: Kind): Piece {
   const along = Math.abs(vx) > 0;
-  return ['belt', block(along ? w : d, 0.2, along ? d : w, 2, 0.04).rotateY(Math.atan2(-vz, vx)).translate(x, y - 0.06, z)];
+  return [kind, block(along ? w : d, 0.2, along ? d : w, 2, 0.04).rotateY(Math.atan2(-vz, vx)).translate(x, y - 0.06, z)];
 }
 
 /** The platforms and blocks of an arena, and everything in it that moves, carries, throws or breaks. */
@@ -220,7 +220,7 @@ export class ArenaView {
     this.beltSpeed = belts.length ? Math.hypot(belts[0].vx, belts[0].vz) : 0;
     this.join(this.built, [
       ...boxes.flatMap((b, i) => (b.glass || b.move ? [] : parts[i].map(([kind, geo]): Piece => [kind, geo.translate(...mid(b))]))),
-      ...this.buildPads(pads), ...belts.map(strip), ...boxes.flatMap(rails), ...propsOf(arena).map((p) => decor(p)),
+      ...this.buildPads(pads), ...belts.map((b) => strip(b, boxes.some((o) => o.skin === 'pool') ? 'swim' : 'belt')), ...boxes.flatMap(rails), ...propsOf(arena).map((p) => decor(p)),
       ...(arena === RANGE ? [['mat', disc(MAT.w, 0.06).translate(MAT.x, 0.03, MAT.z)] satisfies Piece] : []),
     ]);
     // What moves in the same way is drawn together, in the group of the first of them.
@@ -270,6 +270,7 @@ export class ArenaView {
     this.radius = Math.max(...boxes.flatMap((b) => [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => Math.hypot(x, z)))));
     mats.body.color.set(pal.body);
     mats.belt.color.set(pal.body).multiplyScalar(0.6);
+    mats.swim.color.set(pal.body);
     for (const m of [mats.pad, mats.mat]) m.color.set(pal.body).multiplyScalar(0.4);
     for (const m of [mats.top, mats.moving]) { m.color.set(pal.top); m.emissive.set(pal.top).multiplyScalar(0.08); }
     mats.ice.color.set(ICE);

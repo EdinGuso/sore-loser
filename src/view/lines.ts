@@ -10,8 +10,8 @@ export type Line = [SymbolId, string];
 export const NOT_PANES = ['doll', 'door', 'sign'];
 /** Every line is shorter than 45 letters. */
 const LINES: Record<Mechanic, Line | ((boxes: Box[]) => Line | null)> = {
-  pads: (boxes) => ['pad', boxes.some((b) => b.skin === 'gouda') ? 'Lift pads: they lead to the tunnels above' : 'Lift pads: step on one and fly'],
-  belts: (boxes) => ['belt', boxes.some((b) => b.skin === 'floater') ? 'Water: stand still and go down the drain' : 'Belts: stand still and travel anyway'],
+  pads: (boxes) => ['pad', boxes.some((b) => b.skin === 'gouda') ? 'Lift pads: they lead to the tunnels above' : boxes.some((b) => b.skin === 'springboard') ? 'Green ends: run on, fly to the next board' : 'Lift pads: step on one and fly'],
+  belts: (boxes) => ['belt', boxes.some((b) => b.skin === 'floater') ? 'Water: stand still and go down the drain' : boxes.some((b) => b.skin === 'pool') ? 'Waves: they carry you back to your side' : 'Belts: stand still and travel anyway'],
   ice: ['ice', 'Ice: hard to start, harder to stop'],
   bouncy: (boxes) => ['bounces', `${boxes.some((b) => b.skin === 'tongue') ? 'The tongue throws' : 'Diamond walls throw'} you and all bullets back`],
   glass: (boxes) => (boxes.every((b) => NOT_PANES.includes(b.skin!)) ? null : ['pane', `Glass${boxes.every((b) => b.kind === 'floor' && !b.skin) ? ' in the floor' : ''}: two hits, and it is gone`]),

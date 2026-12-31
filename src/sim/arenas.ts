@@ -647,6 +647,38 @@ const bananas = (x: number, z: number, w = 2, h = 1.4, d = 2): Box[] => pair(ski
 /** What gave the poop deck its name. */
 const privy = (x: number, z: number, y: number): Box[] => pair(skin('privy', cover(x, y, z, 1.7, 2.4, 1.7)));
 
+/**
+ * Belly Flop: the boards of one tower, all given for the first team. 3 and 9 run over the water at z, 6 at -z, so that below the end of each board, on the other side, the next one of the
+ * other tower lies in the same line. The last metre throws everybody up to it. The ends are chosen so that whoever just runs on lands behind the end of the next board and not on it, and so that the
+ * largest player does not hit the board above. x: the front of the platforms, w: how wide the boards are, s: the size of a platform.
+ */
+const THROW = 15.5, TIP = 1.2, ENDS = { three: -4, six: 2, nine: -6.5 };
+const springboard = (x: number, end: number, y: number, z: number, w: number): Box[] => pair(skin('springboard', floor((x + end) / 2, y, z, end - x, w, 0.4)));
+const tip = (end: number, y: number, z: number, w: number): Pad[] => [1, -1].map((s) => ({ x: s * (end - TIP / 2), y, z: s * z, w: TIP, d: w, up: THROW }));
+const tips = (z: number, w: number): Pad[] => [...tip(ENDS.three, 3, z, w), ...tip(ENDS.six, 6, -z, w), ...tip(ENDS.nine, 9, z, w)];
+const landing = (x: number, y: number, z: number, w: number, d = w): Box[] => pair(skin('landing', floor(x, y, z, w, d, 0.6)));
+const stair = (x: number, y: number, z: number, w: number): Box[] => pair(skin('stair', floor(x, y, z, w, w, 0.5)));
+/** Shows how high its platform is, and hides one person. */
+const height = (x: number, y: number, z: number): Box[] => pair(skin('height', cover(x, y, z, 0.5, 2, 1.3)));
+const diving = (x: number, z: number, w: number, s: number): Box[] => [
+  ...landing(x - s / 2, 3, z, s), ...landing(x - s / 2 - 0.8, 6, -z, s + 1.6, s), ...landing(x - s / 2 - 0.8, 9, z, s + 1.6, s),
+  ...[8.4, 5.4].flatMap((h, i) => pair(skin('pillar', cover(x - s - 0.8, 0, i ? -z : z, 1.6, h, 3)))),
+  ...springboard(x, ENDS.three, 3, z, w), ...springboard(x, ENDS.six, 6, -z, w), ...springboard(x, ENDS.nine, 9, z, w),
+  ...[3, 6, 9].flatMap((y) => height(x - 0.4, y, (y === 6 ? -1 : 1) * (z + s / 2 - 0.65))),
+];
+/** Its water and what is around it. X, Z: half of the water, back: how far the ground behind it goes. The jury sits in the way of whoever walks around. */
+const pool = (X: number, Z: number, back: number, jury: number): Box[] => [
+  skin('pool', floor(0, -1.5, 0, 2 * X, 2 * Z, 0.9)), ...pair(skin('poolside', floor(-(X + back) / 2, 0, 0, back - X, 2 * Z + 3.2, 2.4))), ...pair(skin('poolrim', floor(0, 0, Z + 0.8, 2 * X, 1.6, 2.4))),
+  ...pair(skin('jury', floor(0, 1.2, Z + 1, 2.5 * jury + 1.5, 3.6, 2.7))), ...Array.from({ length: jury }, (_, i) => pair(skin('penguin', cover((i - (jury - 1) / 2) * 2.5, 1.2, Z + 2.1, 1.4, 1.9, 1.4)))).flat(),
+];
+const waves = (X: number, Z: number): Belt[] => [-Z / 2, Z / 2].flatMap((z) => belts(-X / 2, -1.5, z, X, Z, -5, 0));
+/** An air mattress that looks towards the other side. */
+const crocodile = (x: number, z: number): Box[] => [...pair(skin('crocodile', floor(x, 0, z, 4.6, 3.8, 1.5))), ...pair(skin('snout', floor(x + 3.5, 0, z, 2.4, 2.4, 1.5))), ...pair(skin('eyes', cover(x + 1.4, 0, z, 1.4, 1.3, 1.6)))];
+const melon = (x: number, z: number): Box[] => pair(skin('melon', floor(x, 0, z, 4.4, 3, 1.5)));
+const cabins = (x: number, z: number, d: number): Box[] => pair(skin('cabins', cover(x, 0, z, 1.4, 2.6, d)));
+const coolbox = (x: number, z: number): Box[] => pair(skin('coolbox', cover(x, 0, z, 2, 1.4, 1.4)));
+const penguin = (x: number, y: number, z: number): Box[] => pair(skin('afraid', cover(x, y, z, 1.4, 1.9, 1.4)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -1637,6 +1669,26 @@ export const ARENAS: Arena[] = [
       ],
       pads: pads(0, -2.2, 7, 21),
       spawns: spawns([-17.8, 0, 4.8], [-17.8, 0, -4.8], [-17.8, 0, 8], [-17.8, 0, -8]),
+    },
+  },
+  {
+    name: 'Belly Flop', fits: [1, 4],
+    text: 'Run to the end of a board. It throws you to the next one, on the other side.',
+    palette: { sky: '#1c4a9a', low: '#b8e888', body: '#4a2fd0', top: '#ccc4a8', cover: '#c02850', glow: '#fffbe0', accent: '#7dff5a', field: '#c0209a' },
+    boxes: [
+      ...pool(9, 12, 19.6, 3), ...diving(-12, 6, 2.4, 5.6), ...stair(-14.6, 1.5, 11, 3), ...stair(-10.4, 4.5, 0, 3), ...stair(-17.2, 7.5, 0, 3), ...penguin(-18, 9, 4.2),
+      ...cabins(-10.6, 0, 8), ...coolbox(-11.4, -10.6), ...crocodile(-5, -2),
+    ],
+    belts: waves(9, 12), pads: tips(6, 2.4),
+    spawns: spawns([-15, 0, -1.4], [-15, 0, 1.4], [-12.8, 0, -1.4], [-12.8, 0, 1.4]),
+    large: {
+      boxes: [
+        ...pool(12, 17, 25, 5), ...diving(-15.4, 8, 2.8, 6), ...stair(-18.4, 1.5, 14, 3.4), ...stair(-13.6, 4.5, 0, 3.4), ...stair(-21.6, 7.5, 0, 3.4), ...penguin(-22, 9, 6),
+        ...stair(-18.4, 1.5, -14.4, 3.4), ...landing(-14, 3, -13.6, 3.6), ...springboard(-12.2, ENDS.three, 3, -13.6, 2.8),
+        ...cabins(-14, 0, 11.2), ...cabins(-20, 9.5, 3), ...coolbox(-15.4, 11.6), ...coolbox(-22.6, -13), ...crocodile(-7, -2.6), ...melon(-6.4, 4), ...melon(-4.6, -12),
+      ],
+      belts: waves(12, 17), pads: [...tips(8, 2.8), ...tip(ENDS.three, 3, -13.6, 2.8)],
+      spawns: spawns([-21.6, 0, 1.6], [-21.6, 0, -1.6], [-18.4, 0, 1.6], [-18.4, 0, -1.6]),
     },
   },
 ];

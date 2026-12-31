@@ -222,6 +222,20 @@ test('the fireplaces of Stuck Again bring everybody up onto the roof, small or l
   assert.equal(tested, 24);
 });
 
+test('in Belly Flop, whoever just runs off a board is thrown to the next one, small or large, and lands behind its end', () => {
+  for (const arena of ARENAS.filter((a) => a.name === 'Belly Flop').flatMap(layouts)) for (const size of [0.35, 1, 2, 3]) {
+    const start = arena.boxes.find((b) => b.skin === 'springboard' && b.max.y === 3 && b.min.x < 0 && b.min.z > 0)!, m = fightIn(arena, [v3(start.min.x + 1, 3, (start.min.z + start.max.z) / 2)], { timeLimit: 0 }), me = m.players[0];
+    me.stats = { ...me.stats, size };
+    for (const [y, way] of [[6, 1], [9, -1], [6, 1]]) {
+      const seen = m.events.length;
+      let steps = 0;
+      while (!m.events.slice(seen).some((e) => e.type === 'pad') || !me.grounded) { assert.ok(++steps < 240, `size ${size} never came to ${y} m, is at ${JSON.stringify(me.pos)}`); m.players[1].pos = v3(0, 60, 0); wait(m, 1, { moveX: way }); }
+      assert.equal(me.pos.y, y, `size ${size}`);
+      assert.ok(!arena.pads!.some((p) => p.y === y && Math.abs(p.x - me.pos.x) < p.w / 2 && Math.abs(p.z - me.pos.z) < p.d / 2), `size ${size} is thrown again at once at ${y} m`);
+    }
+  }
+});
+
 test('light air slows the fall of players inside it with any gravity, not of bullets', () => {
   let tested = 0;
   each((arena) => {

@@ -124,6 +124,11 @@ const LOOKS = {
   belt: `float side = abs(at.z), f = (at.x + side * .8 - run) / 2.2, aa = fwidth(f) + .01, up = step(ext.y - .02, at.y);
     float arrow = smoothstep(.62 - aa, .62, fract(f)) * smoothstep(1., 1. - aa, fract(f)) * step(side, ext.z - .45);
     totalEmissiveRadiance += accent * up * (arrow * (.5 + .4 * heat) + smoothstep(ext.z - .22, ext.z - .2, side) * .8);`,
+  // The water of a pool: waves that run exactly as fast as it carries, and light that dances on the ground. It runs along x.
+  swim: `float bend = sin(place.z * .55) * .8 + sin(place.z * 1.3 + 1.) * .35, f = (at.x + bend - run) / 5., aa = fwidth(f) + .01, up = step(ext.y - .02, at.y), t = fract(f);
+    vec2 p = place.xz * .9; for (int i = 0; i < 3; i++) p += .7 * sin(p.yx * 1.3 + vec2(time * .7, -time * .5) + float(i) * 2.1);
+    float crest = smoothstep(.9 - aa, .9, t) * smoothstep(1., 1. - aa, t) + .35 * smoothstep(.45, .9, t) * step(t, .9), light = pow(abs(sin(p.x) * sin(p.y)), 6.);
+    totalEmissiveRadiance += up * (glow * crest * (.4 + .2 * heat) + mix(diffuseColor.rgb, glow, .4) * light * .22);`,
   // Glass: clear with bright edges. health goes from 1 to 0 and shows as cracks.
   glass: `vec3 e = ext - abs(at), big = step(vec3(.3), ext); vec2 p = big.y < .5 ? at.xz : big.x < .5 ? at.zy : at.xy;
     float edge = max(min(e.x, e.y), min(max(e.x, e.y), e.z)), aa = fwidth(edge) + .01, line = smoothstep(.06 + aa, .06, edge);

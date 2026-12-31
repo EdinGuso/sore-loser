@@ -204,6 +204,34 @@ const boards = ({ w, h, d }: Parameters<Skin['parts']>[0]): Prop[] => [
 const lit = (w: number, y: number, z: number, wide = 0.9, high = 0.9): Prop[] => [prop('plain', TIMBER, 0, y - 0.1, z, w + 0.1, high + 0.2, wide + 0.2), prop('plain', '#ffe9a0', 0, y, z, w + 0.16, high, wide), prop('plain', TIMBER, 0, y, z, w + 0.2, high, 0.08)];
 const heart = (x: number, y: number, z: number, s: number): Prop[] => [...[-1, 1].map((k) => prop('bead', '#ff4f8a', x + k * 0.2 * s, y + 0.3 * s, z, 0.5 * s, 0.5 * s, 0.14)), prop('bead', '#ff4f8a', x, y, z, 0.5 * s, 0.6 * s, 0.14)];
 
+/** Belly Flop: every height has its colour, on the signs, on the platforms and on the boards. */
+const HEIGHTS: Record<number, string> = { 3: '#14707a', 6: '#b8306a', 9: '#6a34c0' }, STRIPE = '#f0e8d4';
+/** Digits, three wide and five high, from above. */
+const DIGITS: Record<number, string> = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 6: '111100111101111', 9: '111101111001111' };
+/** The bars of a digit, first those that stand: how far right and up its middle is, how wide and how high, for digits of this height. */
+const strokes = (n: number, high: number): [number, number, number, number][] => {
+  const s = high / 5, column = (c: number): string => [0, 1, 2, 3, 4].map((r) => DIGITS[n][r * 3 + c]).join(''), left = [...DIGITS[n]];
+  const stand = [0, 1, 2].flatMap((c) => [...column(c).matchAll(/11+/g)].map(({ index, 0: { length } }): [number, number, number, number] => {
+    for (let r = index; r < index + length; r++) left[r * 3 + c] = '0';
+    return [(c - 1) * s, (2 - index - (length - 1) / 2) * s, s, length * s];
+  }));
+  return [...stand, ...[0, 1, 2, 3, 4].flatMap((r) => [...left.slice(r * 3, r * 3 + 3).join('').matchAll(/1+/g)].map(({ index, 0: { length } }): [number, number, number, number] => [(index + (length - 3) / 2) * s, (2 - r) * s, length * s, s]))];
+};
+/** A penguin that looks along x or z, towards s. score: what its card says. Without one it holds on to itself. */
+const penguin = ({ w, h }: Parameters<Skin['parts']>[0], along: 'x' | 'z', s: number, score?: number): Prop[] => {
+  const at = (shape: Prop['shape'], c: string, front: number, right: number, y: number, deep: number, high: number, wide: number): Prop => (along === 'x' ? prop(shape, c, s * front, y, s * right, deep, high, wide) : prop(shape, c, -s * right, y, s * front, wide, high, deep));
+  const coat = '#2c2444', shut = score === undefined;
+  return [
+    at('ball', coat, -0.05, 0, 0.04, w * 1.06, h * 0.8, w * 1.12), at('ball', '#f2ecdc', 0.16, 0, 0.1, w * 0.9, h * 0.66, w * 0.84), at('ball', coat, 0, 0, h * 0.58, 0.96, h * 0.42, 1),
+    ...[-1, 1].flatMap((k) => [
+      at('bead', '#f2ecdc', 0.26, k * 0.2, h * 0.68, 0.5, 0.42, 0.4), at('bead', INK, 0.47, k * 0.2, shut ? h * 0.7 : h * 0.75, 0.12, 0.18, 0.14), at('bead', '#e8c81e', 0.34, k * 0.3, 0, 0.7, 0.16, 0.42),
+      at('bead', coat, shut ? 0.42 : 0.3, k * (shut ? 0.42 : 0.72), h * (shut ? 0.3 : 0.24), 0.36, 0.72, 0.34),
+    ]),
+    at('cone', '#e8c81e', 0.5, 0, h * 0.62, 0.42, 0.2, 0.3),
+    ...(shut ? [] : [at('box', '#fbf6e6', 0.72, 0, 0.32, 0.08, 0.96, 1), ...strokes(score!, 0.74).map(([x, y, wide, high]) => at('plain', '#c8204a', 0.75, x, 0.8 + y - high / 2, 0.08, high, wide))]),
+  ];
+};
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -1209,6 +1237,63 @@ export const SKINS: Record<string, Skin> = {
       prop('spot', CERAMIC, 0.35, h, -0.3, 0.46, 0.34, 0.5, 'z'), prop('spot', INK, 0.35, h + 0.1, -0.3, 0.14, 0.14, 0.54, 'z'),
     ],
   },
+  // Belly Flop. The green end of a board throws people up.
+  pool: { parts: () => [] }, // see swim in surfaces.ts
+  springboard: {
+    parts: ({ w, h, d }, { max }) => [
+      prop('box', '#c8bea4', 0, -0.12, 0, w + 0.04, h + 0.04, d + 0.04), prop('box', '#4ae070', w / 2 - 0.6, h - 0.03, 0, 1.2, 0.06, d), ...[-1, 1].map((s) => prop('box', HEIGHTS[max.y], -0.6, h - 0.03, s * (d / 2 - 0.16), w - 1.2, 0.05, 0.3)),
+      ...strokes(max.y, 2.6).map(([x, y, wide, high]) => prop('plain', HEIGHTS[max.y], 2.4 - w / 2 + y, h - 0.03, x, high, 0.05, wide)),
+      ...times(w > 7 ? 3 : 0, (i) => [prop('box', '#4ae070', w / 2 - 1.8 - i * 0.9, h - 0.03, 0, 0.3, 0.05, 1.2 - i * 0.3)]),
+    ],
+  },
+  landing: { parts: ({ w, h, d }, { max }) => [prop('box', HEIGHTS[max.y], 0, -0.04, 0, w + 0.06, h - 0.02, d + 0.06)] },
+  stair: { parts: ({ w, h, d }) => [prop('box', '#c8a02c', 0, -0.06, 0, w + 0.06, h, d + 0.06)] },
+  height: {
+    instead: true,
+    parts: ({ w, h, d }, { min }) => [prop('box', HEIGHTS[min.y], 0, 0, 0, w, h, d), ...[-1, 1].flatMap((s) => strokes(min.y, 1.55).map(([x, y, wide, high]) => prop('plain', STRIPE, (s * w) / 2, h / 2 + y - high / 2, -s * x, 0.1, high, wide)))],
+  },
+  pillar: { instead: true, parts: ({ w, h, d }) => [prop('box', '#c4bca4', 0, 0, 0, w, h, d), ...times(Math.floor(h / 1.4), (i) => [prop('box', '#c8304a', 0, i * 1.4 + 0.35, 0, w + 0.06, 0.5, d + 0.06)])] },
+  poolside: { parts: ({ w, h, d }) => [prop('box', '#c8304a', w / 2 - 0.3, h - 0.03, 0, 0.5, 0.06, d - 3.2), prop('box', STRIPE, w / 2 - 0.85, h - 0.03, 0, 0.5, 0.05, d - 3.2)] },
+  poolrim: { parts: ({ w, h, d }) => times(Math.round(w), (i) => (i % 2 ? [prop('plain', '#c8304a', i + 0.5 - w / 2, h - 0.03, 0, 1, 0.06, d)] : [])) },
+  jury: { parts: ({ w, h, d }) => [prop('box', '#6a34c0', 0, 0, 0, w + 0.06, h - 0.16, d + 0.06), prop('box', '#e8c81e', 0, h - 0.3, 0, w + 0.1, 0.18, d + 0.1)] },
+  // They have seen better ones.
+  penguin: { instead: true, parts: (size, { min, max }) => { const turn = (min.x + max.x || min.z + max.z) > 0 ? -1 : 1, z = turn * (min.z + max.z); return penguin(size, 'z', z > 0 ? -1 : 1, [1, 0, 0][Math.round((Math.abs(min.x + max.x) / 2) / 2.5)]); } },
+  // It has been up there since this morning.
+  afraid: { instead: true, parts: (size) => penguin(size, 'x', 1) },
+  crocodile: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('soft', '#4f9a34', 0, 0.3, 0, w, h - 0.3, d), prop('soft', '#d8d890', 0, 0, 0, w - 0.3, 0.9, d + 0.1), prop('box', '#6cb848', 0, h - 0.03, 0, w - 1, 0.05, d - 1.4),
+      ...[-1, 1].flatMap((s) => [...[-0.32, 0.02, 0.36].map((k) => prop('ball', '#3a7a28', k * w, h - 0.24, s * (d / 2 - 0.3), 0.9, 0.5, 0.36)), prop('ball', '#4f9a34', -w * 0.28, 0.1, s * (d / 2 + 0.05), 1.2, 0.7, 0.6), prop('ball', '#4f9a34', w * 0.3, 0.1, s * (d / 2 + 0.05), 1.2, 0.7, 0.6)]),
+    ],
+  },
+  snout: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('soft', '#4f9a34', 0, 0.7, 0, w, h - 0.7, d), prop('soft', '#d8d890', 0, 0, 0, w, 0.62, d), prop('box', '#c8304a', 0, 0.5, 0, w - 0.3, 0.4, d - 0.3), ...[-1, 1].map((s) => prop('ball', '#3a7a28', w / 2 - 0.45, h - 0.16, s * 0.5, 0.5, 0.3, 0.42)),
+      ...times(5, (i) => [-1, 1].map((s) => prop('cone', '#fbf6e6', (i / 4 - 0.5) * (w - 0.5), 0.5, s * (d / 2 - 0.1), 0.34, 0.4, 0.2))), ...times(4, (i) => [prop('cone', '#fbf6e6', w / 2 - 0.1, 0.5, (i / 3 - 0.5) * (d - 0.7), 0.2, 0.4, 0.34)]),
+    ],
+  },
+  eyes: {
+    instead: true,
+    parts: ({ w, h, d }) => [prop('soft', '#4f9a34', 0, 0, 0, w, h * 0.6, d), ...[-1, 1].flatMap((s) => [prop('ball', '#4f9a34', -0.05, 0.1, s * d * 0.25, w * 0.95, h - 0.1, d * 0.52), prop('ball', '#fbf6e6', 0.3, h * 0.36, s * d * 0.25, w * 0.62, h * 0.54, d * 0.4), prop('ball', INK, 0.62, h * 0.46, s * d * 0.23, 0.26, h * 0.34, 0.3)])],
+  },
+  melon: {
+    instead: true,
+    parts: ({ w, h, d }) => [prop('soft', '#2f8a3a', 0, 0, 0, w, h - 0.1, d), prop('box', '#e8e0b8', 0, h - 0.14, 0, w - 0.3, 0.1, d - 0.3), prop('box', '#d8386a', 0, h - 0.08, 0, w - 0.7, 0.08, d - 0.7), ...times(8, (i) => [prop('bead', INK, ((i % 4) - 1.5) * 0.85, h - 0.02, i < 4 ? -0.5 : 0.5, 0.16, 0.05, 0.3)])],
+  },
+  // A row of huts to change in, no two next to each other alike
+  cabins: {
+    instead: true,
+    parts: ({ w, h, d }) => {
+      const n = Math.round(d / 1.6), one = d / n;
+      return times(n, (i) => {
+        const z = (i - (n - 1) / 2) * one, c = ['#c8304a', '#6a34c0', '#2a9a62'][i % 3];
+        return [prop('plain', STRIPE, 0, 0, z, w - 0.06, h - 0.24, one - 0.02), ...[-0.36, 0, 0.36].map((k) => prop('plain', c, 0, 0, z + k * one, w, h - 0.24, one * 0.18)), prop('box', c, 0, h - 0.3, z, w + 0.2, 0.3, one - 0.06), ...[-1, 1].flatMap((s) => [prop('plain', c, (s * w) / 2, 0.1, z, 0.08, 1.7, one * 0.56), prop('bead', '#e8c81e', s * (w / 2 + 0.05), 0.9, z + one * 0.18, 0.12, 0.14, 0.14)])];
+      });
+    },
+  },
+  coolbox: { instead: true, parts: ({ w, h, d }) => [prop('soft', '#c8304a', 0, 0, 0, w, h - 0.3, d), prop('soft', '#cfc6ae', 0, h - 0.42, 0, w + 0.1, 0.42, d + 0.1), prop('box', '#cfc6ae', 0, 0.45, 0, w + 0.05, 0.22, d + 0.05), prop('box', GREY, 0, h * 0.6, 0, w * 0.5, 0.12, d + 0.24)] },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
@@ -1476,6 +1561,14 @@ const blowholes = (version: number): Prop[] => arena('Walk the Plank', version).
 /** Fins that wait for the leftovers. */
 const fins = (...at: [number, number][]): Prop[] => twice(...at.map(([x, z]) => prop('cone', '#5a6a80', x, -9.2, z, 0.3, 2.2, 1.7)));
 
+/** A rope of floats across the pool, X is half as long. */
+const lanes = (X: number, ...at: number[]): Prop[] => twice(...at.flatMap((z) => times(Math.round(X * 2 / 0.75), (i) => [prop('plain', i % 4 < 2 ? '#c8304a' : '#f0e8d4', (i + 0.5) * 0.75 - X, -1.5, z, 0.6, 0.11, 0.3)])));
+/** Somebody has landed flat, and nobody was surprised. way: where the head is. */
+const flat = (x: number, z: number, way: 1 | -1): Prop[] => {
+  const at = (color: string, front: number, side: number, long: number, wide: number, up = 0.09): Prop => prop(wide > 1.2 ? 'ball' : 'bead', color, x + side, -1.52, z + way * front, wide, up, long);
+  return twice(at('#cfc6f4', 0, 0, 4.6, 4.2, 0.075), at('#2c2444', -0.1, 0, 2, 1.6, 0.13), at('#2c2444', 1.05, 0, 0.95, 1, 0.13), at('#e8c81e', 1.6, 0, 0.5, 0.3, 0.13), ...[-1, 1].flatMap((s) => [at('#2c2444', 0.35, s * 1.05, 0.55, 1.3, 0.13), at('#e8c81e', -1.2, s * 0.45, 0.7, 0.45, 0.13), at('#cfc6f4', s * 1.9 * 0.6, s * 2.1, 0.7, 0.7, 0.1), at('#cfc6f4', -s * 2, s * 1.2, 0.5, 0.5, 0.1)]));
+};
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -1547,6 +1640,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   'Walk the Plank': [
     [...blowholes(0), ...rig(-12, -2), ...undies(-18.2, 6.8, 0, 8), ...ends(-13, -17.4, 14, 2.4), ...fins([-5, 9.4], [-4.6, -9.6], [-3, 18])],
     [...blowholes(1), ...rig(-13.4, 5), ...rig(-13.4, -5), ...undies(-19.2, 6.8, 0, 8), ...ends(-14, -23.4, 20, 4.8), ...fins([-5.6, 10], [-5.2, -14], [-4, 24])],
+  ],
+  'Belly Flop': [
+    [...lanes(9, 4.2, 9), ...flat(-1.4, 8, 1)],
+    [...lanes(12, 6, 11.5), ...flat(-1, 9.4, 1)],
   ],
 };
 
