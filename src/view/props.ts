@@ -170,6 +170,18 @@ const ICING = '#d2c6b0', SPONGE = ['#58b45c', '#d8d23e', '#dc4a90', '#9a6cd8', '
 /** The layers of a birthday cake up to its top, with cream between them. From above, so that what is hidden costs no time: this takes a quarter off a picture. */
 const sponge = ({ w, h, d }: Parameters<Skin['parts']>[0]): Prop[] => times(Math.round(h / 1.9), (i) => [prop('plain', ICING, 0, i * 1.9 + 1.65, 0, w - 0.02, 0.24, d - 0.02), prop('plain', SPONGE[i], 0, i * 1.9, 0, w + 0.02, 1.66, d + 0.02)]).reverse();
 
+const BONE = '#d8ccaa', FALLS = '#c8183c', GLOVE = '#cfc8dc', PIPS = ['#d02848', '#2f8a4a', '#7a3ad0', '#c03a90', '#8a6a10', '#1f7a7a', '#a01a3a'];
+/** Where the pips of 1 to 6 are, from the middle of a square. */
+const DOTS: [number, number][][] = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, 1], [-1, 1], [1, -1]], [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]]];
+/** A domino that stands, with a light top. Both broad sides have a line and pips. The higher, the more. */
+const domino = (color: string, top: string, ink: (n: number) => string): Skin['parts'] => ({ w, h, d }, { max }) => {
+  const s = Math.min(d, (h - 0.3) / 2), n = Math.min(6, Math.max(1, Math.round((max.y - 1.5) / 1.65) + 1)), c = ink(n);
+  return [
+    prop('box', color, 0, 0, 0, w, h - 0.2, d), prop('box', top, 0, h - 0.3, 0, w + 0.06, 0.3, d + 0.06), prop('box', c, 0, h - s - 0.08, 0, w + 0.08, 0.14, d * 0.84),
+    ...[-1, 1].flatMap((side) => [n, Math.max(1, n - 1)].flatMap((many, half) => DOTS[many - 1].map(([a, b]) => prop('spot', c, side * (w / 2), h - s * (half + 0.5) + b * s * 0.27 - s * 0.1, a * s * 0.27, 0.1, s * 0.2, s * 0.2, 'x')))),
+  ];
+};
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -964,6 +976,35 @@ export const SKINS: Record<string, Skin> = {
   },
   wafer: { parts: ({ w, h, d }) => [...times(Math.round(d / 0.8) - 1, (i) => [prop('plain', '#a8743c', 0, 0.12, ((i + 1) / Math.round(d / 0.8) - 0.5) * d, w + 0.05, h - 0.24, 0.1)]), ...[1, 2].map((i) => prop('plain', '#a8743c', 0, (i * h) / 3, 0, w + 0.05, 0.1, d - 0.2))] },
   chocolate: { parts: ({ w, h, d }) => { const n = Math.max(1, Math.round(w / 0.9)), m = Math.max(1, Math.round(d / 0.9)); return times(n * m, (i) => [prop('plain', '#74442a', (((i % n) + 0.5) / n - 0.5) * w, h - 0.06, ((Math.floor(i / n) + 0.5) / m - 0.5) * d, w / n - 0.16, 0.16, d / m - 0.16)]); } },
+  // Domino Effect
+  domino: { instead: true, parts: domino(BONE, '#ddd2b2', (n) => PIPS[n]) },
+  falling: { instead: true, parts: domino(FALLS, '#ff6a80', () => '#fff4e0'), beyond: () => [prop('tube', INK, 0, -7, 0, 0.5, 7, 0.5)] },
+  fallen: { instead: true, parts: ({ w, h, d }) => [prop('box', '#a8946a', 0, 0, 0, w, h, d), prop('box', INK, 0, h - 0.04, 0, 0.1, 0.06, d * 0.84), ...[-1, 1].flatMap((s) => DOTS[s + 2].map(([a, b]) => prop('spot', INK, s * w * 0.25 + a * w * 0.12, h - 0.04, b * d * 0.26, 0.4, 0.06, 0.4)))] },
+  net: { parts: painted('#2c4a3c') },
+  // A white glove, as in old cartoons, with a finger that points along x
+  fist: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('soft', GLOVE, 0.1, 0.1, 0, w - 0.2, h - 0.1, d), prop('tube', '#7a3cc0', -w / 2 + 0.2, 0.1, 0, 0.6, h - 0.1, h - 0.1, 'x'),
+      ...[-0.36, 0, 0.36].map((k) => prop('soft', GLOVE, w / 2 - 0.35, 0.1, k * d * 0.86, 0.9, 0.8, d * 0.3)), ...[-0.24, 0, 0.24].map((k) => prop('box', INK, 0.1, h - 0.06, k * d, 1.1, 0.08, 0.1)),
+    ],
+  },
+  finger: { instead: true, parts: ({ w, h, d }) => [prop('tube', GLOVE, -0.25, 0, 0, w - 0.5, h, d, 'x'), prop('ball', GLOVE, w / 2 - 0.6, 0, 0, 1.2, h, d), ...[-0.5, 0.5].map((x) => prop('box', INK, x, h - 0.03, 0, 0.06, 0.05, 0.5))] },
+  die: { instead: true, parts: ({ w, h }) => [
+    prop('soft', '#7a3cc0', 0, 0, 0, w, h, w),
+    ...DOTS[4].map(([a, b]) => prop('tube', IVORY, a * w * 0.25, h - 0.04, b * w * 0.25, w * 0.18, 0.06, w * 0.18)),
+    ...[-1, 1].flatMap((s) => [...DOTS[s + 3].map(([a, b]) => prop('spot', IVORY, s * (w / 2 - 0.01), h * (0.41 + b * 0.25), a * w * 0.25, 0.06, h * 0.18, w * 0.18, 'x')), ...DOTS[s + 1].map(([a, b]) => prop('spot', IVORY, a * w * 0.25, h * (0.41 + b * 0.25), s * (w / 2 - 0.01), w * 0.18, h * 0.18, 0.06, 'z'))]),
+  ] },
+  toybox: { parts: ({ w, h, d }) => [prop('box', GOLD, 0, h - 0.7, 0, w + 0.08, 0.1, d + 0.08), prop('box', BONE, 0, 0.7, 0, w + 0.08, 1.4, d * 0.6), ...DOTS[5].map(([a, b]) => prop('spot', INK, 0, 1.25 + a * 0.4, b * 0.7, w + 0.14, 0.3, 0.3, 'x'))] },
+  // The box they came in, with a double six on both sides
+  doubleSix: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('box', '#5a2a98', 0, 0, 0, w, h - 0.2, d), prop('box', '#ddd2b2', 0, h - 0.3, 0, w + 0.06, 0.3, d + 0.06), prop('box', GOLD, 0, h - 0.9, 0, w + 0.1, 0.14, d + 0.1),
+      prop('box', BONE, 0, h - 6.2, 0, w + 0.1, 4.8, 2.4), prop('box', INK, 0, h - 3.86, 0, w + 0.16, 0.12, 2),
+      ...[-1, 1].flatMap((s) => [2.6, 5].flatMap((low) => DOTS[5].map(([a, b]) => prop('spot', INK, s * (w / 2 + 0.05), h - low - 0.24 + b * 0.65, a * 0.65, 0.1, 0.48, 0.48, 'x')))),
+    ],
+  },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };

@@ -574,6 +574,34 @@ const snowman = (x: number, z: number): Box => skin('snowman', cover(x, 0, z, 1.
 const fir = (x: number, z: number): Box => skin('fir', cover(x, 0, z, 1.9, 2.6, 1.9));
 const sack = (x: number, y: number, z: number): Box => skin('sack', cover(x, y, z, 1.9, 1.5, 1.9));
 
+/** Domino Effect: seconds from one push to the next. */
+const PUSH = 12;
+/** Goes this far along x or down, at seconds after the start of a fight, as fast as anything may. Half a PUSH later it comes back. */
+const pushed = (b: Box, x: number, y: number, at: number): Box => { const rest = 0.5 - (0.31 * Math.abs(x + y)) / PUSH; return move(b, x, y, 0, PUSH, rest - at / PUSH, rest); };
+/** A red one that falls so far. Then it stands in the energy field, but hardly deeper, because nobody can be there. */
+const falling = (x: number, top: number, z: number, w: number, d: number, far: number, at: number): Box => pushed(skin('falling', floor(x, top, z, w, d, top + 9.4 - far)), 0, -far, at);
+/** One that stands in the energy field. */
+const deep = (name: string, x: number, top: number, z: number, w: number, d: number): Box => skin(name, floor(x, top, z, w, d, top + 9.4));
+/**
+ * A row that climbs towards more x: middle, thickness, width and top of each. The last one falls so far, at this second. Below the first three is a floor
+ * that catches who misses, with two fallen ones as steps back to the start. from: where the table ends. step: where these steps are beside the row.
+ */
+const climb = (from: number, z: number, step: number, stones: number[][], far: number, at: number): Box[] => {
+  const last = stones.length - 1, end = stones[2][0] + 1.4;
+  return [
+    ...stones.flatMap(([x, w, d, top], i) => pair(i < 3 ? skin('domino', floor(x, top, z, w, d, top + 3.2)) : i < last ? deep('domino', x, top, z, w, d) : falling(x, top, z, w, d, far, at))),
+    ...pair(skin('net', floor((from + end) / 2, -3, z + step * 0.2, end - from, 6.2))),
+    ...pair(skin('fallen', floor(from + 1.7, -2.25, z + step, 3.4, 2.2, 0.85))), ...pair(skin('fallen', floor(from + 1.1, -1.5, z + step, 2.2, 2.2, 0.75))),
+  ];
+};
+/** A row of n equal ones between the tables. A finger pushes the first, and the others fall after it, about as fast as people run. */
+const topple = (n: number, z: number): Box[] => [
+  ...Array.from({ length: n }, (_, i) => pair(falling((i - (n - 1) / 2) * 4, 0.8, z, 1.6, 2, 3.74, 1.8 + i * 0.4))).flat(),
+  ...pair(pushed(skin('fist', cover(-2 * n - 4.4, 0, z, 2.4, 2.3, 2.6)), 1.2, 0, 1.5)), ...pair(pushed(skin('finger', cover(-2 * n - 1.8, 0.9, z, 3.2, 1, 1.1)), 1.2, 0, 1.5)),
+];
+const die = (x: number, z: number, s: number): Box[] => pair(skin('die', cover(x, 0, z, s, s, s)));
+const toybox = (x: number, z: number): Box[] => pair(skin('toybox', cover(x, 0, z, 1.4, 3.2, 3.8)));
+
 export const ARENAS: Arena[] = [
   {
     name: 'Crossing', fits: [1, 2],
@@ -1492,6 +1520,25 @@ export const ARENAS: Arena[] = [
       ],
       pads: [...pads(4.6, -3, 4.4, 24.5), ...pads(-1.6, -3, 4.8, 24.5)],
       spawns: spawns([-24.4, 4.6, -1.4], [-24.4, 4.6, 1.4], [-24.4, 4.6, -4.2], [-24.4, 4.6, 4.2]),
+    },
+  },
+  {
+    name: 'Domino Effect', fits: [1, 4],
+    text: 'The white dominoes stand. The red ones fall.',
+    palette: { sky: '#145048', low: '#a8d8b8', body: '#3a2a30', top: '#3f7f5a', cover: '#7a3cc0', glow: '#fff4d0', accent: '#ffe23d', field: '#7a2ad0' },
+    boxes: [
+      ...pair(floor(-16.4, 0, 0, 8.8, 24, 2)), deep('doubleSix', 0, 4.8, 0, 4.6, 3.8),
+      ...climb(-12, -8.4, 2.6, [[-9.6, 1.6, 2.4, 1.5], [-6, 1.8, 2.9, 3.1], [-2, 2, 3.4, 4.8], [2.4, 2.2, 3.9, 6.5], [7.2, 2.4, 4.4, 8.2]], 5.8, 4.2),
+      ...topple(6, -3.6), ...toybox(-14, 8.4), ...die(-14.8, 3.6, 2), ...die(-15.6, -8.4, 1.6),
+    ],
+    spawns: spawns([-19.2, 0, -3.6], [-18, 0, 3.6], [-17, 0, 8.4], [-18.4, 0, -8.4]),
+    large: {
+      boxes: [
+        ...pair(floor(-21, 0, 0, 8, 38, 2)), deep('doubleSix', 0, 5.4, 0, 4.6, 3.8),
+        ...[[-8.4, 2.6, 5], [15.8, -2.6, 11]].flatMap(([z, step, at]) => climb(-17, z, step, [[-14.4, 1.6, 2.4, 1.5], [-10.8, 1.7, 2.7, 3.1], [-6.8, 1.8, 3, 4.7], [-2.6, 1.9, 3.3, 6.3], [2, 2, 3.6, 7.9], [6.8, 2.1, 4, 9.5], [12, 2.2, 4.4, 11.2]], 6.8, at)),
+        ...topple(8, -3.6), ...toybox(-19, 8.4), ...toybox(-19, -15.8), ...die(-19.8, 3.6, 2), ...die(-20.6, -9, 1.6), ...die(-20.6, 15.8, 1.6),
+      ],
+      spawns: spawns([-23.6, 0, -3.6], [-22.8, 0, 3.6], [-22, 0, 8.4], [-22, 0, -15.8]),
     },
   },
 ];
