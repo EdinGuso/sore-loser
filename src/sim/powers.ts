@@ -232,7 +232,7 @@ const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: nu
   pierce: 0, skip: -1, back: 0, mode: MODE.fly, thrown: 0, ...more,
 });
 /** The number of a bullet that comes from another one. The same on host and guest, and practically never one that is in use. */
-const kin = (id: number, k: number): number => Math.imul(id * 1024 + k + 1, 0x9e3779b1) >>> 0;
+export const kin = (id: number, k: number): number => Math.imul(id * 1024 + k + 1, 0x9e3779b1) >>> 0;
 
 /** How far up from here something can float: this high, or below a roof, and glass is one too. gap: how far from the roof, but at most half of the way. */
 function room(boxes: Box[], at: V3, high: number, gap: number, pad = 0): number {
@@ -345,7 +345,7 @@ export function ripe(m: Match, b: Bullet): number {
 export const echoOf = (b: Bullet, s: Stats): Bullet =>
   ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: flightOf(s.bulletSpeed) + POWER.echoAfter, mode: MODE.wait });
 
-/** Family Pack: small ones fly away from the wall in all directions, and this one bounces no more. */
+/** Family Pack: small ones fly away from the wall in all directions. */
 export function split(m: Match, b: Bullet, n: V3): void {
   const p = m.players[b.by], s = p.stats, speed = clamp(len(b.vel) * 0.7, 18, 60);
   const way = norm(add(norm(add(b.vel, n, -2 * dot(b.vel, n))), n, 0.4)), u = Math.abs(n.y) > 0.5 ? v3(1) : v3(0, 1), w = v3(n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x);
@@ -353,16 +353,15 @@ export function split(m: Match, b: Bullet, n: V3): void {
     const a = (i / s.pack) * Math.PI * 2 + (b.id % 7), d = norm(add(add(way, u, cos(a) * POWER.packSpread), w, sin(a) * POWER.packSpread));
     m.born.push(plain(p, kin(b.id, 1 + i), b.pos, scale(d, speed), ripe(m, b) * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
   }
-  b.bounces = 0;
 }
 
-/** Clingy: stays on the wall. True when only a copy does, because the bullet itself flies home. */
-export function stick(m: Match, b: Bullet, n: V3): boolean {
-  const goes = b.back > 0, s = goes ? { ...b, id: kin(b.id, 150), pos: copy(b.pos), prev: copy(b.pos), back: 0 } : b;
+/** Clingy: stays on the wall. goes: only a copy does, because the bullet itself bounces on or flies home. */
+export function stick(m: Match, b: Bullet, n: V3, goes: boolean): void {
+  if (goes && m.born.length >= MAX_BULLETS) return;
+  const s = goes ? { ...b, id: kin(b.id, 600), pos: copy(b.pos), prev: copy(b.pos), bounces: 0, back: 0 } : b;
   Object.assign(s, { mode: MODE.stuck, vel: v3(), life: POWER.clingTime, damage: ripe(m, b) * POWER.clingDamage, blast: Math.max(b.blast, POWER.clingBlast), homing: 0 });
   if (goes) m.born.push(s);
   m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `c${b.id}` });
-  return goes;
 }
 
 /** Vacuum Cleaner: the bullet opens here and stands for its whole shot, see shotDamage. n: of the wall it has hit. Always true, because it goes on. */

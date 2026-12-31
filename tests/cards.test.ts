@@ -860,11 +860,11 @@ function atFloor(cards: CardId[], steps = 6): Match {
 }
 
 test('Family Pack: breaks into three at the first wall, which go on without other cards but keep bouncing', () => {
-  const m = atFloor(['pack', 'bounce', 'boom']);
-  assert.equal(m.bullets.length, 3);
-  assert.ok(m.bullets.every((b) => b.look === LOOK.kid && b.child && !b.blast && b.bounces === 1 && b.vel.y > 0 && b.damage < GUN.damage));
+  const m = atFloor(['pack', 'bounce', 'boom']), kids = m.bullets.filter((b) => b.child);
+  assert.deepEqual([kids.length, m.bullets.length], [3, 4], 'the large one bounces on');
+  assert.ok(kids.every((b) => b.look === LOOK.kid && b.child && !b.blast && b.bounces === 1 && b.vel.y > 0 && b.damage < GUN.damage));
   assert.ok(m.events.some((e) => e.type === 'explode'));
-  assert.equal(new Set(m.bullets.map((b) => b.id)).size, 3);
+  assert.equal(new Set(m.bullets.map((b) => b.id)).size, 4);
   assert.equal(atFloor(['pack', 'pack']).bullets.length, 6);
 });
 
@@ -889,6 +889,20 @@ test('Boomerang Tax: a slow bullet gets as far as a normal one before it turns',
 test('Personal Space with Boomerang Tax: also a hit from behind pushes away from the shooter', () => {
   const push = (...cards: CardId[]): number => { const m = fight([cards]), q = m.players[1], c = centre(q); hit(m, 0, { back: 2, pos: v3(c.x + 2, c.y, c.z), vel: v3(-40, 0, 0) }); wait(m, 5); return q.vel.x; };
   assert.ok(push('back', 'knock') > 1 && push('back') < -1, `${push('back', 'knock')} ${push('back')}`);
+});
+
+test('Rubber Rounds: a bullet leaves a blast, small ones and one slime at the first wall, and bounces on', () => {
+  const m = atFloor(['boom', 'bounce.r', 'cling', 'pack']), large = m.bullets.filter((b) => !b.child && b.mode === MODE.fly);
+  assert.deepEqual([large.length, large[0].bounces, large[0].blast], [1, 2, 2.4 * POWER.popLess]);
+  assert.equal(m.bullets.filter((b) => b.mode === MODE.stuck).length, 1);
+  assert.equal(m.events.filter((e) => e.type === 'explode').length, 1);
+});
+
+test('Rubber Rounds and Through and Through: at cover one bullet goes through and another one bounces off', () => {
+  const m = fight([['bounce', 'pierce']]), box = m.boxes.find((b) => b.kind === 'cover')!, at = (box.min.y + box.max.y) / 2, z = (box.min.z + box.max.z) / 2;
+  hit(m, 0, { pos: v3(box.max.x + 1, at, z), vel: v3(-40, 0, 0) });
+  for (let i = 0; i < 3; i++) { still(m, v3(0, 25, 0), v3(20, 25, 0)); wait(m); }
+  assert.deepEqual(m.bullets.map((b) => [Math.sign(b.vel.x), b.bounces, b.pierce]).sort(), [[-1, 1, 1], [1, 0, 0]]);
 });
 
 test('Clingy: sticks, waits for an opponent, and goes off at the end, however many there are', () => {

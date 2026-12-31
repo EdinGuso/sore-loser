@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, poses, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, hang, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, ripe, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, hang, keep, kin, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, ripe, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -970,27 +970,38 @@ export class Match {
       if (b.mode === MODE.hoover) return openHole(this, b, wall.n);
       if (b.pierce > 0 && (wall.box.kind === 'cover' || wall.box.glass)) {
         this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
+        // It does both: one goes through, and another one bounces off.
+        const twin: Bullet = { ...b, id: kin(b.id, 601 + b.pierce), pos: copy(b.pos), prev: copy(b.pos), pierce: 0 };
+        if (b.bounces > 0 && this.born.length < MAX_BULLETS && this.atWall(twin, wall.n)) this.born.push(twin);
         b.pierce--;
         b.damage *= POWER.pierceDamage;
         b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
         continue;
       }
-      // First what it leaves here, all of it. Then how it goes on: it bounces, flies home, or is gone.
-      const whole = !b.child && b.back !== 2;
-      if (maker.pack && whole) split(this, b, wall.n);
-      if (b.bounces <= 0) {
-        if (b.blast > 0) this.explode(b, ripe(this, b), null);
-        if (maker.cling && whole && !stick(this, b, wall.n)) return true;
-      }
-      if (b.bounces <= 0 && b.back === 1) turnBack(this, b);
-      else if (b.bounces <= 0) {
-        if (b.blast <= 0) this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
-        if (b.look === LOOK.piano) this.effect('piano', this.players[b.by], b.pos);
-        return false;
-      } else b.bounces--;
-      b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
-      this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}:${b.back}` });
+      if (!this.atWall(b, wall.n)) return false;
+      if (b.mode === MODE.stuck) return true;
     }
+    return true;
+  }
+
+  /** A wall that the bullet does not pass. First everything that it leaves there, then how it goes on. False when it is gone. */
+  private atWall(b: Bullet, n: V3): boolean {
+    const maker = this.players[b.by].stats, fresh = !b.child && b.back !== 2 && b.bounces === maker.bounces; // the first wall
+    const slime = maker.cling > 0 && fresh, goes = b.bounces > 0 || b.back === 1;
+    if (maker.pack && fresh) split(this, b, n);
+    if (b.blast > 0) this.explode(b, ripe(this, b), null);
+    else if (!goes && !slime) this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
+    if (slime) stick(this, b, n, goes);
+    if (b.bounces > 0) {
+      b.bounces--;
+      b.blast = b.blast * POWER.popLess < POWER.popLeast ? 0 : b.blast * POWER.popLess;
+    } else if (goes) turnBack(this, b);
+    else {
+      if (b.look === LOOK.piano) this.effect('piano', this.players[b.by], b.pos);
+      return slime;
+    }
+    b.vel = add(b.vel, n, -2 * dot(b.vel, n));
+    this.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `b${b.id}:${b.bounces}:${b.back}` });
     return true;
   }
 
