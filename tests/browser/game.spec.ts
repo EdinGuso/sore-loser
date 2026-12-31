@@ -418,6 +418,50 @@ test('the cards of eight people: the one somebody points at gets large with its 
   await expect(look).toHaveClass(/keys/);
 });
 
+// Bug (2026-12-29): in windows under 1000 pixels wide, the numbers and words of the card pick got as small as 10 pixels.
+test('every text of the card pick can be read in a small window', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=4');
+  await play(page);
+  await still(page);
+  await page.evaluate(`game.match.step = () => {}; game.match.players[0].cards = ['mag', 'mag', 'hang']`);
+  const look = async (where: string): Promise<void> => {
+    const [seen, small] = await page.evaluate<[number, string[]]>(`(() => {
+      const texts = [...document.querySelectorAll('#pick *')].filter((e) => !e.closest('.hush') && e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
+      const high = (e) => { let px = parseFloat(getComputedStyle(e).fontSize) * e.currentCSSZoom; for (; e; e = e.parentElement) px *= parseFloat(getComputedStyle(e).scale) || 1; return px; };
+      return [texts.length, texts.filter((e) => high(e) < 12.95).map((e) => e.textContent + ': ' + high(e).toFixed(1))];
+    })()`);
+    expect(seen, `${where}: there are texts`).toBeGreaterThan(10);
+    expect(small, where).toEqual([]);
+  };
+  for (const [width, height] of [[800, 600], [960, 540], [1024, 576]]) for (const n of [2, 4, 8]) {
+    const at = `${n} people in ${width} x ${height}`;
+    await page.setViewportSize({ width, height });
+    await page.mouse.move(5, height - 5);
+    // The tallest card with its words comes first.
+    await deal(page, [['sore', 'orbs', 'one'], ...EIGHT.slice(1, n)], [0]);
+    await page.clock.runFor(100);
+    await look(`${at}, choosing`);
+    for (const ticket of await page.locator('#offer .ticket').all()) {
+      await ticket.hover();
+      await expect(ticket).toHaveClass(/ on/);
+      await look(`${at}, pointing at a card`);
+      expect(await page.evaluate(`document.querySelector('.owned').getBoundingClientRect().top - document.querySelector('.ticket.on').getBoundingClientRect().bottom`), 'the own cards are not covered').toBeGreaterThan(0);
+    }
+    await page.locator('#pickOthers [tabindex]').first().hover();
+    await expect(page.locator('#look .ticket')).toBeVisible();
+    await look(`${at}, pointing at a head`);
+    await page.mouse.move(5, height - 5);
+    await deal(page, ['box', 'one', 'box', 'orbs', 'one', 'box', 'box', 'one'].slice(0, n).map((id) => [id, 'big', 'boom']), []);
+    await page.clock.runFor(1500);
+    await expect(page.locator('#board .ticket')).toHaveCount(n);
+    await look(`${at}, the board`);
+    if (n < 8) continue;
+    await page.locator('#board .cell').last().hover();
+    await expect(page.locator('#look .ticket')).toBeVisible();
+    await look(`${at}, pointing at the board`);
+  }
+});
+
 test('up to four cards on the board always have their words', async ({ page }) => {
   await openFrozen(page, '/?intro=0&teams=2');
   await play(page);
