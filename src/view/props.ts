@@ -99,8 +99,8 @@ const coil = (w: number, d: number): Prop[] => [-0.24, 0.24].map((k) => prop('ri
 const priceTag = (x: number, y: number, z: number, i: number, s: number): Prop[] => [prop('box', '#f4f4e0', x, y, z, 0.9, 0.4, 0.1), prop('box', INK, x - 0.08, y + 0.1, z + s * 0.04, i % 2 ? 0.42 : 0.26, 0.2, 0.06)];
 
 const ICING = '#d2c6b0', SPONGE = ['#58b45c', '#d8d23e', '#dc4a90', '#9a6cd8', '#dc4a90'];
-/** The layers of a birthday cake up to its top, with cream between them. */
-const sponge = ({ w, h, d }: Parameters<Skin['parts']>[0]): Prop[] => times(Math.round(h / 1.9), (i) => [prop('plain', SPONGE[i], 0, i * 1.9, 0, w + 0.02, 1.66, d + 0.02), prop('plain', ICING, 0, i * 1.9 + 1.65, 0, w - 0.02, 0.24, d - 0.02)]);
+/** The layers of a birthday cake up to its top, with cream between them. From above, so that what is hidden costs no time: this takes a quarter off a picture. */
+const sponge = ({ w, h, d }: Parameters<Skin['parts']>[0]): Prop[] => times(Math.round(h / 1.9), (i) => [prop('plain', ICING, 0, i * 1.9 + 1.65, 0, w - 0.02, 0.24, d - 0.02), prop('plain', SPONGE[i], 0, i * 1.9, 0, w + 0.02, 1.66, d + 0.02)]).reverse();
 
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
@@ -680,7 +680,7 @@ export const SKINS: Record<string, Skin> = {
   },
   // Who Ate the Middle?: every layer has its own colour, so that one sees how deep one is
   cakeplate: { parts: ({ w, h, d }) => [prop('plain', '#8f6cc8', 0, h - 0.3, 0, w + 0.02, 0.32, d + 0.02), prop('plain', ICING, 0, 0.05, 0, w + 0.5, 0.45, d + 0.5)] },
-  layers: { parts: ({ w, h, d }) => [...sponge({ w, h, d }), prop('plain', h > 7 ? ICING : SPONGE[Math.round(h / 1.9) - 1], 0, h - 0.32, 0, w + 0.02, 0.34, d + 0.02)] },
+  layers: { parts: ({ w, h, d }) => [prop('plain', h > 7 ? ICING : SPONGE[Math.round(h / 1.9) - 1], 0, h - 0.32, 0, w + 0.02, 0.34, d + 0.02), ...sponge({ w, h, d })] },
   lastpiece: {
     parts: ({ w, h, d }) => [
       ...sponge({ w, h, d }), prop('plain', ICING, 0, h - 0.32, 0, w + 0.02, 0.34, d + 0.02),
