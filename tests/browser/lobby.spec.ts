@@ -642,6 +642,33 @@ test('whoever comes by a link is warned about the flashes too, and can open the 
   await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
 });
 
+// Bug (2026-12-31): the page went on thinking that it waits on the bench. And with one round it said "1 rounds to win".
+test('whoever came during a match does not read after AGAIN that the match is over', async ({ page, browser }) => {
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ rounds: 1, fights: 2, startCards: 1, arenas: ["Crossing"] })');
+  await page.click('#go');
+  await page.waitForFunction('game.match.phase === "pick"');
+  await page.keyboard.press('Digit1');
+  await page.waitForFunction('game.match.phase === "fight"');
+  await page.evaluate('for (const p of game.match.players) p.hp = 1e6');
+  const mia = await guest(browser, page), out = 'game.match.hurt(game.match.players[0], 1e9, { x: 0, y: 1, z: 0 }, game.match.players[1])';
+  await mia.evaluate('window.toasts = []; new MutationObserver(() => toasts.push(document.getElementById("toast").textContent)).observe(document.getElementById("toast"), { childList: true })');
+  await mia.click('#joinGo');
+  await expect(mia.locator('#lobbyText')).toHaveText('You play in the next fight.');
+  await expect(mia.locator('#changed')).toContainText('1round to win');
+  await expect(mia.locator('#changed')).toContainText(/1starting card(?!s)/);
+  await page.evaluate(out);
+  await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
+  await page.waitForFunction('game.match.phase === "fight" && game.match.fight === 2');
+  await page.evaluate(out);
+  await mia.waitForFunction('game.mode === "end"');
+  await page.click('#rematch');
+  await mia.click('#rematch');
+  await expect(mia.locator('#ready')).toBeVisible();
+  await nextList(page);
+  expect(await mia.evaluate('toasts')).not.toContain('The match is over');
+});
+
 // Bugs (2026-12-29): when the host ended the match, guests were in the lobby in the middle of a fight without a word. And they read
 // that "the others" see their internet address, but only the host does.
 test('a guest is told that the host has ended the match, and who can see the internet address', async ({ page, browser }) => {

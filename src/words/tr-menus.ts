@@ -139,7 +139,9 @@ export const MENUS = {
   'Waiting for the connection: {who}': 'Bağlantı bekleniyor: {who}',
   // Options of a match.
   'rounds to win': 'kazanılacak tur',
+  'round to win': 'kazanılacak tur',
   'fights a round': 'tur başına dövüş',
+  'fight a round': 'tur başına dövüş',
   'bots': 'botlar',
   'Easy': 'Kolay',
   'Normal': 'Normal',
@@ -162,6 +164,7 @@ export const MENUS = {
   'The best': 'En iyisi',
   'Only epic and legendary cards': 'Sadece destansı ve efsanevi kartlar',
   'starting cards': 'başlangıç kartı',
+  'starting card': 'başlangıç kartı',
   'Before the first fight': 'İlk dövüşten önce',
   'who gets cards': 'kart alan',
   'Losers': 'Kaybeden',

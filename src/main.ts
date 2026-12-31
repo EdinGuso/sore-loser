@@ -356,6 +356,7 @@ function begin(p: Play): void {
   setPlay(p);
   if (!range.play) rec = p.recorder; // F8 still saves the match before a visit to the range
   rows = null;
+  waited = false;
   input.clear();
   sound.unlock();
   if (lobby?.online) settings.knowsAddress = true;
