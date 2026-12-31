@@ -223,8 +223,8 @@ test('the fireplaces of Stuck Again bring everybody up onto the roof, small or l
 });
 
 test('in Belly Flop, whoever just runs off a board is thrown to the next one, small or large, and lands behind its end', () => {
-  for (const arena of ARENAS.filter((a) => a.name === 'Belly Flop').flatMap(layouts)) for (const size of [0.35, 1, 2, 3]) {
-    const start = arena.boxes.find((b) => b.skin === 'springboard' && b.max.y === 3 && b.min.x < 0 && b.min.z > 0)!, m = fightIn(arena, [v3(start.min.x + 1, 3, (start.min.z + start.max.z) / 2)], { timeLimit: 0 }), me = m.players[0];
+  for (const arena of ARENAS.filter((a) => a.name === 'Belly Flop').flatMap(layouts)) for (const start of arena.boxes.filter((b) => b.skin === 'springboard' && b.max.y === 3 && b.min.x < 0)) for (const size of [0.35, 1, 2, 3]) {
+    const m = fightIn(arena, [v3(start.min.x + 1, 3, (start.min.z + start.max.z) / 2)], { timeLimit: 0 }), me = m.players[0];
     me.stats = { ...me.stats, size };
     for (const [y, way] of [[6, 1], [9, -1], [6, 1]]) {
       const seen = m.events.length;
@@ -233,6 +233,19 @@ test('in Belly Flop, whoever just runs off a board is thrown to the next one, sm
       assert.equal(me.pos.y, y, `size ${size}`);
       assert.ok(!arena.pads!.some((p) => p.y === y && Math.abs(p.x - me.pos.x) < p.w / 2 && Math.abs(p.z - me.pos.z) < p.d / 2), `size ${size} is thrown again at once at ${y} m`);
     }
+  }
+});
+
+// The step was so close to the platform above the way there that everybody hit their head and hopped below it for good.
+test('in Belly Flop, whoever runs from a start straight to the first step gets on it', () => {
+  for (const arena of ARENAS.filter((a) => a.name === 'Belly Flop').flatMap(layouts)) for (const at of arena.spawns[0]) for (const near of [0.3, 1, 1.8]) {
+    const { min, max } = arena.boxes.find((b) => b.skin === 'stair' && b.max.y === 1.5 && b.min.x < 0)!, m = fightIn(arena, [at], { timeLimit: 0 }), me = m.players[0];
+    for (let i = 0; i < 300 && !(me.grounded && me.pos.y === max.y); i++) {
+      const x = (min.x + max.x) / 2 - me.pos.x, z = (min.z + max.z) / 2 - me.pos.z, far = hypot(x, z);
+      m.players[1].pos = v3(0, 60, 0);
+      wait(m, 1, { moveX: x / far, moveZ: z / far, jump: me.grounded ? min.z - me.pos.z - BODY.half < near && i % 8 === 0 : me.vel.y < 0 });
+    }
+    assert.ok(me.grounded && me.pos.y === max.y, `for ${arena.fits}, jump at ${near} m: still at ${JSON.stringify(me.pos)}`);
   }
 });
 
