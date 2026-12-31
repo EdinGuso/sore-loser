@@ -13,6 +13,8 @@ import type { Prop } from './props.ts';
 import { additive, block, disc, KINDS, SHARED, shared, sized, surface, tinted } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 
+/** Metres of steam above the tiles of a washroom. */
+const STEAM = 5;
 const SPECKS = 260, WHITE = new THREE.Color('#ffffff');
 
 /** One part of a box: its shape, already in place, and its surface. */
@@ -28,8 +30,10 @@ function pieces(b: Box, color: THREE.Color): Piece[] {
   if (b.skin === 'cheek') return [['flesh', tinted(block(w, 12.4, d, 3, 0.7).translate(0, 6.2 - top, 0), new THREE.Color('#c23a5c'))]];
   if (b.skin === 'wall' || b.skin === 'flesh') { // from its foot up, only seen from the room
     const high = b.skin === 'wall' ? 5.2 : 12.4, { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
-    const face = sized(new THREE.PlaneGeometry(x ? d : w, high).toNonIndexed().rotateY(Math.atan2(x, z)), w, high, d).translate((x * w) / 2, high / 2 - h / 2, (z * d) / 2);
-    return b.skin === 'wall' ? [['wall', face]] : [['flesh', tinted(face, new THREE.Color('#c23a5c'))], ...(x < 0 ? [decor(prop('ball', '#fff8e4', -w / 2, 0.6 - h / 2 - b.min.y, 0, 0.3, 8.8, d * 0.76), 'flesh')] : [])]; // daylight between the lips
+    const plane = (wide: number, tall: number, foot: number): THREE.BufferGeometry => sized(new THREE.PlaneGeometry(wide, tall).toNonIndexed().rotateY(Math.atan2(x, z)), w, tall, d).translate((x * w) / 2, foot + tall / 2 - h / 2, (z * d) / 2);
+    const face = plane(x ? d : w, high, 0);
+    // The wall goes on above its tiles. The steam is exactly where it stops people, so it hides nobody, and it ends where the next wall begins, or one would see that through it.
+    return b.skin === 'wall' ? [['wall', face], ['steam', plane(x ? d : w - 2 * d, STEAM, high)]] : [['flesh', tinted(face, new THREE.Color('#c23a5c'))], ...(x < 0 ? [decor(prop('ball', '#fff8e4', -w / 2, 0.6 - h / 2 - b.min.y, 0, 0.3, 8.8, d * 0.76), 'flesh')] : [])]; // daylight between the lips
   }
   if (isGate(b)) return [['gate', block(w, h, d, 3, 0.14)]];
   if (b.kind === 'cover') return [['cover', tinted(block(w, h, d, 3, 0.14), color)]];
@@ -278,13 +282,15 @@ export class ArenaView {
   private join(to: THREE.Object3D, list: Piece[]): void {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
-      mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh'].includes(kind);
+      mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh', 'steam'].includes(kind);
+      if (kind === 'steam') mesh.renderOrder = -1; // before all else that one can see through, or it would cover the shields in front of it
       to.add(mesh);
     }
   }
 
   /** Shows the arena as it is after this many steps of the fight. */
   follow(clock: number, panes: Panes, calm = false): void {
+    shared.calm.value = Number(calm);
     shared.run.value = clock * DT * this.beltSpeed;
     this.kicks = [];
     this.wakes = clock > 1 ? this.belts.map(({ x, y, z, w, d, vx, vz }) => ({ x: x + (vx ? Math.sign(vx) : Math.random() * 2 - 1) * w / 2, y, z: z + (vz ? Math.sign(vz) : Math.random() * 2 - 1) * d / 2 })) : [];

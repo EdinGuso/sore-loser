@@ -95,7 +95,7 @@ export class World {
       fragmentShader: SHARED + FIELD,
     }));
     this.field.frustumCulled = false;
-    this.field.renderOrder = 2;
+    this.field.renderOrder = -2; // behind the steam, see arena.ts
 
     // Dark, far away and above eye level, so that nobody takes them for a player or a platform.
     this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true, fog: false }), ROCKS);
