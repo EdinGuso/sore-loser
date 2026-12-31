@@ -53,6 +53,49 @@ test('a bot walks past a hole in the floor and not into it', () => {
   for (let seed = 1; seed <= 8; seed++) search({ boxes }, v3(-13, 0, -6), v3(13, 0, -6), 15, seed, (p) => p.x > 8, (m) => assert.ok(m.players[0].pos.y > -0.5, `seed ${seed} fell at ${JSON.stringify(m.players[0].pos)}`));
 });
 
+test('a bot waits for a floor that moves, and rides on it', () => {
+  // One goes across, one goes up. Nothing else leads to the other side, and it must not jump before it is near.
+  const far = [box('floor', -14, 0, 12, 12, -1, 0), box('floor', 14, 0, 12, 12, -1, 0)], ferry = { ...box('floor', -5, 0, 5, 5, -1, 0), move: { x: 10, y: 0, z: 0, period: 10, phase: 0, rest: 0.15 } };
+  const high = [box('floor', -8, 0, 16, 12, -1, 0), box('floor', 9, 0, 10, 12, 5, 6)], lift = { ...box('floor', 2, 0, 4, 5, -1, 0), move: { x: 0, y: 6, z: 0, period: 10, phase: 0, rest: 0.15 } };
+  for (const [boxes, from, to] of [[[...far, ferry], v3(-17, 0, 3), v3(18, 0, -3)], [[...high, lift], v3(-13, 0, 3), v3(12, 6, -3)]] as const) {
+    assert.ok(new Paths({ ...ARENAS[0], boxes: [...boxes], pads: undefined }, 1).next(from, to), 'no way');
+    for (let seed = 1; seed <= 6; seed++) {
+      // A wall hides one from the other, or the bot would stay where it sees them.
+      const wall = box('cover', from.x + 2, -1, 1, 6, 0, 3);
+      search({ boxes: [...boxes, wall] }, from, to, 30, seed, (p) => p.x > (to.y ? 4.5 : 8.2) && p.y > to.y - 0.1, (m) => assert.ok(m.players[0].pos.y > -2, `seed ${seed} fell at ${JSON.stringify(m.players[0].pos)}`));
+    }
+  }
+});
+
+test('when a floor of glass has broken, a bot jumps across the hole, and in the next fight it walks there again', () => {
+  const panes = [-4, 0, 4].map((x) => ({ ...box('floor', x, 0, 4, 8, -0.4, 0), glass: 50 })), boxes = [box('floor', -12, 0, 12, 8, -1, 0), box('floor', 12, 0, 12, 8, -1, 0), ...panes];
+  const from = v3(-14, 0, 0), to = v3(14, 0, 0), paths = new Paths({ ...ARENAS[0], boxes, pads: undefined }, 1);
+  const how = (): string[] => {
+    const all: string[] = [];
+    let at = from;
+    for (let step = paths.next(at, to); step && all.length < 20; step = paths.next(at, to)) { all.push(step.how); at = v3(step.x, step.floor.max.y, step.z); }
+    assert.ok(at.x > 12, `the way ends at ${at.x}`);
+    return all;
+  };
+  assert.deepEqual(how(), ['walk']);
+  paths.leaveOut([[3, 0]]);
+  assert.deepEqual(how().filter((h) => h !== 'walk'), ['jump']);
+  paths.leaveOut([[3, 0], [2, 0]]);
+  assert.deepEqual(how().filter((h) => h !== 'walk'), ['jump']);
+  paths.leaveOut([]);
+  assert.deepEqual(how(), ['walk']);
+  // Also through the hole down to a floor below.
+  const down = new Paths({ ...ARENAS[0], boxes: [box('floor', 0, 0, 12, 12, -4, -3), ...panes, box('cover', 0, 5, 12, 1, -3, 3), box('cover', 0, -5, 12, 1, -3, 3)], pads: undefined }, 1);
+  assert.equal(down.next(v3(-4), v3(0, -3, 0)), null);
+  down.leaveOut([[2, 0]]);
+  assert.ok(down.next(v3(-4), v3(0, -3, 0)));
+});
+
+test('a bot gets up onto a platform close beside it that hangs higher than its head', () => {
+  const boxes = [box('floor', -8, 0, 16, 10, -1, 0), box('floor', 5.4, 0, 10, 10, 2.4, 3)];
+  for (let seed = 1; seed <= 8; seed++) search({ boxes: [...boxes, box('cover', -9, 0, 1, 5, 0, 6)] }, v3(-12, 0, 0), v3(9, 3, 0), 15, seed, (p) => p.x > 2 && p.y >= 3, (m) => assert.ok(m.players[0].pos.y > -2, `seed ${seed} fell at ${JSON.stringify(m.players[0].pos)}`));
+});
+
 test('there is a way between the teams in every arena whose floors stand still, for normal and large players', () => {
   for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
     if (a.boxes.some((b) => b.move && b.kind === 'floor')) continue;
