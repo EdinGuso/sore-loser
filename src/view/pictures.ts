@@ -106,4 +106,9 @@ export const PICTURES: Record<Family, string> = {
   copy: put(100, 46, 1, edged('M-48-42h96v62h-96z', '#fff', 8) + put(0, -8, 0.26, face({ skin: FOE }))) + edged('M20 76h160q8 0 8 8v52H12V84q0-8 8-8z', '#fff') + fill('M34 88h132v13H34z', '#7dff9a') + ball(164, 118, 7, RED) + ball(142, 118, 7, INK) + fill('M40 128h120v14H40z', INK) + edged('M52 136h96v56H52z', '#fff', 8) + put(100, 164, 0.22, face({ skin: FOE })),
 };
 
-export const picture = (family: Family): string => `<svg class="picture" viewBox="0 0 200 200" aria-hidden="true">${PICTURES[family]}</svg>`;
+let made = 0;
+/** Clip shapes get a new name each time. With two of one name, the browser takes the first on the page, also from a hidden screen. */
+export function picture(family: Family): string {
+  made++;
+  return `<svg class="picture" viewBox="0 0 200 200" aria-hidden="true">${PICTURES[family].replace(/( id="|url\(#)(\w+)/g, `$1$2${made}`)}</svg>`;
+}
