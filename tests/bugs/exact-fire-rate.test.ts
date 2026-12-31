@@ -62,4 +62,5 @@ test('a reload takes its whole time also after holding the button with Blank Che
     if (p.ammo === 0) took++; // the reload runs while the paid shots go on
   }
   assert.ok(Math.abs(took * DT - p.stats.reload) < 1.01 * DT, `${took * DT} s instead of ${p.stats.reload}`);
+  assert.ok(p.hp < p.stats.maxHp, 'nobody paid');
 });
