@@ -136,6 +136,29 @@ const numbers = (first: number, second: number): Layout => ({
   spawns: spawns(...[-AT, AT].flatMap((at): [number, number, number][] => [[at + 4.1, 0, 20.4], [at + 3.2, 0, 12.7]])),
 });
 
+/** Who Ate the Middle?: the heights of the plate and of the four layers, one jump apart, and the top of the tall candles and of the last piece. */
+const LAYERS = [-3, -1.1, 0.8, 2.7, 4.6], TALL = 6.5;
+/** How many layers are left of each piece of 4 by 4 m, seen from above. Rows up to the one in the middle, the rest is the same after half a turn. The last piece is a box of its own. */
+const cake = (...rows: string[]): Box[] => {
+  const many = rows[0].length, half = (many - 1) / 2, last = rows.length - 1, at = (r: number, c: number): string => (r < last || (r === last && c < half) ? rows[r][c] : '0'), done = new Set<number>(), out: Box[] = [];
+  rows.forEach((row, r) => [...row].forEach((_, c) => {
+    const n = at(r, c), same = (y: number, x: number): boolean => at(y, x) === n && !done.has(y * many + x);
+    if (n === '0' || !same(r, c)) return;
+    let x = c + 1, z = r + 1;
+    while (x < many && same(r, x)) x++;
+    while (z <= last && Array.from({ length: x - c }, (_, i) => c + i).every((i) => same(z, i))) z++;
+    for (let i = r; i < z; i++) for (let k = c; k < x; k++) done.add(i * many + k);
+    out.push(...pair(skin('layers', floor(((c + x - 1) / 2 - half) * 4, LAYERS[+n], ((r + z - 1) / 2 - last) * 4, (x - c) * 4, (z - r) * 4, LAYERS[+n] - LAYERS[0]))));
+  }));
+  return [skin('cakeplate', floor(0, LAYERS[0], 0, many * 4, (2 * last + 1) * 4, 1.2)), ...out];
+};
+const lastPiece = (w: number): Box => skin('lastpiece', floor(0, TALL, 0, w, w, TALL - LAYERS[0]));
+/** It stands on this layer and still reaches so high. */
+const candle = (x: number, z: number, top: number, on = 0): Box[] => pair(skin('candle', floor(x, top, z, 2.4, 2.4, top - LAYERS[on])));
+const wafer = (x: number, z: number, d: number): Box[] => pair(skin('wafer', cover(x, LAYERS[4], z, 0.8, 2.6, d)));
+const chocolate = (x: number, z: number, on: number, w: number, d: number, h = 1.4): Box[] => pair(skin('chocolate', cover(x, LAYERS[on], z, w, h, d)));
+const cherry = (x: number, z: number, on: number): Box[] => pair(skin('cherry', cover(x, LAYERS[on], z, 1.8, 1.6, 1.8)));
+
 const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
   return { x: cos(a) * 13, z: sin(a) * 13, top: i % 2 ? 2 : 0 };
@@ -1272,6 +1295,28 @@ export const ARENAS: Arena[] = [
       ],
       sheets: [...line(-20, -0.4, 'z', 2), ...line(-14, -11, 'x', 2), ...line(-12.8, 1.6, 'z', 1), ...line(-9.4, 10, 'x', 2), ...line(-5.4, -0.6, 'z', 1), ...line(1.4, -13, 'z', 1)],
       spawns: spawns([-23.8, 0, 0], [-23.8, 0, 3.4], [-23.8, 0, -3.4], [-23.8, 0, -6]),
+    },
+  },
+  {
+    name: 'Who Ate the Middle?', fits: [1, 4],
+    text: 'Somebody did, and left the candles. Climb through the layers or run across on top.',
+    palette: { sky: '#126a58', low: '#c4f0c0', body: '#8a4a6a', top: '#e8e0cc', cover: '#5a3020', glow: '#fff4d8', accent: '#ff4fb0', field: '#8a20b8' },
+    boxes: [
+      ...cake('341443144', '442311234', '442100134', '4310'), lastPiece(4),
+      ...candle(-6, -3, TALL, 1), ...candle(0, -7, TALL, 1),
+      ...wafer(-14.6, 0, 7.6), ...cherry(-12.6, -11.6, 4), ...cherry(1.4, -12.6, 4), ...chocolate(-11, 6, 3, 1, 2.4), ...chocolate(-6.6, 3, 1, 1, 2.4), ...chocolate(2.6, -6.6, 1, 2.2, 1),
+    ],
+    pads: pads(-4, -3, 4, 24.5),
+    spawns: spawns([-16.6, 4.6, -1.2], [-16.6, 4.6, 1.2], [-16.6, 4.6, -3.4], [-16.6, 4.6, 3.4]),
+    large: {
+      boxes: [
+        ...cake('3441432441443', '4441432441444', '4432210111234', '4442100012344', '443100'), lastPiece(5),
+        ...candle(-9, -4, TALL, 1), ...candle(0, -9, TALL), ...candle(6, -4, 2.7), ...candle(7, 1, 4.6),
+        ...wafer(-21.6, 0, 11.6), ...cherry(-21, -9, 4), ...cherry(-19.6, 10, 4),
+        ...chocolate(-15, -14, 4, 1, 3), ...chocolate(7, -13, 4, 3, 1), ...cherry(-7.6, -15, 4), ...chocolate(-14.6, 0, 3, 1, 2.6), ...chocolate(-10.8, 1, 1, 1, 2.6), ...chocolate(10, -6.7, 1, 2.6, 1),
+      ],
+      pads: [...pads(4.6, -3, 4.4, 24.5), ...pads(-1.6, -3, 4.8, 24.5)],
+      spawns: spawns([-24.4, 4.6, -1.4], [-24.4, 4.6, 1.4], [-24.4, 4.6, -4.2], [-24.4, 4.6, 4.2]),
     },
   },
 ];
