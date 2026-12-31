@@ -3,7 +3,7 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first. With it: the chosen word in the options that disappears (yellow on yellow), and whether the arena groups Small and Large still help, since most arenas have two sizes.
+1. Nicer menus and settings, with new ones for picture and sound. Ideas with pictures first.
 2. Arenas where moving around is the challenge, like parkour. Five or six ideas first. No place may need a jump card.
 3. Mends in arenas: steam above the tiles of Occupied instead of walls that nobody sees, and starting places there where nobody is shot at once at 2 against 2. A more golden Market Day. A post in Going Up that looks like cover, but lets shots through.
 4. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
