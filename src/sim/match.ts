@@ -103,7 +103,7 @@ export const solid = ({ alive, fx }: Player): boolean => alive && !fx.ghost;
 export const centre = (p: Player): V3 => v3(p.pos.x, p.pos.y + (BODY.height * p.stats.size) / 2, p.pos.z);
 export const eye = (p: Player): V3 => v3(p.pos.x, p.pos.y + BODY.height * p.stats.size * 0.68, p.pos.z);
 /** Whether this is more than looking around. */
-const does = (c: Cmd): boolean => !!(c.moveX || c.moveZ || c.fire || c.jump || c.block || c.reload);
+export const does = (c: Cmd): boolean => !!(c.moveX || c.moveZ || c.fire || c.jump || c.block || c.reload);
 const hitRadius = (p: Player): number => BODY.height * p.stats.size * 0.5;
 
 export class Match {

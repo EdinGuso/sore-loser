@@ -79,7 +79,10 @@ test('a guest sees the same, and can go on too', () => {
 });
 
 test('a recording of it replays exactly', () => {
-  const play = left(60);
+  const play = left(5), steps = (): number => play.recorder!.save().cmds.length, before = steps();
+  assert.ok(play.match.waits);
+  wait(play, 60);
+  assert.equal(steps(), before, 'the recording grows for as long as nobody is there');
   wait(play, 5, { ...idleCmd(), moveX: 1 });
   assert.equal(play.match.fight, 2);
   const r = JSON.parse(JSON.stringify(play.recorder!.save()));
