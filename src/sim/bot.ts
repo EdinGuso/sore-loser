@@ -299,8 +299,9 @@ export class Bot {
       if (!over && me.vel.y < 0 && me.pos.y < this.goal.floor.max.y - 1.2) dir = this.recover(m, me);
       // Thrown up by a pad, it stays above the pad until it is higher than its goal, or it would hit the underside.
       if (pad && me.vel.y > 0 && me.pos.y < floor.max.y) dir = { x: clamp(pad.x - me.pos.x, -1, 1), z: clamp(pad.z - me.pos.z, -1, 1) };
+      const high = how === 'jump' && me.stats.size > 1 && hypot(me.vel.x, me.vel.z) < 2; // still in front of a block that one jump is not enough for
       const slam = me.stats.stomp > 0 && over && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
-      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || climbs || slam) && me.pos.y > m.fieldY + 5) cmd.jump = true;
+      if (me.vel.y < 0 && me.jumpsLeft > 0 && (!over || climbs || slam || high) && me.pos.y > m.fieldY + 5) cmd.jump = true;
       // Recoil Therapy carries it back up.
       if (me.stats.recoil && !over && me.vel.y < 0 && !me.jumpsLeft && me.ammo > 0) {
         cmd.aim = v3(me.pos.x - dir.x, me.pos.y - 10, me.pos.z - dir.z);

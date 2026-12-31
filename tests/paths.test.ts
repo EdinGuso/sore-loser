@@ -85,15 +85,15 @@ test('bots with many jumps still get down, and meet in every arena', () => {
 
 test('both sides of an arena have the same ways', () => {
   const r = makeRng(3), turn = ({ x, y, z }: V3): V3 => v3(0 - x, y, 0 - z);
-  for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
+  for (const size of [1, 2.4]) for (const a of ARENAS.slice(0, real).flatMap(layouts)) {
     if (a.name === 'Ring') continue; // the only one whose sides differ
-    const paths = new Paths(a, 1), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z));
+    const paths = new Paths(a, size), wide = Math.max(...a.boxes.map((b) => b.max.x)), deep = Math.max(...a.boxes.map((b) => b.max.z));
     const some = (): V3 => v3(Math.round((r() * 2 - 1) * wide * 2) / 2, r() * 8, Math.round((r() * 2 - 1) * deep * 2) / 2); // often between two places
     let ways = 0;
     for (let i = 0; i < 300; i++) {
       const from = some(), to = some();
       if ([from, to].some((p) => !p.x && !p.z)) continue; // the middle is the same for both sides
-      const one = paths.next(from, to), two = paths.next(turn(from), turn(to)), what = `${a.name}, from ${JSON.stringify(from)} to ${JSON.stringify(to)}`;
+      const one = paths.next(from, to), two = paths.next(turn(from), turn(to)), what = `${a.name}, size ${size}, from ${JSON.stringify(from)} to ${JSON.stringify(to)}`;
       assert.deepEqual(two && [0 - two.x, two.floor.max.y, 0 - two.z, two.how], one && [0 + one.x, one.floor.max.y, 0 + one.z, one.how], what);
       if (one) ways++;
     }
