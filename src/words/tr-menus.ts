@@ -60,7 +60,7 @@ export const MENUS = {
   "Everybody's cards. In Anger Management: all cards": "Herkesin kartları. Öfke Odası'nda: tüm kartlar",
   'Camera: FPS or TPS': 'Kamera: FPS ya da TPS',
   'Sound on or off': 'Sesi aç, kapat',
-  'Frame rate': 'FPS sayacı',
+  'Frame rate': 'Kare hızı',
   'Save a recording for a bug report': 'Hata bildirmek için kayıt al',
   'Esc': 'Esc',
   'Pause': 'Mola ver',
@@ -137,7 +137,7 @@ export const MENUS = {
   '{who} has switched to another window': '{who} başka bir pencereye geçti',
   'Waiting for the connection: {who}': 'Bağlantı bekleniyor: {who}',
   // Options of a match.
-  'rounds to win': 'kazanmak için tur',
+  'rounds to win': 'kazanılacak tur',
   'fights a round': 'tur başına dövüş',
   'bots': 'botlar',
   'Easy': 'Kolay',

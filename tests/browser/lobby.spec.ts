@@ -354,6 +354,7 @@ test('a guest who reloads the page or opens a new tab during a match gets the pl
   await mia.reload();
   await expect(mia.locator('#lobbyText')).toHaveText('You play again in the next fight.');
   await expect(mia.locator('#stands')).toHaveText('0 : 0');
+  for (const id of ['#stands', '#bench']) await expect(mia.locator(id)).toBeVisible();
   await expect(mia.locator('#stands')).toHaveAttribute('aria-label', 'It stands 0 : 0');
   await expect(mia.locator('#ready')).toBeHidden();
   expect(await page.evaluate('[game.lobby.names[1], game.match.fight, game.match.phase]')).toEqual(['Bot (Mia)', 1, 'fight']);
@@ -585,7 +586,7 @@ test('the Tab key never reaches what lies under the open drawer or behind the wa
       await page.keyboard.press('Tab');
       const [id, hidden] = await page.evaluate<[string, boolean]>(`(() => {
         const at = document.activeElement, shown = at.closest('label, button, .count') ?? at, { left, top, width, height } = shown.getBoundingClientRect(), hit = document.elementFromPoint(left + width / 2, top + height / 2);
-        return [at.id || at.className || at.getAttribute('aria-label') || at.tagName, at !== document.body && !shown.contains(hit)];
+        return [at.id || at.className || [at.closest('.option')?.id, at.getAttribute('aria-label')].join(' ').trim() || at.tagName, at !== document.body && !shown.contains(hit)];
       })()`);
       expect(hidden, `${id} is covered`).toBe(false);
       if (seen.includes(id)) break;
@@ -628,4 +629,49 @@ test('the keys 1 2 3 take a card by their place, and the number block by its dig
   expect(await press('\u00e9', 'Digit2', 0)).toBe(1);
   expect(await press('3', 'Numpad3', 1)).toBe(2);
   expect(await press('1', 'Digit1', 2)).toBe(0);
+});
+
+test('the button of the options is yellow when something is different beside the mode, and the pause says what is played', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('button:has-text("Hockey")');
+  await expect(page.locator('#openOptions')).not.toHaveClass(/new/);
+  await page.evaluate(`game.lobby.setOptions({ ...game.lobby.options, arenas: ['Ring'] })`);
+  await expect(page.locator('#openOptions')).toHaveClass(/new/);
+  await page.click('#go');
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await expect(page.locator('#pauseInfo')).toHaveText('HockeyRingIce');
+});
+
+test('a new list of players does not move a slider that somebody is dragging', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  await page.click('.handle');
+  await page.evaluate(`{ const e = document.querySelector('#opt-health'); e.value = '150'; e.dispatchEvent(new Event('input')); game.lobby.addBot(0); }`);
+  await expect(page.locator('.jaw li:not(.free)')).toHaveCount(3);
+  await expect(page.locator('#opt-health')).toHaveValue('150');
+});
+
+test('with calm effects nothing moves on the screens around the match', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sore-loser', JSON.stringify({ calm: true })));
+  await open(page, '/?intro=0');
+  const quiet = async (where: string): Promise<void> => expect(await page.evaluate(`document.getAnimations().map((a) => a.animationName).filter((n) => n && !['fade', 'caret'].includes(n))`), where).toEqual([]);
+  await quiet('start');
+  await page.click('#toJoin');
+  await page.locator('#code').pressSequentially('aaa');
+  await page.press('#code', 'Enter');
+  await expect(page.locator('#join')).toHaveClass(/wrong/);
+  await quiet('join');
+  await page.click('#joinBack');
+  await page.click('#play');
+  await page.click('button:has-text("Chaos")');
+  await quiet('lobby');
+  await page.click('#openOptions');
+  await quiet('options');
+  await page.click('.stage > .mouth');
+  await page.click('#go');
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await expect(page.locator('#pause')).toBeVisible();
+  await quiet('pause');
 });

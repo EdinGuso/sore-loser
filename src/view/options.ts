@@ -74,18 +74,19 @@ function photo(arena: Arena): HTMLElement {
 }
 
 const same = (a: unknown, b: unknown): boolean => String(a) === String(b);
+/** Which group these arenas are, or -1. */
+const setOf = (names: string[]): number => ARENA_SETS.findIndex((s) => same(s.arenas ?? [], names));
 const NORMAL = cleanRules({});
-const choicesOf = ({ choices }: Entry): Choice[] => choices ?? [];
 /** Which of the choices is on. */
-const chosen = (e: Entry, v: Value): number => choicesOf(e).findIndex(([c], i, all) => (v === undefined ? c === undefined || same(c, NORMAL[e.key]) : same(c, v) || (e.key === 'fun' && (v as string[]).length > 1 && i === all.length - 1)));
+const chosen = (e: Entry, v: Value): number => (e.choices ?? []).findIndex(([c], i, all) => (v === undefined ? c === undefined || same(c, NORMAL[e.key]) : same(c, v) || (e.key === 'fun' && (v as string[]).length > 1 && i === all.length - 1)));
 
 /** The value of an option in one or two words. */
 function valueOf(e: Entry, v: Value): string {
   if (e.key === 'arenas') {
-    const names = (v ?? []) as string[], set = ARENA_SETS.find((s) => same(s.arenas ?? [], names));
+    const names = (v ?? []) as string[], set = ARENA_SETS[setOf(names)];
     return set ? t(set.name) : names.length === 1 ? arenaName(names[0]) : t('{n} of {all}', { n: names.length, all: ARENAS.length });
   }
-  const choice = choicesOf(e)[chosen(e, v)], n = v ?? NORMAL[e.key];
+  const choice = e.choices?.[chosen(e, v)], n = v ?? NORMAL[e.key];
   return e.range ? percent(Number(n)) : !choice ? String(n) : e.sign === 'clock' && choice[0] ? t('{n} s', { n: Number(n) }) : t(choice[1]);
 }
 const changed = (o: Options): Entry[] => LIST.filter((e) => o[e.key] !== undefined);
@@ -222,7 +223,6 @@ export class OptionsPanel {
   /** Opens or closes the wall of photos. */
   private hang(on: boolean): void {
     this.wall.hidden = !on;
-    (this.box.firstElementChild as HTMLElement).inert = on;
     if (on) (this.wall.querySelector<HTMLElement>('.sets :checked') ?? this.wall.querySelector<HTMLElement>('.photos :checked') ?? this.wall.querySelector<HTMLElement>('.sets input'))!.focus();
   }
 
@@ -255,7 +255,7 @@ export class OptionsPanel {
     box.append(draw('div', 'optionLabel', symbol(sign), make('span', '', t(label)), make('i'), value, words), ...inside);
     // The words of a choice come when somebody points at it or reaches it with the keyboard.
     const say = (e: Event): void => { words.textContent = (e.target as Element).closest<HTMLElement>('[data-hint]')?.dataset.hint ?? (entry.hint ? t(entry.hint) : ''); };
-    box.onmouseover = box.onfocus = say;
+    box.onmouseover = say;
     box.addEventListener('focusin', say);
     box.onmouseleave = () => { words.textContent = ''; };
     box.addEventListener('focusout', () => { words.textContent = ''; });
@@ -303,7 +303,7 @@ export class OptionsPanel {
   }
 
   private buttons(entry: Entry, value: HTMLElement): { inside: HTMLElement[]; show: (v: Value) => void } {
-    const { key } = entry, drawing = PICTURES[key], { box, inputs } = this.radios(`opt-${key}`, choicesOf(entry).map((c) => ({ text: t(c[1]), hint: c[2] && t(c[2]), face: drawing && make('span', 'choiceFace'), run: () => this.set(key, c[0]) })));
+    const { key } = entry, drawing = PICTURES[key], { box, inputs } = this.radios(`opt-${key}`, (entry.choices ?? []).map((c) => ({ text: t(c[1]), hint: c[2] && t(c[2]), face: drawing && make('span', 'choiceFace'), run: () => this.set(key, c[0]) })));
     box.setAttribute('aria-label', t(entry.label));
     box.classList.toggle('pictures', !!drawing);
     return { inside: [box], show: (v) => {
@@ -326,7 +326,7 @@ export class OptionsPanel {
     pick.id = 'pickArenas';
     pick.onclick = () => this.hang(true);
     return { inside: [make('div', 'shelf', '', box, pick, note)], show: (v) => {
-      const names = (v ?? []) as string[], at = ARENA_SETS.findIndex((s) => same(s.arenas ?? [], names));
+      const names = (v ?? []) as string[], at = setOf(names);
       inputs.forEach((input, i) => { input.checked = i === at; });
       // One of the own choice stands for all of it, if possible one that does not stand for a group.
       const one = names.find((n) => !ARENA_SETS.some((s) => s.photo === n)) ?? names[0], face = at < 0 ? photo(ARENAS.find((a) => a.name === one)!) : make('span', 'photo all', String(ARENAS.length));
@@ -370,14 +370,16 @@ export class OptionsPanel {
       next.focus();
     };
     this.showWall = (names) => {
-      const set = ARENA_SETS.findIndex((s) => same(s.arenas ?? [], names)), plays = arenasFor(this.size, names);
+      const set = setOf(names), plays = arenasFor(this.size, names);
       if (size !== this.size) {
         size = this.size;
+        const at = document.activeElement as HTMLInputElement;
         const [fit, others] = [true, false].map((yes) => byName.filter((c) => fits(c.arena, size) === yes));
         rest.textContent = t('Not made for {teams}', { teams: `${size}v${size}` });
         list.replaceChildren(...fit.map((c) => c.card), ...(others.length ? [rest, ...others.map((c) => c.card)] : []));
         inputs = [...fit, ...others].map((c) => c.input);
-        reach(inputs[0]);
+        reach(inputs.includes(at) ? at : inputs[0]);
+        if (inputs.includes(at)) at.focus();
       }
       sets.forEach((input, i) => { input.checked = i === set; });
       own.textContent = set < 0 ? t('Picked: {n}', { n: names.length }) : '';

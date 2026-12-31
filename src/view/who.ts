@@ -35,8 +35,8 @@ const present = (awake: boolean): string => `<path d="M-88-22h176V96H-88z" fill=
 /** The creature of a mode or a fun modifier as a picture of its own. Who is not chosen sleeps. */
 export function who(id: Who, awake = true): string {
   if (id === 'surprise') return `<svg class="creature" viewBox="-150 -180 300 330" aria-hidden="true">${present(awake)}</svg>`;
-  const l: Look = LOOKS[id], [ball, ...rest] = face({ skin: l.skin, mood: awake ? 'ready' : 'sleep', look: awake ? l.look ?? [0.3, 0.1] : [0, 0], mouth: false }).split(/(?<=\/>)/);
-  const lips = awake ? (l.mouth ? '' : `<path d="M-36 40h72q-4 34-36 34t-36-34z" fill="${INK}"/><path d="M-26 40h52v9h-52z" fill="#fff"/>`) : `<ellipse cx="4" cy="50" rx="9" ry="11" fill="${id === 'boom' ? '#fff' : INK}"/>`;
+  const l: Look = LOOKS[id], [ball, ...rest] = face({ skin: l.skin, mood: awake ? 'ready' : 'sleep', look: awake ? l.look ?? [0.3, 0.1] : [0, 0], mouth: !l.mouth }).split(/(?<=\/>)/);
+  const lips = l.mouth && !awake ? '<ellipse cx="4" cy="50" rx="9" ry="11" fill="#fff"/>' : '';
   return `<svg class="creature" viewBox="-150 -180 300 330" aria-hidden="true"><g transform="${l.turn ?? ''}">${l.under ?? ''}${ball}${l.on ?? ''}${rest.join('')}${lips}${!awake && l.bare ? '' : l.over ?? ''}</g></svg>`;
 }
 

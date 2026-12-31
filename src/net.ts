@@ -6,11 +6,10 @@ import type { Message } from './sim/sync.ts';
 import { decode, encode } from './sim/wire.ts';
 import type { Plain } from './words/words.ts';
 
-/** The only reason that the code itself can be mended for. */
-export const NO_GAME: Plain = 'There is no open game with this code. Check it, or ask for a new link.';
-
 /** Direct connections between the browser of the host and those of the guests. PeerJS is only loaded when it is needed. */
 
+/** The only reason that the code itself can be mended for. */
+export const NO_GAME: Plain = 'There is no open game with this code. Check it, or ask for a new link.';
 const PREFIX = 'sore-loser-';
 const LETTERS = 'bcdfghjkmnpqrstvwxyz23456789'; // no vowels, so no words, and nothing that looks alike
 const CODE_LENGTH = 6;

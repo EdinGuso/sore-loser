@@ -95,6 +95,7 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await page.clock.runFor(200);
   await page.keyboard.press('Tab');
   await expect(page.locator('#shelf')).toBeVisible();
+  expect(await page.evaluate(`Math.max(...[...document.querySelectorAll('#shelf .mini')].map((e) => e.getBoundingClientRect().bottom)) <= innerHeight`)).toBe(true);
   await page.hover('#shelf [data-card="big"]');
   await expect(page.locator('#rangeLook .ticket')).toContainText('Big Shot');
   await expect(page.locator('#range .value.up').first()).toBeVisible();
@@ -943,6 +944,16 @@ test('full screen ends with the Escape for a pause, and GO ON brings it back', a
   await expect(page.locator('#full')).not.toBeChecked();
   await page.click('#resume');
   await expect.poll(full).toBe(true);
+  // In the card pick Escape only ends full screen. There is no pause, so GO ON does not bring it back later.
+  await page.evaluate('game.match.rules.fights = 1; for (const p of game.match.players) if (!p.team) game.match.hurt(p, 1e9, { x: 0, y: 1, z: 0 }, game.match.players[1])');
+  await until(page, 'game.match.phase === "pick"', 8);
+  await page.evaluate('document.exitFullscreen()');
+  await expect(page.locator('#full')).not.toBeChecked();
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.click('#resume');
+  await page.waitForTimeout(1500);
+  expect(await full()).toBe(false);
+  await page.evaluate('document.documentElement.requestFullscreen()');
   // Whoever switches it off means it.
   await page.evaluate(`dispatchEvent(new Event('blur'))`);
   await page.clock.runFor(1000);

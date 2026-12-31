@@ -64,7 +64,8 @@ try {
       return small.toDataURL('image/webp', 0.8);
     })()`);
   };
-  const only = process.argv.slice(2);
+  const only = process.argv.slice(2), unknown = only.filter((n) => !ARENAS.some((a) => a.name === n));
+  if (unknown.length) throw new Error(`There is no arena ${unknown.join(', ')}`);
   for (const { name } of ARENAS.filter((a) => !only.length || only.includes(a.name))) {
     const file = Buffer.from((await photo(name)).split(',')[1], 'base64');
     writeFileSync(FOLDER + photoFile(name), file);

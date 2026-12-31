@@ -109,7 +109,7 @@ const input = new Input($<HTMLCanvasElement>('view'), {
       if (key !== 'Escape') return true;
     }
     if (key === 'Escape' && !input.locked) { pause(); return true; }
-    if (key === 'KeyV' && !e.repeat) { setCamera(!settings.firstPerson); hud.toast(t(settings.firstPerson ? 'First person' : 'Third person')); return true; }
+    if (key === 'KeyV' && !e.repeat) { setCamera(!settings.firstPerson); hud.toast(settings.firstPerson ? 'FPS' : 'TPS'); return true; }
     return false;
   },
   released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && !range.open && play.match.phase !== 'matchOver') pause(); },
@@ -198,7 +198,7 @@ function setLanguage(to: Language): void {
   options.build();
   if (mode === 'lobby') showLobby();
   if (mode !== 'paused') return;
-  showPause();
+  showPause(); // in Anger Management nothing below does it
   rename();
   range.setup(range.play);
   updatePhase(true);
@@ -220,7 +220,7 @@ $('fullRow').hidden = !document.fullscreenEnabled;
 $('full').oninput = () => fillScreen($<HTMLInputElement>('full').checked);
 document.addEventListener('fullscreenchange', () => {
   const on = $<HTMLInputElement>('full').checked = !!document.fullscreenElement;
-  fullAgain = !on && (mode === 'play' || (mode === 'paused' && performance.now() - pausedAt < 500));
+  fullAgain = !on && ((mode === 'play' && !picking() && !range.open) || (mode === 'paused' && performance.now() - pausedAt < 500));
 });
 $('soundButton').onclick = $('muteButton').onclick = $('pauseMute').onclick = toggleSound;
 for (const { e, of } of SLIDERS) e.oninput = () => {
