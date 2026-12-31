@@ -93,3 +93,27 @@ test('parts go along with a box that moves, and are gone with a pane that breaks
     assert.ok(Math.abs(ball.min.x - 8) < 0.1 && Math.abs(ball.max.x - 10) < 0.1, `the part is at ${ball.min.x} to ${ball.max.x}`);
   } finally { delete SKINS.test; }
 });
+
+test('above the tiles of a washroom, steam shows where the wall goes on that nobody sees', () => {
+  let tested = 0;
+  for (const a of ALL) {
+    const walls = a.boxes.filter((b) => b.skin === 'wall'), view = new ArenaView();
+    if (!walls.length) continue;
+    view.build(a);
+    const all: THREE.Mesh[] = [];
+    view.group.traverse((o) => { if (o instanceof THREE.Mesh && (o.material as THREE.Material).customProgramCacheKey() === 'steam') all.push(o); });
+    assert.equal(all.length, 1, `${named(a)}: drawn in one go`);
+    assert.ok(all[0].renderOrder < 0, 'it would cover shields and rings in front of it');
+    assert.ok(!all[0].castShadow && (all[0].material as THREE.Material).transparent && !(all[0].material as THREE.Material).depthWrite);
+    const { position, normal } = all[0].geometry.attributes, [wide, deep] = [Math.max(...a.boxes.filter((b) => b.skin !== 'wall').map((b) => b.max.x)), Math.max(...a.boxes.filter((b) => b.skin !== 'wall').map((b) => b.max.z))], sides = new Set<string>();
+    for (let i = 0; i < position.count; i++) {
+      const [x, y, z, nx, nz] = [position.getX(i), position.getY(i), position.getZ(i), Math.round(normal.getX(i)), Math.round(normal.getZ(i))], at = `${named(a)}: ${x} | ${y} | ${z}`;
+      assert.ok(Math.abs((nx ? x + nx * wide : z + nz * deep)) < 1e-4, `${at} is not at the wall`);
+      assert.ok(Math.abs(x) < wide + 1e-4 && Math.abs(z) < deep + 1e-4 && y > 3.7, `${at} is not above the tiles`);
+      sides.add(`${nx} ${nz} ${x.toFixed(1)} ${z.toFixed(1)}`);
+    }
+    assert.equal(sides.size, 8, `${named(a)}: not from corner to corner on all four sides`);
+    tested++;
+  }
+  assert.equal(tested, 2);
+});
