@@ -7,6 +7,8 @@ interface Palette {
   sky: string; low: string; body: string; top: string; cover: string; glow: string; accent: string; field: string;
   /** For arenas with blocks in several colours, which take turns. */
   covers?: string[];
+  /** The energy field looks like a carpet of lava. */
+  lava?: true;
 }
 /** The same in every arena, so that everybody knows it at once. */
 export const ICE = '#1b4264';
@@ -135,6 +137,15 @@ const numbers = (first: number, second: number): Layout => ({
   pads: pads(0, 1, 7.6, 15),
   spawns: spawns(...[-AT, AT].flatMap((at): [number, number, number][] => [[at + 4.1, 0, 20.4], [at + 3.2, 0, 12.7]])),
 });
+
+/** The Carpet Is Lava: furniture that stands in the energy field, given by its top. Nobody gets below it. */
+const stand = (name: string, x: number, top: number, z: number, w: number, d: number): Box => skin(name, floor(x, top, z, w, d, top + 9.2));
+/** Its back is towards the middle and hides the places to start: nobody on the seat sees over it. */
+const couch = (x: number, long: number): Box[] => [stand('couch', x, -2.2, 0, 5.6, long), stand('backrest', x + 3.4, -0.6, 0, 1.2, long), ...[-1, 1].map((s) => stand('armrest', x + 0.6, -1, s * (long / 2 + 0.7), 6.8, 1.4))].flatMap(pair);
+const easy = (x: number, z: number, s: number): Box[] => [stand('easy', x, -2.4, z, s, s), stand('easy', x, -0.2, z - s / 2 - 0.6, s, 1.2)].flatMap(pair);
+const pillows = (x: number, z: number, w: number, d: number): Box[] => pair(stand('pillows', x, -4.4, z, w, d));
+/** Nothing is nearer to its way than 3 m, the width of the largest player, but along its side. Or it would press somebody against that. */
+const robot = (x: number, z: number, far: number, period: number): Box[] => pair(move(stand('robot', x, -4.6, z, 3, 3), far, 0, 0, period));
 
 const ring = Array.from({ length: 6 }, (_, i) => {
   const a = (i / 6) * Math.PI * 2;
@@ -1272,6 +1283,37 @@ export const ARENAS: Arena[] = [
       ],
       sheets: [...line(-20, -0.4, 'z', 2), ...line(-14, -11, 'x', 2), ...line(-12.8, 1.6, 'z', 1), ...line(-9.4, 10, 'x', 2), ...line(-5.4, -0.6, 'z', 1), ...line(1.4, -13, 'z', 1)],
       spawns: spawns([-23.8, 0, 0], [-23.8, 0, 3.4], [-23.8, 0, -3.4], [-23.8, 0, -6]),
+    },
+  },
+  // The energy field is the lava. All tops are at least 4.4 m above it, or bots think that they are falling, see defend in bot.ts.
+  {
+    name: 'The Carpet Is Lava', fits: [1, 4],
+    text: 'Hop over the furniture. Nobody may touch the carpet, but the robot has boots.',
+    palette: { sky: '#0a2c3c', low: '#2f6a74', body: '#3a2430', top: '#b8a484', cover: '#8a4ad0', glow: '#ead2a0', accent: '#5dffa8', field: '#ff2a08', lava: true },
+    boxes: [
+      ...couch(-16.2, 15), skin('coffee', floor(0, -2.6, 0, 7.6, 5.6, 0.7)), skin('lavalamp', cover(0, -2.6, 0, 1.6, 2, 1.6)),
+      ...[
+        stand('pouf', -7.4, -2.8, 1.5, 3.6, 3.6), stand('sidetable', -9.4, -1.6, -11.9, 2.8, 2.8),
+        stand('bookcase', -4.6, -1, -12, 4, 3), stand('bookcase', -0.8, 1.4, -12, 3.6, 3), stand('bookcase', 3.2, 3.8, -12, 4.4, 3), skin('shade', floor(9.4, 3.8, -12.4, 3.4, 3.4, 2.2)),
+        skin('telly', cover(-4.4, -1, -13.2, 2.6, 1.7, 0.5)),
+      ].flatMap(pair),
+      ...easy(8.8, -7.6, 3.6), ...pillows(-8.6, -2.7, 3.6, 3.4), ...pillows(-3.4, 3.6, 4.4, 1.6), ...robot(-7.6, -8.9, 10, 7.6),
+    ],
+    spawns: spawns([-16.2, -2.2, 1.7], [-16.2, -2.2, -1.7], [-16.2, -2.2, 5.1], [-16.2, -2.2, -5.1]),
+    large: {
+      boxes: [
+        ...couch(-22, 20), skin('coffee', floor(0, -0.8, 0, 8, 11.4, 0.8)), skin('lavalamp', cover(0, -0.8, 0, 1.8, 2.2, 1.8)),
+        ...[
+          skin('coffee', floor(-12.2, -2.6, -4.6, 5, 7, 0.7)), skin('novels', cover(-12.6, -2.6, -6.2, 1.6, 1.4, 1.8)), skin('novels', cover(-1.2, -0.8, 4.9, 1.8, 1.8, 1.4)),
+          stand('pouf', -13, -2.8, 4.4, 3.8, 3.8), stand('pouf', -9, -3.2, 7.1, 3, 3),
+          ...[-3.2, 3.2].flatMap((z) => [stand('diner', -8.5, -0.2, z, 1.2, 3), stand('diner', -6.5, -2.8, z, 2.8, 3)]),
+          stand('sidetable', -14.6, -1.6, -13, 3, 3), stand('bookcase', -8.4, -1, -16.4, 7, 3.4), stand('bookcase', -2.4, 1.4, -16.4, 5, 3.4),
+          stand('bookcase', 3.4, 3.6, -16.4, 6.6, 3.4), stand('bookcase', 9, 5.6, -16.4, 4.6, 3.4), skin('shade', floor(14.8, 5.6, -16.6, 3.8, 3.8, 2.4)),
+          skin('telly', cover(-7.4, -1, -17.6, 3.6, 2, 0.7)),
+        ].flatMap(pair),
+        ...easy(14.4, -11.4, 4), ...pillows(-9.6, 0, 3, 3), ...pillows(-1, -7.4, 3, 2.4), ...pillows(2.8, -7.4, 2.6, 2.4), ...robot(-8.6, -13.1, 16.5, 12.5),
+      ],
+      spawns: spawns([-22, -2.2, 3], [-22, -2.2, -3], [-22, -2.2, 8], [-22, -2.2, -8]),
     },
   },
 ];

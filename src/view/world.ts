@@ -51,6 +51,32 @@ const FIELD = `varying vec2 p;
     gl_FragColor = vec4(rise * c * fade, 1.);
   }`;
 
+/** A carpet of lava: dark crust that drifts on glowing lava, bubbles, and the pattern, border and tassels of a carpet woven in. Outside lie dark boards. */
+const LAVA = `varying vec2 p; uniform float rise;
+  float zigzag(float across, float along, float wide){ return smoothstep(.3, .12, abs(across - (abs(fract(along / 2.4) - .5) * 2. - .5) * wide)); }
+  void main(){
+    vec2 q = abs(p), k = p * .3;
+    float edge = min(38. - q.x, 36. - q.y);
+    k += .8 * sin(k.yx * 1.3 + vec2(time * .13, -time * .1));
+    k += .45 * sin(k.yx * 2.7 + vec2(-time * .11, time * .15) + 2.);
+    k += .2 * sin(k.yx * 6.1 + 1.);
+    float crack = min(abs(sin(k.x * 1.2)), abs(sin(k.y * 1.2 + .7 * sin(k.x)))), hot = smoothstep(.5, .06, crack), white = smoothstep(.16, .0, crack);
+    // One bubble in each square, each with its own beat
+    vec2 c = floor(p / 4.5), id = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5);
+    float age = fract(time * .22 + id.x), size = .2 + .75 * age, far = length(p - (c + .3 + .4 * id) * 4.5), pop = smoothstep(1., .9, age);
+    float bubble = smoothstep(size, size - .12, far) * pop * step(.35, id.y), rim = bubble * smoothstep(size - .3, size - .06, far);
+    hot = max(hot, bubble * .75);
+    // The pattern lies in stripes around the middle, like on a carpet
+    float line = min(abs(edge - 1.4), min(abs(edge - 5.), min(abs(edge - 15.), abs(edge - 18.6))));
+    float woven = max(smoothstep(.26, .12, line), max(zigzag(edge - 3.2, q.x > q.y + 2. ? p.y : p.x, 2.), zigzag(edge - 16.8, q.x > q.y + 2. ? p.y : p.x, 2.)));
+    vec3 lava = mix(vec3(.05, .008, .012), field, .1 + .9 * hot) + vec3(1., .62, .12) * (white * .75 + rim * .6 + woven * (.12 + .3 * hot)) + field * woven * .3 + field * ring(p, 17., 1.8);
+    // Tassels at both ends, and the boards
+    float tassel = step(q.x, 40.) * step(38., q.x) * step(.45, fract(p.y / 1.2)) * step(q.y, 36.);
+    vec3 wood = vec3(.05, .025, .02) * (.7 + .6 * fract(floor(p.y / 3.) * .37)) * smoothstep(.0, .06, abs(fract(p.y / 3.) - .5));
+    gl_FragColor = vec4(mix(mix(wood, vec3(.9, .5, .2) * .6, tassel), lava * (rise > 1. ? 1.1 : 1.), smoothstep(-.05, .05, edge)), smoothstep(65., 55., length(p)));
+    gl_FragColor.rgb *= gl_FragColor.a;
+  }`;
+
 /** Sky, floating rocks and the energy field that throws players back up. */
 export class World {
   /** From 0 (clean) to 1 (chaos), see heatOf. The picture follows slowly. */
@@ -60,6 +86,8 @@ export class World {
   readonly arena = new ArenaView();
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private field: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private energy: THREE.ShaderMaterial;
+  private lava: THREE.ShaderMaterial;
   private rocks: THREE.InstancedMesh<THREE.IcosahedronGeometry, THREE.MeshLambertMaterial>;
   private hemiColor = new THREE.Color();
   private sunColor = new THREE.Color(0xfff0dd);
@@ -90,12 +118,16 @@ export class World {
         void main(){
           p = position.xz;
           float y = .25 * sin(p.x * .21 + time * .5) * sin(p.y * .17 - time * .4) + ring(p, 17., 3.) * 1.1;
-          gl_Position = projectionMatrix * viewMatrix * vec4(p.x, ${(FALL.y - 0.4).toFixed(2)} + y, p.y, 1.);
+          gl_Position = projectionMatrix * viewMatrix * vec4(p.x, modelMatrix[3].y - .2 + y, p.y, 1.);
         }`,
       fragmentShader: SHARED + FIELD,
     }));
+    this.field.position.y = FALL.y - 0.2;
     this.field.frustumCulled = false;
     this.field.renderOrder = 2;
+    this.energy = this.field.material;
+    // The opposite of light that is added: it covers what is below it, so it comes before everything else that one can see through.
+    this.lava = new THREE.ShaderMaterial({ ...additive, side: THREE.DoubleSide, blending: THREE.NormalBlending, premultipliedAlpha: true, uniforms: this.field.material.uniforms, vertexShader: this.field.material.vertexShader, fragmentShader: SHARED + LAVA });
 
     // Dark, far away and above eye level, so that nobody takes them for a player or a platform.
     this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true, fog: false }), ROCKS);
@@ -161,6 +193,8 @@ export class World {
     shared.accent.value.set(pal.accent);
     shared.field.value.set(pal.field);
     shared.pattern.value = index % 3;
+    this.field.material = pal.lava ? this.lava : this.energy;
+    this.field.renderOrder = pal.lava ? -1 : 2;
     const { sky, low, cover, moon } = this.sky.material.uniforms, a = index * 2.4 + 0.6;
     sky.value.set(pal.sky).multiplyScalar(0.7);
     low.value.set(pal.low);

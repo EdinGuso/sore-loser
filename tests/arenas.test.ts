@@ -386,15 +386,15 @@ test('who stands on something that moves goes along, small or large', () => {
     const { name, boxes } = arena;
     if (boxes.some((o) => o !== b && o.move && o.min.x < b.max.x && o.max.x > b.min.x && o.min.z < b.max.z && o.max.z > b.min.z && o.max.y > b.max.y)) return; // something stands on it
     for (const size of [0.55, 1.7]) {
-      const m = fightIn(arena, [], { timeLimit: 0 }), me = m.players[0], top = (): Box => m.boxes.find((o) => o.src === i)!;
+      const m = fightIn(arena, [], { timeLimit: 0 }), me = m.players[0], top = (): Box => m.boxes.find((o) => o.src === i)!, down = (): boolean => b.kind === 'cover' && top().max.y < 0;
       me.stats = { ...me.stats, size };
       // A gate starts inside the floor, so wait until it is up.
-      while (top().max.y < 0) wait(m);
+      while (down()) wait(m);
       const mid = (o: Box): V3 => v3((o.min.x + o.max.x) / 2, o.max.y, (o.min.z + o.max.z) / 2);
       Object.assign(me, { pos: mid(top()), vel: v3(), grounded: true });
       for (let s = 0; s < 60 * b.move!.period; s++) {
         wait(m);
-        if (top().max.y < 0) break; // the gate is back in the floor
+        if (down()) break; // the gate is back in the floor
         const c = mid(top());
         assert.ok(me.grounded && Math.abs(me.pos.x - c.x) < 0.01 && Math.abs(me.pos.z - c.z) < 0.01 && Math.abs(me.pos.y - c.y) < 1e-6, `${name}, box ${i}, size ${size}, step ${s}: ${JSON.stringify([me.pos, c])}`);
       }

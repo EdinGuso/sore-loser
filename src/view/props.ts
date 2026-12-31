@@ -98,6 +98,13 @@ const snack = ({ min }: Box): string => SNACKS[Math.round(Math.abs(min.x) * 0.9 
 const coil = (w: number, d: number): Prop[] => [-0.24, 0.24].map((k) => prop('ring', STEEL, 0, -0.2, k * d, w + 0.5, w * 0.7, 0.14, 'z'));
 const priceTag = (x: number, y: number, z: number, i: number, s: number): Prop[] => [prop('box', '#f4f4e0', x, y, z, 0.9, 0.4, 0.1), prop('box', INK, x - 0.08, y + 0.1, z + s * 0.04, i % 2 ? 0.42 : 0.26, 0.2, 0.06)];
 
+/** The Carpet Is Lava: furniture in two colours, for its sides and its top. Below, its dark foot is left free: the lava shines on it. */
+const COUCH = '#5a2ea0', LILAC = '#a878e0', GREEN = '#1f7a4a', LEAFY = '#52b070', OAKEN = '#5e4034', HONEY = '#b8a484', PILLOWS = ['#e8509a', '#b8d83a', '#3fa85a'];
+const dressed = (color: string, top: string, { w, h, d }: Parameters<Skin['parts']>[0], foot = 2.6): Prop[] => [prop('box', color, 0, foot, 0, w, h - foot - 0.5, d), prop('box', top, 0, h - 0.3, 0, w + 0.02, 0.32, d + 0.02)];
+const plain = (p: Prop): Prop => ({ ...p, shape: 'plain' });
+/** On which side of a box the middle of the arena is, along z, in the places of its parts. */
+const inward = ({ min, max }: Box): number => -Math.sign(min.z + max.z) * ((min.x + max.x || min.z + max.z) > 0 ? -1 : 1);
+
 export const SKINS: Record<string, Skin> = {
   // Doll Shop
   doll: { instead: true, parts: () => [] }, // drawn with the players, see dolls.ts
@@ -674,6 +681,74 @@ export const SKINS: Record<string, Skin> = {
       return [at('#6a3ab8', 'box', 0, 0, l, h, m), at('#e8c83a', 'box', 0, h * 0.62, l + 0.06, 0.24, m + 0.06), at('#d8d2c0', 'ball', 0, h * 0.18, l * 0.62, h * 0.44, m + 0.3), at('#e8307a', 'ball', 0, h * 0.27, l * 0.4, h * 0.26, m + 0.4), ...[-0.32, 0, 0.32].map((k) => at('#d8d2c0', 'ball', k * l, h * 0.78, 0.4, 0.34, m + 0.12))];
     },
   },
+  // The Carpet Is Lava
+  couch: {
+    parts: (size) => {
+      const { w, h, d } = size, n = Math.round(d / 5);
+      return [
+        ...dressed(COUCH, LILAC, size), ...times(n - 1, (i) => [prop('box', COUCH, 0, h, ((i + 1) / n - 0.5) * d, w - 0.1, 0.05, 0.16)]), prop('box', COUCH, -w / 2 + 0.5, h, 0, 0.1, 0.05, d - 0.2),
+        prop('box', INK, 0.6, h, d * 0.2, 0.5, 0.1, 1.6), ...times(4, (i) => [prop('spot', i ? '#b8d83a' : '#e8509a', 0.6, h + 0.08, d * 0.2 - 0.55 + i * 0.32, 0.18, 0.04, 0.18)]), // what everybody looks for
+      ];
+    },
+  },
+  backrest: { parts: (size) => [...dressed(COUCH, LILAC, size), ...times(Math.round(size.d / 2.5), (i) => [1, 2].map((k) => prop('bead', LILAC, size.w / 2, size.h - 0.6 - k * 1.3, ((i + 0.25 + k / 4) / Math.round(size.d / 2.5) - 0.5) * size.d, 0.2, 0.3, 0.3)))] },
+  armrest: { parts: (size) => dressed(COUCH, LILAC, size) },
+  pouf: {
+    parts: (size) => {
+      const { w, h, d } = size;
+      return [...dressed('#a89a20', '#e8e050', size), ...around(size, '#e8e050', 2.7, 0.3, h - 3.4, 1.1).map(plain), prop('spot', '#a89a20', 0, h, 0, 0.7, 0.06, 0.7), prop('box', '#a89a20', 0, h, 0, w - 0.6, 0.04, 0.1), prop('box', '#a89a20', 0, h, 0, 0.1, 0.04, d - 0.6)];
+    },
+  },
+  pillows: {
+    instead: true,
+    parts: ({ w, h, d }, { min, max }) => {
+      const n = 5, first = Math.round(Math.abs(min.x + max.x));
+      return times(n, (i) => [prop(i === n - 1 ? 'soft' : 'box', PILLOWS[(first + n - 1 - i) % 3], 0, (i * h) / n, 0, w - (i === n - 1 ? 0 : 0.16 * ((i * 2 + first) % 3)), h / n + 0.05, d - (i === n - 1 ? 0 : 0.14 * ((i + first) % 3)))]);
+    },
+  },
+  sidetable: { parts: (size, b) => { const { w, h, d } = size, s = inward(b); return [...dressed(OAKEN, HONEY, size), prop('box', HONEY, 0, h - 2.4, (s * d) / 2, w - 0.5, 1.3, 0.14), prop('bead', GOLD, 0, h - 1.9, s * (d / 2 + 0.12), 0.3, 0.3, 0.2)]; } },
+  bookcase: {
+    parts: (size, b) => {
+      const { w, h, d } = size, s = inward(b), rows = Math.floor((h - 3) / 2.1), n = Math.floor((w - 0.5) / 0.5);
+      return [...dressed(OAKEN, HONEY, size), ...times(rows, (r) => {
+        const y = h - 0.75 - (r + 1) * 2.1;
+        return [prop('plain', '#2a1a1c', 0, y, (s * d) / 2, w - 0.4, 1.9, 0.08), prop('plain', HONEY, 0, y - 0.16, (s * d) / 2, w - 0.1, 0.16, 0.5), ...times(n, (i) => ((i * 5 + r * 3 + n) % 9 ? [prop('plain', BOOKS[(i * 3 + r * 2 + n) % BOOKS.length], ((i + 0.5) / n - 0.5) * (w - 0.5), y, (s * d) / 2, 0.42, 1.2 + 0.14 * ((i * 7 + r * 5) % 5), 0.36)] : []))];
+      })];
+    },
+  },
+  telly: {
+    instead: true,
+    parts: ({ w, h, d }, b) => { const s = inward(b); return [prop('box', INK, 0, 0.2, 0, w, h - 0.2, d), prop('box', INK, 0, 0, 0, w * 0.5, 0.2, d), ...['#e8e0c8', '#e8d84a', '#4ac8a0', '#5ab84a', '#d050c0', '#c83a5a'].map((c, i) => prop('plain', c, ((i + 0.5) / 6 - 0.5) * (w - 0.3), 0.35, (s * d) / 2, (w - 0.3) / 6, h - 0.5, 0.08))]; },
+  },
+  coffee: {
+    parts: ({ w, h, d }) => [
+      prop('box', HONEY, 0, h - 0.3, 0, w + 0.02, 0.32, d + 0.02), ...[-1, 1].map((s) => prop('box', OAKEN, s * (w / 2 - 0.35), h + 0.01, 0, 0.14, 0.03, d - 0.7)), ...[-1, 1].map((s) => prop('box', OAKEN, 0, h + 0.01, s * (d / 2 - 0.35), w - 0.7, 0.03, 0.14)),
+      ...[-1, 1].flatMap((s) => [prop('spot', '#c8c0aa', s * w * 0.3, h + 0.01, s * d * 0.28, 1.3, 0.08, 1.3), prop('spot', '#e0a030', s * w * 0.3, h + 0.06, s * d * 0.28, 0.8, 0.06, 0.8)]), // somebody has not finished eating
+    ],
+  },
+  lavalamp: {
+    instead: true,
+    parts: ({ w, h }) => [
+      prop('tube', STEEL, 0, 0, 0, w, h * 0.24, w), prop('tube', '#6a2ad8', 0, h * 0.22, 0, w * 0.86, h * 0.62, w * 0.86), prop('tube', STEEL, 0, h * 0.82, 0, w * 0.9, h * 0.18, w * 0.9),
+      ...times(9, (i) => { const a = i * 2.4, s = 0.28 + 0.1 * (i % 3); return [prop('ball', '#ff5fa8', Math.cos(a) * w * 0.4, h * (0.26 + 0.055 * i), Math.sin(a) * w * 0.4, s, s * 1.25, s)]; }),
+    ],
+  },
+  novels: { instead: true, parts: ({ w, h, d }) => times(4, (i) => [prop('plain', BOOKS[(i * 2 + 1) % BOOKS.length], 0, (i * h) / 4, 0, w - 0.12 * (i % 2), h / 4 - 0.02, d - 0.14 * ((i + 1) % 2)), prop('plain', IVORY, 0.05, (i * h) / 4 + 0.07, 0, w - 0.1 * (i % 2), h / 4 - 0.16, d - 0.1 - 0.14 * ((i + 1) % 2))]) },
+  shade: { parts: (size) => [...dressed('#c8b878', '#d8d0a0', size, -0.02), prop('box', '#e8509a', 0, 0.12, 0, size.w + 0.08, 0.2, size.d + 0.08), prop('spot', GOLD, 0, size.h, 0, 0.6, 0.1, 0.6)] },
+  easy: { parts: (size) => [...dressed(GREEN, LEAFY, size), prop('box', GREEN, 0, size.h, 0, size.w - 0.7, 0.04, 0.1), ...[-1, 1].map((s) => prop('bead', LEAFY, s * size.w * 0.25, size.h - 1.6, size.d / 2, 0.3, 0.3, 0.2))] },
+  diner: { parts: (size) => [...dressed('#5f7a20', '#a8c83a', size), ...around(size, '#a8c83a', 2.8, 0.2, size.h - 3.6, 0.8).map(plain)] },
+  // It has put boots on.
+  robot: {
+    instead: true,
+    parts: ({ w, h, d }) => [
+      prop('soft', '#b8b0ac', 0, h - 0.8, 0, w, 0.8, d), prop('box', INK, 0, h - 0.95, 0, w - 0.3, 0.3, d - 0.3), prop('box', INK, w / 2 - 0.05, h - 0.62, 0, 0.16, 0.34, d - 1),
+      prop('tube', '#5dffa8', -0.4, h - 0.02, 0, 1, 0.07, 1), prop('tube', '#b8b0ac', -0.4, h, 0, 0.7, 0.07, 0.7),
+      ...[-1, 1].flatMap((s) => [
+        prop('ball', '#d8d8d0', w / 2 - 0.35, h - 0.45, s * 0.55, 0.8, 0.8, 0.8), prop('ball', INK, w / 2 - 0.05, h - 0.28, s * 0.5, 0.34, 0.42, 0.42),
+        ...[-1, 1].flatMap((k) => [prop('spot', STEEL, k * 0.8, 1.4, s * 0.95, 0.34, h - 2.2, 0.34), prop('tube', YELLOW, k * 0.8, 0, s * 0.95, 0.9, 2, 0.9), prop('tube', '#d8c890', k * 0.8, 1.9, s * 0.95, 1, 0.22, 1), prop('soft', YELLOW, k * 0.8 + 0.3, 0, s * 0.95, 1.3, 0.7, 0.9)]),
+      ]),
+    ],
+  },
 };
 /** For the second team, the numbers change their colours. */
 const OTHER: Record<string, string> = { first: 'second', second: 'first' };
@@ -800,6 +875,14 @@ const lines = (name: string, version: number): Prop[] => {
   }), ...[...poles.values()].flat()];
 };
 
+/** The Carpet Is Lava: thin legs below the tables, the poles of the lamps, and the edge of the room, further away than anybody gets. */
+const room = (version: number): Prop[] => [
+  ...arena('The Carpet Is Lava', version).boxes.flatMap(({ skin, min, max }) => {
+    const x = (min.x + max.x) / 2, z = (min.z + max.z) / 2;
+    return skin === 'shade' ? [prop('spot', GOLD, x, -9.5, z, 0.3, min.y + 9.5, 0.3)] : skin === 'coffee' ? [-1, 1].flatMap((a) => [-1, 1].map((b) => prop('spot', GOLD, x + a * ((max.x - min.x) / 2 - 0.5), -9.5, z + b * ((max.z - min.z) / 2 - 0.5), 0.3, min.y + 9.5, 0.3))) : [];
+  }),
+];
+
 /** Things that belong to no box, by arena: in the small version or the only one, and in the large one. */
 export const PROPS: Record<string, [Prop[], Prop[]?]> = {
   Occupied: [
@@ -859,6 +942,7 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     twice(...flatSock(-17.6, 0, -5.4, 0, 1), ...flatSock(-13.6, 0, 16, 2, -1), ...flatSock(-14.4, 0, -14, 4, 1), ...flatSock(0.6, 0, 9, 3, 1)),
   ],
   'Laundry Day': [lines('Laundry Day', 0), lines('Laundry Day', 1)],
+  'The Carpet Is Lava': [room(0), room(1)],
 };
 
 export const propsOf = ({ name, fits }: Arena): Prop[] => (PROPS[name] ?? [[]])[fits[0] > SMALL && PROPS[name]?.[1] ? 1 : 0]!;
