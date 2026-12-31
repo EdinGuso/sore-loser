@@ -8,7 +8,7 @@ import type { Box, V3 } from './math.ts';
 import { Boxes, carry, gravityAt, onIce, poses, SMASH, standsOn } from './mechanics.ts';
 import type { Panes } from './mechanics.ts';
 import { copied, makeOffer } from './offer.ts';
-import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, hang, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
+import { bonus, clearance, comeBack, echoOf, fallOf, flightOf, flow, FX, hang, keep, moonShot, nap, noFx, onCatch, onDown, onHit, onLand, openHole, pace, pianoDrop, ram, ripe, runTimers, shove, soften, split, stay, stick, swapPlaces, throwKept, times, topSpeed, turnBack, wind } from './powers.ts';
 import type { Fx } from './powers.ts';
 import { applyRules, DEADLY } from './rules.ts';
 import type { FunId, Rules } from './rules.ts';
@@ -897,7 +897,7 @@ export class Match {
     if (b.mode === MODE.hoover && this.players.some((p) => solid(p) && p.blockT <= 0 && this.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(this, b);
     if (b.life <= 0 || b.pos.y < FALL.y - 1 || len(b.pos) > FAR) return false;
 
-    if (b.back === 1 && flight - b.life > POWER.backAfter) turnBack(this, b);
+    if (b.back === 1 && flight - b.life > Math.max(1, flight / GUN.bulletLife) * POWER.backAfter) turnBack(this, b); // slow ones get as far as a normal one
     if (b.back === 2) {
       if (comeBack(this, b)) return false;
     } else if (b.homing > 0) {
@@ -945,11 +945,8 @@ export class Match {
           return true;
         }
         if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
-        const whole = b.owner === b.by ? flight : flightOf(Math.min(BLOCK.fastest, maker.bulletSpeed)); // a blocked one may come back slower
-        const pace = Math.max(1, Math.min(maker.bulletSpeed, b.back === 2 ? 0 : b.owner === b.by ? Infinity : BLOCK.fastest) / GUN.bulletSpeed); // a fast bullet has less time, so its metres count
-        const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * pace * Math.max(0, whole - b.life), maker.bloom);
-        const damage = b.damage * grown;
-        this.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
+        const dir = norm(b.vel), damage = ripe(this, b);
+        this.push(foe, b.back === 2 && maker.knock > 1 ? scale(dir, -1) : dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], b);
         onHit(this, foe, b, damage);
         if (b.blast > 0) this.explode(b, damage, foe);
@@ -978,12 +975,16 @@ export class Match {
         b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
         continue;
       }
-      if (maker.pack && !b.child && b.back !== 2) split(this, b, wall.n);
-      if (b.bounces <= 0 && maker.cling && !b.child && b.back !== 2) return stick(this, b, wall.n);
+      // First what it leaves here, all of it. Then how it goes on: it bounces, flies home, or is gone.
+      const whole = !b.child && b.back !== 2;
+      if (maker.pack && whole) split(this, b, wall.n);
+      if (b.bounces <= 0) {
+        if (b.blast > 0) this.explode(b, ripe(this, b), null);
+        if (maker.cling && whole && !stick(this, b, wall.n)) return true;
+      }
       if (b.bounces <= 0 && b.back === 1) turnBack(this, b);
       else if (b.bounces <= 0) {
-        if (b.blast > 0) this.explode(b, b.damage, null);
-        else this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
+        if (b.blast <= 0) this.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
         if (b.look === LOOK.piano) this.effect('piano', this.players[b.by], b.pos);
         return false;
       } else b.bounces--;
@@ -1000,7 +1001,7 @@ export class Match {
       const near = v3(clamp(b.pos.x, pane.min.x, pane.max.x), clamp(b.pos.y, pane.min.y, pane.max.y), clamp(b.pos.z, pane.min.z, pane.max.z)), d = dist(near, b.pos);
       if (d < b.blast) this.chip(pane, damage * (1 - (d / b.blast) * 0.7) * 0.6, near);
     }
-    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: sure, key: `e${b.id}:${b.pierce}` });
+    this.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: sure, key: `e${b.id}:${b.pierce}:${b.bounces}:${b.back}:${b.mode}` });
     for (const p of this.players) {
       const own = p.id === b.owner;
       if (!solid(p) || p.blockT > 0 || (!own && !this.canHit(b.owner, p))) continue;

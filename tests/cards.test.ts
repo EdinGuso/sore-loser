@@ -868,6 +868,29 @@ test('Family Pack: breaks into three at the first wall, which go on without othe
   assert.equal(atFloor(['pack', 'pack']).bullets.length, 6);
 });
 
+test('at a wall every card does its part: small ones, blast, slime, and then the bullet flies home', () => {
+  const at = (...cards: CardId[]): [number, number[], number[]] => { const m = atFloor(cards), of = (e: string): number => m.events.filter((x) => x.type === e).length; return [of('explode'), modes(m), m.bullets.map((b) => b.back)]; };
+  assert.deepEqual(at('boom', 'back'), [1, [MODE.fly], [2]]);
+  assert.deepEqual(at('cling', 'back'), [0, [MODE.stuck, MODE.fly], [0, 2]]);
+  assert.deepEqual(at('boom', 'cling'), [1, [MODE.stuck], [0]]);
+  assert.deepEqual(at('boom', 'cling', 'back', 'pack'), [1, [MODE.fly, MODE.fly, MODE.fly, MODE.stuck, MODE.fly], [0, 0, 0, 0, 2]]);
+});
+
+test('Late Bloomer grows also what a bullet leaves at a wall', () => {
+  const slime = (age: number): number => { const m = fight([['bloom', 'cling']]), s = m.players[0].stats; still(m, v3(0, 25, 0), v3(20, 25, 0)); hit(m, 0, { pos: v3(0, 0.3, 0), vel: v3(0, -40, 0), life: flightOf(s.bulletSpeed) - age }); wait(m, 2); return m.bullets[0].damage / s.damage / POWER.clingDamage; };
+  assert.ok(Math.abs(slime(1) - slime(0) - POWER.bloomMore) < 1e-6 && slime(0) < 1.1, `${slime(0)} ${slime(1)}`);
+});
+
+test('Boomerang Tax: a slow bullet gets as far as a normal one before it turns', () => {
+  const far = (...cards: CardId[]): number => { const m = fight([cards]), s = m.players[0].stats, b = hit(m, 0, { pos: v3(0, 20, 0), vel: v3(0, 0, s.bulletSpeed) }); for (let i = 0; i < 300 && b.back === 1; i++) { still(m, v3(0, 25, 0), v3(20, 25, 0)); wait(m); } return b.pos.z; };
+  assert.ok(Math.abs(far('back') - 32) < 1.5 && Math.abs(far('back', 'orbs') - 32) < 1.5 && Math.abs(far('back', 'homing') - 32) < 1.5 && far('back', 'sniper') > 60);
+});
+
+test('Personal Space with Boomerang Tax: also a hit from behind pushes away from the shooter', () => {
+  const push = (...cards: CardId[]): number => { const m = fight([cards]), q = m.players[1], c = centre(q); hit(m, 0, { back: 2, pos: v3(c.x + 2, c.y, c.z), vel: v3(-40, 0, 0) }); wait(m, 5); return q.vel.x; };
+  assert.ok(push('back', 'knock') > 1 && push('back') < -1, `${push('back', 'knock')} ${push('back')}`);
+});
+
 test('Clingy: sticks, waits for an opponent, and goes off at the end, however many there are', () => {
   const m = atFloor(['cling']), [, q] = m.players;
   assert.deepEqual(modes(m), [MODE.stuck]);

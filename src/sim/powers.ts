@@ -334,6 +334,13 @@ export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): vo
 /** Seconds that a fired bullet with this speed lives: every one flies as far as a normal one. */
 export const flightOf = (speed: number): number => Math.min(GUN.longestLife, (GUN.bulletLife * GUN.bulletSpeed) / speed);
 
+/** Damage of a bullet right now: with Late Bloomer it grows on the way. */
+export function ripe(m: Match, b: Bullet): number {
+  const { bulletSpeed, bloom } = m.players[b.by].stats, speed = b.owner === b.by ? bulletSpeed : Math.min(BLOCK.fastest, bulletSpeed); // a blocked one may come back slower
+  const pace = b.back === 2 ? 1 : Math.max(1, speed / GUN.bulletSpeed); // a fast bullet has less time, so its metres count
+  return b.damage * (b.child ? 1 : times(POWER.bloomMore * pace * Math.max(0, flightOf(speed) - b.life), bloom));
+}
+
 /** Echo Chamber: the same bullet once more. It waits where it was fired, and has all cards. */
 export const echoOf = (b: Bullet, s: Stats): Bullet =>
   ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: flightOf(s.bulletSpeed) + POWER.echoAfter, mode: MODE.wait });
@@ -344,21 +351,23 @@ export function split(m: Match, b: Bullet, n: V3): void {
   const way = norm(add(norm(add(b.vel, n, -2 * dot(b.vel, n))), n, 0.4)), u = Math.abs(n.y) > 0.5 ? v3(1) : v3(0, 1), w = v3(n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x);
   for (let i = 0; i < s.pack && m.born.length < MAX_BULLETS; i++) {
     const a = (i / s.pack) * Math.PI * 2 + (b.id % 7), d = norm(add(add(way, u, cos(a) * POWER.packSpread), w, sin(a) * POWER.packSpread));
-    m.born.push(plain(p, kin(b.id, 1 + i), b.pos, scale(d, speed), b.damage * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
+    m.born.push(plain(p, kin(b.id, 1 + i), b.pos, scale(d, speed), ripe(m, b) * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
   }
   b.bounces = 0;
 }
 
-/** Clingy: stays on the wall. Always true, because the bullet goes on. */
+/** Clingy: stays on the wall. True when only a copy does, because the bullet itself flies home. */
 export function stick(m: Match, b: Bullet, n: V3): boolean {
-  Object.assign(b, { mode: MODE.stuck, vel: v3(), life: POWER.clingTime, damage: b.damage * POWER.clingDamage, blast: Math.max(b.blast, POWER.clingBlast), homing: 0 });
+  const goes = b.back > 0, s = goes ? { ...b, id: kin(b.id, 150), pos: copy(b.pos), prev: copy(b.pos), back: 0 } : b;
+  Object.assign(s, { mode: MODE.stuck, vel: v3(), life: POWER.clingTime, damage: ripe(m, b) * POWER.clingDamage, blast: Math.max(b.blast, POWER.clingBlast), homing: 0 });
+  if (goes) m.born.push(s);
   m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `c${b.id}` });
-  return true;
+  return goes;
 }
 
 /** Vacuum Cleaner: the bullet opens here and stands for its whole shot, see shotDamage. n: of the wall it has hit. Always true, because it goes on. */
 export function openHole(m: Match, b: Bullet, n = v3()): boolean {
-  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: b.damage * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
+  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: ripe(m, b) * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
   m.effect('vacuum', m.players[b.by], b.pos);
   return true;
 }
