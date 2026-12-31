@@ -147,7 +147,7 @@ export class Lens {
 
   /** Puts the camera above the arena, on the side of the player, or somewhere on the way from there to its place. */
   private fly(m: Match, p: Player, now: Situation, flight: number): void {
-    const cam = this.cam, r = now.radius, t = now.calm ? ROUND.intro : this.tourT, there = cam.position.clone(), turned = cam.quaternion.clone();
+    const cam = this.cam, r = now.radius, t = now.calm ? ROUND.intro : Math.min(this.tourT, ROUND.intro), there = cam.position.clone(), turned = cam.quaternion.clone();
     const side = Math.atan2(p.pos.z, p.pos.x) + 0.13 * (ROUND.intro - t), { far, high, low } = lookout(m.arena.name, r);
     cam.position.set(Math.cos(side) * far, high, Math.sin(side) * far);
     // The arena stands a bit to the right and up, because the box with its name covers the lower left.
@@ -156,7 +156,7 @@ export class Lens {
     this.air = 1 - way;
     if (!flight) return;
     const above = plain(cam.position), back = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
-    if (this.pull === undefined) this.pull = pullOf(above, plain(there), plain(back), m.boxes);
+    if (this.pull === undefined) this.pull = pullOf(above, plain(there), plain(back), m.boxes, p.stats.size);
     if (!this.pull) { cam.position.copy(there); cam.quaternion.copy(turned); this.air = 0; return; }
     const at = bend(above, this.pull, plain(there), way);
     cam.position.set(at.x, at.y, at.z);
