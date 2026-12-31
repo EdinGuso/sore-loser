@@ -519,9 +519,10 @@ export class Match {
       p.coyote = p.jumpBuf = 0;
       this.events.push({ type: first ? 'jump' : 'doubleJump', id: p.id, pos: copy(p.pos) });
     }
+    if (p.grounded || p.vel.y >= 0) p.fx.top = p.pos.y;
     // The limit upwards is the same height with any gravity. Without it, blasts on a moon throw players out of sight.
     p.vel.y = clamp(p.vel.y - MOVE.gravity * this.gravityAt(p.pos) * DT, -MOVE.maxFall, MOVE.maxFall * Math.sqrt(this.gravity));
-    if (s.hang && p.fireCd > 0 && !p.grounded) p.vel.y = Math.max(p.vel.y, -POWER.hangFall / s.hang);
+    if (s.hang && (p.fireCd > 0 || (s.one && p.reloadT > 0)) && !p.grounded) p.vel.y = Math.max(p.vel.y, -POWER.hangFall / s.hang);
     this.moveBody(p, boxes);
 
     // Block
@@ -992,7 +993,7 @@ export class Match {
     return true;
   }
 
-  /** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. sure: whether only the host can know that it happened. */
+  /** Blast damage fades with distance. It pushes everyone, hurts the shooter only a little, and is a hit for the cards of whoever sent it. sure: whether only the host can know that it happened. */
   explode(b: Bullet, damage: number, direct: Player | null, sure = !!direct): void {
     for (const pane of this.boxes) {
       if (!pane.glass) continue;
@@ -1008,9 +1009,11 @@ export class Match {
       if (d > b.blast) continue;
       const f = 1 - (d / b.blast) * 0.7;
       const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
-      this.push(p, dir, (5 + damage * 0.15) * f);
+      this.push(p, dir, (5 + damage * 0.15) * f * (own ? 1 : this.players[b.by].stats.knock));
       if (p === direct) continue;
-      this.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, this.players[b.owner], b);
+      const part = damage * f * (own ? 0.15 : POWER.splash);
+      this.hurt(p, part, dir, this.players[b.owner], b);
+      if (!own) onHit(this, p, b, part);
     }
   }
 }

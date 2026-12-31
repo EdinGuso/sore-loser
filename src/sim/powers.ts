@@ -30,6 +30,7 @@ export const FX = [
   'kept', 'keep', // Keep the Change: how many bullets, and the damage of each
   'ram', // until the next one
   'piano', // Special Delivery: who has already sent this player one in this fight, one bit for each
+  'top', // Heavy Landing: height from which the player is falling
   'vacs', // Vacuum Cleaner: shots since the last one that opened
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
@@ -134,7 +135,7 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
   bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
 }
 
-/** A bullet has hit a player directly. Only its maker's cards count: a blocked one does nothing extra to them. */
+/** A bullet, or its blast, has hit a player. Only its maker's cards count: a blocked one does nothing extra to them. */
 export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
   const from = m.players[b.by], s = from.stats, { fx } = p;
   if (b.look === LOOK.piano) m.effect('piano', from, b.pos);
@@ -199,9 +200,10 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
   return true;
 }
 
-/** speed: how fast the player came down. */
+/** speed: how fast the player came down. The height of the fall counts when that is more, so whatever slows a fall takes nothing away. */
 export function onLand(m: Match, p: Player, speed: number): void {
   const { stomp } = p.stats, [least, most] = POWER.stompDamage;
+  speed = Math.max(speed, Math.sqrt(2 * MOVE.gravity * m.gravityAt(p.pos) * Math.max(0, p.fx.top - p.pos.y)));
   if (!stomp || speed < POWER.stompFrom || m.predict || m.phase !== 'fight') return;
   const damage = clamp(least + (speed - POWER.stompFrom) * POWER.stompMore, least, most) * (0.5 + stomp / 2) * shotDamage(p);
   m.effect('stomp', p, p.pos);
@@ -259,8 +261,8 @@ export function fallOf(m: Match, b: Bullet): number {
   return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child ? 1 : m.players[b.by].stats.gravity);
 }
 
-/** Whether this player's Rush Hour slows this bullet down. */
-export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
+/** Whether this player's Rush Hour slows this bullet down. Not what lies in wait, or slime and an open Vacuum Cleaner would only stay longer. */
+export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && b.mode !== MODE.stuck && b.mode !== MODE.hole && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
 /** How much of a step a bullet flies. */
 export const flow = (m: Match, b: Bullet): number => (m.players.some((p) => slows(m, p, b)) ? POWER.rushSpeed : 1);
 

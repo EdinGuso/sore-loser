@@ -169,6 +169,7 @@ test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other c
   const dealt = (speed: number): number => {
     const m = fightIn('Crossing', [['stomp']], [v3(0, 0.1, 7), v3(1.6, 0, 7)]);
     m.players[0].vel = v3(0, -speed, 0);
+    m.players[0].fx.top = 0; // no fall before
     wait(m);
     return m.players[1].stats.maxHp - m.players[1].hp;
   };
@@ -302,4 +303,37 @@ test('what the cards leave in the world is gone in the next fight', () => {
   for (let i = 0; m.fight === 1; i++) { assert.ok(i < 600); wait(m, 1, { fire: i < 60, aim: centre(q) }); }
   assert.equal(m.bullets.length, 0);
   assert.deepEqual([p.fx.kept, p.fx.keep, p.fx.nap, q.fx.burn], [0, 0, p.stats.nap, 0]);
+});
+
+test('a blast is a hit for the cards of whoever sent it, once for each enemy, and never for themselves', () => {
+  const m = fightIn('Crossing', [['boom', 'chill', 'mark', 'loyal', 'spicy'], [], [], []], [v3(0, 0.1, 8.5), v3(1.5, 0.1, 7), v3(-1.5, 0.1, 7), v3(0, 0.1, 5.5)], { teams: [0, 1, 0, 1] }), [p] = m.players;
+  p.ammo = 2;
+  bullet(m, 0, v3(0, 0.6, 7), v3(0, -40, 0));
+  wait(m, 2);
+  assert.ok(m.players[1].hp < 100 && m.players[3].hp < 100, 'the blast did not reach them');
+  assert.deepEqual(m.players.map(({ fx }) => [fx.slow, fx.mark > 0, fx.burn > 0]), [[0, false, false], [1, true, true], [0, false, false], [1, true, true]]);
+  assert.equal(p.ammo, 4);
+});
+
+test('Heavy Landing counts the height of the fall, also when Hang Time slows it', () => {
+  const dealt = (cards: CardId[], fire: boolean): number => {
+    const m = fightIn('Crossing', [cards], [v3(0, 4, 7), v3(1.6, 0, 7)]);
+    m.players[1].stats = { ...m.players[1].stats, maxHp: 1000 };
+    m.players[1].hp = 1000;
+    let hurt = 0;
+    for (let i = 0; i < 90; i++) { m.events = []; wait(m, 1, { fire, aim: v3(0, 90, 0) }); for (const e of m.events) if (e.type === 'hit') hurt += e.damage; }
+    return hurt / m.players[0].stats.damage;
+  };
+  const free = dealt(['stomp'], false);
+  assert.ok(free > 0.5, `${free}`);
+  assert.ok(Math.abs(dealt(['stomp', 'hang'], true) - free) < 0.03, `${dealt(['stomp', 'hang'], true)} instead of ${free}`);
+});
+
+test('Rush Hour does not keep slime or an open Vacuum Cleaner any longer', () => {
+  for (const mode of [MODE.stuck, MODE.hole]) {
+    const m = fightIn('Crossing', [[], ['rush']], [v3(0, 0, -20), v3(0, 0, 7)]), b = bullet(m, 0, v3(3, 0.1, 7), v3());
+    Object.assign(b, { mode, life: 1 });
+    wait(m, 30);
+    assert.ok(Math.abs(b.life - 0.5) < 0.02, `${b.life}`);
+  }
 });
