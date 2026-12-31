@@ -584,8 +584,8 @@ export class Match {
       look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
       p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
     }
-    if (s.last && p.ammo === 1 && (s.ammo > 1 || s.one)) {
-      power *= times(POWER.lastMore * Math.max(1, s.ammo - 1), s.last); // the only bullet of One and Done counts like the last of two
+    if (s.last && (s.one ? p.ammo > 0 : p.ammo === 1 && s.ammo > 1)) {
+      power *= times(POWER.lastMore * Math.max(1, s.ammo - 1), s.last); // each bullet of One and Done counts like the last of two
       look = LOOK.last;
     }
     if (p.ammo > 0) p.ammo--;
@@ -946,7 +946,7 @@ export class Match {
         }
         if (b.mode === MODE.hoover) return openHole(this, b); // so fast that it was never near before
         const dir = norm(b.vel), damage = ripe(this, b);
-        this.push(foe, b.back === 2 && maker.knock > 1 ? scale(dir, -1) : dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
+        this.push(foe, this.away(b, foe, dir), damage * GUN.knockback * (b.child ? 1 : maker.knock));
         this.hurt(foe, damage, dir, this.players[b.owner], b);
         onHit(this, foe, b, damage);
         if (b.blast > 0) this.explode(b, damage, foe);
@@ -1005,6 +1005,12 @@ export class Match {
     return true;
   }
 
+  /** Personal Space pushes away from the shooter, also what comes from behind. */
+  private away(b: Bullet, p: Player, dir: V3): V3 {
+    const { pos, stats } = this.players[b.by];
+    return stats.knock > 1 && b.by === b.owner && dir.x * (p.pos.x - pos.x) + dir.z * (p.pos.z - pos.z) < 0 ? v3(-dir.x, dir.y, -dir.z) : dir;
+  }
+
   /** Blast damage fades with distance. It pushes everyone, hurts the shooter only a little, and is a hit for the cards of whoever sent it. sure: whether only the host can know that it happened. */
   explode(b: Bullet, damage: number, direct: Player | null, sure = !!direct): void {
     for (const pane of this.boxes) {
@@ -1020,9 +1026,8 @@ export class Match {
       const d = Math.max(0, dist(c, b.pos) - hitRadius(p));
       if (d > b.blast) continue;
       const f = 1 - (d / b.blast) * 0.7;
-      const home = p === direct && b.back === 2 && this.players[b.by].stats.knock > 1; // Personal Space: away from the shooter, as the hit itself
-      const dir = norm(add(scale(sub(c, b.pos), home ? -1 : 1), v3(0, 0.6, 0)));
-      this.push(p, dir, (5 + damage * 0.15) * f * (own ? 1 : this.players[b.by].stats.knock));
+      const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
+      this.push(p, this.away(b, p, dir), (5 + damage * 0.15 * (own ? 1 : this.players[b.by].stats.knock)) * f);
       if (p === direct) continue;
       const part = damage * f * (own ? 0.15 : POWER.splash);
       this.hurt(p, part, dir, this.players[b.owner], b);

@@ -272,18 +272,19 @@ export function fallOf(m: Match, b: Bullet): number {
   return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child && b.look !== LOOK.kept ? 1 : m.players[b.by].stats.gravity);
 }
 
-/** Whether this player's Rush Hour slows this bullet down. Not what lies in wait, or slime and an open Vacuum Cleaner would only stay longer. */
-export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && b.mode !== MODE.stuck && b.mode !== MODE.hole && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
+/** Whether this player's Rush Hour slows this bullet down. Not what lies in wait, or slime, an open Vacuum Cleaner and an echo would only stay longer. */
+export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && (b.mode === MODE.fly || b.mode === MODE.hoover) && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
 /** How much of a step a bullet flies. */
 export const flow = (m: Match, b: Bullet): number => (m.players.some((p) => slows(m, p, b)) ? POWER.rushSpeed : 1);
 
 /** A missed bullet of Boomerang Tax turns around. */
 export function turnBack(m: Match, b: Bullet): void {
+  const was = ripe(m, b);
   b.back = 2;
   b.homing = 0;
-  b.damage *= POWER.backDamage;
   b.skip = -1;
   b.life = Math.max(b.life, 2);
+  b.damage *= POWER.backDamage * (was / (ripe(m, b) || 1)); // what Late Bloomer has given stays, although the life is longer now
   b.vel = scale(b.vel, Math.min(1, GUN.bulletSpeed / (len(b.vel) || 1)));
   m.effect('back', m.players[b.by], b.pos);
 }
@@ -293,7 +294,7 @@ export function comeBack(m: Match, b: Bullet): boolean {
   const p = m.players[b.by], way = sub(centre(p), b.pos), speed = len(b.vel);
   if (!p.alive) return false;
   if (len(way) < POWER.backCatch) {
-    if (p.stats.one) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
+    if (p.stats.one && b.look !== LOOK.paid) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
     if (p.reloadT <= 0) p.ammo = Math.max(p.ammo, Math.min(p.stats.ammo, p.ammo + 1));
     return true;
   }
