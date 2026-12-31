@@ -341,9 +341,10 @@ export class Bot {
     this.wayT -= DT;
     if (this.way && this.hunts && sees) this.goalT = Math.min(this.goalT, 0); // not later than that in the air
     const over = !me.grounded && this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
+    const there = !this.goal || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8;
     // Somebody whom a pad throws up again and again never stands anywhere, so it thinks again in the air.
-    if (me.grounded || (over && (!this.goal || this.goalT < -1))) {
-      const there = !this.goal || hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8;
+    const thrown = me.vel.y > 0 && there && !this.goal?.pad && !!this.way && !!m.arena.pads?.some((p) => Math.abs(p.x - me.pos.x) < p.w / 2 && Math.abs(p.z - me.pos.z) < p.d / 2);
+    if (me.grounded || (over && (!this.goal || this.goalT < -1 || thrown))) {
       const goesOn = this.goalT > 0 && this.way && (there || this.wayT <= 0) ? this.follow(m, me) : !there;
       if (this.goalT <= 0 || !goesOn) this.chooseGoal(m, me, foe, sees);
     }
@@ -375,7 +376,9 @@ export class Bot {
         else if ((floor.src !== undefined || how === 'ride') && !this.ready(m, me, floor)) {
           // Waits until it comes near, but not below its edge.
           this.stuck = this.held = 0;
+          const side = Math.floor(m.clock / 40 + me.id) % 2 ? 1 : -1, along = { x: dir.z * side, z: -dir.x * side };
           if (lift > -0.1 && beside < 0.2) { cmd.moveX = -dir.x; cmd.moveZ = -dir.z; }
+          else if (sees && this.groundBelow(boxes, me.pos.x + along.x, me.pos.y, me.pos.z + along.z, 1.6)) { cmd.moveX = along.x; cmd.moveZ = along.z; } // nobody stands still while somebody shoots
           return;
         } else if (!how && this.hole(boxes, me.pos, x, Math.max(me.pos.y, floor.max.y), z) > this.far(m, me, floor)) {
           // Not from here: it was pushed, or the platform has moved.
@@ -402,18 +405,20 @@ export class Bot {
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
       const { x, z, floor, pad, how } = this.goal;
       dir = this.away ?? this.fly(m, me, x, z);
-      const climbs = how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || inside(floor, me.pos.x, me.pos.z, 2.5));
+      const climbs = how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || !!pad || inside(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
       if (!over && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) this.fell = true;
       if (this.fell && !over) dir = this.recover(m, me);
       else if ((floor.bouncy ? me.pos.y < floor.max.y : lift > -0.1) && me.vel.y > 0 && beside > 0 && beside < 0.4) dir = { x: -dir.x, z: -dir.z }; // not under its edge
       // Thrown up by a pad, it stays above the pad until it is higher than its goal, or it would hit the underside.
-      else if (pad && me.pos.y < floor.max.y) dir = { x: clamp(pad.x - me.pos.x, -1, 1), z: clamp(pad.z - me.pos.z, -1, 1) };
+      else if (pad && me.vel.y > 0 && me.pos.y < floor.max.y) dir = { x: clamp(pad.x - me.pos.x, -1, 1), z: clamp(pad.z - me.pos.z, -1, 1) };
       const slam = me.stats.stomp > 0 && over && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
-      // It keeps the second jump when it arrives without. Under a ceiling, where a jump is lost, it waits as long as it can.
-      const to = this.goal.floor, g = MOVE.gravity * m.gravityAt(me.pos), left = (me.vel.y + Math.sqrt(Math.max(0, me.vel.y ** 2 + 2 * g * (me.pos.y - to.max.y)))) / g;
-      const arrives = gap(to, { ...to, min: me.pos, max: me.pos }) < pace(m, me) * (left - 0.05), low = me.pos.y < to.max.y + 0.3, roof = !low && !!segBoxes(centre(me), v3(0, 1.5 + BODY.height * me.stats.size * 0.5, 0), boxes, 0.4);
-      if (me.vel.y < 0 && me.jumpsLeft > 0 && ((!over && !roof && !arrives) || climbs || slam || this.barred || bursts) && (me.pos.y > m.fieldY + 5 || me.pos.y > to.max.y - 1.9)) cmd.jump = true;
+      if (me.vel.y < 0 && me.jumpsLeft > 0) {
+        // It keeps the second jump when it arrives without. Under a ceiling, where a jump is lost, it waits as long as it can.
+        const to = this.goal.floor, g = MOVE.gravity * m.gravityAt(me.pos), left = (me.vel.y + Math.sqrt(Math.max(0, me.vel.y ** 2 + 2 * g * (me.pos.y - to.max.y)))) / g;
+        const arrives = gap(to, { ...to, min: me.pos, max: me.pos }) < pace(m, me) * (left - 0.05), low = me.pos.y < to.max.y + 0.3, roof = !low && !!segBoxes(centre(me), v3(0, 1.5 + BODY.height * me.stats.size * 0.5, 0), boxes, 0.4);
+        if (((!over && !roof && !arrives) || climbs || slam || this.barred || bursts) && (me.pos.y > m.fieldY + 5 || me.pos.y > to.max.y - 1.9)) cmd.jump = true;
+      }
       // Recoil Therapy carries it back up.
       if (me.stats.recoil && !over && me.vel.y < 0 && !me.jumpsLeft && me.ammo > 0) {
         cmd.aim = v3(me.pos.x - dir.x, me.pos.y - 10, me.pos.z - dir.z);
@@ -468,9 +473,9 @@ export class Bot {
     this.goalT = 0.8;
   }
 
-  /** Through the air to x, z. It brakes at the end, to land there and not behind it. */
+  /** Through the air to x, z. It brakes at the end, to land there and not behind it, but only where nothing is behind it: whoever is slow gets hit. */
   private fly(m: Match, me: Player, x: number, z: number): { x: number; z: number } {
-    const dx = x - me.pos.x, dz = z - me.pos.z, dir = flat(dx, dz), part = Math.min(1, Math.sqrt(1.7 * MOVE.airAccel * hypot(dx, dz)) / pace(m, me));
+    const dx = x - me.pos.x, dz = z - me.pos.z, dir = flat(dx, dz), part = this.groundBelow(m.boxes, x + dir.x * 4, me.pos.y, z + dir.z * 4, 12) ? 1 : Math.min(1, Math.sqrt(1.7 * MOVE.airAccel * hypot(dx, dz)) / pace(m, me));
     return { x: dir.x * part, z: dir.z * part };
   }
 

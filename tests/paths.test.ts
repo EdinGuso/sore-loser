@@ -1,7 +1,7 @@
 // Bots find their way: around long walls, up on a lift pad, and never through a hole in the floor.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { ARENAS, layouts } from '../src/sim/arenas.ts';
+import { ARENAS, layouts, padHeight } from '../src/sim/arenas.ts';
 import type { Layout } from '../src/sim/arenas.ts';
 import { Bot } from '../src/sim/bot.ts';
 import { DT } from '../src/sim/config.ts';
@@ -45,6 +45,25 @@ test('a bot takes a lift pad to a floor that nothing else reaches', () => {
     search({ boxes, pads }, v3(-14, 0, 0), v3(15, 6, -4), 25, seed, (p) => p.y >= 6 && p.x > 6.5, (m) => { thrown += m.events.filter((e) => e.type === 'pad' && e.id === 0).length; });
     assert.ok(thrown > 0 && thrown < 8, `seed ${seed}: thrown up ${thrown} times`);
   }
+});
+
+test('a bot thrown up by a pad takes the second jump when the pad alone does not reach its goal', () => {
+  const pads = [{ x: 2.5, y: 0, z: 5, w: 2, d: 2, up: 20 }], top = padHeight(pads[0]) + 0.8;
+  const boxes = [box('floor', 0, 0, 40, 16, -1, 0), box('floor', 12, 0, 12, 16, top - 0.6, top), box('cover', -6, 0, 1, 10, 0, 4)];
+  for (let seed = 1; seed <= 8; seed++) {
+    let thrown = 0;
+    search({ boxes, pads }, v3(-14, 0, 0), v3(15, top, -4), 20, seed, (p) => p.y >= top && p.x > 6.5, (m) => { thrown += m.events.filter((e) => e.type === 'pad' && e.id === 0).length; });
+    assert.ok(thrown > 0 && thrown < 5, `seed ${seed}: thrown up ${thrown} times`);
+  }
+});
+
+test('in the air a bot brakes before it lands beside an edge, but not where nobody can fall off, because whoever is slow gets hit', () => {
+  const index = ARENAS.push({ ...ARENAS[0], boxes: [box('floor', 0, 0, 40, 20, -1, 0)], name: `Test ${ARENAS.length}` }) - 1;
+  const m = new Match(cleanRules({}), 1), bot = new Bot(1) as unknown as { fly(m: Match, me: Match['players'][0], x: number, z: number): { x: number; z: number } };
+  m.load({ ...m.save(), arenaIndex: index });
+  const quick = (from: number, to: number): number => { const { x, z } = bot.fly(m, { ...m.players[0], pos: v3(from, 2, 0) }, to, 0); return hypot(x, z); };
+  assert.ok(quick(5, 6) > 0.99, 'slow over the middle');
+  assert.ok(quick(17.5, 18.5) < 0.95, 'too quick beside the edge');
 });
 
 test('a bot walks past a hole in the floor and not into it', () => {
