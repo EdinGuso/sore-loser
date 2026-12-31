@@ -89,6 +89,18 @@ test('Laundry Day is not calm but wild', async ({ page }) => {
   expect(calm.length + wild.length).toBe(await page.locator('.arenaList label').count());
 });
 
+// Bug (2026-12-30): pointing at the chosen word made it as yellow as the paper behind it.
+test('the chosen word in the options can be read while the mouse is on it', async ({ page }) => {
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await page.click('#openOptions');
+  for (const tile of ['arenas', 'bots', 'speed']) {
+    await page.click(`#tile-${tile}`);
+    await page.hover('.pop:not([hidden]) .choices label:has(:checked)');
+    expect(await page.evaluate(`(({ color, backgroundColor }) => [color, backgroundColor])(getComputedStyle(document.querySelector('.pop:not([hidden]) label:hover :checked + span')))`), tile).toEqual(['rgb(27, 18, 12)', 'rgb(255, 221, 31)']);
+  }
+});
+
 // Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
 test('a new list of players does not swallow a click', async ({ page }) => {
   await host(page);
