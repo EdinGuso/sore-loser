@@ -3,6 +3,9 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
+- Heavy fights are cheaper to draw (0.28.5). Many explosions in one step made thousands of particles although only 2,200 fit, up to 48 ms in one picture. Now at most 1,600 are made in a picture, and a knock-out always has all of its sparks. While pictures are slow there is also less room for flat pictures and shells.
+  A plain limit hid explosions in wild fights, so the star and the ring that show their place and size stay for a tenth of a second, once per place. While pictures are fast, few explosions look exactly as before.
+- The arena groups Small and Large are gone, because most arenas have two sizes and those that do not fit are left out anyway. Old choices stay as a list of arenas. The chosen word in the options stays readable under the mouse (it was yellow on yellow), and chosen arenas that do not fit the teams are easier to read.
 - A hit has a new marker (0.28.4): one hard, thin tick of metal. The two dry clicks came too late and too quiet, the slap of the hit covered them. The own slap is a little quieter for it, and pellets within 0.07 s are one tick. Whoever knocks somebody out hears two short notes on top, higher with every quick one.
   The owner chose both by ear, out of nine sounds for a hit and four for a knock-out.
 

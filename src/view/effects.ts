@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { dist } from '../sim/math.ts';
 import type { Box, V3 } from '../sim/math.ts';
 import { send } from './crowd.ts';
 import type { Style } from './shots.ts';
 import { additive } from './surfaces.ts';
 
-const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100; // TRAIL: new trail particles per picture
+const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100, BURST = 1600; // TRAIL, BURST: new particles per picture, of trails and of bursts
+const SEEN = 0.1; // seconds that an explosion shows its place and size for sure. By then the ring is as large as the explosion
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
 const col = new THREE.Color(), WHITE = new THREE.Color('#ffffff'), Z = new THREE.Vector3(0, 0, 1);
 const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
@@ -17,7 +19,7 @@ interface Look { dir?: V3; glow?: number; life?: number; g?: number; drag?: numb
 
 /** Flat pictures that always face the camera, or lie on a surface when they have a normal. */
 const KINDS = { glow: 0, ring: 1, star: 2, rays: 3 };
-interface Sprite { p: V3; n: V3; from: number; to: number; t: number; dur: number; kind: number; turn: number; color: THREE.Color }
+interface Sprite { p: V3; n: V3; from: number; to: number; t: number; dur: number; kind: number; turn: number; color: THREE.Color; blast: boolean }
 
 /** Particles, rings, stars, blast shells, flashes and screen shake. Everything is pooled. */
 export class Effects {
@@ -36,6 +38,7 @@ export class Effects {
   private parts: Particle[] = [];
   private next = 0;
   private trailLeft = TRAIL;
+  private burstLeft = BURST;
   private sinceFlash = 9;
   private mesh: THREE.InstancedMesh;
   private sprites: Sprite[] = [];
@@ -124,7 +127,9 @@ export class Effects {
   private hue(color: Color, often = 0.6): Color { return Math.random() < this.heat * often ? this.hues[Math.floor(Math.random() * this.hues.length)] : color; }
 
   burst(p: V3, n: number, speed: number, size: number, color: Color, { dir, glow = 1.6, life = 0.5, g = 14, drag = 1.5, shape = 'ball' }: Look = {}): void {
-    for (let i = this.many(n); i > 0; i--) {
+    const all = Math.min(this.many(n), this.burstLeft); // making thousands in one picture takes longer than the picture
+    this.burstLeft -= all;
+    for (let i = all; i > 0; i--) {
       const u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), k = speed * (0.3 + Math.random() * 0.7);
       const v = { x: Math.cos(a) * s * k, y: u * k, z: Math.sin(a) * s * k };
       if (dir) { v.x += dir.x * speed * 0.8; v.y += dir.y * speed * 0.8; v.z += dir.z * speed * 0.8; }
@@ -132,15 +137,19 @@ export class Effects {
     }
   }
 
-  /** A flat picture. n: lies on a surface with this normal, otherwise it faces the camera. */
-  private sprite(kind: keyof typeof KINDS, p: V3, from: number, to: number, dur: number, color: Color, glow = 1, n = NONE): void {
-    if (this.sprites.length === SPRITES) this.sprites.shift();
-    this.sprites.push({ p: { ...p }, n, from, to, t: 0, dur, kind: KINDS[kind], turn: Math.random() * 6.283, color: new THREE.Color(color).multiplyScalar(glow * (this.calm ? 0.35 : 0.7)) });
+  /** A flat picture. n: lies on a surface with this normal, otherwise it faces the camera. blast: shows where an explosion hurts. */
+  private sprite(kind: keyof typeof KINDS, p: V3, from: number, to: number, dur: number, color: Color, glow = 1, n = NONE, blast = false): void {
+    while (this.sprites.length >= SPRITES * this.detail) { // the oldest one goes. On a slow computer there is less room, so what shows a new explosion stays
+      const i = this.detail === 1 ? 0 : this.sprites.findIndex((s) => !s.blast || s.t > SEEN);
+      if (i < 0 && this.sprites.length < SPRITES / 2) break;
+      this.sprites.splice(Math.max(0, i), 1);
+    }
+    this.sprites.push({ p: { ...p }, n, blast, from, to, t: 0, dur, kind: KINDS[kind], turn: Math.random() * 6.283, color: new THREE.Color(color).multiplyScalar(glow * (this.calm ? 0.35 : 0.7)) });
   }
 
   /** A shell that grows and fades. */
   private wave(p: V3, r: number, dur: number, color: Color): void {
-    if (this.shells.length === SHELLS) this.shells.shift();
+    while (this.shells.length >= SHELLS * this.detail && (this.shells.length >= SHELLS / 2 || this.shells[0].t > SEEN)) this.shells.shift();
     this.shells.push({ t: 0, dur, r, p: { ...p }, color: new THREE.Color(color) });
   }
 
@@ -263,10 +272,12 @@ export class Effects {
       this.burst(p, 7, 5 + r * 3, 0.16, c, { glow: 1.8, life: 0.7, g: 7, drag: 2.5 });
       this.after(0.04 + 0.06 * i, () => this.sprite('ring', p, r * 0.3, r * (1.1 + 0.25 * i), 0.4, c, 1.3, UP));
     });
+    // The star faces the camera, the ring shows it from above. A volley at one place needs them only once.
+    const blast = !this.sprites.some((s) => s.blast && s.t < SEEN && s.to >= r && dist(s.p, p) < r / 4);
     this.sprite('glow', p, r * 1.5, r * 0.8, 0.22, '#ffb35a', 1.3);
-    this.sprite('star', p, r * 0.5, r * 0.95, 0.11, '#fff0c0', 1.8);
+    this.sprite('star', p, r * 0.5, r * 0.95, 0.11, '#fff0c0', 1.8, NONE, blast);
     this.sprite('rays', p, r * 0.7, r * (1.5 + 0.5 * h), 0.32, '#ff7a3c', 1.8);
-    this.sprite('ring', p, r * 0.3, r * 1.4, 0.38, '#ff5a6a', 1.7, UP);
+    this.sprite('ring', p, r * 0.3, r * 1.4, 0.38, '#ff5a6a', 1.7, UP, blast);
     this.wave(p, r, 0.4, '#ff6a3c');
     this.burst(p, 22, 6 + r * 4, 0.2, '#ff9a4a', { glow: 2, life: 0.5, g: 6, drag: 3.5 });
     this.burst(p, 12, 10 + r * 5, 0.06, '#ffe28a', { glow: 2.4, life: 0.45, g: 8, drag: 2.5, shape: 'streak' });
@@ -337,6 +348,7 @@ export class Effects {
   }
 
   death(p: V3, color: Color): void {
+    this.burstLeft = BURST; // never without sparks, also when many explosions came before it
     const h = this.calm ? 0 : this.heat;
     this.sprite('glow', p, 5, 2.5, 0.35, color, 1.3);
     this.sprite('star', p, 1.5, 3.2, 0.16, '#ffffff', 1.6);
@@ -416,6 +428,7 @@ export class Effects {
     if (this.frame > 1 / 48) this.detail = Math.max(0.3, this.detail - realDt * 0.6);
     else if (this.frame < 1 / 54) this.detail = Math.min(1, this.detail + realDt * 0.1);
     this.trailLeft = TRAIL * this.detail;
+    this.burstLeft = BURST;
     this.sinceFlash += realDt;
     for (const l of this.later) if ((l.t -= dt) <= 0) l.run();
     this.later = this.later.filter((l) => l.t > 0);

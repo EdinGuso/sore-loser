@@ -843,8 +843,8 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await page.click('[aria-label="More"]');
   await choose('fights', 2);
   await choose('fun', 1);
-  await choose('arenas', 2);
-  const large = ARENAS.filter((a) => a.fits[1] === 4).map((a) => a.name), note = (size: number): string => `${arenasFor(size, large).length} of ${large.length} fit ${size}v${size}. The rest is left out.`;
+  await choose('arenas', 1);
+  const calm = await page.locator('.arenaList label:has(input:checked)').allTextContents(), note = (size: number): string => `${arenasFor(size, calm).length} of ${calm.length} fit ${size}v${size}. The rest is left out.`;
   await expect(page.locator('#options .note')).toHaveText(note(2));
   // What lies behind the options cannot be reached with the keyboard.
   await page.focus('#go');
