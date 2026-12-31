@@ -42,6 +42,7 @@ const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the h
 /** Limits for what a guest accepts from a host: events that wait, and events in one picture. 8 players with 30 random cards each reach 500 in a step and 4500 in their wildest second. */
 export const MOST_EVENTS = 2000;
 export const EVENTS_PER_PICTURE = 200;
+const APART = 10, AROUND = 20; // steps. Hardly anything happens to a player twice in less than the first. The same event comes up to the second earlier or later at the host
 const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
@@ -63,7 +64,7 @@ const isVec = (v: unknown): boolean => { const a = v as V3 | null; return !!a &&
  */
 export const ONLY_HOST: Record<GameEvent['type'], boolean> = {
   shoot: false, jump: false, doubleJump: false, land: false, block: false, reload: false, reloaded: false, hit: true, reflect: false, impact: false, bounce: false, explode: false,
-  fallBounce: false, death: true, picked: true, fightStart: true, go: true, fightOver: true, matchOver: true, pad: false, glass: true, effect: true, bump: false,
+  fallBounce: false, death: true, picked: true, fightStart: true, go: false, fightOver: true, matchOver: true, pad: false, glass: true, effect: true, bump: false,
 };
 /** Every field that some event has. */
 type Fields<E> = E extends unknown ? Exclude<keyof E, 'type'> : never;
@@ -179,6 +180,9 @@ export class GuestSync {
   private remote: GameEvent[] = [];
   private guess: Cmd[]; // what the other players probably do
   private shown = new Set<string>();
+  /** Own events without a key that were shown, with the number of the command. told: the host has told of it too. */
+  private noted: { type: GameEvent['type']; n: number; told: boolean }[] = [];
+  private used = 0; // newest command that the host has used
   private game: number;
 
   constructor(game: number, me: number, players: number) {
@@ -198,7 +202,8 @@ export class GuestSync {
   receive(m: StateMsg): void {
     if (m.g !== this.game || !Number.isInteger(m.n) || !Number.isInteger(m.ack) || m.n > this.newest + 3600) return;
     // Nobody takes them while the page is in the background.
-    if (Array.isArray(m.e)) this.remote = newest([...this.remote, ...m.e.filter((e) => validEvent(e, this.offset.length))]);
+    if (Array.isArray(m.e)) this.remote = newest([...this.remote, ...m.e.filter((e) => validEvent(e, this.offset.length) && (this.fromHost(e) || this.missed(e, m.ack)))]);
+    this.used = Math.max(this.used, m.ack);
     if (m.n <= this.newest || !m.s) return; // overtaken by a newer state
     this.newest = m.n;
     this.late = Math.max(this.late, this.quiet);
@@ -209,14 +214,29 @@ export class GuestSync {
   /** Events that only the host decides, or that belong to somebody else. */
   private fromHost(e: GameEvent): boolean {
     const whose = 'owner' in e ? e.owner : 'id' in e ? e.id : null;
-    return ONLY_HOST[e.type] || whose !== this.me || (e.type === 'explode' && e.direct);
+    return ONLY_HOST[e.type] || (whose ?? this.me) !== this.me || (e.type === 'explode' && e.direct);
+  }
+
+  /** Whether the host tells of an own event that was not shown here, because the prediction was wrong. The ones with a key come from a replay. */
+  private missed(e: GameEvent, ack: number): boolean {
+    if ('key' in e) return false;
+    const first = Math.min(this.used, ack), off = (n: number): number => Math.max(first - n, n - ack, 0); // it belongs to a command between these two
+    const kind = (type: string): string => (type === 'doubleJump' ? 'jump' : type); // at an edge, one side can take a jump for the other kind
+    const same = this.noted.filter((x) => !x.told && kind(x.type) === kind(e.type) && off(x.n) <= AROUND).sort((a, b) => off(a.n) - off(b.n))[0];
+    if (same) same.told = true;
+    return !same;
   }
 
   /** Own events from this side's prediction, each one only once. */
   private own(match: Match, replay: boolean): GameEvent[] {
     const events = match.events.filter((e) => {
       if (this.fromHost(e)) return false;
-      if (!('key' in e)) return !replay;
+      if (!('key' in e)) {
+        // After a correction the same one can come again a moment later. Only jumps in the air really follow each other so fast.
+        if (replay || this.noted.some((x) => x.type === e.type && this.n - x.n < (e.type === 'doubleJump' ? 4 : APART))) return false;
+        this.noted = [...this.noted, { type: e.type, n: this.n, told: false }].slice(-50);
+        return true;
+      }
       if (this.shown.has(e.key)) return false;
       this.shown.add(e.key);
       return true;
@@ -258,7 +278,7 @@ export class GuestSync {
   apply(match: Match, dt: number): GameEvent[] {
     this.glide(dt);
     const m = this.state;
-    const e = this.remote.splice(0, EVENTS_PER_PICTURE).filter((x) => this.fromHost(x)); // the rest comes in the next pictures
+    const e = this.remote.splice(0, EVENTS_PER_PICTURE); // the rest comes in the next pictures
     this.state = null;
     if (m) {
       const before = match.players.map((p) => copy(p.pos)), fight0 = this.started ? match.fight : -1;

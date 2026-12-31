@@ -358,15 +358,17 @@ export class Match {
     this.stepBullets(only);
     for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
     this.swaps = [];
-    if (this.predict) return;
-    for (const p of this.players) if (p.hp > 0) p.fx.ghost = 0; // back alive, see onDown. Only now, so that the order of the players does not matter
-
+    // The guest does this by itself too. Otherwise it would show its first jump only after the host has told of the start, or never.
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
       this.setPhase('fight');
       this.past = []; // no shot reaches back to before the fight
       for (const p of this.players) if (p.stats.early) p.fx.early = POWER.earlyTime;
       this.events.push({ type: 'go' });
-    } else if (this.phase === 'fight') {
+    }
+    if (this.predict) return;
+    for (const p of this.players) if (p.hp > 0) p.fx.ghost = 0; // back alive, see onDown. Only now, so that the order of the players does not matter
+
+    if (this.phase === 'fight') {
       const up = new Set(this.players.filter(solid).map((p) => p.team));
       // A ghost counts as down, but the fight waits for it: it may still knock somebody out and come back.
       if (!up.size || (up.size < 2 && !this.players.some((p) => p.alive && !up.has(p.team)))) {

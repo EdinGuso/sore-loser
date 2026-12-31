@@ -149,7 +149,7 @@ function bullets(io: Io, all: NetBullet[]): NetBullet[] {
 
 const NO_PICK: CardPick = { id: 0, offer: [], box: [], fallback: 0, chosen: null };
 const state = (io: Io, s: MatchState): MatchState => ({
-  phase: PHASES[io.u8(PHASES.indexOf(s.phase))], phaseT: io.f32(s.phaseT), clock: io.u32(s.clock),
+  phase: PHASES[io.u8(PHASES.indexOf(s.phase))], phaseT: io.f64(s.phaseT), clock: io.u32(s.clock),
   fight: io.u32(s.fight), arenaIndex: io.u8(s.arenaIndex), winner: orNull(io, s.winner), opened: io.u8(s.opened),
   score: io.list(s.score, 0, 8, (x) => io.u16(x)), fights: io.list(s.fights, 0, 8, (x) => io.u8(x)),
   picks: io.list(s.picks, NO_PICK, 2 * TEAM_SIZE, (p) => ({ id: io.u8(p.id), offer: cards(io, p.offer), box: cards(io, p.box), fallback: io.u8(p.fallback), chosen: orNull(io, p.chosen) })),
