@@ -1535,7 +1535,7 @@ const hamster = (z: number, s: number): Prop[] => {
 /** Flying Trapeze: rails with bunting high above the lanes of the swings, cannons around the pads of the stages, and an audience that has paid for a fall. half: the net, z: where the first row sits. */
 const circus = (half: number, z: number, lanes: number[], cannon: [number, number]): Prop[] => [
   ...lanes.flatMap((at) => [prop('box', BRASS, 0, 18.4, at, 2 * half, 0.3, 0.3), ...times(half, (i) => [prop('cone', ['#f2e6cc', '#3fae6a', '#e0408a', '#8a5ae0'][i % 4], (i - (half - 1) / 2) * 2, 17.3, at, 0.3, 1, 0.3)])]),
-  // Behind the audience hangs the cloth of the tent. Three of the audience are the jury.
+  // The audience sits so far away that nobody takes the rows for a way. Behind them hangs the cloth of the tent. Three of the audience are the jury.
   ...twice(
     ...times(half + 5, (i) => [prop('box', i % 2 ? '#c4b696' : '#8a1238', (i - (half + 4) / 2) * 2, -9.5, -z - 5, 2, 15 + (i % 2) * 0.5, 0.4)]),
     ...['10', '0', '10'].flatMap((mark, i) => { const x = (i - 1) * 2.6, y = -1.7; return [
@@ -1555,12 +1555,12 @@ const circus = (half: number, z: number, lanes: number[], cannon: [number, numbe
   ),
 ];
 
-/** The big sail above a crow's nest with a skull that has lost a tooth, on a pole that carries a flag. x, z: the nest. */
+/** The big sail above a crow's nest with a skull that has lost a tooth, on a pole that carries a flag. It is tied to the outside of the nest, so that nobody walks through it. x, z: its foot. */
 const rig = (x: number, z: number): Prop[] => twice(
-  prop('spot', TIMBER, x, 7.8, z, 0.28, 10.4, 0.28), prop('plain', TIMBER, x + 0.24, 15.6, z, 0.2, 0.26, 8.4), prop('plain', LINEN, x + 0.24, 10.9, z, 0.08, 4.7, 7.8), ...[11.6, 14.4].map((y) => prop('plain', PLUM, x + 0.24, y, z, 0.1, 0.55, 7.8)),
+  prop('spot', TIMBER, x, 7.3, z, 0.28, 10.9, 0.28), prop('plain', TIMBER, x - 0.24, 15.6, z, 0.2, 0.26, 8.4), prop('plain', LINEN, x - 0.24, 10.9, z, 0.08, 4.7, 7.8), ...[11.6, 14.4].map((y) => prop('plain', PLUM, x - 0.24, y, z, 0.1, 0.55, 7.8)),
   ...[-1, 1].flatMap((s) => [
-    prop('bead', '#fffaf0', x + 0.24 + s * 0.05, 12.7, z, 0.14, 1.9, 2.1), prop('plain', '#fffaf0', x + 0.24 + s * 0.06, 12.3, z, 0.1, 0.8, 1.2), ...[-1, 1].map((k) => prop('bead', INK, x + 0.24 + s * 0.12, 13.2, z + k * 0.48, 0.08, k > 0 ? 0.62 : 0.5, 0.56)),
-    prop('plain', CANDY, x + 0.24 + s * 0.11, 14.15, z, 0.1, 0.24, 1.5), ...[-0.4, 0, 0.4].map((k) => prop('plain', INK, x + 0.24 + s * 0.1, 12.3, z + k, 0.08, 0.5, k ? 0.08 : 0.34)),
+    prop('bead', '#fffaf0', x - 0.24 + s * 0.05, 12.7, z, 0.14, 1.9, 2.1), prop('plain', '#fffaf0', x - 0.24 + s * 0.06, 12.3, z, 0.1, 0.8, 1.2), ...[-1, 1].map((k) => prop('bead', INK, x - 0.24 + s * 0.12, 13.2, z + k * 0.48, 0.08, k > 0 ? 0.62 : 0.5, 0.56)),
+    prop('plain', CANDY, x - 0.24 + s * 0.11, 14.15, z, 0.1, 0.24, 1.5), ...[-0.4, 0, 0.4].map((k) => prop('plain', INK, x - 0.24 + s * 0.1, 12.3, z + k, 0.08, 0.5, k ? 0.08 : 0.34)),
   ]),
   ...times(4, (i) => [prop('plain', i % 2 ? INK : CANDY, x, 17.1 + (i % 2) * 0.08, z + 0.5 + i * 0.55, 0.08, 0.9, 0.55)]),
 );
@@ -1654,10 +1654,10 @@ export const PROPS: Record<string, [Prop[], Prop[]?]> = {
     [...village(1), ...garland(-12, 4.2, -5.2, -0.6), ...garland(-11, 5.6, 8, 10.9), ...garland(1.4, 5, -10, -3.8), ...lantern(-5.3, 18.4), ...lantern(-24.6, 15), ...lantern(-24.6, -14.6), ...lantern(-5.3, -17), ...lantern(-18.2, -5)],
   ],
   'Who Ate the Middle?': [[...eaten(0), ...hamster(-30, 1)], [...eaten(1), ...hamster(-36, 1.2)]],
-  'Flying Trapeze': [circus(14, 16.4, [-3.1, 3.1], [-20, 8]), circus(19, 21, [-7.2, 0, 7.2], [-26, 13])],
+  'Flying Trapeze': [circus(14, 33, [-3.1, 3.1], [-20, 8]), circus(19, 38, [-7.2, 0, 7.2], [-26, 13])],
   'Walk the Plank': [
-    [...blowholes(0), ...rig(-12, -2), ...undies(-18.2, 6.8, 0, 8), ...ends(-13, -17.4, 14, 2.4), ...fins([-5, 9.4], [-4.6, -9.6], [-3, 18])],
-    [...blowholes(1), ...rig(-13.4, 5), ...rig(-13.4, -5), ...undies(-19.2, 6.8, 0, 8), ...ends(-14, -23.4, 20, 4.8), ...fins([-5.6, 10], [-5.2, -14], [-4, 24])],
+    [...blowholes(0), ...rig(-13.87, -2), ...undies(-18.2, 6.8, 0, 8), ...ends(-13, -17.4, 14, 2.4), ...fins([-5, 9.4], [-4.6, -9.6], [-3, 18])],
+    [...blowholes(1), ...rig(-15.27, 5), ...rig(-15.27, -5), ...undies(-19.2, 6.8, 0, 8), ...ends(-14, -23.4, 20, 4.8), ...fins([-5.6, 10], [-5.2, -14], [-4, 24])],
   ],
   'Belly Flop': [
     [...lanes(9, 4.2, 9), ...flat(-1.4, 8, 1)],
