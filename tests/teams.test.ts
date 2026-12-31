@@ -69,6 +69,7 @@ test('a fight ends with the last one of a team, and a draw gives nothing', () =>
   wait(m, 5);
   assert.equal(m.phase, 'fight', 'over although two against one is left');
   assert.ok(!m.players[1].alive, 'came back during the fight');
+  m.step(m.players.map(() => ({ ...idleCmd(), reload: true }))); // or it would wait for somebody, see tests/bugs/nobody-plays.test.ts
   down(m, 0, 2, 3);
   wait(m);
   assert.deepEqual([m.phase, m.winner, m.fights, m.score], ['fightOver', null, [0, 0], [0, 0]]);

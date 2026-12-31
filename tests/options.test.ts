@@ -207,7 +207,7 @@ test('what an older version has saved still works: options that are gone are ign
   assert.ok(!names.includes(gone));
   assert.deepEqual([['Ring', gone, 'Ferry'], [gone], names].map((arenas) => cleanOptions({ arenas })), [{ arenas: ['Ring', 'Ferry'] }, {}, {}]);
   const rec = new Recorder(cleanRules({ gravity: 60, health: 50, timeLimit: 1 }), 1), m = rec.match;
-  while (m.fight < 2) { rec.step(m.players.map(idleCmd)); m.events = []; }
+  while (m.fight < 2) { rec.step(m.players.map(() => ({ ...idleCmd(), reload: true }))); m.events = []; } // after a draw in which nobody does anything the match waits
   const file = JSON.parse(JSON.stringify(rec.save()));
   Object.assign(file.rules, old);
   assert.ok(replay(file).exact);
