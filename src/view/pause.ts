@@ -39,8 +39,9 @@ export function scribble(seconds: number): void {
     if (now > from - REACH && now < from) tip = between(i && from - LINES[i - 1][1] - LINES[i - 1][2] < 1 ? tip : REST, at(i, 0), part(1 - (from - now) / REACH));
     else if (now >= from && now < next) tip = k < 1 || next - from - time < 1 ? at(i, k) : between(at(i, 1), REST, part((now - from - time) / REACH));
   });
-  const x = tip[0] - REST[0], y = tip[1] - REST[1];
-  $('pen').innerHTML = `${arm(`M1226 588C${1140 + x * 0.25} ${690 + y * 0.2} ${1060 + x * 0.8} ${660 + y} ${1030 + x} ${612 + y}`, FOE, 46)}<g transform="translate(${x} ${y})"><g transform="translate(980 580) rotate(-10)"><path d="M-44-9h22v18h-22z" fill="${INK}"/><path d="M-24-17H92v34H-24z" fill="#fff"/><path d="M-24-17H-2v34h-22zM74-17h20v34H74z" fill="${INK}"/></g>${hand(1026, 606, FOE, 200, 1.02)}</g>`;
+  const x = tip[0] - REST[0], y = tip[1] - REST[1], up = smooth(part(-x / 200)), turn = -30 * up, a = (turn * Math.PI) / 180; // over the face it holds the pen from above, so that the arm never goes behind the mouth
+  const wrist = [tip[0] + 92 * Math.cos(a) - 24 * Math.sin(a), tip[1] + 92 * Math.sin(a) + 24 * Math.cos(a)];
+  $('pen').innerHTML = `${arm(`M1226 588C${1140 + x * 0.25} ${690 - 90 * up + y * 0.2} ${wrist[0] + 30 - x * 0.2} ${wrist[1] + 48 * (1 - up)} ${wrist.join(' ')}`, FOE, 46)}<g transform="translate(${x} ${y}) rotate(${turn} ${REST.join(' ')})"><g transform="translate(980 580) rotate(-10)"><path d="M-44-9h22v18h-22z" fill="${INK}"/><path d="M-24-17H92v34H-24z" fill="#fff"/><path d="M-24-17H-2v34h-22zM74-17h20v34H74z" fill="${INK}"/></g>${hand(1026, 606, FOE, 200, 1.02)}</g>`;
   if (now === DONE) return; // then it looks at you
   const eyes = document.querySelector<SVGElement>('#rascal .eyes')!, [dx, dy] = [tip[0] - 1186, tip[1] - 310], far = Math.hypot(dx, dy);
   eyes.style.setProperty('--x', String(dx / far));

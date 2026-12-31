@@ -17,9 +17,10 @@ export interface LobbyUse {
 }
 
 // ---------- Arms and hands, drawn once ----------
+// Down to 2600, for windows that are higher than wide.
 const flip = (what: string): string => `<g transform="translate(1536) scale(-1 1)">${what}</g>`;
-$('lobby').prepend(draw('div', 'split', scene('', `<path d="M-1500-400H806L704 1040H-1500z" fill="${ME[0]}"/><path d="M806-400H3000V1040H704z" fill="${FOE[0]}"/><path d="M806-400 704 1040h-26L780-400z" fill="${ME[1]}"/><path d="M806-400 704 1040h14L820-400z" fill="${FOE[1]}" opacity=".7"/>`)));
-const PULL = 'M738 1100C742 900 744 700 746 598 756 500 756 380 752 262 748 158 560 226 534 100';
+$('lobby').prepend(draw('div', 'split', scene('', `<path d="M-1500-400H806L594 2600H-1500z" fill="${ME[0]}"/><path d="M806-400H3000V2600H594z" fill="${FOE[0]}"/><path d="M806-400 594 2600h-26L780-400z" fill="${ME[1]}"/><path d="M806-400 594 2600h14L820-400z" fill="${FOE[1]}" opacity=".7"/>`)));
+const PULL = 'M724 2600L738 1100C742 900 744 700 746 598 756 500 756 380 752 262 748 158 560 226 534 100';
 $('invitation').insertAdjacentHTML('beforebegin', scene('arms', arm(PULL, ME, 36) + flip(arm(PULL, FOE, 36))));
 $('invitation').insertAdjacentHTML('beforeend', scene('hands', hand(530, 84, ME, 0, 0.94) + flip(hand(530, 84, FOE, 0, 0.94))));
 const REACH = 'M-900 716H-80C60 700 40 560 134 452';

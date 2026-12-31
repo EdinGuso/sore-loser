@@ -125,6 +125,46 @@ test('the wall shows first what fits the teams, and the rest can be chosen too',
   await expect(page.locator('#pickArenas')).toBeFocused();
   await expect(page.locator('#pickArenas')).toHaveText('Ring');
   await expect(page.locator('#pickArenas img')).toHaveAttribute('src', /ring/);
+  // Of several it is one that is played, and Ring is not made for 4v4.
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Ring', 'Bad Neighbours'] })`);
+  await expect(page.locator('#pickArenas img')).toHaveAttribute('src', /bad-neighbours/);
+  // With the keyboard the words belong to the group that is chosen, wherever the mouse has been.
+  await page.click('#pickArenas');
+  await page.click('.sets label:nth-child(2)');
+  await expect(page.locator('.wall .words')).toContainText('Nothing moves');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.wall .words')).toContainText('Belts');
+});
+
+// Bug (2026-12-31): when a friend came, the photos changed their places under the mouse, and a click chose another arena.
+test('the photos stay where they are while the wall is open, also when the teams get larger', async ({ page }) => {
+  await openWall(page);
+  const names = (): Promise<string[]> => page.locator('.photos label').allTextContents(), line = page.locator('.photos .rest'), first = await names();
+  await expect(line).toHaveText('Not made for 1v1');
+  await page.locator('.photos input').nth(5).focus();
+  await page.evaluate('game.lobby.fill(4)');
+  await expect(page.locator('.wall .note')).toContainText('4v4');
+  expect(await names()).toEqual(first);
+  await expect(page.locator('.photos input').nth(5)).toBeFocused();
+  // What is above and below the line is no longer right for these teams, so it says nothing.
+  await expect(line).toHaveText('');
+  const small = ARENAS.filter((a) => !fits(a, 4)).length;
+  await expect(page.locator('.photos .unfit')).toHaveCount(small);
+  await page.click('.sets label:nth-child(3)');
+  await expect(line).toHaveText('Not made for 4v4');
+  await expect(page.locator('.photos .rest ~ label')).toHaveCount(small);
+  await page.evaluate('game.lobby.fill(1)');
+  await page.click('.wall > .mouth');
+  await page.click('#pickArenas');
+  expect(await names()).toEqual(first);
+});
+
+test('in a window that is higher than wide the colours of the teams still reach the modes', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 });
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  const [colours, arms, strip] = await page.evaluate<number[]>(`[...['.split path', '#lobby .arms path'].map((x) => document.querySelector(x).getBoundingClientRect().bottom), document.querySelector('#strip').getBoundingClientRect().top]`);
+  expect(Math.min(colours, arms)).toBeGreaterThan(strip);
 });
 
 // Bug (2026-12-29): the group Calm says that nothing moves, but Laundry Day was in it, where a gust lifts the sheets again and again.
@@ -225,6 +265,7 @@ test('a code without a game stays on the page, and says so until somebody types'
   await expect(page.locator('#letters')).toHaveText('BCDFGH');
   await expect(page.locator('#code')).toBeFocused();
   await expect(page.locator('#code')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#joinGo')).toBeVisible(); // to try once more
   await page.keyboard.press('End');
   await page.keyboard.press('Backspace');
   await expect(page.locator('#joinNote')).toHaveText('');
@@ -298,7 +339,7 @@ test('a guest who reloads the page is back in the same game', async ({ page, bro
   // Bug (2026-12-28): it said "The host changed: ..." to everybody who had just come in.
   await expect(mia.locator('#toast')).toHaveText('');
   await page.click('button:has-text("Quick")');
-  await expect(mia.locator('#toast')).toContainText('The host changed: rounds');
+  await expect(mia.locator('#toast')).toHaveText('The host changed: Quick');
   await mia.reload();
   // Failed once on GitHub (2026-12-28) for an unknown reason, so it tells what the guest saw.
   await expect(mia.locator('#ready')).toBeVisible().catch(async (e: Error) => { throw new Error(`${await mia.evaluate('[game.mode, messageTitle.textContent, messageText.textContent].join(" | ")')}\n${e.message}`); });
@@ -556,9 +597,11 @@ test('a guest is told that the host has ended the match, and who can see the int
   await expect(mia.locator('.address')).toContainText('The host can see your internet address');
   await mia.click('#joinGo');
   await expect(mia.locator('#lobbyNote button')).toHaveAttribute('aria-label', 'The host can see your internet address');
+  await mia.click('#openOptions');
   await page.click('#go');
   await mia.waitForFunction('game.mode === "play" && game.lobby.play.started');
   await page.evaluate('game.lobby.stop()');
+  await expect(mia.locator('#options')).toBeHidden(); // it does not lie over the lobby after the match
   await expect(mia.locator('#ready')).toBeVisible();
   await expect(mia.locator('#toast')).toHaveText('The host has ended the match');
   await expect(page.locator('#toast')).not.toContainText('ended');

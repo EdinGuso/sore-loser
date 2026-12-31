@@ -941,8 +941,19 @@ test('full screen ends with the Escape for a pause, and GO ON brings it back', a
   await expect.poll(full).toBe(true);
   await page.click('#resume');
   await page.evaluate(`document.exitFullscreen().then(() => dispatchEvent(new Event('blur')))`);
+  await expect(page.locator('#full')).toBeChecked(); // it only waits for GO ON
+  await page.click('#resume');
+  await expect.poll(full).toBe(true);
+  // Bug (2026-12-31): the switch was off already, so nobody could say that it should stay off.
+  await page.evaluate(`document.exitFullscreen().then(() => dispatchEvent(new Event('blur')))`);
+  await expect.poll(full).toBe(false);
+  await page.click('#pause [data-panel=settings]');
+  await page.click('#full');
   await expect(page.locator('#full')).not.toBeChecked();
   await page.click('#resume');
+  await page.waitForTimeout(500);
+  expect(await full()).toBe(false);
+  await page.evaluate('document.documentElement.requestFullscreen()');
   await expect.poll(full).toBe(true);
   // In the card pick Escape only ends full screen. There is no pause, so GO ON does not bring it back later.
   await page.evaluate('game.match.rules.fights = 1; for (const p of game.match.players) if (!p.team) game.match.hurt(p, 1e9, { x: 0, y: 1, z: 0 }, game.match.players[1])');
@@ -987,7 +998,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await more('fights');
   await choose('fun', 1);
   await choose('arenas', 1);
-  const calm = await page.locator('.photos label:has(input:checked)').allTextContents(), note = (size: number): string => `${arenasFor(size, calm).length} of ${calm.length} fit ${size}v${size}. The rest is left out.`;
+  const calm = await page.evaluate<string[]>('game.lobby.options.arenas'), note = (size: number): string => `${arenasFor(size, calm).length} of ${calm.length} fit ${size}v${size}. The rest is left out.`;
   for (const where of ['.shelf', '.wall']) await expect(page.locator(`#options ${where} .note`)).toHaveText(note(2));
   // What lies behind the options cannot be reached with the keyboard.
   await page.focus('#go');

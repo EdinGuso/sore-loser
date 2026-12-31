@@ -213,14 +213,16 @@ function showLanguage(): void {
 }
 $('calm').oninput = toggleCalm;
 for (const b of CAMERAS) b.onclick = () => setCamera(b.dataset.camera === 'fps');
-// Only the browser knows whether the page fills the screen, and Escape ends it. When that was the Escape for a pause, GO ON brings it back.
+// Only the browser knows whether the page fills the screen, and Escape ends it. When that was the Escape for a pause, GO ON brings it back,
+// and the switch stays on until then.
 let pausedAt = 0, fullAgain = false;
-const fillScreen = (on: boolean): void => { void (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => { $<HTMLInputElement>('full').checked = !!document.fullscreenElement; }); };
+const showFull = (): void => { $<HTMLInputElement>('full').checked = fullAgain || !!document.fullscreenElement; };
+const fillScreen = (on: boolean): void => { void (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(showFull); };
 $('fullRow').hidden = !document.fullscreenEnabled;
-$('full').oninput = () => fillScreen($<HTMLInputElement>('full').checked);
+$('full').oninput = () => { fullAgain = false; fillScreen($<HTMLInputElement>('full').checked); };
 document.addEventListener('fullscreenchange', () => {
-  const on = $<HTMLInputElement>('full').checked = !!document.fullscreenElement;
-  fullAgain = !on && ((mode === 'play' && !picking() && !range.open) || (mode === 'paused' && performance.now() - pausedAt < 500));
+  fullAgain = !document.fullscreenElement && ((mode === 'play' && !picking() && !range.open) || (mode === 'paused' && performance.now() - pausedAt < 500));
+  showFull();
 });
 $('soundButton').onclick = $('muteButton').onclick = $('pauseMute').onclick = toggleSound;
 for (const { e, of } of SLIDERS) e.oninput = () => {
@@ -272,6 +274,8 @@ function show(m: Mode): void {
   $('hud').hidden = m !== 'play' && m !== 'paused';
   if (openPanel()) togglePanel(null);
   stopAsking();
+  if (m !== 'play' && m !== 'paused') { fullAgain = false; showFull(); }
+  if (m !== 'lobby' && !$('options').hidden) showOptions(false);
   if (m === 'menu') showPencil();
   if (m === 'join') { showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
   if (m === 'lobby') showLobby();
@@ -348,7 +352,6 @@ function begin(p: Play): void {
   setPlay(p);
   if (!range.play) rec = p.recorder; // F8 still saves the match before a visit to the range
   rows = null;
-  fullAgain = false;
   input.clear();
   sound.unlock();
   if (lobby?.online) settings.knowsAddress = true;
@@ -376,7 +379,7 @@ function pause(): void {
   show('paused');
   input.release();
 }
-function resume(): void { show('play'); if (!canPick()) input.lock(); if (fullAgain) fillScreen(true); }
+function resume(): void { show('play'); if (!canPick()) input.lock(); if (fullAgain) { fullAgain = false; fillScreen(true); } }
 function choose(i: number): void {
   if (play.match.phaseT < 0.35 || !play.pick(i)) return;
   pick.reveal(i); // a guest waits for the host
@@ -481,7 +484,8 @@ function showLobby(): void {
   if (waited && !waits && !s.playing) hud.toast(t('The match is over'));
   waited = waits;
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
-  if (!host && changed.length) hud.toast(t('The host changed: {what}', { what: changed.join(', ') }));
+  const chosen = modeOf(s.options), other = lastOptions && chosen !== modeOf(lastOptions);
+  if (!host && changed.length) hud.toast(t('The host changed: {what}', { what: chosen && other ? t(chosen.name) : changed.join(', ') }));
   lastOptions = s.options;
 }
 
@@ -575,7 +579,7 @@ function showLetters(wrong: Plain | '' = ''): void {
   const teeth = $('letters').children, n = letters.length;
   while (teeth.length < 6) $('letters').append(document.createElement('i'));
   [...teeth].forEach((t, i) => { t.textContent = letters[i]?.toUpperCase() ?? ''; t.className = i < n ? '' : i === n ? 'gap next' : 'gap'; });
-  $('join').classList.toggle('full', n === 6);
+  $('join').classList.toggle('full', n === 6 && (!wrong || !!whole)); // the right code can be tried again
   $('join').classList.toggle('wrong', !!wrong);
   $('code').ariaInvalid = String(!!wrong);
   $('joinNote').textContent = wrong && t(wrong);

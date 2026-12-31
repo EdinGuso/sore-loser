@@ -29,7 +29,7 @@ const OFTEN = {
   arenas: { sign: 'arena', label: 'arenas' },
   fun: { sign: 'dice', label: 'fun', choices: [[undefined, 'None'], ...FUN_IDS.map((id): Choice => [[id], FUN[id].name, FUN[id].text]), [FUN_IDS, 'Surprise', 'Another one every round']] },
   quality: { sign: 'star', label: 'cards', hint: 'How good the cards are', choices: [[0, 'Simple', 'Only common cards'], [1, 'No yellow', 'No legendary cards'], [2, 'Normal', 'All cards'], [3, 'Better', 'Epic and legendary cards more often'], [4, 'The best', 'Only epic and legendary cards']] },
-  startCards: { sign: 'cards', label: 'starting cards', hint: 'Picked before the first fight', count: [0, 5] },
+  startCards: { sign: 'cards', label: 'starting cards', hint: 'Before the first fight', count: [0, 5] },
   cardsForAll: { sign: 'team', label: 'who gets cards', choices: [[undefined, 'Losers'], [true, 'All|people']] },
 } satisfies Partial<Record<Key, Setting>>;
 /** Which of them stand side by side. */
@@ -100,7 +100,7 @@ export const hasMore = (o: Options): boolean => beside(o).length > 0;
 export function showChanges(box: HTMLElement, o: Options): void {
   const m = modeOf(o), title = draw('div', 'mode', who(m?.name ?? 'own'), make('b', '', t(m?.name ?? 'Own rules'))), all = beside(o), most = all.length > 4 ? 3 : 4;
   if (m) title.append(make('small', '', t(m.text)));
-  box.replaceChildren(title, ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', t(e.label)))),
+  box.replaceChildren(title, ...all.slice(0, most).map((e) => draw('span', 'change', symbol(e.sign), make('b', '', valueOf(e, o[e.key])), make('small', '', t(e.key === 'arenas' && o.arenas?.length === 1 ? 'arena' : e.label)))),
     ...(all.length > most ? [make('span', 'change more', `+${all.length - most}`)] : []));
 }
 
@@ -223,7 +223,9 @@ export class OptionsPanel {
   /** Opens or closes the wall of photos. */
   private hang(on: boolean): void {
     this.wall.hidden = !on;
-    if (on) (this.wall.querySelector<HTMLElement>('.sets :checked') ?? this.wall.querySelector<HTMLElement>('.photos :checked') ?? this.wall.querySelector<HTMLElement>('.sets input'))!.focus();
+    if (!on) return;
+    this.sortWall();
+    (this.wall.querySelector<HTMLElement>('.sets :checked') ?? this.wall.querySelector<HTMLElement>('.photos :checked') ?? this.wall.querySelector<HTMLElement>('.sets input'))!.focus();
   }
 
   /** The creature that holds the paper. */
@@ -326,18 +328,20 @@ export class OptionsPanel {
     pick.id = 'pickArenas';
     pick.onclick = () => this.hang(true);
     return { inside: [make('div', 'shelf', '', box, pick, note)], show: (v) => {
-      const names = (v ?? []) as string[], at = setOf(names);
+      const names = (v ?? []) as string[], at = setOf(names), plays = arenasFor(this.size, names).map((i) => ARENAS[i].name);
       inputs.forEach((input, i) => { input.checked = i === at; });
-      // One of the own choice stands for all of it, if possible one that does not stand for a group.
-      const one = names.find((n) => !ARENA_SETS.some((s) => s.photo === n)) ?? names[0], face = at < 0 ? photo(ARENAS.find((a) => a.name === one)!) : make('span', 'photo all', String(ARENAS.length));
+      // One that is played stands for all of it, if possible one that does not stand for a group.
+      const one = plays.find((n) => !ARENA_SETS.some((s) => s.photo === n)) ?? plays[0], face = at < 0 ? photo(ARENAS.find((a) => a.name === one)!) : make('span', 'photo all', String(ARENAS.length));
       pick.className = at < 0 ? 'on' : '';
-      pick.replaceChildren(face, make('span', 'called', at < 0 ? valueOf(LIST.find((e) => e.key === 'arenas')!, v) : t('Pick them')));
+      const words = at < 0 ? valueOf(LIST.find((e) => e.key === 'arenas')!, v) : t('Pick them');
+      pick.replaceChildren(face, make('span', words.length > 12 ? 'called long' : 'called', words));
       note.textContent = arenaNote(this.size, names);
       this.showWall(names);
     } };
   }
 
   private showWall: (names: string[]) => void = () => {};
+  private sortWall: () => void = () => {};
   /** All arenas as photos, first those that are made for the teams. */
   private photos(ok: HTMLElement): HTMLElement {
     const list = make('div', 'photos'), own = make('b', 'picked'), note = make('p', 'note'), words = make('p', 'words'), rest = make('p', 'rest'), { box, inputs: sets } = this.sets('wall-arenas', false);
@@ -369,28 +373,31 @@ export class OptionsPanel {
       e.preventDefault();
       next.focus();
     };
+    // Only when the wall opens or a group is chosen, never under the mouse of somebody because a friend has come.
+    this.sortWall = () => {
+      size = this.size;
+      const [fit, others] = [true, false].map((yes) => byName.filter((c) => fits(c.arena, size) === yes));
+      list.replaceChildren(...fit.map((c) => c.card), ...(others.length ? [rest, ...others.map((c) => c.card)] : []));
+      inputs = [...fit, ...others].map((c) => c.input);
+      reach(inputs[0]);
+      this.showWall((this.options.arenas ?? []) as string[]);
+    };
+    box.addEventListener('change', () => this.sortWall());
     this.showWall = (names) => {
-      const set = setOf(names), plays = arenasFor(this.size, names);
-      if (size !== this.size) {
-        size = this.size;
-        const at = document.activeElement as HTMLInputElement;
-        const [fit, others] = [true, false].map((yes) => byName.filter((c) => fits(c.arena, size) === yes));
-        rest.textContent = t('Not made for {teams}', { teams: `${size}v${size}` });
-        list.replaceChildren(...fit.map((c) => c.card), ...(others.length ? [rest, ...others.map((c) => c.card)] : []));
-        inputs = [...fit, ...others].map((c) => c.input);
-        reach(inputs.includes(at) ? at : inputs[0]);
-        if (inputs.includes(at)) at.focus();
-      }
+      const set = setOf(names);
+      rest.textContent = size === this.size ? t('Not made for {teams}', { teams: `${size}v${size}` }) : ''; // no longer true for what is above and below it
       sets.forEach((input, i) => { input.checked = i === set; });
       own.textContent = set < 0 ? t('Picked: {n}', { n: names.length }) : '';
       cards.forEach(({ card, input }, i) => {
         input.checked = names.includes(ARENAS[i].name);
         input.ariaDisabled = String(!this.host);
-        card.classList.toggle('skipped', !plays.includes(i));
+        card.classList.toggle('unfit', !fits(ARENAS[i], this.size));
       });
       note.textContent = arenaNote(this.size, names);
     };
-    box.onmouseover = (e) => { words.textContent = (e.target as Element).closest<HTMLElement>('[data-hint]')?.dataset.hint ?? ''; };
+    const say = (e: Event): void => { words.textContent = (e.target as Element).closest<HTMLElement>('[data-hint]')?.dataset.hint ?? ''; };
+    box.onmouseover = say;
+    box.addEventListener('focusin', say);
     const wall = make('section', 'wall', '', make('div', 'sets', '', box, own, note), list, words, ok);
     wall.setAttribute('aria-label', t('arenas'));
     return wall;
