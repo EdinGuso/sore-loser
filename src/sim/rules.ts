@@ -57,7 +57,7 @@ export const FUN = {
   glass: { name: 'Glass bones', text: '25% of the health. Do not fall' },
   tiny: { name: 'Tiny', text: 'Everybody is small' },
   vampires: { name: 'Vampires', text: 'Damage heals you' },
-};
+} as const;
 export type FunId = keyof typeof FUN;
 export const FUN_IDS = Object.keys(FUN) as FunId[];
 

@@ -59,9 +59,9 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 #nameRow span { position: absolute; right: 24px; top: 14px; opacity: 0; } #nameRow:hover span { opacity: 1; }
 #play { --w: 560px; left: 250px; bottom: 24px; font-size: 170px; }
 #toJoin { --w: 356px; --h: 104px; right: 50px; bottom: 60px; font-size: 70px; }
-#toRange { --w: 270px; --h: 90px; right: 303px; bottom: 494px; font-size: 30px; } #toRange span { top: -5px; line-height: .95; text-align: center; }
+#toRange { --w: 270px; --h: 90px; right: 303px; bottom: 494px; font-size: 30px; } #toRange span { top: -5px; line-height: .95; text-align: center; white-space: pre; }
 #version { position: absolute; left: 34px; bottom: 26px; font: 400 27px/1 var(--small); color: var(--ink); }
-#flashNote { position: absolute; right: 34px; top: 122px; padding: 13px 19px 15px; font: 400 27px/1.1 var(--small); color: #fff; background: var(--ink); } #flashNote::before { content: ""; position: absolute; right: 98px; bottom: 100%; border: 15px solid transparent; border-bottom-color: var(--ink); }
+#flashNote { white-space: pre-line; position: absolute; right: 34px; top: 122px; padding: 13px 19px 15px; font: 400 27px/1.1 var(--small); color: #fff; background: var(--ink); } #flashNote::before { content: ""; position: absolute; right: 98px; bottom: 100%; border: 15px solid transparent; border-bottom-color: var(--ink); }
 
 #menu:has([aria-expanded=true]) #flashNote { display: none; }
 
@@ -153,6 +153,7 @@ input[type=range] { appearance: none; width: 252px; height: 46px; cursor: pointe
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; } input[type=range]::-moz-range-thumb { border: 0; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
 input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 .panel :focus-visible { outline: 4px solid var(--gold); outline-offset: 6px; box-shadow: none; }
+#languageButton { font-size: 27px; } #languages { display: flex; gap: 10px; } #languages button { padding: 8px 18px 11px; border-radius: 27px; } #languages [aria-pressed=true] { color: var(--ink); background: var(--gold); }
 .switch { appearance: none; flex: none; width: 104px; height: 54px; border-radius: 27px; cursor: pointer; background: radial-gradient(circle 20px at 27px 50%, #fff 96%, transparent) #5a4a3e; } .switch:checked { background: radial-gradient(circle 20px at 77px 50%, var(--ink) 96%, transparent) var(--gold); }
 #controls dl { display: grid; grid-template-columns: auto auto; gap: 9px 26px; align-items: baseline; } #controls dt { text-align: right; font-size: 25px; color: var(--gold); white-space: nowrap; } #controls dd { font: 400 28px/1.1 var(--small); }
 
