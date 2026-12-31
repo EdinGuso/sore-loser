@@ -457,8 +457,9 @@ const linear = (hex: string): number[] => [1, 3, 5].map((i) => (parseInt(hex.sli
 
 test('no arena has the colours of the players, not even where its lights mix', () => {
   const players = ['#ff8a3c', '#3cc4ff'].map(linear), near = (c: number[]): number => Math.min(...players.map((p) => apart(c, p)));
-  each(({ name, palette: { top, cover, covers = [], glow, accent, field } }) => {
+  each(({ name, palette: { low, top, cover, covers = [], glow, accent, field, sun } }) => {
     for (const c of [top, cover, ...covers]) assert.ok(near(linear(c)) > 52, `${name}: ${c} is only ${near(linear(c))} away`);
+    if (sun) for (const c of [low, sun]) assert.ok(near(linear(c)) > 44, `${name}: the bright sky ${c} is only ${near(linear(c))} away`);
     for (const [a, b] of [[glow, accent], [glow, field], [accent, field]]) assert.ok(apart(linear(a), linear(b)) > 35, `${name}: ${a} and ${b} look alike`);
     assert.ok(near(linear(field)) > 32, `${name}: ${field}`);
     const rim = linear(accent).map((x, i) => (x + linear(field)[i]) / 2); // the light from behind
