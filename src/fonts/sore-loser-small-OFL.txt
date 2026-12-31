@@ -1,3 +1,5 @@
+Sore Loser Small is a changed version of Londrina Solid: letters for Turkish were added for the game Sore Loser in 2026.
+
 Copyright 2011 The Londrina Solid Authors (https://github.com/marcelommp/Londrina-Typeface), with Reserved Font Name "Londrina Solid”
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

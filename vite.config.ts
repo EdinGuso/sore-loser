@@ -6,8 +6,8 @@ const LICENSES = 'licenses.md';
 // What Vite does not list by itself: PeerJS contains eventemitter3 in packed form, and the fonts are not packages.
 const OTHERS = [
   ['eventemitter3 (MIT)', 'node_modules/eventemitter3/LICENSE'],
-  ['Bagel Fat One (SIL Open Font License 1.1)', 'src/fonts/bagel-fat-one-OFL.txt'],
-  ['Londrina Solid (SIL Open Font License 1.1)', 'src/fonts/londrina-solid-OFL.txt'],
+  ['Bagel Fat One (changed, SIL Open Font License 1.1)', 'src/fonts/bagel-fat-one-OFL.txt'],
+  ['Sore Loser Small (changed from Londrina Solid, SIL Open Font License 1.1)', 'src/fonts/sore-loser-small-OFL.txt'],
 ];
 const otherLicenses = {
   name: 'other-licenses',
