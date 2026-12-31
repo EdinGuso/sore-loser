@@ -2,6 +2,8 @@ import { CARDS, TIERS } from '../sim/cards.ts';
 import type { CardId, Tier } from '../sim/cards.ts';
 import type { CardPick, Match } from '../sim/match.ts';
 import { oddsStep } from '../sim/offer.ts';
+import { cardName, cardText, t } from '../words/words.ts';
+import type { Plain } from '../words/words.ts';
 import { chipHtml, chipsOf, PARTS } from './chips.ts';
 import type { Chip } from './chips.ts';
 import { bigEyes, FOE, INK, ME, steady } from './draw.ts';
@@ -34,26 +36,29 @@ export function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
 }
 
 /** The unit stands only once: 100 300%. */
-const bare = (now: string, then: string): string => { const [unit] = /( s| m|%)?$/.exec(then)!; return now.endsWith(unit) ? now.slice(0, now.length - unit.length) : now; };
+const bare = (now: string, then: string): string => { const [unit] = /^%|( sn?| m|\sbin|%)$/.exec(then) ?? ['']; return now.startsWith(unit) || now.endsWith(unit) ? now.replace(unit, '') : now; };
 /** Effects as symbols, and the same with words. A number stays in one line with its unit. The style decides which of them is seen. */
-const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words.replace(/(\d) (?=[sm]\b)/g, '$1&nbsp;')}</em>`).join('')}</span>`;
+const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words.replace(/(\d) (?=(s|sn|m)\b)/g, '$1&nbsp;')}</em>`).join('')}</span>`;
 /** For screen readers. */
-export const read = (id: CardId): string => `${CARDS[id].name}, ${CARDS[id].tier}. ${chipsOf(CARDS[id]).map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`;
+export const read = (id: CardId): string => `${cardName(id)}, ${t(CARDS[id].tier)}. ${chipsOf(CARDS[id]).map((c) => `${c.words} ${c.parts.map(([, n]) => n ?? '').join(' ')}`.trim()).join('. ')}`;
 /** What is on the ticket of a card. key: the one that takes it, if any. */
 export function onTicket(id: CardId, key = ''): string {
-  const card = CARDS[id], chips = chipsOf(card), costs = chips.filter((c) => c.kind === 'bad'), gains = chips.filter((c) => c.kind !== 'bad');
-  return `<svg class="back" aria-hidden="true"></svg><span class="body">${key && `<kbd>${key}</kbd>`}${picture(card.family)}<strong class="${card.name.length > 16 ? 'longer' : card.name.length > 12 ? 'long' : ''}">${card.name}</strong><q>${card.text}</q>${effects(gains)}</span>` +
+  const card = CARDS[id], name = cardName(id), chips = chipsOf(card), costs = chips.filter((c) => c.kind === 'bad'), gains = chips.filter((c) => c.kind !== 'bad');
+  return `<svg class="back" aria-hidden="true"></svg><span class="body">${key && `<kbd>${key}</kbd>`}${picture(card.family)}<strong class="${name.length > 16 ? 'longer' : name.length > 12 ? 'long' : ''}">${name}</strong><q>${cardText(id)}</q>${effects(gains)}</span>` +
     (costs.length ? `<span class="strip">${effects(costs)}</span>` : '');
 }
 /** Writes on both receipts what a player has now, and what this card would change. Every value stays in its place, only its number becomes another. MAX stands where the old number was. */
 export function fillReceipts(box: HTMLElement, m: Match, me: number, card?: CardId): void {
   const all = valuesOf(m, me, card);
-  box.querySelectorAll('.receipt').forEach((receipt, i) => receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', part), ...all.filter((v) => v.part === part).map((v) => {
-    const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? '<em>MAX</em>' : ''}<small>${v.words}</small>`);
+  box.querySelectorAll('.receipt').forEach((receipt, i) => {
+    receipt.ariaLabel = t('{a} and {b}', { a: t(PARTS[i][0]), b: t(PARTS[i][1]) });
+    receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', t(part)), ...all.filter((v) => v.part === part).map((v) => {
+    const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? `<em>${t('MAX')}</em>` : ''}<small>${v.words}</small>`);
     e.role = 'img';
     e.ariaLabel = inWords(v);
     return e;
-  })])));
+  })]));
+  });
 }
 /** Opens this receipt with the words of its values, and closes the other one. */
 export function unfold(box: HTMLElement, receipt: Element | null): void { for (const e of box.querySelectorAll('.receipt')) e.classList.toggle('open', e === receipt); }
@@ -66,10 +71,9 @@ export function receiptAt({ target, clientX }: MouseEvent): Element | null {
 }
 /** The keyboard opens the receipts too. */
 export function reachReceipts(box: HTMLElement): void {
-  box.querySelectorAll<HTMLElement>('.receipt').forEach((e, i) => {
+  box.querySelectorAll<HTMLElement>('.receipt').forEach((e) => {
     e.tabIndex = 0;
     e.role = 'group';
-    e.ariaLabel = PARTS[i].join(' and ');
     e.onfocus = () => { if (e.matches(':focus-visible')) unfold(box, e); };
     e.onblur = () => unfold(box, null);
   });
@@ -83,7 +87,7 @@ const BELOW = 60;
 /** Milliseconds until the mouth has swallowed the offer and shows who has taken what. */
 const GULP = 600;
 /** What those say who still think. */
-const HMM = ['Hmm...', 'So hard...', 'One moment', 'Wait, wait', 'This one? No', 'Ooh...', 'Almost', 'Do not rush me'];
+const HMM: Plain[] = ['Hmm...', 'So hard...', 'One moment', 'Wait, wait', 'This one? No', 'Ooh...', 'Almost', 'Do not rush me'];
 
 /** The mouth that spits out the tickets, and swallows those that nobody took. */
 export class PickScreen {
@@ -141,9 +145,9 @@ export class PickScreen {
     $('pick').querySelector('.snout')!.innerHTML = bigEyes((own ? ME : FOE)[1], 15, [0, 0.9]);
     // What is special about this pick, as symbols at the side.
     const info: [string, string, string][] = [];
-    if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], 'picks a card']);
-    if (mine && m.opening) info.push([symbol('cards'), `${m.opened + 1} / ${m.rules.startCards}`, 'Starting cards']);
-    if (oddsStep(behind) && m.rules.quality) info.push([symbol('star'), 'better cards', `${behind} rounds behind: better cards`]);
+    if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], t('picks a card')]);
+    if (mine && m.opening) info.push([symbol('cards'), `${m.opened + 1} / ${m.rules.startCards}`, t('Starting cards')]);
+    if (oddsStep(behind) && m.rules.quality) info.push([symbol('star'), t('better cards'), t('{n} rounds behind: better cards', { n: behind })]);
     $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign, make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
     $('rays').replaceChildren();
     this.own = mine ? { m, me } : null;
@@ -195,7 +199,7 @@ export class PickScreen {
     ticket.ariaLabel = cardsOf(p).map(read).join('. ');
     if (id === 'box') {
       ticket.classList.add('opened');
-      ticket.querySelector('.body')!.append(draw('span', 'inside', p.box.map((c) => `<span class="part">${picture(CARDS[c].family)}<strong>${CARDS[c].name}</strong>${effects(chipsOf(CARDS[c]))}</span>`).join('')));
+      ticket.querySelector('.body')!.append(draw('span', 'inside', p.box.map((c) => `<span class="part">${picture(CARDS[c].family)}<strong>${cardName(c)}</strong>${effects(chipsOf(CARDS[c]))}</span>`).join('')));
     }
     return ticket;
   }
@@ -348,7 +352,7 @@ export class PickScreen {
       this.board.set(p.id, String(p.chosen));
       const cell = box.querySelector<HTMLElement>(`[data-id="${p.id}"]`)!;
       cell.children[1]?.remove();
-      if (p.chosen === null) { cell.append(make('div', 'thinking', '?', make('em', '', HMM[(p.id + m.fight) % HMM.length]))); continue; }
+      if (p.chosen === null) { cell.append(make('div', 'thinking', '?', make('em', '', t(HMM[(p.id + m.fight) % HMM.length])))); continue; }
       const ticket = this.takenTicket(p);
       // Up to four have room for words. With more, only the one somebody points at.
       if (n > 4) this.lookable(cell, p); else ticket.classList.add('on');

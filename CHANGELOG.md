@@ -3,6 +3,13 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
+- The game speaks Turkish beside English (0.33.1). English stays in the code and is the key to its Turkish, so a new card, arena or text without Turkish does not build. The other way, ids and two tables, would have changed every line. The rules and the messages know no language: friends with different ones play together.
+- Turkish cards and arenas have names and jokes of their own, never word for word, and say "sen" as a friend does. Seeker is a credit offer that finds you after you change your number: the first idea, an ex who does that, is not funny for everybody. SORE LOSER stays the title.
+- The first visit is in the language of the browser: Turkish browsers get Turkish, all others English. It is changed only in the settings, not on the start screen (owner). The choices are always written English and Türkçe, so that everybody finds their own.
+- Turkish players see no words on the buttons until the game has loaded, instead of English ones that flip. OYNA and KATIL have smaller letters, because the round corners of the mouths cut them off.
+- Large numbers say "12 bin" in Turkish and not "12 B", the short form of browsers, which many read as a billion.
+- Both fonts got the letters that Turkish needs, made from their own parts. All other letters are unchanged. Londrina Solid is a reserved name, so the changed font is called Sore Loser Small.
+- Fix: names above the card pick and in the list with Tab are no longer cut off at the bottom, where an s with a hook looked like a plain s.
 - Nine new arenas in which one has to jump to get around (0.33.0), because the friends who play it asked for that: The Carpet Is Lava, Flamingo Crossing, The Wave, Stuck Again, Who Ate the Middle?, Domino Effect, Flying Trapeze, Walk the Plank and Belly Flop. There are 54 now. Each has a small and a large version, a slow way that is safe and quicker ones that need a good jump. A miss costs time or height and seldom the fight. They use only what the game had before: no new rule and no new message.
 - The Carpet Is Lava: the energy field itself is the lava, so the fall is part of the place.
 - Flamingo Crossing: the river is wider than two jumps, so that nobody gets across without a bird, a leaf or a log. The leaves below the birds lie close together: with gaps between them easy bots drowned in 40% of the fights one against one, now in 6%. The birds are still the quickest way.

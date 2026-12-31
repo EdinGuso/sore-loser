@@ -4,6 +4,7 @@ import { MOST_PEOPLE } from './sim/lobby.ts';
 import type { LobbyLink, Why } from './sim/lobby.ts';
 import type { Message } from './sim/sync.ts';
 import { decode, encode } from './sim/wire.ts';
+import type { Plain } from './words/words.ts';
 
 /** Direct connections between the browser of the host and those of the guests. PeerJS is only loaded when it is needed. */
 
@@ -31,7 +32,7 @@ const LAG = Number(dev.get('lag') ?? 0), LATE = Number(dev.get('late') ?? 0) / 1
 const PEER = import.meta.env.DEV && Number(dev.get('peer'));
 
 /** Texts for the player when a connection is over. */
-const REASONS: Record<Why, string> = {
+const REASONS: Record<Why, Plain> = {
   left: 'The host has left the game.',
   full: 'This game is full. It has room for 8 people.',
   removed: 'The host has removed you from the game.',
@@ -41,7 +42,7 @@ const REASONS: Record<Why, string> = {
   elsewhere: 'You have opened this game in another tab.',
 };
 
-export interface LinkEvents { open: () => void; message: (m: Message) => void; closed: (reason: string) => void }
+export interface LinkEvents { open: () => void; message: (m: Message) => void; closed: (reason: Plain) => void }
 
 /** One open or opening connection. */
 export class Link implements LobbyLink {
@@ -55,7 +56,7 @@ export class Link implements LobbyLink {
   /** guest: whether the other side is a guest, who may send only little. */
   constructor(conn: DataConnection, guest: boolean, on: LinkEvents) {
     this.conn = conn;
-    const end = (reason: string, why?: Why): void => { if (!this.done) { this.close(why); on.closed(reason); } };
+    const end = (reason: Plain, why?: Why): void => { if (!this.done) { this.close(why); on.closed(reason); } };
     const most = guest ? FROM_GUEST : FROM_HOST, all = new Limit(most.rate, most.burst), wants = new Limit(WANTS_RATE, WANTS_BURST);
     conn.on('open', () => {
       if (this.done) return; // given up while it was still opening
@@ -124,14 +125,14 @@ async function register(name?: string): Promise<Peer> {
     peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 3000));
   });
 }
-const problem = (e: unknown): string => {
+const problem = (e: unknown): Plain => {
   const type = String((e as PeerError<string> | null)?.type);
   if (type === 'browser-incompatible') return 'This browser does not support direct connections.';
   return type === 'undefined' ? 'The connection code could not be loaded. Check your internet connection.' : 'The connection service could not be reached. Try again in a moment.';
 };
 
 /** Opens a game for guests. The code works until it is closed. */
-export function openRoom(on: { code: (code: string) => void; failed: (reason: string) => void; message: (m: Message, link: Link) => void; left: (link: Link) => void }): Line {
+export function openRoom(on: { code: (code: string) => void; failed: (reason: Plain) => void; message: (m: Message, link: Link) => void; left: (link: Link) => void }): Line {
   const links = new Set<Link>();
   let peer: Peer | null = null, closed = false;
   const accept = (c: DataConnection): void => {
@@ -175,10 +176,10 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: st
 }
 
 /** Connects to a game. closed is called once, when that did not work or when the connection is over. again: whether another try can help. */
-export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: string, again: boolean) => void }): Line {
+export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: Plain, again: boolean) => void }): Line {
   let peer: Peer | null = null, link: Link | null = null, over = false, again = 0;
   const tries: Link[] = []; // the first one that opens becomes the link
-  const end = (reason?: string, retry = false): void => {
+  const end = (reason?: Plain, retry = false): void => {
     if (over) return;
     over = true;
     clearTimeout(limit);

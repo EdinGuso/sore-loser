@@ -120,6 +120,7 @@ export const SYMBOLS = {
   cross: l('M7 7l18 18M25 7 7 25', 5),
   tick: l('M4.5 17l7.5 8L27.5 6.5', 5.5),
   shuffle: l('M2.5 9h6l13 14h4M2.5 23h6l3-3.5M17 13l4.5-4h4', 3.2) + f('M24 4l7 5-7 5zM24 18l7 5-7 5z'),
+  language: f('M2 4h28v18H17l-9 8v-8H2z') + k('M8 10.5h16M8 15.5h10', 2.6),
   pencil: f('M20 4l8 8L12 28l-9 1 1-9z') + k('M17 8l7 7', 2),
   flash: f('M18.5 1 5 18.5h8.5L11 31l15-18.5h-9z'),
   clock: g(16, 16, 13, 3.4) + l('M16 8v8.5l5.5 3.5', 3.2),
