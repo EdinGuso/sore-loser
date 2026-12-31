@@ -3,7 +3,7 @@
 Decisions and their reasons, newest first. Pull requests hold the details of each change.
 
 ## 2026-12-31
-- Whoever comes by a link sees the note about flashes and shaking on the page to join (0.34.2). It was only on the start screen, but counted as read there. Settings and controls can be opened on that page too, because the note names the settings.
+- Whoever comes by a link sees the note about flashes and shaking on the page to join (0.34.2). It was only on the start screen, but counted as read there. Settings and controls can be opened on that page too, because the note names the settings. Everybody sees it once more, because nobody can tell any more who had really seen it.
 - The award Sore Loser goes to whoever has the most cards, with a tie to the team that lost. It was given last, and nobody gets two awards: in 30 of 150 matches between bots the number was not the highest, and in 60 the winner got it.
 - A name that is still being typed counts when the host presses GO. It is sent while typing, at most every 0.4 seconds, because the host ends a connection that sends too much.
 - Calm and Wild get the arenas that are new since they were chosen, also for whoever chose them before the nine arenas of 0.33.0. Their names are saved, not the group, so the number of arenas is saved with them. New arenas therefore have to come last in the list, and a test checks that.

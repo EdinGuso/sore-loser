@@ -18,8 +18,9 @@ export interface Settings {
   options: Options; sizes: [number, number];
   /** How many arenas there were, see withNew. Not saved before 0.34.2, and until 0.31.0 there were 45. */
   known: number;
-  /** Whether the notes about flashing lights and about the internet address were shown before. Then a symbol is enough. */
-  warned: boolean; knowsAddress: boolean;
+  /** Whether the notes about flashing lights and about the internet address were shown before. Then a symbol is enough.
+   *  Until 0.34.1 the first one was called `warned` and also saved for people who had never seen it, so that name counts no more. */
+  flashSeen: boolean; knowsAddress: boolean;
 }
 const KEY = 'sore-loser';
 
@@ -36,7 +37,7 @@ export function loadSettings(): Settings {
     name: cleanName(s.name) || t('Player {n}', { n: 1000 + Math.floor(Math.random() * 9000) }), language,
     calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
     muted: s.muted === true, firstPerson: s.firstPerson === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300), crosshair: num(s.crosshair, 100, 50, 150),
-    options: withNew(cleanOptions(s.options), num(s.known, 45, 0, ARENAS.length)), known: ARENAS.length, sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], warned: s.warned === true, knowsAddress: s.knowsAddress === true,
+    options: withNew(cleanOptions(s.options), num(s.known, 45, 0, ARENAS.length)), known: ARENAS.length, sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], flashSeen: s.flashSeen === true, knowsAddress: s.knowsAddress === true,
   };
 }
 export function saveSettings(s: Settings): void {

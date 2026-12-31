@@ -280,8 +280,8 @@ function show(m: Mode): void {
   if (m !== 'play' && m !== 'paused') { fullAgain = false; showFull(); }
   if (m !== 'lobby' && !$('options').hidden) showOptions(false);
   if (m === 'menu') showPencil();
-  if (m === 'join') { $('joinFlash').hidden = settings.warned; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
-  if (!settings.warned && (m === 'menu' || m === 'join')) { settings.warned = true; saveSettings(settings); }
+  if (m === 'join') { $('joinFlash').hidden = settings.flashSeen; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
+  if (!settings.flashSeen && (m === 'menu' || m === 'join')) { settings.flashSeen = true; saveSettings(settings); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') { pausedAt = performance.now(); showPause(); }
   if (m === 'end') {
@@ -763,7 +763,7 @@ for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHT
 startLooking(() => mode !== 'play' || picking());
 writePage();
 showLanguage();
-$('flashNote').hidden = settings.warned;
+$('flashNote').hidden = settings.flashSeen;
 $('version').textContent = VERSION;
 applySettings();
 setPlay(play);

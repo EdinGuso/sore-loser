@@ -619,7 +619,7 @@ test('a name that somebody is still typing counts when the host starts the match
 // Bug (2026-12-31): the note was only on the start screen, but counted as read with every page that was opened.
 test('whoever comes by a link is warned about the flashes too, and can open the settings there', async ({ page, browser }) => {
   await host(page);
-  const mia = await guest(browser, page), note = mia.locator('.flashNote:visible'), warned = (): Promise<unknown> => mia.evaluate('JSON.parse(localStorage.getItem("sore-loser")).warned');
+  const mia = await guest(browser, page), note = mia.locator('.flashNote:visible'), warned = (): Promise<unknown> => mia.evaluate('JSON.parse(localStorage.getItem("sore-loser")).flashSeen');
   await expect(mia.locator('#join')).toBeVisible();
   await expect(note).toContainText('This game flashes and shakes');
   expect(await warned()).toBe(true);
