@@ -15,6 +15,7 @@ start of every task: it has the next steps in order and the known bugs.
 - After a visible change, look at it in the running game (`verify` skill).
 - A bug fix starts with a test in tests/bugs/ that fails without the fix. Test the rule that was broken, not
   a whole match, and make sure the test notices when its situation did not happen. Never delete these tests.
+- After a draw in which nobody did anything, a match waits until somebody does something. A test that goes on after one has to let a player press a key, or it never ends, also with `--test-timeout`.
 - A bug report with a `.json.gz` file is a recording: `npm run replay -- <file>`.
 - `check:fingerprints` fails on any rule change and on any change of a ticket. Run `npm run fingerprints:update` only if the change was
   meant, and say so in the pull request.
@@ -24,6 +25,7 @@ start of every task: it has the next steps in order and the known bugs.
   replaces the owner's private follow-ups list. The repository is public: tell the owner about a security
   problem privately instead of writing it down, and never store anything personal.
 - Record decisions in CHANGELOG.md with date and reason, and numbers or sources in docs/research.md.
+  In a merge git keeps the changelog lines of both sides: look for lines that stand there twice afterwards.
 
 ## How much code to write
 The ponytail skill applies to every coding task. It decides how much code to write, not whether to ask.
@@ -50,7 +52,6 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 
 ## Online play
 - The host decides damage, deaths and match flow. The guest only predicts.
-- Pages play together while the first two numbers of `VERSION` are the same. See Version.
 - States travel as packed numbers (src/sim/wire.ts), one description for both directions. The type-check names
   what is missing there, in `ONLY_HOST` (src/sim/sync.ts: which events only the host decides) and in `Match.load`, but not optional fields.
 - These fail without an error when forgotten:
@@ -85,7 +86,8 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/powers.ts), where the other cards are in.
 - New effects need a weaker version for `calm`.
 - A new mechanic of an arena needs a line in src/view/lines.ts. The type-check names it when it is missing.
-- A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. A test names an arena without one, not one with an old photo.
+  An arena with a trick of its own gets its own line there, by the `skin` of its blocks. Nothing names it.
+- A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. A test names an arena without one, not one with an old photo. Nothing names its missing row in README.md.
 - The papers beside the card pick show a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
   Then its entry in `VALUES` also gets `part`, `words` and `say`. Nothing names it when they are missing.
 

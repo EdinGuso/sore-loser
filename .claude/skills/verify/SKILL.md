@@ -9,7 +9,7 @@ description: Check a change in the running game, alone and online between two wi
 2. **Make sure the page runs your code.** With several worktrees, a server can serve another folder. Fetch a
    changed file from the server, for example `curl -s <address>/src/main.ts`, and look for your change.
 3. Open `<address>/?auto`, click `#play` and `#go`: a bot plays for you. `window.game` has `match`, `mode`, `lobby` and `view`.
-4. Read the console for errors, and take a screenshot of what you changed.
+4. Read the console for errors, and take a screenshot of what you changed. When words are in it, look at it in Turkish too (settings): they are often longer.
 
 ## Online
 Two tabs do not work well, because a hidden tab stands still. Use one page with two frames:
