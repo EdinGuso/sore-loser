@@ -3,7 +3,7 @@ import { DT, GUN, MOVE, POWER } from '../config.ts';
 import { add, asin, atan2, clamp, copy, cos, hypot, norm, rand, scale, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 import { onIce, standsOn } from '../mechanics.ts';
-import { bonus, flightOf, nap, pace, ram, runTimers, shove, times, wind } from '../cards/powers.ts';
+import { bonus, flightOf, fried, nap, pace, ram, runTimers, shove, times, wind } from '../cards/powers.ts';
 import { clearance, echoOf, moonShot, pianoDrop, throwKept } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
 import { eye, centre, LOOK, MODE } from './state.ts';
@@ -54,7 +54,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
 
   // Block
   p.blockT = Math.max(0, p.blockT - DT);
-  p.blockCd = Math.max(0, p.blockCd - DT);
+  if (!fried(p)) p.blockCd = Math.max(0, p.blockCd - DT);
   if (live && c.block && p.blockCd <= 0) {
     p.blockT = s.blockTime;
     p.fx.fed = p.fx.burn = 0;

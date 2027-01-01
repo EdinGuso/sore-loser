@@ -78,6 +78,7 @@ export function moveBody(m: Match, p: Player, boxes: Box[]): void {
     if (bouncy && k !== 'y') throwBack(m, p, k, speed, wasGrounded);
   }
   if (p.grounded) {
+    p.fx.fried = 0;
     p.jumpsLeft = 1 + p.stats.airJumps;
     if (!wasGrounded && fallSpeed > 4) m.events.push({ type: 'land', id: p.id, pos: copy(p.pos) });
     if (!wasGrounded) onLand(m, p, fallSpeed);
@@ -102,7 +103,7 @@ export function throwBack(m: Match, p: Player, k: 'x' | 'z', speed: number, from
   m.events.push({ type: 'bump', id: p.id, pos, n });
 }
 
-/** The energy field under the arena hurts and throws the player back up. A block prevents the damage. */
+/** The energy field under the arena hurts and throws the player back up. A block prevents the damage, once until they land. */
 export function fallCheck(m: Match, p: Player, boxes: Box[]): void {
   const y = m.fieldY;
   if (p.pos.y > y || p.vel.y > 0) return;
@@ -133,7 +134,7 @@ export function fallCheck(m: Match, p: Player, boxes: Box[]): void {
     if (exits.x) p.vel.x = exits.x * push; else p.vel.z = exits.z * push;
   }
   m.events.push({ type: 'fallBounce', id: p.id, pos: copy(p.pos), saved });
-  if (saved) return;
+  if (saved) { p.fx.fried = 1; return; }
   const { fallDamage } = m.rules, { maxHp, field } = p.stats, cost = fallDamage >= DEADLY ? maxHp : fallDamage;
   // The rising field has to end every fight, so no card helps then, and much health only a little.
   const damage = m.overtime < 0 ? cost * field : Math.max(cost, (maxHp * FALL.damage) / HEALTH);
