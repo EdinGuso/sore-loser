@@ -364,8 +364,7 @@ test('the published version starts a match', async ({ page, request }) => {
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
   await expect(page.locator('#version')).toHaveText(VERSION);
   await picture();
-  await page.click('#play');
-  await picture();
+  await page.click('#play'); // no picture to wait for: nothing is drawn behind the lobby
   await page.click('#openOptions');
   await expect.poll(() => page.evaluate(`[...document.querySelectorAll('.shelf img')].filter((i) => i.naturalWidth > 0).length`)).toBe(3);
   await page.click('.stage > .mouth');
