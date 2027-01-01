@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS, layouts } from '../../../src/sim/arenas/arenas.ts';
-import { BODY } from '../../../src/sim/config.ts';
+import { BODY, FALL } from '../../../src/sim/config.ts';
 import { v3 } from '../../../src/sim/math.ts';
+import type { Box } from '../../../src/sim/math.ts';
 import { fight, put, step } from '../../helpers/fight.ts';
 
 test('whoever steers back in while falling off the front of Going Up is back after one fall', () => {
@@ -30,4 +31,18 @@ test('whoever steers back in while falling off the front of Going Up is back aft
     }
   }
   assert.ok(below > 500, `only ${below} came below the edge`);
+});
+
+test('the field takes another edge only when that one is near, or it would throw people along below the whole platform', () => {
+  const ground = (x: number, w: number): Box => ({ kind: 'floor', min: v3(x - w / 2, -1, -6), max: v3(x + w / 2, 0, 6) });
+  // Somebody is below a platform, near the edge that leads below the next one. aside: how far they are from its open edge.
+  const arena = { ...ARENAS[0], boxes: [ground(0, 12), ground(9, 6)], pads: undefined }, m = fight(arena), [me] = m.players;
+  for (const [aside, open] of [[0.5, true], [0.9, true], [1.1, false], [3, false]] as const) {
+    put(m, v3(5.8, FALL.y - 0.1, 6 - aside));
+    me.vel.y = -1;
+    me.grounded = false;
+    assert.ok(step(m).some((e) => e.type === 'fallBounce'), 'the field did not throw them');
+    assert.equal(me.vel.z > 5, open, `${aside} m from the open edge: thrown aside with ${me.vel.z}`);
+    assert.equal(me.vel.x > 5, !open, `${aside} m from the open edge: thrown to the next platform with ${me.vel.x}`);
+  }
 });
