@@ -4,6 +4,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 
 ## 2027-01-01
 
+- The files lie in folders by topic (owner), because folders with 20, 40 or 90 files were hard to look through. Now every folder has about 10 entries. A topic has the same name everywhere: arenas, bots, cards, match, online, and what all topics use lies beside them. Only places and paths have changed, by a script, and the finished game is the same. Older entries here keep the old names of files.
+  The photos of the arenas and later the code of the arenas have the same themes, such as kitchen, town and water. `plain` and `tricks` are the early arenas without a theme. The game finds a photo by the name of its file alone, so a folder can change.
+  The top still holds 17 entries, because the tools look for their files there. Only the two settings for the type-check of the rules and of the scripts moved into the folder they are for. No test counts the entries, it is a rule in CLAUDE.md.
 - The documents have a new order (owner), because the README had 339 lines. It is now for somebody who opens the repository for the first time, with pictures. All others are in docs/, one file for one reader and one question. The text was moved and not rewritten, so that a script could compare every sentence.
   The map of the code is src/README.md, because GitHub shows it to whoever opens that folder. Research is split by subject and the changelog by day: nobody reads the old days from top to bottom, and sorting more than 400 entries by subject would bring mistakes. Old entries keep the old names of files.
   CLAUDE.md stays at the top. It would also work in .claude, but people and tools look for it there first. The pictures of the README are on the branch pr-media, so they cost nothing in `main`.

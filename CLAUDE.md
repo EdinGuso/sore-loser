@@ -13,7 +13,7 @@ start of every task: it has the next steps in order and the known bugs.
 - Pull request descriptions follow .github/pull_request_template.md, in simple words. Visible changes need pictures
   or short clips of the game. The files go to the branch `pr-media`, which is never merged, and are linked from there.
 - After a visible change, look at it in the running game (`verify` skill).
-- A bug fix starts with a test in tests/bugs/ that fails without the fix. Test the rule that was broken, not
+- A bug fix starts with a test that fails without the fix, in the folder of its topic below tests/bugs/. Test the rule that was broken, not
   a whole match, and make sure the test notices when its situation did not happen. Never delete these tests.
 - After a draw in which nobody did anything, a match waits until somebody does something. A test that goes on after one has to let a player press a key, or it never ends, also with `--test-timeout`.
 - A bug report with a `.json.gz` file is a recording: `npm run replay -- <file>`.
@@ -38,7 +38,7 @@ Other rules win over it.
 - Imports need the `.ts` extension.
 - Never use Math.random or the clock. Use `rand(player)` for a player's shots and `match.rng` for the
   rest. The bot has its own numbers. Otherwise recordings do not replay and the guest predicts wrongly.
-- Use `sin`, `cos`, `atan2`, `asin` and `hypot` from math.ts, not from Math: browsers round those differently.
+- Use `sin`, `cos`, `atan2`, `asin` and `hypot` from src/sim/math.ts, not from Math: browsers round those differently.
 - Change a match only through `step` and `pick` of a `Play` (src/sim/match/play.ts), or recordings miss it.
 - One step is always `DT`. Do not slow or skip steps for effects, do that in src/view.
 
@@ -82,12 +82,12 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - What a card leaves in the world (slime, an open vacuum cleaner, a waiting echo, a piano) is a bullet with a `mode` or a `look`.
   So it is saved, sent, limited and removed without extra code.
 - What cards and players do must use `m.boxes` (moves and breaks), `m.speed` and `m.gravityAt`, not the
-  plain values of the arena and config.ts. tests/match/together.test.ts has examples.
+  plain values of the arena and src/sim/config.ts. tests/match/together.test.ts has examples.
 - No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/cards/powers.ts), where the other cards are in.
 - New effects need a weaker version for `calm`.
 - A new mechanic of an arena needs a line in src/view/arenas/lines.ts. The type-check names it when it is missing.
   An arena with a trick of its own gets its own line there, by the `skin` of its blocks. Nothing names it.
-- A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. A test names an arena without one, not one with an old photo. Nothing names its missing row in docs/play/arenas.md.
+- A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. It writes a new one into src/photos/: move it into the folder of its theme. A test names an arena without one, not one with an old photo. Nothing names its missing row in docs/play/arenas.md.
 - The papers beside the card pick show a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
   Then its entry in `VALUES` also gets `part`, `words` and `say`. Nothing names it when they are missing.
 
@@ -98,6 +98,10 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - Turkish has its own jokes, never word for word. Casual, with "sen". No ending behind a hole, because it changes with the word before it.
 - src/sim knows no language, and nothing about it is sent: friends with different languages play together. Browser tests run in English.
 - What draws a text has to draw it again when the language changes, also behind the pause: `setLanguage` in src/main.ts.
+
+## Folders
+- A folder has about 10 entries, a code file about 300 lines, 400 at most. The same topic has the same name in src/sim, src/view and tests.
+- When a folder in tests/bugs reaches 13, split it by kind.
 
 ## Packages
 - Ask before adding a package. Versions are exact, install scripts are off, nothing is installed globally.

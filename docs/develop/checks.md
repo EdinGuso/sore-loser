@@ -18,7 +18,7 @@
 
 `check:fingerprints` also fails when the rules, cards, tickets, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows what changed. In `tests/saved/numbers.txt` it shows each changed number and ticket as one line: read them, because a typing mistake is saved like any other change.
 
-`npm run photos` makes the photos of the arenas for the options, or only some: `npm run photos -- "Ring" "The Cat"`. Run it after a new arena or when one looks different. It needs Microsoft Edge.
+`npm run photos` makes the photos of the arenas for the options, or only some: `npm run photos -- "Ring" "The Cat"`. Run it after a new arena or when one looks different. The photo of a new arena lands directly in `src/photos/`: move it into the folder of its theme, beside arenas like it. It needs Microsoft Edge.
 
 The browser tests take several minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
 

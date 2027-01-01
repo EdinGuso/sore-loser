@@ -43,7 +43,6 @@ Whenever there is time: play online with friends on different networks, each hos
   - Names for questions that the rules ask again and again, such as whether a place is above a block.
   - One place that decides who holds the mouse.
   - Take out three rules of the bots that changed nothing before 0.32.0, after measuring again: braking on ice, waiting for a steady aim, and leaving by the nearest side below a platform.
-  - The menus in their own folder. As the very last one.
   - The tests on several machines at GitHub. Hardly needed once they are faster.
 
 ## Known bugs
