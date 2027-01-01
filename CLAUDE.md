@@ -24,7 +24,7 @@ start of every task: it has the next steps in order and the known bugs.
 - Follow-ups and bugs that are not fixed right away go to docs/ROADMAP.md, after asking. In this project it
   replaces the owner's private follow-ups list. The repository is public: tell the owner about a security
   problem privately instead of writing it down, and never store anything personal.
-- Record decisions in docs/CHANGELOG.md with date and reason, and numbers or sources in docs/research/.
+- Record decisions in docs/CHANGELOG.md with the reason, below the version that they come with, and numbers or sources in docs/research/.
   In a merge git keeps the changelog lines of both sides: look for lines that stand there twice afterwards.
 
 ## How much code to write
