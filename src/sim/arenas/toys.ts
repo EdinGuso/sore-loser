@@ -1,7 +1,7 @@
 // Arenas of toys, games and books.
 import { v3 } from '../math.ts';
 import type { Box } from '../math.ts';
-import { floor, cover, glass, skin, move, pair, pads, spawns, named } from './kit.ts';
+import { floor, cover, glass, skin, move, pair, pads, spawns, named, wall } from './kit.ts';
 
 /** Doll Shop: for the rules a doll is glass of the size of a player. The two sides get dolls of different teams, see dolls.ts. */
 const dolls = (...at: [number, number, number][]): Box[] => at.flatMap(([x, y, z]) => pair(skin('doll', glass(cover(x, y, z, 1, 1.5, 1)))));
@@ -69,7 +69,7 @@ const bulbs = (w: number, d: number, nw: number, nd: number): Box[] => [
   floor(0, 0, 0, 2 * w, 2 * d, 1.4),
   ...[floor(-(w + nw) / 2, SAND.up, 0, w - nw, 2 * d, 1.2), floor(0, SAND.up, -(d + nd) / 2, 2 * nw, d - nd, 1.2)]
     .flatMap((b) => pair(b).concat(pair({ ...b, min: v3(b.min.x, SAND.roof, b.min.z), max: v3(b.max.x, b.min.y, b.max.z), kind: 'cover', skin: 'waist' }))),
-  ...pair(skin('bulb', cover(0, -1.4, -d - 0.3, 2 * w + 1.2, 120, 0.6))), ...pair(skin('bulb', cover(-w - 0.3, -1.4, 0, 0.6, 120, 2 * d))),
+  ...pair(skin('bulb', wall(0, -d - 0.3, 2 * w + 1.2, 0.6, SAND.up + 5))), ...pair(skin('bulb', wall(-w - 0.3, 0, 0.6, 2 * d, SAND.up + 5))),
 ];
 /** A piece of the floor of the bowl from corner to corner. Thin spots are glass. */
 const bowl = (x: number, z: number, x2: number, z2: number, thin = false): Box => { const b = floor((x + x2) / 2, SAND.neck, (z + z2) / 2, x2 - x, z2 - z, thin ? 0.4 : 1.4); return thin ? glass(b) : b; };

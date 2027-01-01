@@ -35,8 +35,8 @@ const lane = (from: number, to: number, plates: [number, number][], z: number, w
  * The upper gums run along both long sides, one can stand on them.
  */
 const mouth = (w: number, d: number, c: number, gum: number, deep: number): Box[] => [
-  floor(0, 0, 0, w, d, 1.8), skin('palate', roof(11, w + 2, d + 2)), ...pair(skin('flesh', wall(0, -(d + 1) / 2, w + 2, 1))), ...pair(skin('flesh', wall(-(w + 1) / 2, 0, 1, d))),
-  ...[-1, 1].flatMap((s) => pair(skin('cheek', wall(((c - w) / 2) * s, (c - d) / 2, c, c)))), ...pair(floor(0, 4.6, (deep - d) / 2, gum, deep, 1)),
+  floor(0, 0, 0, w, d, 1.8), skin('palate', roof(11, w + 2, d + 2)), ...pair(skin('flesh', wall(0, -(d + 1) / 2, w + 2, 1, 11))), ...pair(skin('flesh', wall(-(w + 1) / 2, 0, 1, d, 11))),
+  ...[-1, 1].flatMap((s) => pair(skin('cheek', wall(((c - w) / 2) * s, (c - d) / 2, c, c, 11)))), ...pair(floor(0, 4.6, (deep - d) / 2, gum, deep, 1)),
 ];
 /** Teeth in the upper jaw, side by side at the edge of its gum, which ends at z. They hang down and stand up a bit. */
 const upper = (z: number, ...xs: number[]): Box[] => xs.flatMap((x) => pair(skin('tooth', cover(x, 3, z + 0.5, 2.3, 2.9, 1.1))));

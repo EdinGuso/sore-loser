@@ -6,7 +6,7 @@ import type { SymbolId } from '../symbols.ts';
 
 type Extra<T> = { [K in keyof T]-?: undefined extends T[K] ? K : never }[keyof T];
 /** Everything that an arena or one of its boxes can have and need not. The type-check names a new one that has no line here. */
-type Mechanic = Exclude<Extra<Arena>, 'large' | 'score'> | Exclude<Extra<Box>, 'src'>;
+type Mechanic = Exclude<Extra<Arena>, 'large' | 'score'> | Exclude<Extra<Box>, 'src' | 'seen'>;
 export type Line = [SymbolId, string];
 type Text = [SymbolId, Plain];
 /** Glass that does not look like it. */
