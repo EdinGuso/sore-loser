@@ -23,11 +23,11 @@ export function pieces(b: Box, color: THREE.Color): Piece[] {
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z, top = h / 2;
   if (b.bouncy) return [['jelly', block(w, h, d, 4, 0.3)]];
   if (b.skin === 'bulb') return []; // see glazing
-  if (b.skin === 'palate') return [['flesh', tinted(sized(new THREE.PlaneGeometry(w - 2, d - 2).toNonIndexed().rotateX(Math.PI / 2), w, 0, d).translate(0, -top, 0), new THREE.Color('#e87a96'))]];
+  if (b.skin === 'palate') return [['flesh', tinted(sized(new THREE.PlaneGeometry(w - 2, d - 2).rotateX(Math.PI / 2), w, 0, d).translate(0, -top, 0), new THREE.Color('#e87a96'))]];
   if (b.skin === 'cheek') return [['flesh', tinted(block(w, 12.4, d, 3, 0.7).translate(0, 6.2 - top, 0), new THREE.Color('#c23a5c'))]];
   if (b.skin === 'wall' || b.skin === 'flesh') { // from its foot up, only seen from the room
     const high = b.skin === 'wall' ? 5.2 : 12.4, { x, z } = b.max.x - b.min.x > b.max.z - b.min.z ? { x: 0, z: -Math.sign(b.min.z + b.max.z) } : { x: -Math.sign(b.min.x + b.max.x), z: 0 };
-    const plane = (wide: number, tall: number, foot: number): THREE.BufferGeometry => sized(new THREE.PlaneGeometry(wide, tall).toNonIndexed().rotateY(Math.atan2(x, z)), w, tall, d).translate((x * w) / 2, foot + tall / 2 - h / 2, (z * d) / 2);
+    const plane = (wide: number, tall: number, foot: number): THREE.BufferGeometry => sized(new THREE.PlaneGeometry(wide, tall).rotateY(Math.atan2(x, z)), w, tall, d).translate((x * w) / 2, foot + tall / 2 - h / 2, (z * d) / 2);
     const face = plane(x ? d : w, high, 0);
     // The wall goes on above its tiles. The steam is exactly where it stops people, so it hides nobody, and it ends where the next wall begins, or one would see that through it.
     return b.skin === 'wall' ? [['wall', face], ['steam', plane(x ? d : w - 2 * d, STEAM, high)]] : [['flesh', tinted(face, new THREE.Color('#c23a5c'))], ...(x < 0 ? [decor(prop('ball', '#fff8e4', -w / 2, 0.6 - h / 2 - b.min.y, 0, 0.3, 8.8, d * 0.76), 'flesh')] : [])]; // daylight between the lips
@@ -64,7 +64,7 @@ export function glazing(boxes: Box[]): THREE.BufferGeometry[] {
   const [w, d] = (['x', 'z'] as const).map((k) => Math.max(...waist.map((b) => b.max[k]))), { min, max } = waist[0], neck = -max.x + 0.4, middle = (min.y + max.y) / 2, long = (max.y - min.y) / 2;
   const rooms = boxes.filter((b) => b.skin === 'bulb').flatMap((b) => [[b.min.y, min.y + 0.8 - b.min.y], [max.y, 6.2]].map(([y, h]) =>
     block(b.max.x - b.min.x, h, b.max.z - b.min.z, 2, 0.04).translate((b.min.x + b.max.x) / 2, y + h / 2, (b.min.z + b.max.z) / 2)));
-  const slopes = [-1, 1].map((s) => sized(new THREE.CylinderGeometry((s > 0 ? w : neck) * Math.SQRT2, (s > 0 ? neck : w) * Math.SQRT2, long, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed().scale(1, 1, d / w), 2 * w, long, 2 * d).translate(0, middle + (s * long) / 2, 0));
+  const slopes = [-1, 1].map((s) => sized(new THREE.CylinderGeometry((s > 0 ? w : neck) * Math.SQRT2, (s > 0 ? neck : w) * Math.SQRT2, long, 4, 1, true).rotateY(Math.PI / 4).scale(1, 1, d / w), 2 * w, long, 2 * d).translate(0, middle + (s * long) / 2, 0));
   return [...rooms, ...slopes];
 }
 

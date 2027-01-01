@@ -138,7 +138,8 @@ export class Hud {
     }
     this.showHealth(p);
     this.showShield(p);
-    $('cross').style.setProperty('--gap', `${7 + spread}px`);
+    const gap = `${(7 + spread).toFixed(2)}px`; // finer than anybody can see, and written only when it changes: the browser lays out the page again each time
+    if (this.last.gap !== gap) $('cross').style.setProperty('--gap', this.last.gap = gap);
     this.showAmmo(p);
   }
 

@@ -12,6 +12,42 @@ Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel 
 | Pistons | 9.8, 9.9 ms | 9.3, 9.2 ms |
 | Market Day | 9.8, 9.9 ms | 9.5, 9.5 ms |
 
+## Faster drawing (0.36.1)
+
+On the owner's laptop in Edge, with nothing else running. Before is 0.36.0. RTX is the RTX 3050 Ti of the same laptop. Earlier runs, while other work kept the laptop busy, gave higher times and the same order.
+
+One picture at 1920 x 1080 on its way to the screen, 12 cards each at 4 against 4, 4 cards in Shoebox:
+
+| Card, arena | Before | After |
+| --- | --- | --- |
+| Intel UHD, Flamingo Crossing, 4 against 4 | 15.0 ms | 12.2 ms |
+| Intel UHD, Shoebox, 1 against 1 | 12.2 ms | 9.3 ms |
+| RTX, Flamingo Crossing, 4 against 4 | 2.9 ms | 2.5 ms |
+
+- Most of it comes from the glow in the last step and 10 bits before the smoothing. A shadow map without colour and a canvas that one cannot see through save about 0.5 ms each on Intel.
+- On Intel, about half of a picture is spent after the scene, also in an empty arena.
+- 11 bits per colour for the scene: about 3 ms more, but what is just bright enough to glow falls below the limit by rounding. Not in the game.
+- No gain: fewer reads for the smoothing, no work for the lights of explosions while they are off, characters before the arena, fewer calls to the graphics card.
+
+Start of the page with nothing kept in the browser, and the picture that takes longest after GO:
+
+| Intel UHD, middle of 5 | Normal | Processor slowed down to a quarter |
+| --- | --- | --- |
+| First picture of the match behind the menu | 1.8 > 1.1 s | 3.5 > 2.5 s |
+| Longest standstill until then | 1.07 > 0.61 s | 1.66 > 1.56 s |
+| Longest picture after GO | 123 > 21 ms | 225 > 85 ms |
+
+Arenas in their largest version, Intel UHD:
+
+| | Before | After |
+| --- | --- | --- |
+| Building one, middle of 54 | 68 ms | 14 ms |
+| Building the slowest: before Waffle, after Stuck Again | 271 ms | 73 ms |
+| Arenas whose first picture takes more than 50 ms | 13 of 54 | 3 of 54: Laundry Day, The Carpet Is Lava, The Cat |
+| Memory of the shapes of all 54 | 620 MB | 171 MB |
+
+Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
+
 ## Many bullets
 
 Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, median of 80 pictures:

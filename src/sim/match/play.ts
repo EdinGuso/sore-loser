@@ -145,9 +145,9 @@ export class HostPlay extends LocalPlay {
     const { phase, phaseT } = this.match;
     if (phase === 'intro' || (phase === 'countdown' && !phaseT)) this.open();
     const events = super.step(mine);
-    let state: MatchState | null = null; // the same object for all guests, so it is packed only once
+    let state: MatchState | null = null; // the same object for all guests, so it is packed only once. link.send packs at once, so nothing in it needs a copy of its own
     for (const { guest: { link }, sync } of this.guests) {
-      const msg = sync.after(() => state ??= this.match.save(), events, link.busy && this.match.phase !== 'matchOver');
+      const msg = sync.after(() => state ??= { ...this.match }, events, link.busy && this.match.phase !== 'matchOver');
       if (msg) link.send(msg);
     }
     // Only in a fight: before it, some computers need a moment for the new arena.

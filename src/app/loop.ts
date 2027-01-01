@@ -185,6 +185,8 @@ export function frame(now: number): void {
     range.update();
   }
   if (mode === 'paused' && !lobby?.online) scribble(settings.calm ? DONE : (now - pausedAt) / 1000);
+  // These screens have no gap. In the pause one sees the picture, also when it is open over the cards. The first picture of a match is always drawn, because it takes a moment.
+  view.idle = drawn && (mode === 'join' || mode === 'message' || mode === 'lobby' || (mode === 'play' && !$('pick').hidden));
   view.render(match, acc / DT, dt, real, clock, attract());
   if (!drawn) { drawn = true; last = performance.now(); }
   surround(match, { view, sound }, running && !attract());
