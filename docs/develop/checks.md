@@ -1,6 +1,6 @@
 # Checks
 
-`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request. The checks need Node.js 22.18 or newer.
+`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request. The checks need Node.js 22.18 or newer. The automatic tests run only in Microsoft Edge.
 
 | Command | Fails when |
 | --- | --- |

@@ -13,7 +13,7 @@ One line for each folder here:
 
 ## Where to change things
 
-What a new card, arena or text needs is in CLAUDE.md, under Content and Words. The type-check and the tests name most of what is missing.
+What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Content and Words. The type-check and the tests name most of what is missing.
 
 | File | Content |
 | --- | --- |

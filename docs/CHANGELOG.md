@@ -1,6 +1,6 @@
 # Changelog
 
-Decisions and their reasons, newest first. Pull requests hold the details of each change.
+Decisions and their reasons, newest first. Pull requests hold the details of each change. When this page gets longer than about 200 lines, its oldest days move to a file of their own in changelog/. Do that only on the lowest open branch, because git keeps the lines of both sides.
 
 ## 2027-01-01
 

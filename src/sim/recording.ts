@@ -8,7 +8,7 @@ import type { Wire } from './sync.ts';
 
 /*
  * A match is fully decided by its rules, its seed, the commands of all players and the card picks. So a
- * recording of those replays the match exactly, without graphics. See "Report and fix a bug" in README.md.
+ * recording of those replays the match exactly, without graphics. See docs/develop/bugs.md.
  */
 export interface Recording {
   format: 2; date: string; seed: number; rules: Rules;
