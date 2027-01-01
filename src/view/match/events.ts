@@ -1,4 +1,5 @@
 import { CARDS } from '../../sim/cards/cards.ts';
+import { fried } from '../../sim/cards/powers.ts';
 import { POWER } from '../../sim/config.ts';
 import { dist } from '../../sim/math.ts';
 import { gravityAt } from '../../sim/mechanics.ts';
@@ -16,6 +17,8 @@ import type { View } from './view.ts';
 
 const facing = ({ yaw, pitch }: Player): V3 => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
 
+/** Whether the own shield stood still in the last picture, see `fried`. */
+let still = false;
 /** The sound of the place itself, for the player on screen. on: false while nothing should be heard. */
 export function surround(match: Match, { view, sound }: { view: View; sound: Sound }, on: boolean): void {
   const at = match.players[view.watch].pos, place = view.world.arena, heat = heatOf(match), { phase, score, fights, rules } = match;
@@ -27,6 +30,9 @@ export function surround(match: Match, { view, sound }: { view: View; sound: Sou
   if (phase === 'intro') return; // from up there one hears nothing
   for (const p of place.alarms) sound.alarm(p, match, view);
   for (const { what, at } of view.cat.voices) sound.cat(what, at, match, view);
+  const me = match.players[view.me], was = still;
+  still = fried(me);
+  if (was && !still && me.alive && me.blockCd > 0) sound.loads(); // not when a new fight has begun
 }
 
 type Screen = { view: View; hud: Hud; sound: Sound };
@@ -235,7 +241,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.world.pulse(e.pos);
       fx.splash(e.pos, e.saved ? '#b9c9ff' : view.world.fieldColor());
       char(e.id).bounce(7);
-      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved) hud.toast(t('Fall blocked')); }
+      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved) hud.toast(t('Fall blocked. No shield until you land')); }
       break;
     case 'death':
       fx.death(e.pos, color(e.id));

@@ -2,7 +2,7 @@
 import { CARDS, TIERS } from '../../sim/cards/cards.ts';
 import type { CardId } from '../../sim/cards/cards.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
-import { beforeVacuum } from '../../sim/cards/powers.ts';
+import { beforeVacuum, fried } from '../../sim/cards/powers.ts';
 import { cardName, t } from '../../words/words.ts';
 import { bigEyes, FOE, headshot, INK, ME, OUT, shout, skinOf } from '../draw.ts';
 import type { Face } from '../draw.ts';
@@ -18,6 +18,9 @@ const LOW = 25; // health from which the whole mouth turns red
 const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
 /** Stands on the shield until somebody has blocked for the first time: a mouse, and its right button is the one to press. */
 const RIGHT_MOUSE = `<g class="hint"><g transform="translate(9 -84) rotate(10) scale(.88)" stroke="${INK}" stroke-width="9" stroke-linejoin="round"><path d="M0-62c24 0 36 15 36 37v28c0 22-12 37-36 37s-36-15-36-37v-28c0-22 12-37 36-37z" fill="#fff"/><path d="M0-62c24 0 36 15 36 37v9H0z" fill="${RED}"/><path d="M-36-16H0"/></g></g>`;
+
+/** The shield that loads only after a landing, see `fried`: in two parts, and an arrow down to the ground. */
+const BROKEN = `<g fill="#a99e94" stroke="${INK}" stroke-width="14" stroke-linejoin="round"><path d="M0-50-42-35v29c0 30 18 45 42 56l-9-27 14-17-16-16 13-18z" transform="translate(-15 2) rotate(-11)"/><path d="M0-50 42-35v29c0 30-18 45-42 56l-9-27 14-17-16-16 13-18z" transform="translate(15 2) rotate(11)"/></g>${[[INK, 24], ['#fff', 11]].map(([color, width]) => `<path d="M0-30V9M-16-6 0 11 16-6M-25 31H25" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}`;
 
 /** The cards of a player as small scraps of paper with a picture. names: with the name below. */
 export function miniCards(p: Player, names = false): HTMLElement[] {
@@ -212,11 +215,11 @@ export class Hud {
     }
   }
 
-  private showShield({ blockT, blockCd, stats }: Player): void {
-    const state = blockT > 0 ? 'active' : blockCd > 0 ? 'charging' : 'ready', hint = state === 'ready' && !this.hasBlocked, d = 'M0-50 42-35v29c0 30-18 45-42 56-24-11-42-26-42-56v-29z';
+  private showShield(p: Player): void {
+    const { blockT, blockCd, stats } = p, state = blockT > 0 ? 'active' : blockCd <= 0 ? 'ready' : fried(p) ? 'fried' : 'charging', hint = state === 'ready' && !this.hasBlocked, d = 'M0-50 42-35v29c0 30-18 45-42 56-24-11-42-26-42-56v-29z';
     const rays = (width: number, color: string): string => Array.from({ length: 12 }, (_, i) => `<path d="M0-64v-16" transform="rotate(${i * 30})" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`).join('');
     const drawn = this.set('shield', state + hint, state === 'active' ? `${rays(20, INK)}${rays(10, GOLD)}<path d="${d}" fill="${GOLD}" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>`
-      : state === 'ready' ? `<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>${hint ? RIGHT_MOUSE : ''}`
+      : state === 'ready' ? `<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/>${hint ? RIGHT_MOUSE : ''}` : state === 'fried' ? BROKEN
         : `<clipPath id="shieldForm"><path d="${d}"/></clipPath><path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/><g clip-path="url(#shieldForm)"><rect x="-50" y="52" width="100" height="104" fill="#a99e94"/></g><text y="24" font-size="70" text-anchor="middle" fill="#fff" stroke="${INK}" stroke-width="13" paint-order="stroke"></text>`);
     if (drawn) {
       $('shield').setAttribute('class', state);

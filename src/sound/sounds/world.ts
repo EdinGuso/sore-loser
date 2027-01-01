@@ -58,6 +58,12 @@ export const WORLD_SOUNDS = {
     const o = sine(), o2 = sine();
     layer(out, 0, 0.6, 1, (t) => { const k = 146.8 + 293.7 * join(t, 0, 0.18); return (o(k) + 0.5 * o2(k * 1.5)) * rise(t, 0.01) * fall(t, 0.14); });
   } },
+  /** The shield is plugged in again: a click, and then it climbs. */
+  loads: { versions: 1, rate: DARK, sec: 0.34, drive: 1.2, end: 0.06, make([out], r) {
+    const o = sine(), o2 = sine();
+    hiss(out, 0, 0.03, 0.5, r, 'bp', () => 1800, 1.5, (t) => fall(t, 0.005));
+    layer(out, 0.03, 0.3, 1, (t) => { const k = 220 + 440 * join(t, 0, 0.2); return (o(k) + 0.35 * o2(k * 2)) * rise(t, 0.02) * fall(t, 0.1) * (0.6 + 0.4 * Math.sin(t * 2 * Math.PI * 22)); });
+  } },
   /** A gate is about to move. */
   alarm: { versions: 1, rate: DARK, sec: 0.16, make([out], r) { ring(out, 0, 1, [[988, 0.03, 1], [1976, 0.015, 0.4], [2700, 0.008, 0.3]], r, 0.001); } },
 
