@@ -17,7 +17,7 @@ test('all arenas that fit are played in turn, never one twice in a row', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const m = new Match(cleanRules({ rounds: 999, fights: 5, teams: teamsOf(a, b) }), seed), played: number[] = [];
       while (played.length < 3 * fit.length) {
-        while (m.phase !== 'fight') { m.phaseT = 99; wait(m); for (const p of m.picks) m.pick(p.id, 0); } // 99: no waiting between the fights
+        while (m.phase !== 'fight') { m.phaseT = 99; wait(m); for (const p of m.picks) m.pick(p.id, 0); for (const p of m.players) p.cards = []; } // 99: no waiting between the fights. No cards, because every offer compares them all
         played.push(m.arenaIndex);
         for (const p of m.players) if (p.team) Object.assign(p, { alive: false, hp: 0 });
         wait(m);
