@@ -42,6 +42,8 @@ const pane = (x: number, y: number, z: number, wide: number): Box[] => pair(skin
 /** A wall of a house. It hides the back of the rooms from the other side of the street, so sooner or later somebody has to go over. */
 const inner = (x: number, y: number, z: number, long: number): Box[] => pair(skin('house', cover(x, y, z, 0.4, 3.4, long)));
 const plank = (y: number, z: number, long: number): Box[] => pair(skin('plank', floor(0, y, z, long, 1.6, 0.4)));
+/** The ground in the middle of the street reaches into the energy field. Or whoever falls beside it is thrown up below it again and again. */
+const island = (w: number, d: number): Box => floor(0, 0, 0, w, d, 10.8);
 const gnome = (x: number, z: number): Box[] => pair(skin('gnome', cover(x, 0, z, 1.2, 1.9, 1.2)));
 /** Both houses: near is half the street, rooms how deep they are, garden how deep the yard behind them is. That one is open to the sky: everybody starts there, and its lift pads are the stairs. */
 const house = (near: number, rooms: number, garden: number, long: number): Box[] => {
@@ -140,7 +142,7 @@ export const HOME_ARENAS = named([
     text: 'Two houses, one narrow street, and everybody can look inside.',
     palette: { sky: '#12204a', low: '#e0d0a0', body: '#c0a89c', top: '#a89c8c', cover: '#8a2f6a', glow: '#fff0b8', accent: '#ff4f9a', field: '#1fa08a' },
     boxes: [
-      ...house(3.2, 6.4, 4, 15), floor(0, 0, 0, 3, 6, 1.2), ...inner(-9.4, 0, 0, 7.4), ...inner(-9.4, 4, 1.6, 7),
+      ...house(3.2, 6.4, 4, 15), island(3, 6), ...inner(-9.4, 0, 0, 7.4), ...inner(-9.4, 4, 1.6, 7),
       ...pane(-3.4, 0, -4.8, 4.6), ...pane(-3.4, 0, 5.4, 3.6), ...pane(-3.4, 4, 0, 5.4),
       ...sofa(-5.4, 0, 0.8), ...fridge(-6.6, 0, -5.4), ...bath(-5.6, 4, -1.4), ...wardrobe(-6.8, 4, 2.8), ...chimney(-8, 8, -4.6), ...speaker(-4.6, 8, 3.4), ...sofa(-5, 8, -2.4), ...gnome(-12.8, 6.6),
       ...plank(4, -5.6, 6.4),
@@ -149,7 +151,7 @@ export const HOME_ARENAS = named([
     spawns: spawns([-11.8, 0, -1.4], [-11.8, 0, 1.4], [-11.8, 0, -3.3], [-11.8, 0, 3.3]),
     large: {
       boxes: [
-        ...house(4, 7, 4.6, 34), floor(0, 0, 0, 4, 9, 1.2), ...[-8, 8].flatMap((z) => inner(-10.8, 0, z, 10)), ...inner(-10.8, 4, -6.4, 9), ...inner(-10.8, 4, 6.4, 9),
+        ...house(4, 7, 4.6, 34), island(4, 9), ...[-8, 8].flatMap((z) => inner(-10.8, 0, z, 10)), ...inner(-10.8, 4, -6.4, 9), ...inner(-10.8, 4, 6.4, 9),
         ...pane(-4.2, 0, -14, 5), ...pane(-4.2, 0, 7, 5), ...pane(-4.2, 4, -4.6, 5), ...pane(-4.2, 4, 14, 5),
         ...sofa(-6.4, 0, -8), ...fridge(-7.4, 0, -1.8), ...wardrobe(-7.6, 0, 5.6), ...sofa(-6.4, 0, 12.6), ...bath(-6.4, 4, -13.4), ...wardrobe(-7.4, 4, -4.6), ...sofa(-6.4, 4, 1.6), ...fridge(-7.4, 4, 13.4),
         ...chimney(-9.4, 8, -9), ...speaker(-5.6, 8, -7), ...speaker(-5.6, 8, 5), ...sofa(-6.6, 8, 11), ...bath(-7.4, 8, -1), ...gnome(-14.6, -5), ...gnome(-14.6, 8.4),
