@@ -5,7 +5,7 @@ export const DOES = {
   '{n} s': '{n} sn',
   '{n} m': '{n} m',
   '{n}x': '{n}x',
-  // Tickets and receipts, src/view/chips.ts. Gun, You, Bullets, Block: headings of the receipts. What stands beside a symbol has very little room: to {n}, only {n}.
+  // Tickets and receipts, src/view/cards/chips.ts. Gun, You, Bullets, Block: headings of the receipts. What stands beside a symbol has very little room: to {n}, only {n}.
   'Gun': 'Silah',
   'You': 'Sen',
   'Bullets': 'Mermi',

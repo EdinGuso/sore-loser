@@ -39,11 +39,11 @@ Other rules win over it.
 - Never use Math.random or the clock. Use `rand(player)` for a player's shots and `match.rng` for the
   rest. The bot has its own numbers. Otherwise recordings do not replay and the guest predicts wrongly.
 - Use `sin`, `cos`, `atan2`, `asin` and `hypot` from math.ts, not from Math: browsers round those differently.
-- Change a match only through `step` and `pick` of a `Play` (src/sim/play.ts), or recordings miss it.
+- Change a match only through `step` and `pick` of a `Play` (src/sim/match/play.ts), or recordings miss it.
 - One step is always `DT`. Do not slow or skip steps for effects, do that in src/view.
 
 ## Version
-`VERSION` in src/sim/lobby.ts is the only place. Every pull request that changes the game raises it once, not one with only
+`VERSION` in src/sim/online/lobby.ts is the only place. Every pull request that changes the game raises it once, not one with only
 docs, tests or tools. A higher number sets the ones after it back to 0. Write the new version into the pull request.
 - Last number (0.9.1): looks, sound, texts, and fixes that leave the rules and the online messages alone.
 - Middle number (0.10.0): messages, match state, rules, cards, arenas or tuning values change, even in a fix. Otherwise an old open
@@ -52,13 +52,13 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 
 ## Online play
 - The host decides damage, deaths and match flow. The guest only predicts.
-- States travel as packed numbers (src/sim/wire.ts), one description for both directions. The type-check names
-  what is missing there, in `ONLY_HOST` (src/sim/sync.ts: which events only the host decides) and in `Match.load`, but not optional fields.
+- States travel as packed numbers (src/sim/online/wire.ts), one description for both directions. The type-check names
+  what is missing there, in `ONLY_HOST` (src/sim/online/sync.ts: which events only the host decides) and in `Match.load`, but not optional fields.
 - These fail without an error when forgotten:
-  - new `Player` field: set it back at the start of a fight in src/sim/match.ts, if it should not stay
-  - new event type: what it looks like goes to src/view/events.ts, the type-check names only its sound. If only the host decides it, add it to
-    `TOLD` in scripts/net-match.ts, or `check:net` does not notice when a guest never hears of it
-  - new switch in `Cmd`: add its bit to `flags` in src/sim/sync.ts
+  - new `Player` field: set it back at the start of a fight in src/sim/match/match.ts, if it should not stay
+  - new event type: what it looks like goes to src/view/match/events.ts, the type-check names only its sound. If only the host decides it, add it to
+    `TOLD` in scripts/checks/net-match.ts, or `check:net` does not notice when a guest never hears of it
+  - new switch in `Cmd`: add its bit to `flags` in src/sim/online/sync.ts
 - The type-check names a new setting in `Rules` that is missing in `cleanRules` or on the options screen. The host's choice is `Options`:
   only what was changed, so that a new normal value reaches everybody.
 - Everything from the other browser is untrusted. Validate it. Names go through `cleanName` and are written only with
@@ -70,22 +70,22 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - Matches are player-hosted. Keep the way to a server open: nothing in src/sim may need a page.
 
 ## Content
-- Cards are data in src/sim/cards.ts. `plus` adds up, `more` and `less` multiply, so the order never matters. A value gets
+- Cards are data in src/sim/cards/cards.ts. `plus` adds up, `more` and `less` multiply, so the order never matters. A value gets
   either whole amounts or percentages, never both, or a card cannot give exactly what it says. The words
-  of a ticket come from the numbers through `VALUES` in src/view/chips.ts.
-- Cards stack: check many copies. Values have no limit, except in `LIMITS` (src/sim/cards.ts) where the computer needs one. `max: 1` is for cards that
-  are only switched on. A card that gives a percentage for a while counts its copies, see `times` in src/sim/powers.ts. Host options and fun modifiers
+  of a ticket come from the numbers through `VALUES` in src/view/cards/chips.ts.
+- Cards stack: check many copies. Values have no limit, except in `LIMITS` (src/sim/cards/cards.ts) where the computer needs one. `max: 1` is for cards that
+  are only switched on. A card that gives a percentage for a while counts its copies, see `times` in src/sim/cards/powers.ts. Host options and fun modifiers
   come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
-- A new card needs an entry in src/sim/cards.ts, a look in src/view/looks.ts and a drawing in src/view/pictures.ts. A
-  new kind of value also needs an entry in `VALUES` in src/view/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/powers.ts, its numbers to `POWER` in
+- A new card needs an entry in src/sim/cards/cards.ts, a look in src/view/characters/looks/looks.ts and a drawing in src/view/cards/pictures.ts. A
+  new kind of value also needs an entry in `VALUES` in src/view/cards/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/cards/powers.ts, its numbers to `POWER` in
   src/sim/config.ts.
 - What a card leaves in the world (slime, an open vacuum cleaner, a waiting echo, a piano) is a bullet with a `mode` or a `look`.
   So it is saved, sent, limited and removed without extra code.
 - What cards and players do must use `m.boxes` (moves and breaks), `m.speed` and `m.gravityAt`, not the
-  plain values of the arena and config.ts. tests/together.test.ts has examples.
-- No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/powers.ts), where the other cards are in.
+  plain values of the arena and config.ts. tests/match/together.test.ts has examples.
+- No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/cards/powers.ts), where the other cards are in.
 - New effects need a weaker version for `calm`.
-- A new mechanic of an arena needs a line in src/view/lines.ts. The type-check names it when it is missing.
+- A new mechanic of an arena needs a line in src/view/arenas/lines.ts. The type-check names it when it is missing.
   An arena with a trick of its own gets its own line there, by the `skin` of its blocks. Nothing names it.
 - A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. A test names an arena without one, not one with an old photo. Nothing names its missing row in docs/play/arenas.md.
 - The papers beside the card pick show a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
@@ -94,7 +94,7 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 ## Words
 - The game speaks English and Turkish. English stands in the code and is the key to its Turkish in src/words. Every text that somebody can see or a screen reader can read goes
   through `t('English {hole}', { hole })`, or has the type `Plain` in data and goes through `t` where it is shown. Names of cards and arenas: `cardName`, `arenaName`.
-- The type-check names a card, arena, line, option or text of `t` without Turkish. `tests/words.test.ts` names the texts of index.html and sentences that go around `t`.
+- The type-check names a card, arena, line, option or text of `t` without Turkish. `tests/view/words.test.ts` names the texts of index.html and sentences that go around `t`.
 - Turkish has its own jokes, never word for word. Casual, with "sen". No ending behind a hole, because it changes with the word before it.
 - src/sim knows no language, and nothing about it is sent: friends with different languages play together. Browser tests run in English.
 - What draws a text has to draw it again when the language changes, also behind the pause: `setLanguage` in src/main.ts.

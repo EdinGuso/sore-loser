@@ -1,13 +1,13 @@
-import { ARENAS } from './arenas.ts';
-import { limit } from './cards.ts';
-import type { Stats } from './cards.ts';
+import { ARENAS } from './arenas/arenas.ts';
+import { limit } from './cards/cards.ts';
+import type { Stats } from './cards/cards.ts';
 import { FALL } from './config.ts';
 import { clamp } from './math.ts';
 
 /**
  * The settings of one match as plain data. The match gets them once, a recording keeps them, and the host sends
  * them to the guests before the start. A new setting needs a line here and one in cleanRules, and to show up on the
- * options screen one in src/view/options.ts. Numbers are for fine tuning, fun modifiers for extremes.
+ * options screen one in src/view/menus/options/options.ts. Numbers are for fine tuning, fun modifiers for extremes.
  */
 export interface Rules {
   /** Rounds that win the match. */

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ARENAS } from '../../src/sim/arenas.ts';
+import { ARENAS } from '../../src/sim/arenas/arenas.ts';
 
 // A page for each size, so that none has to keep the pictures of all of them. GitHub's machines draw slowly, so there is far more time than needed.
 for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every arena that has one']] as const) {

@@ -26,7 +26,7 @@ The whole picture takes 12.5 ms without bullets, 13.5 ms with 1170 and 19.8 ms w
 
 ## Build-up of a match
 
-`heatOf` (src/view/heat.ts) drives how wild pictures and sound are. Worked out for matches with two fights a round of 10 s each, as a share of the time
+`heatOf` (src/view/match/heat.ts) drives how wild pictures and sound are. Worked out for matches with two fights a round of 10 s each, as a share of the time
 in fights, before (by number of rounds and cards) and now (by share of the match). Even: both teams win rounds in turns, each 2 : 1. One-sided: one team wins everything.
 
 | Rounds to win | Course | Above 0.5: before, now | At the maximum: before, now | Maximum first reached after: before, now | Average: before, now |

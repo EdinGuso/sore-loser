@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { ARENAS } from '../../src/sim/arenas.ts';
+import { ARENAS } from '../../src/sim/arenas/arenas.ts';
 import { guest, host, open, openFrozen, play, until, watch } from './page.ts';
 
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { ARENAS, fits } from '../../src/sim/arenas.ts';
-import { CARDS } from '../../src/sim/cards.ts';
-import type { CardId } from '../../src/sim/cards.ts';
+import { ARENAS, fits } from '../../src/sim/arenas/arenas.ts';
+import { CARDS } from '../../src/sim/cards/cards.ts';
+import type { CardId } from '../../src/sim/cards/cards.ts';
 import { FUN_IDS } from '../../src/sim/rules.ts';
 import { guest, host, open } from './page.ts';
 

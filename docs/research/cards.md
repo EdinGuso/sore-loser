@@ -2,7 +2,7 @@
 
 ## Damage that grows with a shot (0.17.0)
 
-`node scripts/balance.ts "<build>,<card>" "<build>"`, 900 fights one against one for each number, +-3.3 points, on 2026-12-29: how often a build with the card wins against the same build without it.
+`node scripts/checks/balance.ts "<build>,<card>" "<build>"`, 900 fights one against one for each number, +-3.3 points, on 2026-12-29: how often a build with the card wins against the same build without it.
 Strong shots: two rare Big Shots and Glass Jaw. Scatterbrain: epic and rare. One and Done: with Glass Jaw. Late mix: eight rare cards. Big magazine: two rare Deep Pockets.
 
 | Card | No other cards | Strong shots | Scatterbrain | One and Done | Late mix | Big magazine |
@@ -49,7 +49,7 @@ One of the players has the card and three random ones, the others four random on
 
 ## The 16 cards from 60 to 75
 
-One copy against no cards, 1,800 fights between normal bots in 13 arenas, +-2.4 points (`node scripts/balance.ts <card>`). 50% means that a card
+One copy against no cards, 1,800 fights between normal bots in 13 arenas, +-2.4 points (`node scripts/checks/balance.ts <card>`). 50% means that a card
 changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare, 54 to 74% epic and 55 to 76% legendary.
 
 | Card | Tier | What it does | Wins |

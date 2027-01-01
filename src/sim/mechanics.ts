@@ -1,8 +1,8 @@
-import type { Area, Arena } from './arenas.ts';
+import type { Area, Arena } from './arenas/arenas.ts';
 import { BODY, DOLLS, DT, SHEETS } from './config.ts';
 import { add, clamp, dist, scale, v3 } from './math.ts';
 import type { Box, Move, V3 } from './math.ts';
-import type { Player } from './match.ts';
+import type { Player } from './match/match.ts';
 
 /*
  * What an arena does besides standing still. Everything here follows from the arena, the clock of the fight and

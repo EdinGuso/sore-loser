@@ -1,4 +1,4 @@
-import type { ArenaName } from '../sim/arenas.ts';
+import type { ArenaName } from '../sim/arenas/arenas.ts';
 
 /** Name of every arena in Turkish, and its text for people who choose. Where nothing special happens, the introduction shows the text: then it is shorter than 45 letters. */
 export const ARENA_NAMES: Record<ArenaName, readonly [name: string, text: string]> = {
@@ -58,7 +58,7 @@ export const ARENA_NAMES: Record<ArenaName, readonly [name: string, text: string
   'Belly Flop': ['Göbek Havası', 'Tramplenin ucuna koş, seni karşıdaki tramplene fırlatsın. Göbek üstü düşme.'],
 };
 
-/** What is special in an arena, for src/view/lines.ts. Shorter than 45 letters. */
+/** What is special in an arena, for src/view/arenas/lines.ts. Shorter than 45 letters. */
 export const LINES = {
   'Lift pads: they lead to the tunnels above': 'Trambolin: seni üstteki tünellere atar',
   'Lift pads: step on one and fly': 'Trambolin: üstüne bas, uç',

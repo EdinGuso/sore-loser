@@ -2,8 +2,8 @@ import { atRate, clamp, dice, empty, finish, paste, SR } from './dsp.ts';
 import type { Body, Sides } from './dsp.ts';
 import { DRUMS, TONES } from './instruments.ts';
 import type { DrumName, ToneName } from './instruments.ts';
-import { SOUNDS } from './sounds.ts';
-import type { Recipe, SoundName } from './sounds.ts';
+import { SOUNDS } from './sounds/sounds.ts';
+import type { Recipe, SoundName } from './sounds/sounds.ts';
 
 /** A finished sound, as it goes from the worker to the page. */
 export interface Made { id: string; rate: number; sides: Sides }
