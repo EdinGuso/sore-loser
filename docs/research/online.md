@@ -1,0 +1,71 @@
+# Online play
+
+## More than two players
+
+Measured with bots on an i9-11900H while other work was running (`npm run check:sim`, which is gone since, and `npm run check:net`). The JSON values are from an earlier copy with 4 cards each.
+
+| Players | Rules per step | Bots per step | Host upload as JSON | Host upload, packed |
+| --- | --- | --- | --- | --- |
+| 2 | 0.004 ms | 0.003 ms | 0.5 to 0.9 Mbit/s | 0.08 Mbit/s |
+| 4 | not measured | not measured | 7.6 Mbit/s | 0.4 Mbit/s |
+| 8 | 0.011 ms | 0.007 ms | 37 Mbit/s | 1.8 Mbit/s |
+
+Eight players with many cards, 170 ms ping, median and worst 5% of the steps. A step may take 16.7 ms:
+
+| Cards each | Most bullets | Largest state | Rules | Packing | One guest, with prediction |
+| --- | --- | --- | --- | --- | --- |
+| 10 mixed | 150 | 5 KB | 0.08, 0.17 ms | 0.1, 0.2 ms | 0.4, 1.0 ms |
+| 20 mixed | 412 | 12 KB | 0.2, 0.4 ms | 0.3, 0.4 ms | 1.4, 2.2 ms |
+| 15, all for more bullets | 1109 | 32 KB | 0.2, 0.6 ms | 0.5, 1.0 ms | 1.4, 3.3 ms |
+
+- Before walls far away were skipped early, the guest needed 9.9 and 19.6 ms in the last two rows. Larger arenas and more cards make this worse again, so measure then.
+- A picture with 8 players and 8 cards each takes 13 ms in Pistons and 14 ms in Market Day at 1600 x 900 on Intel UHD graphics (median, worst 10% above 14 and 16 ms). Without cards 1 to 2 ms less.
+- Uneven teams of equal bots without cards, share of fights the smaller team won, 150 fights each, +- 4 points: 31% at 1 against 2, 31% at 2 against 3, 45% at 3 against 4. Without the extra health: 13% at 2 against 3, 16% at 3 against 4.
+- Half of the home connections in [Germany](https://telecomlead.com/broadband/germany-isp-performance-2026-deutsche-glasfaser-tops-broadband-speeds-as-fiber-rollout-accelerates-126828) upload less than about 38 Mbit/s.
+- Every guest needs a direct connection to the host. In [data from 2015-16](https://webrtchacks.com/usage-stats/), 22% of sessions needed a relay.
+
+**Player-hosted or server:** hosting by a player is free and works for 8. But the match ends when the host leaves, the host can cheat, and every guest has to reach the host directly. A server solves all three. It starts to make sense from about 5 players.
+
+| Server | Price | Browser connection |
+| --- | --- | --- |
+| [Fly.io](https://docs.fly.io/about/pricing) (best fit: runs `src/sim` in plain Node) | from $2.19 a month plus traffic, about 2 cents per hour with 8 players (estimate) | WebSocket |
+| [Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) | free for about 1 to 2 hours a day with 8 players, then from $5 a month. Not known whether it keeps 60 steps per second | WebSocket |
+| [Hetzner CPX02](https://www.hetzner.com/cloud/regular-performance/) | from EUR 5.49 a month plus VAT | any, managed by ourselves |
+
+## Host advantage
+
+Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 points:
+
+| Delay (ping) | Before | After |
+| --- | --- | --- |
+| 40 ms | 56% | 49% |
+| 80 ms | 63% | 50% |
+| 150 ms | 69% | 50% |
+
+- Causes: the guest aimed at a guessed position, and saw enemy bullets late. Each was worth about 10 points at 80 ms.
+- `REWIND` far away is 0.75 because, without cards, 1 gave the guest the advantage (host 43%) and 0.5 the host (56 to 63%).
+- That was measured in open arenas. In closed ones half of all hits happen within 5.5 m, and there the host won 61% at 150 ms, in The Archive 69%. One share for all distances is never right: with 1 it was 53% in closed arenas, but 45% in open ones.
+  So the share is 1 while the nearest opponent is within 9 m, and 0.75 from 16 m on. All 30 arenas for one against one, cards without effect, 13,500 fights each (200 and 250 ms: 3,000 and +- 1 point), +- 0.5 points, on 2026-12-29:
+
+| Delay (ping) | 0.75 everywhere | 1 up to 9 m, 0.75 from 16 m |
+| --- | --- | --- |
+| 0 ms | 53.1% | 52.5% |
+| 80 ms | 55.1% | 49.4% |
+| 150 ms | 55.7% | 49.5% |
+| 200 ms | 57.7% | 53.6% |
+| 250 ms | 64.1% | 65.3% |
+| 150 ms, bots that never block or dodge a bullet, 6,700 fights | 56.0% | 53.1% |
+
+- Single arenas still lean to one side at 150 ms: The Archive 57%, Glass House 40%. Without a network they are even, so it comes from the delay.
+- Two of the nine arenas for jumping (0.33.0) lean to the guest, measured with an early version of the bots of 0.32.0: at 150 ms the host won 42.3% of 1,317 fights in Flying Trapeze and 43.0% of 1,336 in Walk the Plank, without a network 50.6 and 49.0%. The other seven: 45.8 to 54.0%.
+- Not the cause: the new bots (with the bots of 0.17 still 58% in the six worst arenas), things that move, and who sees the other first.
+- In teams with 150, 0 and 80 ms for the guests, the host's team won 46.5% of 1,833 fights two against two (before 53.4% of 1,087), and 49.6% instead of 56.7% three against three (about 260 fights each).
+- Limits: above 150 ms the advantage returns. The furthest hits on a host who had reached cover, with a guest at 5 m who aims at the corner: 0.25 m behind it at 80 ms (before 0.10 m), 0.85 m at 150 ms (before 0.55 m), and 1 m at 250 ms or with many
+  late messages, as before. At 20 m nothing changed.
+- The rule uses only the shooter's own delay, so it also fits more players: a pair without delay won 49% of 253 fights against a pair with 80 and 150 ms.
+
+## Very long matches
+
+34 matches between bots to 30 and 60 to 3 that started with 30 cards each, from 1 against 1 to 4 against 4: at the end up to 59 cards each. Every match ended, no broken numbers, and everything
+reached the guest. Fights lasted 3 to 13 s in the middle, 40 s at most. At most 740 bullets and 23 KB for a state, 0.01 to 0.17 ms per step. Once a player had 142 bullets in the air instead of 141 because of
+blocked ones, which does no harm.

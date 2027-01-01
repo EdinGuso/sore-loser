@@ -1,0 +1,27 @@
+# Checks
+
+`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request. The checks need Node.js 22.18 or newer.
+
+| Command | Fails when |
+| --- | --- |
+| `typecheck` | Types do not fit, a card is incomplete, a text has no Turkish, or `src/sim` uses something that only browsers have |
+| `check:bugs` | A bug that was fixed before comes back (`tests/bugs/`), a recording no longer replays exactly, a card does not do what it says, its ticket says something else than its numbers, it cannot be seen on the character or does not work with an arena or option, host and guests do not get from joining to a rematch, an option does not do what it says, a rule of team matches is broken, an arena has no photo, a place to get stuck or a side with an advantage in its layout, a sound is broken or too loud, or the music has a hole |
+| `check:rules` | Players doing random things with random cards, teams and settings break a rule, for example more health than the maximum, or a part of the state does not reach a guest |
+| `check:balance` | One of the 12 strongest known builds wins more than 90% against builds of the same tiers, or fights do not end |
+| `check:fingerprints` | Eight fixed matches play differently than before, or a ticket or a number of a card, an arena or `src/sim/config.ts` is not the one in `tests/numbers.txt` |
+| `check:arenas` | A fight between bots, alone or in teams, does not end by itself within 3 minutes in one of the arenas, or bots in teams stand still too often. Warns when one side wins too often. `npm run check:arenas -- 200 Ring` plays more fights in one arena |
+| `check:net` | A host and up to 7 guests disagree with simulated delays and late messages, in any arena, or a guest does not hear of every hit, knock-out, broken glass, card effect, picked card, and start and end of a fight |
+| `check:fair` | Equal bots win clearly more often as host than as guest, or the other way round. Also in teams where everyone has another delay |
+| `check:browser` | A solo match or the replay of its recording, the shooting range, keyboard and mouse, aiming, drawing all bullets, a match of 4 against 4, the picture of every arena, the options, health as teeth, the sounds, a game of a host with two guests or the published version does not work in a real browser |
+
+`node scripts/balance.ts` lets equal bots play every card against no cards, or one build against another: `node scripts/balance.ts one,glass,big rush`. With `same` instead of the second build, the opponents have random cards of the same tiers. Bots aim badly and block too well, so a number is a question and not an answer.
+
+`check:fingerprints` also fails when the rules, cards, tickets, arenas, tuning values or the bot were changed on purpose. Then run `npm run fingerprints:update`, so the pull request shows what changed. In `tests/numbers.txt` it shows each changed number and ticket as one line: read them, because a typing mistake is saved like any other change.
+
+`npm run photos` makes the photos of the arenas for the options, or only some: `npm run photos -- "Ring" "The Cat"`. Run it after a new arena or when one looks different. It needs Microsoft Edge.
+
+The browser tests take several minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
+
+When a browser test fails, it saves a trace: every step with pictures and errors. Open it with `npx playwright show-trace <zip>`. With `--trace on`, a single test also saves the page at every step and the network traffic. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
+
+http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts with teams of 4 against 4, `?teams=2-3` with two against three. `?rounds=2` and `?fights=1` set how many rounds win the match and how many fights win a round. `?intro=0` leaves out the arenas before the fights. All of them work only in the local version.

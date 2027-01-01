@@ -1,0 +1,68 @@
+# Bots
+
+## Bots that find their way (0.19.0)
+
+Measured on 2026-12-29. A fight between bots in sketches of planned arenas with many walls, 24 fights each, at most 90 s. Median and longest in seconds, and how many were not over:
+
+| Sketch | Teams | Before | After |
+| --- | --- | --- | --- |
+| Cinnamon Roll, small | 1v1 | 60, 90, 8 not over | 16, 62 |
+| | 2v2 | 90, 90, 17 not over | 17, 37 |
+| Cinnamon Roll, large | 3v3 | 90, 90, 24 not over | 24, 49 |
+| | 4v4 | 90, 90, 24 not over | 24, 41 |
+| Cheese, small | 1v1 | 13, 63 | 13, 47 |
+| | 2v2 | 26, 79 | 16, 32 |
+| Cheese, large | 3v3 | 41, 90, 4 not over | 16, 27 |
+| | 4v4 | 46, 90, 2 not over | 17, 33 |
+| Snack Machine, small | 1v1 | 16, 90, 1 not over | 8, 21 |
+| | 2v2 | 18, 90, 1 not over | 8, 19 |
+| Snack Machine, large | 3v3 | 48, 90, 2 not over | 15, 29 |
+| | 4v4 | 49, 90, 2 not over | 16, 32 |
+| Bad Neighbours, small | 1v1 | 16, 83 | 13, 25 |
+| | 2v2 | 18, 61 | 15, 32 |
+| Bad Neighbours, large | 3v3 | 21, 35 | 20, 37 |
+| | 4v4 | 22, 36 | 22, 29 |
+
+- The 20 arenas of the game, 24 fights for the smallest and the largest teams, mean of all: median 15.9 s before and 15.3 s after, longest 34 s and 33 s, falls per fight 1.1 and 0.6, throws by a lift pad 0.7 and 1.6.
+- A new bot against an old one, 100 fights in each of 40 arenas and team sizes, both sides: the new one won 53.3%, +- 0.8. Most in Two Castles (66%), where old ones fell 9 times per fight with 4 against 4, now once. The three levels
+  are as far apart as before: normal wins 80% against easy (before 76%), hard 74% against normal (76%), 400 fights each.
+- Of equally long ways a bot takes the one on its left. With a fixed order, one side of Occupied won 53.7% of 2400 fights, now 49.6%, and 49.9% of 2000 in Glass House, +- 1.
+- When glass breaks, the grid is kept. The longest step in 20 fights of Dirty Dishes with 8 players was 5.4 ms, and 1 of 35,245 took more than 4 ms.
+- A step of the rules with bots takes 6 to 13% longer, with 8 players 0.095 ms instead of 0.087 ms. The grid takes 2 to 15 ms in most arenas and 20 to 30 ms in the large Dirty Dishes. It is made once, in the introduction before the fight. Since 0.32.0 it takes about twice as long, see below.
+  One search takes 0.05 to 0.3 ms, about one for each bot every two seconds at most.
+
+## Bots that get around better (0.32.0)
+
+Measured on 2026-12-31 against the bots of 0.28.3. All arenas, both layouts, with all team sizes they are made for, 40 fights each, 5520 fights of normal bots without cards. Number of fights in which a bot stayed on one spot without a shot, falls a fight, and the time to think for one step of one bot (in five arenas, 680 fights):
+
+| Teams | 4 s on one spot, before and after | 2 s on one spot | Falls | Thinking |
+| --- | --- | --- | --- | --- |
+| 1v1 | 1, 1 | 74, 7 | 0.23, 0.03 | 5.6, 8.2 us |
+| 2v2 | 5, 2 | 113, 30 | 0.42, 0.08 | 4.2, 6.1 us |
+| 3v3 | 61, 1 | 299, 34 | 0.43, 0.06 | 5.1, 7.7 us |
+| 4v4 | 61, 4 | 316, 50 | 0.54, 0.12 | 5.0, 7.8 us |
+| all | 128, 8 | 802, 121 | | |
+
+- What is left is The Cat, where bots wait on a paw until it comes up (5 of the 8 fights). The other three are one fight each in Pop-up Book, Kitchen Scales and Sock Drawer.
+- Falls in Springs two against two: 185 and 23 in 40 fights. In Bad Neighbours four against four, with the pads in its street: 5.3 and 0.1 a fight.
+- Everybody 150, 190 or 240% large, 68 layouts, 8 fights each: no fight over 60 s. Before, 22 of 3264 fights lasted that long (16 fights each). At exactly 300%, 12 of 544 do, all in Bad Neighbours one against one and Cheese three against three.
+- A new bot against an old one of the same level, whole matches with real cards, every fight played twice with sides changed, 3000 fights a line, share the new one wins (+- 1.7):
+
+| Level | 1v1 | 2v2 | 3v3 | 4v4 |
+| --- | --- | --- | --- | --- |
+| Easy | 51.4% | 52.5% | 52.0% | 52.2% |
+| Normal | 49.0% | 51.5% | 52.0% | 52.7% |
+| Hard | 50.9% | 49.6% | 50.6% | 51.3% |
+
+- The first version braked before every landing. In the air it flew 5.3 instead of 6.4 m/s, and normal and hard bots won only 46 to 47%. Without any braking on open ground, easy and normal ones won 53 to 54%. So each level keeps another part of its speed there (`swift` in `BOT`).
+- To work out the ways of an arena once takes 15 instead of 8 ms on average for normal size and 22 to 26 instead of 7 to 8 ms for large bodies (all arenas, shortest of 4 tries on a busy PC, longest 49 and 135 ms). Bit by bit in the introduction, the longest step there with 4 against 4 and 4 random cards each is 16 instead of 163 ms (60 fights),
+  and one against one 4 instead of 22 (29 fights). In the first step after it, all bots look for their first way at once: 8 ms in the middle, at most 38, before 1 and 4.
+- Somebody stands still for 45 s near something that moves or breaks, 30 places in each such arena, 1830 places in all: 9 were never hit before, 1 now (on the beam above the lift of Going Up). Shots a minute at them: 60 and 65 in Squeeze Box one against one. In Overpacked, Last Bus and Sock Drawer 3 to 5% fewer than before, in Going Up 11 to 15% more (150 places each).
+- Somebody who stays beside the end of the accordion in Squeeze Box: 16 to 34 shots a minute before, 0 with the first version, 27 to 50 now that its folds are no floors to ride on.
+- Steps over an edge, two against two, 336 fights a level: one fall in 11 (easy) and 42 fights (normal), none with hard ones, who all saved themselves. About 1.5 m beside the edge, and always up again after one fall. The first version went up to 6 m out, and 13% of its falls were two or three in a row.
+- A bot that did not get 7 m away from its start for more than 5 s, normal level, in Overpacked: 20% before, 60% in the first version and 0 of 200 now with 1 against 4, and 50%, 30% and 0 of 200 with 2 against 4 (200 fights each).
+- Most damage of slime and Vacuum Cleaners cannot be avoided, because slime near somebody bursts at once and a hole pulls almost as fast as people run: 114 and 105 damage a minute from slime, 88 and 78 from a Vacuum Cleaner.
+- Time that bots press against glass in Overpacked: 4.5% and 1.9%.
+- Bots that shot away glass in their way (0.32.0 to 0.34.2): only Overpacked and the large Occupied have a way that leads through glass, and they aimed at it in 0 to 3 of 100 fights.
+  Without that (0.35.0), against the bots of 0.34.2, whole matches, every fight played twice with sides changed: 49.9 to 50.1% in each level and team size (3000 fights each, +- 0.1), the same number of falls and of bots that stay on one spot for 4 s. In Overpacked, Occupied and Doll Shop alone 50.0% (36,000 fights each, +- 0.2), falls and stops the same, too. With all glass broken, their ways are as long as before in every arena.
+  Somebody who stood still in the middle stall of the large Occupied was hit until out after 13 s on average by three bots in 0.34.2, 90 without a way in there, and 7 now that the lift pad leads there (300 fights each).
