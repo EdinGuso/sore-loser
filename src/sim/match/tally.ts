@@ -20,9 +20,10 @@ export class Tally {
       else if (e.type === 'fallBounce') rows[e.id].falls++;
       else if (e.type === 'reflect') rows[e.id].reflects++;
       else if (e.type === 'hit') {
-        rows[e.id].taken += e.damage;
+        const cost = e.cost ?? e.damage;
+        rows[e.id].taken += cost;
         if (!foes(e.by, e.id)) continue;
-        rows[e.by].damage += e.damage;
+        rows[e.by].damage += cost;
         // Fire, helpers and blocked bullets are no shots of theirs. A bullet counts once, also when it goes through somebody or its blast reaches several.
         if (e.shot === undefined || this.landed.has(e.shot)) continue;
         this.landed.add(e.shot);

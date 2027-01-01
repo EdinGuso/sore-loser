@@ -31,6 +31,18 @@ test('the receipts show all that you have, and what a card changes', () => {
   assert.deepEqual(look(match(), 'box'), look(match()), 'nobody knows what is in the box');
 });
 
+// A new player read the arrow of a shorter reload, which pointed up because that is better, as "more".
+test('the arrow says whether the number gets higher or lower, whether that is good or not', () => {
+  const number = (text: string): number => parseFloat(text.replace('%', '')) * (/K/.test(text) ? 1000 : 1) * (/x$/.test(text) ? 100 : 1), seen = new Set<string>();
+  for (const rules of [{}, { fallDamage: 100 }]) for (const have of [[], ['guard.r', 'guard.r', 'guard.r']] as CardId[][]) for (const id of CARD_IDS) for (const v of valuesOf(match(rules, have), 0, id)) {
+    if (v.then === undefined) { assert.ok(v.up === undefined && v.better === undefined); continue; }
+    const [from, to] = [v.now, v.then].map(v.key === 'airJumps' ? parseFloat : number);
+    assert.ok(from !== to && v.up === to > from, `${id}: ${inWords(v)}`);
+    seen.add(`${v.up ? 'up' : 'down'} ${v.better === undefined ? 'same' : v.better ? 'better' : 'worse'}`);
+  }
+  assert.deepEqual([...seen].sort(), ['down better', 'down same', 'down worse', 'up better', 'up same', 'up worse']);
+});
+
 test('every value has the same place in every pick, and only what is not normal stands out', () => {
   const keys = (m: Match, card?: CardId): string => valuesOf(m, 0, card).map((v) => v.key).join(), strong = (m: Match): string => valuesOf(m, 0).filter((v) => !v.plain).map((v) => v.key).join();
   for (const id of CARD_IDS) assert.equal(keys(match({}, [id, id]), id), keys(match()), id);

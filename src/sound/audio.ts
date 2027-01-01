@@ -39,7 +39,8 @@ export class Sound {
   private shelf: Shelf = new Map();
   private volume = { all: 0, effects: 0, music: 0 };
   private clicked = false;
-  private engine: GainNode | null = null;
+  /** What runs all the time, each with its volume. */
+  private loops = new Map<SoundName, [AudioBufferSourceNode, GainNode]>();
   private heat = 0;
   private lastShot: number[] = [];
   private lastMark = -9;
@@ -77,28 +78,41 @@ export class Sound {
 
   /** Browsers only allow sound after a click or key press. */
   unlock(): void { this.clicked = true; this.wake(); }
-  private wake(): void { if (this.on) void this.ctx!.resume(); }
+  private wake(): void {
+    if (!this.on) return;
+    // While the sound was off, the volume of the loops stood still, maybe in the middle of a gust that is long over.
+    if (this.ctx!.state === 'suspended') for (const [, out] of this.loops.values()) out.gain.setValueAtTime(0, this.ctx!.currentTime);
+    void this.ctx!.resume();
+  }
   /** A page in the background draws no pictures, so nothing would turn the machines off. */
   background(hidden: boolean): void { if (hidden) void this.ctx?.suspend(); else this.wake(); }
   private get on(): boolean { return this.clicked && !!this.ctx && this.volume.all > 0; }
 
-  /** With every picture. machines: how loud they are here, from 0 to 1. light: whether the air is light. slow: whether pictures are. */
-  update(mood: Mood, heat: number, machines: number, light: boolean, slow: boolean): void {
+  /** With every picture. machines: how loud they are here, from 0 to 1. wind: how strong the gust is, from 0 to 1. light: whether the air is light. slow: whether pictures are. */
+  update(mood: Mood, heat: number, machines: number, wind: number, light: boolean, slow: boolean): void {
     this.heat = heat;
     if (!this.on) return;
-    const { ctx, mixer, shelf } = this, buffer = shelf.get(soundId('machines', 0));
+    const { mixer, shelf } = this;
     mixer.slow = slow;
     mixer.muffle(light);
     if (this.volume.music && shelf.has(toneId('choir', 72).id)) this.music.update(mood, heat); // the last instrument of the menu music
-    if (!this.engine && buffer) {
-      const s = ctx!.createBufferSource();
+    this.loop('machines', machines * 0.3);
+    this.loop('gust', wind * 0.22, 0.5 + 0.75 * wind);
+  }
+  /** Something that goes on and on. It begins when it is first heard. */
+  private loop(name: SoundName, gain: number, rate = 1): void {
+    const { ctx, mixer, shelf, loops } = this, buffer = shelf.get(soundId(name, 0)), now = ctx!.currentTime;
+    if (gain && buffer && !loops.has(name)) {
+      const s = ctx!.createBufferSource(), out = mixer.gain(0, mixer.fx);
       s.buffer = buffer;
       s.loop = true;
-      this.engine = mixer.gain(0, mixer.fx);
-      s.connect(this.engine);
+      s.connect(out);
       s.start();
+      loops.set(name, [s, out]);
     }
-    this.engine?.gain.setTargetAtTime(machines * 0.3, ctx!.currentTime, 0.12);
+    const [s, out] = loops.get(name) ?? [];
+    out?.gain.setTargetAtTime(gain, now, 0.12);
+    s?.playbackRate.setTargetAtTime(rate, now, 0.12);
   }
 
   private play(name: SoundName, how: How = {}): void { if (this.on && this.volume.effects) this.mixer.play(name, how); }

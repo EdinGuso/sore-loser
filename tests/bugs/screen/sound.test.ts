@@ -19,7 +19,7 @@ class Context {
   async resume() { this.state = 'running'; }
   async suspend() { this.state = 'suspended'; }
 }
-type Out = { ctx: Context; music: { band: { mood: string }; hole: (least: number) => void }; mixer: { shelf: Map<string, unknown> } } & Record<'set' | 'unlock' | 'update' | 'tick' | 'background', (...a: unknown[]) => void>;
+type Out = { ctx: Context; loops: Map<string, unknown>; music: { band: { mood: string }; hole: (least: number) => void }; mixer: { shelf: Map<string, unknown> } } & Record<'set' | 'unlock' | 'update' | 'tick' | 'background', (...a: unknown[]) => void>;
 class Quiet { onmessage = null; }
 /** A game with the sound on. */
 function start(worker: unknown, context: unknown = Context) {
@@ -35,7 +35,7 @@ const blocked = class { constructor() { throw new Error('blocked'); } };
 test('the game runs without sound when the browser refuses the worker or the sound', () => {
   for (const [worker, context] of [[blocked, Context], [Quiet, blocked]]) {
     const { sound } = start(worker, context);
-    sound.update('fight', 0.5, 1, false, false);
+    sound.update('fight', 0.5, 1, 1, false, false);
     sound.tick(1);
     sound.set(true, 1, 1, 1, true);
   }
@@ -52,6 +52,23 @@ test('a page in the background is silent, although it draws no pictures that cou
   void ctx.suspend();
   sound.background(false);
   assert.equal(ctx.state, 'suspended', 'the sound is off');
+});
+
+// Bug (2027-01-01): whoever turned the sound off in a gust and on again later heard the rest of that gust.
+test('after the sound was off, what runs all the time begins silent, and a click changes nothing while it is on', async () => {
+  const { sound, ctx } = start(Quiet), set: number[][] = [];
+  sound.loops.set('gust', [{}, { gain: { setValueAtTime: (...a: number[]) => set.push(a) } }]);
+  sound.unlock();
+  assert.deepEqual(set, []);
+  ctx.currentTime = 3;
+  for (const [off, on] of [[() => sound.set(true, 1, 1, 1, false), () => sound.set(false, 1, 1, 1, false)], [() => sound.background(true), () => sound.background(false)]]) {
+    off();
+    await ctx.suspend();
+    set.length = 0;
+    on();
+    assert.deepEqual(set, [[0, 3]]);
+    assert.equal(ctx.state, 'running');
+  }
 });
 
 test('no cymbal in the silence after the knock-out that decides the match, and a second knock-out does not end it early', () => {
