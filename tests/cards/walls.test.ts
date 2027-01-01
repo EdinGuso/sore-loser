@@ -77,6 +77,23 @@ test('the second blast hurts and throws as much as the first', () => {
   assert.deepEqual([hurt(2), hurt(1), hurt(0)], Array(3).fill(hurt(3)));
 });
 
+test('the ring of Clearance Sale and kept bullets leave nothing at a wall, and only the ring bounces', () => {
+  const m = fight('Crossing', [['sale', 'change', 'boom', 'cling', 'pack', 'back', 'bounce.r', 'loyal']]), [p] = m.players, all: GameEvent[] = [];
+  Object.assign(p.fx, { kept: 3, keep: 20 });
+  p.ammo = 2;
+  put(m, v3(0, 3, 7), v3(0, 35, 20));
+  step(m, { reload: true });
+  Object.assign(p, { ammo: 2, reloadT: 0, fireCd: 0 });
+  step(m, { fire: true, aim: v3(0, 0, 7) });
+  m.bullets = m.bullets.filter((b) => b.child);
+  assert.deepEqual([LOOK.sale, LOOK.kept].map((l) => m.bullets.filter((b) => b.look === l).length > 2), [true, true]);
+  for (const b of m.bullets) Object.assign(b, { pos: v3(0, 1, 7), prev: v3(0, 1, 7), vel: v3(0, -40) });
+  const ring = m.bullets.filter((b) => b.look === LOOK.sale).length;
+  all.push(...far(m, 3));
+  assert.deepEqual([of(all, 'explode').length, slimes(m).length, kids(m).length], [0, 0, 0]);
+  assert.deepEqual([of(all, 'bounce').length, m.bullets.length], [ring, ring]);
+});
+
 test('a bullet on its way home leaves no slime and no small ones, as before', () => {
   const m = fight('Crossing', [['back', 'cling', 'pack', 'boom']]);
   shot(m, v3(0, 0.5, 7), undefined, { back: 2 });
