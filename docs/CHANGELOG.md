@@ -2,6 +2,13 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.41.0 (2027-01-02)
+
+- Slime of Clingy no longer hangs in the empty air. The outer walls of Occupied and Hourglass go on unseen above their tiles and their glass, so that nobody falls out, and slime stuck there. Now a bullet does there what it does without Clingy (owner). Slime that slides down to the edge was the other way.
+  In Occupied, Clingy gets a little weaker: bots with it win about 2 of 100 fights less there. In Hourglass no difference can be measured, and everywhere else fights are as before.
+  The list of bugs named Say Aaah, too. But its walls are drawn up to the roof, and nobody ever saw slime in the air there. Only Through and Through shoots through that roof, and no slime sticks up there any more either.
+- How far up an outer wall is drawn stands in one place now, and both the picture and the rules take it from there.
+
 ## 0.40.2 (2027-01-02)
 
 Less flashing, because more than three flashes a second can harm people with light-sensitive epilepsy. The numbers, and how they were counted, are in docs/research/picture-and-sound.md.
