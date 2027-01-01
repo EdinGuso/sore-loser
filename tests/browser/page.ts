@@ -12,12 +12,14 @@ export function watch(...pages: Page[]): string[] {
 }
 
 /** Opens a page of the development build. "intro=0" in the path leaves out the arenas before the fights. Software graphics need 0.1 s or more for a picture, so
- *  none is drawn, from the first moment on and also after a reload. With `nth` every so many, and the first one of each screen and phase: some are over before that. */
+ *  none is drawn, from the first moment on and also after a reload. With `nth` every so many, and the first one of each screen and phase: some are over before that.
+ *  Friends play in real time. So that nobody waits long for them, all that is around a fight (countdown, its end, bots choosing and cards shown) takes a fifth there. */
 export async function open(page: Page, path: string, nth = 0): Promise<void> {
   await page.addInitScript(`{
     let game, n = 0;
     Object.defineProperty(window, 'game', { configurable: true, get: () => game, set: (g) => {
       game = g;
+      if (${path.includes('peer=')}) for (const [k, s] of Object.entries(g.ROUND)) g.ROUND[k] = k === 'botPick' ? s.map((x) => x / 5) : s / 5;
       const { composer } = g.view, draw = composer.render.bind(composer), seen = new Set();
       composer.render = (dt) => {
         const at = g.mode + g.match.phase;
