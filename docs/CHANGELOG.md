@@ -7,6 +7,12 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 - The same card in two rarities is two small cards, each with its own number: under Tab, below the offer and on the end screen. They were joined into the higher one, so a common and a rare Big Shot looked like two rare ones. They lie beside each other, the lower rarity first, or nobody would see that they belong together.
   The rarity also stands in the small box of the mouse and is read by screen readers, because two cards have the same name now. Anger Management already kept them apart. The looks of the characters still join them, because there a family of cards is one thing that grows.
 
+## 0.35.1 (2027-01-01)
+
+- F8 can save a match of any length. The whole recording became one text, and a browser can hold about 537 million letters in one: with 8 players that is full after about 3.5 hours, and then nothing was saved, without a word. Now the file is written and read in lines. Together they are still the same kind of file, older files can be read, and `npm run replay` reads long ones too.
+- Tests for what no test had noticed until now. None of it was broken: with friendly fire, Vampire does not heal from teammates. A guest who sends too much is sent away. Every Big Shot makes the gun wider. In the third offer without an epic card one is certain. Nobody carries the wait for the shield into the next fight. The list under Tab shows whose connection stutters.
+  The test that the rules import nothing from outside now also sees imports without a name, in the middle of the code, and of packages. They would have stopped the rules from running without a page.
+
 ## 0.35.0 (2027-01-01)
 
 - No code file has more than 400 lines any more (owner), because files with up to 1,753 lines were hard to read and to change. 18 had more. They were cut and not rewritten: scripts moved whole functions and tables, so that the finished game could be compared with the one before, and a mistake is easier to find than in code that was also improved.

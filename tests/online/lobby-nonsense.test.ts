@@ -105,3 +105,23 @@ test('a guest who changes the name without end is sent away, because everybody h
   room.close();
   assert.ok(heard >= 30 && heard < 40 && c.bye === 'flood', `${heard} names, ${c.bye}`);
 });
+
+test('a guest who sends steps without end, or one that is far too long, is sent away', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let heard = 0;
+  const room = openRoom({ code: () => {}, failed: assert.fail, left: () => {}, message: () => { heard++; } });
+  t.after(() => room.close());
+  await new Promise((ok) => { setImmediate(() => setImmediate(ok)); });
+  const sends = (times: number, more = ''): unknown => {
+    const c = new FakeConnection();
+    heard = 0;
+    FakePeer.all.at(-1)!.emit('connection', c);
+    c.opens();
+    for (let k = 0; k < times; k++) c.says({ t: 'in', more });
+    return c.bye;
+  };
+  assert.deepEqual([sends(300), heard], [undefined, 300], 'five seconds of steps at once are a hiccup and no flood');
+  assert.equal(sends(3000), 'flood');
+  assert.ok(heard >= 600 && heard < 1000, `${heard} steps`);
+  assert.deepEqual([sends(1, 'x'.repeat(5000)), heard], ['flood', 0]);
+});

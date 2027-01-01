@@ -57,6 +57,16 @@ test('far behind gives better cards, and two offers without an epic card are fol
   assert.ok(share(1) < share(3) && share(3) < share(6));
   assert.equal(share(4), share(40), 'no limit');
   for (let seed = 1; seed < 300; seed++) assert.equal(makeOffer(makeRng(seed), [], [], 1, 2).dry, 0);
+  // And in a row, as in a match: each offer says how many without one came before it.
+  const r = makeRng(4);
+  let without = 0, most = 0;
+  for (let i = 0, dry = 0; i < 200; i++) {
+    const o = makeOffer(r, [], [], 1, dry);
+    dry = o.dry;
+    without = o.offer.some((id) => ['epic', 'legendary'].includes(CARDS[id].tier)) ? 0 : without + 1;
+    most = Math.max(most, without);
+  }
+  assert.equal(most, 2);
 });
 
 test('cards still come after hundreds of rounds', () => {
