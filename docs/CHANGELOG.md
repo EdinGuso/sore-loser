@@ -4,6 +4,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 
 ## 2027-01-01
 
+- The documents have a new order (owner), because the README had 339 lines. It is now for somebody who opens the repository for the first time, with pictures. All others are in docs/, one file for one reader and one question. The text was moved and not rewritten, so that a script could compare every sentence.
+  The map of the code is src/README.md, because GitHub shows it to whoever opens that folder. Research is split by subject and the changelog by day: nobody reads the old days from top to bottom, and sorting more than 400 entries by subject would bring mistakes. Old entries keep the old names of files.
+  CLAUDE.md stays at the top. It would also work in .claude, but people and tools look for it there first. The pictures of the README are on the branch pr-media, so they cost nothing in `main`.
 - A mouse with a red right button stands on the shield until somebody has blocked once (0.35.0). A newcomer found running and shooting by habit, but blocking only by accident. The game need not know who is new: the browser remembers the first block, so people who have played before see the mouse once more, too.
   It counts when the key was pressed and a shield came up, so not in the 3, 2, 1 and not when a bot helps out. It is not there during the introduction of an arena, because both at once is confusing, nor while the shield loads or somebody watches a teammate. Signs for the other keys were left out, and the owner feels that there is a better way to teach new players, so that is on the roadmap.
 - The host reads above GO in one sentence what the chosen mode is about. Guests could read it all the time, the host only by resting the mouse on a face. An empty team, the code to send and people who are still asleep come first, and rules of your own have no sentence. When everybody is ready, both stand there, or a host with friends would never see it.
