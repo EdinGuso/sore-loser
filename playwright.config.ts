@@ -11,7 +11,9 @@ export default defineConfig({
   outputDir: 'test-results/traces',
   timeout: 180_000,
   expect: { timeout: 30_000 },
-  workers: 1,
+  workers: 1, // online tests run in real time and need the computer for themselves
+  fullyParallel: true, // so that GitHub's machines share the tests one by one and not whole files
+  forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:5199',
@@ -30,6 +32,6 @@ export default defineConfig({
   webServer: [
     { command: preview('development', DEV_BUILD, 5199), url: 'http://127.0.0.1:5199', env: { NODE_ENV: 'development' } },
     { command: preview('production', 'dist', 5198), url: 'http://127.0.0.1:5198' },
-    { command: 'peerjs --host 127.0.0.1 --port 9199', url: 'http://127.0.0.1:9199' },
+    { command: 'peerjs --host 127.0.0.1 --port 9199 --expire_timeout 500', url: 'http://127.0.0.1:9199' },
   ],
 });
