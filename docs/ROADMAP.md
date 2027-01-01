@@ -48,4 +48,5 @@ The most noticeable first.
 - Three arenas still begin with a hitch: Laundry Day, The Carpet Is Lava and The Cat. Their first picture takes more than 50 ms on weak graphics. (found 2027-01-01)
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
+- Slime of Clingy hangs in the empty air in Occupied, Say Aaah and Hourglass: their outer walls go on invisibly above the arena, and slime sticks there. Since 0.37.0 about four times as often. It should not stick to the invisible part, the bullet ends there or bounces on. (found 2027-01-01)
 - Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/bots/grid.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)
