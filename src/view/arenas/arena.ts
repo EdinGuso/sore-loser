@@ -32,6 +32,7 @@ export class ArenaView {
   alarms: V3[] = [];
   private built = new THREE.Group();
   private mats: Record<Kind, THREE.MeshLambertMaterial>;
+  private shadow = new THREE.MeshDepthMaterial({ colorWrite: false }); // a shadow only needs to know how far away things are
   private boxes: Box[] = [];
   private belts: Belt[] = [];
   private beltSpeed = 0;
@@ -226,6 +227,7 @@ export class ArenaView {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
       mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh', 'steam'].includes(kind);
+      mesh.customDepthMaterial = this.shadow;
       if (kind === 'prop') mesh.renderOrder = -1; // it lies on floors and walls, so what it covers is never worked out
       if (kind === 'steam') mesh.renderOrder = -1; // before all else that one can see through, or it would cover the shields in front of it
       to.add(mesh);
