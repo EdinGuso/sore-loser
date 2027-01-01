@@ -25,6 +25,7 @@ import { SHORT } from './stutter.ts';
 /** Any message from the other browser. Only t is certain, the rest has to be checked. */
 export type Message = { t: string } & Record<string, unknown>;
 export interface Connection {
+  /** Has to pack the message at once: a state holds the running match itself and not a copy. */
   send(m: object): void;
   /** True when messages pile up, so sending more would only add delay. */
   readonly busy: boolean;
