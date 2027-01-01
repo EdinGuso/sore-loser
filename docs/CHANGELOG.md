@@ -2,6 +2,37 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.36.1 (2027-01-01)
+
+- The game is faster and plays exactly as before (owner). Measured first, and only what brought something was built. The numbers are in docs/research/picture-and-sound.md and docs/research/online.md.
+- Drawing: on a weak graphics card, half of every picture was spent after the scene, on the glow and on smooth edges. The glow is now added in the last step, and the smoothing reads 10 bits per colour instead of 16. 8 bits were not faster, and see-through things got stripes. Single pixels differ by rounding, everything else here leaves the picture exactly the same. New photos of the arenas would differ by a few bytes, so the old ones stay.
+  The shadow map has no colour, and the page does not shine through the canvas, because nothing is behind it.
+- No picture is drawn behind the lobby, joining, messages and the card pick, which cover everything. It took the graphics card as much work as a fight.
+- Start: the graphics driver makes all shaders side by side, and those of all arenas soon after the start. Before, each one was waited for alone, and a new kind of surface stopped the game for up to 0.4 seconds at the beginning of a fight.
+  three.js has a file of its own, because it changes far less often than the game. So a new version is a smaller download. The name of the file of PeerJS stays the same now: a page that was open while a new version went online can still connect to friends.
+- Arenas stand about five times as fast and need about a quarter of the memory: each corner is kept once and not for every triangle.
+- With many bullets a guest needs about 40% less time for a picture and the host about half for a step. All boxes of the arenas have the same fields, bullets look only at the boxes near them, and a state is packed without copying it first.
+- Moving floors no longer make sparks in a pause. They stood still in the air, piled up and took the place of trails, and after GO ON all of them flew off at once.
+- Left out: 11 bits per colour for the scene would save about 3 ms more on weak graphics cards, but the glow around dark things gets weaker. A recording kept in large blocks needs half the memory, but F8 then stops a running match for longer. Keeping the shapes of things in an arena for the next one saved hardly anything. Drawing nothing in a pause after ten seconds was tried and taken out again: the picture is not at rest then, because fuses and sparks go on, and nothing got faster.
+
+## 0.36.0 (2027-01-01)
+
+- Whoever blocks a fall has to land before the shield recharges (owner). With an epic Spring Chicken somebody touched the energy field only every 5 seconds, and the shield was ready again after 3.5, so every touch was blocked and they could stay up there for nothing. Cards for jumps stay as strong as they were for moving and coming back.
+  Anything counts as ground, also a lift pad, and one step is enough. A touch without a block changes nothing: it has cost the full price, and counting it too cost people who are thrown off 5 to 12 more health a fall and stopped nobody who flies. So there is at most one free touch in each flight. A block that saves nothing does not count either, as when falls cost 0.
+  The shield on the screen is then in two parts with an arrow down and has no number, because a number that stands still looks like a bug.
+  Left out (owner): shots that bend towards whoever stays up, because that is hard to understand and annoying, and a change of Frequent Flyer. With several of them and cards for jumps one can still live on the field, but that is rare and costs health.
+
+## 0.35.2 (2027-01-01)
+
+- The same card in two rarities is two small cards, each with its own number: under Tab, below the offer and on the end screen. They were joined into the higher one, so a common and a rare Big Shot looked like two rare ones. They lie beside each other, the lower rarity first, or nobody would see that they belong together.
+  The rarity also stands in the small box of the mouse and is read by screen readers, because two cards have the same name now. Anger Management already kept them apart. The looks of the characters still join them, because there a family of cards is one thing that grows.
+
+## 0.35.1 (2027-01-01)
+
+- F8 can save a match of any length. The whole recording became one text, and a browser can hold about 537 million letters in one: with 8 players that is full after about 3.5 hours, and then nothing was saved, without a word. Now the file is written and read in lines. Together they are still the same kind of file, older files can be read, and `npm run replay` reads long ones too.
+- Tests for what no test had noticed until now. None of it was broken: with friendly fire, Vampire does not heal from teammates. A guest who sends too much is sent away. Every Big Shot makes the gun wider. In the third offer without an epic card one is certain. Nobody carries the wait for the shield into the next fight. The list under Tab shows whose connection stutters.
+  The test that the rules import nothing from outside now also sees imports without a name, in the middle of the code, and of packages. They would have stopped the rules from running without a page.
+
 ## 0.35.0 (2027-01-01)
 
 - A pull request waits about 4 to 5 minutes for its tests and no longer 7 to 12 (owner: faster, without checking less). GitHub runs them on five machines at the same time, two for the rules and three for the browser. Two small jobs named Rules and Browser look at all of them at the end, because the rules of `main` ask for these names. Each machine has to report that it is done: GitHub's page does not say what a job with several machines counts as when one of them never starts.

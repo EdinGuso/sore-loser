@@ -1,5 +1,6 @@
 // How effects are drawn: particles, flat pictures, shells and flashes. What each event looks like is in effects.ts.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { V3 } from '../../sim/math.ts';
 import { send } from '../characters/crowd.ts';
 import { additive } from '../arenas/surfaces.ts';
@@ -48,7 +49,7 @@ export class Particles {
   protected later: { t: number; run: () => void }[] = [];
 
   constructor(scene: THREE.Scene) {
-    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial(), MAX);
+    this.mesh = new THREE.InstancedMesh(mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), new THREE.MeshBasicMaterial(), MAX);
     this.mesh.setColorAt(0, WHITE);
     // Smaller close to the camera, so that they do not cover the view.
     (this.mesh.material as THREE.Material).onBeforeCompile = (m) => {

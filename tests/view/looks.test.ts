@@ -37,6 +37,12 @@ test('every card shows on the character, and higher tiers and second copies show
   }
 });
 
+test('every Big Shot makes the gun wider, until it is very wide', () => {
+  const width = (n: number): number => outfit(Array<CardId>(n).fill('big'), statsFor([]), '#ff8a3c').width;
+  assert.ok(width(0) < width(1) && width(1) < width(2) && width(2) < width(5), [0, 1, 2, 5].map(width).join());
+  assert.equal(width(40), width(50));
+});
+
 test('all cards together can be worn, and the bullets take their colours', () => {
   const all = CARD_IDS.filter((id) => id !== 'box');
   assert.ok(drawn(all).length < 1200, 'too many pieces');

@@ -20,7 +20,17 @@ Eight players with many cards, 170 ms ping, median and worst 5% of the steps. A 
 | 20 mixed | 412 | 12 KB | 0.2, 0.4 ms | 0.3, 0.4 ms | 1.4, 2.2 ms |
 | 15, all for more bullets | 1109 | 32 KB | 0.2, 0.6 ms | 0.5, 1.0 ms | 1.4, 3.3 ms |
 
+- **The times of the guest are older than the arenas and bots of today.** On 2027-01-01 (0.35.0, the same PC, 200 ms ping, other cards and arenas, so not the same test) a guest in the last row needed 8.1 ms on average and 17.4 ms in the worst 5%.
 - Before walls far away were skipped early, the guest needed 9.9 and 19.6 ms in the last two rows. Larger arenas and more cards make this worse again, so measure then.
+- **Faster in 0.36.1.** Time of one step of the host (bots, rules, recording, packing for 7 guests, or 1 in a duel) and of one picture of a guest (unpacking, prediction), without drawing. Mean and worst 1%, on the same PC while other work was running, before and after in turns. Differences under 9% can be chance:
+
+  | 8 players, if not said otherwise | Host | Host, worst 1% | Guest | Guest, worst 1% |
+  | --- | --- | --- | --- | --- |
+  | No cards | 0.17 > 0.15 ms | 0.67 > 0.58 ms | 0.16 > 0.14 ms | 0.49 > 0.41 ms |
+  | 1 against 1, 8 random cards each | 0.08 > 0.07 ms | 0.47 > 0.38 ms | 0.12 > 0.12 ms | 0.52 > 0.48 ms |
+  | 8 random cards each | 0.29 > 0.26 ms | 0.94 > 0.94 ms | 0.31 > 0.28 ms | 1.04 > 0.99 ms |
+  | 15 random cards each | 0.59 > 0.39 ms | 1.6 > 1.1 ms | 0.91 > 0.65 ms | 2.7 > 2.1 ms |
+  | 15 each, all for more bullets, up to 1120 bullets | 3.5 > 1.8 ms | 6.9 > 3.8 ms | 10.1 > 6.0 ms | 20.5 > 13.2 ms |
 - A picture with 8 players and 8 cards each takes 13 ms in Pistons and 14 ms in Market Day at 1600 x 900 on Intel UHD graphics (median, worst 10% above 14 and 16 ms). Without cards 1 to 2 ms less.
 - Uneven teams of equal bots without cards, share of fights the smaller team won, 150 fights each, +- 4 points: 31% at 1 against 2, 31% at 2 against 3, 45% at 3 against 4. Without the extra health: 13% at 2 against 3, 16% at 3 against 4.
 - Half of the home connections in [Germany](https://telecomlead.com/broadband/germany-isp-performance-2026-deutsche-glasfaser-tops-broadband-speeds-as-fiber-rollout-accelerates-126828) upload less than about 38 Mbit/s.

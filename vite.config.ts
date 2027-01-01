@@ -22,5 +22,6 @@ export default defineConfig({
   base: './',
   plugins: [otherLicenses],
   server: { host: '127.0.0.1', port: 5173 },
-  build: { chunkSizeWarningLimit: 1000, license: { fileName: LICENSES } },
+  // three.js in a file of its own: it stays in the browser when only the game has changed.
+  build: { chunkSizeWarningLimit: 1000, license: { fileName: LICENSES }, rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] } } } },
 });

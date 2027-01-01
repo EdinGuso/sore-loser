@@ -7,7 +7,7 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 | Balls at the top | Won rounds. The next ball fills up and opens one eye with the won fights of the running round |
 | Faces at the top | Teammates with their health on the left, the other team on the right. Grey with crosses: out until the next fight |
 | Teeth | 10 health each. White up to 100, gold up to 200, light blue up to 300, purple up to 400. With more than 400, each tooth of the lower row stands for more. The mouth turns red at 25 health or less |
-| Shield | White: ready. Yellow with rays: active. Grey with a number: seconds to wait |
+| Shield | White: ready. Yellow with rays: active. Grey with a number: seconds to wait. In two parts with an arrow down: it blocked a fall, and recharges only after you land |
 | Dots beside the crosshair | Bullets. While reloading, an arc that fills up |
 | Papers beside the cards to pick | All values that you have for the next fight, with options and fun modifier. Pale: normal. Point at a card: the old number is small, the new one on a green label with an arrow up when it is better, on a red one with an arrow down when it is worse. From 1000% on it says 12x. MAX: it cannot get better. Point at a paper, or go there with Tab: words for every line |
 | Black sign with a question mark | Point there, and it says in words what it means: the papers, and the cards of others |

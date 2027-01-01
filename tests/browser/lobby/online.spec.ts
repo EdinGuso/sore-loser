@@ -167,6 +167,11 @@ test('everybody sees whose connection stutters', async ({ page, browser }) => {
     await expect(own.locator('#us .stutter')).toHaveCount(1);
     await expect(other.locator('#them .stutter')).toHaveCount(1);
     await expect(own.locator('#them .stutter')).toHaveCount(0);
+    // And in the list of everybody, at the right one.
+    expect(await own.evaluate(`{
+      const show = (on) => game.hud.showPlayers(game.match, ${id}, on), signs = (team) => document.querySelectorAll('#players .' + team + ' .stutter').length;
+      show(true); const both = [signs('me'), signs('foe')]; show(false); both;
+    }`)).toEqual([1, 0]);
   }
   // Whoever is out looks like it on this head too.
   expect(await page.evaluate(`{

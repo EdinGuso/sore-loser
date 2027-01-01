@@ -26,11 +26,7 @@ const smooth = (t: number): number => { const x = clamp(t, 0, 1); return x * x *
 
 type Paint = [THREE.BufferGeometry, string];
 /** One shape with a colour for each part. */
-const painted = (parts: Paint[]): THREE.BufferGeometry => mergeGeometries(parts.map(([geo, color]) => {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.deleteAttribute('uv');
-  return tinted(g, new THREE.Color(color));
-}));
+const painted = (parts: Paint[]): THREE.BufferGeometry => mergeGeometries(parts.map(([geo, color]) => tinted(geo.deleteAttribute('uv'), new THREE.Color(color))));
 const ball = (x: number, y: number, z: number, w: number, h: number, d: number, fine = 16): THREE.BufferGeometry => new THREE.SphereGeometry(1, fine, Math.round(fine * 0.7)).scale(w, h, d).translate(x, y, z);
 /** Nearly a box, but soft. w, h, d: its full size. */
 function pillow(w: number, h: number, d: number): THREE.BufferGeometry {

@@ -115,6 +115,21 @@ export function segBoxes(o: V3, d: V3, boxes: Box[], pad = 0): Hit | null {
   return best;
 }
 
+const SQUARE = 4, REACH = 2.5, squares = new WeakMap<Box[], Map<number, Box[]>>();
+/** Those of the boxes that a bullet at o could touch on its way d, in the same order, or all of them when it is too fast to tell. For bullets, which ask hundreds of times with the same list. */
+export function around(o: V3, d: V3, boxes: Box[]): Box[] {
+  if (!(Math.abs(d.x) < REACH && Math.abs(d.z) < REACH && Math.abs(o.x) < 200 && Math.abs(o.z) < 200)) return boxes; // 200: a state from the network can hold bullets kilometres away, and each new square stays in the memory
+  const i = Math.floor(o.x / SQUARE), k = Math.floor(o.z / SQUARE), key = i * 1000 + k;
+  let known = squares.get(boxes);
+  if (!known) squares.set(boxes, known = new Map());
+  let some = known.get(key);
+  if (!some) {
+    const room = REACH + 0.5, x = i * SQUARE, z = k * SQUARE; // 0.5: bullets are at most 0.35 thick here
+    known.set(key, some = boxes.filter(({ min, max }) => max.x > x - room && min.x < x + SQUARE + room && max.z > z - room && min.z < z + SQUARE + room));
+  }
+  return some;
+}
+
 /** First point (0..1) at which the segment touches the sphere, or -1. */
 export function segSphere(o: V3, d: V3, c: V3, r: number): number {
   const m = sub(o, c);

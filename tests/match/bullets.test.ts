@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import '../helpers/no-intro.ts';
+import { ARENAS, layouts } from '../../src/sim/arenas/arenas.ts';
 import { Bot } from '../../src/sim/bots/bot.ts';
 import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, GUN, ROUND } from '../../src/sim/config.ts';
-import { add, dist, len, lob, norm, scale, sub, v3 } from '../../src/sim/math.ts';
+import { add, around, dist, len, lob, makeRng, norm, scale, segBoxes, sub, v3 } from '../../src/sim/math.ts';
 import type { V3 } from '../../src/sim/math.ts';
 import { centre, eye, Match } from '../../src/sim/match/match.ts';
 import type { Cmd } from '../../src/sim/match/match.ts';
@@ -74,4 +75,15 @@ test('bots aim higher the farther away and the slower the bullet, but not with a
   };
   const near = aim(10).y, far = aim(30).y, slow = aim(20, [], 50).y, straight = aim(30, ['sniper']).y;
   assert.ok(near < 0.4 && far > 1 && slow > 1.5 && Math.abs(straight) < 0.4, `${near}, ${far}, ${slow}, ${straight}`);
+});
+
+test('a bullet that looks only at the boxes near it hits the same one as with all of them', () => {
+  const r = makeRng(1), any = (n: number): number => (r() - 0.5) * n;
+  let hits = 0, less = 0;
+  for (const { boxes } of ARENAS.flatMap(layouts)) for (let i = 0; i < 1500; i++) {
+    const from = v3(any(60), any(20), any(60)), way = v3(any(5.4), any(5.4), any(5.4)), near = around(from, way, boxes), hit = segBoxes(from, way, boxes, 0.35);
+    assert.deepEqual(segBoxes(from, way, near, 0.35), hit);
+    hits += Number(!!hit); less += Number(near.length < boxes.length / 2);
+  }
+  assert.ok(hits > 5000 && less > 50000, `${hits} hits, ${less} times less than half of the boxes`);
 });

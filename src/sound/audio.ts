@@ -228,6 +228,8 @@ export class Sound {
     if (heat > 0.25 && this.on && this.volume.effects) this.mixer.note({ id: drumId('tom', 0), speed: 0.9 }, 0, 0.35 * heat);
   }
   heartbeat(): void { this.over('heart', 0.6, 0); }
+  /** The own shield loads again after a landing. */
+  loads(): void { this.over('loads', 0.2); }
   /** The energy field starts to rise. */
   siren(): void { this.over('siren', 0.4, 0.4); this.lower(0.5, 2); }
   /** The cards turn over, with more to hear the better the best one is. best: 0 common to 3 legendary. */

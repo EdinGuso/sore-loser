@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { replay } from '../../src/sim/match/recording.ts';
 import type { Recording } from '../../src/sim/match/recording.ts';
 import { VERSION } from '../../src/sim/online/lobby.ts';
-import { fight, openFrozen, play, until, watch } from './page.ts';
+import { deal, fight, openFrozen, play, until, watch } from './page.ts';
 
 // A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
@@ -128,6 +128,47 @@ test('every bullet is drawn', async ({ page }) => {
   expect(drawn).toBe(1200);
 });
 
+test('the picture is drawn only while somebody can see it change', async ({ page }) => {
+  const drawn = async (): Promise<boolean> => {
+    await page.evaluate('window.drawn = false, game.view.composer.render = () => { window.drawn = true; }');
+    await page.clock.runFor(200);
+    return page.evaluate('window.drawn');
+  };
+  await openFrozen(page);
+  expect(await drawn(), 'start screen').toBe(true);
+  await page.click('#toJoin');
+  expect(await drawn(), 'joining').toBe(false);
+  await page.click('#joinBack');
+  await page.click('#play');
+  expect(await drawn(), 'lobby').toBe(false);
+  await page.click('#go');
+  await until(page, 'game.match.phase === "fight"', 5);
+  expect(await drawn(), 'fight').toBe(true);
+  await deal(page, [['big', 'tank', 'one'], ['big', 'tank', 'one']], [0]);
+  await page.clock.runFor(100);
+  expect(await drawn(), 'card pick').toBe(false);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  expect(await drawn(), 'pause over the card pick').toBe(true);
+});
+
+// Bug (2027-01-01): in a pause alone, moving floors went on to make sparks, which stood still in the air and piled up until other effects had no room.
+test('no sparks pile up in a pause', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=2');
+  await page.click('#play');
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Pistons'] })`);
+  await page.click('#go');
+  await until(page, 'game.match.phase === "fight"', 5);
+  const sparks = (): Promise<number> => page.evaluate('game.view.fx.heat = 1, game.view.fx.parts.length');
+  // Long enough for a floor that moves.
+  await until(page, 'game.view.fx.heat = 1, game.view.world.arena.wakes.length > 0', 10);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.clock.runFor(100);
+  const before = await sparks();
+  await page.clock.runFor(3000);
+  expect(await page.evaluate('[game.mode, game.view.world.arena.wakes.length > 0]')).toEqual(['paused', true]);
+  expect(await sparks()).toBe(before);
+});
+
 // Bug (2026-12-31): while a match waited for somebody, lifts and buses went back and forth by up to 6 cm on screens with more than 60 pictures a second.
 test('nothing in the arena trembles while a match waits for somebody', async ({ page }) => {
   await fight(page);
@@ -152,9 +193,8 @@ test('four against four: names, watching a teammate after going down, and cards 
   await page.clock.runFor(100);
   expect(await page.locator('.tag.mate:visible').count(), 'names over the heads of teammates').toBeGreaterThan(0);
 
-  await page.evaluate('game.match.players[0].hp = 0.1');
-  // Nobody else goes down before, or there might be no teammate left to watch.
-  await until(page, '(game.match.players.forEach((p) => { if (p.id) p.hp = p.stats.maxHp; }), !game.match.players[0].alive)', 60);
+  // Not left to the bots: in one match in which nobody else went down, they did not find this player for 60 seconds.
+  await page.evaluate('game.match.hurt(game.match.players[0], 9999, { x: 0, y: 1, z: 0 }, game.match.players[1])');
   const mate = 'game.match.players[game.view.watch]';
   // The text follows one picture after the view.
   await until(page, `game.view.watch !== 0 && ${mate}.team === 0 && ${mate}.alive && document.querySelector('#watching').textContent !== ''`, 3);
@@ -163,8 +203,8 @@ test('four against four: names, watching a teammate after going down, and cards 
   expect(await page.locator('#feed .me, #feed .foe').first().textContent(), 'names, not faces').not.toBe('');
 
   // The own team loses, so all four pick, each from their own cards.
-  await page.evaluate('game.match.players.forEach((p) => { if (p.team === 0 && p.alive) p.hp = 0.1; })');
-  await until(page, 'game.match.phase === "pick" || game.match.score[0] > 0', 120);
+  await page.evaluate('game.match.players.forEach((p) => { if (p.team === 0) game.match.hurt(p, 9999, { x: 0, y: 1, z: 0 }, game.match.players[1]); })');
+  await until(page, 'game.match.phase === "pick"', 10);
   expect(await page.evaluate('game.match.picks.map((p) => p.id)')).toEqual([0, 2, 4, 6]);
   await expect(page.locator('#pickOthers > div')).toHaveCount(3);
   await until(page, 'game.match.fight === 2', 10);

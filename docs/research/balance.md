@@ -112,3 +112,40 @@ What the four changes against broken builds do:
 - **Flight:** all bullets up to 138 m. With whole steps the fastest ones get at least 92 m, and two players are never more than about 76 m apart. Slow News flies 7.5 s, two copies 18.8 s, from three on 20 s (59, 24 and 20 m).
 - **Cards that are not offered because their downside is gone:** Big Boy from six epic ones on, a fourth Straight Answer (only one bullet is left), Slow News and Seeker with bullets at 1 m/s, Seeker also at the top speed, and Boom, epic Big Shot and Straight Answer
   at one shot per step. Of 1,200 random decks with 10 cards one hid something, with 40 cards five. At least 54 cards are always left.
+
+## Living on the energy field (0.36.0)
+
+Measured on 2027-01-01 with models of people, not with real ones, so look only at large differences. All numbers: before, and with the rule that a blocked fall stops the shield from recharging until the player lands. The same fights under both rules.
+
+One against one in six arenas, 300 fights a line, +-6 points. The enemy is a good person on foot with cards of the same tiers.
+
+| Cards | Wins on foot | Wins without ever landing | Wins with one touch, one step on the ground and out again | Longest flight of somebody who never lands, mean |
+| --- | --- | --- | --- | --- |
+| None | 49, 49% | 12, 10% | 41, 36% | 12, 9 s |
+| Two common Spring Chickens | 50, 50% | 43, 10% | 40, 39% | 18, 14 s |
+| Epic Spring Chicken | 54, 54% | 58, 17% | 46, 46% | 19, 16 s |
+| Three epic Spring Chickens | 28, 28% | 60, 40% | 48, 45% | 21, 21 s |
+| Rare Quick Guard | 42, 42% | 41, 10% | 41, 34% | 17, 9 s |
+| Frequent Flyer | 46, 45% | 45, 25% | 54, 50% | 18, 18 s |
+| Two epic Spring Chickens, Frequent Flyer, New Shoes, Fun Size | 32, 32% | 53, 40% | 39, 38% | 26, 30 s |
+| Eight cards with two Frequent Flyers and a Spring Chicken | 53, 53% | 77, 77% | 64, 62% | 13, 16 s |
+
+- **Not solved:** two Frequent Flyers with cards for jumps. A touch costs 2.7 health then, so nobody needs the shield.
+- Without an enemy and without a mistake, 60 seconds on the field cost 0 health before with an epic Spring Chicken and 330 now, with a rare Quick Guard 0 and 630.
+- Counting every touch, also one without a block, changed nothing for those who fly (17 and 18% with an epic Spring Chicken), but cost more for whoever is thrown off.
+
+Thrown off without any cards for jumps: somebody stands near an edge and is hit straight outwards. The enemy is good, shoots on and cannot be hurt. About 600 throws a line in all arenas with a field, +-3 to 4 points for deaths.
+
+| Who, and how many Personal Space the enemy has | Touch the field at all | Touches until they stand again | Of them blocked | Health lost to the field | Die |
+| --- | --- | --- | --- | --- | --- |
+| Good person, none | 1, 1% | 0.0, 0.0 | 0.0, 0.0 | 0, 0 | 1, 1% |
+| Good person, one | 28, 28% | 0.3, 0.3 | 0.2, 0.1 | 5, 5 | 3, 3% |
+| Good person, three | 94, 94% | 2.2, 2.2 | 1.1, 0.9 | 35, 38 | 14, 18% |
+| The same, but nobody shoots after the hit | 94, 94% | 1.8, 1.8 | 0.9, 0.8 | 29, 29 | 2, 2% |
+| Good person, five | 95, 95% | 3.2, 3.0 | 1.5, 0.9 | 51, 62 | 25, 34% |
+| Good person, three, two enemies | 95, 95% | 2.5, 2.4 | 1.2, 0.9 | 40, 45 | 36, 42% |
+| Clumsy person, three | 94, 94% | 2.8, 2.7 | 1.1, 0.8 | 54, 57 | 29, 33% |
+| Normal bot, three | 94, 94% | 2.1, 2.1 | 0.5, 0.5 | 47, 48 | 16, 18% |
+
+- With three Personal Space everybody flies to the outer limit, 31 to 34 m from the middle, and needs two touches to come back. The shield was seldom ready for both, so little changes. Only those who are thrown farther again and again need three or more.
+- In small arenas more die than in large ones: with three of them 17, 23% and 7, 11%.

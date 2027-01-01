@@ -216,7 +216,7 @@ export const DOES = {
   'SPECIAL DELIVERY': 'KARGONUZ GELDİ',
   'from {name}': 'gönderen: {name}',
   'SALE': 'ZARARINA',
-  'Fall blocked': 'Düşüşü blokladın',
+  'Fall blocked. No shield until you land': 'Düşüşü blokladın. Yere basana kadar kalkan yok',
   // During a fight. "A knocks out B" and "Out: B" are only for screen readers.
   'Connection stutters': 'Bağlantı takılıyor',
   'Click for the next teammate': 'Sıradaki takım arkadaşı için tıkla',

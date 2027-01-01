@@ -1,6 +1,7 @@
 // The list of all arenas in the order of the messages, and which of them, in which version, fit to a match. The arenas themselves are in the files beside it, by theme.
 import { MOVE } from '../config.ts';
-import type { Pad, Arena } from './kit.ts';
+import type { Box } from '../math.ts';
+import type { Pad, Arena, Layout } from './kit.ts';
 import { PLAIN_ARENAS } from './plain.ts';
 import { TRICKS_ARENAS } from './tricks.ts';
 import { HOME_ARENAS } from './home.ts';
@@ -75,7 +76,13 @@ export const PLACES: Record<ArenaName, number> = {
 };
 const ALL = [...PLAIN_ARENAS, ...TRICKS_ARENAS, ...HOME_ARENAS, ...KITCHEN_ARENAS, ...TOYS_ARENAS, ...SHOWS_ARENAS, ...TOWN_ARENAS, ...WATER_ARENAS];
 export type ArenaName = (typeof ALL)[number]['name'];
-export const ARENAS: Arena[] = ALL.sort((a, b) => PLACES[a.name] - PLACES[b.name]);
+/**
+ * Every box with all of its fields in the same order, also those that it does not have. Then all of them are of one kind for the computer, and it finds
+ * min and max at the same place. They are written in 12 ways in the lists, and with those a bullet took a quarter longer. The type-check names a field that is missing here.
+ */
+const even = ({ min, max, kind, move, ice, glass, bouncy, skin, src }: Box): Box => ({ min, max, kind, move, ice, glass, bouncy, skin, src } satisfies { [K in keyof Required<Box>]: Box[K] });
+const evened = <T extends Layout>(a: T): T => ({ ...a, boxes: a.boxes.map(even) });
+export const ARENAS: Arena[] = ALL.sort((a, b) => PLACES[a.name] - PLACES[b.name]).map((a: Arena) => ({ ...evened(a), ...(a.large && { large: evened(a.large) }) }));
 
 /** Scores that stand for all others in the checks: the start, the least ground, usual ones, and what comes after 9. */
 export const SCORES: [number, number][] = [[0, 0], [1, 1], [2, 1], [4, 7], [8, 8], [9, 9], [10, 12]];
@@ -90,7 +97,7 @@ export function scoreOf(a: Arena, first: number, second: number): Arena {
   if (!all) scored.set(a, all = new Map());
   const x = Math.max(0, first) % 10, y = Math.max(0, second) % 10;
   let one = all.get(x * 10 + y);
-  if (!one) { const { score, ...rest } = a; all.set(x * 10 + y, one = { ...rest, ...score(x, y) }); }
+  if (!one) { const { score, ...rest } = a; all.set(x * 10 + y, one = { ...rest, ...evened(score(x, y)) }); }
   return one;
 }
 /** The one or two versions of an arena, each with the teams it is made for, or those for SCORES. Always the same objects. */

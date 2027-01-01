@@ -32,6 +32,7 @@ export class ArenaView {
   alarms: V3[] = [];
   private built = new THREE.Group();
   private mats: Record<Kind, THREE.MeshLambertMaterial>;
+  private shadow = new THREE.MeshDepthMaterial({ colorWrite: false }); // a shadow only needs to know how far away things are
   private boxes: Box[] = [];
   private belts: Belt[] = [];
   private beltSpeed = 0;
@@ -55,6 +56,12 @@ export class ArenaView {
     this.mats = Object.fromEntries(KINDS.map((k) => [k, surface(k)])) as Record<Kind, THREE.MeshLambertMaterial>;
     this.mats.cover.vertexColors = this.mats.prop.vertexColors = this.mats.flesh.vertexColors = true;
     this.group.add(this.built, this.springs, this.light, this.leaf.mesh);
+  }
+
+  /** A small shape with each kind of surface, for the shaders of arenas that nobody has seen yet. */
+  samples(): THREE.Group {
+    const shape = block(1, 1, 1, 1, 0.1);
+    return new THREE.Group().add(...KINDS.map((k) => new THREE.Mesh(shape, this.mats[k])));
   }
 
   /** Air in which players are light: a curtain of light around it, and specks that float up inside. */
@@ -226,6 +233,7 @@ export class ArenaView {
     for (const kind of new Set(list.map(([k]) => k))) {
       const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
       mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh', 'steam'].includes(kind);
+      mesh.customDepthMaterial = this.shadow;
       if (kind === 'prop') mesh.renderOrder = -1; // it lies on floors and walls, so what it covers is never worked out
       if (kind === 'steam') mesh.renderOrder = -1; // before all else that one can see through, or it would cover the shields in front of it
       to.add(mesh);
