@@ -1,5 +1,188 @@
 # Cards
 
+## Three cards to try out (0.38.0)
+
+Last Word, One and Done with Last Word and with Blank Cheque, and Family Pack with five small ones. Measured on 2027-01-01 as the table below: equal bots in every arena from both sides, the same seeds, arenas and opponents in both versions, 3,648 fights for each number, +-1.7 points. Before, the game kept One and Done apart from the other two.
+
+| Build | Against | 0.37.0 | 0.38.0 |
+| --- | --- | --- | --- |
+| Last Word | none | 53.2% | 57.3% |
+| Last Word, aiming badly | none | 53.7% | 57.7% |
+| Last Word, aiming badly and holding the button | none | 53.1% | 55.7% |
+| Last Word | rare Big Boy | 39.7% | 45.6% |
+| Last Word, aiming badly | rare Big Boy | 39.4% | 45.1% |
+| Last Word, rare Trigger Happy | same colours | 46.5% | 49.2% |
+| Last Word, rare Deep Pockets | same colours | 43.5% | 44.1% |
+| Last Word | same colours | 47.7% | 51.1% |
+| One and Done, Last Word | One and Done | kept apart | 61.1% |
+| One and Done, Last Word | none | kept apart | 61.8% |
+| One and Done, Last Word | same colours | kept apart | 50.9% |
+| One and Done, Last Word, aiming badly and holding the button | same colours | kept apart | 48.4% |
+| One and Done, Blank Cheque | none | kept apart | 71.3% |
+| One and Done, Blank Cheque, aiming badly | none | kept apart | 61.0% |
+| One and Done, Blank Cheque, aiming badly and holding the button | none | kept apart | 62.4% |
+| One and Done, Blank Cheque | same colours | kept apart | 52.5% |
+| One and Done, Blank Cheque, aiming badly and holding the button | same colours | kept apart | 47.1% |
+| One and Done, Blank Cheque, aiming badly and holding the button | Blank Cheque | kept apart | 57.4% |
+| One and Done, Blank Cheque | One and Done | kept apart | 67.4% |
+| One and Done, Blank Cheque, rare Scatterbrain | same colours | kept apart | 60.3% |
+| Family Pack | none | 55.9% | 58.4% |
+| Family Pack, aiming badly | none | 59.9% | 61.6% |
+| Family Pack, aiming badly and holding the button | none | 59.8% | 62.2% |
+| Family Pack | same colours | 44.5% | 45.6% |
+| Family Pack, Boom | none | 63.5% | 64.3% |
+| Family Pack, Boom, aiming badly | none | 66.1% | 69.8% |
+| Family Pack, epic Boom | none | 74.6% | 77.5% |
+| Family Pack, Clingy | none | 69.1% | 74.3% |
+| Family Pack, Clingy, aiming badly | none | 76.5% | 81.7% |
+| Family Pack, Seeker | none | 68.2% | 69.8% |
+| Family Pack, Seeker, aiming badly | none | 74.4% | 77.3% |
+| Family Pack, epic Boom | same colours | 50.5% | 53.7% |
+| Family Pack, Clingy | same colours | 46.3% | 49.9% |
+| Family Pack, Seeker | same colours | 51.8% | 53.0% |
+| Family Pack, Family Pack | same colours | 42.9% | 44.2% |
+| Family Pack, Rubber Rounds | none | 62.7% | 64.8% |
+| Family Pack, rare Rubber Rounds | none | 68.3% | 70.1% |
+| Family Pack, epic Boom, rare Rubber Rounds | none | 77.3% | 80.1% |
+| Family Pack, epic Boom, Clingy | none | 81.4% | 84.7% |
+| Family Pack, epic Boom, rare Rubber Rounds | same colours | 55.4% | 58.6% |
+| Family Pack, epic Boom, Clingy | same colours | 49.3% | 52.1% |
+| Family Pack, epic Boom, epic Scatterbrain | same colours | 60.7% | 61.5% |
+| Family Pack, Clingy, rare Rubber Rounds | none | 78.1% | 80.2% |
+| Family Pack, Clingy, rare Rubber Rounds | same colours | 53.5% | 57.5% |
+| Family Pack, epic Scatterbrain | same colours | 59.7% | 61.6% |
+
+- The rows with Family Pack were measured while its small blasts still pushed with full force. With the 30% that stayed, ten of them give the same within chance: alone 58.4%, with Boom 65.3%, epic Boom 77.9%, Clingy 74.1%, and against the same colours with epic Boom and rare Rubber Rounds 59.2%, Clingy and rare Rubber Rounds 57.3%.
+- One hit knocks out somebody with 100 health in about 6 of 10 fights with One and Done and one of the other two, and in 3 of 10 with Last Word alone.
+- **Teams**, everybody in the team has the build, 0.37.0 and 0.38.0 (2 against 2: 1,800 fights, +-2.4. 4 against 4: 900, +-3.3):
+
+  | Build | Against | 2 against 2 | 4 against 4 |
+  | --- | --- | --- | --- |
+  | Last Word | none | 55.5, 60.3% | 62.6, 66.0% |
+  | One and Done, Last Word | same colours | 48.6% | 54.6% |
+  | One and Done, Blank Cheque | same colours | 51.6% | 51.9% |
+  | Family Pack | none | 55.8, 60.3% | 60.8, 66.5% |
+  | Family Pack | same colours | 41.8, 44.1% | 43.1, 49.1% |
+  | Family Pack, epic Boom, rare Rubber Rounds | same colours | 56.2, 60.2% | 67.1, 75.6% |
+  | Family Pack, Clingy, rare Rubber Rounds | same colours | 54.4, 60.8% | 69.7, 81.1% |
+
+- **A third card**, each of the 75 beside One and Done with Last Word, One and Done with Blank Cheque, all three, and Family Pack with epic Boom, Clingy or Seeker, against random cards of the same colours (400 fights each, +-5): nothing gets out of hand. Sore Loser, Umbrella Policy and epic Scatterbrain are on top of nearly every list. Measured again with 3,648 fights, 0.37.0 and 0.38.0: Family Pack, epic Boom, Sore Loser 66.3 and 70.0%, Family Pack, Clingy, Sore Loser 61.9 and 67.9%, Family Pack, epic Boom, Umbrella Policy 63.2 and 65.0%, One and Done, Blank Cheque, epic Scatterbrain 65.3%, One and Done, Last Word, Blank Cheque 50.9%. Last Word with epic Scatterbrain 62.5%, and epic Scatterbrain alone 62.1%.
+- **Explosions**, the most in half a second when everybody has the cards, holds the button and shoots at the floor half of the time, before and now:
+
+  | Cards | One against one | 4 against 4 |
+  | --- | --- | --- |
+  | Family Pack, epic Boom | 6, 20 | 17, 79 |
+  | and rare Rubber Rounds | 13, 58 | 45, 280 |
+  | and epic Scatterbrain | 47, 288 | 235, 1,166 |
+
+  In fights of bots as they play, one against one, it is 72 instead of 16 with Family Pack, epic Boom and epic Scatterbrain. In 99 of 100 steps the rules need less than 2.1 ms of 16.7.
+
+## Cards that got in each other's way (0.37.0)
+
+Measured on 2027-01-01: equal bots in every arena from both sides, 0.36.1 and 0.37.0 with the same seeds, arenas and opponents. 3,648 fights for each number one against one, +-1.7 points. "Same colours" are random cards of the same tiers. Boom, Clingy, Family Pack, Boomerang Tax, rare Rubber Rounds, Through and Through and One and Done give the same number in both versions when they are alone.
+Switcheroo, Do Not Disturb with it and Family Pack with Vampire are measured with the last mends, everything else shortly before. Those mends touch only these cards.
+
+Bots never aim at walls on purpose and never use an edge, people do. So changes at walls and throws mean more for people than these numbers say.
+
+| Build | Against | 0.36.1 | 0.37.0 |
+| --- | --- | --- | --- |
+| Boom, Rubber Rounds | none | 55.0% | 62.4% |
+| Epic Boom, rare Rubber Rounds | none | 65.5% | 77.2% |
+| Boom, Clingy | none | 63.6% | 67.2% |
+| Epic Boom, Clingy | none | 71.7% | 79.6% |
+| Boom, Boomerang Tax | none | 59.9% | 67.9% |
+| Clingy, Rubber Rounds | none | 56.6% | 70.8% |
+| Clingy, rare Rubber Rounds | none | 60.8% | 74.8% |
+| Clingy, Boomerang Tax | none | 65.1% | 69.6% |
+| Family Pack, Rubber Rounds | none | 60.5% | 62.7% |
+| Family Pack, rare Rubber Rounds | none | 64.8% | 68.3% |
+| Rubber Rounds, Through and Through | none | 54.3% | 54.6% |
+| Rare Rubber Rounds, Through and Through | none | 61.9% | 63.4% |
+| Slow News, Boomerang Tax | none | 65.0% | 64.8% |
+| Clingy, Late Bloomer | none | 71.0% | 75.2% |
+| Boom, Late Bloomer | none | 63.3% | 66.8% |
+| Vacuum Cleaner, Late Bloomer | none | 66.7% | 69.4% |
+| Epic Boom, Clingy, rare Rubber Rounds | none | 65.2% | 84.6% |
+| Epic Boom, Clingy, rare Rubber Rounds | same colours | 41.0% | 58.9% |
+
+Bots that aim badly, so that blasts and slime count for more:
+
+| Build | Against | 0.36.1 | 0.37.0 |
+| --- | --- | --- | --- |
+| Clingy, Highlighter | none | 73.1% | 77.2% |
+| Clingy, Spicy Rounds | none | 73.5% | 77.4% |
+| Clingy, Cold Feet | none | 68.6% | 68.3% |
+| Clingy, Loyalty Card | none | 72.7% | 72.7% |
+| Clingy, One and Done | none | 63.7% | 64.7% |
+| Boom, Spicy Rounds | none | 64.1% | 67.2% |
+| Boom, Personal Space | none | 60.7% | 59.6% |
+| Boom, Loyalty Card | none | 61.1% | 60.8% |
+| Family Pack, Highlighter | none | 64.0% | 65.0% |
+| Family Pack, Spicy Rounds | none | 65.9% | 66.8% |
+| Family Pack, Vampire | none | 66.3% | 67.1% |
+| Family Pack, rare Vampire | none | 68.7% | 69.5% |
+| Vacuum Cleaner, Highlighter | none | 66.7% | 68.8% |
+| Vacuum Cleaner, Spicy Rounds | none | 68.1% | 70.8% |
+| Epic Boom, Clingy, rare Rubber Rounds | same colours | 34.3% | 62.3% |
+
+The gun, second copies and blocks:
+
+| Build | Against | 0.36.1 | 0.37.0 |
+| --- | --- | --- | --- |
+| Blank Cheque | none | 61.5% | 67.6% |
+| Blank Cheque, rare Fast Hands | same colours | 50.5% | 52.5% |
+| Blank Cheque, epic Trigger Happy | same colours | 53.1% | 56.5% |
+| Blank Cheque, Clearance Sale | same colours | 45.6% | 48.8% |
+| Blank Cheque, Last Word | same colours | 49.2% | 51.9% |
+| Blank Cheque, Tactical Retreat | same colours | 47.9% | 54.0% |
+| One and Done, Fast Hands | One and Done | 51.1% | 54.7% |
+| One and Done, rare Fast Hands | One and Done | 51.1% | 59.6% |
+| One and Done, Deep Pockets | One and Done | 50.0% | 58.1% |
+| One and Done, epic Trigger Happy | One and Done | 50.5% | 61.1% |
+| One and Done, Loyalty Card | One and Done | 48.4% | 49.5% |
+| One and Done, Vacuum Cleaner | One and Done | 54.6% | 57.7% |
+| One and Done, Clearance Sale | One and Done | 64.5% | 67.0% |
+| One and Done, two rare Fast Hands | same colours | 34.9% | 55.4% |
+| One and Done, three rare Fast Hands | same colours | 32.6% | 52.2% |
+| One and Done, Clearance Sale, two rare Fast Hands | same colours | 39.3% | 49.9% |
+| One and Done, Clearance Sale, epic Scatterbrain, rare Fast Hands | same colours | 43.9% | 56.2% |
+| Two Heavy Landing | same colours | 44.1% | 46.1% |
+| Two Power Nap | same colours | 36.7% | 38.0% |
+| Two Tactical Retreat | same colours | 44.6% | 44.8% |
+| Switcheroo | Scatterbrain | 40.7% | 45.8% |
+| Do Not Disturb, Switcheroo | none | 59.9% | 59.3% |
+| Do Not Disturb, Switcheroo | same colours | 42.7% | 43.7% |
+| Rush Hour | Clingy | 45.9% | 46.8% |
+| Rush Hour | Echo Chamber | 55.3% | 53.5% |
+| Keep the Change, Seeker | same colours | 51.0% | 52.2% |
+| Keep the Change, Pep Talk | same colours | 46.0% | 46.7% |
+| Clearance Sale, Scatterbrain | same colours | 54.5% | 56.0% |
+
+- **Blank Cheque:** bots that aim badly and hold the button win 42.8% before and 53.1% now.
+
+Teams, when everybody in the team has the build (2 against 2: 1,836 fights, +-2.3, and 3,672 for Do Not Disturb with Switcheroo in 0.37.0. 4 against 4: 936, +-3.3):
+
+| Build | Against | 2 against 2, 0.36.1 and 0.37.0 | 4 against 4, 0.36.1 and 0.37.0 |
+| --- | --- | --- | --- |
+| Epic Boom, rare Rubber Rounds | none | 68.2, 84.9% | 78.0, 93.0% |
+| Clingy, rare Rubber Rounds | none | 65.7, 85.0% | 73.7, 94.6% |
+| Epic Boom, Clingy, rare Rubber Rounds | none | 69.0, 92.6% | 80.6, 97.9% |
+| Epic Boom, Clingy, rare Rubber Rounds | same colours | 33.9, 62.7% | 36.3, 80.3% |
+| Blank Cheque | none | 64.1, 73.6% | 71.5, 79.0% |
+| Blank Cheque, epic Trigger Happy | same colours | 50.4, 54.2% | 45.5, 55.3% |
+| One and Done, epic Trigger Happy | One and Done | 50.2, 66.1% | 55.7, 69.1% |
+| One and Done, Clearance Sale, epic Scatterbrain, rare Fast Hands | same colours | 41.6, 61.5% | 33.2, 64.4% |
+| Do Not Disturb, Switcheroo | none | 67.3, 65.9% | not measured |
+| Family Pack, rare Rubber Rounds | none | 69.4, 74.2% | 79.2, 86.1% |
+
+- **900 random builds** of 3 to 6 cards, each in 12 fights against another one of the same tiers: they win 50.01% before and 49.84% now, a fight takes 9.10 and 8.99 s, and 1 and 1 of 10,800 take over 90 s. With builds as 0.37.0 offers them: 49.88%, 8.99 s, 1.
+
+Tried before building, in a copy of 0.31.0 with these rules. Compare these numbers only with each other, because the game has changed since:
+
+- **Real shots:** 1,877 shots that four people fired on one evening flew again with other cards. Of 100 hits with Boom 64 were only the blast, with Clingy 75 only slime. With Boomerang Tax 92 of 100 shots turned around, without turning at walls it would be 34.
+- **One and Done without a lowest reload**, against the same colours: 52% with two rare Fast Hands and 51% with three. With at least 0.5 s it was 49 and 47%.
+- **Left out:** a second blast of half the size. Boom with Rubber Rounds won 60% with it and 61% with full ones.
+
 ## Damage that grows with a shot (0.17.0)
 
 `node scripts/checks/balance.ts "<build>,<card>" "<build>"`, 900 fights one against one for each number, +-3.3 points, on 2026-12-29: how often a build with the card wins against the same build without it.
@@ -60,8 +243,8 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 | Do Not Disturb | rare | A block throws enemies within 5 m away and costs them 12 health, unless they block too. -20% block cooldown | 51.2% |
 | Spicy Rounds | rare | A hit burns for 50% more damage over 3 s. A block puts it out | 52.4% |
 | Power Nap | rare | Stand still for 1 s: heal 12 per second, up to 50 per fight | 52.1% |
-| Family Pack | epic | A bullet breaks into 3 at the first wall, each with 50% damage. +20% damage | 53.5% |
-| Clingy | epic | Bullets stick to walls for 4 s and explode within 2.2 m of an enemy | 60.9% |
+| Family Pack | epic | 3 small bullets fly off at a wall, each with 50% damage, 5 since 0.38.0. +20% damage | 53.5% |
+| Clingy | epic | Slime stays on a wall for 4 s and explodes within 2.2 m of an enemy | 60.9% |
 | Keep the Change | epic | Blocked bullets also fly out with the next shot. -35% block cooldown | 55.1% |
 | Echo Chamber | epic | Every shot comes again after 0.5 s from the same place, with 50% damage | 58.7% |
 | Excuse Me | epic | Running into an enemy: 35 damage, and they fly. +20% speed | 59.7% |

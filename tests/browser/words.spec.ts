@@ -15,8 +15,8 @@ async function mark(page: Page): Promise<void> {
     for (const k in texts) texts[k] = sign(texts[k]);
     for (const all of [cards, arenas]) for (const k in all) all[k] = all[k].map(sign);
     window.missing = new Set();
-    // The same in both languages: names, keys, codes, and units.
-    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^[FT]PS$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
+    // The same in both languages: names, keys, codes, and units. And bin, the Turkish thousand, that the browser writes behind a large number.
+    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^[FT]PS$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|\\d\\sbin\\b|^[\\d\\s.:/+x?-]*( ms)?$/g;
     const names = ['Mortimer', 'Ayla', 'Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
     window.look = (where, root = document.body) => {
       const found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);

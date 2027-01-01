@@ -64,11 +64,11 @@ export const BLOCK = {
 export const POWER = {
   pelletsMost: 45, pelletsEcho: 27, // bullets of one shot, and with Echo Chamber. With more, a shot would push the last one out of the air before it arrives. See useful in offer.ts
   bulletsEach: 140, // bullets of one player in the air. The oldest makes room, but no Vacuum Cleaner, to protect slow computers
-  lastMore: 0.4, // for each other bullet of the magazine
+  lastMore: 0.5, lastSize: 3, // more: for each bullet of the magazine. size: of the last bullet, whatever the number of cards
   coin: [0.5, 2], // damage of an unlucky and a lucky shot
   recoilUp: 14, // fastest way up by shooting down
   chequeCost: 2, chequeStop: 10, // health for each shot, and the health that always stays
-  oneDamage: 3.2, oneReload: 1,
+  oneDamage: 3.2, oneMore: 0.07, // more: for each bullet that other cards add, because the gun has no room for them
   bloomMore: 2, // for each second of the flight
   pierceDamage: 0.8,
   backAfter: 0.7, backDamage: 1.3, backCatch: 1.6,
@@ -90,8 +90,9 @@ export const POWER = {
   earlyTime: 6, earlyMore: 0.4,
   shoveReach: 5, shoveUp: 0.5, shovePush: 16, shoveDamage: 0.5,
   burnTime: 3, burnTicks: 3, // the damage of a burn comes in so many parts
-  napAfter: 1, napHeal: 12, // seconds without moving, then health per second
+  napAfter: 1, napHeal: 0.24, // seconds without moving, then the part of all it can heal that comes per second
   packDamage: 0.5, packSpread: 0.6,
+  packPush: 0.3, // part of the push of a blast that those of small ones have. With all of it, five at the foot of a wall threw people 23 m high
   clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6,
   echoAfter: 0.5,
   ramFrom: 7, ramEvery: 0.8, ramPush: 20, ramDamage: 1.4,

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Family } from '../../../sim/cards/cards.ts';
 import { POWER } from '../../../sim/config.ts';
-import { beforeVacuum } from '../../../sim/cards/powers.ts';
+import { beforeVacuum, pays } from '../../../sim/cards/powers.ts';
 import { Piece } from '../crowd.ts';
 import { WHITE, DARK, GOLD, WOOD, RED, GREEN, sin, cos, PI, max, min, TAU, group, around, over } from './kit.ts';
 import type { Look } from './kit.ts';
@@ -98,7 +98,7 @@ export const LEGENDARY_LOOKS = {
     over(5, ([x, y, z], i) => w.add(w.body, 'box', [0.13, 0.09, 0.02], [x * 0.62, y * 0.5, z * 0.62], { color: RED, turn: [0, Math.atan2(x, z), i], glow: 0.7 }));
     w.moves.push((s) => {
       if (s.p.ammo === 0 && s.kick > 0.95) paid = min(11, paid + 0.5);
-      if (s.p.reloadT > 0) paid = max(0, paid - s.dt * 6);
+      if (s.p.ammo > 0) paid = max(0, paid - s.dt * 6);
       strips.forEach((g, i) => { g.visible = i < 3 + paid; g.rotation.x = (i ? 0.06 - 0.05 * s.speed : 0.5 - 0.35 * s.speed) + sin(s.time * 6 - i * 0.8) * 0.16; g.rotation.y = sin(s.time * 2.3 - i * 0.5) * 0.12; });
     });
   },
@@ -115,7 +115,7 @@ export const LEGENDARY_LOOKS = {
     const mouth = w.add(w.tip, 'cone', [w.width * 2.6, 0.26, w.width * 1.5], [0, 0, 0.02], { turn: [PI / 2, 0, 0], color: '#4a34b8', tier: 1 });
     const rings = [0, 1, 2].map(() => w.add(w.tip, 'ring', [0.2, 0.2, 0.3], [0, 0, 0], { glow: 1.6 }));
     w.moves.push((s) => {
-      const on = !beforeVacuum(s.p) && s.p.reloadT <= 0;
+      const on = !beforeVacuum(s.p) && (s.p.reloadT <= 0 || pays(s.p));
       mouth.glow = on ? 0.8 : 0.1;
       rings.forEach((o, i) => { const t = 1 - ((s.time * 1.6 + i / 3) % 1); o.visible = on; o.position.z = -0.15 - t * 0.7; o.scale.set(0.1 + t * 0.35, 0.1 + t * 0.35, 0.3); });
     });

@@ -9,6 +9,8 @@ export const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100, BURST = 1600; 
 export const SEEN = 0.1; // seconds that an explosion shows its place and size for sure. By then the ring is as large as the explosion
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
 const col = new THREE.Color(), WHITE = new THREE.Color('#ffffff'), Z = new THREE.Vector3(0, 0, 1);
+/** Whole explosions in 0.34 seconds, and with calm effects. Of more, one sees only the place and the size, or the picture flashes more than three times a second. */
+export const WHOLE = 4, WHOLE_CALM = 2;
 export const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
 export type Color = THREE.ColorRepresentation;
 
@@ -44,6 +46,8 @@ export class Particles {
   protected trailLeft = TRAIL;
   protected burstLeft = BURST;
   protected sinceFlash = 9;
+  /** How long ago the last whole explosions were. */
+  protected whole: number[] = [];
   protected mesh: THREE.InstancedMesh;
   protected sprites: Sprite[] = [];
   protected spriteMesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
@@ -157,6 +161,9 @@ export class Particles {
     this.shells.push({ t: 0, dur, r, p: { ...p }, color: new THREE.Color(color) });
   }
 
+  /** Whether a strong flash has begun in this picture. */
+  get lit(): boolean { return this.sinceFlash === 0; }
+
   flash(p: V3, power: number, color: Color): void {
     // Strong flashes at most three times per second, for people with light-sensitive epilepsy.
     if (power > 60) { if (this.sinceFlash < 0.34) power = 30; else this.sinceFlash = 0; }
@@ -166,7 +173,8 @@ export class Particles {
     l.light.color.set(color);
   }
 
-  shake(amount: number): void { if (!this.calm) this.trauma = Math.min(1, this.trauma + amount); }
+  /** most: together with others of its kind it shakes no more than this. */
+  shake(amount: number, most = 1): void { if (!this.calm) this.trauma = Math.max(this.trauma, Math.min(most, this.trauma + amount)); }
 
   protected after(t: number, run: () => void): void { this.later.push({ t, run }); }
 
@@ -180,6 +188,7 @@ export class Particles {
     this.trailLeft = TRAIL * this.detail;
     this.burstLeft = BURST;
     this.sinceFlash += realDt;
+    this.whole = this.whole.map((t) => t + realDt).filter((t) => t < 0.34);
     for (const l of this.later) if ((l.t -= dt) <= 0) l.run();
     this.later = this.later.filter((l) => l.t > 0);
 

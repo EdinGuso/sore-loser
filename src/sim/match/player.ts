@@ -3,7 +3,7 @@ import { DT, GUN, MOVE, POWER } from '../config.ts';
 import { add, asin, atan2, clamp, copy, cos, hypot, len, norm, rand, scale, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 import { onIce, standsOn } from '../mechanics.ts';
-import { bonus, flightOf, fried, nap, pace, ram, runTimers, shove, times, wind } from '../cards/powers.ts';
+import { bonus, flightOf, fried, nap, pace, pays, ram, runTimers, shove, times, wind } from '../cards/powers.ts';
 import { clearance, echoOf, moonShot, pianoDrop, throwKept } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
 import { eye, centre, LOOK, MODE } from './state.ts';
@@ -57,7 +57,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   if (!fried(p)) p.blockCd = Math.max(0, p.blockCd - DT);
   if (live && c.block && p.blockCd <= 0) {
     p.blockT = s.blockTime;
-    p.fx.fed = p.fx.burn = 0;
+    p.fx.fed = p.fx.swapped = p.fx.burn = 0;
     p.blockCd = s.blockCooldown;
     if (s.shove) shove(m, p);
     m.events.push({ type: 'block', id: p.id, pos: centre(p) });
@@ -75,14 +75,14 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
     m.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
   }
   const loaded = p.reloadT <= 0;
-  if (loaded && live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
-    // An empty gun has been reloading since its last shot, if that was in the last step. With Blank Cheque it can be long ago.
+  if (loaded && live && (p.ammo <= 0 || (c.reload && p.ammo < s.ammo))) {
+    // An empty gun has been reloading since its last shot, if that was in the last step.
     const since = s.fireInterval - p.fireCd;
     p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
     if (s.sale && m.phase === 'fight') clearance(m, p);
-    if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
+    if (s.retreat) p.jumpsLeft = Math.max(s.retreat, p.jumpsLeft);
     m.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
-  } else if (loaded && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
+  } else if ((loaded || pays(p)) && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
     shoot(m, p, dir);
   }
   p.fireCd = Math.max(0, p.fireCd); // nobody saves up shots by waiting
@@ -103,7 +103,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
 
 export function shoot(m: Match, p: Player, dir: V3): void {
   const s = p.stats, from = eye(p);
-  let power = s.damage * bonus(p), look = LOOK.normal;
+  let power = s.damage * bonus(p), size = s.bulletSize, look = LOOK.normal;
   if (s.vacuum) p.fx.vacs = (p.fx.vacs + 1) % POWER.vacuumEvery;
   const hoover = s.vacuum > 0 && !p.fx.vacs;
   if (s.coin) {
@@ -111,8 +111,11 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
     p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
   }
-  if (s.last && p.ammo === 1 && s.ammo > 1) {
-    power *= times(POWER.lastMore * (s.ammo - 1), s.last);
+  if (s.last && (p.ammo === 1 || s.ammo === 1)) {
+    if (s.ammo > 1) { // or both are in the values already, see statsFor
+      power *= times(POWER.lastMore * s.ammo, s.last);
+      size *= POWER.lastSize;
+    }
     look = LOOK.last;
   }
   if (p.ammo > 0) p.ammo--;
@@ -129,7 +132,7 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     const d = norm(add(add(dir, right, cos(a) * r), up, sin(a) * r));
     const b: Bullet = {
       id: ++p.shots * m.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
-      damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
+      damage: power, size, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
       by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0,
     };
     const all = s.echo ? [b, echoOf(b, s)] : [b];
