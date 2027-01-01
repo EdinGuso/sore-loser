@@ -95,6 +95,19 @@ test('field of view and quality work at once from the pause, by keyboard, and ar
   expect(await seen()).toEqual([90, 2880, 3072]);
   await page.click('#qualities button:has-text("normal")');
   expect((await seen()).slice(1)).toEqual([1886, 1536]);
+  // Low draws less in a small window too, and it is not black where a browser cannot draw into its 11 bits.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect.poll(async () => (await seen())[1]).toBe(1366);
+  const bits = (can: boolean): Promise<unknown> => page.evaluate(`{
+    const { extensions } = game.view.renderer, { has } = extensions;
+    document.querySelector('[data-quality=normal]').click();
+    extensions.has = (name) => ${can} && has(name);
+    document.querySelector('[data-quality=low]').click();
+    extensions.has = has;
+    game.view.composer.renderTarget2.texture.type;
+  }`);
+  expect([await bits(true), await bits(false)]).toEqual([35899, 1016]); // 11 bits, and 16 as in normal
+  expect((await seen())[1]).toBe(1093);
   // What somebody has written into the storage by hand does not count.
   await page.evaluate(`localStorage.setItem('sore-loser', JSON.stringify({ fov: 500, quality: 'toString' }))`);
   await page.reload();

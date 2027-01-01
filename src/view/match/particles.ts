@@ -32,6 +32,8 @@ export class Particles {
   detail = 1;
   /** The choice of this person: 1, or less on a weak computer. */
   most = 1;
+  /** Whether the computer does not keep up. Not because somebody has chosen less decoration. */
+  get slow(): boolean { return this.detail < 0.6 * this.most; }
   /** Extra colours that mix in when the match gets hot. */
   hues: Color[] = ['#ffffff'];
   /** From 0 to 1: how much the player has collected who causes what comes next. Set before each event. */

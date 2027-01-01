@@ -20,7 +20,7 @@ import { Dolls, hidden } from '../characters/dolls.ts';
 import { Effects } from './effects.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
-import { QUALITY, use } from './quality.ts';
+import { QUALITY } from './quality.ts';
 import { Shots } from './shots.ts';
 import { $ } from '../hud/hud.ts';
 import { Sheets } from '../arenas/sheets.ts';
@@ -124,7 +124,18 @@ export class View {
   }
 
   /** Takes over the choice of this person. */
-  choose(steps: typeof this.steps): void { if (steps !== this.steps) { use(this.steps = steps, this.composer.renderTarget2, this.world.sun, this.fx); this.ceiling = 1; this.setQuality(this.quality); } }
+  choose(steps: typeof this.steps): void {
+    if (steps === this.steps) return;
+    this.steps = steps;
+    // Not every browser can draw into 11 bits, and then the picture would be black.
+    const { format, type } = this.renderer.extensions.has('EXT_color_buffer_float') ? steps : QUALITY.normal, scene = this.composer.renderTarget2;
+    scene.dispose(); // the next picture makes it anew
+    Object.assign(scene.texture, { format, type });
+    this.world.sun.shadow.mapSize.setScalar(steps.shadow);
+    this.fx.most = this.fx.detail = steps.detail;
+    this.ceiling = 1; // what was too slow before may be fast enough now
+    this.setQuality(this.quality);
+  }
 
   /** Lowers the resolution when frames are slow for two seconds and raises it again when there is room. */
   watchSpeed(frame: number): void {
@@ -278,7 +289,7 @@ export class View {
     if (this.podium) {
       this.renderPodium(m, this.podium.winner, realDt, performance.now() / 1000);
       this.ring.visible = false;
-      this.world.update(performance.now() / 1000, this.fx.detail);
+      this.world.update(performance.now() / 1000, this.fx.slow);
       this.fx.update(realDt, realDt);
       this.composer.render(realDt);
       return;
@@ -333,7 +344,7 @@ export class View {
     for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);
     this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.lens.inside > 0.75);
     this.crowd.end(dt);
-    this.world.update(time, this.fx.detail);
+    this.world.update(time, this.fx.slow);
     const { detail } = this.fx;
     this.fx.update(dt, realDt);
     if (this.idle) this.fx.detail = detail; // as in watchSpeed

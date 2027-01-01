@@ -233,11 +233,11 @@ export class World {
     shared.waves.value[this.wave++ % WAVES].set(p.x, p.z, shared.time.value, this.calm ? strength * 0.3 : strength);
   }
 
-  /** detail: 1 normal, lower when pictures are slow. */
-  update(time: number, detail = 1): void {
+  /** slow: whether pictures are. */
+  update(time: number, slow = false): void {
     const dt = Math.max(0, Math.min(0.1, time - this.last)), { heat, flow } = shared;
     this.last = time;
-    const want = Math.min(this.heat, this.calm ? 0.25 : 1, detail < 0.6 ? 0.6 : 1);
+    const want = Math.min(this.heat, this.calm ? 0.25 : 1, slow ? 0.6 : 1);
     heat.value += (want - heat.value) * (1 - Math.exp(-1.5 * dt));
     const h = heat.value;
     shared.time.value = time;
