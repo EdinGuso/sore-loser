@@ -86,6 +86,7 @@ test('keyboard and mouse reach the game', async ({ page }) => {
 
 // Bug (2026-12-29): the end screen hid the gun of the first person, and nothing showed it again.
 test('first person still has a gun after the first match', async ({ page }) => {
+  const errors = watch(page);
   await fight(page, '/?intro=0&rounds=1&fights=1');
   await page.keyboard.press('v');
   await page.clock.runFor(1000);
@@ -107,6 +108,7 @@ test('first person still has a gun after the first match', async ({ page }) => {
   await until(page, 'game.match.phase === "fight"', 5);
   await page.clock.runFor(1000);
   expect(await parts()).toBe(before);
+  expect(errors).toEqual([]);
 });
 
 // Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/bullets/invisible-bullets.test.ts counts how many can fly.

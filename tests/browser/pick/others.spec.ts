@@ -80,6 +80,7 @@ test('while choosing, the cards of the others hang down from their heads, and a 
 
 // Bug (2026-12-29): with calm effects the card somebody points at faded in like a new ticket, so for half a second there was only the name above an empty place.
 test('with calm effects the card of somebody else is there at once too', async ({ page }) => {
+  const errors = watch(page);
   await openFrozen(page, '/?intro=0&teams=4');
   await page.evaluate("document.getElementById('calm').click()");
   await play(page);
@@ -95,6 +96,7 @@ test('with calm effects the card of somebody else is there at once too', async (
   await page.locator('#board [data-id="2"]').hover();
   await expect(page.locator('#look')).toContainText('Slow News');
   expect(await fades(), 'on the board').toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 // Bug (2026-12-29): each time somebody else took a card, the row of heads was drawn again. The card opened with Tab then stayed open over the own tickets, and the head

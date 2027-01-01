@@ -1,10 +1,13 @@
 import { expect } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 
-/** Collects what the browser reports as an error. */
+const watched = new WeakSet<Page>();
+
+/** Collects what the browser reports as an error. Call it first: `openFrozen` and `fight` draw pictures only for pages that are watched. */
 export function watch(...pages: Page[]): string[] {
   const errors: string[] = [];
   for (const page of pages) {
+    watched.add(page);
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   }
@@ -32,10 +35,11 @@ export async function open(page: Page, path: string, nth = 0): Promise<void> {
   await page.goto(path);
 }
 
-/** Opens the game with a clock that only moves in `until` and `runFor`, and always the same random numbers. */
+/** Opens the game with a clock that only moves in `until` and `runFor`, and always the same random numbers. Pictures take most of the time of such a test,
+ *  and a mistake in one only shows as an error. So without `watch` none is drawn. */
 export async function openFrozen(page: Page, path = '/?intro=0'): Promise<void> {
   await page.clock.install({ time: 0 });
-  await open(page, path, 600);
+  await open(page, path, watched.has(page) ? 600 : 0);
   await page.clock.pauseAt(3_600_000);
   await page.evaluate(() => {
     let x = 7;
