@@ -310,14 +310,32 @@ test('the mouse on the shield stays when a bot blocks, and calm effects do not m
 
 test('the published version starts a match', async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
+  // Software graphics need 0.3 s for a picture, and the game goes on by 0.1 s at most with each. So only every 30th is really drawn, and whenever `picture` wants one.
+  await page.addInitScript(`{
+    let n = 0, on;
+    window.wanted = true;
+    window.drawn = 0;
+    const next = () => { requestAnimationFrame(next); on = wanted || ++n % 30 === 0; };
+    requestAnimationFrame(next);
+    const gl = WebGL2RenderingContext.prototype;
+    for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const draw = gl[k]; gl[k] = function (...a) { if (on) { wanted = false; drawn++; draw.apply(this, a); } }; }
+  }`);
+  const picture = async (): Promise<unknown> => page.waitForFunction(`drawn > ${await page.evaluate('wanted = true, drawn')}`);
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
   await expect(page.locator('#version')).toHaveText(VERSION);
+  await picture();
   await page.click('#play');
+  await picture();
   await page.click('#openOptions');
   await expect.poll(() => page.evaluate(`[...document.querySelectorAll('.shelf img')].filter((i) => i.naturalWidth > 0).length`)).toBe(3);
   await page.click('.stage > .mouth');
   await page.click('#go');
+  await page.waitForFunction('!document.getElementById("intro").hidden');
+  await picture();
+  await page.waitForFunction('!!document.querySelector("#banner .say-count")');
+  await picture();
   await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
+  await picture();
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);
   expect(await page.evaluate('typeof window.game')).toBe('undefined');
   expect(await page.evaluate(`['Bagel Fat One', 'Sore Loser Small'].map((f) => [...document.fonts].some((x) => x.family.includes(f) && x.status !== 'error'))`)).toEqual([true, true]);
