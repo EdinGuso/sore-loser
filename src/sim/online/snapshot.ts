@@ -14,7 +14,7 @@ export function save(m: Match): MatchState {
   return {
     score, fights, phase, phaseT, clock, fight, arenaIndex, winner, opened, picks, panes,
     players: m.players.map(({ stats: _s, prev: _p, team: _t, ...rest }) => ({ ...rest, fx: { ...rest.fx } })),
-    bullets: m.bullets.map(({ prev: _p, ...b }) => b),
+    bullets: m.bullets.map(({ prev: _p, first: _f, ...b }) => b),
   };
 }
 

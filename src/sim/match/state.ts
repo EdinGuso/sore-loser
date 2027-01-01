@@ -34,6 +34,7 @@ export interface Bullet {
   back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
   mode: number; // whether it flies at all, see MODE
   thrown: number; // how often a shield has thrown it back
+  first?: number; // of a copy: number of the bullet that was fired. Only for the tally and not sent
 }
 /** Values of Bullet.look. */
 export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4, kept: 5, kid: 6, piano: 7, sale: 8 };
@@ -69,7 +70,7 @@ export type GameEvent =
 export interface MatchState {
   score: number[]; fights: number[]; phase: Phase; phaseT: number; clock: number; fight: number; arenaIndex: number;
   winner: number | null; opened: number; picks: CardPick[]; panes: Panes;
-  players: Omit<Player, 'stats' | 'prev' | 'team'>[]; bullets: Omit<Bullet, 'prev'>[];
+  players: Omit<Player, 'stats' | 'prev' | 'team'>[]; bullets: Omit<Bullet, 'prev' | 'first'>[];
 }
 
 /**

@@ -7,7 +7,7 @@ import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, FALL, GUN, POWER, ROUND } from '../../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../../src/sim/match/match.ts';
 import type { Bullet, Cmd } from '../../src/sim/match/match.ts';
-import { makeRng, v3 } from '../../src/sim/math.ts';
+import { dist, makeRng, v3 } from '../../src/sim/math.ts';
 import type { V3 } from '../../src/sim/math.ts';
 import { makeOffer, useful } from '../../src/sim/cards/offer.ts';
 import { flightOf, pace } from '../../src/sim/cards/powers.ts';
@@ -159,10 +159,10 @@ test('what the special cards do grows with a whole shot: damage, bullets, bonuse
   for (const card of Object.keys(SIDE) as CardId[]) {
     const one = dealt(card);
     same(dealt(card, ['glass']), one * 2, `${card} with Glass Jaw`);
-    same(dealt(card, ['buck.e']), one * 0.42 * (card === 'sale' ? 1 : 5), `${card} with Scatterbrain`);
+    same(dealt(card, ['buck.e']), one * 0.42 * 5, `${card} with Scatterbrain`);
     same(dealt(card, [], true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
   }
-  for (const card of ['shove', 'ram'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
+  for (const card of ['shove', 'ram', 'stomp'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
 });
 
 test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other cards', () => {
@@ -175,20 +175,21 @@ test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other c
   assert.deepEqual([POWER.stompFrom - 1, POWER.stompFrom, 37].map((v) => Math.round(dealt(v))), [0, 9, 35]);
 });
 
-test('a guest marks the same shots as Vacuum Cleaner as the host, at any delay and across reloads', () => {
-  for (const delay of [0, 5]) {
+test('a guest shoots as the host says at any delay and across reloads: which shots are a Vacuum Cleaner, paid with health, or come sooner', () => {
+  for (const cards of [['vacuum', 'reload.r'], ['vacuum', 'cheque'], ['vacuum', 'one', 'rapid.e', 'reload.r']] as CardId[][]) for (const delay of [0, 5]) {
     const o = online(delay), seen = [new Map<number, number>(), new Map<number, number>()], start = o.host.save();
-    start.players[1].cards = ['vacuum', 'reload.r'];
+    start.players[1].cards = cards;
     o.host.load(start);
     let reloads = 0;
     for (let i = 0; i < 700; i++) {
       const e = o.step({ ...idleCmd(), aim: v3(0, 90, 0), fire: true });
       reloads += e.host.filter((x) => x.type === 'reload' && x.id === 1).length;
-      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, b.mode); })); // as it was fired: the guest sees its own shots before the host does
+      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, 100 * b.look + b.mode); })); // as it was fired: the guest sees its own shots before the host does
     }
-    const [host, guest] = seen, vacuums = [...host.values()].filter((x) => x === MODE.hoover).length;
+    const [host, guest] = seen, vacuums = [...host.values()].filter((x) => x % 100 === MODE.hoover).length;
+    assert.equal([...host.values()].some((x) => x >= 100 * LOOK.paid && x < 100 * (LOOK.paid + 1)), cards.includes('cheque'));
     assert.ok(vacuums > 2 && reloads > 2, `${vacuums} vacuums, ${reloads} reloads`);
-    for (const [id, mode] of host) assert.equal(guest.get(id), mode, `delay ${delay}, bullet ${id}`);
+    for (const [id, shot] of host) assert.equal(guest.get(id), shot, `${cards}, delay ${delay}, bullet ${id}`);
   }
 });
 
@@ -225,7 +226,7 @@ test('Switcheroo puts nobody into a platform or a gate that has moved', () => {
       const top = v3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2), [p, q] = m.players;
       Object.assign(p, { pos: top, vel: v3(), alive: true });
       Object.assign(q, { pos: v3(0, 30, 0), vel: v3(), alive: true });
-      m.swaps.push([p, q, bullet(m, 1, centre(p), v3(20))]);
+      m.swaps.push([p, q, [bullet(m, 1, centre(p), v3(20))]]);
       const h = 0.5 * q.stats.size;
       wait(m);
       assert.ok(!m.boxes.some((b) => Math.min(q.pos.x + h - b.min.x, b.max.x - q.pos.x + h, q.pos.z + h - b.min.z, b.max.z - q.pos.z + h, q.pos.y + 1.5 * q.stats.size - b.min.y, b.max.y - q.pos.y) > 0.01), `inside a box in ${arena}`);
@@ -272,13 +273,13 @@ test('Clingy rides on what moves, and goes off when the glass under it breaks', 
   assert.ok(!g.bullets.length && g.events.some((e) => e.type === 'explode'));
 });
 
-test('Boomerang Tax with Family Pack and Clingy: every bullet does one thing at a time', () => {
+test('Boomerang Tax with Family Pack and Clingy: the small ones fly off, a slime stays, and the bullet comes back', () => {
   const m = fightIn('Crossing', [['back', 'pack']], []), b = drop(m, m.boxes[0]);
   for (let n = 0; n < 5; n++) { away(m); wait(m); }
   assert.deepEqual([b.back, m.bullets.filter((x) => x.look === LOOK.kid).length], [2, 3]);
   const n = fightIn('Crossing', [['back', 'pack', 'cling']], []), c = drop(n, n.boxes[0]);
   for (let k = 0; k < 5; k++) { away(n); wait(n); }
-  assert.deepEqual([c.mode, c.back, n.bullets.length], [MODE.stuck, 1, 4]);
+  assert.deepEqual([c.mode, c.back, n.bullets.length, n.bullets.filter((x) => x.mode === MODE.stuck).length], [MODE.fly, 2, 5, 1]);
 });
 
 test('a ghost neither burns, naps nor sets anything off, and Vacuum Cleaner lets it go', () => {
@@ -302,4 +303,69 @@ test('what the cards leave in the world is gone in the next fight', () => {
   for (let i = 0; m.fight === 1; i++) { assert.ok(i < 600); wait(m, 1, { fire: i < 60, aim: centre(q) }); }
   assert.equal(m.bullets.length, 0);
   assert.deepEqual([p.fx.kept, p.fx.keep, p.fx.nap, q.fx.burn], [0, 0, p.stats.nap, 0]);
+});
+
+test('Rush Hour slows only what flies: slime, an open Vacuum Cleaner and a waiting echo stay no longer', () => {
+  for (const [name, mode] of Object.entries(MODE)) {
+    if (mode === MODE.hang) continue; // has a time of its own
+    const m = fightIn('Crossing', [[], ['rush']], [v3(0, 0, -20), v3(0, 0, 7)]), b = bullet(m, 0, v3(4, mode === MODE.stuck ? 0.1 : 1.5, 7), v3()), was = b.life += POWER.echoAfter;
+    b.mode = mode;
+    wait(m, 20);
+    assert.equal(b.mode, mode, 'the test did not keep it');
+    const flies = mode === MODE.fly || mode === MODE.hoover;
+    assert.ok(Math.abs(was - b.life - 20 * DT * (flies ? POWER.rushSpeed : 1)) < 1e-6, `${name}: ${was - b.life} s`);
+  }
+});
+
+test('Switcheroo saves from a blocked fall: one swap, and the shield waits until both feet are on the ground', () => {
+  const m = fightIn('Crossing', [['swap']], [v3(30, 20, 0), v3(0, 0, 7)]), [p, q] = m.players;
+  Object.assign(p, { pos: v3(30, m.fieldY + 0.2, 0), vel: v3(0, -20, 0) });
+  wait(m, 1, { block: true });
+  for (let i = 0; !p.fx.fried; i++) { assert.ok(i < 20, 'the field did not catch them'); wait(m); }
+  bullet(m, 1, v3(p.pos.x - 2.6, p.pos.y + 0.75 + p.vel.y * DT, 0), v3(40));
+  for (let i = 0; !p.fx.swapped; i++) { assert.ok(i < 5, 'the test did not block the bullet'); wait(m); }
+  assert.ok(p.pos.x < 1 && q.pos.x > 29, 'they did not change places');
+  Object.assign(p, { pos: v3(0, 2, 7), vel: v3() });
+  p.blockT = 0;
+  const left = p.blockCd;
+  wait(m, 5);
+  assert.deepEqual([p.blockCd, p.fx.fried], [left, 1], 'the shield loads in the air');
+  for (let i = 0; !p.grounded; i++) { assert.ok(i < 60, 'did not land'); wait(m); }
+  wait(m, 5);
+  assert.ok(p.blockCd < left && !p.fx.fried);
+});
+
+test('a guest and the host agree about a swap with a throw and about kept bullets, at any delay', () => {
+  for (const delay of [0, 3, 6]) for (const guestBlocks of [true, false]) {
+    const o = online(delay), start = o.host.save(), me = guestBlocks ? 1 : 0, foe = 1 - me;
+    start.players[me].cards = ['swap', 'shove', 'change', 'homing', 'pep'];
+    o.host.load(start);
+    while (o.host.phase !== 'fight') o.step();
+    for (let i = 0; i < 20; i++) { o.host.players.forEach((p, k) => Object.assign(p, { pos: v3(k === me ? 0 : 3.5, 20, 0), vel: v3(), blockCd: 0 })); o.step(); }
+    const act = (c: Partial<Cmd>): ReturnType<typeof o.step> => { const cmd = { ...idleCmd(), ...c }; return guestBlocks ? o.step(cmd) : o.step(idleCmd(), cmd); };
+    let swaps = 0;
+    const count = (e: ReturnType<typeof o.step>): void => { swaps += e.host.filter((x) => x.type === 'effect' && x.card === 'swap').length; };
+    act({ block: true });
+    for (let i = 0; !o.host.players[me].blockT; i++) { assert.ok(i < 20, 'the host saw no block'); o.step(); }
+    const c = centre(o.host.players[me]), d = centre(o.host.players[foe]), way = Math.sign(d.x - c.x);
+    for (let i = 0; i < 3; i++) bullet(o.host, foe, v3(c.x + way * 2.4, c.y, 0), v3(-way * 40));
+    for (let i = 0; i < 10; i++) count(o.step());
+    assert.deepEqual([swaps, o.host.players[me].fx.kept], [1, 3], `delay ${delay}`);
+    assert.ok(Math.sign(o.host.players[foe].pos.x - o.host.players[me].pos.x) === -way && o.host.players[foe].vel.x * way < -5, `delay ${delay}: not thrown`);
+    for (let i = 0; i < 3 * delay + 4; i++) o.step();
+    assert.deepEqual([o.guest.players[me].fx.swapped, o.guest.players[me].fx.kept], [1, 3], `delay ${delay}`);
+    // The guest is ahead of the host, which has to come through the same place a moment later.
+    const own = { ...o.guest.players[1].pos };
+    let off = dist(own, o.host.players[1].pos);
+    for (let i = 0; i < 3 * delay + 6; i++) { o.step(); off = Math.min(off, dist(own, o.host.players[1].pos)); }
+    assert.ok(off < 0.02, `delay ${delay}, ${guestBlocks}: the guest is ${off} m beside the way of the host`);
+    const seen = [new Map<number, Bullet>(), new Map<number, Bullet>()];
+    for (let i = 0; i < 40; i++) {
+      act({ fire: i === 0, aim: v3(0, 90, 0) });
+      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((x) => { if (x.look === LOOK.kept && !seen[k].has(x.id)) seen[k].set(x.id, { ...x }); }));
+    }
+    assert.deepEqual([...seen[0].keys()].sort(), [...seen[1].keys()].sort(), `delay ${delay}`);
+    assert.equal(seen[0].size, 3);
+    for (const [id, x] of seen[0]) { const y = seen[1].get(id)!; assert.ok(y.homing === 1 && Math.abs(x.damage - y.damage) < 1e-3 && x.damage > GUN.damage, `${x.damage} ${y.damage}`); }
+  }
 });

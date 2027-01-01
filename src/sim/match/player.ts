@@ -3,7 +3,7 @@ import { DT, GUN, MOVE, POWER } from '../config.ts';
 import { add, asin, atan2, clamp, copy, cos, hypot, len, norm, rand, scale, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 import { onIce, standsOn } from '../mechanics.ts';
-import { bonus, flightOf, fried, nap, pace, ram, runTimers, shove, times, wind } from '../cards/powers.ts';
+import { bonus, flightOf, fried, nap, pace, pays, ram, runTimers, shove, times, wind } from '../cards/powers.ts';
 import { clearance, echoOf, moonShot, pianoDrop, throwKept } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
 import { eye, centre, LOOK, MODE } from './state.ts';
@@ -57,7 +57,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   if (!fried(p)) p.blockCd = Math.max(0, p.blockCd - DT);
   if (live && c.block && p.blockCd <= 0) {
     p.blockT = s.blockTime;
-    p.fx.fed = p.fx.burn = 0;
+    p.fx.fed = p.fx.swapped = p.fx.burn = 0;
     p.blockCd = s.blockCooldown;
     if (s.shove) shove(m, p);
     m.events.push({ type: 'block', id: p.id, pos: centre(p) });
@@ -75,14 +75,14 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
     m.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
   }
   const loaded = p.reloadT <= 0;
-  if (loaded && live && (p.ammo <= 0 ? !(s.cheque && c.fire && p.hp > POWER.chequeStop) : c.reload && p.ammo < s.ammo)) {
-    // An empty gun has been reloading since its last shot, if that was in the last step. With Blank Cheque it can be long ago.
+  if (loaded && live && (p.ammo <= 0 || (c.reload && p.ammo < s.ammo))) {
+    // An empty gun has been reloading since its last shot, if that was in the last step.
     const since = s.fireInterval - p.fireCd;
     p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
     if (s.sale && m.phase === 'fight') clearance(m, p);
-    if (s.retreat) p.jumpsLeft = Math.max(1, p.jumpsLeft);
+    if (s.retreat) p.jumpsLeft = Math.max(s.retreat, p.jumpsLeft);
     m.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
-  } else if (loaded && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
+  } else if ((loaded || pays(p)) && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
     shoot(m, p, dir);
   }
   p.fireCd = Math.max(0, p.fireCd); // nobody saves up shots by waiting

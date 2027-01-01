@@ -70,6 +70,7 @@ export class Character {
   private squashV = 0;
   private walk = 0;
   private hurtT = 0;
+  private whiteT = -9; // below 0: how long it has not been white
   private blinkT = 2;
   private lag = new THREE.Vector3();
   private sway = new THREE.Vector2();
@@ -113,7 +114,10 @@ export class Character {
     this.root.traverse((o) => { if (o instanceof THREE.Mesh) { (o.material as THREE.Material).dispose(); (o.geometry as THREE.BufferGeometry).dispose(); } });
   }
 
-  hurt(): void { this.hurtT = 0.16; this.squashV -= 5; }
+  hurt(): void { // white at most three times a second, for people with light-sensitive epilepsy
+    this.hurtT = 0.16; this.squashV -= 5;
+    if (this.whiteT < -0.18) this.whiteT = 0.16;
+  }
   bounce(v: number): void { this.squashV += v; }
 
   /** Every part flies off. floor: height of the ground below. */
@@ -220,15 +224,16 @@ export class Character {
 
     // Skin: glass, frost, anger, and a white flash when hit
     this.hurtT = Math.max(0, this.hurtT - dt);
+    this.whiteT -= dt;
     const angry = p.stats.mood > 0 && now.hp < 0.5;
     this.tone.set(this.color);
     if (w.glass) this.tone.lerp(ICY, 0.35);
     if (angry) this.tone.lerp(ANGRY, 0.6);
     if (p.fx.slowT > 0) this.tone.lerp(COLD, 0.7);
     if (p.fx.burn > 0) this.tone.lerp(HOT, 0.45 + 0.2 * Math.sin(time * 9));
-    if (this.hurtT > 0) this.tone.copy(FLASH);
+    if (this.whiteT > 0) this.tone.copy(FLASH);
     this.skin.color.copy(this.tone);
-    this.skin.glow = this.hurtT > 0 ? 1.1 : w.glass ? 0.22 : 0.32;
+    this.skin.glow = this.whiteT > 0 ? 1.1 : w.glass ? 0.22 : 0.32;
     for (const l of this.lids) { l.color.copy(this.tone); l.glow = this.skin.glow; }
 
     this.shield.visible = p.blockT > 0;

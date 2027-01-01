@@ -25,6 +25,21 @@ In teams:
 - A smaller team gets more health, for example 150% with 2 against 3.
 - Your own team is orange on your screen, the other team blue. You have a white ring under your feet, and teammates have a small arrow over their heads. Look at somebody to see their name.
 
+## Cards together
+
+Every card does its own part, also beside others. What a card does stands on its ticket, and this is what happens when several meet:
+
+- At every wall, a bullet first leaves all that it has: the blast of Boom, the slime of Clingy, the small ones of Family Pack. Then it bounces on with Rubber Rounds, or flies home with Boomerang Tax. Each wall gets the full blast. On its way home it leaves only the blast. Bouncy walls do not count, and neither does cover that a bullet only goes through.
+- At cover and glass, Rubber Rounds and Through and Through both work: one bullet goes through, and a second one bounces off.
+- Blasts, slime, the burst of Vacuum Cleaner and the small ones of Family Pack are your hits, as a bullet is: for Vampire, Cold Feet, Highlighter, Personal Space, Loyalty Card, Spicy Rounds and One and Done, once for each enemy. What helps you from the side is not: Unpaid Intern, the ring of Clearance Sale, kept bullets, pianos, and what you do by block, run or landing.
+- Late Bloomer makes stronger whatever the bullet leaves, as much as the bullet has grown by then. Slime does not grow while it waits.
+- Blank Cheque: an empty gun always reloads, and until it is done every shot costs 2 health, down to 10. A gun that still has bullets never costs health.
+- One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger, and a faster gun reloads faster, down to the time between two shots. With Loyalty Card a hit loads two bullets.
+- Keep the Change: kept bullets fly as your own shots do, with Slow News, Seeker, Pep Talk and the like, but they do not explode, stick or bounce.
+- Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. With Do Not Disturb, an enemy whom the block has thrown also flies on, away from you.
+- Rush Hour slows only what flies, not slime, an open Vacuum Cleaner or an echo that waits.
+- One and Done is never offered with Last Word or Blank Cheque.
+
 ## Try the cards
 
 ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, no rounds and no time limit. Three dummies take everything as a player does. One stands, one moves, and one shoots at you while you are on the round mat with the shield, so that you can try blocks. The first shot comes after a second, and stepping off stops it.

@@ -9,7 +9,7 @@ import { v3 } from '../../src/sim/math.ts';
 import { centre, Match } from '../../src/sim/match/match.ts';
 import type { Bullet } from '../../src/sim/match/match.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
-import { outfit } from '../../src/view/characters/character.ts';
+import { Character, outfit } from '../../src/view/characters/character.ts';
 import { Crowd, Piece } from '../../src/view/characters/crowd.ts';
 import type { Now } from '../../src/view/characters/looks/looks.ts';
 import { Shots, styleOf } from '../../src/view/match/shots.ts';
@@ -63,6 +63,23 @@ test('a copied card that was just put on looks like paper and drops in, but not 
   assert.equal(seen(true, null), real);
   assert.notEqual(seen(true, 9), real, 'no paper');
   assert.notEqual(seen(true, 1.1), seen(true, 9), 'does not drop in');
+});
+
+test('whoever is hit again and again turns white at most three times a second, but closes the eyes at every hit', () => {
+  const scene = new THREE.Scene(), m = new Match(cleanRules({}), 1), c = new Character(scene, '#ff8a3c', '#4dabff', false, null), seen = c as unknown as { skin: Piece; hurtT: number };
+  c.dress(m.players[0], [], 0);
+  m.players[0].alive = true;
+  let white = 0, shut = 0, was = false;
+  for (let i = 0; i < 120; i++) {
+    if (i % 6 === 0) c.hurt(); // ten hits a second, for two seconds
+    c.update(m.players[0], new THREE.Vector3(), 0, 0, 1 / 60, i / 60, new THREE.Camera(), null, false);
+    const now = seen.skin.glow > 1;
+    if (now && !was) white++;
+    was = now;
+    shut += Number(seen.hurtT > 0);
+  }
+  assert.ok(white >= 5 && white <= 6, `${white} times white`);
+  assert.equal(shut, 120);
 });
 
 test('Ice Sculpture: the swan melts with the health, and whoever carries it looks through it', () => {

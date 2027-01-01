@@ -9,7 +9,7 @@ import type { Box, V3 } from '../math.ts';
 import { Boxes, carry, gravityAt, poses } from '../mechanics.ts';
 import type { Panes } from '../mechanics.ts';
 import { copied } from '../cards/offer.ts';
-import { noFx, onDown, soften, swapPlaces } from '../cards/powers.ts';
+import { counts, noFx, onDown, soften, swapPlaces } from '../cards/powers.ts';
 import { applyRules } from '../rules.ts';
 import type { FunId, Rules } from '../rules.ts';
 import { scoreBefore, underWay, does, solid, centre } from './state.ts';
@@ -55,8 +55,8 @@ export class Match {
   predict = false;
   /** The arenas of the next fights. */
   arenas: number[] = [];
-  /** Switcheroo: who changes places at the end of the step, with the caught bullet. */
-  swaps: [Player, Player, Bullet][] = [];
+  /** Switcheroo: who changes places at the end of the step, with the caught bullets. */
+  swaps: [Player, Player, Bullet[]][] = [];
   /** Bullets that others have broken into. They fly from the next step on. */
   born: Bullet[] = [];
   lag: number[];
@@ -218,7 +218,7 @@ export class Match {
     }
     this.separate(only);
     stepBullets(this, only);
-    for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
+    for (const [a, b, bullets] of this.swaps) swapPlaces(this, a, b, bullets);
     this.swaps = [];
     // The guest does this by itself too. Otherwise it would show its first jump only after the host has told of the start, or never.
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {
@@ -255,15 +255,15 @@ export class Match {
     }
   }
 
-  /** shot: the bullet that did it. The lifesteal of whoever sent it counts, unless a card made it. */
+  /** shot: the bullet that did it. The lifesteal of whoever sent it counts, unless it is no hit for their cards. */
   hurt(p: Player, damage: number, dir: V3, from: Player | null, shot?: Bullet): void {
     if (!solid(p) || this.phase !== 'fight' || this.predict) return;
     damage = soften(this, p, damage, from);
     const cost = Math.min(damage, p.hp);
     p.hp -= damage;
     if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
-    if (shot && !shot.child && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
-    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage, cost, ...(shot && !shot.child && shot.by === shot.owner ? { shot: shot.id } : {}) });
+    if (shot && counts(shot) && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
+    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage, cost, ...(shot && !shot.child && shot.by === shot.owner ? { shot: shot.first ?? shot.id } : {}) });
     if (p.hp > 0) return;
     p.hp = 0;
     if (!onDown(this, p, from)) this.die(p, from);
