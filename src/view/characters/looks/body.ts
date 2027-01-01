@@ -1,3 +1,4 @@
+// How the cards for the body change a character, and those of the group Risk and reward.
 import * as THREE from 'three';
 import type { Family } from '../../../sim/cards/cards.ts';
 import { POWER } from '../../../sim/config.ts';

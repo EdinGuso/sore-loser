@@ -1,4 +1,4 @@
-// The lobby: names, teams, codes, the words above GO, keys and the drawer.
+// The lobby: names, teams, codes, the words above GO, keys, and calm effects.
 import { expect, test } from '@playwright/test';
 import { guest, host, nextList, open } from '../page.ts';
 
@@ -72,7 +72,7 @@ test('a code without a game stays on the page, and says so until somebody types'
   await expect(page.locator('.address')).toBeVisible();
 });
 
-// Bug (2026-12-28): the same list replaced all buttons, so a click that was just happening was lost.
+// Bug (2026-12-28): the list that arrives every 2 seconds replaced all buttons, so a click that was just happening was lost.
 test('a new list of players does not swallow a click', async ({ page }) => {
   await host(page);
   await page.hover('#bot-0');

@@ -101,7 +101,7 @@ export class Boxes {
   }
 }
 
-/** Moves a player along with what is underneath. Whatever they or it run into then is up to getOut in match.ts. before and after: the same boxes one step apart. */
+/** Moves a player along with what is underneath. Whatever they or it run into then is up to getOut in match/body.ts. before and after: the same boxes one step apart. */
 export function carry(p: Pick<Player, 'pos' | 'grounded' | 'stats'>, before: Box[], after: Box[]): void {
   if (before === after) return;
   const { pos } = p, h = BODY.half * p.stats.size;

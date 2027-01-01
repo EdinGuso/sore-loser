@@ -1,3 +1,4 @@
+// The great moments, over the music: epic and legendary cards, and the end of a round or a match.
 import { empty, paste, SR } from '../dsp.ts';
 import { BRIGHT, DARK } from '../instruments.ts';
 import { cut, tune, thump } from './kit.ts';

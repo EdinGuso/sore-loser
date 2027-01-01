@@ -1,3 +1,4 @@
+// Arenas of plain blocks, each with one trick of the rules: blocks that move, belts, ice, jelly, light air, glass. None has things that are only drawn.
 import { v3 } from '../math.ts';
 import { floor, cover, glass, ice, bouncy, move, pair, pads, belts, spawns, named } from './kit.ts';
 

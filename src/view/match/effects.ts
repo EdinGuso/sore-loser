@@ -1,3 +1,4 @@
+// What each event looks like, made from the particles of particles.ts.
 import { dist } from '../../sim/math.ts';
 import type { Box, V3 } from '../../sim/math.ts';
 import type { Style } from './shots.ts';

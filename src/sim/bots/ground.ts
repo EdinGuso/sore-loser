@@ -1,3 +1,4 @@
+// What a bot remembers, and what it knows about the ground. Ground, Walker and Bot are one class in three steps, each in its own file.
 import { BOT, DT } from '../config.ts';
 import { add, clamp, hypot, lerp, makeRng, scale, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';

@@ -1,3 +1,4 @@
+// How the cards for moving change a character.
 import * as THREE from 'three';
 import { CARDS } from '../../../sim/cards/cards.ts';
 import type { Family } from '../../../sim/cards/cards.ts';

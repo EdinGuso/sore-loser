@@ -1,3 +1,4 @@
+// What the special cards do with bullets, and what they leave in the world. Everything else that cards do is in powers.ts.
 import type { Stats } from './cards.ts';
 import { DT, FALL, GUN, POWER } from '../config.ts';
 import { add, clamp, copy, cos, dist, dot, len, lob, norm, scale, segBoxes, sin, sub, v3 } from '../math.ts';

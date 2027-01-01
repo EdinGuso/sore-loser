@@ -1,3 +1,4 @@
+// The lobby as a guest sees it: takes over the list of the host and asks for changes.
 import { GuestPlay } from '../match/play.ts';
 import { cleanOptions, cleanRules } from '../rules.ts';
 import type { Message } from './sync.ts';

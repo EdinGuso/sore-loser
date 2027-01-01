@@ -1,3 +1,4 @@
+// The things in the arenas of plain blocks.
 import { prop, twice, CREAM, times, arena } from './kit.ts';
 import type { Prop } from './kit.ts';
 

@@ -1,3 +1,4 @@
+// Shots, also those that cards change, hits, blocks and knock-outs.
 import { empty, fall, Filter, hiss, hump, hz, join, layer, paste, ring, rise, sat, saw, sine, SR, tumble } from '../dsp.ts';
 import { bits, BRIGHT, DARK } from '../instruments.ts';
 import { drop, thump } from './kit.ts';

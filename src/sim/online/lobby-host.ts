@@ -1,3 +1,4 @@
+// The lobby as the host keeps it: the only true list of who plays with whom.
 import { ROUND } from '../config.ts';
 import { makeRng } from '../math.ts';
 import { HostPlay } from '../match/play.ts';

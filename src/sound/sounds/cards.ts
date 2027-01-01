@@ -1,3 +1,4 @@
+// What the special cards do, and the voice of The Cat, which needs the same throat.
 import { clamp, fall, Filter, finish, hiss, hump, hz, join, layer, paste, ring, rise, sat, saw, sine, SR } from '../dsp.ts';
 import type { Random, Samples } from '../dsp.ts';
 import { bits, BRIGHT, DARK } from '../instruments.ts';

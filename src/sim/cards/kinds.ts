@@ -1,3 +1,4 @@
+// The table of all cards. `plus` adds up, `more` and `less` multiply, and a value gets either plus or percentages, never both: see Effect in cards.ts.
 import type { Kind } from './cards.ts';
 
 export const KINDS = {

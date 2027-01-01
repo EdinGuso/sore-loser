@@ -1,3 +1,4 @@
+// Arenas on the street, in shops and wherever else people wait.
 import type { Box } from '../math.ts';
 import { floor, cover, glass, bouncy, skin, wall, move, pair, pads, belts, spawns, chimney, named } from './kit.ts';
 import type { Pad, Belt } from './kit.ts';
@@ -30,7 +31,7 @@ const lane = (from: number, to: number, plates: [number, number][], z: number, w
 });
 
 /**
- * Say Aaah: a closed room of this size with filled corners of size c. The first team starts at the throat, the second one at the lips, see jaws in props.ts.
+ * Say Aaah: a closed room of this size with filled corners of size c. The first team starts at the throat, the second one at the lips, see jaws in town.ts of src/view/arenas/props.
  * The upper gums run along both long sides, one can stand on them.
  */
 const mouth = (w: number, d: number, c: number, gum: number, deep: number): Box[] => [

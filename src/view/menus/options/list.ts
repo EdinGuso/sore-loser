@@ -1,3 +1,4 @@
+// All options as data, with their words and choices, the photos of the arenas, and what a guest reads about a change.
 import { ARENAS, arenasFor, fits } from '../../../sim/arenas/arenas.ts';
 import type { Arena, ArenaName } from '../../../sim/arenas/arenas.ts';
 import { cleanRules, DEADLY, FUN, FUN_IDS } from '../../../sim/rules.ts';

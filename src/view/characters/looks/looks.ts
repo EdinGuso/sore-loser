@@ -1,3 +1,4 @@
+// How the cards change a character: the places on it, and the table of all looks. The looks themselves are in the files beside it, by group.
 import * as THREE from 'three';
 import { CARDS, TIERS, WORTH } from '../../../sim/cards/cards.ts';
 import type { CardId, Family } from '../../../sim/cards/cards.ts';

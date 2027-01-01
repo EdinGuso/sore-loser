@@ -1,3 +1,4 @@
+// The list of all arenas in the order of the messages, and which of them, in which version, fit to a match. The arenas themselves are in the files beside it, by theme.
 import { MOVE } from '../config.ts';
 import type { Pad, Arena } from './kit.ts';
 import { PLAIN_ARENAS } from './plain.ts';

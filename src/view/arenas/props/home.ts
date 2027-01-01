@@ -1,3 +1,4 @@
+// The things in the arenas at home.
 import { SHEETS } from '../../../sim/config.ts';
 import type { Box } from '../../../sim/math.ts';
 import { prop, twice, IVORY, GOLD, STEEL, CERAMIC, RED, MAROON, MIRROR, YELLOW, GREY, INK, CREAM, WOOD, BOOKS, times, around, plain, arena } from './kit.ts';
@@ -62,7 +63,7 @@ const room = (version: number): Prop[] => [
 
 export const HOME_SKINS: Record<string, Skin> = {
   // Occupied
-  wall: { parts: () => [] }, // see pieces in arena.ts
+  wall: { parts: () => [] }, // see pieces.ts
   cistern: { instead: true, parts: ({ w, h, d }) => [prop('box', CERAMIC, 0, 0, 0, w, h - 0.14, d), prop('box', '#d8d2c0', 0, h - 0.18, 0, w + 0.08, 0.18, d + 0.06), prop('tube', GREY, 0, h - 0.02, 0, 0.3, 0.06, 0.3)] },
   door: {
     instead: true,
@@ -136,7 +137,7 @@ export const HOME_SKINS: Record<string, Skin> = {
       ...(h > 3 ? times(Math.floor(d / 2.6), (i) => { const z = ((i + 0.5) / Math.floor(d / 2.6) - 0.5) * d; return [prop('box', IVORY, 0, 1.4, z, w + 0.06, 1.7, 1.5), prop('box', '#ffe890', 0, 1.52, z, w + 0.1, 1.46, 1.26), prop('box', IVORY, 0, 1.4, z, w + 0.12, 1.7, 0.1)]; }) : []),
     ],
   },
-  lift: { parts: ({ w, h, d }) => [-1, 1].flatMap((x) => [-1, 1].map((z) => prop('box', GOLD, x * (w / 2 - 0.3), h, z * (d / 2 - 0.3), 0.3, 0.08, 0.3))) }, // where its cables end, see cables in arena.ts
+  lift: { parts: ({ w, h, d }) => [-1, 1].flatMap((x) => [-1, 1].map((z) => prop('box', GOLD, x * (w / 2 - 0.3), h, z * (d / 2 - 0.3), 0.3, 0.08, 0.3))) }, // where its cables end, see cables in pieces.ts
   pit: { parts: () => [] }, // the plate in the shaft, drawn like a platform that moves
   winch: { instead: true, parts: ({ w, h, d }) => [prop('box', GOLD, 0, 0, 0, w, h, d), ...(w > 3 ? [prop('tube', INK, 0, -0.38, 0, 1.4, 1.2, 1.2, 'x')] : [])] },
   crate: { instead: true, parts: ({ w, h, d }) => [prop('box', '#b89a6a', 0, 0, 0, w, h, d), prop('box', RED, 0, 0, 0, 0.3, h + 0.02, d + 0.04), prop('box', IVORY, 0.7, h - 0.01, 0.2, 0.7, 0.04, 0.5)] },

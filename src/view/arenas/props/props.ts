@@ -1,3 +1,4 @@
+// How a box with a `skin` looks, and the things that belong to no box. The themes are in the files beside it, the same ones as in src/sim/arenas.
 import * as THREE from 'three';
 import { SMALL } from '../../../sim/arenas/arenas.ts';
 import type { Arena } from '../../../sim/arenas/arenas.ts';

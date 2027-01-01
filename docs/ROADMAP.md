@@ -59,4 +59,4 @@ The most noticeable first.
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A recording does not replay correctly any more after a basic value of the gun or the shield in `src/sim/config.ts` was changed, although the recording holds the old values, because `src/sim/cards/cards.ts` copies them when it is loaded. (found 2026-12-30)
 - Extreme values, such as explosions of 32 m, run off the paper of the receipts. (found 2026-12-31)
-- Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/bots/paths.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)
+- Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/bots/grid.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)

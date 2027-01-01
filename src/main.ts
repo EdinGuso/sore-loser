@@ -1,4 +1,4 @@
-import './app/setup.ts'; // first: it makes the picture and the signs, in the order of today
+import './app/setup.ts'; // first: it makes the picture and the signs that all others use
 import { VERSION } from './sim/online/lobby.ts';
 import { bigEyes, FOE, ME, shutEyes } from './view/draw.ts';
 import { $ } from './view/hud/hud.ts';

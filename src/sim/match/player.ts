@@ -1,3 +1,4 @@
+// One step of one player: walking, jumping, reloading, blocking and shooting.
 import { DT, GUN, MOVE, POWER } from '../config.ts';
 import { add, asin, atan2, clamp, copy, cos, hypot, norm, rand, scale, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';

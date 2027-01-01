@@ -1,3 +1,4 @@
+// Where a body can be: blocks in its way and the way out of them, the energy field, bouncy walls, and a jump to another place.
 import { LIMITS } from '../cards/cards.ts';
 import { BODY, BOUNCY, DT, FALL, HEALTH, MOVE, POWER } from '../config.ts';
 import { clamp, copy, hypot, segBoxes, v3 } from '../math.ts';

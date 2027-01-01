@@ -1,3 +1,4 @@
+// All sounds of the game in one table.
 import type { Recipe } from './kit.ts';
 import { FIGHT_SOUNDS } from './fight.ts';
 import { WORLD_SOUNDS } from './world.ts';

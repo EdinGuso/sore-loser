@@ -1,3 +1,4 @@
+// One step of all bullets: their flight, what they hit, and explosions.
 import { BLOCK, DT, FALL, GUN, POWER } from '../config.ts';
 import { add, clamp, copy, dist, dot, len, lob, norm, scale, segBoxes, segSphere, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';

@@ -1,3 +1,4 @@
+// What happens between two fights: the next arena, the places to start, and the card pick.
 import { arenasFor } from '../arenas/arenas.ts';
 import { BODY, ROUND } from '../config.ts';
 import { atan2, copy, hypot, v3 } from '../math.ts';
