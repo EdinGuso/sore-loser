@@ -81,6 +81,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/cards/range.ts` | The drawer with all cards in the shooting range |
 | `src/view/match/view.ts` | Puts the picture of a match together |
 | `src/view/match/lens.ts`, `src/view/match/flight.ts` | The camera: behind the player, in first person, and on its way down from above |
+| `src/view/match/quality.ts` | What low, normal and high quality change in a picture |
 | `src/view/match/events.ts` | Pictures and sound for everything that happens in a match |
 | `src/view/match/effects.ts`, `src/view/match/particles.ts` | What each event looks like, and how particles and flashes are drawn |
 | `src/view/match/shots.ts` | How the cards change bullets |

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import type { V3 } from '../../src/sim/math.ts';
 import { Effects } from '../../src/view/match/effects.ts';
+import { QUALITY } from '../../src/view/match/quality.ts';
 
 const COLORS = ['#ff9a4a', '#5dff8f', '#4dabff'], ACROSS = { x: 1, y: 0, z: 0 }, at = (x: number): V3 => ({ x, y: 1, z: 0 });
 /** What is on the screen. It is private, because the game only draws it. */
@@ -63,5 +64,17 @@ test('never more than fits, and half of it on a slow computer', () => {
     for (let i = 0; i < 200; i++) fx.explode(at(i), 6);
     assert.deepEqual([fx.sprites.length, fx.shells.length], [flat, shells]);
     if (detail === 1) assert.equal(fx.sprites[0].p.x, 170, 'the newest 30 explosions have everything');
+  }
+});
+
+// Whoever chooses a picture of low quality must still hear everything: with `slow` the sound has half of its voices and no echo.
+test('less decoration by choice is not a slow computer, but one is noticed with every choice', () => {
+  for (const most of [1, QUALITY.low.detail]) {
+    const fx = effects(), pictures = (n: number, dt: number): boolean[] => Array.from({ length: n }, () => { fx.update(dt, dt); return fx.slow; });
+    fx.most = fx.detail = most;
+    assert.ok(!pictures(600, 1 / 60).includes(true), 'fast pictures');
+    assert.equal(fx.detail, most, 'never more than was chosen');
+    assert.ok(pictures(90, 1 / 30).at(-1), 'slow pictures');
+    assert.ok(!pictures(900, 1 / 60).at(-1), 'fast again');
   }
 });
