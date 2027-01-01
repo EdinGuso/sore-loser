@@ -65,6 +65,13 @@ test('Tactical Retreat: faster while reloading, and one more jump', () => {
   assert.ok(pace(m, p) > MOVE.speed * 1.3);
 });
 
+test('Tactical Retreat: one more jump for each copy', () => {
+  const m = fight([['retreat', 'retreat']]), p = m.players[0];
+  Object.assign(p, { jumpsLeft: 0, ammo: 2 });
+  wait(m, 1, { reload: true });
+  assert.equal(p.jumpsLeft, 2);
+});
+
 // ---------- Body, risk ----------
 test('Bubble Wrap softens the first two real hits', () => {
   const m = fight([[], ['wrap']]), after: number[] = [];
@@ -101,6 +108,18 @@ test('Excuse Me: running into somebody hurts and throws them, a block stops it',
   for (const block of [0, 9]) {
     const m = fight([['ram'], []]), [p, q] = m.players;
     place(m, v3(), v3(1.6, 0, 0));
+test('a second Power Nap heals twice as fast, and twice as much', () => {
+  const healed = (n: number, seconds: number): number => {
+    const m = fight([Array<CardId>(n).fill('nap')], { health: 300 }), p = m.players[0];
+    place(m, v3(), v3(7, 0, 0));
+    p.hp = 1;
+    wait(m, seconds / DT);
+    return p.hp - 1;
+  };
+  assert.ok(Math.abs(healed(1, 3) - 24) < 1, `${healed(1, 3)}`);
+  for (const [seconds, what] of [[3, 'as fast'], [9, 'as much']] as [number, string][]) assert.ok(Math.abs(healed(2, seconds) / healed(1, seconds) - 2) < 1e-6, what);
+});
+
     p.vel = v3(9);
     q.blockT = block;
     let back = 0;

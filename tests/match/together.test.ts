@@ -162,7 +162,7 @@ test('what the special cards do grows with a whole shot: damage, bullets, bonuse
     same(dealt(card, ['buck.e']), one * 0.42 * (card === 'sale' ? 1 : 5), `${card} with Scatterbrain`);
     same(dealt(card, [], true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
   }
-  for (const card of ['shove', 'ram'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
+  for (const card of ['shove', 'ram', 'stomp'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
 });
 
 test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other cards', () => {

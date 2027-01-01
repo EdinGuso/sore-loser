@@ -58,7 +58,7 @@ export const KINDS = {
     epic: { plus: { blast: 3.6 }, more: { damage: 0.3 }, less: { rate: 0.75 } },
   },
   pierce: {
-    name: 'Through and Through', text: 'Cover is a state of mind.', color: '#9fb4c8', group: 'bullet', main: 'pierce',
+    name: 'Through and Through', text: 'Cover is a state of mind.', color: '#9fb4c8', group: 'bullet', main: 'pierce', max: 1,
     rare: { plus: { pierce: 2 }, more: { damage: 0.15 } },
   },
   bloom: {
