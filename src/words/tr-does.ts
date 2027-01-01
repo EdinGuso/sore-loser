@@ -105,7 +105,7 @@ export const DOES = {
   'Blocks a bullet for you every {time}': '{time} arayla senin yerine bir mermi bloklar',
   'Bullets near you slow down': 'Yakınındaki rakip mermileri yavaşlar',
   'A helper shoots for you: {times} the damage of your shot': 'Çırağın da senin için ateş eder: {times} atış hasarı',
-  'Empty? Shoot on for {n} health a shot, down to {least}': 'Şarjör boş mu? Atış başına {n} can öde, devam et. Canın {least} olunca biter',
+  'Empty? Shoot on during the reload for {n} health a shot, down to {least}': 'Şarjör boş mu? Dolarken atış başına {n} can öde, devam et. Canın {least} olunca biter',
   'Copies the best enemy card each fight': 'Her dövüşte rakibin en iyi kartını kopyalar',
   'Shooting in the air: fall slowly': 'Havada ateş ederken yavaş düşersin',
   'First {time} of a fight: harder, faster': 'Dövüş başlayınca {time} boyunca daha çok hasar ve hız',

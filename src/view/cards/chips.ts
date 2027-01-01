@@ -92,7 +92,7 @@ export const VALUES: Record<Value, Look> & { fireInterval: Row & { low: true } }
   angle: { chips: () => [good([['autoBlock', sec(POWER.angleEvery)]], t('Blocks a bullet for you every {time}', { time: sec(POWER.angleEvery) }))] },
   rush: { chips: () => [good([['slow', pct(1 - POWER.rushSpeed)]], t('Bullets near you slow down'), 'near')] },
   moon: { chips: () => [good([['helper'], ['damage', by(POWER.moonDamage)]], t('A helper shoots for you: {times} the damage of your shot', { times: by(POWER.moonDamage) }))] },
-  cheque: { chips: () => [chip('flat', [['health', `-${POWER.chequeCost}`]], t('Empty? Shoot on for {n} health a shot, down to {least}', { n: POWER.chequeCost, least: POWER.chequeStop }), 'noBullets')] },
+  cheque: { chips: () => [chip('flat', [['health', `-${POWER.chequeCost}`]], t('Empty? Shoot on during the reload for {n} health a shot, down to {least}', { n: POWER.chequeCost, least: POWER.chequeStop }), 'noBullets')] },
   copy: { chips: () => [good([['copyCard']], t('Copies the best enemy card each fight'))] },
   hang: { chips: () => [good([['float']], t('Shooting in the air: fall slowly'), 'rate')] },
   early: { chips: () => [good([['damage', pct(POWER.earlyMore)], ['speed', pct(POWER.earlyMore / 2)]], t('First {time} of a fight: harder, faster', { time: sec(POWER.earlyTime) }), 'clock')] },

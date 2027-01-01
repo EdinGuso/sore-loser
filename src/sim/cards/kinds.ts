@@ -35,7 +35,7 @@ export const KINDS = {
     rare: { more: { bulletSpeed: 1.6, damage: 0.6 }, plus: { ammo: -2 }, less: { rate: 0.55, gravity: 0 } },
   },
   last: {
-    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last', not: ['one', 'cheque'],
+    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last', not: ['one'],
     rare: { plus: { last: 1 } },
   },
   echo: {
@@ -214,7 +214,7 @@ export const KINDS = {
     rare: { plus: { lap: 1 } },
   },
   retreat: {
-    name: 'Tactical Retreat', text: 'I am not running. I am reloading.', color: '#f0e6d8', group: 'risk', main: 'retreat', not: ['cheque'],
+    name: 'Tactical Retreat', text: 'I am not running. I am reloading.', color: '#f0e6d8', group: 'risk', main: 'retreat',
     common: { plus: { retreat: 1 }, less: { reload: 0.9 } },
   },
   box: {
@@ -243,7 +243,7 @@ export const KINDS = {
     legendary: { plus: { moon: 1 } },
   },
   cheque: {
-    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1, not: ['one', 'last', 'retreat'],
+    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1, not: ['one'],
     legendary: { plus: { cheque: 1 }, more: { damage: 0.35 } },
   },
   vacuum: {

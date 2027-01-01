@@ -46,19 +46,33 @@ test('Recoil Therapy: shooting down carries you up, as fast with a quick gun', (
   assert.ok(Math.abs(quick - slow) < 1.5, `${quick} instead of ${slow}`);
 });
 
-test('Blank Cheque: shooting goes on for health, but never below 10, and reloads afterwards', () => {
+test('Blank Cheque: an empty gun reloads and shoots on for health meanwhile, clicked or held, but never below 10', () => {
   const m = fight([['cheque']]), p = m.players[0], fire = { fire: true, aim: v3(0, 90, 0) };
   place(m, v3(0, 0, 0), v3(7, 0, 0));
   p.ammo = 0;
   p.hp = 15;
   wait(m, 120, fire);
   assert.equal(p.hp, 10);
-  assert.ok(m.events.some((e) => e.type === 'shoot' && e.look === LOOK.paid));
-  Object.assign(p, { reloadT: 0, ammo: 0, hp: 90 });
-  wait(m, 20, fire);
-  assert.equal(p.reloadT, 0);
-  wait(m, 2);
-  assert.ok(p.reloadT > 0);
+  assert.equal(m.events.filter((e) => e.type === 'shoot' && e.look === LOOK.paid).length, 3, 'from 15 to 10, and then nothing more');
+  for (const more of [[], ['last'], ['retreat'], ['reload.r'], ['sniper']] as CardId[][]) for (const held of [true, false]) {
+    const n = fight([['cheque', ...more]], { health: 300 }), q = n.players[0], looks: number[] = [], name = `${more} ${held ? 'held' : 'clicked'}`;
+    for (let i = 0; i < 600; i++) { n.events = []; wait(n, 1, { ...fire, fire: held || i % 15 < 5 }); for (const e of n.events) if (e.type === 'shoot' && e.id === 0) looks.push(e.look); }
+    const first = looks.indexOf(LOOK.paid), paid = looks.filter((x) => x === LOOK.paid).length;
+    assert.equal(first, q.stats.ammo, `${name}: the bullets come first`);
+    assert.ok(looks.slice(first).some((x) => x !== LOOK.paid), `${name}: the gun is never full again`);
+    assert.equal(q.hp, 300 - POWER.chequeCost * paid, name);
+    if (more[0] === 'last') assert.ok(looks.filter((x) => x === LOOK.last).length > 1, 'only one last word');
+  }
+});
+
+test('Blank Cheque pays only for an empty gun, not while one with bullets reloads', () => {
+  const m = fight([['cheque']]), p = m.players[0];
+  p.ammo = 3;
+  wait(m, 1, { reload: true });
+  m.events = [];
+  wait(m, 30, { fire: true, aim: v3(0, 90, 0) });
+  assert.ok(p.reloadT > 0, 'no reload');
+  assert.deepEqual([p.hp, p.ammo, m.events.some((e) => e.type === 'shoot')], [100, 3, false]);
 });
 
 test('One and Done: a hit reloads at once, a miss takes a second', () => {

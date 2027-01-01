@@ -66,6 +66,9 @@ export function bonus(p: Player): number {
  */
 export const shotDamage = (p: Player): number => p.stats.damage * p.stats.pellets * bonus(p);
 
+/** Blank Cheque: whether an empty gun shoots on for health, also while it reloads. */
+export const pays = (p: Player): boolean => p.stats.cheque > 0 && p.ammo <= 0 && p.hp > POWER.chequeStop;
+
 /** How many shots come before the next one that is a Vacuum Cleaner. 0: the next one is it. */
 export const beforeVacuum = (p: Player): number => POWER.vacuumEvery - 1 - p.fx.vacs;
 

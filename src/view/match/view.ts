@@ -11,7 +11,7 @@ import { segBoxes, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
 import { MODE } from '../../sim/match/match.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
-import { noFx } from '../../sim/cards/powers.ts';
+import { noFx, pays } from '../../sim/cards/powers.ts';
 import { moonUp } from '../../sim/cards/powers-bullets.ts';
 import { Cat } from '../arenas/cat.ts';
 import { Character, GUN_X } from '../characters/character.ts';
@@ -360,10 +360,10 @@ export class View {
   /** In first person the gun of the own character is drawn in front of the camera. */
   private drawFpGun(p: Player, menu: boolean, dt: number, time: number): void {
     if (menu || !p.alive || this.lens.inside <= 0.75 || this.lens.paradeT > 0 || this.lens.air) return;
-    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0, { fpGun } = this, char = this.chars[p.id], { kick, wear } = char, { gun } = wear;
+    const run = p.grounded ? Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 9) : 0, { fpGun } = this, char = this.chars[p.id], { kick, wear } = char, { gun } = wear, low = p.reloadT > 0 && !(pays(p) && p.fireCd > 0); // with Blank Cheque it shoots meanwhile
     const k = 0.4 / Math.max(1, wear.length / 1.1), shake = gun.position.x - GUN_X;
-    fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run + shake * k, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (p.reloadT > 0 ? 0.14 : 0), -0.6 + kick * 0.08);
-    fpGun.rotation.x += ((p.reloadT > 0 ? -0.6 : 0) + kick * 0.3 - fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
+    fpGun.position.set(0.27 + Math.sin(time * 9) * 0.012 * run + shake * k, -0.23 - Math.abs(Math.cos(time * 9)) * 0.016 * run - (low ? 0.14 : 0), -0.6 + kick * 0.08);
+    fpGun.rotation.x += ((low ? -0.6 : 0) + kick * 0.3 - fpGun.rotation.x) * (1 - Math.exp(-20 * dt));
     fpGun.scale.setScalar(k);
     fpGun.updateMatrix();
     gun.matrixWorld.multiplyMatrices(this.camera.matrixWorld, fpGun.matrix);
