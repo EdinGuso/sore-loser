@@ -17,8 +17,8 @@ function kin(id: number, k: number): number {
   const x = Math.imul(id + Math.imul(k + 1, 0x9e3779b1), 0x85ebca6b); // every bit of id counts, or copies of copies get numbers that were there a few shots before
   return (x ^ (x >>> 16)) >>> 0;
 }
-/** The number of what a bullet leaves at this wall: another one at each, because each costs a bounce. */
-const leftAt = (b: Bullet): number => kin(b.id, 700 + b.bounces);
+/** The number of what a bullet leaves at this wall: another one at each, because each costs a bounce, or a shield has thrown the bullet back since. */
+const leftAt = (b: Bullet): number => kin(b.id, 700 + b.bounces + 1000 * b.thrown);
 
 /** How far up from here something can float: this high, or below a roof, and glass is one too. gap: how far from the roof, but at most half of the way. */
 function room(boxes: Box[], at: V3, high: number, gap: number, pad = 0): number {
