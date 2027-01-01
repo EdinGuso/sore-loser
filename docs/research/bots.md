@@ -75,16 +75,16 @@ Measured on 2027-01-01 against the bots of 0.36.1, both with the same seeds.
 
 | | On the pad, before and after | Walks | Stands |
 | --- | --- | --- | --- |
-| All | 12.4, 23.1 | 17.4 | 46 |
+| All | 12.4, 23.0 | 17.4 | 46 |
 | Stuck Again | 4.4, 9.8 | 25.7 | 40 |
-| Flying Trapeze | 7.5, 20.7 | 7.6 | 40 |
-| Hourglass | 6.0, 13.4 | 11.2 | 46 |
+| Flying Trapeze | 7.5, 20.8 | 7.6 | 40 |
+| Hourglass | 6.0, 13.3 | 11.2 | 46 |
 | Treehouse | 7.5, 15.7 | 14.2 | 42 |
 
 - Easy bots hit somebody on a pad 7.4 and 12.8 times a minute, hard ones 17.2 and 29.9 (4 tries of 40 s). Of the shots at somebody on a pad 29% hit, of those at somebody who walks 25%. The walking and the standing person are hit as often as before, also somebody who jumps beside the pad and then stands there.
-- A new bot against an old one, whole matches with real cards, every fight played twice with sides changed, 60,048 fights before braking on ice was taken out: 50.0% (+- 0.1), 49.9 to 50.2% for each level and team size, no arena that differs by more than chance, falls a fight 0.057 and 0.057. With everything, 75, 130 and 170% large: 49.9% (+- 0.1) of 54,000 fights.
+- A new bot against an old one, whole matches with real cards, every fight played twice with sides changed, 24,048 fights: 49.9% (+- 0.1), 49.6 to 50.2% for each level and team size, no arena that differs by more than chance, falls a fight 0.059 and 0.059. Everybody 200% large: 50.0% (+- 0.2) of 7,200 fights. At 75, 130, 170 and 240%, measured before the last small mends: 49.9% (+- 0.1) of 62,424.
 - Large bots that still walk around broken glass although there is room: at 200% 154 and 104 of 868 ways, at 220% 225 and 93 of 838, at 240% 207 and 81 of 728. At normal size it is 74 of 972, nearly all over single crates in Overpacked. At 200 and 240% they win 50.0% (+- 0.1, 24,048 fights).
 - Without braking on ice: 50.2% (+- 0.2) of 84,024 fights in the five arenas with ice, falls a fight 0.021 and 0.022.
 - Without waiting for a steady aim, everybody with Straight Answer: 53.1% (+- 0.6) of 24,048 fights, easy bots 57.6%. With One and Done 51.8%, easy bots 53.5%.
 - Without leaving by the nearest side below a platform: 50.0% of 48,024 fights. But of 10,018 bots put at random places in the energy field, 1,759 instead of 1,370 never got back up within 20 s, in The Wave 129 instead of 0 of 240 and in Going Up 128 instead of 33 of 240.
-- A step takes as long as before (4.7 to 4.8 us for each bot).
+- A step takes as long as before.
