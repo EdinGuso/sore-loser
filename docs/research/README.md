@@ -4,7 +4,7 @@ Numbers behind the decisions. They are from 2026-12-28 where no other date or ve
 
 One file for each subject:
 
-- [balance.md](balance.md): what a card is worth, strongest builds, how matches go
+- [balance.md](balance.md): what a card is worth, strongest builds, how matches go, living on the energy field
 - [cards.md](cards.md): single cards and kinds of cards, and how bullets fall
 - [arenas.md](arenas.md): length and fairness of the fights in each arena
 - [arenas-for-jumping.md](arenas-for-jumping.md): the same for the nine arenas for jumping
