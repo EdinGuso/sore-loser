@@ -107,7 +107,7 @@ export class HostSync {
     if (Number.isInteger(m.late)) this.late = Math.max(this.late, m.late!);
     m.c.slice(0, 20).forEach((w, i) => {
       const n = m.n + i;
-      if (n <= this.last || n > this.last + 600 || !Array.isArray(w) || w.length !== 7 || !w.every((x) => Number.isFinite(x))) return;
+      if (n <= this.last || n > this.last + 600 || !Array.isArray(w) || w.length !== 7 || !w.every((x) => Number.isFinite(x)) || !inReach(v3(w[2], w[3], w[4]))) return;
       this.queue.set(n, { cmd: unpack(w), seen: w[6] });
     });
   }

@@ -111,6 +111,10 @@ test('Plagiarism copies the best and newest card of the opponents that is any us
   const m = fight([['copy'], ['big.e']]);
   assert.equal(m.players[0].stats.damage, statsFor(['copy', 'big.e']).damage);
   assert.deepEqual(m.players[0].cards, ['copy']);
+  let tries = 0;
+  const own: CardId[] = ['copy'], { map } = own;
+  own.map = ((...x: Parameters<typeof map>) => { tries++; return map.apply(own, x); }) as typeof map;
+  assert.deepEqual([copied(own, [Array<CardId>(500).fill('big')]), tries], ['big', 1], 'the same card is tried again and again');
 });
 
 // ---------- The cards from 60 to 75 ----------
