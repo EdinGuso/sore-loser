@@ -101,7 +101,7 @@ export const DOES = {
   'Enormous damage': 'Devasa hasar',
   'A hit reloads at once': 'Vurursan şarjör anında dolar',
   'only {n}': 'sadece {n}',
-  'Only 1 bullet. Each one that does not fit adds {more} damage, and a faster gun reloads faster': 'Sadece 1 mermi. Sığmayan her mermi {more} hasar ekler, seri ateş şarjörü de hızlandırır',
+  'Only 1 bullet. Each one that does not fit adds {more} damage': 'Sadece 1 mermi. Sığmayan her mermi {more} hasar ekler',
   'Blocks a bullet for you every {time}': '{time} arayla senin yerine bir mermi bloklar',
   'Bullets near you slow down': 'Yakınındaki rakip mermileri yavaşlar',
   'A helper shoots for you: {times} the damage of your shot': 'Çırağın da senin için ateş eder: {times} atış hasarı',

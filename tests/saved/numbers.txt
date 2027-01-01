@@ -651,7 +651,7 @@ ticket lap: good cup > damage 30%, speed 15%: Win a fight: stronger in the next 
 ticket retreat: good reload > speed 35%: Reloading: run faster | good reload > airJump: And jump again | good reload 10%: Faster reload
 ticket box: flat cards 2x: 2 random common cards
 ticket sore: good onDown > ghost 3.5 s: Knocked out? Fight on as a ghost, once per fight | good ghost > onKnockOut, health 25%: Knock an enemy out as a ghost: alive again with 25% health | good damage 25%: More damage
-ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet. Each one that does not fit adds 7% damage, and a faster gun reloads faster
+ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet. Each one that does not fit adds 7% damage
 ticket angle: good autoBlock 8 s: Blocks a bullet for you every 8 s
 ticket rush: good near > slow 55%: Bullets near you slow down
 ticket moon: good helper, damage 0.4x: A helper shoots for you: 0.4x the damage of your shot
