@@ -128,8 +128,9 @@ export class Sheets {
     if (!this.list.length) return;
     const { values: v, list } = this, { up, sign } = gust(clock), { bodies, hits, ways, swing, fade } = v, calm = this.calm ? 0.35 : 1;
     v.time.value = time;
-    v.up.value = up;
-    v.gale.value = Math.max(sign, up) * calm;
+    const now = (was: number, wind: number): number => (m.waits ? Math.max(0, was - dt / 0.3) : wind); // the clock stands still while the match waits, and they would stay up until somebody moves
+    v.up.value = now(v.up.value, up);
+    v.gale.value = now(v.gale.value, Math.max(sign, up) * calm);
     this.blow = Math.max(Math.sqrt(sign) * 0.7, up, gust(clock + 1).up > up ? 0.7 : 0); // no breath between the sign and the gust
     bodies.value.forEach((b, i) => {
       const p = m.players[i], on = p?.alive && p.pos.y < SHEETS.top, k = 0.09;
@@ -162,5 +163,5 @@ export class Sheets {
   }
 
   /** What hides people on this screen, besides the boxes. */
-  hides(m: Match): Box[] { return m.arena.sheets ? sheetsAt(m.arena, m.clock).filter((_, i) => !this.clear[i]) : []; }
+  hides(m: Match): Box[] { return m.arena.sheets ? sheetsAt(m.arena, m.waits ? 0 : m.clock).filter((_, i) => !this.clear[i]) : []; }
 }

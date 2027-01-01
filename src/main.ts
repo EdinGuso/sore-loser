@@ -8,22 +8,21 @@ import type { SymbolId } from './view/symbols.ts';
 import { writePage } from './words/page.ts';
 import { ROUND } from './sim/config.ts';
 import { TURKISH } from './words/words.ts';
-import { view, hud, pick, sound, settings } from './app/setup.ts';
+import { fit, view, hud, pick, sound, settings } from './app/setup.ts';
 import { startControls } from './app/controls.ts';
 import { applySettings, showLanguage, startSettings } from './app/settings-panel.ts';
 import { mode, show, startScreens } from './app/screens.ts';
 import { lobby, JOINED, join, invited, startLobby } from './app/lobby-screen.ts';
 import { play, picking, setPlay, frame } from './app/loop.ts';
 
-// The screens are drawn for 1536 x 864 and grow and shrink with the window.
-function fit(): void { document.body.style.setProperty('--ui', String(Math.min(innerWidth / 1536, innerHeight / 864))); pick.cutAll(); }
-addEventListener('resize', fit);
+function fitAll(): void { fit(); pick.cutAll(); }
+addEventListener('resize', fitAll);
 
 startControls();
 startSettings();
 startScreens();
 startLobby();
-fit();
+fitAll();
 if (import.meta.env.DEV) Object.assign(window, { game: { TURKISH, ROUND, get match() { return play.match; }, get mode() { return mode; }, get lobby() { return lobby; }, view, hud, sound } });
 const EYES = { anger: bigEyes('#d9a400', 24), me: bigEyes(ME[1], 17), foe: bigEyes(FOE[1], 6), rival: bigEyes(FOE[1], 17), sad: bigEyes(FOE[1], -16), third: bigEyes('#d9a400', -8), shut: shutEyes(ME[1]) };
 for (const e of document.querySelectorAll<HTMLElement>('[data-symbol]')) e.innerHTML = symbol(e.dataset.symbol as SymbolId);
