@@ -1,0 +1,220 @@
+// Cards for the gun and its shots: one small test for each special effect.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { LAST_WORD, statsFor } from '../../src/sim/cards/cards.ts';
+import type { CardId } from '../../src/sim/cards/cards.ts';
+import { DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
+import { centre, LOOK, Match, MODE } from '../../src/sim/match/match.ts';
+import { dist, v3 } from '../../src/sim/math.ts';
+import { bonus, pace, shotDamage } from '../../src/sim/cards/powers.ts';
+import { idleCmd } from '../../src/sim/online/sync.ts';
+import '../helpers/no-intro.ts';
+import { wait, place, fight, hit, still } from '../helpers/card-fight.ts';
+
+// ---------- Gun ----------
+test('Last Word: only the last bullet is stronger, and not with one bullet', () => {
+  const m = fight([['last']]), shot = (): number => { m.bullets = []; m.players[0].fireCd = 0; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); return m.bullets[0].damage; };
+  assert.equal(shot(), GUN.damage);
+  m.players[0].ammo = 1;
+  assert.equal(shot(), GUN.damage * LAST_WORD, 'the ticket says so');
+  assert.equal(m.bullets[0].look, LOOK.last);
+});
+
+test('Heads or Tails: the next result is known, and half of the shots are lucky', () => {
+  const m = fight([['coin']]), p = m.players[0];
+  place(m, v3(0, 0, 0), v3(7, 0, 0));
+  let lucky = 0;
+  for (let i = 0; i < 400; i++) {
+    const next = p.fx.coin;
+    Object.assign(p, { ammo: 6, fireCd: 0, reloadT: 0 });
+    m.bullets = [];
+    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+    assert.equal(m.bullets[0].damage, GUN.damage * POWER.coin[next]);
+    lucky += next;
+  }
+  assert.ok(lucky > 160 && lucky < 240, `${lucky} of 400`);
+});
+
+test('Recoil Therapy: shooting down carries you up, as fast with a quick gun', () => {
+  const rise = (cards: CardId[]): number => {
+    const m = fight([cards]), p = m.players[0];
+    for (let i = 0; i < 30; i++) { p.ammo = 6; wait(m, 1, { fire: true, aim: v3(p.pos.x, -50, p.pos.z) }); }
+    return p.pos.y;
+  };
+  const none = rise([]), slow = rise(['recoil']), quick = rise(['recoil', 'rapid.e', 'rapid.e']);
+  assert.ok(slow > none + 1, `${slow} after ${none}`);
+  assert.ok(Math.abs(quick - slow) < 1.5, `${quick} instead of ${slow}`);
+});
+
+test('Blank Cheque: shooting goes on for health, but never below 10, and reloads afterwards', () => {
+  const m = fight([['cheque']]), p = m.players[0], fire = { fire: true, aim: v3(0, 90, 0) };
+  place(m, v3(0, 0, 0), v3(7, 0, 0));
+  p.ammo = 0;
+  p.hp = 15;
+  wait(m, 120, fire);
+  assert.equal(p.hp, 10);
+  assert.ok(m.events.some((e) => e.type === 'shoot' && e.look === LOOK.paid));
+  Object.assign(p, { reloadT: 0, ammo: 0, hp: 90 });
+  wait(m, 20, fire);
+  assert.equal(p.reloadT, 0);
+  wait(m, 2);
+  assert.ok(p.reloadT > 0);
+});
+
+test('One and Done: a hit reloads at once, a miss takes a second', () => {
+  const m = fight([['one']]), p = m.players[0];
+  assert.deepEqual([p.stats.ammo, p.stats.damage, p.stats.reload], [1, 80, GUN.reload * 0.8]);
+  p.ammo = 0;
+  p.reloadT = 0.9;
+  hit(m);
+  wait(m, 3);
+  assert.deepEqual([p.ammo, p.reloadT], [1, 0]);
+  assert.equal(statsFor(['one', 'reload.r', 'reload.r', 'reload.r']).reload, POWER.oneReload);
+});
+
+test('Unpaid Intern: the moon shoots at opponents it sees, without any other card, and not on the guest', () => {
+  for (const predict of [false, true]) {
+    const m = fight([['moon', 'boom', 'homing', 'vampire']]);
+    m.predict = predict;
+    wait(m, 10);
+    const [b] = m.bullets;
+    assert.equal(!!b, !predict);
+    if (b) assert.deepEqual([b.child, b.damage, b.homing, b.blast, b.by], [true, 0.4 * m.players[0].stats.damage, 0, 0, 0]);
+  }
+});
+
+test('Scatterbrain: every copy makes a shot stronger, and no shot pushes its own bullets out of the air', () => {
+  const total = (n: number, more: CardId[] = []): number => {
+    const m = fight([[...Array<CardId>(n).fill('buck.e'), ...more]]), p = m.players[0], { pellets } = p.stats, first = p.shots;
+    for (let i = 0; i < POWER.bulletsEach; i++) hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }); // as many as there may be are already in the air
+    p.fx.kept = POWER.bulletsEach;
+    p.fx.keep = 1;
+    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+    const all = m.bullets.filter((b) => b.look === LOOK.normal && b.pos.y < 30), ids = new Set(m.bullets.map((b) => b.id));
+    for (let k = 1; k <= pellets; k++) assert.ok(ids.has((first + k) * m.players.length), `bullet ${k} of ${pellets} is missing`);
+    assert.equal(all.length, more.includes('echo') ? 2 * pellets : pellets);
+    assert.equal(m.bullets.length, POWER.bulletsEach);
+    return all.reduce((sum, b) => sum + b.damage, 0);
+  };
+  assert.deepEqual([1, 2].map((n) => statsFor(Array(n).fill('buck.e')).pellets), [5, 25]);
+  for (const n of [1, 2]) {
+    assert.ok(Math.abs(total(n) - GUN.damage * 2.1 ** n) < 1e-6 * total(n), `${n} copies: ${total(n)}`);
+    assert.ok(Math.abs(total(n, ['echo']) - 1.5 * total(n)) < 1e-6 * total(n), `${n} copies with an echo: ${total(n, ['echo'])}`);
+  }
+});
+
+test('the small bullets of Family Pack never push out the ones that still fly', () => {
+  const m = fight([['pack']]), fly = Array.from({ length: 70 }, () => hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }));
+  const floor = m.arena.boxes[0].max.y;
+  for (let i = 0; i < 70; i++) hit(m, 0, { pos: v3(0, floor + 0.3, 0), vel: v3(0, -40) });
+  wait(m, 2);
+  assert.ok(m.bullets.filter((b) => b.look === LOOK.kid).length > 50, 'nothing broke');
+  assert.equal(m.bullets.length, POWER.bulletsEach);
+  assert.ok(fly.every((b) => m.bullets.includes(b)));
+});
+
+test('Hang Time: whoever shoots in the air falls slowly', () => {
+  const fall = (cards: CardId[]): number => { const m = fight([cards]), p = m.players[0]; for (let i = 0; i < 60; i++) { p.ammo = 6; wait(m, 1, { fire: true, aim: v3(0, 20, -40) }); } return 20 - p.pos.y; };
+  assert.ok(fall([]) > 10, `${fall([])} m`);
+  assert.ok(fall(['hang']) < 4.2 && fall(['hang', 'hang']) < 2.4, `${fall(['hang'])} m`);
+});
+
+test('Early Bird: stronger and faster, but only in the first seconds', () => {
+  const m = fight([['early']]), p = m.players[0];
+  assert.deepEqual([bonus(p), pace(m, p)], [1.4, MOVE.speed * 1.2]);
+  wait(m, POWER.earlyTime / DT + 1);
+  assert.deepEqual([bonus(p), pace(m, p)], [1, MOVE.speed]);
+});
+
+test('Loyalty Card: a hit gives a bullet back, but never more than fit', () => {
+  const m = fight([['loyal']]), p = m.players[0];
+  p.ammo = 5;
+  hit(m);
+  wait(m, 3);
+  assert.equal(p.ammo, 6);
+  hit(m);
+  wait(m, 3);
+  assert.equal(p.ammo, 6);
+});
+
+test('Echo Chamber: the same shot again from the same place, half as strong, with all cards', () => {
+  const m = fight([['echo', 'boom']]), p = m.players[0];
+  wait(m, 1, { fire: true, aim: v3(0, 60, -10) });
+  const [b, echo] = m.bullets, from = { ...echo.pos };
+  assert.deepEqual([b.mode, echo.mode, echo.damage, echo.blast, echo.child], [MODE.fly, MODE.wait, GUN.damage / 2, 2.4, false]);
+  p.pos = v3(5, 20, 5);
+  wait(m, POWER.echoAfter / DT - 2);
+  assert.deepEqual(echo.pos, from);
+  wait(m, 5);
+  assert.ok(dist(echo.pos, from) > 1 && echo.mode === MODE.fly);
+});
+
+/** Which of the next shots of player 0 are a Vacuum Cleaner. */
+function vacuums(m: Match, shots: number): number[] {
+  const [p] = m.players, found: number[] = [];
+  for (let n = 1, i = 0; n <= shots; i++) {
+    assert.ok(i < 3000, 'the gun is stuck');
+    m.bullets = [];
+    still(m, v3(0, 20, 0), v3(10, 20, 0));
+    p.hp = p.stats.maxHp;
+    const was = p.shots;
+    wait(m, 1, { fire: true, aim: v3(p.pos.x, 90, p.pos.z - 10) });
+    if (p.shots === was) continue;
+    const open = m.bullets.filter((b) => b.mode === MODE.hoover).length;
+    assert.ok(open < 2, 'only the first bullet of a shot is one');
+    if (open) found.push(n);
+    n++;
+  }
+  return found;
+}
+
+test('Vacuum Cleaner: every 6th shot, whatever the size of the magazine, also across a reload and without ammo', () => {
+  for (const more of [[], ['mag.r'], ['sniper'], ['buck'], ['cheque']] as CardId[][]) assert.deepEqual(vacuums(fight([['vacuum', ...more]]), 13), [6, 12], more.join());
+  const m = fight([['vacuum']]), [p] = m.players;
+  assert.deepEqual(vacuums(m, 4), []);
+  wait(m, 1, { reload: true });
+  assert.ok(p.reloadT > 0, 'no reload');
+  assert.deepEqual(vacuums(m, 2), [2], 'the count goes on after a reload');
+});
+
+test('Vacuum Cleaner: pulls opponents and bursts', () => {
+  const n = fight([['vacuum']]), [, r] = n.players;
+  place(n, v3(-20, 25, 0), v3(5, 0, 0));
+  hit(n, 0, { mode: MODE.hoover, pos: v3(0, 3, 0), vel: v3(0, -40, 0) });
+  wait(n, 40);
+  assert.equal(n.bullets[0]?.mode, MODE.hole);
+  assert.ok(r.pos.x < 2.5 && r.hp === 100, `${r.pos.x}`);
+  wait(n, POWER.vacuumTime / DT);
+  assert.ok(n.bullets.length === 0 && r.hp < 80, `${r.hp}`);
+});
+
+// It counted one bullet, so with Scatterbrain the burst did less than the shot it came from.
+test('Vacuum Cleaner: the burst counts the whole shot with its bonuses, and those of the bullet only once', () => {
+  for (const more of [[], ['buck'], ['buck.e', 'buck.e'], ['buck', 'early'], ['buck', 'coin'], ['buck', 'last']] as CardId[][]) {
+    const m = fight([['vacuum', ...more]]), [p, q] = m.players, late = more.includes('last');
+    Object.assign(p.fx, { vacs: POWER.vacuumEvery - 1, coin: 1, early: more.includes('early') ? 9 : 0 });
+    if (late) p.ammo = 1;
+    const once = (more.includes('coin') ? POWER.coin[1] : 1) * (late ? 1 + POWER.lastMore * (p.stats.ammo - 1) : 1), shot = shotDamage(p) * once;
+    m.step([{ ...idleCmd(), fire: true, aim: v3(0, 60, -10) }, idleCmd()]);
+    const b = m.bullets.find((x) => x.mode === MODE.hoover)!;
+    assert.ok(Math.abs(b.damage * p.stats.pellets - shot) < 1e-6, `${more}: a bullet does ${b.damage}`);
+    m.bullets = [b];
+    q.stats.maxHp = q.hp = 1e6;
+    still(m, v3(0, 20, 0), v3(10, 20, 0));
+    b.pos = { ...centre(q) };
+    m.events = [];
+    for (let i = 0; i < POWER.vacuumTime / DT + 2; i++) { still(m, v3(0, 20, 0), v3(10, 20, 0)); if (m.bullets[0]?.mode === MODE.hole) m.bullets[0].pos = { ...centre(q) }; wait(m); }
+    const [burst, ...others] = m.events.flatMap((e) => (e.type === 'hit' && e.id === 1 ? [e.damage] : []));
+    assert.ok(!others.length && Math.abs(burst / shot - POWER.vacuumDamage * POWER.splash) < 1e-6, `${more}: ${burst} of ${shot}`);
+  }
+});
+
+test('Clearance Sale: a reload throws bullets for each used one, in all directions', () => {
+  const m = fight([['sale', 'boom']]), p = m.players[0];
+  p.ammo = 1;
+  wait(m, 1, { reload: true });
+  assert.equal(m.bullets.length, 5 * POWER.saleEach);
+  assert.ok(m.bullets.every((b) => b.child && !b.blast && b.look === LOOK.sale && b.damage === p.stats.damage));
+  assert.ok(Math.abs(m.bullets.reduce((sum, b) => sum + b.vel.x, 0)) < 5);
+  assert.equal(new Set(m.bullets.map((b) => b.id)).size, 15);
+});
