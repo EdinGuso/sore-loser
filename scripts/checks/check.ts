@@ -1,6 +1,6 @@
 // Runs every check that needs no browser, as many at a time as there are processors: npm run check.
 // Only those with a word in their path: npm run check -- net-check tests/arenas. Half of them, for one of two machines: npm run check -- --part=1/2
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,9 +9,9 @@ const FAIR = 'scripts/checks/fair-check.ts', ARENAS = 'scripts/checks/arena-chec
 /** Seconds that the long ones take at GitHub. They start first, and the machines get what lets both end at about the same time. Every other file counts as 1.5. */
 const LONG: Record<string, number> = {
   [FAIR]: 49, 'scripts/checks/net-check.ts': 92, [ARENAS]: 67, 'tests/match/options.test.ts': 61, 'scripts/checks/balance.ts': 50,
-  'tests/arenas/arenas.test.ts': 17, 'scripts/checks/rules-check.ts': 13, 'tests/bots/paths.test.ts': 11, 'scripts/checks/fingerprint-check.ts': 10,
+  'tests/arenas/arenas.test.ts': 17, 'scripts/checks/rules-check.ts': 13, 'tests/bots/paths.test.ts': 16, 'scripts/checks/fingerprint-check.ts': 10,
 };
-const files = globSync(['scripts/checks/*-check.ts', 'tests/**/*.test.ts']).map((f) => f.replaceAll('\\', '/')).sort();
+const files = globSync(['scripts/checks/**/*-check.ts', 'tests/**/*.test.ts']).map((f) => f.replaceAll('\\', '/')).sort();
 const types: string[] = JSON.parse(readFileSync('package.json', 'utf8')).scripts.typecheck.split(' && ');
 const all = [
   ...types.map((x) => x.replace('tsc', 'node_modules/typescript/bin/tsc').split(' ')),
@@ -47,15 +47,23 @@ const work = async (todo: string[][]): Promise<void> => {
   for (let job; (job = todo.shift()); ) {
     const t = performance.now(), name = job.join(' ').replace('node_modules/typescript/bin/', '');
     const [end, text] = await new Promise<[number | string | null, string]>((done) => {
-      const p = spawn(process.execPath, job, { env, timeout: LIMIT * 60_000, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'pipe'] });
-      let out = '';
+      // With --test, because without it a forgotten test.only hides the other tests of a file, and an error in `after` passes.
+      const p = spawn(process.execPath, job[0].startsWith('tests/') ? ['--test', ...job] : job, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+      let out = '', late = false;
+      const limit = setTimeout(() => {
+        late = true;
+        // --test runs the file in a process of its own, which would go on for ever.
+        if (process.platform === 'win32') spawnSync('taskkill', ['/PID', `${p.pid}`, '/T', '/F']); else spawnSync('pkill', ['-KILL', '-P', `${p.pid}`]);
+        p.kill('SIGKILL');
+      }, LIMIT * 60_000);
       for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8').on('data', (d: string) => { out += d; });
-      p.on('error', (e) => done([String(e), out]));
-      p.on('close', (code, signal) => done([code ?? signal, out]));
+      const ended = (how: number | string | null): void => { clearTimeout(limit); done([late ? `no end after ${LIMIT} minutes` : how, out]); };
+      p.on('error', (e) => ended(String(e)));
+      p.on('close', (code, signal) => ended(code ?? signal));
     });
     if (end !== 0) failed.push(name);
     // What a script has measured is always shown. A test that passes has nothing to say.
-    console.log(`${end === 0 ? 'ok    ' : 'FAILED'} ${since(t)}  ${name}${end === 0 ? '' : `, ended with ${end}`}${end !== 0 || name.startsWith('scripts') ? `\n${text.trimEnd()}` : ''}`);
+    console.log(`${end === 0 ? 'ok    ' : 'FAILED'} ${since(t)}  ${name}${end === 0 ? '' : `, ended with: ${end}`}${end !== 0 || name.startsWith('scripts') ? `\n${text.trimEnd()}` : ''}`);
   }
 };
 const fair = jobs.filter(([file]) => file === FAIR), others = jobs.filter(([file]) => file !== FAIR);
