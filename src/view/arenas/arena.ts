@@ -109,7 +109,7 @@ export class ArenaView {
     size.value.set(max.x - min.x, max.y - min.y, max.z - min.z);
   }
 
-  /** Rings that rise from the lift pads as high as they throw. */
+  /** Rings that rise from the lift pads as high as they throw. With time and not with flow, and dark close to the camera: each ring that passes there lights up the whole picture, and three in a second are the most. */
   private padRings(): THREE.Mesh<THREE.InstancedBufferGeometry> {
     const geo = new THREE.InstancedBufferGeometry(), base = new THREE.TorusGeometry(1, 0.035, 6, 40).rotateX(Math.PI / 2);
     geo.index = base.index;
@@ -118,11 +118,12 @@ export class ArenaView {
       ...additive, uniforms: shared,
       vertexShader: `${SHARED} attribute vec4 pad; attribute vec2 high; varying vec3 c;
         void main(){
-          float t = fract(flow * .3 + high.y), on = sin(t * 3.1416);
+          float t = fract(time * .3 + high.y), on = sin(t * 3.1416);
           vec3 at = position * vec3(1., 1. + heat, 1.) * pad.w * mix(.5, .34, t);
           at.y += t * high.x * (1. + .6 * smoothstep(.5, .8, heat));
-          c = accent * on * (.75 + .5 * heat);
-          gl_Position = projectionMatrix * viewMatrix * vec4(at + pad.xyz, 1.);
+          vec4 v = viewMatrix * vec4(at + pad.xyz, 1.);
+          c = accent * on * .75 * smoothstep(1., 5., length(v.xyz));
+          gl_Position = projectionMatrix * v;
         }`,
       fragmentShader: 'varying vec3 c; void main(){ gl_FragColor = vec4(c, 1.); }',
     }));
