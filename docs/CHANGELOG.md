@@ -9,6 +9,13 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 - Large bots, from 200% on, go through a broken wall of glass and no longer around it.
 - Bots no longer push back before they slide over the edge of ice: with or without it they fall as often and win as often. Two other old rules stay, because measuring again showed that they matter. Waiting for a steady aim keeps easy bots easy with very fast guns, above all in the mode Sniper, and leaving by the nearest side brings bots back up that have got below a platform.
 - Against the bots of before, the new ones win half of their fights, at every level and size of teams. The numbers are in docs/research/bots.md.
+## 0.36.5 (2027-01-01)
+
+- Fix: a browser that cannot draw in 3D (no WebGL2) says so. The start screen came, no button did anything, and nothing said why. Now there is the torn ticket of a connection that did not work, with one sentence on what helps: another browser, or hardware acceleration in the settings. It is the screen that was there already, without its button, because nothing else of the game has started.
+- Fix: in Laundry Day the sheets come down while a match waits after a draw in which nobody did anything. Its clock stands still then, and when a gust had just lifted them they stayed up in the air until somebody pressed a key.
+- Fix: the switches of full screen and calm effects touched each other since the rows of the settings are closer together (0.36.3). They are a little smaller now. More room between the rows would push the panel over GO in the lobby.
+- Fix: with fewer than 13 pictures a second, a body that was hit jumped between flat and tall until the end of the fight. Long pictures are now worked out in two steps.
+
 ## 0.36.4 (2027-01-01)
 
 - The published page tells the browser what it may do (owner): run only its own scripts, load only its own files, and contact only the PeerJS service. If a mistake ever let foreign code into the page, the browser would not run it. The build makes the policy, with the hash of the one script inside the page, so it cannot be forgotten. Styles on single elements stay allowed, because the eyes are drawn with them. Left out: Trusted Types, because the game writes its own drawings with innerHTML in many places.
