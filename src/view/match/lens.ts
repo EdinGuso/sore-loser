@@ -18,6 +18,8 @@ export interface Situation { own: boolean; rise: number; radius: number; shake: 
 export class Lens {
   readonly cam = new THREE.PerspectiveCamera(75, 1, 0.05, 400);
   firstPerson = false;
+  /** In degrees from top to bottom, the choice of this person. 75 is normal. */
+  fov = 75;
   yaw = 0;
   pitch = 0;
   paradeT = 0; // while the camera flies around a character with a new card
@@ -53,6 +55,7 @@ export class Lens {
   circle(radius: number, time: number): void {
     const r = radius + 6;
     this.air = 0;
+    this.open(this.fov); // so that one sees the choice on the start screen too
     this.cam.position.set(Math.cos(time * 0.09) * r, r * 0.48, Math.sin(time * 0.09) * r);
     this.cam.lookAt(0, 0.5, 0);
   }
@@ -131,8 +134,13 @@ export class Lens {
     cam.rotation.y += Math.sin(time * 83 + 1) * 0.035 * s;
     cam.rotation.z = Math.sin(time * 67 + 2) * 0.05 * s;
     this.zoom *= Math.exp(-9 * dt);
-    const fov = 75 + 8 * this.inside * (1 - this.air) - 14 * this.zoom;
-    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    this.open(75 + (this.fov - 75 + 8 * this.inside) * (1 - this.air) - 14 * this.zoom); // from above the whole arena has to fit, whatever somebody has chosen
+  }
+
+  private open(fov: number): void {
+    if (Math.abs(this.cam.fov - fov) < 0.01) return;
+    // Nothing nearer than this is drawn. In a wide picture its corners are further out, and a tiny player beside a wall would look through it.
+    Object.assign(this.cam, { fov, near: Math.min(0.05, 0.0443 / Math.tan((fov * Math.PI) / 360)) }).updateProjectionMatrix();
   }
 
   /** How far the camera is on its way down to the player: 0 while the arena is shown from above, 1 when it is there. */
