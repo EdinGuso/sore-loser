@@ -5,7 +5,7 @@ import { BODY, BOT, DT, MOVE, POWER } from '../config.ts';
 import { clamp, copy, cos, dist, hypot, lerp, segBoxes, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 import { onIce, sheetsAt, standsOn } from '../mechanics.ts';
-import { centre, MODE } from '../match/match.ts';
+import { centre, eye, MODE } from '../match/match.ts';
 import type { Cmd, Match, Player } from '../match/match.ts';
 import { pathsOf } from './paths.ts';
 import { pace, wind } from '../cards/powers.ts';
@@ -199,8 +199,15 @@ export class Walker extends Ground {
       const climbs = !hops && how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || !!pad || inside(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
       if (!over && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) this.fell = true;
-      if (this.fell && !over) dir = this.recover(m, me);
-      else if ((floor.bouncy ? me.pos.y < floor.max.y : lift > -0.1) && me.vel.y > 0 && beside > 0 && beside < 0.4) dir = { x: -dir.x, z: -dir.z }; // not under its edge
+      if (this.fell && !over) {
+        dir = this.recover(m, me);
+        // Whole glass in front of its body: it shoots its way in.
+        const way = flat(this.goal.x - me.pos.x, this.goal.z - me.pos.z), from = eye(me), front = segBoxes(from, v3(way.x * 3, 0, way.z * 3), boxes, BODY.half * me.stats.size)?.box;
+        if (front?.glass && front.kind === 'cover') {
+          cmd.aim = v3(clamp(from.x, front.min.x + 0.2, front.max.x - 0.2), from.y, clamp(from.z, front.min.z + 0.2, front.max.z - 0.2));
+          cmd.fire = true;
+        }
+      } else if ((floor.bouncy ? me.pos.y < floor.max.y : lift > -0.1) && me.vel.y > 0 && beside > 0 && beside < 0.4) dir = { x: -dir.x, z: -dir.z }; // not under its edge
       // Thrown up by a pad, it stays above the pad until it is higher than its goal, or it would hit the underside.
       else if (pad && me.vel.y > 0 && me.pos.y < floor.max.y) dir = { x: clamp(pad.x - me.pos.x, -1, 1), z: clamp(pad.z - me.pos.z, -1, 1) };
       const slam = me.stats.stomp > 0 && over && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
@@ -270,7 +277,7 @@ export class Walker extends Ground {
     return { x: dir.x * part, z: dir.z * part };
   }
 
-  /** Steers to the nearest platform where nothing hangs above the way up: beside it while below its top, onto it once above. */
+  /** Steers to the nearest platform where nothing hangs above the way up, and no wall stands in the way once above: beside it while below its top, then onto it. */
   protected recover(m: Match, me: Player): { x: number; z: number } {
     const { x, y, z } = me.pos, pad = me.stats.size * 0.5 + 0.3, old = this.goal?.floor;
     let best = Infinity, dir = { x: 0, z: 0 };
@@ -281,7 +288,7 @@ export class Walker extends Ground {
       const ways = above ? [[clamp(x, min.x, max.x), clamp(z, min.z, max.z)]] : inside(f, x, z, pad) ? [[min.x - pad, z], [max.x + pad, z], [x, min.z - pad], [x, max.z + pad]] : [[px, pz]];
       for (const [wx, wz] of ways) {
         const far = hypot(wx - x, wz - z), score = far + high;
-        if (score >= best || (!above && segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.29))) continue;
+        if (score >= best || (above ? segBoxes(v3(x, Math.max(y, max.y) + 0.5, z), v3(wx - x, 0, wz - z), m.boxes) : segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.29))) continue;
         best = score;
         this.goal = { x: cx, z: cz, floor: f };
         dir = above ? this.fly(m, me, cx, cz) : this.fly(m, me, wx, wz);

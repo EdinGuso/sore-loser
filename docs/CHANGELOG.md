@@ -2,6 +2,20 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.39.0 (2027-01-01)
+
+- Whoever falls off gets back up more often, above all in Bad Neighbours, Who Ate the Middle?, Snack Machine and Going Up. A touch of the energy field costs as much as before. The numbers are in docs/research/arenas.md.
+- Going Up: nobody is thrown below the street any more where it meets a house. The energy field throws people out over the nearest edge of the first platform above them, and that edge could lead below the next platform. Now it takes another edge less than 1 m away when that one leads into the open.
+  This is a rule for all arenas and changes single falls in 17 others, mostly for the better. Moving the street would only have moved the place. Without the limit of 1 m, people between the houses of Bad Neighbours fell more often.
+- The energy field no longer pushes people away from a platform that stands in it, because nobody can be below that. Beside the street of Bad Neighbours the push led below the house, again and again. It helps in Flamingo Crossing and The Carpet Is Lava, too.
+- Thin Ice: at two against two both of a team begin on the same platform, the second one behind its block, so nobody sees an opponent at the start. Swapping two places, which mended Occupied, left an opponent in view of the camera.
+- Bad Neighbours: the small piece of street in the middle stands in the energy field now, on a pillar. Whoever fell beside it was thrown up below it or below a house, hit the head and fell again, often until they were dead. Deeper houses were tried too and helped no more.
+  Whoever falls at the outer side of a house still has to go around the corner, because the wall there is 8 m high. A ledge there would have been a new way around the houses.
+- Who Ate the Middle? lies 1.1 m lower. The energy field threw people up to 3.8 m, but most of the edge was at 4.6 m. Inside the cake nothing has changed, and fights are as long and as fair as before. A plate that sticks out would have helped as well, but then hardly any fall would have cost anything.
+- After a fall, bots no longer press against a wall or a window in front of the nearest ground, they take ground that is open.
+- After a fall, bots shoot whole glass right in front of them, as people do, or they push against Snack Machine until they are dead. This takes nothing back from 0.35.0: on their way through an arena they still go around glass and never shoot it away. That was taken out because it hardly ever happened and changed nothing. Here there is no way around, because all of the front is glass.
+  The arena itself stays as it was. Lower glass would have helped, too, but people who hop about would have fallen out twice as often, and a ledge in front would have been a new place outside.
+
 ## 0.38.0 (2027-01-01)
 
 Three cards to try out in real matches (owner). Each one is a commit of its own, so that it can be taken back alone. Numbers are in docs/research/cards.md.

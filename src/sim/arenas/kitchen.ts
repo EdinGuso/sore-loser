@@ -19,8 +19,12 @@ const shaker = (x: number, z: number): Box[] => pair(skin('shaker', cover(x, 0, 
 const carton = (x: number, z: number, w = 1.6, d = 4): Box[] => pair(skin('carton', cover(x, 0, z, w, 2.6, d)));
 const napkin = (x: number, top: number, z: number, w: number, d: number): Box[] => pair(skin('napkin', floor(x, top, z, w, d, top)));
 
-/** Who Ate the Middle?: the heights of the plate and of the four layers, one jump apart, and the top of the tall candles and of the last piece. */
-const LAYERS = [-3, -1.1, 0.8, 2.7, 4.6], TALL = 6.5;
+/**
+ * Who Ate the Middle?: the heights of the plate and of the four layers, one jump apart, and the top of the tall candles and of the last piece.
+ * The highest layer is lower than the energy field throws people (3.7 m), so that they get back onto it from everywhere.
+ * After a change, compare how often bots take the lift pads: a step that rounds to a little more than 1.9 is a high jump for them, and then they walk other ways.
+ */
+const LAYERS = [-4.1, -2.2, -0.3, 1.6, 3.5], TALL = 5.4;
 /** How many layers are left of each piece of 4 by 4 m, seen from above. Rows up to the one in the middle, the rest is the same after half a turn. The last piece is a box of its own. */
 const cake = (...rows: string[]): Box[] => {
   const many = rows[0].length, half = (many - 1) / 2, last = rows.length - 1, at = (r: number, c: number): string => (r < last || (r === last && c < half) ? rows[r][c] : '0'), done = new Set<number>(), out: Box[] = [];
@@ -279,17 +283,17 @@ export const KITCHEN_ARENAS = named([
       ...candle(-6, -3, TALL, 1), ...candle(0, -7, TALL, 1),
       ...wafer(-14.6, 0, 7.6), ...cherry(-12.6, -11.6, 4), ...cherry(1.4, -12.6, 4), ...chocolate(-11, 6, 3, 1, 2.4), ...chocolate(-6.6, 3, 1, 1, 2.4), ...chocolate(2.6, -6.6, 1, 2.2, 1),
     ],
-    pads: pads(-4, -3, 4, 24.6),
-    spawns: spawns([-16.6, 4.6, -1.2], [-16.6, 4.6, 1.2], [-16.6, 4.6, -3.4], [-16.6, 4.6, 3.4]),
+    pads: pads(-4, -4.1, 4, 24.6),
+    spawns: spawns([-16.6, 3.5, -1.2], [-16.6, 3.5, 1.2], [-16.6, 3.5, -3.4], [-16.6, 3.5, 3.4]),
     large: {
       boxes: [
         ...cake('3441432441443', '4441432441444', '4432210111234', '4442100012344', '443100'), lastPiece(5),
-        ...candle(-9, -4, TALL, 1), ...candle(0, -9, TALL), ...candle(6, -4, 2.7), ...candle(7, 1, 4.6),
+        ...candle(-9, -4, TALL, 1), ...candle(0, -9, TALL), ...candle(6, -4, 1.6), ...candle(7, 1, 3.5),
         ...wafer(-21.6, 0, 11.6), ...cherry(-21, -9, 4), ...cherry(-19.6, 10, 4),
         ...chocolate(-15, -14, 4, 1, 3), ...chocolate(7, -13, 4, 3, 1), ...cherry(-7.6, -15, 4), ...chocolate(-14.6, 0, 3, 1, 2.6), ...chocolate(-10.8, 1, 1, 1, 2.6), ...chocolate(10, -6.7, 1, 2.6, 1),
       ],
-      pads: [...pads(4.6, -3, 4.4, 24.6), ...pads(-1.6, -3, 4.8, 24.6)],
-      spawns: spawns([-24.4, 4.6, -1.4], [-24.4, 4.6, 1.4], [-24.4, 4.6, -4.2], [-24.4, 4.6, 4.2]),
+      pads: [...pads(4.6, -4.1, 4.4, 24.6), ...pads(-1.6, -4.1, 4.8, 24.6)],
+      spawns: spawns([-24.4, 3.5, -1.4], [-24.4, 3.5, 1.4], [-24.4, 3.5, -4.2], [-24.4, 3.5, 4.2]),
     },
   },
 ]);
