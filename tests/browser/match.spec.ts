@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { replay } from '../../src/sim/match/recording.ts';
 import type { Recording } from '../../src/sim/match/recording.ts';
 import { VERSION } from '../../src/sim/online/lobby.ts';
-import { fight, openFrozen, play, until, watch } from './page.ts';
+import { deal, fight, openFrozen, play, until, watch } from './page.ts';
 
 // A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
@@ -124,6 +124,36 @@ test('every bullet is drawn', async ({ page }) => {
     view.shots.count;
   }`);
   expect(drawn).toBe(1200);
+});
+
+test('the picture is drawn only while somebody can see it change', async ({ page }) => {
+  const drawn = async (): Promise<boolean> => {
+    await page.evaluate('window.drawn = false, game.view.composer.render = () => { window.drawn = true; }');
+    await page.clock.runFor(200);
+    return page.evaluate('window.drawn');
+  };
+  await openFrozen(page);
+  expect(await drawn(), 'start screen').toBe(true);
+  await page.click('#toJoin');
+  expect(await drawn(), 'joining').toBe(false);
+  await page.click('#joinBack');
+  await page.click('#play');
+  expect(await drawn(), 'lobby').toBe(false);
+  await page.click('#go');
+  await until(page, 'game.match.phase === "fight"', 5);
+  expect(await drawn(), 'fight').toBe(true);
+  await deal(page, [['big', 'tank', 'one'], ['big', 'tank', 'one']], [0]);
+  await page.clock.runFor(100);
+  expect(await drawn(), 'card pick').toBe(false);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  expect(await drawn(), 'pause over the card pick').toBe(true);
+  await page.clock.runFor(11_000);
+  expect(await drawn(), 'pause in which everything has come to rest').toBe(false);
+  await page.mouse.move(200, 200);
+  expect(await drawn(), 'pause in which somebody moves the mouse').toBe(true);
+  await page.clock.runFor(11_000);
+  await page.setViewportSize({ width: 600, height: 400 });
+  expect(await drawn(), 'pause in a window with a new size').toBe(true);
 });
 
 // Bug (2026-12-31): while a match waited for somebody, lifts and buses went back and forth by up to 6 cm on screens with more than 60 pictures a second.
