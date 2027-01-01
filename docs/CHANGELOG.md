@@ -9,6 +9,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 - The quality of the picture can be chosen: low, normal, high (owner, for weak computers). Low draws about a third fewer dots, 11 in place of 16 bits for each colour, a smaller shadow map and less decoration, and takes 27 to 43% less time on a weak graphics card. High draws one and a half times as many dots in each direction as the screen has, and sharper shadows. That shows most on screens larger than 1920 x 1080.
   Low keeps glow and shadows: without glow one sees opponents more clearly than others do, and without shadows nobody sees where somebody in the air comes down. It also keeps all sounds, which are fewer only when the computer really does not keep up. Where a browser cannot draw into 11 bits, low takes 16.
   Left out: four samples for each dot in place of more dots. Nobody could see them.
+- Fix: on many screens, also at 1920 x 1080, what one looks through had blotches and a film of colour, such as the sheets in Laundry Day (owner, after seeing both pictures). The last step of a picture was one dot larger than the canvas, so the smoothing of edges read beside the dots. Now both have the same whole numbers. Where they were the same before, the picture has not changed.
 
 ## 0.36.2 (2027-01-01)
 

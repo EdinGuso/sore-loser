@@ -114,11 +114,10 @@ export class View {
 
   resize(): void {
     const w = innerWidth || 1, h = innerHeight || 1, full = Math.min(devicePixelRatio * this.steps.scale, Math.sqrt(this.steps.pixels / (w * h)));
-    const r = full * this.quality;
-    this.renderer.setPixelRatio(r);
-    this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(r);
-    this.composer.setSize(w, h);
+    // Whole numbers, and the same for both: three.js rounds the canvas down, but its last step to the nearest. That then reads beside the dots.
+    const [across, down] = [w, h].map((x) => Math.max(1, Math.round(x * full * this.quality)));
+    this.renderer.setSize(across, down, false);
+    this.composer.setSize(across, down);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
