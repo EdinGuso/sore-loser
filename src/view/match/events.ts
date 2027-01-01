@@ -25,7 +25,7 @@ export function surround(match: Match, { view, sound }: { view: View; sound: Sou
   // Whether a team can win the match with this fight. It counts until the cards or the end.
   const quiet = phase === 'pick' || phase === 'reveal' || phase === 'intro', point = !quiet && [0, 1].some((t) => score[t] === rules.rounds || (score[t] === rules.rounds - 1 && fights[t] === rules.fights - 1));
   // While cards are chosen and while a match waits, the clock of the wind stands still, maybe in the middle of a gust.
-  sound.update(!on || quiet ? 'calm' : point ? 'point' : 'fight', heat, on && phase !== 'intro' ? place.noise(at) : 0, on && !quiet && !match.waits ? view.sheets.blow : 0, on && gravityAt(match.arena, at) < 1, view.fx.detail < 0.6);
+  sound.update(!on || quiet ? 'calm' : point ? 'point' : 'fight', heat, on && phase !== 'intro' ? place.noise(at) : 0, on && !quiet && !match.waits ? view.sheets.blow : 0, on && gravityAt(match.arena, at) < 1, view.fx.slow);
   if (!on) return;
   view.fx.heat = view.world.heat = heat; // climbs during a fight
   if (phase === 'intro') return; // from up there one hears nothing

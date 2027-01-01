@@ -61,6 +61,86 @@ test('the camera is chosen in the settings or with V, and is remembered', async 
   expect(errors).toEqual([]);
 });
 
+test('field of view and quality work at once from the pause, by keyboard, and are remembered', async ({ page }) => {
+  const errors = watch(page), view = page.locator('#fov'), chosen = page.locator('#qualities [aria-pressed=true]');
+  // How wide the picture is, its pixels from left to right, and those of the shadow.
+  const seen = (): Promise<number[]> => page.evaluate('[game.view.camera.fov, game.view.composer.renderTarget2.width, game.view.world.sun.shadow.mapSize.x].map(Math.round)');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await fight(page);
+  expect(await seen()).toEqual([75, 1886, 1536]);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.click('#pause [data-panel=settings]');
+  await expect(view).toHaveValue('75');
+  await expect(chosen).toHaveText('normal');
+  await page.focus('#fov');
+  for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(100);
+  expect((await seen())[0]).toBe(90);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#qualities button').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(chosen).toHaveText('low');
+  await page.clock.runFor(100);
+  expect(await seen()).toEqual([90, 1520, 768]);
+  for (const key of ['Tab', 'Tab', 'Enter']) await page.keyboard.press(key);
+  await expect(chosen).toHaveText('high');
+  expect(await seen()).toEqual([90, 2880, 3072]);
+  await page.evaluate('game.view.composer.render(0)'); // also when none was due: an error in the new picture would show here
+
+  await page.reload();
+  await page.click('#menu [data-panel=settings]');
+  await expect(view).toHaveValue('90');
+  await expect(chosen).toHaveText('high');
+  await page.clock.runFor(100);
+  expect(await seen()).toEqual([90, 2880, 3072]);
+  await page.click('#qualities button:has-text("normal")');
+  expect((await seen()).slice(1)).toEqual([1886, 1536]);
+  // Low draws less in a small window too, and it is not black where a browser cannot draw into its 11 bits.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect.poll(async () => (await seen())[1]).toBe(1366);
+  const bits = (can: boolean): Promise<unknown> => page.evaluate(`{
+    const { extensions } = game.view.renderer, { has } = extensions;
+    document.querySelector('[data-quality=normal]').click();
+    extensions.has = (name) => ${can} && has(name);
+    document.querySelector('[data-quality=low]').click();
+    extensions.has = has;
+    game.view.composer.renderTarget2.texture.type;
+  }`);
+  expect([await bits(true), await bits(false)]).toEqual([35899, 1016]); // 11 bits, and 16 as in normal
+  expect((await seen())[1]).toBe(1093);
+  // What somebody has written into the storage by hand does not count.
+  await page.evaluate(`localStorage.setItem('sore-loser', JSON.stringify({ fov: 500, quality: 'toString' }))`);
+  await page.reload();
+  await page.clock.runFor(100);
+  expect(await seen()).toEqual([90, 1366, 1536]);
+  expect(errors).toEqual([]);
+});
+
+test('the settings fit into small windows, in both languages, also with a large crosshair', async ({ page }) => {
+  await openFrozen(page);
+  for (const language of ['en', 'tr']) for (const mode of ['menu', 'lobby', 'pause']) {
+    await page.evaluate(`localStorage.setItem('sore-loser', JSON.stringify({ language: '${language}', crosshair: 150 }))`);
+    await page.reload();
+    if (mode === 'pause') {
+      await play(page);
+      await until(page, 'game.match.phase === "fight"', 5);
+      await page.evaluate(`dispatchEvent(new Event('blur'))`);
+    }
+    if (mode === 'lobby') await page.click('#play');
+    await page.click(`#${mode} [data-panel=settings]`);
+    for (const [width, height] of [[1536, 864], [1024, 640], [800, 450], [600, 900], [1400, 400]]) {
+      await page.setViewportSize({ width, height });
+      // Everything in the panel lies in it, and the panel in the window. The page needs a moment to take the new size.
+      await expect.poll(() => page.evaluate(`(() => {
+        const panel = document.querySelector('#settings'), box = panel.getBoundingClientRect(), out = (r, a) => r.left < a.left - 1 || r.top < a.top - 1 || r.right > a.right + 1 || r.bottom > a.bottom + 1;
+        return [...(out(box, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }) ? ['panel'] : []), ...[...panel.querySelectorAll('*')].filter((e) => out(e.getBoundingClientRect(), box)).map((e) => e.id || e.textContent || e.tagName)];
+      })()`), { message: `${language}, ${mode}, ${width} x ${height}` }).toEqual([]);
+      if (mode === 'lobby') for (const below of ['#go', '#openOptions']) await page.click(below, { trial: true, timeout: 5000 }); // not under the panel
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+});
+
 test('the longer the pause, the more is drawn on the sleeping face, until it is finished', async ({ page }) => {
   // How many of the seven lines are there, and where the pen is.
   const lines = (): Promise<number> => page.evaluate(`[...document.querySelectorAll('#doodles path')].reduce((sum, p) => sum + 1 - Number(p.style.strokeDashoffset), 0)`), pen = (): Promise<string> => page.evaluate(`document.querySelector('#pen').innerHTML`);
