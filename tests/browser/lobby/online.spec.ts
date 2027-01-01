@@ -135,6 +135,12 @@ test('a guest sees the real cards from the start', async ({ page, browser }) => 
   await host(page);
   await page.evaluate('game.lobby.setOptions({ startCards: 1 })');
   const mia = await guest(browser, page, '&lag=200');
+  // Until the first message comes, a guest has made up the match, and its cards too.
+  await mia.evaluate(`{
+    window.hands = new Set();
+    new MutationObserver(() => { const hand = [...document.querySelectorAll('#offer .ticket strong')].map((e) => e.textContent).join(); if (hand) hands.add(hand); }).observe(document.getElementById('offer'), { childList: true, subtree: true });
+    setInterval(() => { if (game.lobby?.play && !game.lobby.play.started && game.match.phase === 'pick') window.madeUp = game.match.picks.find((p) => p.id === game.lobby.play.me).offer; }, 10);
+  }`);
   await mia.click('#joinGo');
   await mia.click('#ready');
   await page.click('#go');
@@ -142,6 +148,10 @@ test('a guest sees the real cards from the start', async ({ page, browser }) => 
   const names = await mia.evaluate<string[]>(`[...document.querySelectorAll('#offer .ticket strong')].map((e) => e.textContent)`);
   const offer = await page.evaluate<string[]>('game.match.picks.find((p) => p.id === 1).offer');
   expect(names).toEqual(offer.map((id) => CARDS[id as CardId].name));
+  const madeUp = await mia.evaluate<string[] | undefined>('window.madeUp');
+  expect(madeUp, 'it never had a match that it made up, so this test says nothing').toBeTruthy();
+  expect(madeUp).not.toEqual(offer);
+  expect(await mia.evaluate('[...hands]')).toEqual([names.join()]);
 });
 
 test('everybody sees whose connection stutters', async ({ page, browser }) => {
