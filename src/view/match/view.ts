@@ -216,6 +216,14 @@ export class View {
   private build(arena: Arena): void {
     this.world.build(arena, this.teams[this.me]);
     this.cat.build(arena);
+    this.warm(this.scene);
+  }
+
+  /** Lets the graphics driver make all shaders of these things side by side. While drawing, each one is waited for before the next one starts. */
+  private warm(things: THREE.Object3D): void {
+    this.renderer.setRenderTarget(this.composer.readBuffer); // where the scene is drawn, or three.js makes other shaders
+    this.renderer.compile(things, this.camera, this.scene);
+    this.renderer.setRenderTarget(null);
   }
 
   startFight(m: Match): void {
