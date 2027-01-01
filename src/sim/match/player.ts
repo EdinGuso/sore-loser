@@ -1,6 +1,6 @@
 // One step of one player: walking, jumping, reloading, blocking and shooting.
 import { DT, GUN, MOVE, POWER } from '../config.ts';
-import { add, asin, atan2, clamp, copy, cos, hypot, norm, rand, scale, sin, sub, v3 } from '../math.ts';
+import { add, asin, atan2, clamp, copy, cos, hypot, len, norm, rand, scale, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 import { onIce, standsOn } from '../mechanics.ts';
 import { bonus, flightOf, fried, nap, pace, ram, runTimers, shove, times, wind } from '../cards/powers.ts';
@@ -14,7 +14,7 @@ import { catchUp } from './bullets.ts';
 export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Box[]): void {
   const s = p.stats;
   if (!runTimers(m, p)) return;
-  const dir = norm(sub(c.aim, eye(p)));
+  const way = sub(c.aim, eye(p)), dir = len(way) < 0.001 ? v3(-sin(p.yaw), 0, -cos(p.yaw)) : norm(way); // a shot always needs a direction
   p.yaw = atan2(-dir.x, -dir.z);
   p.pitch = asin(clamp(dir.y, -1, 1));
 
