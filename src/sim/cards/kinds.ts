@@ -35,7 +35,7 @@ export const KINDS = {
     rare: { more: { bulletSpeed: 1.6, damage: 0.6 }, plus: { ammo: -2 }, less: { rate: 0.55, gravity: 0 } },
   },
   last: {
-    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last', not: ['one'],
+    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last',
     rare: { plus: { last: 1 } },
   },
   echo: {

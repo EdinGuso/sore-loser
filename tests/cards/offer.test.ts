@@ -107,7 +107,7 @@ test('Mystery Box gives two common cards, known before the click', () => {
 test('Plagiarism copies the best and newest card of the opponents that is any use', () => {
   assert.equal(copied([], [['one']]), null);
   assert.equal(copied(['copy'], [['big', 'glass', 'mood', 'jump']]), 'mood');
-  assert.equal(copied(['copy', 'last'], [['copy', 'one', 'glass']]), 'glass', 'One and Done does not go with Last Word');
+  assert.equal(copied(['copy', 'one'], [['copy', 'one', 'glass']]), 'glass', 'nobody has One and Done twice');
   const m = fight([['copy'], ['big.e']]);
   assert.equal(m.players[0].stats.damage, statsFor(['copy', 'big.e']).damage);
   assert.deepEqual(m.players[0].cards, ['copy']);

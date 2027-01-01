@@ -107,7 +107,7 @@ export class Shots {
 
   /** team: the colour of whoever it belongs to now. */
   private dress(b: Bullet, { form, colors, pairs }: Style, team: string, time: number, age: number, m: Match): void {
-    const r = b.size, spin = time * 14 + (b.id % 1000);
+    const r = b.size, spin = time * 14 + (b.id % 1000), close = b.look === LOOK.last || (form === 'comet' && m.players[b.by].stats.last) ? 0.55 : 1; // the last bullet is large itself, and what flies around it must not look as if it hits
     if (b.mode === MODE.hole) { // everything turns around a dark middle
       const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5) * (this.crowd.calm ? 1 : 1 + 0.12 * Math.sin(time * 22));
       this.put('ball', [0.62 * grown, 0.62 * grown, 0.62 * grown], 0, 0, 0, '#160a2e', 0.1);
@@ -149,12 +149,12 @@ export class Shots {
     }
     if (b.look === LOOK.lucky || b.look === LOOK.last) {
       if (pairs.has('dice') && b.look === LOOK.lucky) this.put('tube', [r * 2.4, r * 0.5, r * 2.4], 0, 0, 0, GOLD, 1, [spin * 0.6, 0, 0], 3);
-      else this.put('ring', [r * 2.1, r * 2.1, r * 2], 0, 0, 0, GOLD, 1.4, [0, 0, spin]);
+      else this.put('ring', [r * 2.1 * close, r * 2.1 * close, r * 2], 0, 0, 0, GOLD, 1.4, [0, 0, spin]);
     }
     if (b.look === LOOK.paid) this.put('box', [r * 2.6, 0.02, r * 1.6], Math.sin(spin) * 0.15, -0.1, -r * 3, pairs.has('money') ? '#7dffb0' : '#ff5a5a', 0.8, [0, spin, 0.4]);
     if (form === 'comet') {
-      this.put('ring', [r * 2.4, r * 2.4, r * 3], 0, 0, -r, GOLD, 1.5, [0, 0, spin], 3);
-      this.put('cone', [r * 1.7, r * 9, r * 1.7], 0, 0, -r * 4.5, '#ffb02e', 1.4, [-Math.PI / 2, 0, 0], 3, 0.55);
+      this.put('ring', [r * 2.4 * close, r * 2.4 * close, r * 3], 0, 0, -r, GOLD, 1.5, [0, 0, spin], 3);
+      this.put('cone', [r * 1.7 * close, r * 9 * close, r * 1.7 * close], 0, 0, -r * 4.5 * close, '#ffb02e', 1.4, [-Math.PI / 2, 0, 0], 3, 0.55);
     } else if (form === 'bubble') {
       const wobble = 1 + 0.12 * Math.sin(time * 9 + b.id), grown = pairs.has('planets') ? 1 + 0.25 * Math.min(1, age) : 1;
       this.put('ball', [r * wobble * grown, (r / wobble) * grown, r * grown], 0, 0, 0, pairs.has('planets') ? '#3a2a9c' : colors[1] ?? '#7de3ff', 0.5, [0, 0, 0], 1, 0.45);
@@ -233,7 +233,7 @@ export class Shots {
       q.setFromUnitVectors(Z, vel);
       const near = pos.distanceToSquared(camera) < SIGHT * SIGHT, sad = b.look === LOOK.unlucky;
       const small = hangs ? 0.05 : b.look === LOOK.piano || b.mode === MODE.hole ? 0.2 : b.mode === MODE.stuck ? 0.5 : 1;
-      const r = b.size * small * (style.form === 'bubble' && !b.child ? 0.5 : 1), long = b.child || b.mode ? 1 : style.form === 'needle' ? 7 : b.look === LOOK.last ? 4 : style.form === 'bubble' ? 1 : 2;
+      const r = b.size * small * (style.form === 'bubble' && !b.child ? 0.5 : 1), long = b.child || b.mode ? 1 : style.form === 'bubble' ? 1 : style.form === 'needle' && b.look !== LOOK.last ? 7 : 2;
       this.cores.setMatrixAt(n, m4.compose(pos, q, size.set(r, r, r * long)));
       this.cores.setColorAt(n++, sad ? tint.copy(bright[b.owner]).multiplyScalar(0.55) : bright[b.owner]);
       if (piano) this.warn(m, b, m.canHit(b.owner, m.players[me]));

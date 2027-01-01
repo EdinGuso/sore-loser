@@ -72,7 +72,7 @@ export const VALUES: Record<Value, Look> & { fireInterval: Row & { low: true } }
   rate: { sign: 'rate', up: 'Shoot faster', down: 'Shoot slower' },
   gravity: { chips: () => [chip('flat', [['straight']], t('Bullets do not drop'))] },
   homing: { chips: () => [good([['homing']], t('Bullets follow the enemy'))] },
-  last: { chips: () => [good([['damage', by(LAST_WORD)]], t('The last bullet of {n} hits {times} as hard', { n: GUN.ammo, times: by(LAST_WORD) }), 'lastBullet'), good([['damage']], t('More bullets: even harder'), 'ammo')] },
+  last: { chips: () => [good([['damage', by(LAST_WORD)], ['bulletSize', by(POWER.lastSize)]], t('The last bullet of {n} hits {times} as hard and is {size} as large', { n: GUN.ammo, times: by(LAST_WORD), size: by(POWER.lastSize) }), 'lastBullet'), good([['damage']], t('More bullets: even harder. Only 1 bullet: {times}', { times: by(1 + POWER.lastMore) }), 'ammo')] },
   bloom: { chips: () => [good([['damage', t('{n}/s', { n: pct(POWER.bloomMore) })]], t('Hits harder for each second in flight'), 'grow')] },
   back: { chips: () => [good([['comeBack']], t('Missed bullets fly back'), 'onMiss'), good([['ammo', '+1']], t('Catch them for ammo'), 'comeBack')] },
   mark: { chips: () => [good([['mark'], ['see']], t('Your hits mark them, seen through walls'), 'onHit'), good([['damage', pct(POWER.markMore)], ['team', pct(POWER.markTeam)]], t('Marked: more damage from you and your team'), 'mark')] },

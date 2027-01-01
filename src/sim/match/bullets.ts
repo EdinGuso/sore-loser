@@ -82,7 +82,8 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   let left = part;
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
-    const wall = segBoxes(b.pos, d, around(b.pos, d, boxes), Math.min(0.35, b.size * 0.6)); // thicker than 0.5 would miss walls, see around
+    // Thicker than 0.5 would miss walls, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through.
+    const wall = segBoxes(b.pos, d, around(b.pos, d, boxes), Math.min(0.35, b.size * 0.6, 0.45 * maker.size));
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LAST_WORD, statsFor } from '../../src/sim/cards/cards.ts';
 import type { CardId } from '../../src/sim/cards/cards.ts';
-import { DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
-import { centre, LOOK, Match, MODE } from '../../src/sim/match/match.ts';
-import { dist, v3 } from '../../src/sim/math.ts';
+import { BODY, DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
+import { centre, eye, LOOK, Match, MODE } from '../../src/sim/match/match.ts';
+import { add, dist, sub, v3 } from '../../src/sim/math.ts';
+import type { V3 } from '../../src/sim/math.ts';
 import { useful } from '../../src/sim/cards/offer.ts';
 import { bonus, pace, shotDamage } from '../../src/sim/cards/powers.ts';
 import { idleCmd } from '../../src/sim/online/sync.ts';
@@ -13,12 +14,59 @@ import '../helpers/no-intro.ts';
 import { wait, place, fight, hit, still } from '../helpers/card-fight.ts';
 
 // ---------- Gun ----------
-test('Last Word: only the last bullet is stronger, and not with one bullet', () => {
-  const m = fight([['last']]), shot = (): number => { m.bullets = []; m.players[0].fireCd = 0; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); return m.bullets[0].damage; };
-  assert.equal(shot(), GUN.damage);
-  m.players[0].ammo = 1;
-  assert.equal(shot(), GUN.damage * LAST_WORD, 'the ticket says so');
-  assert.equal(m.bullets[0].look, LOOK.last);
+/** Damage, size and look of the next shot, without what the other cards give to every shot. */
+const next = (m: Match): [number, number, number] => {
+  const [{ stats: s }] = m.players;
+  m.bullets = [];
+  m.players[0].fireCd = 0;
+  wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+  const [b] = m.bullets;
+  return [b.damage / s.damage, b.size / s.bulletSize, b.look];
+};
+
+test('Last Word: only the last bullet is stronger, by half a shot for each bullet of the gun, and three times as large', () => {
+  for (const [more, ammo, by] of [[[], 6, LAST_WORD], [['mag'], 10, 6], [['sniper'], 4, 3], [['last'], 6, LAST_WORD ** 2]] as [CardId[], number, number][]) {
+    const m = fight([['last', ...more]]), [p] = m.players;
+    assert.equal(p.stats.ammo, ammo);
+    assert.deepEqual(next(m), [1, 1, LOOK.normal], more.join());
+    p.ammo = 2;
+    assert.deepEqual(next(m), [1, 1, LOOK.normal], more.join());
+    assert.deepEqual(next(m), [by, POWER.lastSize, LOOK.last], `${more}: two copies are not larger than one`);
+  }
+  assert.equal(LAST_WORD, 4);
+});
+
+test('Last Word with One and Done: every shot is the last one, and the values of the gun say so', () => {
+  const one = statsFor(['one']);
+  for (const [cards, by] of [[['last'], 1.5], [['last', 'last'], 2.25], [['last', 'loyal'], 1.5 * 1.1]] as [CardId[], number][]) {
+    assert.ok(cards.every((id, i) => useful(['one', ...cards.slice(0, i)], id)) && useful(cards, 'one'), cards.join());
+    const m = fight([['one', ...cards]]), [p] = m.players;
+    assert.ok(Math.abs(p.stats.damage / one.damage - by) < 1e-9, `${p.stats.damage}`);
+    assert.equal(p.stats.bulletSize, one.bulletSize * POWER.lastSize);
+    p.ammo = 1 + p.stats.loyal;
+    for (let n = p.ammo; n > 0; n--) assert.deepEqual(next(m), [1, 1, LOOK.last], `${cards} with ${n}: twice as strong as the receipt says`);
+  }
+});
+
+/** Player 0 with these cards touches this side of a block and shoots the last bullet of the gun there. to: where, as steps from the eye. Returns how far the bullet gets along x and z. */
+function beside(cards: CardId[], to: V3): { far: V3; hit: boolean } {
+  const m = fight([['last', ...cards]]), [p] = m.players, box = m.boxes.find((b) => b.kind === 'cover')!, half = BODY.half * p.stats.size;
+  const at = v3(box.max.x + half + 1e-3, box.min.y, (box.min.z + box.max.z) / 2);
+  place(m, at, v3(0, 35, 20));
+  p.ammo = 1;
+  m.events = [];
+  for (let i = 0; i < 9; i++) { Object.assign(p, { pos: { ...at }, vel: v3() }); wait(m, 1, { fire: !i, aim: add(eye(p), to) }); }
+  const [b] = m.bullets, hit = m.events.some((e) => e.type === 'impact');
+  assert.ok(b || hit, 'no shot');
+  return { far: b ? sub(b.pos, at) : v3(), hit };
+}
+
+test('the large last bullet does not get stuck in the barrel and does not skip a wall, also beside a wall and for somebody small', () => {
+  for (const cards of [[], ['big.e'], ['small'], ['small', 'small', 'small'], ['small', 'small', 'big.e', 'big.e']] as CardId[][]) {
+    const name = cards.join(), along = beside(cards, v3(0, 0, 5)), into = beside(cards, v3(-5, 0, 0));
+    assert.ok(!along.hit && along.far.z > 5, `${name}: along the wall it gets ${along.far.z} m`);
+    assert.ok(into.hit && into.far.x === 0, `${name}: it flies through the wall`);
+  }
 });
 
 test('Heads or Tails: the next result is known, and half of the shots are lucky', () => {
@@ -92,7 +140,6 @@ test('One and Done: every card for the gun does something, in both orders', () =
     assert.ok(useful(['one'], id) && useful([id], 'one'), id);
     assert.equal(statsFor(['one', id]).ammo, 1);
   }
-  assert.ok(!useful(['one'], 'last') && !useful(['last'], 'one'));
   assert.ok(!useful(['one'], 'cheque') && !useful(['cheque'], 'one'));
   for (const id of ['last', 'retreat'] as CardId[]) assert.ok(useful(['cheque'], id) && useful([id], 'cheque'), id);
   near(statsFor(['one', 'mag']).damage, one.damage * 1.28);
@@ -242,7 +289,7 @@ test('Vacuum Cleaner: the burst counts the whole shot with its bonuses, and thos
     const m = fight([['vacuum', ...more]]), [p, q] = m.players, late = more.includes('last');
     Object.assign(p.fx, { vacs: POWER.vacuumEvery - 1, coin: 1, early: more.includes('early') ? 9 : 0 });
     if (late) p.ammo = 1;
-    const once = (more.includes('coin') ? POWER.coin[1] : 1) * (late ? 1 + POWER.lastMore * (p.stats.ammo - 1) : 1), shot = shotDamage(p) * once;
+    const once = (more.includes('coin') ? POWER.coin[1] : 1) * (late ? 1 + POWER.lastMore * p.stats.ammo : 1), shot = shotDamage(p) * once;
     m.step([{ ...idleCmd(), fire: true, aim: v3(0, 60, -10) }, idleCmd()]);
     const b = m.bullets.find((x) => x.mode === MODE.hoover)!;
     assert.ok(Math.abs(b.damage * p.stats.pellets - shot) < 1e-6, `${more}: a bullet does ${b.damage}`);

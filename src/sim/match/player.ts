@@ -103,7 +103,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
 
 export function shoot(m: Match, p: Player, dir: V3): void {
   const s = p.stats, from = eye(p);
-  let power = s.damage * bonus(p), look = LOOK.normal;
+  let power = s.damage * bonus(p), size = s.bulletSize, look = LOOK.normal;
   if (s.vacuum) p.fx.vacs = (p.fx.vacs + 1) % POWER.vacuumEvery;
   const hoover = s.vacuum > 0 && !p.fx.vacs;
   if (s.coin) {
@@ -111,8 +111,11 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
     p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
   }
-  if (s.last && p.ammo === 1 && s.ammo > 1) {
-    power *= times(POWER.lastMore * (s.ammo - 1), s.last);
+  if (s.last && (p.ammo === 1 || s.ammo === 1)) {
+    if (s.ammo > 1) { // or both are in the values already, see statsFor
+      power *= times(POWER.lastMore * s.ammo, s.last);
+      size *= POWER.lastSize;
+    }
     look = LOOK.last;
   }
   if (p.ammo > 0) p.ammo--;
@@ -129,7 +132,7 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     const d = norm(add(add(dir, right, cos(a) * r), up, sin(a) * r));
     const b: Bullet = {
       id: ++p.shots * m.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
-      damage: power, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
+      damage: power, size, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
       by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0,
     };
     const all = s.echo ? [b, echoOf(b, s)] : [b];

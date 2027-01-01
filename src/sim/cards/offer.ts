@@ -29,7 +29,7 @@ export function useful(own: CardId[], id: CardId, old = statsFor(own)): boolean 
   // With One and Done, more bullets mean more damage, and a faster gun a faster reload.
   const main = after.one && c.main === 'ammo' ? 'damage' : after.one && c.main === 'fireInterval' ? 'reload' : c.main, now = old[main], next = after[main];
   if (old.pellets * (1 + (c.more?.pellets ?? 0)) > mostPellets(after)) return false; // with fewer bullets than it says, it would only cost damage
-  if (c.plus?.last && after.ammo < 2) return false; // no other bullet makes the last one stronger
+  if (c.plus?.last && after.ammo < 2 && !after.one) return false; // no other bullet makes the last one stronger. With One and Done that is meant
   return Math.abs(next - now) >= 0.05 * Math.abs(now) && next !== now && !painless(c, old, after);
 }
 
