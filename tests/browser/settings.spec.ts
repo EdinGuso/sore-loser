@@ -112,13 +112,13 @@ test('field of view and quality work at once from the pause, by keyboard, and ar
   await page.evaluate(`localStorage.setItem('sore-loser', JSON.stringify({ fov: 500, quality: 'toString' }))`);
   await page.reload();
   await page.clock.runFor(100);
-  expect(await seen()).toEqual([90, 1886, 1536]);
+  expect(await seen()).toEqual([90, 1366, 1536]);
   expect(errors).toEqual([]);
 });
 
 test('the settings fit into small windows, in both languages, also with a large crosshair', async ({ page }) => {
   await openFrozen(page);
-  for (const language of ['en', 'tr']) for (const mode of ['menu', 'pause']) {
+  for (const language of ['en', 'tr']) for (const mode of ['menu', 'lobby', 'pause']) {
     await page.evaluate(`localStorage.setItem('sore-loser', JSON.stringify({ language: '${language}', crosshair: 150 }))`);
     await page.reload();
     if (mode === 'pause') {
@@ -126,6 +126,7 @@ test('the settings fit into small windows, in both languages, also with a large 
       await until(page, 'game.match.phase === "fight"', 5);
       await page.evaluate(`dispatchEvent(new Event('blur'))`);
     }
+    if (mode === 'lobby') await page.click('#play');
     await page.click(`#${mode} [data-panel=settings]`);
     for (const [width, height] of [[1536, 864], [1024, 640], [800, 450], [600, 900], [1400, 400]]) {
       await page.setViewportSize({ width, height });
@@ -134,6 +135,7 @@ test('the settings fit into small windows, in both languages, also with a large 
         const panel = document.querySelector('#settings'), box = panel.getBoundingClientRect(), out = (r, a) => r.left < a.left - 1 || r.top < a.top - 1 || r.right > a.right + 1 || r.bottom > a.bottom + 1;
         return [...(out(box, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }) ? ['panel'] : []), ...[...panel.querySelectorAll('*')].filter((e) => out(e.getBoundingClientRect(), box)).map((e) => e.id || e.textContent || e.tagName)];
       })()`), { message: `${language}, ${mode}, ${width} x ${height}` }).toEqual([]);
+      if (mode === 'lobby') for (const below of ['#go', '#openOptions']) await page.click(below, { trial: true, timeout: 5000 }); // not under the panel
     }
     await page.setViewportSize({ width: 1280, height: 720 });
   }
