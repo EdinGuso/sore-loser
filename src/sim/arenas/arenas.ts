@@ -17,7 +17,7 @@ export const ICE = '#1b4264';
 export const padHeight = (p: Pad): number => (p.up * p.up) / (2 * MOVE.gravity);
 
 /** The place of each arena in ARENAS. It is in messages and recordings, so a new one gets the next number. The type-check names one that is missing here. */
-const PLACES: Record<ArenaName, number> = {
+export const PLACES: Record<ArenaName, number> = {
   Crossing: 0,
   Ring: 1,
   Lanes: 2,
