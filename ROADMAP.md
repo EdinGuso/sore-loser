@@ -9,7 +9,6 @@ What is planned and which bugs are known, in order. One line each where possible
 3. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
-Also play the nine arenas for moving around with friends. Bots cannot tell whether the hopping is fun, whether the ups and downs of The Wave disturb while aiming, and whether Stuck Again feels like a search.
 
 ## Later
 - Free-for-all with up to 4 players.
@@ -30,6 +29,7 @@ Also play the nine arenas for moving around with friends. Bots cannot tell wheth
 - The gust in Laundry Day has no sound yet.
 - Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
 - A setting for the field of view, and one for the picture quality (low, normal, high) for weak computers.
+- The arrows on the papers beside the card pick say higher or lower, and the colour and shape of the label say better or worse. Today an arrow up means better, so a reload time that gets shorter has one, and a new player read it as "more". The same everywhere where a value of a player changes.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.
@@ -60,3 +60,4 @@ The most noticeable first.
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - A recording does not replay correctly any more after a basic value of the gun or the shield in `src/sim/config.ts` was changed, although the recording holds the old values, because `src/sim/cards.ts` copies them when it is loaded. (found 2026-12-30)
 - Extreme values, such as explosions of 32 m, run off the paper of the receipts. (found 2026-12-31)
+- Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/paths.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)
