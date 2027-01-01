@@ -20,6 +20,7 @@ import { Dolls, hidden } from '../characters/dolls.ts';
 import { Effects } from './effects.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
+import { QUALITY } from './quality.ts';
 import { Shots } from './shots.ts';
 import { $ } from '../hud/hud.ts';
 import { Sheets } from '../arenas/sheets.ts';
@@ -29,7 +30,6 @@ import { World } from '../arenas/world.ts';
 /** Own team and other team, as seen from this screen. */
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
 const PODIUM_Y = 26; // above everything else
-const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
 
 export class View {
   readonly lens = new Lens();
@@ -69,6 +69,7 @@ export class View {
   private smooth = 0;
   private sinceRaise = 99;
   private ceiling = 1;
+  private steps = QUALITY.normal;
 
   constructor(canvas: HTMLCanvasElement) {
     // three.js always asks for a canvas that one can see through, which the browser then blends with the page. Without a context it tries by itself, and reports why there is none.
@@ -112,14 +113,27 @@ export class View {
   }
 
   resize(): void {
-    const w = innerWidth || 1, h = innerHeight || 1, full = Math.min(devicePixelRatio, Math.sqrt(MAX_PIXELS / (w * h)));
-    const r = full * this.quality;
-    this.renderer.setPixelRatio(r);
-    this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(r);
-    this.composer.setSize(w, h);
+    const w = innerWidth || 1, h = innerHeight || 1, full = Math.min(devicePixelRatio * this.steps.scale, Math.sqrt(this.steps.pixels / (w * h)));
+    // Whole numbers, and the same for both: three.js rounds the canvas down, but its last step to the nearest. That then reads beside the dots.
+    const [across, down] = [w, h].map((x) => Math.max(1, Math.round(x * full * this.quality)));
+    this.renderer.setSize(across, down, false);
+    this.composer.setSize(across, down);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Takes over the choice of this person. */
+  choose(steps: typeof this.steps): void {
+    if (steps === this.steps) return;
+    this.steps = steps;
+    // Not every browser can draw into 11 bits, and then the picture would be black.
+    const { format, type } = this.renderer.extensions.has('EXT_color_buffer_float') ? steps : QUALITY.normal, scene = this.composer.renderTarget2;
+    scene.dispose(); // the next picture makes it anew
+    Object.assign(scene.texture, { format, type });
+    this.world.sun.shadow.mapSize.setScalar(steps.shadow);
+    this.fx.most = this.fx.detail = steps.detail;
+    this.ceiling = 1; // what was too slow before may be fast enough now
+    this.setQuality(this.quality);
   }
 
   /** Lowers the resolution when frames are slow for two seconds and raises it again when there is room. */
@@ -274,7 +288,7 @@ export class View {
     if (this.podium) {
       this.renderPodium(m, this.podium.winner, realDt, performance.now() / 1000);
       this.ring.visible = false;
-      this.world.update(performance.now() / 1000, this.fx.detail);
+      this.world.update(performance.now() / 1000, this.fx.slow);
       this.fx.update(realDt, realDt);
       this.composer.render(realDt);
       return;
@@ -329,7 +343,7 @@ export class View {
     for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);
     this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.lens.inside > 0.75);
     this.crowd.end(dt);
-    this.world.update(time, this.fx.detail);
+    this.world.update(time, this.fx.slow);
     const { detail } = this.fx;
     this.fx.update(dt, realDt);
     if (this.idle) this.fx.detail = detail; // as in watchSpeed
