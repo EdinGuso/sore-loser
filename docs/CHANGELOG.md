@@ -2,6 +2,13 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.36.0 (2027-01-01)
+
+- Whoever blocks a fall has to land before the shield recharges (owner). With an epic Spring Chicken somebody touched the energy field only every 5 seconds, and the shield was ready again after 3.5, so every touch was blocked and they could stay up there for nothing. Cards for jumps stay as strong as they were for moving and coming back.
+  Anything counts as ground, also a lift pad, and one step is enough. A touch without a block changes nothing: it has cost the full price, and counting it too cost people who are thrown off 5 to 12 more health a fall and stopped nobody who flies. So there is at most one free touch in each flight. A block that saves nothing does not count either, as when falls cost 0.
+  The shield on the screen is then in two parts with an arrow down and has no number, because a number that stands still looks like a bug.
+  Left out (owner): shots that bend towards whoever stays up, because that is hard to understand and annoying, and a change of Frequent Flyer. With several of them and cards for jumps one can still live on the field, but that is rare and costs health.
+
 ## 0.35.2 (2027-01-01)
 
 - The same card in two rarities is two small cards, each with its own number: under Tab, below the offer and on the end screen. They were joined into the higher one, so a common and a rare Big Shot looked like two rare ones. They lie beside each other, the lower rarity first, or nobody would see that they belong together.

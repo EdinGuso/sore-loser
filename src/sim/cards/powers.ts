@@ -31,11 +31,15 @@ export const FX = [
   'ram', // until the next one
   'piano', // Special Delivery: who has already sent this player one in this fight, one bit for each
   'vacs', // Vacuum Cleaner: shots since the last one that opened
+  'fried', // no card: 1 after a blocked touch of the energy field, until the player stands on something
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
 const NO_FX = Object.fromEntries(FX.map((k) => [k, 0])) as Fx;
 export const noFx = (): Fx => ({ ...NO_FX });
 const TIMERS = ['slowT', 'mark', 'pepT', 'fly', 'angle', 'moon', 'early', 'burnT', 'ram'] as const;
+
+/** Whether the shield stands still: whoever blocked the energy field has to land before it loads on, or cards for jumps let them live on the field for nothing. */
+export const fried = ({ fx, blockT }: Player): boolean => !!fx.fried && blockT <= 0;
 
 const low = (p: Player): boolean => p.hp < p.stats.maxHp * POWER.moodBelow;
 
