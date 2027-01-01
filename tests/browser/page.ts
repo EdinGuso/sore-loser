@@ -77,3 +77,16 @@ export async function guest(browser: Browser, of: Page, extra = ''): Promise<Pag
   await open(page, `/?intro=0&peer=9199${extra}${new URL(await of.inputValue('#link')).hash}`);
   return page;
 }
+
+/** Everybody has these cards to choose from. Whoever is in `open` still thinks, the others have taken the first one. */
+export const deal = (page: Page, offers: string[][], open: number[]): Promise<void> => page.evaluate(`{
+  const m = game.match, open = ${JSON.stringify(open)};
+  m.load({ ...m.save(), phase: 'pick', phaseT: 0.5, fight: m.fight + 1, bullets: [], picks: ${JSON.stringify(offers)}.map((offer, id) => ({ id, offer, box: ['mag', 'hang'], fallback: 0, chosen: open.includes(id) ? null : 0 })) });
+}`);
+export const EIGHT = [['big', 'tank', 'one'], ...['box', 'orbs', 'one', 'cheque', 'change', 'mark', 'sniper'].map((id) => [id, 'big', 'boom'])];
+
+/** Waits until the list of players has arrived again. */
+export const nextList = (page: Page): Promise<unknown> => page.evaluate(`new Promise((ok) => {
+  const { lobby } = game, changed = lobby.changed.bind(lobby);
+  lobby.changed = () => { changed(); lobby.changed = changed; ok(true); };
+})`);
