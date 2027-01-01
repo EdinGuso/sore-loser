@@ -42,8 +42,8 @@ const pane = (x: number, y: number, z: number, wide: number): Box[] => pair(skin
 /** A wall of a house. It hides the back of the rooms from the other side of the street, so sooner or later somebody has to go over. */
 const inner = (x: number, y: number, z: number, long: number): Box[] => pair(skin('house', cover(x, y, z, 0.4, 3.4, long)));
 const plank = (y: number, z: number, long: number): Box[] => pair(skin('plank', floor(0, y, z, long, 1.6, 0.4)));
-/** The ground in the middle of the street reaches into the energy field. Or whoever falls beside it is thrown up below it again and again. */
-const island = (w: number, d: number): Box => floor(0, 0, 0, w, d, 10.8);
+/** The ground in the middle of the street stands in the energy field. Or whoever falls beside it is thrown up below it again and again. */
+const island = (w: number, d: number): Box => floor(0, 0, 0, w, d, 9.2);
 const gnome = (x: number, z: number): Box[] => pair(skin('gnome', cover(x, 0, z, 1.2, 1.9, 1.2)));
 /** Both houses: near is half the street, rooms how deep they are, garden how deep the yard behind them is. That one is open to the sky: everybody starts there, and its lift pads are the stairs. */
 const house = (near: number, rooms: number, garden: number, long: number): Box[] => {
