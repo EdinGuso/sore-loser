@@ -187,7 +187,7 @@ export function explode(m: Match, b: Bullet, damage: number, direct: Player | nu
     if (d > b.blast) continue;
     const f = 1 - (d / b.blast) * 0.7;
     const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
-    m.push(p, dir, (5 + damage * 0.15 * (!own && counts(b) ? m.players[b.by].stats.knock : 1)) * f);
+    m.push(p, dir, (5 + damage * 0.15 * (!own && counts(b) ? m.players[b.by].stats.knock : 1)) * f * (b.look === LOOK.kid ? POWER.packPush : 1));
     if (p === direct) continue;
     const part = damage * f * (own ? 0.15 : POWER.splash);
     m.hurt(p, part, dir, m.players[b.owner], b);

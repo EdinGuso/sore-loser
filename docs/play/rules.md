@@ -30,7 +30,7 @@ In teams:
 Every card does its own part, also beside others. What a card does stands on its ticket, and this is what happens when several meet:
 
 - At every wall, a bullet first leaves all that it has: the blast of Boom, the slime of Clingy, the five small ones of Family Pack. Then it bounces on with Rubber Rounds, or flies home with Boomerang Tax. Each wall gets the full blast. On its way home it leaves only the blast. Bouncy walls do not count, and neither does cover that a bullet only goes through.
-- The small ones of Family Pack explode, stick and steer when your bullets do, with Boom, Clingy and Seeker. Each of them does each of it only once: as slime it stays where it is, and after a blast it goes on without one.
+- The small ones of Family Pack explode, stick and steer when your bullets do, with Boom, Clingy and Seeker. Each of them does each of it only once: as slime it stays where it is, and after a blast it goes on without one. Their blasts push only 30% as hard.
 - At cover and glass, Rubber Rounds and Through and Through both work: one bullet goes through, and a second one bounces off.
 - Blasts, slime, the burst of Vacuum Cleaner and the small ones of Family Pack are your hits, as a bullet is: for Vampire, Cold Feet, Highlighter, Personal Space, Loyalty Card, Spicy Rounds and One and Done, once for each enemy. What helps you from the side is not: Unpaid Intern, the ring of Clearance Sale, kept bullets, pianos, and what you do by block, run or landing.
 - Late Bloomer makes stronger whatever the bullet leaves, as much as the bullet has grown by then. Slime does not grow while it waits.

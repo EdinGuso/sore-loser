@@ -89,6 +89,25 @@ test('a small one of Family Pack explodes only once, at a wall or at an enemy, a
   assert.ok(q.hp < 300);
 });
 
+test('five small ones at the foot of a wall throw nobody through the arena, and hurt as much as their blasts say', () => {
+  /** How high player 0 flies who shoots at the foot of the crate beside them, and what it costs, until all slime has gone off. shots: fired before, which decides where the small ones fly. */
+  const shoot = (cards: CardId[], shots: number): [number, number] => {
+    const m = fight('Crossing', [cards], { health: 300 }), [p] = m.players, box = m.boxes.find((b) => b.kind === 'cover' && b.max.x > 5)!, z = (box.min.z + box.max.z) / 2; // nothing is above this one
+    put(m, v3(box.max.x + 0.6, 0, z), v3(0, 60));
+    p.shots = shots;
+    let high = 0;
+    for (let i = 0; i < 300; i++) { step(m, { fire: !i, aim: v3(box.max.x, 0, z) }); Object.assign(m.players[1], { pos: v3(0, 60), vel: v3() }); high = Math.max(high, p.pos.y); }
+    return [high, 300 - p.hp];
+  };
+  const [jump] = shoot(['boom.e'], 0);
+  assert.ok(jump > 1 && jump < 2, `${jump}`);
+  for (const more of ['boom', 'boom.e', 'cling'] as CardId[]) {
+    const all = [0, 1, 2, 3, 4, 5, 6].map((shots) => shoot(['pack', more], shots)), high = Math.max(...all.map(([x]) => x)), cost = Math.max(...all.map(([, x]) => x));
+    assert.ok(high > 2 && high < 10, `${more}: ${high} m`);
+    assert.ok(cost > 10, `${more}: only ${cost} damage, so the small ones did not go off beside them`);
+  }
+});
+
 test('a small one sticks with Clingy, and only once: it stays and does not bounce on', () => {
   const { m, b } = kid(['cling', 'bounce.r']), all = far(m, 3);
   assert.deepEqual([m.bullets, b.mode, of(all, 'impact').length, of(all, 'bounce').length], [[b], MODE.stuck, 1, 0]);
