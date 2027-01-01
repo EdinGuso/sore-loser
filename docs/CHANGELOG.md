@@ -2,6 +2,11 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.40.1 (2027-01-01)
+
+- The light of slime blinks again and does not flicker. Each slime of Clingy went on and off more than 10 times a second, 13 to 21 times in its last one, since the card came in, also with calm effects. The blinking gets faster with the age of the slime, and that speed was multiplied with the time since the page was opened, so every small change of the speed moved the light on by many blinks.
+  Now it goes by the age of the slime alone, from once to not quite three times a second. Faster would say better that it is about to explode, but more than three flashes a second can harm people with light-sensitive epilepsy. With calm effects the light stays on.
+
 ## 0.40.0 (2027-01-01)
 
 - Bots hit somebody who stays on a lift pad and only lets it throw them up and down, about as often as somebody who walks around there. Once a bot has seen them turn round in the air and come up again, it aims at that place, where people are slow. It shoots only while it sees them, and forgets it when they stand somewhere, so that jumping beside a pad does not fool it.
