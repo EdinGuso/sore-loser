@@ -30,6 +30,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
 - A setting for the field of view, and one for the picture quality (low, normal, high) for weak computers.
 - The arrows on the papers beside the card pick say higher or lower, and the colour and shape of the label say better or worse. Today an arrow up means better, so a reload time that gets shorter has one, and a new player read it as "more". The same everywhere where a value of a player changes.
+- Review the awards at the end of a match with the owner. Sore Loser (most cards) seems redundant, because whoever loses gets the cards anyway. The others are Return to Sender, Last One Standing, Gravity's Friend, Sharp Eye, Bullet Rain and Sponge.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - The damage on the end screen also counts what went beyond the opponent's health.
 - A rented server only if and when it is needed.
