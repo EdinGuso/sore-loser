@@ -69,7 +69,7 @@ const eaten = (version: number): Prop[] => {
   const top = (x: number, z: number): number => pieces.find((b) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z)?.max.y ?? (Math.abs(x) < plate.x && Math.abs(z) < plate.z ? plate.y : -9);
   let n = 0;
   for (let x = 2 - plate.x; x < plate.x; x += 4) for (let z = 2 - plate.z; z < plate.z; z += 4) {
-    const y = top(x, z), high = y > 4, color = high ? SPONGE[3] : ['#48984c', '#bcb42c', '#be3678'][Math.round((y + 1.1) / 1.9)];
+    const y = top(x, z), layer = Math.round((y - plate.y) / 1.9), high = layer === 4, color = high ? SPONGE[3] : ['#48984c', '#bcb42c', '#be3678'][layer - 1];
     if (y === plate.y) continue;
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const beside = top(x + a * 4, z + b * 4);
