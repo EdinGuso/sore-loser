@@ -31,8 +31,8 @@ export function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
     (strip ? `<path class="holes" d="M22 ${strip.offsetTop}h${w - 40}"/>` : '');
 }
 
-/** The unit stands only once: 100 300%. */
-const bare = (now: string, then: string): string => { const [unit] = /^%|( sn?| m|\sbin|%)$/.exec(then) ?? ['']; return now.startsWith(unit) || now.endsWith(unit) ? now.replace(unit, '') : now; };
+/** The unit stands only once: 100 300%, or 2.8 5.8Mx. */
+const bare = (now: string, then: string): string => { const [unit] = /^%|\D+$/.exec(then) ?? ['']; return now.startsWith(unit) || now.endsWith(unit) ? now.replace(unit, '') : now; };
 /** Effects as symbols, and the same with words. A number stays in one line with its unit. The style decides which of them is seen. */
 export const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words.replace(/(\d) (?=(s|sn|m)\b)/g, '$1&nbsp;')}</em>`).join('')}</span>`;
 /** For screen readers. */
