@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { DT, POWER } from '../../../src/sim/config.ts';
-import { v3 } from '../../../src/sim/math.ts';
-import { Match, MODE } from '../../../src/sim/match/match.ts';
-import type { Bullet } from '../../../src/sim/match/match.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import { Shots } from '../../../src/view/match/shots.ts';
+import { DT, POWER } from '../../../../src/sim/config.ts';
+import { v3 } from '../../../../src/sim/math.ts';
+import { Match, MODE } from '../../../../src/sim/match/match.ts';
+import type { Bullet } from '../../../../src/sim/match/match.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import { Shots } from '../../../../src/view/match/shots.ts';
 
 // Bug (2027-01-01): around an open Vacuum Cleaner more than six bright rings a second ran into the middle, one after the other. Nearer than about 3 m they fill
 // so much of the picture that each one is a flash, and more than three a second are too many for people with light-sensitive epilepsy.

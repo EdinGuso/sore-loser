@@ -2,8 +2,8 @@
 // one stands in a hidden screen, the picture loses a part. Scatterbrain had no red cap in the drawer of Anger Management after a match.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Family } from '../../../src/sim/cards/cards.ts';
-import { picture, PICTURES } from '../../../src/view/cards/pictures.ts';
+import type { Family } from '../../../../src/sim/cards/cards.ts';
+import { picture, PICTURES } from '../../../../src/view/cards/pictures.ts';
 
 test('two pictures of the same card share no name, and each one finds its own shape', () => {
   const names = (svg: string, what: RegExp): string[] => [...svg.matchAll(what)].map((x) => x[1]).sort();

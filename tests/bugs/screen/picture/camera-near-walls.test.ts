@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { ARENAS } from '../../../src/sim/arenas/arenas.ts';
-import { Match } from '../../../src/sim/match/match.ts';
-import { segBoxes, v3 } from '../../../src/sim/math.ts';
-import type { V3 } from '../../../src/sim/math.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import { Lens } from '../../../src/view/match/lens.ts';
+import { ARENAS } from '../../../../src/sim/arenas/arenas.ts';
+import { Match } from '../../../../src/sim/match/match.ts';
+import { segBoxes, v3 } from '../../../../src/sim/math.ts';
+import type { V3 } from '../../../../src/sim/math.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import { Lens } from '../../../../src/view/match/lens.ts';
 
 /** Puts the player there in this arena. `ahead`: how far in front of the player the crosshair points. `blocked(d)`: what solid thing is on the way d from the middle of the body. */
 function stand(arena: string, size: number, at: V3, yaw: number, pitch: number, shake = 0): { lens: Lens; aim: V3; away: V3; ahead: number; blocked: (d: V3) => boolean } {

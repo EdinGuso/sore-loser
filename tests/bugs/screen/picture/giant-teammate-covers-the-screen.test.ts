@@ -2,9 +2,9 @@
 // somebody of 300% is 4.5 m tall and covered half of the screen from 5 m, right at the start in Two Castles.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../../../src/sim/arenas/arenas.ts';
-import { v3 } from '../../../src/sim/math.ts';
-import { covers } from '../../../src/view/match/flight.ts';
+import { ARENAS } from '../../../../src/sim/arenas/arenas.ts';
+import { v3 } from '../../../../src/sim/math.ts';
+import { covers } from '../../../../src/view/match/flight.ts';
 
 test('a giant teammate in front of the camera is hidden, one further away and a normal one are not', () => {
   // The camera at the start was 5 m from the feet of the teammate.

@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { ARENAS } from '../../../src/sim/arenas/arenas.ts';
-import { shared } from '../../../src/view/arenas/surfaces.ts';
-import { World } from '../../../src/view/arenas/world.ts';
+import { ARENAS } from '../../../../src/sim/arenas/arenas.ts';
+import { shared } from '../../../../src/view/arenas/surfaces.ts';
+import { World } from '../../../../src/view/arenas/world.ts';
 
 const world = new World(new THREE.Scene()), arena = ARENAS.find((a) => a.name === 'Occupied')!;
 world.build(arena, 0);

@@ -1,15 +1,15 @@
 // Bug (2027-01-01): with the same card in two rarities, Tab, the pick and the end screen showed the higher one twice.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import type { CardId } from '../../../src/sim/cards/cards.ts';
-import { speak } from '../../../src/words/words.ts';
-import '../../helpers/view.ts'; // Node cannot read the styles without it
+import type { CardId } from '../../../../src/sim/cards/cards.ts';
+import { speak } from '../../../../src/words/words.ts';
+import '../../../helpers/view.ts'; // Node cannot read the styles without it
 
 /** As much of a page as a scrap of paper needs. */
 class Paper { className = ''; title = ''; textContent = ''; innerHTML = ''; inside: Paper[] = []; append(...more: Paper[]): void { this.inside.push(...more); } }
 Object.assign(globalThis, { document: { createElement: () => new Paper() } });
 afterEach(() => speak('en'));
-const file = '../../../src/view/hud/hud.ts'; // as a value, or the type-check of the tests would want a page
+const file = '../../../../src/view/hud/hud.ts'; // as a value, or the type-check of the tests would want a page
 const { miniCards } = await import(file) as { miniCards: (p: { cards: CardId[] }, names?: boolean) => Paper[] };
 const heard = (e: Paper): string => e.textContent + e.inside.map(heard).join(' ');
 const shown = (cards: CardId[], names = false): string[] => miniCards({ cards }, names).map((e) => `${e.className.replace('mini ', '')}: ${heard(e)}`);
