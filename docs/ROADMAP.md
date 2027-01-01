@@ -37,7 +37,6 @@ Whenever there is time: play online with friends on different networks, each hos
   - Describe only one side of an arena and turn it for the other.
   - Names for questions that the rules ask again and again, such as whether a place is above a block.
   - One place that decides who holds the mouse.
-  - Take out three rules of the bots that changed nothing before 0.32.0, after measuring again: braking on ice, waiting for a steady aim, and leaving by the nearest side below a platform.
 
 ## Known bugs
 The most noticeable first.
@@ -45,11 +44,9 @@ The most noticeable first.
 - Thin Ice at two against two: opponents see each other at the start, and in 45% of the fights somebody is hit in the first second. Occupied was mended by swapping two places. (found 2026-12-31)
 - Whoever falls between or behind the houses of Bad Neighbours often needs more than 12 seconds to get back up: in 77% of the tries in the small version and 40% in the large one. (found 2026-12-31)
 - Falls in Snack Machine and Who Ate the Middle? are deadly for bots in 66 to 82% of the tries, from random places at the edge and in the holes. (found 2027-01-01)
-- Bots hardly hit somebody who stands on a lift pad and only lets it throw them up and down: in the chimneys of Stuck Again, on most pads of Flying Trapeze, also in Hourglass and Treehouse. The end of a long fight stops it. (found 2026-12-31)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
 - In Flying Trapeze and Walk the Plank the player with delay has an advantage: with 150 ms a guest won 57% of the fights between two equal bots, without delay both are even. (found 2026-12-31)
 - Three arenas still begin with a hitch: Laundry Day, The Carpet Is Lava and The Cat. Their first picture takes more than 50 ms on weak graphics. (found 2027-01-01)
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
-- Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/bots/grid.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)
