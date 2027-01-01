@@ -5,6 +5,8 @@ import { $, button } from '../view/hud/hud.ts';
 import { togglePanel } from '../view/menus/look.ts';
 import { symbol } from '../view/symbols.ts';
 import { writePage } from '../words/page.ts';
+import { QUALITY } from '../view/match/quality.ts';
+import type { Quality } from '../view/match/quality.ts';
 import { LANGUAGES, speak, t } from '../words/words.ts';
 import type { Language } from '../words/words.ts';
 import { view, hud, range, sound, settings } from './setup.ts';
@@ -16,11 +18,12 @@ import { rename, updatePhase } from './loop.ts';
 // ---------- Personal settings ----------
 /** Volume and mouse are in the pause too. */
 const SLIDERS = [...document.querySelectorAll<HTMLInputElement>('[data-of]')].map((e) => ({ e, of: e.dataset.of as 'volume' | 'effects' | 'music' | 'mouse' | 'crosshair' | 'fov' }));
-const CAMERAS = document.querySelectorAll<HTMLElement>('[data-camera]');
+const CAMERAS = document.querySelectorAll<HTMLElement>('[data-camera]'), QUALITIES = document.querySelectorAll<HTMLElement>('[data-quality]');
 export function applySettings(): void {
-  const { calm, muted, firstPerson, volume, effects, music, mouse, crosshair, fov, name } = settings;
+  const { calm, muted, firstPerson, volume, effects, music, mouse, crosshair, fov, quality, name } = settings;
   view.lens.firstPerson = firstPerson;
   view.lens.fov = fov;
+  view.choose(QUALITY[quality]);
   view.world.calm = view.fx.calm = hud.calm = calm;
   hud.hasBlocked = settings.hasBlocked;
   document.body.classList.toggle('calm', calm);
@@ -33,6 +36,7 @@ export function applySettings(): void {
   for (const id of ['soundButton', 'muteButton', 'pauseMute']) { $(id).innerHTML = symbol(muted ? 'mute' : 'sound'); $(id).setAttribute('aria-label', t(muted ? 'Sound is off' : 'Sound is on')); }
   for (const { e, of } of SLIDERS) { e.value = String(settings[of]); showSlider(e); }
   for (const b of CAMERAS) b.setAttribute('aria-pressed', String((b.dataset.camera === 'fps') === firstPerson));
+  for (const b of QUALITIES) b.setAttribute('aria-pressed', String(b.dataset.quality === quality));
   saveSettings(settings);
 }
 /** Behind the name on the headband, which is only as long as the browser draws it. */
@@ -82,6 +86,7 @@ export function startSettings(): void {
   void document.fonts.ready.then(showPencil);
   $('calm').oninput = toggleCalm;
   for (const b of CAMERAS) b.onclick = () => setCamera(b.dataset.camera === 'fps');
+  for (const b of QUALITIES) b.onclick = () => { settings.quality = b.dataset.quality as Quality; applySettings(); };
   $('soundButton').onclick = $('muteButton').onclick = $('pauseMute').onclick = toggleSound;
   for (const { e, of } of SLIDERS) e.oninput = () => {
     settings[of] = Number(e.value);

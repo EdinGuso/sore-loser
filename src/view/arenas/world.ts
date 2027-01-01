@@ -96,7 +96,7 @@ export class World {
   private rocks: THREE.InstancedMesh<THREE.IcosahedronGeometry, THREE.MeshLambertMaterial>;
   private hemiColor = new THREE.Color();
   private sunColor = new THREE.Color(0xfff0dd);
-  private sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
+  readonly sun = new THREE.DirectionalLight(0xfff0dd, 2.5);
   private hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1.1);
   private rim = new THREE.DirectionalLight(0xffffff, 0.9);
   private scene: THREE.Scene;

@@ -20,6 +20,7 @@ import { Dolls, hidden } from '../characters/dolls.ts';
 import { Effects } from './effects.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
+import { QUALITY, use } from './quality.ts';
 import { Shots } from './shots.ts';
 import { $ } from '../hud/hud.ts';
 import { Sheets } from '../arenas/sheets.ts';
@@ -29,7 +30,6 @@ import { World } from '../arenas/world.ts';
 /** Own team and other team, as seen from this screen. */
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
 const PODIUM_Y = 26; // above everything else
-const MAX_PIXELS = 2e6; // upper limit for the drawn resolution
 
 export class View {
   readonly lens = new Lens();
@@ -69,6 +69,7 @@ export class View {
   private smooth = 0;
   private sinceRaise = 99;
   private ceiling = 1;
+  private steps = QUALITY.normal;
 
   constructor(canvas: HTMLCanvasElement) {
     // three.js always asks for a canvas that one can see through, which the browser then blends with the page. Without a context it tries by itself, and reports why there is none.
@@ -112,7 +113,7 @@ export class View {
   }
 
   resize(): void {
-    const w = innerWidth || 1, h = innerHeight || 1, full = Math.min(devicePixelRatio, Math.sqrt(MAX_PIXELS / (w * h)));
+    const w = innerWidth || 1, h = innerHeight || 1, full = Math.min(devicePixelRatio * this.steps.scale, Math.sqrt(this.steps.pixels / (w * h)));
     const r = full * this.quality;
     this.renderer.setPixelRatio(r);
     this.renderer.setSize(w, h, false);
@@ -121,6 +122,9 @@ export class View {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
+
+  /** Takes over the choice of this person. */
+  choose(steps: typeof this.steps): void { if (steps !== this.steps) { use(this.steps = steps, this.composer.renderTarget2, this.world.sun, this.fx); this.ceiling = 1; this.setQuality(this.quality); } }
 
   /** Lowers the resolution when frames are slow for two seconds and raises it again when there is room. */
   watchSpeed(frame: number): void {
