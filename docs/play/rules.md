@@ -29,12 +29,12 @@ In teams:
 
 Every card does its own part, also beside others. What a card does stands on its ticket, and this is what happens when several meet:
 
-- At every wall, a bullet first leaves all that it has: the blast of Boom, the slime of Clingy, the small ones of Family Pack. Then it bounces on with Rubber Rounds, or flies home with Boomerang Tax. Each wall gets the full blast. On its way home it leaves only the blast.
+- At every wall, a bullet first leaves all that it has: the blast of Boom, the slime of Clingy, the small ones of Family Pack. Then it bounces on with Rubber Rounds, or flies home with Boomerang Tax. Each wall gets the full blast. On its way home it leaves only the blast. Bouncy walls do not count, and neither does cover that a bullet only goes through.
 - At cover and glass, Rubber Rounds and Through and Through both work: one bullet goes through, and a second one bounces off.
-- Blasts, slime, the burst of Vacuum Cleaner and the small ones of Family Pack are your hits, as a bullet is: for Cold Feet, Highlighter, Personal Space, Loyalty Card, Spicy Rounds and One and Done, once for each enemy. What helps you from the side is not: Unpaid Intern, the ring of Clearance Sale, kept bullets, pianos, and what you do by block, run or landing.
+- Blasts, slime, the burst of Vacuum Cleaner and the small ones of Family Pack are your hits, as a bullet is: for Cold Feet, Highlighter, Personal Space, Loyalty Card, Spicy Rounds and One and Done, once for each enemy. What helps you from the side is not: Unpaid Intern, the ring of Clearance Sale, kept bullets, pianos, and what you do by block, run or landing. Vampire heals from all of your hits but those of the small ones.
 - Late Bloomer makes stronger whatever the bullet leaves, as much as the bullet has grown by then. Slime does not grow while it waits.
 - Blank Cheque: an empty gun always reloads, and until it is done every shot costs 2 health, down to 10. A gun that still has bullets never costs health.
-- One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger, and a faster gun reloads faster. With Loyalty Card a hit loads two bullets.
+- One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger, and a faster gun reloads faster, down to the time between two shots. With Loyalty Card a hit loads two bullets.
 - Keep the Change: kept bullets fly as your own shots do, with Slow News, Seeker, Pep Talk and the like, but they do not explode, stick or bounce.
 - Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. With Do Not Disturb the enemy also flies on, away from you.
 - Rush Hour slows only what flies, not slime, an open Vacuum Cleaner or an echo that waits.
