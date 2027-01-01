@@ -48,6 +48,23 @@ Arenas in their largest version, Intel UHD:
 
 Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
 
+## Quality of the picture (0.36.3)
+
+What is drawn for one picture. Counted and worked out, not timed: how much faster low is on a weak graphics card has not been measured yet.
+
+| Window | Quality | Dots of the scene | Scene with its depth | Shadow map |
+| --- | --- | --- | --- | --- |
+| 1920 x 1080 | low | 1.30 million | 9.9 MB | 768 x 768, 2.2 MB |
+| | normal | 2.00 million | 22.9 MB | 1536 x 1536, 9.0 MB |
+| | high | 4.67 million | 53 MB | 3072 x 3072, 36 MB |
+| 1366 x 768 | low | 0.67 million | 5.1 MB | 768 x 768, 2.2 MB |
+| | normal | 1.05 million | 12.0 MB | 1536 x 1536, 9.0 MB |
+
+- Most dots: low 1.3 million and at most 0.8 in each direction for each of the screen, normal 2 million and 1, high 8.3 million and 1.5.
+- Triangles and calls of one frozen moment are the same with all three: 554,000 and 59 in Flamingo Crossing at 4 against 4, 95,000 and 47 in Shoebox at 1 against 1.
+- Low begins with 60% of the decoration. Below 60% of what somebody has chosen the computer counts as slow, and then the sound has fewer voices and no echo.
+- Four samples for each dot of the scene looked the same as none, because the edges are smoothed afterwards anyway.
+
 ## Many bullets
 
 Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, median of 80 pictures:

@@ -11,6 +11,10 @@ In the lobby, for whoever opened it. The options are the same alone and online, 
 
 The game speaks English and Turkish. The first time it takes the language of your browser. Change it in the settings.
 
-Language, calm effects, sound, mouse speed, the size of the crosshair (50 to 150%), the camera and the name belong to each person and stay in their browser. Full screen is in the settings too, but a browser allows it only after a click, so it is not remembered. Only the name is sent to others, see [Privacy](privacy.md). Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+Language, calm effects, sound, mouse speed, the size of the crosshair (50 to 150%), the camera, the field of view, the quality of the picture and the name belong to each person and stay in their browser. Full screen is in the settings too, but a browser allows it only after a click, so it is not remembered. Only the name is sent to others, see [Privacy](privacy.md). Volume counts for everything, and effects and music have their own sliders below it. Calm effects reduce flashing, shaking and movement, make the sound less deep and sudden and keep the music small. They start switched on when the system asks for less motion.
+
+The field of view goes from 60 to 90 degrees, from the top of the screen to the bottom. First person has 8 more. A large one shows more to the sides and makes everything smaller. It changes nothing about where your shots go.
+
+Low quality is for weak computers: a less sharp picture, softer shadows and less decoration. Opponents, bullets, names and sounds are all there. High is for fast ones, and shows most on a large screen. With each of them the game still lowers the resolution by itself while pictures are slow.
 
 Pictures, sound and music get wilder with the share of the match that is played, so full chaos comes at the end of a match of any length. The background stays calm and only gets a few beams of light and a little more colour. Every new round starts a bit calmer than the last one ended.
