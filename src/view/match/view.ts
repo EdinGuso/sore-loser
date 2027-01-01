@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Arena } from '../../sim/arenas/arenas.ts';
@@ -18,6 +16,7 @@ import { Character, GUN_X } from '../characters/character.ts';
 import { Crowd } from '../characters/crowd.ts';
 import { Dolls, hidden } from '../characters/dolls.ts';
 import { Effects } from './effects.ts';
+import { Finish } from './finish.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
 import { Shots } from './shots.ts';
@@ -95,8 +94,7 @@ export class View {
     const setSize = this.bloom.setSize.bind(this.bloom);
     this.bloom.setSize = (w, h) => setSize(w / 2, h / 2);
     this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.composer.addPass(new FXAAPass()); // much cheaper than MSAA on integrated graphics
+    this.composer.addPass(new Finish(this.bloom));
     this.resize();
     addEventListener('resize', () => this.resize());
     setTimeout(() => this.warm(this.world.arena.samples()), 2500); // not while the page still loads
