@@ -32,6 +32,6 @@ export default defineConfig({
   webServer: [
     { command: preview('development', DEV_BUILD, 5199), url: 'http://127.0.0.1:5199', env: { NODE_ENV: 'development' } },
     { command: preview('production', 'dist', 5198), url: 'http://127.0.0.1:5198' },
-    { command: 'peerjs --host 127.0.0.1 --port 9199 --expire_timeout 500', url: 'http://127.0.0.1:9199' },
+    { command: 'peerjs --host 127.0.0.1 --port 9199', url: 'http://127.0.0.1:9199' },
   ],
 });
