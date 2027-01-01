@@ -24,7 +24,8 @@ Cards that got in each other's way (owner). All 1,711 pairs of the 59 cards were
 - Do Not Disturb with Switcheroo: whoever was thrown flies on after the swap, away from the new place (owner). The swap used to stop the throw. Whoever only ran still stops, or the bullet that is sent back flies past them.
 - Rush Hour slows only what flies. Slime, an open Vacuum Cleaner and a waiting echo of an enemy stayed more than twice as long near somebody with the card.
 - Kept bullets of Keep the Change fly like the own shot (owner): no drop with Slow News, they steer with Seeker, and bonuses such as Pep Talk count. They still do not explode, bounce or stick. Each bullet of the ring of Clearance Sale is as strong as the whole shot and not as one small bullet of Scatterbrain, because other cards already count the whole shot.
-- One shot is one hit for the numbers at the end, however much slime and however many bullets come from it. And what comes from a bullet has a number that no other bullet in the air has: with slime and small ones at every wall, those of Echo Chamber got the numbers of a few shots before.
+- Many explosions shake the picture only as much as the nearest one, and not as their sum. With a blast at every wall it would have shaken for 65% of a fight of 4 against 4. Whoever is hit turns white at most three times a second, as strong flashes do, because own blasts hurt a little and come far more often now. The eyes still close at every hit.
+- One shot is one hit for the numbers at the end, however much slime and however many bullets come from it. The numbers of what comes from a bullet are worked out in a new way: with slime and small ones at every wall, those of Echo Chamber got the numbers of a few shots before.
 - Left out (owner): Personal Space that always pushes away from the shooter, Hang Time that floats during a reload, and a piano of Special Delivery at exactly half health.
 
 ## 0.36.2 (2027-01-01)
