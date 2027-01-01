@@ -2,8 +2,8 @@
 import { BLOCK, DT, FALL, GUN, POWER } from '../config.ts';
 import { add, around, clamp, copy, dist, dot, len, lob, norm, scale, segBoxes, segSphere, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { fallOf, flightOf, flow, onCatch, onHit, times } from '../cards/powers.ts';
-import { comeBack, hang, keep, openHole, split, stay, stick, turnBack } from '../cards/powers-bullets.ts';
+import { counts, fallOf, flightOf, flow, onCatch, onHit, ripe } from '../cards/powers.ts';
+import { comeBack, hang, keep, openHole, split, stay, stick, turnBack, twin } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
 import { MODE, LOOK, solid, centre, FAR, hitRadius } from './state.ts';
 import type { Bullet, Player } from './state.ts';
@@ -24,7 +24,8 @@ export function stepBullets(m: Match, only: number | null): void {
     // A bullet with a new owner was just reflected.
     if (waits || (stepBullet(m, b) && (b.owner === by || catchUp(m, b)))) keep.push(b);
   }
-  m.bullets = [...m.born, ...keep];
+  const small = (b: Bullet): boolean => b.look === LOOK.kid;
+  m.bullets = [...m.born.filter(small), ...keep, ...m.born.filter((b) => !small(b))];
   m.born = [];
   // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner stays, because it waits for its burst, and a piano, because there are few.
   if (m.bullets.length <= POWER.bulletsEach) return;
@@ -63,7 +64,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   if (b.mode === MODE.hoover && m.players.some((p) => solid(p) && p.blockT <= 0 && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(m, b);
   if (b.life <= 0 || b.pos.y < FALL.y - 1 || len(b.pos) > FAR) return false;
 
-  if (b.back === 1 && flight - b.life > POWER.backAfter) turnBack(m, b);
+  if (b.back === 1 && flight - b.life > Math.max(1, flight / GUN.bulletLife) * POWER.backAfter) turnBack(m, b); // slow ones get as far as a normal one
   if (b.back === 2) {
     if (comeBack(m, b)) return false;
   } else if (b.homing > 0) {
@@ -111,10 +112,8 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
         return true;
       }
       if (b.mode === MODE.hoover) return openHole(m, b); // so fast that it was never near before
-      const whole = b.owner === b.by ? flight : flightOf(Math.min(BLOCK.fastest, maker.bulletSpeed)); // a blocked one may come back slower
-      const dir = norm(b.vel), grown = b.child ? 1 : times(POWER.bloomMore * Math.max(0, whole - b.life), maker.bloom);
-      const damage = b.damage * grown;
-      m.push(foe, dir, damage * GUN.knockback * (b.child ? 1 : maker.knock));
+      const dir = norm(b.vel), damage = ripe(m, b);
+      m.push(foe, dir, damage * GUN.knockback * (counts(b) ? maker.knock : 1));
       m.hurt(foe, damage, dir, m.players[b.owner], b);
       onHit(m, foe, b, damage);
       if (b.blast > 0) m.explode(b, damage, foe);
@@ -138,34 +137,47 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
     if (b.mode === MODE.hoover) return openHole(m, b, wall.n);
     if (b.pierce > 0 && (wall.box.kind === 'cover' || wall.box.glass)) {
       m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
+      if (b.bounces > 0) { // it does both: one goes through, and another one bounces off
+        const t = twin(b);
+        if (atWall(m, t, wall.n)) m.born.push(t);
+      }
       b.pierce--;
       b.damage *= POWER.pierceDamage;
       b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
       continue;
     }
-    if (maker.pack && !b.child && b.back !== 2) split(m, b, wall.n);
-    if (b.bounces <= 0 && maker.cling && !b.child && b.back !== 2) return stick(m, b, wall.n);
-    if (b.bounces <= 0 && b.back === 1) turnBack(m, b);
-    else if (b.bounces <= 0) {
-      if (b.blast > 0) m.explode(b, b.damage, null);
-      else m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `i${b.id}` });
-      if (b.look === LOOK.piano) m.effect('piano', m.players[b.by], b.pos);
-      return false;
-    } else b.bounces--;
-    b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
-    m.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}:${b.back}` });
+    if (!atWall(m, b, wall.n)) return false;
+    if (b.mode === MODE.stuck) return true;
   }
   return true;
 }
 
-/** Blast damage fades with distance. It pushes everyone and hurts the shooter only a little. sure: whether only the host can know that it happened. */
+/** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. False when it is gone. */
+function atWall(m: Match, b: Bullet, n: V3): boolean {
+  const maker = m.players[b.by].stats, leaves = !b.child && b.back !== 2, goes = b.bounces > 0 || b.back === 1, slime = leaves && maker.cling > 0;
+  if (leaves && maker.pack) split(m, b, n);
+  if (b.blast > 0) m.explode(b, ripe(m, b), null);
+  else if (!goes && !slime) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
+  if (slime) stick(m, b, n, goes);
+  if (!goes) {
+    if (b.look === LOOK.piano) m.effect('piano', m.players[b.by], b.pos);
+    return slime;
+  }
+  if (b.bounces > 0) b.bounces--;
+  else turnBack(m, b);
+  b.vel = add(b.vel, n, -2 * dot(b.vel, n));
+  m.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `b${b.id}:${b.bounces}:${b.back}` });
+  return true;
+}
+
+/** Blast damage fades with distance. It pushes everyone, hurts the shooter only a little, and is a hit for the cards of whoever sent it. sure: whether only the host can know that it happened. */
 export function explode(m: Match, b: Bullet, damage: number, direct: Player | null, sure = !!direct): void {
   for (const pane of m.boxes) {
     if (!pane.glass) continue;
     const near = v3(clamp(b.pos.x, pane.min.x, pane.max.x), clamp(b.pos.y, pane.min.y, pane.max.y), clamp(b.pos.z, pane.min.z, pane.max.z)), d = dist(near, b.pos);
     if (d < b.blast) chip(m, pane, damage * (1 - (d / b.blast) * 0.7) * 0.6, near);
   }
-  m.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: sure, key: `e${b.id}:${b.pierce}` });
+  m.events.push({ type: 'explode', owner: b.owner, pos: copy(b.pos), radius: b.blast, direct: sure, key: `e${b.id}:${b.pierce}:${b.bounces}:${b.back}:${b.mode}` });
   for (const p of m.players) {
     const own = p.id === b.owner;
     if (!solid(p) || p.blockT > 0 || (!own && !m.canHit(b.owner, p))) continue;
@@ -174,8 +186,10 @@ export function explode(m: Match, b: Bullet, damage: number, direct: Player | nu
     if (d > b.blast) continue;
     const f = 1 - (d / b.blast) * 0.7;
     const dir = norm(add(sub(c, b.pos), v3(0, 0.6, 0)));
-    m.push(p, dir, (5 + damage * 0.15) * f);
+    m.push(p, dir, (5 + damage * 0.15 * (!own && counts(b) ? m.players[b.by].stats.knock : 1)) * f);
     if (p === direct) continue;
-    m.hurt(p, damage * f * (own ? 0.15 : POWER.splash), dir, m.players[b.owner], b);
+    const part = damage * f * (own ? 0.15 : POWER.splash);
+    m.hurt(p, part, dir, m.players[b.owner], b);
+    if (!own) onHit(m, p, b, part);
   }
 }

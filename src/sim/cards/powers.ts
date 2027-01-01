@@ -138,11 +138,14 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void
   bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
 }
 
-/** A bullet has hit a player directly. Only its maker's cards count: a blocked one does nothing extra to them. */
+/** Whether a hit of this bullet is one for the cards of its maker. Of what cards make, only the small ones of Family Pack. */
+export const counts = (b: Bullet): boolean => !b.child || b.look === LOOK.kid;
+
+/** A bullet or its blast has hit a player. Only its maker's cards count: a blocked one does nothing extra to them. */
 export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
   const from = m.players[b.by], s = from.stats, { fx } = p;
   if (b.look === LOOK.piano) m.effect('piano', from, b.pos);
-  if (b.child || b.by !== b.owner || m.predict) return;
+  if (!counts(b) || b.by !== b.owner || m.predict) return;
   if (s.spicy && solid(p)) {
     fx.burn += damage * s.spicy;
     // Longer by whole parts, so that the next one still comes in time. From the start again, quick hits kept putting it off.
@@ -164,7 +167,7 @@ export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
     fx.mark = POWER.markTime;
   }
   if (s.one) {
-    from.ammo = s.ammo;
+    from.ammo = s.ammo + s.loyal; // the bullet of Loyalty Card comes on top
     from.reloadT = 0;
     m.effect('one', from, b.pos);
   }
@@ -242,6 +245,12 @@ export function shove(m: Match, p: Player): void {
 
 /** Seconds that a fired bullet with this speed lives: every one flies as far as a normal one. */
 export const flightOf = (speed: number): number => Math.min(GUN.longestLife, (GUN.bulletLife * GUN.bulletSpeed) / speed);
+
+/** Damage of a bullet right now: with Late Bloomer it grows on the way. */
+export function ripe(m: Match, b: Bullet): number {
+  const { bulletSpeed, bloom } = m.players[b.by].stats, whole = flightOf(b.owner === b.by ? bulletSpeed : Math.min(BLOCK.fastest, bulletSpeed)); // a blocked one may come back slower
+  return b.damage * (b.child ? 1 : times(POWER.bloomMore * Math.max(0, whole - b.life), bloom));
+}
 
 /** How an open Vacuum Cleaner pulls at a player, as a speed that is added to their own. Null when there is none. */
 export function wind(m: Match, p: Player): V3 | null {

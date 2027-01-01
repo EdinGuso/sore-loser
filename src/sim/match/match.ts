@@ -262,7 +262,7 @@ export class Match {
     p.hp -= damage;
     if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
     if (shot && !shot.child && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
-    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage, ...(shot && !shot.child && shot.by === shot.owner ? { shot: shot.id } : {}) });
+    this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage, ...(shot && !shot.child && shot.by === shot.owner ? { shot: shot.first ?? shot.id } : {}) });
     if (p.hp > 0) return;
     p.hp = 0;
     if (!onDown(this, p, from)) this.die(p, from);

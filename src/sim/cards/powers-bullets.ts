@@ -5,7 +5,7 @@ import { add, clamp, copy, cos, dist, dot, len, lob, norm, scale, segBoxes, sin,
 import type { Box, V3 } from '../math.ts';
 import { centre, LOOK, MAX_BULLETS, MODE, solid } from '../match/state.ts';
 import type { Bullet, Match, Player } from '../match/match.ts';
-import { shotDamage, flightOf, bonus } from './powers.ts';
+import { shotDamage, flightOf, bonus, ripe } from './powers.ts';
 
 /** A bullet made by a card. It triggers no other card. */
 const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: number, more: Partial<Bullet> = {}): Bullet => ({
@@ -13,7 +13,12 @@ const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: nu
   pierce: 0, skip: -1, back: 0, mode: MODE.fly, thrown: 0, ...more,
 });
 /** The number of a bullet that comes from another one. The same on host and guest, and practically never one that is in use. */
-const kin = (id: number, k: number): number => Math.imul(id * 1024 + k + 1, 0x9e3779b1) >>> 0;
+function kin(id: number, k: number): number {
+  const x = Math.imul(id + Math.imul(k + 1, 0x9e3779b1), 0x85ebca6b); // every bit of id counts, or copies of copies get numbers that were there a few shots before
+  return (x ^ (x >>> 16)) >>> 0;
+}
+/** The number of what a bullet leaves at this wall: another one at each, because each costs a bounce. */
+const leftAt = (b: Bullet): number => kin(b.id, 700 + b.bounces);
 
 /** How far up from here something can float: this high, or below a roof, and glass is one too. gap: how far from the roof, but at most half of the way. */
 function room(boxes: Box[], at: V3, high: number, gap: number, pad = 0): number {
@@ -49,11 +54,12 @@ export function moonShot(m: Match, p: Player): void {
 
 /** A missed bullet of Boomerang Tax turns around. */
 export function turnBack(m: Match, b: Bullet): void {
+  const was = ripe(m, b);
   b.back = 2;
   b.homing = 0;
-  b.damage *= POWER.backDamage;
   b.skip = -1;
   b.life = Math.max(b.life, 2);
+  b.damage *= POWER.backDamage * (was / (ripe(m, b) || 1)); // what Late Bloomer has given stays, although the life is longer now
   b.vel = scale(b.vel, Math.min(1, GUN.bulletSpeed / (len(b.vel) || 1)));
   m.effect('back', m.players[b.by], b.pos);
 }
@@ -63,8 +69,8 @@ export function comeBack(m: Match, b: Bullet): boolean {
   const p = m.players[b.by], way = sub(centre(p), b.pos), speed = len(b.vel);
   if (!p.alive) return false;
   if (len(way) < POWER.backCatch) {
-    if (p.stats.one) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
-    if (p.reloadT <= 0) p.ammo = Math.min(p.stats.ammo, p.ammo + 1);
+    if (p.stats.one && b.look !== LOOK.paid) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
+    if (p.reloadT <= 0) p.ammo = Math.max(p.ammo, Math.min(p.stats.ammo, p.ammo + 1)); // with Loyalty Card there can be more
     return true;
   }
   b.vel = scale(norm(add(scale(b.vel, 1 / speed), norm(way), 0.35)), speed);
@@ -93,27 +99,30 @@ export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): vo
 export const echoOf = (b: Bullet, s: Stats): Bullet =>
   ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: flightOf(s.bulletSpeed) + POWER.echoAfter, mode: MODE.wait });
 
-/** Family Pack: small ones fly away from the wall in all directions, and this one bounces no more. */
+/** Rubber Rounds with Through and Through: the one that bounces off while this one goes through. */
+export const twin = (b: Bullet): Bullet => ({ ...b, id: kin(b.id, 600 + b.pierce), first: b.first ?? b.id, pos: copy(b.pos), prev: copy(b.pos), pierce: 0 });
+
+/** Family Pack: small ones fly away from the wall in all directions. */
 export function split(m: Match, b: Bullet, n: V3): void {
   const p = m.players[b.by], s = p.stats, speed = clamp(len(b.vel) * 0.7, 18, 60);
   const way = norm(add(norm(add(b.vel, n, -2 * dot(b.vel, n))), n, 0.4)), u = Math.abs(n.y) > 0.5 ? v3(1) : v3(0, 1), w = v3(n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x);
   for (let i = 0; i < s.pack && m.born.length < MAX_BULLETS; i++) {
     const a = (i / s.pack) * Math.PI * 2 + (b.id % 7), d = norm(add(add(way, u, cos(a) * POWER.packSpread), w, sin(a) * POWER.packSpread));
-    m.born.push(plain(p, kin(b.id, 1 + i), b.pos, scale(d, speed), b.damage * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
+    m.born.push(plain(p, kin(leftAt(b), 1 + i), b.pos, scale(d, speed), ripe(m, b) * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
   }
-  b.bounces = 0;
 }
 
-/** Clingy: stays on the wall. Always true, because the bullet goes on. */
-export function stick(m: Match, b: Bullet, n: V3): boolean {
-  Object.assign(b, { mode: MODE.stuck, vel: v3(), life: POWER.clingTime, damage: b.damage * POWER.clingDamage, blast: Math.max(b.blast, POWER.clingBlast), homing: 0 });
-  m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `c${b.id}` });
-  return true;
+/** Clingy: stays on the wall. goes: only a copy does, because the bullet itself bounces on or flies home. */
+export function stick(m: Match, b: Bullet, n: V3, goes: boolean): void {
+  const s: Bullet = goes ? { ...b, id: leftAt(b), first: b.first ?? b.id, pos: copy(b.pos), prev: copy(b.pos), bounces: 0, back: 0 } : b;
+  Object.assign(s, { mode: MODE.stuck, vel: v3(), life: POWER.clingTime, damage: ripe(m, b) * POWER.clingDamage, blast: Math.max(b.blast, POWER.clingBlast), homing: 0 });
+  if (goes) m.born.push(s);
+  m.events.push({ type: 'impact', owner: s.owner, pos: copy(s.pos), n, size: s.size, key: `c${s.id}` });
 }
 
 /** Vacuum Cleaner: the bullet opens here and stands for its whole shot, see shotDamage. n: of the wall it has hit. Always true, because it goes on. */
 export function openHole(m: Match, b: Bullet, n = v3()): boolean {
-  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: b.damage * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
+  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: ripe(m, b) * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
   m.effect('vacuum', m.players[b.by], b.pos);
   return true;
 }
