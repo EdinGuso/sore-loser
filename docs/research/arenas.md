@@ -139,3 +139,36 @@ Measured on 2026-12-29 with 200 fights between equal bots without cards for each
 - Nobody was inside a block or moved further than the blocks move in Squeeze Box: 6 sizes from 35% to 300%, 60 rounds of 15 s for each size and version, repeated with other random numbers.
 - A step of the rules with 8 players, version 0.20.0 and this one in turn on a busy PC, median of 6: Treehouse 106 and 117 us, Dirty Dishes 204 and 159, Pistons 120 and 156, The Archive 171 and 139. No difference beyond noise.
 - A picture with 8 players on a busy PC, against Treehouse: Squeeze Box 1.1 times as long, Under the Bed 1.2, Waffle between 0.95 and 1.3.
+
+## Falls and the way back up (0.39.0)
+
+Measured on 2027-01-01 against 0.36.2, the same places and seeds, without cards. A fall counts as deadly after four touches of the energy field, which cost 120 health, or when somebody with 100 health was dead. The people are simple models, no real ones.
+
+Bots, and a person who runs to the nearest ground in sight, step off every edge of every floor in all arenas, up to 5,900 falls a line. Share that was deadly, before and after:
+
+| Size | Bots | Person |
+| --- | --- | --- |
+| 75% | 3.0%, 0.5% | 1.6%, 1.2% |
+| 100% | 2.9%, 0.4% | 1.7%, 1.2% |
+| 180% | 3.4%, 1.0% | 1.0%, 0.7% |
+
+Normal bots are thrown over the outer edge in a random direction, all glass whole, 200 falls a line. Dead, before and after:
+
+| Arena | Small | Large |
+| --- | --- | --- |
+| Bad Neighbours | 76%, 2% | 38%, 8% |
+| Snack Machine | 81%, 12% | 71%, 8% |
+| Who Ate the Middle? | 74%, 0% | 69%, 0% |
+| Walk the Plank | 0%, 0% | 23%, 0% |
+| Domino Effect | 0%, 0% | 7%, 0% |
+| Ski Lift | 27%, 27% | |
+
+- All other arenas have at most 2% in both. Nobody can fall out of Occupied, Say Aaah and Hourglass.
+- Bad Neighbours, from the places where bots fell in real fights: 32% (small, 72 places) and 23% (large, 145) were not back after 12 seconds, now 0 and 1%.
+- What people do counts more than the arena. Somebody who is knocked off and steers back to the place they fell from, once they are above it: 5.8% deadly before and 4.4% now over all arenas (13,500 falls). In Bad Neighbours with all glass gone 24% and 14% in the small one, 22% and 23% in the large one, because that place can be a roof 8 m up.
+  Somebody who presses towards it the whole time has gained little: 18.9% and 17.9%.
+- What is left in Snack Machine are falls beyond its two ends (600 falls each: 81 of 145 deadly in the small one, 49 of 119 in the large one). In front of the glass it is 0 of 936, before 766.
+- Somebody without a plan holds on to the edge while falling and then steers straight to the nearest floor: 488,000 falls with sizes of 50, 100 and 200% in all arenas. They hit a floor from below in 12.1% of them, before in 13.4%, and need 1.27 instead of 1.32 touches to get back.
+  At normal size nobody is thrown below the street of Going Up any more (before, 54 of 2,774 falls), and the same is gone in The Cat. A little worse: the small Stuck Again (1.52 to 1.54 touches), and Bad Neighbours at 200%, where nobody fits between the houses and the street (3.14 to 3.27 and 2.16 to 2.20).
+- From 240% size on, bots still do not get back in the large Bad Neighbours, before and after.
+- Fights are as long and as fair as before: 1200 for each team size in the five arenas, and 200 in all others. Only Thin Ice at two against two changed, 13.8 instead of 13.3 s on average. There somebody was hit in the first second in 39% of 1200 fights, now in none. Bots with the change against bots without it: 12,792 to 12,786.
