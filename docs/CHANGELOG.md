@@ -4,7 +4,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 ## 0.40.0 (2027-01-01)
 
-- Bots hit somebody who stays on a lift pad and only lets it throw them up and down, about as often as somebody who walks around there. Once a bot has seen them turn round in the air and come up again, it aims at that place, where people are slow. It shoots only while it sees them.
+- Bots hit somebody who stays on a lift pad and only lets it throw them up and down, about as often as somebody who walks around there. Once a bot has seen them turn round in the air and come up again, it aims at that place, where people are slow. It shoots only while it sees them, and forgets it when they stand somewhere, so that jumping beside a pad does not fool it.
   Two other ways were tried or thought of and left out: to go on shooting at an empty chimney looks as if the bot knew who comes, and to shoot only at the right moment would hit far more often than it hits people who walk.
 - Large bots, from 200% on, go through a broken wall of glass and no longer around it.
 - Bots no longer push back before they slide over the edge of ice: with or without it they fall as often and win as often. Two other old rules stay, because measuring again showed that they matter. Waiting for a steady aim keeps easy bots easy with very fast guns, above all in the mode Sniper, and leaving by the nearest side brings bots back up that have got below a platform.
