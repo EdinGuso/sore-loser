@@ -120,7 +120,8 @@ export class Paths {
       if (!this.pad[i]) this.walks(i, arena);
     }
     yield;
-    for (const p of arena.pads ?? []) this.flights(p, still, 0.45 * size);
+    const reached = new Set(this.to);
+    for (const p of arena.pads ?? []) this.flights(p, still, 0.45 * size, reached);
     yield;
     yield* this.boarding(arena, 0.45 * size);
     this.whole = this.to.length;
@@ -138,25 +139,31 @@ export class Paths {
   }
 
   /**
-   * Takes away the places on broken floors, and looks for jumps across the hole or down through it. shortcut: broken walls stay closed, because to search all
-   * ways again takes too long for the middle of a fight. Without a way, bots go straight on and find that out themselves.
+   * Takes away the places on broken floors, opens broken walls, and looks for jumps across the hole or down through it. shortcut: nobody jumps through a broken wall,
+   * because to search all ways again takes too long for the middle of a fight. Without a way, bots go straight on and find that out themselves.
    */
   leaveOut(panes: Panes): void {
     if (panes === this.panes) return;
     this.panes = panes;
-    const broken = this.broken = panes.flatMap(([i, hp]) => (hp <= 0 ? [this.arena.boxes[i]] : [])), gone = this.floor.map((f) => broken.includes(f));
-    if (gone.every((g, i) => g === !!this.gone[i])) return;
+    const broken = panes.flatMap(([i, hp]) => (hp <= 0 ? [this.arena.boxes[i]] : [])), gone = this.floor.map((f) => broken.includes(f));
+    if (broken.length === this.broken.length && broken.every((b) => this.broken.includes(b))) return;
     this.known.clear();
-    if (this.gone.some((g, i) => g && !gone[i])) { // a new fight
+    if (this.broken.some((b) => !broken.includes(b))) { // a new fight
       for (const list of [this.from, this.to, this.how, this.cost]) list.length = this.whole;
       this.gone = [];
+      this.broken = [];
     }
+    const open = broken.filter((b) => b.kind !== 'floor' && !this.broken.includes(b));
+    this.broken = broken;
     const old = this.gone, again = new Set<number>(), side = (a: number, b: number): number => Math.sign(nearest(b) - nearest(a));
     this.gone = gone;
     this.still = this.arena.boxes.filter((b) => !b.move && !broken.includes(b));
     // Every way that ended there now goes on in the same direction.
     gone.forEach((g, t) => {
       if (g && !old[t]) for (const l of this.into.subarray(this.first[t], this.first[t + 1])) { const f = this.from[l]; if (l < this.to.length && this.how[l] < PAD && !gone[f]) again.add(f * 9 + side(this.x[f], this.x[t]) * 3 + side(this.z[f], this.z[t]) + 4); }
+    });
+    for (const { min, max } of open) this.x.forEach((x, i) => {
+      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 1 && x > min.x - 1.5 && x < max.x + 1.5 && this.z[i] > min.z - 1.5 && this.z[i] < max.z + 1.5) this.through(i);
     });
     for (const a of again) { const d = a % 9; this.walks((a - d) / 9, this.arena, [[Math.floor(d / 3) - 1, (d % 3) - 1]]); }
     this.sort();
@@ -205,6 +212,16 @@ export class Paths {
 
   private link(from: number, to: number, how: number, cost: number): void { this.from.push(from); this.to.push(to); this.how.push(how); this.cost.push(Math.round(cost)); }
 
+  /** Straight on, over the squares where a wall of glass has stood, to the place behind them. */
+  private through(i: number): void {
+    const y = this.y[i];
+    for (const [dx, dz] of DIRS.slice(0, 4)) for (let k = 1; k < 5; k++) {
+      const x = nearest(this.x[i]) + dx * k, z = nearest(this.z[i]) + dz * k, to = this.spot(x, y, z);
+      if (to >= 0 && k > 1) this.link(i, to, WALK, k * COST.metre);
+      if (to >= 0 || !this.free(x, z, y, y) || !this.near[this.square(x, z)]?.some((b) => b.kind === 'floor' && !this.broken.includes(b) && Math.abs(b.max.y - y) < 0.05 && x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z)) break;
+    }
+  }
+
   /** Where somebody gets from here on foot. */
   private walks(i: number, arena: Arena, dirs: readonly (readonly [number, number])[] = DIRS): void {
     const x = nearest(this.x[i]), y = this.y[i], z = nearest(this.z[i]), air = gravityAt(arena, v3(x, y, z)), climb = 3.3 / air + 0.01; // 0.01: Snack Machine is 3.3000000000000007 m from shelf to shelf
@@ -242,11 +259,11 @@ export class Paths {
   }
 
   /** Where a lift pad leads: up to a higher floor, or over a wall and down again. */
-  private flights(p: Pad, still: Box[], half: number): void {
+  private flights(p: Pad, still: Box[], half: number, reached: Set<number>): void {
     const starts = this.pad.flatMap((q, i) => (q === p ? [i] : [])), top = p.y + padHeight(p);
     for (let j = 0; j < this.x.length; j++) {
       const x = this.x[j], y = this.y[j], z = this.z[j], far = hypot(x - p.x, z - p.z);
-      if (far < 1.5 || far > 8 || y > top + 1.2 || this.pad[j] || (nearest(x) + nearest(z)) & 1) continue;
+      if (far < 1.5 || far > 8 || y > top + 1.2 || this.pad[j] || ((nearest(x) + nearest(z)) & 1 && reached.has(j))) continue; // every other place is enough, but for one that nothing else reaches
       const high = Math.max(top - 0.5, y + 0.1), mid = v3(p.x, high + this.tall / 2, p.z);
       if (!this.free(x, z, y, high) || segBoxes(v3(p.x, p.y + 0.1, p.z), v3(0, high - p.y + this.tall), still) || segBoxes(mid, v3(x - p.x, 0, z - p.z), still, half)) continue;
       for (const i of starts) this.link(i, j, PAD, far * COST.metre);
