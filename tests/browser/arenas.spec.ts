@@ -11,6 +11,8 @@ for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every
     await page.clock.install({ time: 0 });
     await page.goto(`/?intro=0&auto&teams=${size}`);
     await page.clock.pauseAt(3_600_000);
+    // One picture of each arena: the second one. The first has nothing else in it, or is still of the arena before.
+    await page.evaluate(`{ const { composer } = game.view, draw = composer.render.bind(composer); composer.render = (dt) => { if (window.wait-- === 0) draw(dt); }; }`);
     await page.click('#play');
     await page.click('#go');
     await page.clock.runFor(50);
@@ -21,6 +23,7 @@ for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every
         world.current = { ...world.current }; // not the same any more, so it is built again. Not null: a frame without a step still draws the old one
         world.arena.built.clear(); // so that nothing is left of the arena before
         m.load({ ...m.save(), arenaIndex: ${index} });
+        window.wait = 1;
         m.placePlayers(); // the picture of an arena is made when a fight starts
         game.view.renderer.info.render.frame;
       }`);

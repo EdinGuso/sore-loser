@@ -138,6 +138,15 @@ test('after the time limit the field rises until the fight is over', () => {
   assert.equal(new Match(cleanRules({ timeLimit: 0 }), 1).overtime, -1, '0 means no limit');
 });
 
+test('nothing heals any more while the field rises, or a fight with healing cards might not end', () => {
+  const m = fighting({ timeLimit: 5, fights: 5 }), [p] = m.players, healed = (): number => { p.hp = 50; m.heal(p, 20); return p.hp; };
+  wait(m, 4.9 / DT - m.clock);
+  assert.equal(healed(), 70);
+  wait(m, 0.2 / DT);
+  assert.equal(m.phase, 'fight');
+  assert.equal(healed(), 50);
+});
+
 test('the smaller team gets more health, if wanted', () => {
   const health = (rules: Partial<Rules>): number[] => new Match(cleanRules({ teams: teamsOf(1, 2), ...rules }), 1).players.map((p) => p.hp);
   assert.deepEqual(health({}), [200, 100, 100]);

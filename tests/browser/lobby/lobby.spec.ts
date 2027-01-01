@@ -1,6 +1,6 @@
 // The lobby: names, teams, codes, the words above GO, keys, and calm effects.
 import { expect, test } from '@playwright/test';
-import { guest, host, nextList, open } from '../page.ts';
+import { guest, host, nextList, open, openFrozen, until } from '../page.ts';
 
 // A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
@@ -225,13 +225,16 @@ test('alone, the words above GO are about the mode, or about a team without anyb
 
 // Bug (2026-12-29): on French keyboards the keys 1 2 3 give & e-acute " without Shift, and took no card.
 test('the keys 1 2 3 take a card by their place, and the number block by its digits', async ({ page }) => {
-  await open(page, '/?intro=0');
+  await openFrozen(page);
   await page.click('#play');
   await page.evaluate('game.lobby.setOptions({ startCards: 3 }); game.lobby.start()');
   const press = async (key: string, code: string, before: number): Promise<unknown> => {
-    await page.waitForFunction(`game.match.phase === "pick" && game.match.opened === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`);
+    await until(page, `game.match.phase === "pick" && game.match.opened === ${before} && game.match.picks[0].chosen === null && game.match.phaseT > 0.4`, 12);
     return page.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${code}' })); game.match.picks[0].chosen`);
   };
+  // Whoever still shoots when the cards come has not chosen one.
+  await until(page, 'game.match.phase === "pick"', 12, 0.02);
+  expect(await page.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '1', code: 'Digit1' })); [game.match.phaseT < 0.3, game.match.picks[0].chosen]`)).toEqual([true, null]);
   expect(await press('ArrowDown', 'Numpad2', 0), 'without Num Lock').toBe(null);
   expect(await press('\u00e9', 'Digit2', 0)).toBe(1);
   expect(await press('3', 'Numpad3', 1)).toBe(2);

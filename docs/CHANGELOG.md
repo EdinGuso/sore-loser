@@ -4,6 +4,9 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 ## 0.36.1 (2027-01-01)
 
+- A pull request waits about 4 to 5 minutes for its tests and no longer 7 to 12 (owner: faster, without checking less). GitHub runs them on five machines at the same time, two for the rules and three for the browser. Two small jobs named Rules and Browser look at all of them at the end, because the rules of `main` ask for these names. Each machine has to report that it is done: GitHub's page does not say what a job with several machines counts as when one of them never starts.
+  No test was taken out. 125 mistakes were put into the game, and each one that the old tests noticed is noticed by the new ones too. Left out, because they would check less: fewer fights per arena, 3 instead of 7 fun modifiers, a clock that runs four times faster, and fewer places for the test that both sides of an arena have the same ways. check:net stays in one piece: in parts its arenas come in another order, and then it missed one of the mistakes.
+  All checks without a browser stand in one queue, the longest first, and each has a limit of 15 minutes. A test that hangs used to stop everything without a name.
 - The game is faster and plays exactly as before (owner). Measured first, and only what brought something was built. The numbers are in docs/research/picture-and-sound.md and docs/research/online.md.
 - Drawing: on a weak graphics card, half of every picture was spent after the scene, on the glow and on smooth edges. The glow is now added in the last step, and the smoothing reads 10 bits per colour instead of 16. 8 bits were not faster, and see-through things got stripes. Single pixels differ by rounding, everything else here leaves the picture exactly the same. New photos of the arenas would differ by a few bytes, so the old ones stay.
   The shadow map has no colour, and the page does not shine through the canvas, because nothing is behind it.
@@ -35,6 +38,9 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 ## 0.35.0 (2027-01-01)
 
+- Browser tests draw a picture only where a test also looks for errors in it. An error in a picture never failed the others. Friends wait a fifth of the time before, between and after fights there. What they play and send stays in real time.
+- A pull request that changes only `*.md` files is not tested (owner), but only when `main` itself has passed. Otherwise a red `main` could be published with a change of texts. A new push stops the older run of the same pull request.
+- Three small gaps in the tests are closed, none of them hid a bug: nothing heals while the energy field rises, a guest never sees the cards of the match it makes up until the host answers, and a key pressed just when the cards appear takes none.
 - No code file has more than 400 lines any more (owner), because files with up to 1,753 lines were hard to read and to change. 18 had more. They were cut and not rewritten: scripts moved whole functions and tables, so that the finished game could be compared with the one before, and a mistake is easier to find than in code that was also improved.
   The arenas are split by the themes of the photos, in the rules and in the picture, and the looks of the cards by their groups. Walk the Plank has a file of its own in the picture, or the one for water would be too long. The old files stay and put the parts together, so nearly nothing that used them had to change.
   A name that stands in two parts of a table is no longer an error of the type-check, the later one would win. A small test names it now. The rule of 400 lines has no test.

@@ -7,12 +7,15 @@ import { Match } from '../../src/sim/match/match.ts';
 import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
 
 ROUND.intro = 0; // only the fights count
-const [n = '12', ...names] = process.argv.slice(2), fights = Number(n), LONGEST = 180;
+const args = process.argv.slice(2), [n = '12', ...names] = args.filter((x) => !x.startsWith('--part=')), fights = Number(n), LONGEST = 180;
+const [part, parts] = (args.find((x) => x.startsWith('--part='))?.slice(7) ?? '1/1').split('/').map(Number); // --part=1/2 does one half of the arenas
 const STILL = 1.2; // times that somebody stands still for 5 s, per fight in teams. Bots reach 0.6, with one that never moves it is 1.8 or more from 3 against 3 on
 
+let turn = 0;
 for (const [index, arena, title] of ARENAS.flatMap((a, i) => layouts(a).map((l, k) => [i, l, a.score ? `${a.name} ${SCORES[k].join(':')}` : a.name] as const))) {
   if (names.length && !names.includes(arena.name)) continue;
   for (const size of new Set(arena.fits)) {
+    if (turn++ % parts !== part - 1) continue;
     // Without a time limit. Otherwise the energy field would end the fights of teams that never meet or stand still.
     const rules = cleanRules({ teams: teamsOf(size, size), timeLimit: 0 }), seconds: number[] = [], used = new Set<string>(), count: Record<string, number> = {};
     let first = 0, draws = 0, falls = 0, worked = 0, steps = 0, still = 0;

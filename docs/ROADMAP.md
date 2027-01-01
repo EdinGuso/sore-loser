@@ -38,13 +38,11 @@ Whenever there is time: play online with friends on different networks, each hos
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 - More tests for the limits for what a guest accepts from a host. (found 2026-12-30)
 - Left over from the clean-up, to be taken when it helps:
-  - Two browser tests at the same time on GitHub, and a new push stops the older run of the same pull request.
   - Replay every arena with 3 instead of 7 fun modifiers. Only if the tests are still too slow, because some pairs are then never played.
   - Describe only one side of an arena and turn it for the other.
   - Names for questions that the rules ask again and again, such as whether a place is above a block.
   - One place that decides who holds the mouse.
   - Take out three rules of the bots that changed nothing before 0.32.0, after measuring again: braking on ice, waiting for a steady aim, and leaving by the nearest side below a platform.
-  - The tests on several machines at GitHub. Hardly needed once they are faster.
 
 ## Known bugs
 The most noticeable first.

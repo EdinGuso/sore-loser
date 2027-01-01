@@ -40,7 +40,7 @@ test('sounds are made in the background, are never too many, and nothing plays w
 });
 
 test('the camera is chosen in the settings or with V, and is remembered', async ({ page }) => {
-  const chosen = page.locator('#cameras [aria-pressed=true]'), inside = (): Promise<unknown> => page.evaluate('game.view.lens.firstPerson');
+  const errors = watch(page), chosen = page.locator('#cameras [aria-pressed=true]'), inside = (): Promise<unknown> => page.evaluate('game.view.lens.firstPerson');
   await openFrozen(page);
   await page.click('#menu [data-panel=settings]');
   await expect(chosen).toHaveText('TPS');
@@ -58,12 +58,14 @@ test('the camera is chosen in the settings or with V, and is remembered', async 
   await expect(chosen).toHaveText('TPS');
   await page.reload();
   expect(await inside()).toBe(false);
+  expect(errors).toEqual([]);
 });
 
 test('the longer the pause, the more is drawn on the sleeping face, until it is finished', async ({ page }) => {
   // How many of the seven lines are there, and where the pen is.
   const lines = (): Promise<number> => page.evaluate(`[...document.querySelectorAll('#doodles path')].reduce((sum, p) => sum + 1 - Number(p.style.strokeDashoffset), 0)`), pen = (): Promise<string> => page.evaluate(`document.querySelector('#pen').innerHTML`);
   const pause = (): Promise<unknown> => page.evaluate(`dispatchEvent(new Event('blur'))`);
+  const errors = watch(page);
   await fight(page);
   await pause();
   const seen: number[] = [];
@@ -82,6 +84,7 @@ test('the longer the pause, the more is drawn on the sleeping face, until it is 
   await page.click('#calm');
   await page.clock.runFor(100);
   expect([await lines(), await pen()]).toEqual([7, done]);
+  expect(errors).toEqual([]);
 });
 
 test('the pause has volume and mouse at once, and the button Settings has the rest', async ({ page }) => {
@@ -102,7 +105,7 @@ test('the pause has volume and mouse at once, and the button Settings has the re
 });
 
 test('full screen ends with the Escape for a pause, and GO ON brings it back', async ({ page }) => {
-  const full = (): Promise<unknown> => page.evaluate('!!document.fullscreenElement');
+  const errors = watch(page), full = (): Promise<unknown> => page.evaluate('!!document.fullscreenElement');
   await fight(page);
   await page.evaluate(`dispatchEvent(new Event('blur'))`);
   await page.click('#pause [data-panel=settings]');
@@ -143,6 +146,7 @@ test('full screen ends with the Escape for a pause, and GO ON brings it back', a
   await page.click('#resume');
   await page.clock.runFor(100);
   expect(await full()).toBe(false);
+  expect(errors).toEqual([]);
 });
 
 test('options, teams and personal settings take effect and are remembered', async ({ page }) => {

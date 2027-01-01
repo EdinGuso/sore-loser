@@ -1,10 +1,13 @@
 import { expect } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 
-/** Collects what the browser reports as an error. */
+const watched = new WeakSet<Page>();
+
+/** Collects what the browser reports as an error. Call it first: `openFrozen` and `fight` draw pictures only for pages that are watched. */
 export function watch(...pages: Page[]): string[] {
   const errors: string[] = [];
   for (const page of pages) {
+    watched.add(page);
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   }
@@ -12,12 +15,14 @@ export function watch(...pages: Page[]): string[] {
 }
 
 /** Opens a page of the development build. "intro=0" in the path leaves out the arenas before the fights. Software graphics need 0.1 s or more for a picture, so
- *  none is drawn, from the first moment on and also after a reload. With `nth` every so many, and the first one of each screen and phase: some are over before that. */
+ *  none is drawn, from the first moment on and also after a reload. With `nth` every so many, and the first one of each screen and phase: some are over before that.
+ *  Friends play in real time. So that nobody waits long for them, all that is around a fight (countdown, its end, bots choosing and cards shown) takes a fifth there. */
 export async function open(page: Page, path: string, nth = 0): Promise<void> {
   await page.addInitScript(`{
     let game, n = 0;
     Object.defineProperty(window, 'game', { configurable: true, get: () => game, set: (g) => {
       game = g;
+      if (${path.includes('peer=')}) for (const [k, s] of Object.entries(g.ROUND)) g.ROUND[k] = k === 'botPick' ? s.map((x) => x / 5) : s / 5;
       const { composer } = g.view, draw = composer.render.bind(composer), seen = new Set();
       composer.render = (dt) => {
         const at = g.mode + g.match.phase;
@@ -30,10 +35,11 @@ export async function open(page: Page, path: string, nth = 0): Promise<void> {
   await page.goto(path);
 }
 
-/** Opens the game with a clock that only moves in `until` and `runFor`, and always the same random numbers. */
+/** Opens the game with a clock that only moves in `until` and `runFor`, and always the same random numbers. Pictures take most of the time of such a test,
+ *  and a mistake in one only shows as an error. So without `watch` none is drawn. */
 export async function openFrozen(page: Page, path = '/?intro=0'): Promise<void> {
   await page.clock.install({ time: 0 });
-  await open(page, path, 600);
+  await open(page, path, watched.has(page) ? 600 : 0);
   await page.clock.pauseAt(3_600_000);
   await page.evaluate(() => {
     let x = 7;
