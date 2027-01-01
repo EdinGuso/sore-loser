@@ -2,7 +2,7 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
-## Next version
+## 0.39.0 (2027-01-01)
 
 - Who falls off comes back more often in five arenas, and a fall costs as much as before. The numbers are in docs/research/arenas.md.
 - Going Up: nobody is thrown below the street any more where it meets a house. The energy field throws people out over the nearest edge of the first platform above them, and that edge could lead below the next platform. Now it takes another edge less than 1 m away when that one leads into the open.
