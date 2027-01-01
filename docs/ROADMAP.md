@@ -4,7 +4,7 @@ What is planned and which bugs are known, in order. One line each where possible
 
 ## Next
 1. Explore a better way to teach new players the game. A mouse on the shield shows how to block until somebody has done it once, but the owner feels that there is something better than a sign. Not together with the introduction of an arena, because both at once is confusing.
-2. A rare card case, to be talked through first: one more quick gun can make a storm of bullets weaker.
+2. Raise the limit of bullets in the air, today 140 for each player, as far as speed and network allow. First send less: guests can work out flying bullets by themselves.
 3. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
@@ -27,7 +27,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
 - Review the awards at the end of a match with the owner. Sore Loser (most cards) seems redundant, because whoever loses gets the cards anyway. The others are Return to Sender, Last One Standing, Gravity's Friend, Sharp Eye, Bullet Rain and Sponge.
 - Mend these looks together with the new looks of the cards: Switcheroo colours the whole figure like the other team when somebody looks from that side, and in team matches that can cost a friend a bullet. With 5 or 6 of the same card, belts, straps and headbands stand away from the body, and the birds of Early Bird hang beside the head. The red end of the gun hides the barrels of Scatterbrain. Late Bloomer, Highlighter, Slow News and Spicy Rounds look nearly the same at every rarity, only larger. (found 2027-01-01)
-- Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
+- Small extras from the design: titles for builds, the camera turning to the winner.
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 - Left over from the clean-up, to be taken when it helps:
