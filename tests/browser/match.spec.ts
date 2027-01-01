@@ -360,7 +360,9 @@ test('the published version starts a match', { tag: '@others' }, async ({ page, 
     const gl = WebGL2RenderingContext.prototype;
     for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const draw = gl[k]; gl[k] = function (...a) { if (on) { wanted = false; drawn++; draw.apply(this, a); } }; }
   }`);
-  const picture = async (): Promise<unknown> => page.waitForFunction(`drawn > ${await page.evaluate('wanted = true, drawn')}`);
+  // Not waitForFunction: it asks again with eval, which the content policy of this version forbids.
+  const wait = (what: string): Promise<void> => expect.poll(() => page.evaluate(what), { intervals: [50], timeout: 180_000 }).toBe(true);
+  const picture = async (): Promise<void> => wait(`drawn > ${await page.evaluate('wanted = true, drawn')}`);
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
   await expect(page.locator('#version')).toHaveText(VERSION);
   await picture();
@@ -369,11 +371,11 @@ test('the published version starts a match', { tag: '@others' }, async ({ page, 
   await expect.poll(() => page.evaluate(`[...document.querySelectorAll('.shelf img')].filter((i) => i.naturalWidth > 0).length`)).toBe(3);
   await page.click('.stage > .mouth');
   await page.click('#go');
-  await page.waitForFunction('!document.getElementById("intro").hidden');
+  await wait('!document.getElementById("intro").hidden');
   await picture();
-  await page.waitForFunction('!!document.querySelector("#banner .say-count")');
+  await wait('!!document.querySelector("#banner .say-count")');
   await picture();
-  await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
+  await wait('document.getElementById("banner").textContent.includes("FIGHT")');
   await picture();
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);
   expect(await page.evaluate('typeof window.game')).toBe('undefined');
