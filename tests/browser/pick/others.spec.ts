@@ -184,7 +184,8 @@ test('between the fights: own values, the tickets of everybody, and the next are
   await expect(page.locator('.value')).toHaveCount(26);
   await page.focus('.ticket');
   await expect(page.locator('.value.up').first()).toHaveAttribute('aria-label', 'Damage of a bullet: 25, then 34, better');
-  await expect(page.locator('.value.down')).toHaveAttribute('aria-label', /reload: 1.3 s, then 1.4 s, worse$/);
+  await expect(page.locator('.value.bad')).toHaveAttribute('aria-label', /reload: 1.3 s, then 1.4 s, worse$/);
+  await expect(page.locator('.value.bad'), 'more, and that is worse').toHaveClass(/ up /);
   await page.keyboard.press('2');
   await until(page, 'game.match.phase === "reveal"', 5);
   await page.clock.runFor(1000);

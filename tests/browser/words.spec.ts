@@ -17,7 +17,7 @@ async function mark(page: Page): Promise<void> {
     window.missing = new Set();
     // The same in both languages: names, keys, codes, and units.
     const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^[FT]PS$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|^[\\d\\s.:/+x?-]*( ms)?$/g;
-    const names = ['Edin', 'Ayla', 'Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
+    const names = ['Mortimer', 'Ayla', 'Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
     window.look = (where, root = document.body) => {
       const found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
       while (walk.nextNode()) {
@@ -38,7 +38,7 @@ async function mark(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
 }
 const missing = (page: Page): Promise<string[]> => page.evaluate('[...missing]');
-const ME = { name: 'Edin', language: 'en' };
+const ME = { name: 'Mortimer', language: 'en' };
 const start = (page: Page): Promise<unknown> => page.addInitScript((s) => { if (!localStorage.getItem('sore-loser')) localStorage.setItem('sore-loser', JSON.stringify(s)); }, ME);
 
 test('no English word is left on the screens, in the options, on the cards and in the arenas', async ({ page }) => {
