@@ -69,6 +69,7 @@ test('a bot hits somebody who stands beside a lift pad, also after two jumps or 
         m.step([bot.think(m, me.id), { ...idleCmd(), moveX: Math.abs(goes) > 0.1 ? clamp(goes * 2, -1, 1) : 0, moveZ: clamp(-foe.pos.z, -1, 1), jump: !rides && ups < 2 && foe.grounded && i > 30 }]);
         if (rides) ups += m.events.filter((e) => e.type === 'pad').length; else if (was && !foe.grounded) ups++;
         lands ||= ups >= (rides ? 3 : 2) && foe.grounded;
+        if (rides && ups >= 3) { foe.pos.x = spot; foe.pos.z = foe.vel.x = foe.vel.z = 0; } // comes down right beside the pad, and stays there after a hit
         if (!lands) continue;
         still++;
         for (const e of m.events) { if (e.type === 'hit' && e.id === foe.id) hits++; else if (e.type === 'shoot') shots++; }
