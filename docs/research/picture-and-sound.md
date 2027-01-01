@@ -108,7 +108,7 @@ Since every wall gets a blast and slime, there can be many more explosions. Time
 
 ## Flashing (0.40.2)
 
-How much of the time the picture flashes more than three times a second. Counted after the rule of [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) by a program of our own, not by a certified tool: a change of a tenth of white over a quarter of a field as wide and high as a third of the picture, up and down again. Filmed with a camera that stands still beside the fight, because with the camera of a player every turn counts as well. Everybody has the same cards, holds the button and is never knocked out, so this is the worst case. 10 s for each fight, the same fights in all versions, in brackets the worst second.
+How much of the time the picture flashes more than three times a second. Counted after the rule of [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) by a program of our own, not by a certified tool: a change of a tenth of white over a quarter of a field as wide and high as a third of the picture, up and down again. Filmed with a camera that stands still beside the fight, because with the camera of a player every turn counts as well. Everybody has the same cards, holds the button and is never knocked out, so this is a hard case. 10 s for each fight, the same fights in all versions, in brackets the worst second.
 
 | Cards, effects | Before, 0.36.2 | 0.40.1 | 0.40.2 |
 | --- | --- | --- | --- |
@@ -121,7 +121,9 @@ How much of the time the picture flashes more than three times a second. Counted
 | The same, 4 against 4 | 55% (12.5) | 74% (18) | 71% (18) |
 | The same, calm | 33% (11.5) | 69% (16) | 65% (16) |
 
-- 9 fights in The Archive, Shoebox and Lanes for 1 against 1, 12 in Chessboard, Market Day, Crossing and Going Up for 4 against 4. A difference of a few points can be chance.
+- 9 fights in The Archive, Shoebox and Lanes for 1 against 1, 12 in Chessboard, Market Day, Crossing and Going Up for 4 against 4. Up to 10 points can be chance. Measured again with other fights, 0.40.2 had 19, 14, 54, 39, 17, 11, 68 and 60% in these rows, and the same direction.
+- Occupied is left out above, because its lift pads are close to the camera. Without cards it flashed 98% of the time there, in 0.40.2 not at all. With Family Pack and the other three cards at 1 against 1 it is still 68 to 79%, before 92 to 98%, and with calm effects 57 to 66%, before 72 to 77% (two times 3 fights).
+- In ordinary matches between bots with the cards that they pick, 41% of the rings over the ground that explosions sent before are gone at 1 against 1, and 60% at 4 against 4.
 - What explosions and sparks alone add to the same pictures is at the level of 0.36.2 or below it in most rows: at 4 against 4, normal effects, 24, 34 and 19% with the first cards and 41, 48 and 33% with the others. The rest comes from bullets and figures that fly by.
 - Without its bright bullets, Family Pack at 4 against 4 with calm effects had 35 in place of 64% (6 fights, a trial shortly before 0.40.2).
 - An open Vacuum Cleaner, 3 m before the camera: 22 to 33% of the time in three arenas, now 0 to 2%. At 1.5 m still up to 26%, before 54 to 61%.
