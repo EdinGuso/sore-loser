@@ -18,9 +18,10 @@ export default defineConfig({
   use,
   projects: [
     { name: 'edge', use: { channel, permissions, launchOptions } },
-    // Both with a window, on a screen that nobody sees (xvfb-run). Without one, Firefox has no WebGL on GitHub's machines, and WebKit does not capture the mouse.
+    // Without a window Firefox has no WebGL on a machine without a graphics card. With one it has: GitHub's machines give it a screen that nobody sees (xvfb-run).
     { name: 'firefox', use: { browserName: 'firefox', headless: false, proxy } },
-    { name: 'webkit', use: { browserName: 'webkit', headless: false, proxy } },
+    // Not with a window: then it now and then closes the page by itself in the middle of a test.
+    { name: 'webkit', use: { browserName: 'webkit', proxy } },
   ],
   webServer: [edge.webServer!].flat().map((server) => ({ ...server, cwd: ROOT })),
 });

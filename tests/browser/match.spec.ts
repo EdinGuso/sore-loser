@@ -50,7 +50,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   expect(errors).toEqual([]);
 });
 
-test('keyboard and mouse reach the game', { tag: '@others' }, async ({ page }) => {
+test('keyboard and mouse reach the game', { tag: '@others' }, async ({ page, browserName }) => {
   const errors = watch(page);
   const me = <T>(field: string): Promise<T> => page.evaluate<T>(`game.match.players[0].${field}`);
   const camera = (): Promise<{ x: number; z: number; turn: number }> => page.evaluate('({ ...game.view.camera.position, turn: game.view.camera.rotation.y })');
@@ -72,7 +72,8 @@ test('keyboard and mouse reach the game', { tag: '@others' }, async ({ page }) =
   await page.clock.runFor(1000);
   expect(await me('shots')).toBe(1);
   expect(Math.abs((await camera()).turn - to.turn), 'the camera turns with the mouse').toBeGreaterThan(0.1);
-  await expect.poll(() => page.evaluate('!!document.pointerLockElement'), 'the mouse is captured').toBe(true);
+  // WebKit captures no mouse without a window, and it has none in the tests.
+  if (browserName !== 'webkit') await expect.poll(() => page.evaluate('!!document.pointerLockElement'), 'the mouse is captured').toBe(true);
 
   await page.keyboard.press('KeyE');
   await page.clock.runFor(50);
