@@ -135,6 +135,9 @@ export function updatePhase(again = false): void {
   }
 }
 // ---------- Main loop ----------
+// After ten seconds of pause everything has come to rest. Only these can change the picture then: settings, a new size, a graphics card that is back.
+let touched = 0;
+for (const e of ['pointermove', 'pointerdown', 'keydown', 'input', 'resize', 'focus', 'visibilitychange', 'webglcontextrestored']) addEventListener(e, () => { touched = performance.now(); }, true);
 let clock = 0, last = performance.now(), acc = 0, frames = 0, fpsT = 0, worst = 0;
 export function frame(now: number): void {
   requestAnimationFrame(frame);
@@ -186,7 +189,7 @@ export function frame(now: number): void {
   }
   if (mode === 'paused' && !lobby?.online) scribble(settings.calm ? DONE : (now - pausedAt) / 1000);
   // These screens have no gap. In the pause one sees the picture, also when it is open over the cards. The first picture of a match is always drawn, because it takes a moment.
-  view.idle = drawn && (mode === 'join' || mode === 'message' || mode === 'lobby' || (mode === 'play' && !$('pick').hidden));
+  view.idle = drawn && (mode === 'join' || mode === 'message' || mode === 'lobby' || (mode === 'play' && !$('pick').hidden) || (mode === 'paused' && !lobby?.online && now - Math.max(pausedAt, touched) > 10_000));
   view.render(match, acc / DT, dt, real, clock, attract());
   if (!drawn) { drawn = true; last = performance.now(); }
   surround(match, { view, sound }, running && !attract());
