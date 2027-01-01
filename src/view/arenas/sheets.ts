@@ -49,6 +49,8 @@ export class Sheets {
   };
   /** How strong the wind is now, from 0 to 1. */
   get wind(): number { return this.list.length ? this.values.gale.value : 0; }
+  /** How loud the gust is, from 0 to 1. Its sign is quieter, but heard at once. Not less for people who are sensitive to motion, who see less of the sign. */
+  blow = 0;
   private speed = new Float32Array(MOST);
   private clear: boolean[] = [];
   private next = 0;
@@ -91,6 +93,7 @@ export class Sheets {
 
   private build(arena: Arena): void {
     this.arena = arena;
+    this.blow = 0;
     this.list = (arena.sheets ?? []).slice(0, MOST);
     for (const o of this.group.children) (o as THREE.Mesh).geometry.dispose();
     this.group.clear();
@@ -127,6 +130,7 @@ export class Sheets {
     v.time.value = time;
     v.up.value = up;
     v.gale.value = Math.max(sign, up) * calm;
+    this.blow = Math.max(Math.sqrt(sign) * 0.7, up);
     bodies.value.forEach((b, i) => {
       const p = m.players[i], on = p?.alive && p.pos.y < SHEETS.top, k = 0.09;
       b.set(spots[i]?.x ?? 0, spots[i]?.z ?? 0, on ? p.vel.x * k : 0, on ? p.vel.z * k : 0);

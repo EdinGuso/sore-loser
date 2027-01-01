@@ -35,7 +35,7 @@ const blocked = class { constructor() { throw new Error('blocked'); } };
 test('the game runs without sound when the browser refuses the worker or the sound', () => {
   for (const [worker, context] of [[blocked, Context], [Quiet, blocked]]) {
     const { sound } = start(worker, context);
-    sound.update('fight', 0.5, 1, false, false);
+    sound.update('fight', 0.5, 1, 1, false, false);
     sound.tick(1);
     sound.set(true, 1, 1, 1, true);
   }

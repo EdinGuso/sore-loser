@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARENAS } from '../../src/sim/arenas/arenas.ts';
+import { Scene } from 'three';
+import { ARENAS, layouts } from '../../src/sim/arenas/arenas.ts';
+import { DT, SHEETS } from '../../src/sim/config.ts';
+import { Match } from '../../src/sim/match/match.ts';
+import { gust } from '../../src/sim/mechanics.ts';
+import { cleanRules } from '../../src/sim/rules.ts';
 import { JOBS, Workshop } from '../../src/sound/bank.ts';
 import { Band } from '../../src/sound/band.ts';
 import type { Mood, Note } from '../../src/sound/band.ts';
@@ -16,7 +21,9 @@ test('every sound can be heard, stays below the limit, ends softly, and all toge
     for (const side of sides) {
       bytes += side.byteLength;
       for (const x of side) { if (!Number.isFinite(x)) assert.fail(`${id} has a broken number`); top = Math.max(top, Math.abs(x)); }
-      if (id !== 'sound:machines:0') assert.ok(Math.abs(side.at(-1)!) < 0.02, `${id} ends with a click`);
+      // What runs all the time goes on at its start: the step there is one of those that it has anyway.
+      if (id === 'sound:machines:0' || id === 'sound:gust:0') assert.ok(Math.abs(side.at(-1)! - side[0]) <= side.reduce((most, x, i) => Math.max(most, Math.abs(x - side[Math.max(0, i - 1)])), 0), `${id} clicks where it begins again`);
+      else assert.ok(Math.abs(side.at(-1)!) < 0.02, `${id} ends with a click`);
     }
     assert.ok(top > 0.3 && top <= 0.91, `${id} has a peak of ${top}`);
     assert.ok(rate >= 8000 && sides[0].length > 0);
@@ -85,6 +92,47 @@ test('settings from before there were languages, volumes for effects and music a
   assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false, hasBlocked: false });
   saved = '{"volume":30,"effects":"loud","music":-5,"crosshair":151}';
   assert.deepEqual([loadSettings().effects, loadSettings().music, loadSettings().crosshair], [100, 0, 150]);
+});
+
+test('the gust of Laundry Day is heard from its sign on, in no other arena, and never while the match stands still', async () => {
+  const { Sound } = await import(String(new URL('../../src/sound/audio.ts', import.meta.url))), { surround } = await import(String(new URL('../../src/view/match/events.ts', import.meta.url))), { Sheets } = await import(String(new URL('../../src/view/arenas/sheets.ts', import.meta.url)));
+  const sound = new Sound(), params: Record<string, number> = {}, started: string[] = [];
+  const param = (name: string) => ({ setTargetAtTime: (v: number) => { params[name] = v; } });
+  const ctx = { currentTime: 0, createBufferSource: () => ({ playbackRate: param('speed'), connect() {}, start() { started.push('source'); } }) };
+  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 0 }, ctx, shelf: new Map([['sound:gust:0', {}]]), music: {}, mixer: { fx: {}, muffle() {}, gain: () => ({ gain: param('gain') }) } });
+  for (const arena of ARENAS.flatMap(layouts)) for (const calm of arena.sheets ? [false, true] : [false]) {
+    const sheets = new Sheets(new Scene()), match = new Match(cleanRules({}), 1), view = { me: 0, watch: 0, sheets, world: { arena: { noise: () => 0, alarms: [] } }, fx: { detail: 1 }, cat: { voices: [] } }, spots = match.players.map(({ pos }) => pos);
+    Object.defineProperty(match, 'arena', { value: arena, configurable: true });
+    sheets.calm = calm;
+    const at = (clock: number, phase = 'fight', on = true): number => {
+      match.load({ ...match.save(), phase: phase as 'fight', clock });
+      sheets.update(match, clock, spots, null, spots[0], 0, DT);
+      surround(match, { view, sound }, on);
+      return params.gain ?? 0;
+    };
+    const loud = Array.from({ length: 30 / DT }, (_, c) => at(c)), all = `${arena.name}, calm ${calm}`;
+    if (!arena.sheets) { assert.equal(Math.max(...loud), 0, all); continue; }
+    loud.forEach((v, c) => { const { up, sign } = gust(c); assert.equal(v > 0, up + sign > 0, `${all}, step ${c}`); });
+    const first = loud.findIndex((v) => v > 0) * DT, most = Math.max(...loud);
+    assert.ok(Math.abs(first - (SHEETS.first - SHEETS.sign)) < 0.05, `${all}: first heard after ${first} s`);
+    assert.ok(Math.max(...loud.slice(0, SHEETS.first / DT)) < 0.75 * most, 'the sign is quieter');
+    // In the middle of a gust: the pause, the cards, and a draw in which nobody did anything.
+    const now = (SHEETS.first + 1) / DT;
+    assert.deepEqual([at(now), at(now, 'fight', false), at(now, 'pick'), at(now, 'reveal'), at(now, 'intro')], [most, 0, 0, 0, 0], all);
+    Object.defineProperty(match, 'waits', { value: true });
+    assert.equal(at(now, 'fightOver'), 0, all);
+    // A new arena begins silent, although the last one ended in a gust.
+    Object.defineProperty(match, 'arena', { value: ARENAS.flatMap(layouts).find((a) => !a.sheets) });
+    sheets.update(match, now, spots, null, spots[0], 0, DT);
+    assert.equal(sheets.blow, 0);
+  }
+  sound.update('fight', 0, 0, 1, false, false);
+  assert.equal(started.length, 1, 'one source for the whole game');
+  // As loud as it gets, it is below the sounds of a fight.
+  const shop = new Workshop(), loudness = (id: string, gain: number): number => { const [d] = shop.make(id).sides; return gain * Math.sqrt(d.reduce((sum, x) => sum + x * x, 0) / d.length); };
+  const wind = loudness('sound:gust:0', params.gain);
+  for (const [id, gain] of [['siren', 0.4], ['purr', 0.4]] as const) assert.ok(wind < 0.6 * loudness(`sound:${id}:0`, gain), `louder than ${id}`);
+  assert.ok(wind > 0.02);
 });
 
 test('each event plays the sounds that belong to it', async () => {
