@@ -42,8 +42,8 @@ test('a host keeps no more events than a guest takes, and its message arrives', 
   const o = online(0), state = (): ReturnType<typeof o.host.save> => o.host.save();
   o.hs.after(state, [{ type: 'fightStart' }], true);
   for (let i = 0; i < 5; i++) assert.equal(o.hs.after(state, lands(MOST_EVENTS / 2), true), null, 'the connection was not busy');
-  const { e } = sent(o.hs.after(state, [])!);
-  assert.deepEqual([e.length, e[0].type, e[1].type], [MOST_EVENTS, 'fightStart', 'land']);
+  const { e } = sent(o.hs.after(state, [{ type: 'go' }])!);
+  assert.deepEqual([e.length, e[0].type, e[1].type, e.at(-1)!.type], [MOST_EVENTS, 'fightStart', 'land', 'go'], 'the newest ones count');
 });
 
 test('places far outside of the arena are ignored', () => {

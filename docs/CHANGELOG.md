@@ -2,6 +2,12 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.36.4 (2027-01-01)
+
+- The published page tells the browser what it may do (owner): run only its own scripts, load only its own files, and contact only the PeerJS service. If a mistake ever let foreign code into the page, the browser would not run it. The build makes the policy, with the hash of the one script inside the page, so it cannot be forgotten. Styles on single elements stay allowed, because the eyes are drawn with them. Left out: Trusted Types, because the game writes its own drawings with innerHTML in many places.
+- A few tests also run in Firefox and in WebKit, which Safari is built on (owner): a whole match with its recording, keyboard and mouse, the card pick, the published version, and a match online against Edge. Only GitHub downloads these browsers. The two jobs do not belong to the required ones, so that a browser that cannot be downloaded does not stop a merge or the publishing. One that was red runs again on `main`, or it would turn green there without a test. Firefox runs with a window on a screen that nobody sees, because without one it has no WebGL on a machine without a graphics card. WebKit runs without one, because with one it sometimes closed the page in the middle of a test. So it is not tested there whether it captures the mouse. Tried once with a window, it did.
+- Nearly every limit for the messages between guests and hosts has a test that fails without it. Two limits were missing and are there now.
+
 ## 0.36.3 (2027-01-01)
 
 - The field of view can be chosen, 60 to 90 degrees from the top of the screen to the bottom (owner). 75 is normal and stands in the middle of the slider, as before, and first person has 8 more. Below 60 the own character and the gun cover too much, above 90 the edges get very stretched.

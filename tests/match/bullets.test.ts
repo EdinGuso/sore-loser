@@ -38,6 +38,17 @@ function drop(metres: number, cards: CardId[] = [], rules: Partial<Rules> = {}):
   return from.y - m.bullets[0].pos.y;
 }
 
+test('a shot has full speed wherever somebody aims, also at the own eye', () => {
+  for (const way of [v3(), v3(0, 1e-5), v3(0, 0, -5)]) {
+    const { m, step } = fight(0, 30), [p] = m.players;
+    Object.assign(p.stats, { spread: 0 });
+    Object.assign(p, { yaw: 0, pitch: 0, pos: v3(0, 20) }); // where `step` puts them
+    step({ fire: true, aim: add(eye(p), way) });
+    assert.equal(m.bullets.length, 1);
+    assert.ok(Math.abs(-m.bullets[0].vel.z / p.stats.bulletSpeed - 1) < 0.01, JSON.stringify([way, m.bullets[0].vel]));
+  }
+});
+
 test('a bullet falls about 1.1 m on 20 m and hardly at all on 5 m, whatever the gravity for players is', () => {
   for (const rules of [{ fun: ['moon'] }, { gravity: 60 }, {}, { gravity: 120 }] as Partial<Rules>[]) {
     const far = drop(20, [], rules), near = drop(5, [], rules);
