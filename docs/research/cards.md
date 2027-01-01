@@ -52,6 +52,7 @@ Last Word, One and Done with Last Word and with Blank Cheque, and Family Pack wi
 | Family Pack, Clingy, rare Rubber Rounds | same colours | 53.5% | 57.5% |
 | Family Pack, epic Scatterbrain | same colours | 59.7% | 61.6% |
 
+- The rows with Family Pack were measured while its small blasts still pushed with full force. With the 30% that stayed, ten of them give the same within chance: alone 58.4%, with Boom 65.3%, epic Boom 77.9%, Clingy 74.1%, and against the same colours with epic Boom and rare Rubber Rounds 59.2%, Clingy and rare Rubber Rounds 57.3%.
 - One hit knocks out somebody with 100 health in about 6 of 10 fights with One and Done and one of the other two, and in 3 of 10 with Last Word alone.
 - **Teams**, everybody in the team has the build, 0.37.0 and 0.38.0 (2 against 2: 1,800 fights, +-2.4. 4 against 4: 900, +-3.3):
 
