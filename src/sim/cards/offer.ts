@@ -36,11 +36,13 @@ export function useful(own: CardId[], id: CardId, old = statsFor(own)): boolean 
 /** The best card of the opponents that is any use, for Plagiarism: highest tier, then the newest. Null without the card. */
 export function copied(own: CardId[], foes: CardId[][]): CardId | null {
   if (!own.includes('copy')) return null;
+  const old = statsFor(own), tried = new Map<CardId, boolean>(); // each kind is tried only once, long matches have hundreds of cards
+  const fits = (id: CardId): boolean => { if (!tried.has(id)) tried.set(id, useful(own, id, old)); return tried.get(id)!; };
   let best: CardId | null = null, top = -1;
   for (const cards of foes) {
     cards.forEach((id, i) => {
       const score = rank(id) * 10000 + i;
-      if (score > top && familyOf(id) !== 'copy' && useful(own, id)) { best = id; top = score; }
+      if (score > top && familyOf(id) !== 'copy' && fits(id)) { best = id; top = score; }
     });
   }
   return best;

@@ -1,5 +1,5 @@
-// A match in the browser: to the end and again, what is drawn in it, and the published version.
-import { readFileSync } from 'node:fs';
+// A match in the browser: to the end and again, what is drawn in it, and the published version. Tests with the tag @others also run in Firefox and WebKit.
+import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { replay } from '../../src/sim/match/recording.ts';
@@ -10,7 +10,7 @@ import { deal, fight, openFrozen, play, until, watch } from './page.ts';
 // A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
 
-test('a solo match runs to the end, replays exactly from its F8 file and can be played again', async ({ page }) => {
+test('a solo match runs to the end, replays exactly from its F8 file and can be played again', { tag: '@others' }, async ({ page }) => {
   const errors = watch(page);
   await openFrozen(page, '/?intro=0&auto&rounds=2');
   await play(page);
@@ -50,7 +50,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   expect(errors).toEqual([]);
 });
 
-test('keyboard and mouse reach the game', async ({ page }) => {
+test('keyboard and mouse reach the game', { tag: '@others' }, async ({ page, browserName }) => {
   const errors = watch(page);
   const me = <T>(field: string): Promise<T> => page.evaluate<T>(`game.match.players[0].${field}`);
   const camera = (): Promise<{ x: number; z: number; turn: number }> => page.evaluate('({ ...game.view.camera.position, turn: game.view.camera.rotation.y })');
@@ -66,12 +66,14 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   expect(Math.hypot(to.x - from.x, to.z - from.z), 'the camera comes along').toBeGreaterThan(1);
 
   // The clock stands still between down and up, so the click is always shorter than one step.
-  await page.mouse.move(320, 180);
+  await page.mouse.move(420, 180); // GO was at 320, and Firefox counts from there
   await page.mouse.down();
   await page.mouse.up();
   await page.clock.runFor(1000);
   expect(await me('shots')).toBe(1);
   expect(Math.abs((await camera()).turn - to.turn), 'the camera turns with the mouse').toBeGreaterThan(0.1);
+  // WebKit captures no mouse without a window, and it has none in the tests.
+  if (browserName !== 'webkit') await expect.poll(() => page.evaluate('!!document.pointerLockElement'), 'the mouse is captured').toBe(true);
 
   await page.keyboard.press('KeyE');
   await page.clock.runFor(50);
@@ -348,7 +350,7 @@ test('the mouse on the shield stays when a bot blocks, and calm effects do not m
   expect(await page.evaluate('JSON.parse(localStorage["sore-loser"]).hasBlocked')).toBe(false);
 });
 
-test('the published version starts a match', async ({ page, request }) => {
+test('the published version starts a match', { tag: '@others' }, async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
   // Software graphics need 0.3 s for a picture, and the game goes on by 0.1 s at most with each. So only every 30th is really drawn, and whenever `picture` wants one.
   await page.addInitScript(`{
@@ -360,7 +362,9 @@ test('the published version starts a match', async ({ page, request }) => {
     const gl = WebGL2RenderingContext.prototype;
     for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const draw = gl[k]; gl[k] = function (...a) { if (on) { wanted = false; drawn++; draw.apply(this, a); } }; }
   }`);
-  const picture = async (): Promise<unknown> => page.waitForFunction(`drawn > ${await page.evaluate('wanted = true, drawn')}`);
+  // Not waitForFunction: it asks again with eval, which the content policy of this version forbids.
+  const wait = (what: string): Promise<void> => expect.poll(() => page.evaluate(what), { intervals: [50], timeout: 180_000 }).toBe(true);
+  const picture = async (): Promise<void> => wait(`drawn > ${await page.evaluate('wanted = true, drawn')}`);
   await Promise.all([page.waitForEvent('worker'), page.goto(address)]); // the worker makes the sounds
   await expect(page.locator('#version')).toHaveText(VERSION);
   await picture();
@@ -369,11 +373,11 @@ test('the published version starts a match', async ({ page, request }) => {
   await expect.poll(() => page.evaluate(`[...document.querySelectorAll('.shelf img')].filter((i) => i.naturalWidth > 0).length`)).toBe(3);
   await page.click('.stage > .mouth');
   await page.click('#go');
-  await page.waitForFunction('!document.getElementById("intro").hidden');
+  await wait('!document.getElementById("intro").hidden');
   await picture();
-  await page.waitForFunction('!!document.querySelector("#banner .say-count")');
+  await wait('!!document.querySelector("#banner .say-count")');
   await picture();
-  await page.waitForFunction('document.getElementById("banner").textContent.includes("FIGHT")');
+  await wait('document.getElementById("banner").textContent.includes("FIGHT")');
   await picture();
   await expect(page.locator('#healthText')).toHaveText(/^\d+$/);
   expect(await page.evaluate('typeof window.game')).toBe('undefined');
@@ -381,6 +385,10 @@ test('the published version starts a match', async ({ page, request }) => {
   const script = await page.locator('script[type=module]').getAttribute('src');
   const code = await (await request.get(address + script)).text();
   expect(/get\(.peer.\)/.test(code), 'the "?peer" option is in the build').toBe(false);
+  // The content policy forbids them, and this test ends before every part of the game has run.
+  const built = new URL('../../dist/assets/', import.meta.url), texts = readdirSync(built).filter((f) => f.endsWith('.js')).map((f) => [f, readFileSync(new URL(f, built), 'utf8')]);
+  expect(texts.length).toBeGreaterThan(2);
+  expect(texts.filter(([, text]) => /\beval\b|\bFunction\(|\bWebAssembly\b/.test(text)).map(([f]) => f), 'code made from text').toEqual([]);
   const licenses = await (await request.get(address + 'licenses.md')).text();
   for (const name of ['three', 'peerjs', 'eventemitter3', 'Bagel Fat One', 'Sore Loser Small']) expect(licenses).toContain(`## ${name} `);
   expect(errors).toEqual([]);

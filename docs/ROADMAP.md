@@ -16,7 +16,6 @@ Whenever there is time: play online with friends on different networks, each hos
 - Choose the colours of the teams. Today the own team is always orange.
 - Old arenas with a twist: variants with a real change, and not only other colours.
 - Two more ideas for arenas: a paper theatre where shots tear holes and one sees only shadows, and a meadow where walking sheep are the only cover.
-- Test other browsers on GitHub: Firefox, and WebKit, which Safari is built on. A few tests first: start a match, pick a card, and play Edge against Firefox online.
 - Watch in real matches, because bots cannot tell: epic Big Shot (two of them knock out somebody with 100 health in one hit), Umbrella Policy (in most of the strongest builds), Scatterbrain with Umbrella Policy, Excuse Me with Scatterbrain (154 damage a touch with two epic ones), Cold Feet (three copies leave 34% of the speed), giants, long matches now that percentages multiply, Seeker, One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), all block cards together, Rush Hour, Blank Cheque with Vampire, two Tactical Retreats (somebody can stay in the air for good), and in 4 against 4 whether the losing team catches up too easily. First knobs are in `src/sim/cards/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research/.
 - Ask after some evenings whether cards for jumps still annoy with Frequent Flyer, or three epic Spring Chickens: with them somebody can still live on the energy field. Numbers are in docs/research/balance.md. (found 2027-01-01)
 - Watch among the new cards: Do Not Disturb and Clearance Sale (people can push off edges and choose the moment, bots do not), Vacuum Cleaner with a high
@@ -30,7 +29,6 @@ Whenever there is time: play online with friends on different networks, each hos
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
-- More tests for the limits for what a guest accepts from a host. (found 2026-12-30)
 - Left over from the clean-up, to be taken when it helps:
   - Describe only one side of an arena and turn it for the other.
   - Names for questions that the rules ask again and again, such as whether a place is above a block.
@@ -50,4 +48,5 @@ The most noticeable first.
 - Three arenas still begin with a hitch: Laundry Day, The Carpet Is Lava and The Cat. Their first picture takes more than 50 ms on weak graphics. (found 2027-01-01)
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
+- Slime of Clingy hangs in the empty air in Occupied, Say Aaah and Hourglass: their outer walls go on invisibly above the arena, and slime sticks there. Since 0.37.0 about four times as often. It should not stick to the invisible part, the bullet ends there or bounces on. (found 2027-01-01)
 - Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/bots/grid.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)
