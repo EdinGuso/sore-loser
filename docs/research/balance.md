@@ -79,7 +79,7 @@ What the four changes against broken builds do:
 
 ## Second round of card values (0.15.0)
 
-`node scripts/balance.ts`, 900 fights one against one, +-3.3 points, on 2026-12-29. "Same tiers" means random cards of the same tiers.
+`node scripts/checks/balance.ts`, 900 fights one against one, +-3.3 points, on 2026-12-29. "Same tiers" means random cards of the same tiers.
 
 | Card | 1 against no cards | 2, 3 and 5 against the same tiers |
 | --- | --- | --- |

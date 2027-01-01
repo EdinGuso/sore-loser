@@ -1,13 +1,15 @@
 // Makes the photo of every arena for the options: npm run photos, or npm run photos -- "Ring" "The Cat" for some of them.
 // The same arena gives the same file again, so git shows only what looks different. A photo whose arena is gone is deleted.
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
-import { ARENAS } from '../src/sim/arenas.ts';
-import { photoFile } from '../src/view/photos.ts';
+import { ARENAS } from '../src/sim/arenas/arenas.ts';
+import { photoFile } from '../src/view/menus/options/photos.ts';
 
 const WIDTH = 360, HEIGHT = 264, FOLDER = fileURLToPath(new URL('../src/photos/', import.meta.url));
+const saved = (): string[] => readdirSync(FOLDER, { recursive: true }).map(String).filter((f) => f.endsWith('.webp'));
 const server = await (await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), logLevel: 'error', server: { port: 5290, hmr: false, watch: null } })).listen();
 // Software graphics draw the same on every computer. Twice as large as the photo, so that thin lines stay smooth.
 const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader', '--mute-audio'] });
@@ -27,8 +29,8 @@ try {
     await page.goto(server.resolvedUrls!.local[0]);
     await page.waitForFunction('window.game && document.fonts.load("20px \\"Bagel Fat One\\"").then(() => true)', null, { polling: 100 });
     return page.evaluate(`(async () => {
-      const { Match } = await import('/src/sim/match.ts'), { cleanRules, teamsOf } = await import('/src/sim/rules.ts'), { idleCmd } = await import('/src/sim/sync.ts');
-      const { ARENAS } = await import('/src/sim/arenas.ts'), name = ${JSON.stringify(name)}, size = ARENAS.find((a) => a.name === name).fits[1], { view } = game;
+      const { Match } = await import('/src/sim/match/match.ts'), { cleanRules, teamsOf } = await import('/src/sim/rules.ts'), { idleCmd } = await import('/src/sim/online/sync.ts');
+      const { ARENAS } = await import('/src/sim/arenas/arenas.ts'), name = ${JSON.stringify(name)}, size = ARENAS.find((a) => a.name === name).fits[1], { view } = game;
       shuffle(7);
       const m = new Match(cleanRules({ arenas: [name], teams: teamsOf(size, size) }), 7), cam = view.camera, at = cam.position.clone();
       view.setup(m, 0);
@@ -68,11 +70,11 @@ try {
   if (unknown.length) throw new Error(`There is no arena ${unknown.join(', ')}`);
   for (const { name } of ARENAS.filter((a) => !only.length || only.includes(a.name))) {
     const file = Buffer.from((await photo(name)).split(',')[1], 'base64');
-    writeFileSync(FOLDER + photoFile(name), file);
+    writeFileSync(FOLDER + (saved().find((f) => basename(f) === photoFile(name)) ?? photoFile(name)), file); // a new one still has to go into the folder of its theme
     console.log(`${name}: ${(file.length / 1000).toFixed(0)} kB`);
   }
   const wanted = ARENAS.map((a) => photoFile(a.name));
-  for (const f of readdirSync(FOLDER)) if (!wanted.includes(f)) { rmSync(FOLDER + f); console.log(`${f}: deleted, there is no such arena`); }
+  for (const f of saved()) if (!wanted.includes(basename(f))) { rmSync(FOLDER + f); console.log(`${f}: deleted, there is no such arena`); }
 } finally {
   await browser.close();
   await server.close();

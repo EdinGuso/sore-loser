@@ -1,4 +1,4 @@
-import type { Family } from '../sim/cards.ts';
+import type { Family } from '../sim/cards/cards.ts';
 
 /** Name and joke of every card in Turkish. Another one, not the English one word for word. */
 export const CARD_NAMES: Record<Family, readonly [name: string, joke: string]> = {

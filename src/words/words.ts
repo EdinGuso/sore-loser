@@ -1,5 +1,5 @@
-import { CARDS } from '../sim/cards.ts';
-import type { CardId } from '../sim/cards.ts';
+import { CARDS } from '../sim/cards/cards.ts';
+import type { CardId } from '../sim/cards/cards.ts';
 import { ARENA_NAMES, LINES } from './tr-arenas.ts';
 import { CARD_NAMES } from './tr-cards.ts';
 import { DOES } from './tr-does.ts';

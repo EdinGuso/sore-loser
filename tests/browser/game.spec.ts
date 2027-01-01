@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { replay } from '../../src/sim/recording.ts';
-import type { Recording } from '../../src/sim/recording.ts';
-import { ARENAS, arenasFor } from '../../src/sim/arenas.ts';
-import { VERSION } from '../../src/sim/lobby.ts';
-import { hitRate } from '../../src/sim/tally.ts';
-import type { Row } from '../../src/sim/tally.ts';
+import { replay } from '../../src/sim/match/recording.ts';
+import type { Recording } from '../../src/sim/match/recording.ts';
+import { ARENAS, arenasFor } from '../../src/sim/arenas/arenas.ts';
+import { VERSION } from '../../src/sim/online/lobby.ts';
+import { hitRate } from '../../src/sim/match/tally.ts';
+import type { Row } from '../../src/sim/match/tally.ts';
 import { JOBS } from '../../src/sound/bank.ts';
 import { fight, open, openFrozen, play, still, until, watch } from './page.ts';
 
@@ -215,7 +215,7 @@ test('first person still has a gun after the first match', async ({ page }) => {
   expect(await parts()).toBe(before);
 });
 
-// Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/invisible-bullets.test.ts counts how many can fly.
+// Bug (2026-12-28): only the first 400 bullets were drawn. tests/bugs/bullets/invisible-bullets.test.ts counts how many can fly.
 test('every bullet is drawn', async ({ page }) => {
   await fight(page);
   await page.mouse.move(320, 180);

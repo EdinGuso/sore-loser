@@ -1,0 +1,6 @@
+{
+  // The game rules must run in Node and in any browser, so they are checked without the types of either.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2022"], "module": "nodenext", "moduleResolution": "nodenext" },
+  "include": ["."]
+}

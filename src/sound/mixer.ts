@@ -1,6 +1,6 @@
 import { soundId } from './bank.ts';
 import { clamp, dice, fall, Filter } from './dsp.ts';
-import type { SoundName } from './sounds.ts';
+import type { SoundName } from './sounds/sounds.ts';
 
 /** Finished sounds by name. What is not here yet is not played. */
 export type Shelf = Map<string, AudioBuffer>;

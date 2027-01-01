@@ -1,0 +1,162 @@
+import type { Arena } from '../arenas/arenas.ts';
+import { CARD_IDS, CARDS } from '../cards/cards.ts';
+import type { CardId } from '../cards/cards.ts';
+import { DT, FALL, GUN, POWER } from '../config.ts';
+import { add, copy, hypot, lob, norm, scale, sub, v3 } from '../math.ts';
+import type { Box, V3 } from '../math.ts';
+import { centre, eye, Match, MAX_CARDS } from './match.ts';
+import type { Cmd, GameEvent, Player } from './match.ts';
+import { LocalPlay } from './play.ts';
+import { cleanRules } from '../rules.ts';
+
+/*
+ * The shooting range: one player, three dummies and any cards at any time. It runs on the rules of a match, but is never
+ * recorded, sent or offered as an arena. So the player may change cards in the middle of a fight, which a match does not know.
+ */
+
+const box = (kind: Box['kind'], x: number, y: number, z: number, w: number, h: number, d: number): Box => ({ min: v3(x - w / 2, y, z - d / 2), max: v3(x + w / 2, y + h, z + d / 2), kind });
+/** x and z: the middle, y: the lower side. The player starts at the front. The first dummy stands where the crosshair is then: right of the player, because the camera is there too. */
+export const RANGE: Arena = {
+  name: 'Anger Management', fits: [1, 1], text: '',
+  palette: { sky: '#1c0a5c', low: '#a02ab0', body: '#3a1a78', top: '#7a34c8', cover: '#d94fe0', glow: '#ffd0f4', accent: '#eaff5a', field: '#2ee68a' },
+  boxes: [
+    box('floor', 0, -1.8, 0, 34, 1.8, 28),
+    box('cover', 0, 0, -13.4, 34, 4.6, 1.2), box('cover', -16.3, 0, -5, 1.4, 1.5, 14), box('cover', 16.3, 0, -5, 1.4, 1.5, 14),
+    box('cover', 8, 0, -2.5, 3, 0.5, 3), // below the dummy that shoots
+    box('cover', -13.5, 0, 8, 4, 1.6, 5), box('cover', -13.5, 0, 12, 4, 3.4, 3), box('cover', 13, 0, 9, 5, 1.6, 5), // to jump on
+  ],
+  spawns: [[v3(8, 0.5, -2.5), v3(0.95, 0, 0), v3(-7.5, 0, -1.5)], [v3(0, 0, 10)]],
+};
+
+/** The round mat to practise blocks on, in front of the dummy that shoots. x and z: its middle, w: how wide. Clear of the way from the start to that dummy, so that nobody is shot at by accident. */
+export const MAT = { x: 5.5, z: 4.5, w: 2.8 };
+
+/** Without the box, which only holds other cards, and Plagiarism: the dummies have nothing to copy. */
+export const RANGE_CARDS = CARD_IDS.filter((id) => id !== 'box' && id !== 'copy');
+/** Seconds over which the damage is measured. */
+const MEASURE = 3;
+/** One stands, one moves, one shoots. */
+const [MOVES, SHOOTS] = [2, 3];
+/** Metres to each side, steps for the whole way there and back, steps between two shots, and steps on the mat before the first one. */
+const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
+/** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */
+const SHOT_DAMAGE = 10;
+
+/** No rounds: whoever is knocked out is full again at once, and nobody ever wins. */
+class RangeMatch extends Match {
+  private homes: V3[];
+
+  constructor(seed: number) {
+    super({ ...cleanRules({ teams: [0, 1, 1, 1], help: false, timeLimit: 0 }), rounds: 1e9, fights: 1e9 }, seed);
+    this.homes = this.players.map((p) => copy(p.pos));
+    this.phase = 'fight';
+    this.players[SHOOTS].stats.damage = SHOT_DAMAGE;
+    for (const p of this.players) this.ready(p);
+  }
+
+  override get arena(): Arena { return RANGE; }
+
+  /** Whether the player is on the mat. A jump there counts too, or it would start the wait for the next shot again. */
+  get onMat(): boolean { const [{ pos }] = this.players; return hypot(pos.x - MAT.x, pos.z - MAT.z) < MAT.w / 2; }
+
+  /** Where a player belongs now. */
+  spot(id: number): V3 {
+    const at = copy(this.homes[id]);
+    if (id === MOVES) at.x += WAY * (Math.abs(((this.clock / WAY_STEPS) % 1) * 4 - 2) - 1);
+    return at;
+  }
+
+  /** Cards that need a won fight or its start work from the beginning. */
+  protected override ready(p: Player): void {
+    super.ready(p);
+    p.fx.lap = Math.min(1, p.stats.lap);
+    p.fx.early = p.stats.early ? POWER.earlyTime : 0;
+  }
+
+  override step(cmds: Cmd[]): void {
+    super.step(cmds);
+    this.players[SHOOTS].ammo = GUN.ammo; // it never reloads, so the first shot always comes in time
+    for (const p of this.players) if (p.id && p.pos.y < FALL.y / 2) this.die(p, null); // a dummy would never find the way up again
+  }
+
+  /**
+   * Everything that belongs to a knock-out happens, but nobody is ever away: while a dummy was out, strong shots did hardly more damage per
+   * second than weak ones. A dummy keeps its burns and marks, but gets a new piano, and the other bullets of the same shot still hit it.
+   * The player keeps what the cards have collected, and what counts once in a fight is there again.
+   */
+  override die(p: Player, from: Player | null): void {
+    super.die(p, from);
+    p.alive = true;
+    if (p.id) { p.hp = p.stats.maxHp; p.fx.piano = 0; }
+    else {
+      const { kept, keep, vacs, pep, pepT } = p.fx;
+      this.ready(p);
+      Object.assign(p.fx, { kept, keep, vacs, pep, pepT });
+    }
+    this.moveTo(p, this.spot(p.id));
+  }
+
+  /** Gives the player these cards. They count at once, with full health. */
+  deal(cards: CardId[]): void {
+    const [p] = this.players;
+    p.cards = cards;
+    p.stats = this.statsNext(p);
+    this.ready(p);
+    this.moveTo(p, p.pos); // whoever has grown in a narrow place goes aside
+  }
+}
+
+export class RangePlay extends LocalPlay {
+  declare readonly match: RangeMatch;
+  /** While the player chooses cards, nobody shoots at them. */
+  quiet = false;
+  /** For how many steps the player has been on the mat. */
+  private waited = 0;
+  private hits: [step: number, damage: number][] = [];
+
+  constructor(seed: number) {
+    super(new RangeMatch(seed), []);
+    this.seats = this.match.players.slice(1).map(({ id }) => ({ next: () => this.dummy(id) }));
+  }
+
+  /** Damage to the dummies per second. A hit counts in full, also beyond the health that was left. What the field below does to them is not the player's. */
+  get perSecond(): number { return this.hits.reduce((sum, [, damage]) => sum + damage, 0) / MEASURE; }
+
+  override step(mine: (m: Match) => Cmd): GameEvent[] {
+    this.waited = this.match.onMat && !this.quiet ? this.waited + 1 : 0;
+    const events = super.step(mine), { clock } = this.match;
+    for (const e of events) if (e.type === 'hit' && e.by === this.me && e.id !== this.me) this.hits.push([clock, e.damage]);
+    this.hits = this.hits.filter(([at]) => (clock - at) * DT < MEASURE);
+    return events;
+  }
+
+  get cards(): CardId[] { return this.match.players[this.me].cards; }
+
+  /** Whether one more of this card is possible. All that an offer would hide may be tried here. */
+  fits(id: CardId): boolean {
+    const { family, max } = CARDS[id];
+    return this.cards.length < MAX_CARDS && this.cards.filter((c) => CARDS[c].family === family).length < max;
+  }
+  take(id: CardId): boolean {
+    if (!this.fits(id)) return false;
+    this.match.deal([...this.cards, id]);
+    return true;
+  }
+  /** Takes away the newest copy of this card, or all cards. */
+  drop(id?: CardId): void {
+    const at = id ? this.cards.lastIndexOf(id) : -1;
+    if (!id || at >= 0) this.match.deal(id ? this.cards.filter((_, i) => i !== at) : []);
+  }
+
+  /** Dummies look at the player, and walk back when something has pushed them away. */
+  private dummy(id: number): Cmd {
+    const { match } = this, [me] = match.players, p = match.players[id], from = eye(p), spot = match.spot(id);
+    const x = spot.x - p.pos.x, z = spot.z - p.pos.z, far = hypot(x, z), pace = far < 0.1 ? 0 : Math.min(0.6, far) / far;
+    const stuck = far > 1 && hypot(p.vel.x, p.vel.z) < 1; // something is in the way
+    return {
+      moveX: x * pace, moveZ: z * pace, jump: p.grounded && (stuck || (spot.y > p.pos.y + 0.1 && far < 2.5)), block: false, reload: false,
+      aim: add(from, scale(norm(lob(sub(centre(me), from), GUN.bulletSpeed, GUN.bulletGravity)), 20)),
+      fire: id === SHOOTS && this.waited % SHOT_STEPS === FIRST_SHOT,
+    };
+  }
+}
