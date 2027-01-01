@@ -323,7 +323,7 @@ export class View {
     this.world.arena.follow(clock, m.panes, this.fx.calm);
     this.cat.update(clock, this.spots[this.watch], ({ min, max }) => m.players.some(({ alive, pos }) => alive && pos.y < -1 && pos.x > min.x && pos.x < max.x && pos.z > min.z && pos.z < max.z), this.camera.position, time, dt, this.fx.calm);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
-    for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
+    if (dt > 0) for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.drawFpGun(mine, menu, dt, time);
     for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);

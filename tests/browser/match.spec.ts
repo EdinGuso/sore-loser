@@ -149,6 +149,24 @@ test('the picture is drawn only while somebody can see it change', async ({ page
   expect(await drawn(), 'pause over the card pick').toBe(true);
 });
 
+// Bug (2027-01-01): in a pause alone, moving floors went on to make sparks, which stood still in the air and piled up until other effects had no room.
+test('no sparks pile up in a pause', async ({ page }) => {
+  await openFrozen(page, '/?intro=0&teams=2');
+  await page.click('#play');
+  await page.evaluate(`game.lobby.setOptions({ arenas: ['Pistons'] })`);
+  await page.click('#go');
+  await until(page, 'game.match.phase === "fight"', 5);
+  const sparks = (): Promise<number> => page.evaluate('game.view.fx.heat = 1, game.view.fx.parts.length');
+  // Long enough for a floor that moves.
+  await until(page, 'game.view.fx.heat = 1, game.view.world.arena.wakes.length > 0', 10);
+  await page.evaluate(`dispatchEvent(new Event('blur'))`);
+  await page.clock.runFor(100);
+  const before = await sparks();
+  await page.clock.runFor(3000);
+  expect(await page.evaluate('[game.mode, game.view.world.arena.wakes.length > 0]')).toEqual(['paused', true]);
+  expect(await sparks()).toBe(before);
+});
+
 // Bug (2026-12-31): while a match waited for somebody, lifts and buses went back and forth by up to 6 cm on screens with more than 60 pictures a second.
 test('nothing in the arena trembles while a match waits for somebody', async ({ page }) => {
   await fight(page);
