@@ -4,7 +4,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 ## 0.39.0 (2027-01-01)
 
-- Who falls off comes back more often in five arenas, and a fall costs as much as before. The numbers are in docs/research/arenas.md.
+- Whoever falls off gets back up more often, above all in Bad Neighbours, Who Ate the Middle?, Snack Machine and Going Up. A touch of the energy field costs as much as before. The numbers are in docs/research/arenas.md.
 - Going Up: nobody is thrown below the street any more where it meets a house. The energy field throws people out over the nearest edge of the first platform above them, and that edge could lead below the next platform. Now it takes another edge less than 1 m away when that one leads into the open.
   This is a rule for all arenas and changes single falls in 17 others, mostly for the better. Moving the street would only have moved the place. Without the limit of 1 m, people between the houses of Bad Neighbours fell more often.
 - The energy field no longer pushes people away from a platform that stands in it, because nobody can be below that. Beside the street of Bad Neighbours the push led below the house, again and again. It helps in Flamingo Crossing and The Carpet Is Lava, too.
