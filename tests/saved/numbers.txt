@@ -609,7 +609,7 @@ ticket pierce: good pierce +2: Through cover and players | good damage 15%: More
 ticket bloom: good grow > damage 200%/s: Hits harder for each second in flight | bad damage 15%: Less damage
 ticket orbs: good damage 100%: More damage | good bulletSize 100%: Bigger bullets | flat straight: Bullets do not drop | bad bulletSpeed 60%: Slower bullets
 ticket back: good onMiss > comeBack: Missed bullets fly back | good comeBack > ammo +1: Catch them for ammo | good damage 10%: More damage
-ticket pack: good kids 3x: Small ones fly off at every wall | good damage 20%: More damage | bad kids > damage only 50%: Less damage for each small one
+ticket pack: good kids 3x: Small bullets fly off at every wall | good damage 20%: More damage | bad kids > damage only 50%: Less damage for each small one
 ticket cling: good cling 4 s: Slime on walls explodes near enemies
 ticket vampire: good onHit > health 18%: Your hits heal you
 ticket vampire.r: good onHit > health 35%: Your hits heal you
@@ -651,7 +651,7 @@ ticket lap: good cup > damage 30%, speed 15%: Win a fight: stronger in the next 
 ticket retreat: good reload > speed 35%: Reloading: run faster | good reload > airJump: And jump again | good reload 10%: Faster reload
 ticket box: flat cards 2x: 2 random common cards
 ticket sore: good onDown > ghost 3.5 s: Knocked out? Fight on as a ghost, once per fight | good ghost > onKnockOut, health 25%: Knock an enemy out as a ghost: alive again with 25% health | good damage 25%: More damage
-ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet, others make it 7% stronger each
+ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet. Each one that does not fit adds 7% damage
 ticket angle: good autoBlock 8 s: Blocks a bullet for you every 8 s
 ticket rush: good near > slow 55%: Bullets near you slow down
 ticket moon: good helper, damage 0.4x: A helper shoots for you: 0.4x the damage of your shot

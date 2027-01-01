@@ -56,7 +56,7 @@
 /* The new number is on a label like those on the tickets: a roof for better, a tip for worse. The arrow only says whether the number gets higher or lower. */
 .value b { display: flex; align-items: center; gap: 2px; } .value:is(.good, .bad) b { height: 33px; padding: 3px 4px 0; font-size: 26px; background: var(--good); clip-path: polygon(0 5px, 50% 0, 100% 5px, 100% 100%, 0 100%); } .value.bad b { padding: 0 4px 3px; color: #fff; background: var(--bad); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), 50% 100%, 0 calc(100% - 5px)); }
 .value:lang(tr):is(.up, .down) { gap: 2px; } .value:lang(tr):is(.up, .down) b { gap: 0; padding-inline: 3px; letter-spacing: -1px; } /* "0,77 sn" is longer than "0.77s" */
-.value i { width: 13px; height: 18px; background: currentColor; clip-path: polygon(50% 0, 100% 45%, 68% 45%, 68% 100%, 32% 100%, 32% 45%, 0 45%); } .value.down i { rotate: 180deg; } .value em { padding: 2px 4px 3px; font-size: 20px; font-style: normal; background: var(--gold); }
+.value i { width: 13px; height: 18px; background: currentColor; clip-path: polygon(50% 0, 100% 45%, 68% 45%, 68% 100%, 32% 100%, 32% 45%, 0 45%); } .value.down i { rotate: 180deg; } .value em { margin-left: -2px; padding: 2px 2px 3px; font-size: 20px; font-style: normal; background: var(--gold); }
 .owned { position: absolute; left: 220px; right: 220px; bottom: 16px; height: var(--size); display: flex; justify-content: center; align-items: center; gap: 12px; --size: 70px; } .owned.small { --size: 56px; gap: 8px; } .owned .rest { font-size: 26px; }
 
 /* The others who pick at the same time, left of the eyes. No gaps, so that a card stays while the mouse goes from one to the next. */

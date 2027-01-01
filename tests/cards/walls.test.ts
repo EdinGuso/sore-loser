@@ -284,14 +284,15 @@ test('slime, the burst of Vacuum Cleaner and the small ones of Family Pack are h
     ['ring', ['sale'], { child: true, look: LOOK.sale, blast: 0 }, false], ['kept', ['change'], { child: true, look: LOOK.kept, blast: 0 }, false], ['piano', ['piano'], { child: true, look: LOOK.piano, blast: 0 }, false],
   ];
   for (const [name, cards, more, counts] of what) {
-    const m = fight('Crossing', [[...cards, 'one', ...HIT]], { health: 300 }), [p, q] = m.players;
+    const m = fight('Crossing', [[...cards, 'one', 'vampire', ...HIT]], { health: 300 }), [p, q] = m.players;
     put(m, v3(0, 35, -20), v3(0, 0, 7));
     p.fx.moon = 9;
+    p.hp = 100;
     Object.assign(p, { ammo: 0, reloadT: 0.9 });
     shot(m, v3(1.5, 0.8, 7), v3(-30), more);
     for (let i = 0; i < 4; i++) step(m);
     assert.ok(q.hp < 300, `${name} did not hit`);
-    assert.deepEqual([...marks(q), p.reloadT === 0], Array(4).fill(counts), name);
+    assert.deepEqual([...marks(q), p.reloadT === 0, p.hp > 100], Array(5).fill(counts), name);
   }
 });
 

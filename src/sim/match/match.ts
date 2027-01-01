@@ -9,7 +9,7 @@ import type { Box, V3 } from '../math.ts';
 import { Boxes, carry, gravityAt, poses } from '../mechanics.ts';
 import type { Panes } from '../mechanics.ts';
 import { copied } from '../cards/offer.ts';
-import { noFx, onDown, soften, swapPlaces } from '../cards/powers.ts';
+import { counts, noFx, onDown, soften, swapPlaces } from '../cards/powers.ts';
 import { applyRules } from '../rules.ts';
 import type { FunId, Rules } from '../rules.ts';
 import { scoreBefore, underWay, does, solid, centre } from './state.ts';
@@ -255,14 +255,14 @@ export class Match {
     }
   }
 
-  /** shot: the bullet that did it. The lifesteal of whoever sent it counts, unless a card made it. */
+  /** shot: the bullet that did it. The lifesteal of whoever sent it counts, unless it is no hit for their cards. */
   hurt(p: Player, damage: number, dir: V3, from: Player | null, shot?: Bullet): void {
     if (!solid(p) || this.phase !== 'fight' || this.predict) return;
     damage = soften(this, p, damage, from);
     const cost = Math.min(damage, p.hp);
     p.hp -= damage;
     if (poses(this.arena, p)) p.fx.still = 0; // also when it does not push
-    if (shot && !shot.child && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
+    if (shot && counts(shot) && from && from.team !== p.team) this.heal(from, damage * from.stats.lifesteal);
     this.events.push({ type: 'hit', id: p.id, by: from ? from.id : null, pos: centre(p), dir, damage, cost, ...(shot && !shot.child && shot.by === shot.owner ? { shot: shot.first ?? shot.id } : {}) });
     if (p.hp > 0) return;
     p.hp = 0;
