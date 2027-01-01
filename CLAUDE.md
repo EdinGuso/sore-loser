@@ -1,6 +1,6 @@
 # Sore Loser
 
-Browser arena shooter, one against one up to 4 against 4. README.md has the commands, the rules and the file map. Read ROADMAP.md at the
+Browser arena shooter, one against one up to 4 against 4. docs/README.md lists all documents, src/README.md is the map of the code. Read docs/ROADMAP.md at the
 start of every task: it has the next steps in order and the known bugs.
 
 ## Workflow
@@ -21,10 +21,10 @@ start of every task: it has the next steps in order and the known bugs.
   meant, and say so in the pull request.
 - Suggest balance changes (damage, speed, card effects, bot strength), but change numbers only when the
   owner has approved them.
-- Follow-ups and bugs that are not fixed right away go to ROADMAP.md, after asking. In this project it
+- Follow-ups and bugs that are not fixed right away go to docs/ROADMAP.md, after asking. In this project it
   replaces the owner's private follow-ups list. The repository is public: tell the owner about a security
   problem privately instead of writing it down, and never store anything personal.
-- Record decisions in CHANGELOG.md with date and reason, and numbers or sources in docs/research.md.
+- Record decisions in docs/CHANGELOG.md with the reason, below the version that they come with, and numbers or sources in docs/research/.
   In a merge git keeps the changelog lines of both sides: look for lines that stand there twice afterwards.
 
 ## How much code to write
@@ -87,7 +87,7 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - New effects need a weaker version for `calm`.
 - A new mechanic of an arena needs a line in src/view/lines.ts. The type-check names it when it is missing.
   An arena with a trick of its own gets its own line there, by the `skin` of its blocks. Nothing names it.
-- A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. A test names an arena without one, not one with an old photo. Nothing names its missing row in README.md.
+- A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. A test names an arena without one, not one with an old photo. Nothing names its missing row in docs/play/arenas.md.
 - The papers beside the card pick show a value when it is a number, counts always (every shot, hit or block) and grows with more cards.
   Then its entry in `VALUES` also gets `part`, `words` and `say`. Nothing names it when they are missing.
 

@@ -40,7 +40,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check:browser
-      # Shows step by step what the browser did, see "Checks" in README.md.
+      # Shows step by step what the browser did, see docs/develop/checks.md.
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

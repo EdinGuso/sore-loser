@@ -1,8 +1,12 @@
 # Changelog
 
-Decisions and their reasons, newest first. Pull requests hold the details of each change.
+Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
-## 2027-01-01
+## 0.35.0 (2027-01-01)
+
+- The documents have a new order (owner), because the README had 339 lines. It is now for somebody who opens the repository for the first time, with pictures. All others are in docs/, one file for one reader and one question. The text was moved and not rewritten, so that a script could compare every sentence.
+  The map of the code is src/README.md, because GitHub shows it to whoever opens that folder. Research is split by subject. The changelog stays one file and is sorted by version instead of by day (owner), as in most projects. A script found the version of each entry in the history.
+  CLAUDE.md stays at the top. It would also work in .claude, but people and tools look for it there first. The pictures of the README are on the branch pr-media, so they cost nothing in `main`.
 - A mouse with a red right button stands on the shield until somebody has blocked once (0.35.0). A newcomer found running and shooting by habit, but blocking only by accident. The game need not know who is new: the browser remembers the first block, so people who have played before see the mouse once more, too.
   It counts when the key was pressed and a shield came up, so not in the 3, 2, 1 and not when a bot helps out. It is not there during the introduction of an arena, because both at once is confusing, nor while the shield loads or somebody watches a teammate. Signs for the other keys were left out, and the owner feels that there is a better way to teach new players, so that is on the roadmap.
 - The host reads above GO in one sentence what the chosen mode is about. Guests could read it all the time, the host only by resting the mouse on a face. An empty team, the code to send and people who are still asleep come first, and rules of your own have no sentence. When everybody is ready, both stand there, or a host with friends would never see it.
@@ -10,7 +14,8 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   The middle stall of the large Occupied has a door of glass and no other way in, so three bots would have needed 90 instead of 13 seconds for somebody who stands still in there. Now the lift pad beside it leads there: a pad also leads to places that nothing else reaches.
 - The barbecue is no longer an idea for an arena (owner).
 
-## 2026-12-31
+## 0.34.2 (2026-12-31)
+
 - Whoever comes by a link sees the note about flashes and shaking on the page to join (0.34.2). It was only on the start screen, but counted as read there. Settings and controls can be opened on that page too, because the note names the settings. Everybody sees it once more, because nobody can tell any more who had really seen it.
 - The award Sore Loser goes to whoever has the most cards, with a tie to the team that lost. It was given last, and nobody gets two awards: in 30 of 150 matches between bots the number was not the highest, and in 60 the winner got it.
 - A name that is still being typed counts when the host presses GO. It is sent while typing, at most every 0.4 seconds, because the host ends a connection that sends too much.
@@ -19,6 +24,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The introduction of an arena no longer says "Glass:" and "Ice:" about its floor and walls, because the fun modifiers are called that now. Two other ways were to give the modifiers longer names again, or to leave the name out of their line.
 - Bots remember the ways of large players only for the arena of now. The fight behind the start screen needed 216 MB after an hour, now 37.
 - Small ones: at match point the name of the fun modifier is no longer covered, the delay stands inside of the own tooth, "The energy field is rising" says which field, and a guest no longer reads "1 rounds to win", or "The match is over" after AGAIN.
+
+## 0.34.1 (2026-12-31)
+
 - New menus (0.34.1): start, lobby, options, pause, settings and the page to join, chosen by the owner from three sketches of each screen.
 - In the lobby both teams pull at the ticket with the code. Whoever is not ready sleeps, and the words above GO say who. Every mode has a face of its own, and rules of your own are a purple creature everywhere.
 - A mode keeps the arenas and the strength of the bots that the host has chosen (owner). No mode says anything about these two. Before, a click on a mode threw them away.
@@ -29,6 +37,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - A code without a game says so on the page to join, where it can be mended. Before, a message came and then the start screen.
 - The button for the controls shows a controller instead of a question mark, so that it is clear what it is about.
 - Fix: names on the teeth of the lobby are no longer cut off at the bottom.
+
+## 0.34.0 (2026-12-31)
+
 - After a draw in which nobody did anything, the match waits until somebody does something (0.34.0). Both sides fell in the same step at the time limit, so it was a draw again and again, for good. Ending the match was the other way, but then two people who went to get a drink would lose their score and cards.
   Nothing is recorded meanwhile, or the recording would grow by 200 MB an hour with 8 players, and what moves in the arena stands still.
 - Keep the Change: kept bullets fly in a fan that is never wider than with three of them, about as wide as Scatterbrain. Before, each one made it wider: of 25 bullets 44% arrived 3.5 m away and 12% at 10 m, now all of them. The damage is the same, and bots win as often as before.
@@ -36,6 +47,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - In small windows (under 1152 x 648) the text of the card pick is larger than the rest of the screen, at least 13 pixels from 800 x 600 on. Before it was down to 10. The picture of an opened card is smaller there to make room.
 - Fix: new values stay on the papers beside the card pick in Turkish, too. "0,77 sn" is longer than "0.77s" and ran up to 14 units over the edge.
 - Fix: the red cap of Scatterbrain stays on. Its clip shape had the same name in every picture of the card, and a browser takes the first of that name, also from a hidden screen. Now each picture has its own.
+
+## 0.33.1 (2026-12-31)
+
 - The game speaks Turkish beside English (0.33.1). English stays in the code and is the key to its Turkish, so a new card, arena or text without Turkish does not build. The other way, ids and two tables, would have changed every line. The rules and the messages know no language: friends with different ones play together.
 - Turkish cards and arenas have names and jokes of their own, never word for word, and say "sen" as a friend does. Seeker is a credit offer that finds you after you change your number: the first idea, an ex who does that, is not funny for everybody. SORE LOSER stays the title.
 - The first visit is in the language of the browser: Turkish browsers get Turkish, all others English. It is changed only in the settings, not on the start screen (owner). The choices are always written English and Türkçe, so that everybody finds their own.
@@ -43,6 +57,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Large numbers say "12 bin" in Turkish and not "12 B", the short form of browsers, which many read as a billion.
 - Both fonts got the letters that Turkish needs, made from their own parts. All other letters are unchanged. Londrina Solid is a reserved name, so the changed font is called Sore Loser Small.
 - Fix: names above the card pick and in the list with Tab are no longer cut off at the bottom, where an s with a hook looked like a plain s.
+
+## 0.33.0 (2026-12-31)
+
 - Nine new arenas in which one has to jump to get around (0.33.0), because the friends who play it asked for that: The Carpet Is Lava, Flamingo Crossing, The Wave, Stuck Again, Who Ate the Middle?, Domino Effect, Flying Trapeze, Walk the Plank and Belly Flop. There are 54 now. Each has a small and a large version, a slow way that is safe and quicker ones that need a good jump. A miss costs time or height and seldom the fight. They use only what the game had before: no new rule and no new message.
 - The Carpet Is Lava: the energy field itself is the lava, so the fall is part of the place.
 - Flamingo Crossing: the river is wider than two jumps, so that nobody gets across without a bird, a leaf or a log. The leaves below the birds lie close together: with gaps between them easy bots drowned in 40% of the fights one against one, now in 6%. The birds are still the quickest way.
@@ -60,6 +77,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Fix: every lift pad has its rings. The first arena with lift pads that the page drew decided how many rings there could be, so in arenas with more pads some had none.
 - Lift pads throw with 24.6 instead of 24.5, 21.1 instead of 21 and 14.1 instead of 14, also in Dirty Dishes and Gatehouse. Such a throw came down exactly at the end of a step, where rounding decides, so guest and host did not agree: about 200 corrections a minute, now 3 at most. A test forbids such numbers.
 - Decoration is drawn before floors and walls. It lies on them, so what it covers is not worked out for nothing. No arena looks different: all 54 were compared from 8 places each, and only single pixels changed (more only below The Wave, where nobody is). Stuck Again gains most.
+
+## 0.32.0 (2026-12-31)
+
 - Bots get around much better (0.32.0). Each level is nearly as strong as before: against those of 0.28.3 it wins 49 to 53% of 3000 fights, depending on the size of the teams, and the approved numbers for reaction, aim, block and dodge are the same. A first version was weaker, because it braked before every landing and whoever is slow in the air gets hit.
   Now normal bots keep 85% of their speed where nobody can fall off, hard ones all of it. Easy ones brake, or they would have become too strong.
 - Bots no longer hop on one spot. Their ways kept too little distance to the ends of walls, at a wall for two jumps they used only one, and they never gave up. After 1.2 seconds on one spot they now go back a little and try something else. They also saw an edge where two floors meet exactly at a whole metre, and hopped there, worst with 1 against 4 in Overpacked.
@@ -70,35 +90,60 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Bots that are pressed on a large floor sometimes back away over the edge (easy 60%, normal 40%, hard 20% of the times they choose where to go), because the edge had no meaning against them. They notice it as late as slime (1.2, 0.5 and 0.25 seconds) and only stop in the air until then, so they drop about 1.5 m beside the edge. A first version leapt up to 6 m out and sometimes fell three times. Hard ones nearly always save themselves with a jump. Not in overtime, and not when a fall costs half of the health they have.
 - Bots who have not seen anybody for 6 seconds go somewhere else half of the time. Two of them could run around the same block after each other for 3 minutes.
 - Bots work out the ways of an arena bit by bit during its introduction. All at once, as before, stopped the picture for up to 160 ms on a busy PC, and the better ways take twice as long. The other way, coarser sizes of bodies, would have closed ways to large ones again. Whoever takes over in the middle of a fight still does it at once.
+
+## 0.31.0 (2026-12-31)
+
 - Unpaid Intern shoots from below the ceiling (0.31.0). It floated 2.4 m above the feet, so in low rooms and for large players it was already on the next floor, shot at people there (1.6% of its shots one against one, 2.8% three against three, with bots) and did not see the enemy in the same room.
   It now stays below floors, glass and moving platforms, as the piano does, and is drawn there. Below a roof the own one is see-through, because it is beside the crosshair.
 - Switcheroo puts whoever does not fit into the new place aside, to the nearest free place, and no longer on top of what is in the way. With one Big Boy that could be the roof of Going Up, 17 m above. Up only as far as one jump, never through a wall of a closed room, and not over an edge when there is ground near. A small player who takes the place of a giant at an edge stands on the ground now.
 - Bad Neighbours has two lift pads in the street. Players above 227% could not get out of it, in the large version only through the energy field. Steps were tried and changed less for others, but giants hardly got out over them. Fights of normal bots are 7 to 12% shorter, both sides are as equal as before.
+
+## 0.30.0 (2026-12-31)
+
 - Guests hear and see all their own jumps, landings, shots and reflections, each one once (0.30.0, the messages have changed). A guest ended the countdown only when the host told it to, so the first jump of a fight had no sound (14% of the jumps from the ground at 150 ms) and the own place was put right by up to 1.75 m. Now it ends the countdown itself. Keys of events were used again: for a bullet thrown back twice, and for the first shot after a last one that did not count.
   The host's message now carries the keys, so a guest shows what it did not guess itself. What it guessed wrongly (1 to 2%) is still shown, because waiting for the host would delay every sound.
+
+## 0.29.0 (2026-12-31)
+
 - Occupied: steam rises above the tiles where the walls go on, so that everybody sees why bullets and people stop there (0.29.0). Rows of round puffs, chosen over soft mist, in which one did not see the border. With calm effects it is slower and thinner. At two against two nobody begins in the line of fire any more: two places are swapped. Bots with cards hit somebody in the first second in 16% instead of 68% of these fights.
 - Going Up: the lift hangs on cables. The post below it looked like cover and let every shot through. A plate comes up in the shaft with the lift, as below the paws of The Cat, so nobody who falls into the shaft is thrown under a house by the field again and again. The way out through the field could not be mended: the lift closes the hole before the throw arrives. Bots do not see the plate as a floor, or they would go and stand on it.
 - The sofa is drawn nearly as high as it stops shots, in Going Up and Bad Neighbours.
 - Market Day is golden now. Its sky was yellow at less than half of its light, and dark yellow is brown, so no other yellow would have helped. An arena can now have a low sun (`sun` in its palette): a bright pale sky, light from the side, rose shade. It stands beside the arena, so that no team looks into it more than the other. The blocks became stalls and boxes of fruit.
+
+## 0.28.5 (2026-12-31)
+
 - Heavy fights are cheaper to draw (0.28.5). Many explosions in one step made thousands of particles although only 2,200 fit, up to 48 ms in one picture. Now at most 1,600 are made in a picture, and a knock-out always has all of its sparks. While pictures are slow there is also less room for flat pictures and shells.
   A plain limit hid explosions in wild fights, so the star and the ring that show their place and size stay for a tenth of a second, once per place. While pictures are fast, few explosions look exactly as before.
 - The arena groups Small and Large are gone, because most arenas have two sizes and those that do not fit are left out anyway. Old choices stay as a list of arenas. The chosen word in the options stays readable under the mouse (it was yellow on yellow), and chosen arenas that do not fit the teams are easier to read.
+
+## 0.28.4 (2026-12-31)
+
 - A hit has a new marker (0.28.4): one hard, thin tick of metal. The two dry clicks came too late and too quiet, the slap of the hit covered them. The own slap is a little quieter for it, and pellets within 0.07 s are one tick. Whoever knocks somebody out hears two short notes on top, higher with every quick one.
   The owner chose both by ear, out of nine sounds for a hit and four for a knock-out.
 
-## 2026-12-30
+## 0.28.3 (2026-12-30)
+
 - The second click of a double click counts only on the same button (0.28.3). It hit whatever the first click had just brought to this place: BACK after JOIN AGAIN, GO after OK in the options, and the next player after the cross that removes one. One rule for the whole page instead of an exception for each pair, so new screens have it, too. Fast clicks on the same button all count, whoever goes on clicking gets through after half a second, and keys and screen readers are not affected.
 - The arena group Calm no longer says that nothing throws you back, because 8 of its 12 arenas have lift pads.
 - The browser tests notice an end screen that stays open after AGAIN, empty or wrong numbers on it, and a camera that stands still in a fight.
+
+## 0.28.2 (2026-12-30)
+
 - Less code in the pictures, the sounds and the menus (0.28.2). Nothing looks, sounds or feels different: all sounds are the same bit for bit, and all arenas and the screens were compared before and after.
 - Length and finish of a sound are values beside its recipe. One place makes the empty track and closes the end, so a new sound cannot forget it.
 - The camera has its own file, so its mistakes are found without a browser. Four slow browser tests became quick ones.
 - First person shows the gun of the own character. Before, the game built the whole outfit a second time for it, and that is where the bug with the missing gun came from. New parts and copied cards look there as before.
 - The type-check names a setting that is missing on the options screen. Before, it was forgotten without a message.
+
+## 0.28.1 (2026-12-30)
+
 - Every card is described only once (0.28.1). It had a second set of words that no player ever saw and that only a test read. Now the finished tickets stand in `tests/numbers.txt`, where a wrong number is a line of its own: of 63 planted ones the old test and the new list both notice 63. A changed word on a ticket needs `npm run fingerprints:update`, too.
 - Recordings from before 2026-12-29 are no longer supported. 18 files of six old versions were tried, and none replayed, because arenas and cards have changed since.
 - All that the screen says about a value of a player stands in one table, and which events only the host decides in another. The type-check names what is forgotten there, and in the states that a guest takes over.
 - Bug tests start a fight with `tests/fight.ts` instead of building it by hand each time. Five tests that a neighbour covers are gone, and two bug tests have moved into the ones that test the same rule, agreed by the owner. Of 72 planted mistakes the shorter tests notice the same ones as before.
+
+## 0.28.0 (2026-12-30)
+
 - The start of a match, who has left, who is back and whether the host looks at another window come with the list that everybody gets after each change anyway (0.28.0, so everybody has to reload the page). Before, these were five kinds of messages, and messages can overtake each other: when the host stopped a match right after its start, a guest could sit in the match that was over.
   Now the newest list is always right. In 4000 random lobbies with late, mixed-up and doubled messages the old way left wrong names, wrong bots or a match that was over on some screen, the new one on none. In the right order both ways tell everybody the same news. A list during a match of 8 grows from about 0.8 to 1.2 kB, and one goes out about every 2 seconds.
 - A guest who joins or comes back while the host looks at another window hears of it, too.
@@ -109,12 +154,18 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The match state has the number of the starting card that is picked now. The counter guessed it from the cards before, and was one too high when everybody had taken a Mystery Box, which is two cards. All fingerprints changed, but only because of the new number: without it they are the same as before.
 - What Plagiarism copies is worked out for the picture only when somebody has a new card, no longer in every picture.
 - The signs for a bad connection stay at the start of a team match, and the podium is freed from the memory of the graphics card after a match.
+
+## 0.27.3 (2026-12-30)
+
 - After a merge, the tests do not run a second time when `main` has exactly the files that passed on the pull request (0.27.3). Players get a new version after 1 to 2 minutes instead of 12 to 13, as estimated from earlier runs. In doubt the tests run, and starting the workflow by hand always runs them. The jobs `Rules` and `Browser` themselves always run, because GitHub counts a job that is left out as passed. This needs the rule on GitHub that a branch is up to date before a merge.
 - The rules look only at blocks near a player, and the values of a player are worked out once for each card offer. Matches and offers stay exactly the same, but every check and the browser of a guest have less to do.
 - The checks without a browser run at the same time. The check for fair online play stops after a third of its fights when host and guest win about equally often. The price, approved by the owner: when the host really wins 55.7%, that is noticed in 82 instead of 86 of 100 cases.
 - `check:sim`, where bots played normal matches, is gone. 11 mistakes were planted, and the normal tests noticed every one that it noticed. The slowest tests do fewer steps and still notice the same planted mistakes.
 - The browser tests hardly draw any pictures any more, except the two that open every arena. Most of them look at words, places and clicks, and drawing took about half of their time. A failed test keeps its pictures and errors, but no copies of the page and no network traffic, because Playwright has one setting for both.
 - Git keeps the changelog lines of both sides in a merge, because this file stopped more merges than any other. A line that both sides have changed can then stand here twice, so look over it afterwards.
+
+## 0.27.2 (2026-12-30)
+
 - 20 sounds are new (0.27.2). The owner listened to all 76, found 20 of them annoying, too loud or not quite right, and chose each new one out of three. Everything is still made by code.
 - The normal shot is a little quieter and clearer, because it is heard most and sounded damp. Large bullets are quieter, explosions scratch less, and the fanfare for a yellow card is softer and shorter. The last bullet of Last Word and the loaded One and Done have more punch.
 - Straight Answer has a rifle of its own instead of a small crack on top of the normal shot. Up to twelve of them sound at once, twice as many as of the normal shot, because its echo is long and others would be silent.
@@ -124,15 +175,24 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The Cat sounds like a real cat, made by code and not recorded. Her two meows, of a house cat and of an old tomcat, take turns. After a purr as large as a house comes a small happy "mrrr?", which is the joke.
 - The piano of Special Delivery jingles with its keys while it hangs, and they run down when it falls. It is heard from below it, so for whoever stands there the fall is not quieter than the hanging.
 - The silence at the end of every sound is cut off. It took 1.5 MB and one of the 24 places for sounds.
+
+## 0.27.1 (2026-12-30)
+
 - The size of the crosshair can be set from 50 to 150%. Only the size, no shapes and colours, decided by the owner.
 - Small faults on the screen are gone: the crosshair that was missing in Anger Management after leaving a countdown, old words over the next introduction, GO over the words beside it, long notes that disappeared too soon (now 60 ms for each letter, 2 to 6 seconds), "better cards" behind
   the eyes, award papers that did not fall, a long arena name over the "+3" beside it, names of opponents that were missing up close or stood above dolls, and patterns that flickered in Hourglass, Going Up, Pop-up Book and Sock Drawer.
 - Laundry Day counts as wild and not as calm, because a gust lifts its sheets. Whoever had chosen one of these groups before sees a number of arenas until they click the group again.
 - The mode Quick no longer promises two minutes: bots need about 111 seconds one against one and 164 seconds with 4 against 4.
+
+## 0.27.0 (2026-12-30)
+
 - Everybody can change their name in the lobby, because who came by a link never saw the start screen where it is set. A match keeps the names it has started with, so that nobody turns into somebody else in the middle of it. Whoever comes back does so under the name from before, also in another tab, and somebody new who takes over a bot plays under their own name.
 - Corrections of up to 12 metres glide in about 0.3 seconds, because people felt thrown back after a stutter. Before, everything over 4 metres was a jump. A new fight, swapped places, and longer or walled ways are still there at once. Only the picture glides, the rules do not know of it.
 - A sign shows whose connection stutters. The host decides, because only it can compare its guests: when all wait at the same time, it is the host itself. With only one guest nobody can compare, so both get the sign when both directions fail. Whoever takes over a player begins without a sign, because the one from before belongs to another connection.
 - Guests read that the host has ended the match, and that only the host sees their internet address. Open lists in the options close with the Tab key. The keys 1 2 3 go by their place, so they work on French keyboards.
+
+## 0.26.0 (2026-12-30)
+
 - Sore Loser is about revenge, decided by the owner: 3.5 seconds as a ghost instead of 2.5, and whoever knocks somebody out in that time is back with 25% health. Before, a ghost could at best make a draw, and 10 to 14% of the fights ended in one. Now it is less than 1%.
 - Special Delivery is one large, fast piano for an opponent who drops below half health, once for each opponent and fight, decided by the owner. The rain of pianos every 4 seconds hit only 10% of the time and was annoying more than strong. It comes for whoever drops
   below half, however that happened. First it hangs 6 m above their head for 0.65 s, with a growing shadow and a sound, and follows them, also decided by the owner: when it fell at once from 15 m,
@@ -141,6 +201,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The hit rate at the end counts every fired bullet once at most, directly or with its blast. Fire, helpers and blocked bullets counted before, so it showed up to twice the truth. An echo is a shot of its own.
 - The award Sharp Eye needs a hit rate of 10% instead of 35%, decided by the owner. With the right rates nobody reached 25%: four people had 3 to 11% on the first evening with friends, and the best of two bots 10 to 18%.
 - The papers of the card pick count gravity, Moon and the option for falling. "Better cards" is not shown when only simple cards are allowed, because then nothing gets better.
+
+## 0.25.0 (2026-12-30)
+
 - All numbers of the cards, the arenas and `src/sim/config.ts` are saved as a readable list in `tests/numbers.txt`, next to the fingerprints and updated with the same command. The eight fixed matches meet 33 of 75 cards and 36 of 46 arenas, and Blank Cheque
   with ten times its bonus passed every check. A fingerprint also only says that something changed, not what. Names, texts and colours are not in the list, or every change of looks would need an update.
 - `check:arenas` plays without the time limit. In teams the energy field ended the fights before the check could complain, so it passed even with bots that only stood still. It also fails when bots in teams stand still for 5 s more than 1.2 times per fight: today they reach 0.6 at most, and one of six who never moves makes it 1.8 or more.
@@ -161,6 +224,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Whoever is coming back sees their own team on the left and its points first, as in the match, and reads it when the match ends before that. After a lost connection one button joins the same game again. The code is still there, too, even after loading the page again.
 - Whoever reloads in the lobby is in the same team again. A guest who played with the host against bots came back as an opponent.
 - A guest whose connection was given up reads that it was lost, and not that the host has left the game.
+
+## 0.24.1 (2026-12-30)
+
 - The faults that hurt most in the first evening with friends (0.24.1). The rules and the online messages stay as they were.
 - The host is asked before something ends for friends: with the door in the pause, the door on the end screen, the arrow in the lobby and the button that ends the match. One click on a door closed the game for everybody, and it only said "Leave the game". It is a
   pop-up with the safe answer chosen first, decided by the owner. The second click within four seconds that ended a match before is gone, so there is one way of asking and not two. Nobody is asked while no friend is there, and guests who leave are not asked either.
@@ -174,7 +240,8 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Perfect Timing may double a bullet again and again between two shields, up to 32 times the damage was seen. It stays, decided by the owner, because it is rare and funny.
 - The next pull requests are chosen from the play test and a review of the whole game, see ROADMAP.md.
 
-## 2026-12-29
+## 0.24.0 (2026-12-29)
+
 - Tidier options, approved by the owner. The rule: numbers are for fine tuning, fun modifiers are for extremes, and nothing exists twice. The page has two groups with a line between them, and everything stays visible.
 - Gravity goes from 60 to 120% instead of from 40%, because 40% was the same as Moon. Moon stays as strong as it was. The option for damage is gone: 200% damage did nearly the same as 50% health. So is the setting for a dash, which nothing used.
 - One option for how good the cards are instead of "card luck" and "which cards", which could contradict each other. Better and The best have the chances of the old luck Wild. With the normal ones, The best showed legendary cards less often than Better (12% and 39% of the offers), so the owner chose the same chances. The old luck High is gone.
@@ -182,6 +249,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Options that an older version has saved are ignored when they are gone, and too little gravity becomes 60%. A saved mode Moon or Sniper turns into own rules.
 - The list of arenas is sorted by name, has seven columns and ends above the OK button with 46 arenas. With 33 its end was already below the edge. For how many players an arena is made stands in the line below, together with its words. The arrow keys move through the list.
 - Guests can open all options to read about them, also the arenas. Before, the buttons were switched off for them.
+
+## 0.23.0 (2026-12-29)
+
 - The third dummy of Anger Management shoots only while somebody is on a round mat in front of it, decided by the owner after a play test: it shot from the moment one came in, also at people who only wanted to try a card.
   The first shot comes one second after stepping on, so that one is ready. The mat is 7.4 m away from the dummy, off the straight way from the start to it, and whoever is knocked out comes back beside it and not on it.
 - The mat shows a shield and lights up green while somebody is on it. Nothing on it moves, because light that runs inwards or upwards means a lift pad. A jump on it does not stop the shots, or every jump would start the wait again.
@@ -190,6 +260,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   of a shot is the Vacuum Cleaner, so its burst now stands for all of them. Without more bullets nothing changes. A lucky coin or the last bullet of a magazine counts once, as before.
   Adding it to a rare Scatterbrain wins 60% of the fights instead of 56%.
 - A Vacuum Cleaner never makes room for newer bullets. It waits 1.5 s for its burst, so it was the oldest of the 140 bullets a player can have in the air, and with much Scatterbrain and a quick gun or Echo Chamber it vanished without a burst.
+
+## 0.22.0 (2026-12-29)
+
 - Six new arenas in two sizes, the last of four waves: Sock Drawer, Snack Machine, Laundry Day, Waffle, Under the Bed and Squeeze Box. The owner approved a sketch of each. Barbecue from the same list is left out, its joke was too weak.
 - Sock Drawer: the drawers slide right through a huge chest between the teams. There is also a way through below the shelf in the middle, one around each end and a lift to the top, so that whoever waits in front of a drawer never has the only good
   place. The fronts of the drawers are only drawn, because a front that is a block would push large players against the wood.
@@ -202,6 +275,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Squeeze Box: the folds of the accordion are stairs with steps of 28 cm, and steps that low lift people. So a fold that closes lifts out whoever hides in it. The sketch had gaps to fall through instead, but a gap that closes squeezes people.
 - The sliding blocks of Slap Shot leave 3.05 m beside the boards. It was 2.7 m, and the largest players are 3 m wide.
 - Whoever falls off beside a thick block is thrown up by the energy field as everywhere else. They used to stand on top of the block at once. That was meant only for the rising field at the end of a long fight.
+
+## 0.21.0 (2026-12-29)
+
 - The shots of a delayed player reach back by the whole delay, at most 200 ms as before, while the nearest opponent is within 9 m, and by three quarters as before from 16 m on. The old setting was measured in open arenas. In the new closed ones people fight much closer,
   and the host won 55.7% of the fights at 150 ms instead of 49.5% now. Numbers in docs/research.md. Approved by the owner.
 - `check:fair` plays three times as many fights, because it noticed this only after two waves of arenas.
@@ -224,6 +300,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - One rule for whoever is inside a block, because something came to them or carried them there: they take the shortest way to a free place, over at most three blocks, and a step below 0.3 m lifts them. Before, several special cases did parts
   of this, and each new arena found a gap: the lift of Going Up threw people at its edge up to 21 m away. It replaces what was decided for the ship in Pop-up Book: people go aside there and not on top.
 - `check:net` plays first in the arenas that it has not seen yet. With 40 arenas the random order would have needed many more matches to see each one.
+
+## 0.20.0 (2026-12-29)
+
 - Seven new arenas, the second of four waves, all from sketches that the owner approved: Say Aaah, Pop-up Book, The Archive, Cinnamon Roll, Checkout, Overpacked and Bad Neighbours. All but Pop-up Book come in two sizes.
 - Say Aaah is a closed room, the inside of a huge mouth. The throat is only a picture, because nobody should be thrown out there. The roof is so high that the largest players fit on everything.
 - Rooms can have a roof now. It pushes down whoever changes places below it, a wall pushes back to the side somebody came from, and the rising field stops people below the roof. Before, changing places near a corner could loop for ever, and
@@ -242,6 +321,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - What comes down where the floor leaves no room lifts people on top of it now. The ship in Pop-up Book pressed very small players into the page, and they flew up to 28 m away. And whoever jumps in a gap exactly as high as
   they are keeps the feet on the floor. They used to get 0.1 mm into it, and a step to the side then put them outside of Say Aaah.
 - Fixed: bots below a platform jumped against its underside again and again, because they took a place on it for one they can reach.
+
+## 0.19.0 (2026-12-29)
+
 - Six new arenas in two sizes, the first of four waves. The owner approved a sketch of each: Doll Shop, Occupied, Last Bus, Chessboard, Dirty Dishes and Baguette. In the last four nobody sees an opponent at the start, and no place needs a jump card.
 - An arena can now have a small version for up to two players in a team and a large one from three on, as planned with the owner. The larger team decides before the match. Name, text and colours are the same,
   and nothing new is sent, because it follows from the teams.
@@ -267,6 +349,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   With many jumps in the air they also jumped again while they walked down an edge, and never got down.
 - The strength of the bots stays about as it is. A new one wins 53% against an old one, most of it in arenas where the old ones fell off. If they turn out too strong, `reactionTicks` in src/sim/config.ts is the first number to change.
 - In Doll Shop, bots do not know which one is real until the dolls stare. They see nobody through a closed door in Occupied, but feet below it. Otherwise both jokes would not work when playing alone.
+
+## 0.18.0 (2026-12-29)
+
 - A shooting range, Anger Management, on the start screen: alone, with any cards at any time and three dummies. It replaces the planned page that shows all cards, decided by the owner, because there one can read
   every card and also try what it does. Of two drawers the owner chose the one with all pictures at once.
 - The range is a normal match with other cards, places and commands, so every card does there what it does in a match. It is not recorded and never sent, because in a match nobody can change cards during a fight.
@@ -277,6 +362,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Hits on a dummy within 0.15 seconds are one number, and the range has no comic words like SPLAT. With many small bullets, a heap of numbers hid the dummy and the crosshair.
 - The dummy that shoots does 10 damage and not 25, and waits while the drawer is open. With 25 it knocked out whoever tried something every 6 seconds.
 - Victory Lap and Early Bird work in the range from the start and again with every new card, because nobody wins or starts a fight there.
+
+## 0.17.0 (2026-12-29)
+
 - Whatever else a player does grows with the damage of a whole shot, decided by the owner: Unpaid Intern 40%, Special Delivery 2.2x, Excuse Me 1.4x, Do Not Disturb 0.5x, Heavy Landing 0.32x to 1.4x.
   They had fixed numbers, so they were worth less with every other card. Without other cards they are what they were, only Unpaid Intern does 10 instead of 8, because it felt too weak, and Do Not Disturb 12.5 instead of 12.
 - It counts the whole shot with all its bullets and not one bullet, because Scatterbrain makes each bullet weaker and would have made these cards weaker than before. Bonuses that come and go count too,
@@ -291,6 +379,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   words come on the side towards the middle.
 - A round question mark shows where pointing helps: on the receipts, on each card of a board with five or more, and at the heads while choosing. Not chosen: a folded corner, because it needs the room beside the last
   numbers, and one sign for all cards, because it does not say where to point.
+
+## 0.16.0 (2026-12-29)
+
 - Plan for the arenas, set by the owner after three free explorations with 23 ideas: 26 new ones in four waves. Ideas that need hard new mechanics stay out, because they bring new bugs. That also ends ramps and slides: the game
   knows only straight blocks. Simple arenas get two sizes, otherwise one against one and 4 against 4 would need about twice as many.
 - The card pick shows all 22 values, always and each in its own place, on two receipts beside the cards: gun and you on the left, bullets and block on the right.
@@ -307,6 +398,10 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The mouse stays free on a board with five or more cards, and only there, because only there pointing does something. The page takes it once with the own click
   or key and lets it go again: browsers give it back for the fight without a click only when the page itself has let it go before. When that fails, the usual hint asks for a click.
 - Spread is the width of a shot 10 m away, 0.1 m for the normal gun. As a percentage it was 933% with one card, which nobody can imagine.
+- Where a limit is left, the card pick says MAX.
+
+## 0.15.0 (2026-12-29)
+
 - Every card gives exactly what it says, decided by the owner. "+100% damage" used to count from the starting value, so for somebody with other damage cards
   it was +50% or less: 17% of the offered cards gave more than a fifth less than their ticket said. Now every percentage multiplies, also the bonuses that come and go.
   They used to add up, with limits, so that long matches stay playable. The owner prefers late rounds that get wild.
@@ -322,7 +417,6 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - Vampire, Echo Chamber and Spicy Rounds still add up. They give a share of the damage, so two of them give exactly two shares.
 - The gun shoots and reloads exactly as fast as the card pick says. The time between shots was rounded up to whole steps: 6.7 instead of 7.5 shots a second with an epic Trigger Happy.
   What is left of a step counts for the next shot, but only while the button is held, so nobody saves up shots.
-- Where a limit is left, the card pick says MAX.
 - Slow News makes bullets twice as large and not three times. Three copies made a bullet 9 m wide that hit through walls, and five won 95% against cards of the same tiers, now 65%.
   The damage stays at +100%, because less of it changed nothing.
 - After every block there are at least 0.7 s without a shield. With five Quick Guards the next block began before the last one was over, so nobody could hit that player. A bot
@@ -352,11 +446,15 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   ended, and the highest platform is at 15 m.
 - Bonuses of many copies end at a factor of 1,000,000,000, and a message holds no number above 3 * 10^38. Beyond that a guest refused every state and stood still.
 
-## 2026-12-28
+## 0.14.0 (2026-12-28)
+
 - A jump never makes anybody slower. It used to set the speed upwards, so pressing it when the energy field or a lift pad threw somebody up took most of the
   throw away: -7.1 m instead of 3.8 m, and whoever pressed it all the time never came back. Now such a jump waits, and stays for later when it comes too early.
 - Bullets are drawn on a straight way from the gun to where they really are, which they reach after 10 m. They still start at the head, so what they hit is the
   same. Slime on a wall is drawn where it is from the start.
+
+## 0.13.0 (2026-12-28)
+
 - New order of the next tasks, set by the owner after more matches with friends: two quick fixes, cards that new players understand, and about 30 arenas for
   every team size, because a match of 1 against 1 repeats its 9 arenas. Then tidier options, returning players, free-for-all and what the host can do.
 - There will be no dash: players are fast enough. Returning players moved from high to middle, because nobody has lost the connection in a match so far.
@@ -373,17 +471,29 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The news about a legendary card only comes to those who still choose. For everybody else the ticket is on the screen.
 - The match behind the menu skips the introduction and the taken cards, because nobody would know what it waits for.
 - Recordings from before the introduction play without it.
+
+## 0.12.0 (2026-12-28)
+
 - Bullets fall 1.1 m on 20 m instead of 38 cm, chosen by the owner after the first play test with friends: shots felt almost straight. The crosshair stays
   where it is, and 5 m away a shot still hits what it points at. Neither light air nor the gravity option changes the fall, as before.
 - What aims by itself reckons with the fall: the moon of Unpaid Intern and blocked bullets, also after Switcheroo, which should still fly back to whoever fired them. Pianos keep their old fall.
 - Bots expect only two thirds of the fall. That makes them exactly as good as before. With all of it, the hard ones would hit twice as often on 30 m.
 - The backgrounds are calm, also chosen by the owner after the play test: they distracted from the fight. Only the background: players, shots, platforms and
   confetti get as wild as before. Rocks are few, dark, far away and above eye level, so that nobody takes them for a player.
+
+## 0.11.2 (2026-12-28)
+
 - Whoever joins tries again every 5 seconds, for 20 seconds in all, and the first connection that opens counts. Sometimes one never opens although nothing
   blocks it: it happened twice on GitHub to a guest who reloaded the page, who then read that no connection was possible.
+
+## 0.11.1 (2026-12-28)
+
 - After the first match with friends: everybody sees their own name instead of "You", so all screens and screenshots say the same. In the lobby the own tooth
   has a yellow frame, elsewhere the own name is underlined. Names go up to 16 letters, not 12.
 - The code in the lobby is smaller, and the sign for copying stands beside it, so that the code itself is in the middle.
+
+## 0.11.0 (2026-12-28)
+
 - A block also protects from Do Not Disturb, as it does from blasts, Heavy Landing and Excuse Me: one rule for everything that throws.
 - 16 new cards make 75. 14 are new kinds, because a stronger number is less fun than a new idea. Only Boom and Spring Chicken get an epic tier.
 - What the new cards leave in the world are bullets that do not fly. Lists of their own would have needed their own saving, sending, checks and limits.
@@ -396,6 +506,9 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   could tell the dangerous ones from the others.
 - The fire of Spicy Rounds goes on in its rhythm while more hits follow. Before, every hit started the three seconds again, and it burnt only after the last one.
 - Power Nap heals at most 50 in a fight, so nobody can wait forever. Group Hug, the healing near teammates, stays on the list for later for the same reason.
+
+## 0.10.0 (2026-12-28)
+
 - Seven new arenas, 20 in all. Each has one idea that nobody has to explain and its own strong colour, because the older ones lean towards purple and pink.
 - Ice gives exactly as little grip as the fun modifier, so there is one number to learn. One foot on something else is enough for grip.
 - Ice is dark in every arena. White ice was so bright that light players and the blue team disappeared on it, above all late in a match.
@@ -405,8 +518,18 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
 - The diamonds on the boards of Slap Shot are a darker red. For people who cannot tell red from green, the first red was as bright as the board behind it.
 - Bots brake on ice before an edge, and rather choose ways without a bouncy wall in between.
 - Pinball is not made for one against one: bots needed 32 seconds for a fight there, twice as long as elsewhere.
+
+## 0.9.0 (2026-12-28)
+
 - The game has a version with three numbers and shows it on the start screen. It starts at 0.9.0, because the plain number before was 9. Libraries raise the
   middle number for new features. Here it means that old and new pages cannot play together any more, because that is what players notice. 1.0.0 comes when the owner says so.
+
+## Before 0.9.0
+
+The game had no version number yet.
+
+### 2026-12-28
+
 - An invitation link fills in the code and waits for a click on JOIN. It used to connect at once, so whoever had made the link could see the internet
   address of everybody who opened it, before the note about that was on screen. Reloading the page still goes straight back into the game.
 - README has a part about privacy that names every service and everything that is sent. PeerJS alone was not the whole truth.
@@ -614,7 +737,8 @@ Decisions and their reasons, newest first. Pull requests hold the details of eac
   scripts (v5.4.0, MIT, https://github.com/DietrichGebert/ponytail), because only its instructions are needed.
   Update it by hand after reading the changes.
 
-## 2026-12-27
+### 2026-12-27
+
 - No relay server for online play. Direct connections worked in the first real test.
 - GitHub Pages and a public repository, without a license: all rights stay with the owner.
 - The host's browser runs the match, because it is free and needs no server.
