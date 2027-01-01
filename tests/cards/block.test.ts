@@ -126,20 +126,21 @@ test('Do Not Disturb: a block throws opponents nearby away, others not', () => {
 });
 
 test('Do Not Disturb with Switcheroo: whoever has changed places flies on, away from the new place', () => {
-  const gap = (cards: CardId[], at = 3): { speed: number; away: number } => {
+  const gap = (cards: CardId[], at = 3, run = 0): { speed: number; up: number; away: number } => {
     const m = fight([cards]), [p, q] = m.players;
     place(m, v3(0, 20, 0), v3(at, 20, 0));
     wait(m, 1, { block: true });
+    if (run) q.vel = v3(run);
     hit(m, 1);
     for (let i = 0; i < 5 && !seen(m, 'swap'); i++) wait(m);
     assert.ok(q.pos.x < p.pos.x && !p.vel.x, 'the test did not swap');
-    const speed = q.vel.x;
+    const speed = q.vel.x, up = q.vel.y;
     wait(m, 60);
-    return { speed, away: p.pos.x - q.pos.x };
+    return { speed, up, away: p.pos.x - q.pos.x };
   };
-  const both = gap(['shove', 'swap']), one = gap(['swap']), far = gap(['shove', 'swap'], 8);
-  assert.ok(both.speed < -10 && both.away > 8, `${both.speed} ${both.away}`);
-  assert.ok(!one.speed && !far.speed, 'nobody has thrown them');
+  const both = gap(['shove', 'swap']), one = gap(['swap']), far = gap(['shove', 'swap'], 8, MOVE.speed);
+  assert.ok(both.speed < -10 && both.up > 3 && both.away > 8, `${both.speed} ${both.up} ${both.away}`);
+  assert.ok(!one.speed && !far.speed, 'whoever only runs has not been thrown, and stops');
 });
 
 test('Keep the Change: blocked bullets fly out with the next shot, with their damage and without other cards', () => {

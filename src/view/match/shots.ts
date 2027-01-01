@@ -221,7 +221,8 @@ export class Shots {
       vel.set(b.vel.x, b.vel.y, b.vel.z);
       const flown = Math.max(0, age - (1 - alpha) * DT), left = 1 - (flown * vel.length()) / FROM_GUN;
       const seen = this.trails.get(b.id), shot = left > 0 && b.by === b.owner && !b.child && b.mode !== MODE.stuck && b.mode !== MODE.hole;
-      const gun = !shot ? null : seen ? seen.gun : chars[b.owner].muzzle.clone().sub(pos).addScaledVector(vel, flown);
+      const gun = !shot ? null : seen ? seen.gun : m.players[b.by].stats.pierce && !b.pierce ? null // bounces off cover while another one goes through: it begins there
+        : chars[b.owner].muzzle.clone().sub(pos).addScaledVector(vel, flown);
       if (gun) pos.addScaledVector(gun, left);
       const piano = b.look === LOOK.piano && b.owner === b.by, hangs = piano && b.mode === MODE.hang;
       if (piano && seen?.piano) { // glides where it would jump: below a roof, ahead of a runner when it falls, and for guests

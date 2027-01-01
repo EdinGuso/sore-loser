@@ -66,10 +66,12 @@ test('Tactical Retreat: faster while reloading, and one more jump', () => {
 });
 
 test('Tactical Retreat: one more jump for each copy', () => {
-  const m = fight([['retreat', 'retreat']]), p = m.players[0];
-  Object.assign(p, { jumpsLeft: 0, ammo: 2 });
-  wait(m, 1, { reload: true });
-  assert.equal(p.jumpsLeft, 2);
+  for (const left of [0, 1, 3]) { // they do not come on top of what is left
+    const m = fight([['retreat', 'retreat']]), p = m.players[0];
+    Object.assign(p, { jumpsLeft: left, ammo: 2 });
+    wait(m, 1, { reload: true });
+    assert.equal(p.jumpsLeft, Math.max(2, left));
+  }
 });
 
 // ---------- Body, risk ----------

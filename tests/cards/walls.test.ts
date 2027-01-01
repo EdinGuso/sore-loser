@@ -122,6 +122,15 @@ test('when there is no more room, the oldest small ones go first, then the oldes
   assert.equal(kids(m).filter((b) => b.mode === MODE.fly).length, 5, 'the new ones are gone at once');
 });
 
+test('slime at a wall has the blast of an epic Boom, and small ones the bounces that are left and the owner of the bullet', () => {
+  const m = fight('Crossing', [['boom.e', 'cling', 'pack', 'bounce.r']]), { blast } = m.players[0].stats;
+  shot(m, v3(0, 0.5, 7), undefined, { owner: 1, bounces: 1 }); // player 1 has blocked it, and it has bounced twice
+  far(m, 1);
+  assert.ok(blast > POWER.clingBlast);
+  assert.deepEqual(slimes(m).map((b) => b.blast), [blast]);
+  assert.deepEqual(kids(m).map((b) => [b.owner, b.by, b.bounces]), Array(5).fill([1, 0, 1]));
+});
+
 test('the second blast hurts and throws as much as the first', () => {
   const hurt = (bounces: number): number => {
     const m = fight('Crossing', [['boom', 'bounce.r']], { health: 300 });
@@ -209,6 +218,24 @@ test('a bullet and all that came from it are one hit for the end screen', () => 
   assert.equal(t.rows[0].hits, 1);
 });
 
+test('a bullet that goes through cover and the one that bounces off it are one hit for the end screen', () => {
+  const m = fight('Crossing', [['bounce', 'pierce']], { health: 300 }), t = new Tally(2), box = m.boxes.find((b) => b.kind === 'cover')!;
+  shot(m, v3(box.max.x + 1, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2), v3(-40));
+  far(m, 3);
+  const both = [...m.bullets];
+  assert.equal(both.length, 2);
+  let hits = 0;
+  for (const b of both) for (let i = 0; i < 4; i++) {
+    put(m, v3(0, 35, -20), v3(1, 0, 7));
+    if (!i) Object.assign(b, { pos: v3(3, 0.8, 7), vel: v3(-40), skip: -1 });
+    const all = step(m);
+    hits += of(all, 'hit').length;
+    t.add(m, all);
+  }
+  assert.equal(hits, 2, 'the test did not hit twice');
+  assert.equal(t.rows[0].hits, 1);
+});
+
 // ---------- Hits ----------
 const HIT: CardId[] = ['chill', 'mark', 'spicy'];
 const marks = ({ fx }: Player): boolean[] => [fx.slowT > 0, fx.mark > 0, fx.burn > 0];
@@ -222,6 +249,22 @@ test('a blast is a hit for the cards of whoever sent it, once for each enemy, an
   assert.ok(m.players[1].hp < 300 && m.players[3].hp < 300, 'the blast did not reach them');
   assert.deepEqual(m.players.map(marks), [Array(3).fill(false), Array(3).fill(true), Array(3).fill(false), Array(3).fill(true)]);
   assert.deepEqual([p.ammo, m.players[1].fx.slow], [4, 1]);
+});
+
+test('a blast burns with the part that hits, and a guest leaves the hits to the host', () => {
+  const near = (predict: boolean): Player => {
+    const m = fight('Crossing', [['boom', ...HIT]], { health: 300 });
+    m.predict = predict;
+    put(m, v3(0, 35, -20), v3(2, 0.1, 7));
+    shot(m, v3(0, 0.5, 7));
+    step(m);
+    assert.ok(!m.bullets.length);
+    return m.players[1];
+  };
+  const q = near(false), lost = 300 - q.hp;
+  assert.ok(lost > 0 && lost < 0.9 * statsFor(['boom']).damage * POWER.splash, `${lost} is not a part`);
+  assert.ok(Math.abs(q.fx.burn - lost * statsFor(['spicy']).spicy) < 1e-6, `${q.fx.burn} of ${lost}`);
+  assert.deepEqual(marks(near(true)), Array(3).fill(false));
 });
 
 test('a direct hit with a blast is one hit, not two', () => {
@@ -292,6 +335,15 @@ test('One and Done with Loyalty Card: a hit gives two bullets, and one that come
   assert.deepEqual([m.bullets.length, p.ammo], [0, 2]);
 });
 
+test('One and Done: each Loyalty Card adds a bullet', () => {
+  const m = fight('Crossing', [['one', 'loyal', 'loyal']], { health: 300 }), [p] = m.players;
+  Object.assign(p, { ammo: 0, reloadT: 0.9 });
+  put(m, v3(0, 20), v3(10, 20));
+  shot(m, v3(8, 20.8), v3(40));
+  for (let i = 0; i < 3; i++) step(m);
+  assert.equal(p.ammo, 3);
+});
+
 test('One and Done: a bullet paid with Blank Cheque that comes home does not end the reload', () => {
   const left = (look: number): number => {
     const m = fight('Crossing', [['one', 'cheque', 'back']]), [p] = m.players;
@@ -319,6 +371,14 @@ test('Late Bloomer: blast, slime, small ones and the burst of Vacuum Cleaner are
   const m = after(['cling'], 1), [s] = slimes(m), was = s.damage;
   far(m, 60);
   assert.equal(s.damage, was, 'slime does not grow while it waits');
+});
+
+test('Late Bloomer: small ones have what the bullet had grown, and do not grow on', () => {
+  const m = fight('Crossing', [['bloom', 'pack']], { health: 300 });
+  put(m, v3(0, 35, -20), v3(0, 0, 7));
+  shot(m, v3(1.5, 0.8, 7), v3(-30), { child: true, look: LOOK.kid, damage: 10, life: 1.4 });
+  for (let i = 0; i < 4; i++) step(m);
+  near(300 - m.players[1].hp, 10, 1e-6);
 });
 
 test('Late Bloomer gives fast bullets nothing extra: only the seconds count', () => {

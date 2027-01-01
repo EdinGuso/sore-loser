@@ -2,6 +2,41 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.37.0 (2027-01-01)
+
+Cards that got in each other's way (owner). All 1,711 pairs of the 59 cards were looked at: where one took something away from the other, both do their part now. Numbers are in docs/research/cards.md, what happens when cards meet is in docs/play/rules.md.
+
+- At a wall every card does its part: a bullet first leaves its blast, slime and small ones, then it bounces on or flies home. Before, one of Boom, Clingy, Family Pack, Rubber Rounds and Boomerang Tax took the wall for itself: with Boom and Rubber Rounds, a bullet bounced away from the feet of the enemy and exploded somewhere else.
+  Every wall gets the full blast, slime and small ones (owner). A second blast of half the size and none after that was tried. One rule for all walls is easier to understand, and hardly stronger.
+  Boomerang Tax still comes back from walls (owner). Without that, only 34 instead of 92 of 100 real shots would turn around. On its way home a bullet leaves only its blast, as before.
+- At cover and glass, Rubber Rounds and Through and Through both work: one bullet goes through, a second one bounces off. Letting the angle decide was tried, but then Through and Through reached fewer people behind cover.
+- Blasts, slime, the burst of Vacuum Cleaner and the small ones of Family Pack are hits for the cards of the shooter: Cold Feet, Highlighter, Personal Space, Loyalty Card, Spicy Rounds and One and Done. With Boom 64 of 100 hits of people were only the blast, with Clingy 75 only slime, and these cards did nothing then.
+  What helps from the side still does not count, such as Unpaid Intern, pianos or the ring of Clearance Sale. The own gun does everything there, and Unpaid Intern with Highlighter is strong enough. Personal Space makes only that part of the push of a blast stronger that comes from the damage, or people fly off the edge too often.
+- Late Bloomer also makes stronger what a bullet leaves. Fast bullets get nothing extra (owner): the ticket speaks of seconds.
+- Boomerang Tax turns slow bullets around after 32 m and not after 0.7 seconds. The ball of Slow News turned after 13 m and never reached anybody farther away than 17 m.
+- Blank Cheque pays while the gun reloads (owner). Whoever clicked for every shot never paid, and whoever held the button never reloaded, so cards for the reload did nothing. An empty gun now always reloads at once, and every shot until then costs 2 health. Last Word and Tactical Retreat can come together with it.
+  The display shows a heart beside the arc of the reload when the next shot costs health. In first person the gun stays up while it pays.
+- One and Done takes in the other cards for the gun (owner): 7% more damage for each bullet that they add, added up, and a faster gun reloads faster. So Trigger Happy, Deep Pockets, Loyalty Card and Vacuum Cleaner can come together with it, and with Loyalty Card a hit loads two bullets.
+  The lowest reload of 1 second is gone (owner), only the time between two shots limits it. 0.5 seconds was tried: with several cards for the reload, bots won 3 to 7 of 100 fights less.
+- One and Done with Tactical Retreat and a fast reload can stay in the air for good, because every reload gives a jump. It stays so (owner): it is a way to fly forever that takes skill, luck and a careful build. Above 25 m there are no more jumps, as always.
+- Second copies give what their tickets say (owner): Heavy Landing and Power Nap the full value, Tactical Retreat one jump for each copy. Through and Through comes only once, because three things in the way of one bullet are rare.
+- Switcheroo changes places once per block. A second bullet in the same block changed them back, with bots in every fourth such block. All bullets that are caught at the same moment fly at the enemy from the new place, before it was only one of a wide shot.
+- Do Not Disturb with Switcheroo: the enemy flies on after the swap, away from the new place (owner). The swap used to stop the throw. Bots win less with the pair, more so in teams, because they never use an edge on purpose.
+- Rush Hour slows only what flies. Slime, an open Vacuum Cleaner and a waiting echo of an enemy stayed more than twice as long near somebody with the card.
+- Kept bullets of Keep the Change fly like the own shot (owner): no drop with Slow News, they steer with Seeker, and bonuses such as Pep Talk count. They still do not explode, bounce or stick. Each bullet of the ring of Clearance Sale is as strong as the whole shot and not as one small bullet of Scatterbrain, because other cards already count the whole shot.
+- One shot is one hit for the numbers at the end, however much slime and however many bullets come from it. And what comes from a bullet has a number that no other bullet in the air has: with slime and small ones at every wall, those of Echo Chamber got the numbers of a few shots before.
+- Left out (owner): Personal Space that always pushes away from the shooter, Hang Time that floats during a reload, and a piano of Special Delivery at exactly half health.
+## 0.36.2 (2027-01-01)
+
+- The arrows on the papers beside the card pick say higher or lower, and the colour and shape of the label say better or worse. Before, up meant better, and a new player read the arrow at a shorter reload as "more". A change that is neither better nor worse has an arrow too, but no label.
+- Fix: extreme values stay on these papers, such as an explosion that grows to 32 m. From 10 m on there are whole metres, and a unit that both numbers have stands only once.
+- The gust in Laundry Day has a sound (owner, chosen by ear from three): a breath that says "wooo", sheets that flap and a line that squeaks. It begins 1.4 s before the sheets go up. It is a loop that follows the wind and not one long sound, so that it stops in the pause and while cards are chosen. Calm effects show less wind but do not make it quieter, because then it is the better sign.
+  Not chosen: wet sheets that slap without a tone, and somebody very large who blows with full cheeks.
+- The damage on the end screen counts only the health that was there. A shot with 250 damage at the last 10 health counted 250. The award Sponge counts in the same way, or one wild hit could win it alone. The number that flies up at a hit stays the whole one. Rows with equal knock-outs can stand in another order now.
+- A recording replays also after a basic value of the gun or the shield was changed: the cards and The Wave had copied such values when they were loaded. A test names whatever does it again.
+- 400 lines are no hard limit for a code file (owner). It may be larger when that makes sense, but not for no reason.
+- Three points leave the roadmap without being built (owner): shots at you that sound louder than the rest, 3 instead of 7 fun modifiers for the replay of every arena, and the disadvantage of guests with a delay of 200 ms and more.
+
 ## 0.36.1 (2027-01-01)
 
 - A pull request waits about 4 to 5 minutes for its tests and no longer 7 to 12 (owner: faster, without checking less). GitHub runs them on five machines at the same time, two for the rules and three for the browser. Two small jobs named Rules and Browser look at all of them at the end, because the rules of `main` ask for these names. Each machine has to report that it is done: GitHub's page does not say what a job with several machines counts as when one of them never starts.

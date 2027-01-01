@@ -49,8 +49,8 @@ export type Phase = 'intro' | 'countdown' | 'fight' | 'fightOver' | 'pick' | 're
 export type GameEvent =
   | { type: 'shoot'; id: number; pos: V3; look: number; key: string }
   | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
-  // by: the player who did it, null for the energy field. shot: the number of the bullet if that player fired it, only for the tally and not sent
-  | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number; shot?: number }
+  // by: the player who did it, null for the energy field. Only for the tally and not sent: cost, the health that it really took, and shot, the number of the bullet if that player fired it
+  | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number; cost?: number; shot?: number }
   // key: the same for the same happening on host and guest, so it is shown only once
   | { type: 'reflect'; id: number; pos: V3; key: string }
   | { type: 'impact' | 'bounce'; owner: number; pos: V3; n: V3; size: number; key: string }

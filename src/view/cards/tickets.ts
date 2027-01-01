@@ -31,8 +31,8 @@ export function cut(ticket: HTMLElement, tier: Tier, seed: number): void {
     (strip ? `<path class="holes" d="M22 ${strip.offsetTop}h${w - 40}"/>` : '');
 }
 
-/** The unit stands only once: 100 300%. */
-const bare = (now: string, then: string): string => { const [unit] = /^%|( sn?| m|\sbin|%)$/.exec(then) ?? ['']; return now.startsWith(unit) || now.endsWith(unit) ? now.replace(unit, '') : now; };
+/** The unit stands only once: 100 300%, or 2.8 5.8Mx. */
+const bare = (now: string, then: string): string => { const [unit] = /^%|\D+$/.exec(then) ?? ['']; return now.startsWith(unit) || now.endsWith(unit) ? now.replace(unit, '') : now; };
 /** Effects as symbols, and the same with words. A number stays in one line with its unit. The style decides which of them is seen. */
 export const effects = (list: Chip[]): string => `<span class="chips">${list.map(chipHtml).join('')}</span><span class="rows">${list.map((c) => `${chipHtml(c)}<em>${c.words.replace(/(\d) (?=(s|sn|m)\b)/g, '$1&nbsp;')}</em>`).join('')}</span>`;
 /** For screen readers. */
@@ -43,13 +43,14 @@ export function onTicket(id: CardId, key = ''): string {
   return `<svg class="back" aria-hidden="true"></svg><span class="body">${key && `<kbd>${key}</kbd>`}${picture(card.family)}<strong class="${name.length > 16 ? 'longer' : name.length > 12 ? 'long' : ''}">${name}</strong><q>${cardText(id)}</q>${effects(gains)}</span>` +
     (costs.length ? `<span class="strip">${effects(costs)}</span>` : '');
 }
-/** Writes on both receipts what a player has now, and what this card would change. Every value stays in its place, only its number becomes another. MAX stands where the old number was. */
+/** Writes on both receipts what a player has now, and what this card would change. Every value stays in its place, only its number becomes another. MAX stands where the old number was, but a change that is neither better nor worse shows both numbers. */
 export function fillReceipts(box: HTMLElement, m: Match, me: number, card?: CardId): void {
   const all = valuesOf(m, me, card);
   box.querySelectorAll('.receipt').forEach((receipt, i) => {
     receipt.ariaLabel = t('{a} and {b}', { a: t(PARTS[i][0]), b: t(PARTS[i][1]) });
     receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', t(part)), ...all.filter((v) => v.part === part).map((v) => {
-    const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? `<em>${t('MAX')}</em>` : ''}<small>${v.words}</small>`);
+    const max = v.max && !(v.then && v.better === undefined);
+    const e = draw('span', `value${v.then ? (v.up ? ' up' : ' down') : v.plain ? ' plain' : ''}${v.better === undefined ? '' : v.better ? ' good' : ' bad'}`, `${symbol(v.sign)}${v.then ? `${max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}<i></i></b>` : `<b>${v.now}</b>`}${max ? `<em>${t('MAX')}</em>` : ''}<small>${v.words}</small>`);
     e.role = 'img';
     e.ariaLabel = inWords(v);
     return e;

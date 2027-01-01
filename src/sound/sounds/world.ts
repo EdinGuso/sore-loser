@@ -1,5 +1,5 @@
 // Moving, the arena, the magazine, the card pick and the countdown.
-import { fall, Filter, hiss, hump, hz, join, layer, paste, ring, rise, sat, saw, sine } from '../dsp.ts';
+import { fall, Filter, hiss, hump, hz, join, layer, paste, ring, rise, sat, saw, sine, SR } from '../dsp.ts';
 import { bits, BRIGHT, DARK } from '../instruments.ts';
 import { cut, thump } from './kit.ts';
 import type { Recipe } from './kit.ts';
@@ -111,5 +111,19 @@ export const WORLD_SOUNDS = {
   machines: { versions: 1, rate: DARK, sec: 2, raw: true, make([out], r) {
     const f = new Filter(), n = out.length, noise = Array.from({ length: n }, () => r() * 2 - 1);
     for (let i = -n; i < n; i++) { const y = f.run(noise[(i + n) % n], 170, 0.7).lp; if (i >= 0) { const t = i / n; out[i] = 0.9 * y + 0.3 * Math.sin(Math.PI * 2 * 104 * t) + 0.12 * Math.sin(Math.PI * 2 * 208 * t); } }
+  } },
+  /** The gust of Laundry Day: a breath that says "wooo", sheets that flap in it, and a line that squeaks. Runs all the time too, and gets higher with the wind. */
+  gust: { versions: 1, rate: DARK, sec: 4, raw: true, make([out], r) {
+    const n = out.length, noise = Array.from({ length: n }, () => r() * 2 - 1), low = new Filter(), one = new Filter(), two = new Filter(), flap = new Filter(), o = sine(), eek = sine();
+    const flaps = Array.from({ length: 22 }, (_, i) => [((i + 0.5 * r()) * 4) / 22, 0.05 + 0.05 * r(), 0.4 + 0.6 * r()]), squeaks = [[0.7, 0.13, 1150, 1500], [0.92, 0.17, 1400, 1000], [2.9, 0.12, 1200, 1600]];
+    // Whole waves only, and the filters hear the round before, so that the end fits the start.
+    for (let i = -n; i < n; i++) {
+      const t = ((i + n) % n) / SR, x = noise[(i + n) % n], w = (Math.PI * 2 * t) / 4, f = 420 * (1 + 0.2 * Math.sin(2 * w) + 0.06 * Math.sin(7 * w) + 0.02 * Math.sin(22 * w)), swell = 0.75 + 0.25 * Math.sin(3 * w + 1);
+      let y = (one.run(x, f, 7).bp * 2 + two.run(x, f * 2.3, 5).bp * 0.5 + 0.13 * o(f)) * swell + low.run(x, 260, 0.7).lp * 0.35;
+      const at = flaps.find(([from, sec]) => t >= from && t < from + sec), wet = flap.run(x, 950, 0.9).bp;
+      if (at) y += wet * 0.7 * at[2] * hump(t - at[0], at[1]) ** 2;
+      for (const [from, sec, a, b] of squeaks) if (t >= from && t < from + sec) y += 0.07 * eek(a + ((b - a) * (t - from)) / sec) * hump(t - from, sec);
+      if (i >= 0) out[i] = 1.2 * y;
+    }
   } },
 } satisfies Record<string, Recipe>;
