@@ -49,7 +49,7 @@ export function fillReceipts(box: HTMLElement, m: Match, me: number, card?: Card
   box.querySelectorAll('.receipt').forEach((receipt, i) => {
     receipt.ariaLabel = t('{a} and {b}', { a: t(PARTS[i][0]), b: t(PARTS[i][1]) });
     receipt.replaceChildren(...PARTS[i].flatMap((part) => [make('strong', '', t(part)), ...all.filter((v) => v.part === part).map((v) => {
-    const e = draw('span', `value${v.better !== undefined ? (v.better ? ' up' : ' down') : v.then === undefined && v.plain ? ' plain' : ''}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}${v.better === undefined ? '' : '<i></i>'}</b>` : `<b>${v.now}</b>`}${v.max ? `<em>${t('MAX')}</em>` : ''}<small>${v.words}</small>`);
+    const e = draw('span', `value${v.then ? (v.up ? ' up' : ' down') : v.plain ? ' plain' : ''}${v.better === undefined ? '' : v.better ? ' good' : ' bad'}`, `${symbol(v.sign)}${v.then ? `${v.max ? '' : `<s>${bare(v.now, v.then)}</s>`}<b>${v.then}<i></i></b>` : `<b>${v.now}</b>`}${v.max ? `<em>${t('MAX')}</em>` : ''}<small>${v.words}</small>`);
     e.role = 'img';
     e.ariaLabel = inWords(v);
     return e;

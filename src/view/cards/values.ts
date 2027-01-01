@@ -8,8 +8,8 @@ import { t } from '../../words/words.ts';
 import { PARTS, VALUES } from './chips.ts';
 import type { SymbolId } from '../symbols.ts';
 
-/** plain: as without any cards, options and modifiers. max: it stands at its limit, with the card if there is one. better is missing when it changes, but not for better or worse. */
-export interface Shown { part: (typeof PARTS)[number][number]; sign: SymbolId; words: string; key: keyof Stats; now: string; plain: boolean; then?: string; better?: boolean; max: boolean }
+/** plain: as without any cards, options and modifiers. max: it stands at its limit, with the card if there is one. up: the number gets higher, whether that is good or not. better is missing when it changes, but not for better or worse. */
+export interface Shown { part: (typeof PARTS)[number][number]; sign: SymbolId; words: string; key: keyof Stats; now: string; plain: boolean; then?: string; up?: boolean; better?: boolean; max: boolean }
 
 /** All that a player has for the next fight, and what a card would make of it. All from the rules of the match. */
 export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
@@ -19,11 +19,12 @@ export function valuesOf(m: Match, id: number, card?: CardId): Shown[] {
   const share = (key: keyof Stats, s: Stats): number => (key === 'field' && m.rules.fallDamage >= DEADLY ? s.maxHp / FALL.damage : shares[key] ?? 1);
   return (Object.entries(VALUES) as [keyof Stats, (typeof VALUES)[keyof Stats]][]).flatMap(([key, row]): Shown[] => {
     if (!row.part) return [];
-    const { part, sign, words, say, low } = row, now = say(old[key] * share(key, old)), then = say(next[key] * share(key, next));
+    const { part, sign, words, say, low } = row, from = old[key] * share(key, old), to = next[key] * share(key, next), now = say(from), then = say(to);
     const max = atLimit(next, key) || (key === 'speed' && m.speed * next.speed >= topSpeed(next.size)), shown = { key, part, sign, words: t(words), now, plain: now === say(base[key]), max };
     // At its limit, the time until the next block grows only because the block itself lasts longer. And a fall that costs everything costs more with more health.
     const flat = (key === 'blockCooldown' && max && next[key] > old[key]) || next[key] === old[key];
-    return [now === then ? shown : { ...shown, then, ...(flat ? {} : { better: next[key] > old[key] === !low }) }];
+    const up = key === 'fireInterval' ? to < from : to > from; // shown as shots per second
+    return [now === then ? shown : { ...shown, then, up, ...(flat ? {} : { better: next[key] > old[key] === !low }) }];
   });
 }
 
