@@ -15,7 +15,7 @@
     "check:fingerprints": "node scripts/checks/fingerprint-check.ts",
     "check:bugs": "node --test \"tests/**/*.test.ts\"",
     "check:browser": "playwright test",
-    "check": "npm run typecheck && npm run check:balance && node --test scripts/checks/arena-check.ts scripts/checks/fingerprint-check.ts scripts/checks/net-check.ts scripts/checks/rules-check.ts \"tests/**/*.test.ts\" && npm run check:fair",
+    "check": "node scripts/checks/check.ts",
     "fingerprints:update": "node scripts/checks/fingerprint-check.ts --update",
     "photos": "node scripts/photos.ts",
     "replay": "node scripts/replay.ts"

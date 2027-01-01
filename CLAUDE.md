@@ -7,7 +7,7 @@ start of every task: it has the next steps in order and the known bugs.
 - A merge to `main` publishes the game to players at once. Work on a branch and open a pull request.
   Only the owner merges.
 - On the owner's PC, run only the type-check and what covers the change: single files with `node --test`, one part of `check`
-  (for example `check:net` for messages). Browser tests can grab the real mouse: ask the owner before each time you run them there, and
+  (for example `check:net` for messages, or `npm run check -- tests/cards`). Browser tests can grab the real mouse: ask the owner before each time you run them there, and
   then only the ones you need, `npx playwright test -g "<name>"`. GitHub runs everything on
   each pull request. Call a pull request ready only when `Rules` and `Browser` have passed there.
 - Pull request descriptions follow .github/pull_request_template.md, in simple words. Visible changes need pictures
