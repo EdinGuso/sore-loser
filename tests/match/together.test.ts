@@ -304,6 +304,18 @@ test('what the cards leave in the world is gone in the next fight', () => {
   assert.deepEqual([p.fx.kept, p.fx.keep, p.fx.nap, q.fx.burn], [0, 0, p.stats.nap, 0]);
 });
 
+test('Rush Hour slows only what flies: slime, an open Vacuum Cleaner and a waiting echo stay no longer', () => {
+  for (const [name, mode] of Object.entries(MODE)) {
+    if (mode === MODE.hang) continue; // has a time of its own
+    const m = fightIn('Crossing', [[], ['rush']], [v3(0, 0, -20), v3(0, 0, 7)]), b = bullet(m, 0, v3(4, mode === MODE.stuck ? 0.1 : 1.5, 7), v3()), was = b.life += POWER.echoAfter;
+    b.mode = mode;
+    wait(m, 20);
+    assert.equal(b.mode, mode, 'the test did not keep it');
+    const flies = mode === MODE.fly || mode === MODE.hoover;
+    assert.ok(Math.abs(was - b.life - 20 * DT * (flies ? POWER.rushSpeed : 1)) < 1e-6, `${name}: ${was - b.life} s`);
+  }
+});
+
 test('Switcheroo saves from a blocked fall: one swap, and the shield waits until both feet are on the ground', () => {
   const m = fightIn('Crossing', [['swap']], [v3(30, 20, 0), v3(0, 0, 7)]), [p, q] = m.players;
   Object.assign(p, { pos: v3(30, m.fieldY + 0.2, 0), vel: v3(0, -20, 0) });

@@ -234,8 +234,8 @@ export function fallOf(m: Match, b: Bullet): number {
   return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child ? 1 : m.players[b.by].stats.gravity);
 }
 
-/** Whether this player's Rush Hour slows this bullet down. */
-export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
+/** Whether this player's Rush Hour slows this bullet down. Only what flies: slime, an open Vacuum Cleaner and a waiting echo would just stay longer. */
+export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && (b.mode === MODE.fly || b.mode === MODE.hoover) && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
 /** How much of a step a bullet flies. */
 export const flow = (m: Match, b: Bullet): number => (m.players.some((p) => slows(m, p, b)) ? POWER.rushSpeed : 1);
 
