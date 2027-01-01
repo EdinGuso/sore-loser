@@ -137,8 +137,8 @@ export function swapPlaces(m: Match, a: Player, b: Player, bullets: Bullet[]): v
   if (!a.alive || !b.alive) return;
   const was = copy(a.pos);
   m.effect('swap', a, centre(a), centre(b));
-  // Do Not Disturb has thrown them: they fly on, away from the new place of its owner.
-  const flies = a.stats.shove ? v3(-b.vel.x, b.vel.y, -b.vel.z) : v3();
+  // Do Not Disturb has thrown them: they fly on, away from the new place of its owner. Whoever only runs stops, as without that card.
+  const flies = a.stats.shove && hypot(b.vel.x, b.vel.z) > pace(m, b) * 1.15 ? v3(-b.vel.x, b.vel.y, -b.vel.z) : v3();
   m.moveTo(a, b.pos);
   m.moveTo(b, was);
   b.vel = flies;
