@@ -28,7 +28,7 @@ test('a few explosions have everything, also on a slow computer', () => {
 test('many explosions in one picture stop making particles, but whoever is knocked out has theirs', () => {
   const fx = effects(), one = effects();
   one.death(at(0), '#ffffff');
-  for (let i = 0; i < 60; i++) fx.explode(at(i), 6, COLORS);
+  for (let i = 0; i < 120; i++) fx.explode(at(i), 6, COLORS);
   const before = fx.parts.length;
   assert.equal(before, 1600);
   fx.death(at(0), '#ffffff');
@@ -71,7 +71,7 @@ test('never more than fits, and half of it on a slow computer', () => {
     const fx = effects(detail);
     for (let i = 0; i < 200; i++) fx.explode(at(i), 6);
     assert.deepEqual([fx.sprites.length, fx.shells.length], [flat, shells]);
-    if (detail === 1) assert.equal(fx.sprites[0].p.x, 170, 'the newest 30 explosions have everything');
+    if (detail === 1) assert.equal(fx.sprites[0].p.x, 140, 'the newest 60 explosions show their place and size');
   }
 });
 
@@ -84,5 +84,24 @@ test('less decoration by choice is not a slow computer, but one is noticed with 
     assert.equal(fx.detail, most, 'never more than was chosen');
     assert.ok(pictures(90, 1 / 30).at(-1), 'slow pictures');
     assert.ok(!pictures(900, 1 / 60).at(-1), 'fast again');
+  }
+});
+
+test('of many explosions only a few are whole, each one shows its place and size, and the picture flashes at most three times a second', () => {
+  for (const [calm, most] of [[false, 4], [true, 2]] as const) {
+    const fx = effects(), next = (): void => fx.update(1 / 60, 1 / 60);
+    fx.calm = calm;
+    const whole = Array.from({ length: 10 }, (_, i) => fx.explode(at(i * 9), 6, COLORS));
+    assert.equal(whole.filter(Boolean).length, most, `calm: ${calm}`);
+    for (const kind of [1, 2]) for (let i = 0; i < 10; i++) assert.ok(fx.sprites.some((s) => s.p.x === i * 9 && s.kind === kind), `explosion ${i}`);
+    for (let i = 0; i < 30; i++) next();
+    assert.ok(fx.explode(at(0), 6, COLORS), 'and a moment later they are whole again');
+    for (let i = 0; i < 30; i++) next();
+    const flash = fx.flash.bind(fx);
+    let flashes = 0, lit = 0, all = 0;
+    fx.flash = (...a) => { flashes++; flash(...a); };
+    for (let i = 0; i < 60; i++) { for (let k = 0; k < 3; k++) if (fx.explode(at(i + k * 20), 6, COLORS)) all++; if (fx.lit) lit++; next(); }
+    assert.ok(flashes >= 2 && flashes <= 3 && lit === flashes, `${flashes} flashes, ${lit} pictures with one`);
+    assert.ok(all >= 2 * most && all <= 3 * most, `${all} whole explosions`);
   }
 });

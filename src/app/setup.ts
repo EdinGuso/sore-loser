@@ -9,10 +9,31 @@ import '../view/menus/lobby.ts'; // not used here, only loaded: the order of the
 import { PickScreen } from '../view/cards/pick.ts';
 import { RangeScreen } from '../view/cards/range.ts';
 import '../view/menus/sure.ts'; // not used here, only loaded: the order of the styles, and of what reads the page, stays
+import { bigEyes, FOE } from '../view/draw.ts';
 import { View } from '../view/match/view.ts';
-import '../words/page.ts'; // not used here, only loaded: the order of the styles, and of what reads the page, stays
+import { writePage } from '../words/page.ts';
+import { t } from '../words/words.ts';
 
-export const view = new View($<HTMLCanvasElement>('view'));
+/** The screens are drawn for 1536 x 864 and grow and shrink with the window. */
+export function fit(): void { document.body.style.setProperty('--ui', String(Math.min(innerWidth / 1536, innerHeight / 864))); }
+/** Without WebGL2 there is no picture, and nothing else of the game starts. Then this is all that says why: the same torn ticket as for a connection that did not work. */
+function firstView(): View {
+  try { return new View($<HTMLCanvasElement>('view')); } catch (e) {
+    loadSettings(); // the language
+    writePage();
+    fit();
+    addEventListener('resize', fit);
+    $('messageTitle').textContent = t('No picture');
+    $('messageText').textContent = t('This browser cannot draw the game in 3D: try another one, or turn on hardware acceleration in its settings.');
+    [...$('stub').children].forEach((half, i) => { half.textContent = '3D'[i]; });
+    document.querySelector('.sad')!.innerHTML = bigEyes(FOE[1], -16);
+    $('message').classList.add('torn');
+    $('menu').hidden = $('messageBack').hidden = true;
+    $('message').hidden = false;
+    throw e; // nothing after this runs, and the browser writes the reason into its console
+  }
+}
+export const view = firstView();
 export const hud = new Hud();
 export const pick = new PickScreen(hud);
 export const range = new RangeScreen(); // the shooting range

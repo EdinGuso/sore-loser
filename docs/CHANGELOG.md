@@ -41,9 +41,17 @@ Cards that got in each other's way (owner). All 1,711 pairs of the 59 cards were
 - Rush Hour slows only what flies. Slime, an open Vacuum Cleaner and a waiting echo of an enemy stayed more than twice as long near somebody with the card.
 - Kept bullets of Keep the Change fly like the own shot (owner): no drop with Slow News, they steer with Seeker, and bonuses such as Pep Talk count. They still do not explode, bounce or stick. Each bullet of the ring of Clearance Sale is as strong as the whole shot and not as one small bullet of Scatterbrain, because other cards already count the whole shot.
 - Many explosions shake the picture only as much as the nearest one, and not as their sum. With a blast at every wall, and epic Boom, Clingy and rare Rubber Rounds for all eight players, it would have shaken for 65% of the time, and before this version for 12%. Whoever is hit turns white at most three times a second, as strong flashes do, because own blasts hurt a little and come far more often now. The eyes still close at every hit.
+- Of many explosions at the same moment only four are drawn whole, two with calm effects. The others show their place and size, but few sparks and no light. With a blast at every wall, the picture of a fight of eight would have flashed far more than three times a second. A few explosions look as before. One shared clock for the lights alone was tried and hardly helped, because most of it comes from the white sparks.
 - One shot is one hit for the numbers at the end, however much slime and however many bullets come from it. The numbers of what comes from a bullet are worked out in a new way: with slime and small ones at every wall, those of Echo Chamber got the numbers of a few shots before.
 - Fix: what a bullet of Boomerang Tax leaves at a wall has numbers of its own, also after a block on its way home. Two bullets had the same one, and sparks flew between them.
 - Left out (owner): Personal Space that always pushes away from the shooter, Hang Time that floats during a reload, and a piano of Special Delivery at exactly half health.
+
+## 0.36.5 (2027-01-01)
+
+- Fix: a browser that cannot draw in 3D (no WebGL2) says so. The start screen came, no button did anything, and nothing said why. Now there is the torn ticket of a connection that did not work, with one sentence on what helps: another browser, or hardware acceleration in the settings. It is the screen that was there already, without its button, because nothing else of the game has started.
+- Fix: in Laundry Day the sheets come down while a match waits after a draw in which nobody did anything. Its clock stands still then, and when a gust had just lifted them they stayed up in the air until somebody pressed a key.
+- Fix: the switches of full screen and calm effects touched each other since the rows of the settings are closer together (0.36.3). They are a little smaller now. More room between the rows would push the panel over GO in the lobby.
+- Fix: with fewer than 13 pictures a second, a body that was hit jumped between flat and tall until the end of the fight. Long pictures are now worked out in two steps.
 
 ## 0.36.4 (2027-01-01)
 
