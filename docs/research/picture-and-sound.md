@@ -71,7 +71,7 @@ Since every wall gets a blast and slime, there can be many more explosions. Time
 | The same, 4 against 4 | 14.1 ms | 17.1 ms |
 
 - In the last one, 1 of 20 pictures takes over 24.7 ms, the longest 32. The game takes away decoration by itself when pictures get slow.
-- Explosions in half a second there, at most: 54 at 1 against 1 (before 7) and 193 at 4 against 4 (before 17).
+- Most explosions in half a second with these cards in the two arenas that were filmed: 54 at 1 against 1 (before 7) and 193 at 4 against 4 (before 17). Other arenas had up to 69 and 256.
 - In ordinary matches between bots that pick their cards, 20 or more in half a second come up in 0.8% of the fights of 1 against 1 to 10 rounds (before 0.3%) and in 2.7% of 4 against 4 (before 1.1%).
 - Part of the time in which the picture is turned by more than 1 degree, in fights between bots: with epic Boom, Clingy and rare Rubber Rounds 17% at 1 against 1 and 65% at 4 against 4 when every explosion adds to the shaking. With the nearest one as the limit 5 and 19%, and in 0.36.1 it was 4 and 12%.
 

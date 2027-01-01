@@ -83,7 +83,7 @@ The gun, second copies and blocks:
 
 - **Blank Cheque:** bots that aim badly and hold the button win 42.8% before and 53.1% now.
 
-Teams, when everybody in the team has the build (2 against 2: 1,836 fights, +-2.3. 4 against 4: 936, +-3.3):
+Teams, when everybody in the team has the build (2 against 2: 1,836 fights, +-2.3, and 3,672 for Do Not Disturb with Switcheroo in 0.37.0. 4 against 4: 936, +-3.3):
 
 | Build | Against | 2 against 2, 0.36.1 and 0.37.0 | 4 against 4, 0.36.1 and 0.37.0 |
 | --- | --- | --- | --- |
@@ -99,6 +99,9 @@ Teams, when everybody in the team has the build (2 against 2: 1,836 fights, +-2.
 | Family Pack, rare Rubber Rounds | none | 69.4, 74.2% | 79.2, 86.1% |
 
 - **900 random builds** of 3 to 6 cards, each in 12 fights against another one of the same tiers: they win 50.01% before and 49.84% now, a fight takes 9.10 and 8.99 s, and 1 and 1 of 10,800 take over 90 s. With builds as 0.37.0 offers them: 49.88%, 8.99 s, 1.
+
+Tried before building, in a copy of 0.31.0 with these rules. Compare these numbers only with each other, because the game has changed since:
+
 - **Real shots:** 1,877 shots that four people fired on one evening flew again with other cards. Of 100 hits with Boom 64 were only the blast, with Clingy 75 only slime. With Boomerang Tax 92 of 100 shots turned around, without turning at walls it would be 34.
 - **One and Done without a lowest reload**, against the same colours: 52% with two rare Fast Hands and 51% with three. With at least 0.5 s it was 49 and 47%.
 - **Left out:** a second blast of half the size. Boom with Rubber Rounds won 60% with it and 61% with full ones.
