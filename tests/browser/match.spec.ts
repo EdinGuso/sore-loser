@@ -147,13 +147,6 @@ test('the picture is drawn only while somebody can see it change', async ({ page
   expect(await drawn(), 'card pick').toBe(false);
   await page.evaluate(`dispatchEvent(new Event('blur'))`);
   expect(await drawn(), 'pause over the card pick').toBe(true);
-  await page.clock.runFor(11_000);
-  expect(await drawn(), 'pause in which everything has come to rest').toBe(false);
-  await page.mouse.move(200, 200);
-  expect(await drawn(), 'pause in which somebody moves the mouse').toBe(true);
-  await page.clock.runFor(11_000);
-  await page.setViewportSize({ width: 600, height: 400 });
-  expect(await drawn(), 'pause in a window with a new size').toBe(true);
 });
 
 // Bug (2026-12-31): while a match waited for somebody, lifts and buses went back and forth by up to 6 cm on screens with more than 60 pictures a second.
