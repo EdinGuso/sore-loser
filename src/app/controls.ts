@@ -4,6 +4,7 @@ import { $ } from '../view/hud/hud.ts';
 import { openPanel, togglePanel } from '../view/menus/look.ts';
 import { stopAsking } from '../view/menus/sure.ts';
 import { t } from '../words/words.ts';
+import { linesOf } from '../sim/match/recording.ts';
 import { view, hud, pick, range, sound, settings } from './setup.ts';
 import { applySettings, setCamera } from './settings-panel.ts';
 import { mode, showNumbers, pause, resume } from './screens.ts';
@@ -69,8 +70,9 @@ function openShelf(on: boolean): void {
 async function saveRecording(): Promise<void> {
   if (range.play) { hud.toast(t('Anger Management is not recorded')); return; }
   if (!rec) { hud.toast(t(lobby?.role === 'guest' ? 'Only the host can save a recording' : 'Nothing to save yet, start a match first')); return; }
-  const r = rec.save();
-  const zip = new Blob([JSON.stringify(r)]).stream().pipeThrough(new CompressionStream('gzip'));
+  const r = rec.save(), lines = linesOf(r);
+  const text = new ReadableStream<string>({ pull: (to) => { const { value, done } = lines.next(); if (done) to.close(); else to.enqueue(value); } });
+  const zip = text.pipeThrough(new TextEncoderStream()).pipeThrough(new CompressionStream('gzip'));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await new Response(zip).blob());
   a.download = `sore-loser-${r.date.slice(0, 19).replaceAll(':', '-')}.json.gz`;
