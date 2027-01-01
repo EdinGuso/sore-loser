@@ -243,7 +243,7 @@ export const KINDS = {
     legendary: { plus: { moon: 1 } },
   },
   cheque: {
-    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1, not: ['one'],
+    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1,
     legendary: { plus: { cheque: 1 }, more: { damage: 0.35 } },
   },
   vacuum: {

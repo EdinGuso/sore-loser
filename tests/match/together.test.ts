@@ -176,7 +176,7 @@ test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other c
 });
 
 test('a guest shoots as the host says at any delay and across reloads: which shots are a Vacuum Cleaner, paid with health, or come sooner', () => {
-  for (const cards of [['vacuum', 'reload.r'], ['vacuum', 'cheque'], ['vacuum', 'one', 'rapid.e', 'reload.r']] as CardId[][]) for (const delay of [0, 5]) {
+  for (const cards of [['vacuum', 'reload.r'], ['vacuum', 'cheque'], ['vacuum', 'one', 'cheque'], ['vacuum', 'one', 'rapid.e', 'reload.r']] as CardId[][]) for (const delay of [0, 5]) {
     const o = online(delay), seen = [new Map<number, number>(), new Map<number, number>()], start = o.host.save();
     start.players[1].cards = cards;
     o.host.load(start);

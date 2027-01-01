@@ -124,6 +124,31 @@ test('Blank Cheque pays only for an empty gun, not while one with bullets reload
   assert.deepEqual([p.hp, p.ammo, m.events.some((e) => e.type === 'shoot')], [100, 3, false]);
 });
 
+test('One and Done with Blank Cheque: every shot is as loud, and those during the reload cost 2 health each, down to 10', () => {
+  assert.ok(useful(['one'], 'cheque') && useful(['cheque'], 'one'));
+  const m = fight([['one', 'cheque', 'last', 'loyal']]), [p] = m.players, shots: [number, number, number][] = [];
+  place(m, v3(0, 20, 0), v3(10, 35, 0));
+  p.ammo = 1;
+  p.hp = 21;
+  for (let i = 0; i < 400; i++) {
+    const was = new Set(m.bullets), hp = p.hp;
+    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+    for (const b of m.bullets) if (!was.has(b)) shots.push([b.look, b.damage, hp - p.hp]);
+  }
+  const paid = shots.filter(([look]) => look === LOOK.paid), free = shots.filter(([look]) => look !== LOOK.paid);
+  assert.ok(free.length > 3, `only ${free.length} without paying`);
+  assert.ok(shots.every(([, damage]) => damage === p.stats.damage && damage > 100), 'a small one');
+  assert.deepEqual([paid.map(([, , cost]) => cost), p.hp], [[2, 2, 2, 2, 2, 1], 10]);
+});
+
+test('One and Done: a hit with a bullet paid with health reloads at once, too', () => {
+  const m = fight([['one', 'cheque']]), [p] = m.players;
+  Object.assign(p, { ammo: 0, reloadT: 0.9 });
+  hit(m, 0, { look: LOOK.paid });
+  wait(m, 3);
+  assert.deepEqual([p.ammo, p.reloadT], [1, 0]);
+});
+
 test('One and Done: a hit reloads at once, a miss takes a second', () => {
   const m = fight([['one']]), p = m.players[0];
   assert.deepEqual([p.stats.ammo, p.stats.damage, p.stats.reload], [1, 80, GUN.reload * 0.8]);
@@ -140,7 +165,6 @@ test('One and Done: every card for the gun does something, in both orders', () =
     assert.ok(useful(['one'], id) && useful([id], 'one'), id);
     assert.equal(statsFor(['one', id]).ammo, 1);
   }
-  assert.ok(!useful(['one'], 'cheque') && !useful(['cheque'], 'one'));
   for (const id of ['last', 'retreat'] as CardId[]) assert.ok(useful(['cheque'], id) && useful([id], 'cheque'), id);
   near(statsFor(['one', 'mag']).damage, one.damage * 1.28);
   near(statsFor(['one', 'mag', 'mag']).damage, one.damage * 1.56); // added up, not multiplied
