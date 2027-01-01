@@ -272,13 +272,13 @@ test('Clingy rides on what moves, and goes off when the glass under it breaks', 
   assert.ok(!g.bullets.length && g.events.some((e) => e.type === 'explode'));
 });
 
-test('Boomerang Tax with Family Pack and Clingy: every bullet does one thing at a time', () => {
+test('Boomerang Tax with Family Pack and Clingy: the small ones fly off, a slime stays, and the bullet comes back', () => {
   const m = fightIn('Crossing', [['back', 'pack']], []), b = drop(m, m.boxes[0]);
   for (let n = 0; n < 5; n++) { away(m); wait(m); }
   assert.deepEqual([b.back, m.bullets.filter((x) => x.look === LOOK.kid).length], [2, 3]);
   const n = fightIn('Crossing', [['back', 'pack', 'cling']], []), c = drop(n, n.boxes[0]);
   for (let k = 0; k < 5; k++) { away(n); wait(n); }
-  assert.deepEqual([c.mode, c.back, n.bullets.length], [MODE.stuck, 1, 4]);
+  assert.deepEqual([c.mode, c.back, n.bullets.length, n.bullets.filter((x) => x.mode === MODE.stuck).length], [MODE.fly, 2, 5, 1]);
 });
 
 test('a ghost neither burns, naps nor sets anything off, and Vacuum Cleaner lets it go', () => {
