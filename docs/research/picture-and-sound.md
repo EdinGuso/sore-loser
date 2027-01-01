@@ -14,41 +14,39 @@ Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel 
 
 ## Faster drawing (0.36.1)
 
-Before is 0.35.0. On the owner's laptop in Edge, while other work was running, so compare only inside one line. RTX is the RTX 3050 Ti of the same laptop.
+On the owner's laptop in Edge, with nothing else running. Before is 0.36.0. RTX is the RTX 3050 Ti of the same laptop. Earlier runs, while other work kept the laptop busy, gave higher times and the same order.
 
 One picture at 1920 x 1080 on its way to the screen, 12 cards each at 4 against 4, 4 cards in Shoebox:
 
 | Card, arena | Before | After |
 | --- | --- | --- |
-| Intel UHD, Flamingo Crossing, 4 against 4 | 26.9 ms | 23.6 ms |
-| Intel UHD, Market Day, 4 against 4 | 26.4 ms | 20.7 ms |
-| Intel UHD, Shoebox, 1 against 1 | 21.6 ms | 16.8 ms |
-| RTX, Waffle, 4 against 4 | 23.6 ms | 20.0 ms |
-| RTX, Shoebox, 1 against 1 | 14.1 ms | 12.0 ms |
+| Intel UHD, Flamingo Crossing, 4 against 4 | 15.0 ms | 12.2 ms |
+| Intel UHD, Shoebox, 1 against 1 | 12.2 ms | 9.3 ms |
+| RTX, Flamingo Crossing, 4 against 4 | 2.9 ms | 2.5 ms |
 
-- Of that, the glow in the last step and 10 bits before the smoothing save 3 to 4 ms on Intel and 1.6 ms on the RTX, a shadow map without colour 0.5 ms, a canvas that one cannot see through 0.5 to 0.7 ms on Intel.
+- Most of it comes from the glow in the last step and 10 bits before the smoothing. A shadow map without colour and a canvas that one cannot see through save about 0.5 ms each on Intel.
 - On Intel, about half of a picture is spent after the scene, also in an empty arena.
 - 11 bits per colour for the scene: about 3 ms more, but what is just bright enough to glow falls below the limit by rounding. Not in the game.
 - No gain: fewer reads for the smoothing, no work for the lights of explosions while they are off, characters before the arena, fewer calls to the graphics card.
 
 Start of the page with nothing kept in the browser, and the picture that takes longest after GO:
 
-| | Intel UHD | Intel UHD, processor slowed down to a quarter | RTX |
-| --- | --- | --- | --- |
-| First picture of the match behind the menu | 3.4 > 2.3 s | 7.4 > 4.7 s | 11.2 > 7.8 s |
-| Longest standstill until then | 2.0 > 1.3 s | 3.6 > 3.2 s | 5.7 > 5.5 s |
-| Longest picture after GO | 401 > 57 ms | 452 > 244 ms | 440 > 62 ms |
+| Intel UHD, middle of 5 | Normal | Processor slowed down to a quarter |
+| --- | --- | --- |
+| First picture of the match behind the menu | 1.8 > 1.1 s | 3.5 > 2.5 s |
+| Longest standstill until then | 1.07 > 0.61 s | 1.66 > 1.56 s |
+| Longest picture after GO | 123 > 21 ms | 225 > 85 ms |
 
 Arenas in their largest version, Intel UHD:
 
 | | Before | After |
 | --- | --- | --- |
-| Building one, mean of 15 | 147 ms | 28 ms |
+| Building one, middle of 54 | 68 ms | 14 ms |
 | Building the slowest: before Waffle, after Stuck Again | 271 ms | 73 ms |
-| Arenas whose first picture takes more than 50 ms | 12 of 54 | 3 of 54: Laundry Day, The Carpet Is Lava, The Cat |
+| Arenas whose first picture takes more than 50 ms | 13 of 54 | 3 of 54: Laundry Day, The Carpet Is Lava, The Cat |
 | Memory of the shapes of all 54 | 620 MB | 171 MB |
 
-Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 14.2 > 0 ms, card pick 14.6 > 0 ms, options 18.6 > 0.1 ms.
+Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
 
 ## Many bullets
 
