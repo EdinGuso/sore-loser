@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { openFrozen } from './page.ts';
+import { openFrozen, play, until, watch } from './page.ts';
+
+// A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
+test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
 
 // Bug (2026-12-29): the first step turned the player to where the camera behind the menu looked, and the view then took that over.
 test('the shooting range opens with a look at the dummies', async ({ page }) => {
@@ -36,4 +39,106 @@ test('TAB gives the mouse to the cards of the shooting range and back, also pres
   await page.clock.runFor(1000);
   expect(await page.evaluate('game.match.players[0].shots')).toBe(shots);
   await page.mouse.up();
+});
+
+test('the shooting range: take a card in the drawer, hit a dummy, see the number, and leave', async ({ page }) => {
+  const errors = watch(page), cards = (): Promise<string[]> => page.evaluate<string[]>('game.match.players[0].cards');
+  await openFrozen(page, '/');
+  await page.click('#toRange');
+  await page.clock.runFor(200);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#shelf')).toBeVisible();
+  expect(await page.evaluate(`Math.max(...[...document.querySelectorAll('#shelf .mini')].map((e) => e.getBoundingClientRect().bottom)) <= innerHeight`)).toBe(true);
+  await page.hover('#shelf [data-card="big"]');
+  await expect(page.locator('#rangeLook .ticket')).toContainText('Big Shot');
+  await expect(page.locator('#range .value.up').first()).toBeVisible();
+  await page.hover('#range .receipt');
+  await expect(page.locator('#range .receipt.open')).toContainText('Damage of a bullet');
+  // Its words lie over cards. Whoever goes there wants the card, and an open receipt closes.
+  await page.locator('#range .receipt.open small').first().hover();
+  await expect(page.locator('#range .receipt.open')).toHaveCount(0);
+  await page.click('#shelf [data-card="big"]');
+  await page.click('#shelf [data-card="moon"]');
+  await page.click('#shelf [data-card="moon"]', { force: true }); // fits only once, so it is marked as disabled
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  expect((await cards()).slice(0, 2)).toEqual(['big', 'moon']);
+  expect((await cards()).length).toBe(3);
+  await page.click('#rangeOwn [data-card="moon"]');
+  expect((await cards()).includes('moon')).toBe(false);
+  await page.click('#rangeOwn .out');
+  expect(await cards()).toEqual([]);
+  // Fast clicks on the same card all count, also when it is drawn anew.
+  await page.dblclick('#shelf [data-card="big"]');
+  await page.click('#shelf [data-card="big"]');
+  expect((await cards()).length).toBe(3);
+  await page.dblclick('#rangeOwn [data-card="big"]');
+  expect(await cards()).toEqual(['big']);
+
+  // Back in the game. The first dummy stands right ahead.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#shelf')).toBeHidden();
+  await page.mouse.move(320, 180);
+  await page.evaluate('game.view.lens.yaw = 0, game.view.lens.pitch = -0.08');
+  await page.clock.runFor(100);
+  await page.mouse.down();
+  await until(page, '!!document.querySelector("#hits b")', 3);
+  await page.mouse.up();
+  const damage = await page.evaluate<number>('game.match.players[0].stats.damage');
+  expect(damage).toBeGreaterThan(25);
+  await expect(page.locator('#hits b').first()).toHaveText(String(Math.round(damage)));
+  await expect(page.locator('#dps b')).not.toHaveText('0');
+
+  await page.keyboard.press('F8');
+  await expect(page.locator('#toast')).toHaveText('Anger Management is not recorded');
+  const leave = async (): Promise<void> => {
+    await page.evaluate('document.pointerLockElement ? document.exitPointerLock() : dispatchEvent(new Event("blur"))'); // as with Escape
+    await page.click('#quit');
+    expect(await page.evaluate('game.mode')).toBe('menu');
+  };
+  await leave();
+  await expect(page.locator('#range')).toBeHidden();
+  // A normal match shows nothing of it.
+  await play(page);
+  await expect(page.locator('#range')).toBeHidden();
+  await expect(page.locator('#scores')).toBeVisible();
+  expect(await page.evaluate('game.match.players.length')).toBe(2);
+  // Its recording is still there after another visit to the range.
+  await page.clock.runFor(200);
+  await leave();
+  await page.click('#toRange');
+  await page.clock.runFor(200);
+  await leave();
+  await Promise.all([page.waitForEvent('download'), page.keyboard.press('F8')]);
+
+  // Bugs (2026-12-30): the word of a countdown that somebody left lay over the next introduction, and in the range there was no crosshair.
+  const counting = (): Promise<void> => until(page, 'game.match.phase === "countdown" && document.querySelector("#banner").childElementCount > 0', 8);
+  await play(page);
+  await counting();
+  await leave();
+  await play(page);
+  await page.clock.runFor(200);
+  expect(await page.evaluate('game.match.phase')).toBe('intro');
+  await expect(page.locator('#banner')).toBeEmpty();
+  await counting();
+  await expect(page.locator('#cross')).toHaveCSS('visibility', 'hidden');
+  await leave();
+  await page.click('#toRange');
+  await page.clock.runFor(200);
+  await expect(page.locator('#cross')).toHaveCSS('visibility', 'visible');
+  await expect(page.locator('#ammo')).toHaveCSS('visibility', 'visible');
+  await leave();
+  // Bug (2026-12-30): every note went away after two seconds, also this one with 18 words.
+  await page.click('#toJoin');
+  await page.fill('#code', 'aaa');
+  await page.press('#code', 'Enter');
+  const why = 'That is not a code. A code never has A, E, I, O, U, L, 0 or 1';
+  await expect(page.locator('#joinNote')).toHaveText(why); // it stands on the page now, until somebody types
+  await page.evaluate(`game.hud.toast(${JSON.stringify(why)})`);
+  await page.clock.runFor(3500);
+  await expect(page.locator('#joinNote')).toHaveText(why);
+  await expect(page.locator('#toast')).toHaveClass('on');
+  await page.clock.runFor(1000);
+  await expect(page.locator('#toast')).not.toHaveClass('on');
+  expect(errors).toEqual([]);
 });
