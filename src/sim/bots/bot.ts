@@ -60,10 +60,10 @@ export class Bot extends Walker {
     if (fresh) this.aim = centre(foe);
 
     // The bot reacts to where the opponent was a moment ago.
-    this.seen.push({ pos: centre(foe), vel: copy(foe.vel) });
+    this.seen.push({ pos: centre(foe), vel: copy(foe.vel), grounded: foe.grounded });
     if (this.seen.length > this.skill.reactionTicks) this.seen.shift();
-    let target = this.seen[0];
-    const from = eye(me), sees = this.sees(m, me, foe, target.pos), top = this.bounces(m, target, sees);
+    let target: { pos: V3; vel: V3 } = this.seen[0];
+    const from = eye(me), sees = this.sees(m, me, foe, target.pos), top = this.bounces(m, this.seen[0], sees);
     if (top && !segBoxes(from, sub(top, from), this.solid)) target = { pos: top, vel: v3() };
     const d = dist(from, target.pos);
     this.perils = m.bullets.filter((b) => ((b.mode === MODE.stuck && b.life < POWER.clingTime - this.skill.heed) || (b.mode === MODE.hole && b.life < POWER.vacuumTime - this.skill.heed)) && m.canHit(b.owner, me));
@@ -126,16 +126,17 @@ export class Bot extends Walker {
 
   /**
    * Somebody who stays on a lift pad goes up and down too fast for the aim. Whoever has seen that once aims at the place where they turn round,
-   * because they are slow there. null for everybody else, above all for who takes a pad only once.
+   * because they are slow there. null for everybody else: who takes a pad only once, jumps beside it, or stands anywhere.
    */
-  protected bounces(m: Match, { pos, vel }: { pos: V3; vel: V3 }, sees: boolean): V3 | null {
-    if (!this.bounce.pad && vel.y <= 0) return null; // nearly always
-    const pad = m.arena.pads?.find((p) => Math.abs(p.x - pos.x) < p.w / 2 + 0.5 && Math.abs(p.z - pos.z) < p.d / 2 + 0.5 && pos.y > p.y), rises = vel.y > 0;
-    if (pad !== this.bounce.pad) this.bounce = { pad, rises, top: null, again: false };
+  protected bounces(m: Match, { pos, vel, grounded }: { pos: V3; vel: V3; grounded: boolean }, sees: boolean): V3 | null {
+    const rises = vel.y > 0;
+    if (!this.bounce.pad && !rises) return null; // nearly always
+    const pad = grounded ? undefined : m.arena.pads?.find((p) => Math.abs(p.x - pos.x) < p.w / 2 + 0.5 && Math.abs(p.z - pos.z) < p.d / 2 + 0.5 && pos.y > p.y);
+    if (pad !== this.bounce.pad) this.bounce = { pad, rises: false, top: null, again: false };
     if (!pad) return null;
     const { bounce } = this;
-    if (bounce.rises && !rises && sees) bounce.top = copy(pos);
-    bounce.again ||= !!bounce.top && rises && !bounce.rises;
+    bounce.again ||= !!bounce.top && vel.y > pad.up * Math.sqrt(m.gravity) * 0.9; // thrown, and not a jump in the air
+    if (!rises && bounce.rises && sees) bounce.top = copy(pos);
     bounce.rises = rises;
     return bounce.again ? bounce.top : null;
   }

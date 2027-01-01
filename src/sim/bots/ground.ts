@@ -17,7 +17,7 @@ export const gap = (a: Room, b: Room): number =>
 
 /** What a bot remembers, and what it knows about the ground around it. */
 export class Ground {
-  protected seen: { pos: V3; vel: V3 }[] = [];
+  protected seen: { pos: V3; vel: V3; grounded: boolean }[] = [];
   protected aim = v3();
   protected err = v3();
   protected errTo = v3();
