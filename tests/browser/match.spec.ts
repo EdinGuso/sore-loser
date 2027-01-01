@@ -1,5 +1,5 @@
 // A match in the browser: to the end and again, what is drawn in it, and the published version. Tests with the tag @others also run in Firefox and WebKit.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { replay } from '../../src/sim/match/recording.ts';
@@ -384,6 +384,10 @@ test('the published version starts a match', { tag: '@others' }, async ({ page, 
   const script = await page.locator('script[type=module]').getAttribute('src');
   const code = await (await request.get(address + script)).text();
   expect(/get\(.peer.\)/.test(code), 'the "?peer" option is in the build').toBe(false);
+  // The content policy forbids them, and this test ends before every part of the game has run.
+  const built = new URL('../../dist/assets/', import.meta.url), texts = readdirSync(built).filter((f) => f.endsWith('.js')).map((f) => [f, readFileSync(new URL(f, built), 'utf8')]);
+  expect(texts.length).toBeGreaterThan(2);
+  expect(texts.filter(([, text]) => /\beval\b|\bFunction\(|\bWebAssembly\b/.test(text)).map(([f]) => f), 'code made from text').toEqual([]);
   const licenses = await (await request.get(address + 'licenses.md')).text();
   for (const name of ['three', 'peerjs', 'eventemitter3', 'Bagel Fat One', 'Sore Loser Small']) expect(licenses).toContain(`## ${name} `);
   expect(errors).toEqual([]);
