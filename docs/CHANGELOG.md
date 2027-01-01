@@ -2,6 +2,17 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.40.2 (2027-01-02)
+
+Less flashing, because more than three flashes a second can harm people with light-sensitive epilepsy. The numbers, and how they were counted, are in docs/research/picture-and-sound.md.
+
+- Between many explosions some things wait now. From four explosions in a second on, three with calm effects, whole ones come only together with a strong light, so at most at three moments a second. The others still show their place and size. What bounces or ends at a wall then has only its small ring and no sparks, and an explosion sends a ring over the ground only when the last ring is a second old. These rings flashed more than anything else of the explosions. Single explosions look as before.
+  What did not help: a limit only for the lights and the glow, and no white figures when somebody is hit.
+- Around an open Vacuum Cleaner fewer than two rings a second run into the middle, before it was more than six, and it no longer pulses. Up to about 3 m before the camera each ring was a flash, also with calm effects.
+- The rings of lift pads always run as fast as at the start of a match, get no brighter when it is wild, and fade out close to the camera. In Occupied, where a pad can be right before the camera, they flashed nearly all the time.
+- With calm effects the light of slime slowly gets brighter until the slime explodes (owner). Since 0.40.1 it only stayed on there, and nothing said that the explosion is near.
+- Bullets stay as they are, also with calm effects (owner). With Family Pack, epic Boom, rare Rubber Rounds and epic Scatterbrain at 4 against 4 they are the largest part of what still flashes. Dimmer ones with calm effects were tried there: 61 in place of 70% of the time above three flashes a second.
+
 ## 0.40.1 (2027-01-01)
 
 - The light of slime blinks again and does not flicker. Each slime of Clingy went on and off more than 10 times a second, 13 to 21 times in its last one, since the card came in, also with calm effects. The blinking gets faster with the age of the slime, and that speed was multiplied with the time since the page was opened, so every small change of the speed moved the light on by many blinks.

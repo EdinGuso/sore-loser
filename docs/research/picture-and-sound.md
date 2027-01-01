@@ -106,6 +106,26 @@ Since every wall gets a blast and slime, there can be many more explosions. Time
 - In ordinary matches between bots that pick their cards, 20 or more in half a second come up in 0.8% of the fights of 1 against 1 to 10 rounds (before 0.3%) and in 2.7% of 4 against 4 (before 1.1%).
 - Part of the time in which the picture is turned by more than 1 degree, in fights between bots: with epic Boom, Clingy and rare Rubber Rounds 17% at 1 against 1 and 65% at 4 against 4 when every explosion adds to the shaking. With the nearest one as the limit 5 and 19%, and in 0.36.1 it was 4 and 12%.
 
+## Flashing (0.40.2)
+
+How much of the time the picture flashes more than three times a second. Counted after the rule of [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) by a program of our own, not by a certified tool: a change of a tenth of white over a quarter of a field as wide and high as a third of the picture, up and down again. Filmed with a camera that stands still beside the fight, because with the camera of a player every turn counts as well. Everybody has the same cards, holds the button and is never knocked out, so this is the worst case. 10 s for each fight, the same fights in all versions, in brackets the worst second.
+
+| Cards, effects | Before, 0.36.2 | 0.40.1 | 0.40.2 |
+| --- | --- | --- | --- |
+| Epic Boom, Clingy, rare Rubber Rounds, epic Scatterbrain, 1 against 1 | 5% (5.5) | 20% (6) | 14% (5.5) |
+| The same, calm | 4% (5.5) | 8% (7) | 5% (5.5) |
+| The same, 4 against 4 | 52% (20.5) | 63% (12) | 54% (14) |
+| The same, calm | 34% (10.5) | 46% (14) | 41% (12) |
+| Family Pack, epic Boom, rare Rubber Rounds, epic Scatterbrain, 1 against 1 | 14% (9) | 21% (8.5) | 17% (8.5) |
+| The same, calm | 7% (6) | 17% (7.5) | 14% (7) |
+| The same, 4 against 4 | 55% (12.5) | 74% (18) | 71% (18) |
+| The same, calm | 33% (11.5) | 69% (16) | 65% (16) |
+
+- 9 fights in The Archive, Shoebox and Lanes for 1 against 1, 12 in Chessboard, Market Day, Crossing and Going Up for 4 against 4. A difference of a few points can be chance.
+- What explosions and sparks alone add to the same pictures is at the level of 0.36.2 or below it in most rows: at 4 against 4, normal effects, 24, 34 and 19% with the first cards and 41, 48 and 33% with the others. The rest comes from bullets and figures that fly by.
+- Without its bright bullets, Family Pack at 4 against 4 with calm effects had 35 in place of 64% (6 fights, a trial shortly before 0.40.2).
+- An open Vacuum Cleaner, 3 m before the camera: 22 to 33% of the time in three arenas, now 0 to 2%. At 1.5 m still up to 26%, before 54 to 61%.
+
 ## Build-up of a match
 
 `heatOf` (src/view/match/heat.ts) drives how wild pictures and sound are. Worked out for matches with two fights a round of 10 s each, as a share of the time
