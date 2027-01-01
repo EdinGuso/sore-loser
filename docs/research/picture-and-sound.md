@@ -50,7 +50,21 @@ Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: l
 
 ## Quality of the picture (0.36.3)
 
-What is drawn for one picture. Counted and worked out, not timed: how much faster low is on a weak graphics card has not been measured yet.
+Time for one picture on a weak graphics card, until the card is done, middle of 15 rounds in turn. 12 cards each at 4 against 4, 4 cards in Shoebox:
+
+| Window, arena | Low | Normal | High |
+| --- | --- | --- | --- |
+| 1920 x 1080, Flamingo Crossing, 4 against 4 | 7.1 ms | 11.3 ms | 25.5 ms |
+| 1920 x 1080, Shoebox, 1 against 1 | 5.8 ms | 10.1 ms | 23.6 ms |
+| 1920 x 1080, Market Day, 4 against 4 | 7.0 ms | 11.1 ms | 26.0 ms |
+| 1366 x 768, Flamingo Crossing, 4 against 4 | 5.3 ms | 7.3 ms | 15.3 ms |
+| 1366 x 768, Shoebox, 1 against 1 | 4.0 ms | 6.2 ms | 13.5 ms |
+| 1366 x 768, Market Day, 4 against 4 | 5.0 ms | 7.1 ms | 15.4 ms |
+
+- At 1920 x 1080 fewer dots alone save about 2.9 ms, fewer bits 1.5 and the smaller shadow map 0.5.
+- With high, such a card does not reach 60 pictures a second at 1920 x 1080 (16.7 ms), so the game lowers the resolution by itself.
+
+What is drawn for one picture, counted and worked out:
 
 | Window | Quality | Dots of the scene | Scene with its depth | Shadow map |
 | --- | --- | --- | --- | --- |
