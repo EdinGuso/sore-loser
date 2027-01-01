@@ -58,10 +58,28 @@ export class Recorder {
     return true;
   }
 
+  /** A copy, because the match goes on while the file is written. */
   save(): Recording {
     const { seed, picks, cmds, prints, match } = this;
-    return { format: 2, date: new Date().toISOString(), seed, rules: match.rules, config: { ...config }, picks, cmds, prints, end: match.save() };
+    return { format: 2, date: new Date().toISOString(), seed, rules: match.rules, config: { ...config }, picks: [...picks], cmds: cmds.slice(), prints: [...prints], end: match.save() };
   }
+}
+
+/** The text of the file in lines, together one JSON. As one text, 8 players have too much for a browser after about 3.5 hours. */
+export function* linesOf({ cmds, ...rest }: Recording): Generator<string> {
+  yield `${JSON.stringify(rest).slice(0, -1)},"cmds":[\n`;
+  for (let i = 0; i < cmds.length; i += 1000) yield `${i ? ',' : ''}${JSON.stringify(cmds.slice(i, i + 1000)).slice(1, -1)}\n`;
+  yield ']}\n';
+}
+/** Reads them again, also an older file, which is a single line. */
+export async function fromLines(lines: AsyncIterable<string> | Iterable<string>): Promise<Recording> {
+  let r: Recording | null = null;
+  for await (const line of lines) {
+    if (!r) r = JSON.parse(/"cmds":\[\s*$/.test(line) ? `${line}]}` : line) as Recording;
+    else if (!line.startsWith(']')) r.cmds.push(...JSON.parse(`[${line.replace(/^,/, '')}]`) as Wire[][]);
+  }
+  if (!r) throw new Error('This file is empty.');
+  return r;
 }
 
 /**

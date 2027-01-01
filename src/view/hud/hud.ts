@@ -6,7 +6,6 @@ import { beforeVacuum, fried } from '../../sim/cards/powers.ts';
 import { cardName, t } from '../../words/words.ts';
 import { bigEyes, FOE, headshot, INK, ME, OUT, shout, skinOf } from '../draw.ts';
 import type { Face } from '../draw.ts';
-import { wornBy } from '../characters/looks/looks.ts';
 import { picture } from '../cards/pictures.ts';
 import { symbol, SYMBOLS } from '../symbols.ts';
 import './hud.css';
@@ -22,18 +21,19 @@ const RIGHT_MOUSE = `<g class="hint"><g transform="translate(9 -84) rotate(10) s
 /** The shield that loads only after a landing, see `fried`: in two parts, and an arrow down to the ground. */
 const BROKEN = `<g fill="#a99e94" stroke="${INK}" stroke-width="14" stroke-linejoin="round"><path d="M0-50-42-35v29c0 30 18 45 42 56l-9-27 14-17-16-16 13-18z" transform="translate(-15 2) rotate(-11)"/><path d="M0-50 42-35v29c0 30-18 45-42 56l-9-27 14-17-16-16 13-18z" transform="translate(15 2) rotate(11)"/></g>${[[INK, 24], ['#fff', 11]].map(([color, width]) => `<path d="M0-30V9M-16-6 0 11 16-6M-25 31H25" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}`;
 
-/** The cards of a player as small scraps of paper with a picture. names: with the name below. */
-export function miniCards(p: Player, names = false): HTMLElement[] {
-  return [...wornBy(p.cards)].map(([family, { n, tier }]) => {
-    const e = draw('span', `mini ${TIERS[tier]}`, picture(family)), name = cardName(family);
-    e.title = name;
+/** The cards of a player as small scraps of paper with a picture. Each tier of a card has its own one, beside the others of its family. names: with the name below. */
+export function miniCards({ cards }: Pick<Player, 'cards'>, names = false): HTMLElement[] {
+  const families = [...new Set(cards.map((id) => CARDS[id].family))], place = (id: CardId): number => families.indexOf(CARDS[id].family) * TIERS.length + TIERS.indexOf(CARDS[id].tier);
+  return [...new Set(cards)].sort((a, b) => place(a) - place(b)).map((id) => {
+    const { family, tier } = CARDS[id], e = draw('span', `mini ${tier}`, picture(family)), n = cards.filter((c) => c === id).length, name = cardName(id), called = `${name}, ${t(tier)}`;
+    e.title = called;
     if (n > 1) e.append(make('b', '', `x${n}`));
-    if (names) e.append(make('small', '', name)); else e.append(make('span', 'hush', name));
+    if (names) e.append(make('small', '', name, make('span', 'hush', `, ${t(tier)}`))); else e.append(make('span', 'hush', called));
     return e;
   });
 }
 
-/** Long matches: the more kinds of cards, the smaller they are. room: in pixels, most: the largest size. */
+/** Long matches: the more different cards, the smaller they are. room: in pixels, most: the largest size. */
 export const fitting = (cards: number, room: number, most: number): string => `${Math.min(most, Math.sqrt(room / Math.max(1, cards))).toFixed(0)}px`;
 
 /** What the screen says in large letters. */
