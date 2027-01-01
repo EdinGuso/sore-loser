@@ -2,7 +2,7 @@
 import { dist } from '../../sim/math.ts';
 import type { Box, V3 } from '../../sim/math.ts';
 import type { Style } from './shots.ts';
-import { Particles, BURST, SEEN, NONE, UP, WHOLE, WHOLE_CALM } from './particles.ts';
+import { Particles, BURST, SEEN, NONE, UP, STORM, STORM_CALM, WHOLE, WHOLE_CALM } from './particles.ts';
 import type { Color } from './particles.ts';
 
 /** Particles, rings, stars, blast shells, flashes and screen shake. Everything is pooled. */
@@ -109,11 +109,12 @@ export class Effects extends Particles {
   }
 
   /** Whether there are so many explosions at the moment that nothing small may add sparks. */
-  get busy(): boolean { return this.whole.length >= (this.calm ? WHOLE_CALM : WHOLE); }
+  get busy(): boolean { return this.recent.length >= (this.calm ? STORM_CALM : STORM); }
 
   /** False when there are too many at the moment, and this one shows only its place and size. */
   explode(p: V3, r: number, colors: Color[] = []): boolean {
-    const h = this.heat, whole = !this.busy;
+    const h = this.heat, whole = this.whole.length < (this.calm ? WHOLE_CALM : WHOLE) && (!this.busy || this.lit || this.sinceFlash >= 0.34);
+    this.recent.push(0);
     // The star faces the camera, the ring shows it from above. A volley at one place needs them only once.
     const blast = !this.sprites.some((s) => s.blast && s.t < SEEN && s.to >= r && dist(s.p, p) < r / 4);
     this.sprite('star', p, r * 0.5, r * 0.95, 0.11, '#fff0c0', whole ? 1.8 : 0.6, NONE, blast);

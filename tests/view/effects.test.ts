@@ -121,3 +121,14 @@ test('rings over the ground: one of an explosion waits until the last ring is a 
   const rings = (t: number, spare: boolean): number => { shared.time.value = t; for (const w of shared.waves.value) w.set(0, 0, -10, 0); world.pulse(at(0), 0.5, spare); return shared.waves.value.filter((w) => w.w === 0.5).length; };
   assert.deepEqual([rings(20, true), rings(20.9, true), rings(20.95, false), rings(21.9, true), rings(22, true)], [1, 0, 1, 0, 1]);
 });
+
+test('in a storm of explosions whole ones come at most at three moments a second, and a second after it all is as before', () => {
+  const fx = effects(), next = (n: number): void => { for (let i = 0; i < n; i++) fx.update(1 / 60, 1 / 60); }, whole: number[] = [];
+  for (let i = 0; i < 240; i++) { if (i % 2 === 0 && fx.explode(at(i), 6, COLORS)) whole.push(i); next(1); }
+  const later = whole.filter((i) => i >= 60);
+  assert.ok(later.length >= 6, `only ${later.length} whole ones`);
+  for (const i of later) assert.ok(later.filter((k) => k >= i && k < i + 60).length <= 3, `pictures ${later.join(' ')}`);
+  next(70);
+  assert.equal(fx.busy, false);
+  assert.deepEqual([0, 9, 18, 27].map((i) => { next(3); return fx.explode(at(i), 6, COLORS); }), [true, true, true, true]);
+});
