@@ -134,10 +134,10 @@ export class Bot extends Walker {
     const pad = grounded ? undefined : m.arena.pads?.find((p) => Math.abs(p.x - pos.x) < p.w / 2 + 0.5 && Math.abs(p.z - pos.z) < p.d / 2 + 0.5 && pos.y > p.y);
     if (pad !== this.bounce.pad) this.bounce = { pad, rises: false, top: null, again: false };
     if (!pad) return null;
-    const { bounce } = this;
-    bounce.again ||= !!bounce.top && vel.y > pad.up * Math.sqrt(m.gravity) * 0.9; // thrown, and not a jump in the air
+    const { bounce } = this, thrown = vel.y > pad.up * Math.sqrt(m.gravity) * 0.9; // and not a jump onto the pad or in the air
+    bounce.again ||= !!bounce.top && thrown;
     if (!rises && bounce.rises && sees) bounce.top = copy(pos);
-    bounce.rises = rises;
+    bounce.rises = rises && (bounce.rises || thrown);
     return bounce.again ? bounce.top : null;
   }
 
