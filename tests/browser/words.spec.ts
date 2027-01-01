@@ -174,6 +174,19 @@ test('Turkish players see no English words while the game still loads', async ({
   }
 });
 
+// Bug (2027-01-01): the start screen came, no button did anything, and nothing said why.
+test('a browser without WebGL2 says so and what helps, in both languages', async ({ browser }) => {
+  for (const [locale, title, help] of [['en-US', 'No picture', 'hardware acceleration'], ['tr-TR', 'Görüntü yok', 'donanım hızlandırmayı']]) {
+    const page = await (await browser.newContext({ locale })).newPage();
+    await page.addInitScript(`{ const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return kind.startsWith('webgl') ? null : get.call(this, kind, ...a); }; }`);
+    await page.goto('/');
+    await expect(page.locator('#messageTitle')).toHaveText(title);
+    await expect(page.locator('#messageText')).toContainText(help);
+    await expect(page.locator('#messageText')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('button:visible')).toHaveCount(0); // none that does nothing
+  }
+});
+
 test('changing the language in a match loses nothing', async ({ page }) => {
   const errors = watch(page);
   await start(page);
