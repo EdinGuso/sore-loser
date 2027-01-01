@@ -14,7 +14,7 @@ Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel 
 
 ## Faster drawing (0.36.1)
 
-On the owner's laptop in Edge, with nothing else running. Before is 0.36.0. RTX is the RTX 3050 Ti of the same laptop. Earlier runs, while other work kept the laptop busy, gave higher times and the same order.
+On a laptop in Edge, with nothing else running. Before is 0.36.0. Fast is a fast graphics card in the same laptop. Earlier runs, while other work kept the laptop busy, gave higher times and the same order.
 
 One picture at 1920 x 1080 on its way to the screen, 12 cards each at 4 against 4, 4 cards in Shoebox:
 
@@ -22,7 +22,7 @@ One picture at 1920 x 1080 on its way to the screen, 12 cards each at 4 against 
 | --- | --- | --- |
 | Intel UHD, Flamingo Crossing, 4 against 4 | 15.0 ms | 12.2 ms |
 | Intel UHD, Shoebox, 1 against 1 | 12.2 ms | 9.3 ms |
-| RTX, Flamingo Crossing, 4 against 4 | 2.9 ms | 2.5 ms |
+| Fast, Flamingo Crossing, 4 against 4 | 2.9 ms | 2.5 ms |
 
 - Most of it comes from the glow in the last step and 10 bits before the smoothing. A shadow map without colour and a canvas that one cannot see through save about 0.5 ms each on Intel.
 - On Intel, about half of a picture is spent after the scene, also in an empty arena.
@@ -85,7 +85,7 @@ in fights, before (by number of rounds and cards) and now (by share of the match
 
 ## Sound
 
-Measured in Edge without a window on an i9-11900H, before by the first design, which the owner heard. Loudness is LUFS over the whole piece at 100% volume. At 50%
+Measured in Edge without a window on a laptop, before by the first design, which the owner heard. Loudness is LUFS over the whole piece at 100% volume. At 50%
 everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good is for ears to decide.
 
 | | First design | Game | Game, calm effects |
