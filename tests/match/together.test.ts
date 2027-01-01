@@ -225,7 +225,7 @@ test('Switcheroo puts nobody into a platform or a gate that has moved', () => {
       const top = v3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2), [p, q] = m.players;
       Object.assign(p, { pos: top, vel: v3(), alive: true });
       Object.assign(q, { pos: v3(0, 30, 0), vel: v3(), alive: true });
-      m.swaps.push([p, q, bullet(m, 1, centre(p), v3(20))]);
+      m.swaps.push([p, q, [bullet(m, 1, centre(p), v3(20))]]);
       const h = 0.5 * q.stats.size;
       wait(m);
       assert.ok(!m.boxes.some((b) => Math.min(q.pos.x + h - b.min.x, b.max.x - q.pos.x + h, q.pos.z + h - b.min.z, b.max.z - q.pos.z + h, q.pos.y + 1.5 * q.stats.size - b.min.y, b.max.y - q.pos.y) > 0.01), `inside a box in ${arena}`);
@@ -302,4 +302,22 @@ test('what the cards leave in the world is gone in the next fight', () => {
   for (let i = 0; m.fight === 1; i++) { assert.ok(i < 600); wait(m, 1, { fire: i < 60, aim: centre(q) }); }
   assert.equal(m.bullets.length, 0);
   assert.deepEqual([p.fx.kept, p.fx.keep, p.fx.nap, q.fx.burn], [0, 0, p.stats.nap, 0]);
+});
+
+test('Switcheroo saves from a blocked fall: one swap, and the shield waits until both feet are on the ground', () => {
+  const m = fightIn('Crossing', [['swap']], [v3(30, 20, 0), v3(0, 0, 7)]), [p, q] = m.players;
+  Object.assign(p, { pos: v3(30, m.fieldY + 0.2, 0), vel: v3(0, -20, 0) });
+  wait(m, 1, { block: true });
+  for (let i = 0; !p.fx.fried; i++) { assert.ok(i < 20, 'the field did not catch them'); wait(m); }
+  bullet(m, 1, v3(p.pos.x - 2.6, p.pos.y + 0.75 + p.vel.y * DT, 0), v3(40));
+  for (let i = 0; !p.fx.swapped; i++) { assert.ok(i < 5, 'the test did not block the bullet'); wait(m); }
+  assert.ok(p.pos.x < 1 && q.pos.x > 29, 'they did not change places');
+  Object.assign(p, { pos: v3(0, 2, 7), vel: v3() });
+  p.blockT = 0;
+  const left = p.blockCd;
+  wait(m, 5);
+  assert.deepEqual([p.blockCd, p.fx.fried], [left, 1], 'the shield loads in the air');
+  for (let i = 0; !p.grounded; i++) { assert.ok(i < 60, 'did not land'); wait(m); }
+  wait(m, 5);
+  assert.ok(p.blockCd < left && !p.fx.fried);
 });
