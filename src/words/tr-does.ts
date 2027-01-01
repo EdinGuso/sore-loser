@@ -111,7 +111,7 @@ export const DOES = {
   'First {time} of a fight: harder, faster': 'Dövüş başlayınca {time} boyunca daha çok hasar ve hız',
   'Block: enemies nearby fly away and take {times} the damage of your shot': 'Blok yap: yakındaki rakipler savrulur ve {times} atış hasarı alır',
   'Stand still for {time}: heal, up to {n} per fight': '{time} kıpırdama: can kazan, dövüş başına en çok {n}',
-  'Small ones fly off at every wall': 'Her duvarda küçük mermiler saçar',
+  'Small bullets fly off at every wall. They explode, stick or follow if yours do': 'Her duvarda küçük mermiler saçar. Mermilerin patlıyor, yapışıyor ya da takip ediyorsa onlar da öyle',
   'Less damage for each small one': 'Küçükler daha az hasar verir',
   'Slime on walls explodes near enemies': 'Duvara balçık bırakır, rakip yaklaşınca patlar',
   'Blocked bullets fly back, and again with your next shot': 'Blokladığın mermi geri döner, sonraki atışında bir daha gider',

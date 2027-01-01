@@ -24,13 +24,12 @@ export function stepBullets(m: Match, only: number | null): void {
     // A bullet with a new owner was just reflected.
     if (waits || (stepBullet(m, b) && (b.owner === by || catchUp(m, b)))) keep.push(b);
   }
-  const small = (b: Bullet): boolean => b.look === LOOK.kid;
-  m.bullets = [...m.born.filter(small), ...keep, ...m.born.filter((b) => !small(b))];
+  m.bullets = [...keep, ...m.born];
   m.born = [];
-  // The first ones make room: the small ones of Family Pack, then the oldest. A Vacuum Cleaner stays, because it waits for its burst, and a piano, because there are few.
+  // The first ones make room: the oldest small ones of Family Pack, then the oldest others. A Vacuum Cleaner stays, because it waits for its burst, and a piano, because there are few.
   if (m.bullets.length <= POWER.bulletsEach) return;
   const spare = m.players.map((p) => m.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
-  m.bullets = m.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
+  m.bullets = [...m.bullets.filter((b) => b.look === LOOK.kid), ...m.bullets.filter((b) => b.look !== LOOK.kid)].filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
 }
 
 /**
@@ -153,9 +152,9 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   return true;
 }
 
-/** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. False when it is gone. */
+/** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. A small one of Family Pack does so only once: as slime it stays, and after a blast it goes on without one. False when it is gone. */
 function atWall(m: Match, b: Bullet, n: V3): boolean {
-  const maker = m.players[b.by].stats, leaves = !b.child && b.back !== 2, goes = b.bounces > 0 || b.back === 1, slime = leaves && maker.cling > 0;
+  const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, leaves = !b.child && b.back !== 2, slime = (leaves || kid) && maker.cling > 0, goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
   if (leaves && maker.pack) split(m, b, n);
   if (b.blast > 0) m.explode(b, ripe(m, b), null);
   else if (!goes && !slime) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
@@ -164,6 +163,7 @@ function atWall(m: Match, b: Bullet, n: V3): boolean {
     if (b.look === LOOK.piano) m.effect('piano', m.players[b.by], b.pos);
     return slime;
   }
+  if (kid) b.blast = 0;
   if (b.bounces > 0) b.bounces--;
   else turnBack(m, b);
   b.vel = add(b.vel, n, -2 * dot(b.vel, n));

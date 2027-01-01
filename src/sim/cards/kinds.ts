@@ -75,7 +75,7 @@ export const KINDS = {
   },
   pack: {
     name: 'Family Pack', text: 'Bring the kids.', color: '#ffa8c8', group: 'bullet', main: 'pack',
-    epic: { plus: { pack: 3 }, more: { damage: 0.2 } },
+    epic: { plus: { pack: 5 }, more: { damage: 0.2 } },
   },
   cling: {
     name: 'Clingy', text: 'Please do not go.', color: '#8be04a', group: 'bullet', main: 'cling', max: 1,

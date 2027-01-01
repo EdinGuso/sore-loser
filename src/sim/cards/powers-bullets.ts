@@ -7,7 +7,7 @@ import { centre, LOOK, MAX_BULLETS, MODE, solid } from '../match/state.ts';
 import type { Bullet, Match, Player } from '../match/match.ts';
 import { shotDamage, flightOf, bonus, ripe } from './powers.ts';
 
-/** A bullet made by a card. It triggers no other card. */
+/** A bullet made by a card. It triggers no other card, except for the small ones of Family Pack. */
 const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: number, more: Partial<Bullet> = {}): Bullet => ({
   id, owner: p.id, by: p.id, child: true, look: LOOK.normal, pos: copy(pos), prev: copy(pos), vel, damage, size, bounces: 0, homing: 0, blast: 0, life: GUN.bulletLife,
   pierce: 0, skip: -1, back: 0, mode: MODE.fly, thrown: 0, ...more,
@@ -102,13 +102,13 @@ export const echoOf = (b: Bullet, s: Stats): Bullet =>
 /** Rubber Rounds with Through and Through: the one that bounces off while this one goes through. */
 export const twin = (b: Bullet): Bullet => ({ ...b, id: kin(b.id, 600 + b.pierce), first: b.first ?? b.id, pos: copy(b.pos), prev: copy(b.pos), pierce: 0 });
 
-/** Family Pack: small ones fly away from the wall in all directions. */
+/** Family Pack: small ones fly away from the wall in all directions. They explode and steer as their bullet does. */
 export function split(m: Match, b: Bullet, n: V3): void {
   const p = m.players[b.by], s = p.stats, speed = clamp(len(b.vel) * 0.7, 18, 60);
   const way = norm(add(norm(add(b.vel, n, -2 * dot(b.vel, n))), n, 0.4)), u = Math.abs(n.y) > 0.5 ? v3(1) : v3(0, 1), w = v3(n.y * u.z - n.z * u.y, n.z * u.x - n.x * u.z, n.x * u.y - n.y * u.x);
   for (let i = 0; i < s.pack && m.born.length < MAX_BULLETS; i++) {
     const a = (i / s.pack) * Math.PI * 2 + (b.id % 7), d = norm(add(add(way, u, cos(a) * POWER.packSpread), w, sin(a) * POWER.packSpread));
-    m.born.push(plain(p, kin(leftAt(b), 1 + i), b.pos, scale(d, speed), ripe(m, b) * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5 }));
+    m.born.push(plain(p, kin(leftAt(b), 1 + i), b.pos, scale(d, speed), ripe(m, b) * POWER.packDamage, Math.max(0.1, b.size * 0.7), { owner: b.owner, look: LOOK.kid, bounces: b.bounces, life: 1.5, blast: b.blast, homing: b.homing }));
   }
 }
 
