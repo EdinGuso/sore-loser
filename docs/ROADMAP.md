@@ -41,10 +41,6 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Known bugs
 The most noticeable first.
-- In Going Up, whoever falls off the outer edge where the street meets a house (0.75 m at four places) can be thrown under the ground and lose 60 health or more. (found 2026-12-29)
-- Thin Ice at two against two: opponents see each other at the start, and in 45% of the fights somebody is hit in the first second. Occupied was mended by swapping two places. (found 2026-12-31)
-- Whoever falls between or behind the houses of Bad Neighbours often needs more than 12 seconds to get back up: in 77% of the tries in the small version and 40% in the large one. (found 2026-12-31)
-- Falls in Snack Machine and Who Ate the Middle? are deadly for bots in 66 to 82% of the tries, from random places at the edge and in the holes. (found 2027-01-01)
 - Bots hardly hit somebody who stands on a lift pad and only lets it throw them up and down: in the chimneys of Stuck Again, on most pads of Flying Trapeze, also in Hourglass and Treehouse. The end of a long fight stops it. (found 2026-12-31)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
@@ -53,3 +49,5 @@ The most noticeable first.
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/bots/grid.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)
+- Bots that fall off beyond the two ends of Snack Machine often do not find back around the side wall: 41 to 56% of those falls are deadly. In fights hardly anybody gets there. (found 2027-01-01)
+- The way search of bots counts a rise above 1.9 m as a high jump without room for rounding (`rise > 1.9 / air` in `src/sim/bots/grid.ts`). So an arena that is moved up or down as a whole can change the ways of bots. (found 2027-01-01)

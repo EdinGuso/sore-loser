@@ -2,6 +2,19 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## Next version
+
+- Who falls off comes back more often in five arenas, and a fall costs as much as before. The numbers are in docs/research/arenas.md.
+- Going Up: nobody is thrown below the street any more where it meets a house. The energy field throws people out over the nearest edge of the first platform above them, and that edge could lead below the next platform. Now it takes another edge less than 1 m away when that one leads into the open.
+  This is a rule for all arenas and changes single falls in 17 others, mostly for the better. Moving the street would only have moved the place. Without the limit of 1 m, people between the houses of Bad Neighbours fell more often.
+- Thin Ice: at two against two both of a team begin on the same platform, the second one behind its block, so nobody sees an opponent at the start. Swapping two places, which mended Occupied, left an opponent in view of the camera.
+- Bad Neighbours: the small piece of street in the middle reaches down into the energy field. Whoever fell beside it was thrown up below it or below a house, hit the head and fell again, often until they were dead. Deeper houses were tried too and helped no more.
+  Whoever falls at the outer side of a house still has to go around the corner, because the wall there is 8 m high. A ledge there would have been a new way around the houses.
+- Who Ate the Middle? lies 1.1 m lower. The energy field threw people up to 3.8 m, but most of the edge was at 4.6 m. Inside the cake nothing has changed, and fights are as long and as fair as before. A plate that sticks out would have helped as well, but then hardly any fall would have cost anything.
+- After a fall, bots no longer press against a wall or a window in front of the nearest ground, they take ground that is open.
+- After a fall, bots shoot whole glass right in front of them, as people do, or they push against Snack Machine until they are dead. This takes nothing back from 0.35.0: on their way through an arena they still go around glass and never shoot it away. That was taken out because it hardly ever happened and changed nothing. Here there is no way around, because all of the front is glass.
+  The arena itself stays as it was. Lower glass would have helped, too, but people who hop about would have fallen out twice as often, and a ledge in front would have been a new place outside.
+
 ## 0.36.2 (2027-01-01)
 
 - The arrows on the papers beside the card pick say higher or lower, and the colour and shape of the label say better or worse. Before, up meant better, and a new player read the arrow at a shorter reload as "more". A change that is neither better nor worse has an arrow too, but no label.

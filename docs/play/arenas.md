@@ -61,7 +61,7 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Slap Shot | 3v3, 4v4 | An ice rink with bouncy boards and goals of glass |
 
 - A lift pad throws you straight up, as high as its rings of light rise. You steer in the air and have one more jump.
-- Glass breaks after two normal bullets or a blast, and is back in the next fight. If the energy field throws you up, you break through glass above you.
+- Glass breaks after two normal bullets or a blast, and is back in the next fight. If the energy field throws you up, you break through glass above you. Whoever falls off Snack Machine shoots the glass in front to get back in.
 - Ice is dark blue with white scratches. Getting going and stopping take long, unless you have a foot beside it.
 - Bouncy walls have diamonds of light on their sides. They throw you back, and every bullet flies off them without using up a bounce, also one that explodes or goes through walls. Their top is an ordinary block.
 - A gate blinks and ticks for a second before it moves. It lifts you when you stand on it.
