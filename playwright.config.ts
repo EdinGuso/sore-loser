@@ -11,7 +11,9 @@ export default defineConfig({
   outputDir: 'test-results/traces',
   timeout: 180_000,
   expect: { timeout: 30_000 },
-  workers: 1,
+  workers: 1, // online tests run in real time and need the computer for themselves
+  fullyParallel: true, // so that GitHub's machines share the tests one by one and not whole files
+  forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:5199',
