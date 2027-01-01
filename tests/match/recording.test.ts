@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Bot } from '../../src/sim/bots/bot.ts';
-import { DT, MOVE, ROUND } from '../../src/sim/config.ts';
+import { DT, GUN, MOVE, ROUND } from '../../src/sim/config.ts';
 import { Recorder, replay } from '../../src/sim/match/recording.ts';
 import type { Recording } from '../../src/sim/match/recording.ts';
 import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
@@ -30,7 +30,8 @@ test('matches in teams replay exactly', () => {
 
 test('an old recording still replays after a balance change', () => {
   const r = record(DUEL, 9);
-  MOVE.gravity--; // not a value that cards.ts copies when it is loaded, or nothing would change
+  MOVE.gravity--;
+  GUN.damage++;
   assert.ok(replay(r).exact);
 });
 

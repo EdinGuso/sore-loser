@@ -74,6 +74,6 @@ An arena can have a small version for teams of up to two and a large one for tea
 - In Hourglass the walls look like glass, but nobody can break them, only the thin spots in the floor. The lift pads below two of these spots throw you through the glass. You are light at the hole, so two jumps from the pile of sand lead up.
 - Big Numbers shows your own rounds in green and those of the opponents in pink, on every screen. From 10 on only the last digit counts. Low dark stones stand where a digit has gaps.
 - Under a paw of The Cat nobody gets hurt: the plate sinks with it, and two jumps lead back up. You can also ride on a paw.
-- The sheets in Laundry Day stop only eyes: you and all bullets go through. They end half a metre above the ground, so feet show. A gust lifts all of them for 2 seconds, and before it they flap and foam flies by. Bots do not see through sheets either.
+- The sheets in Laundry Day stop only eyes: you and all bullets go through. They end half a metre above the ground, so feet show. A gust lifts all of them for 2 seconds, and before it they flap, foam flies by and the wind begins to howl. Bots do not see through sheets either.
 - What moves never squeezes anybody: a low step lifts you, everything else pushes you aside.
 - With less gravity, lift pads and the energy field throw you as high as always, only slower. Your own jumps get higher.

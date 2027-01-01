@@ -77,6 +77,26 @@ for (const language of ['en', 'tr']) test(`the receipts beside the cards: nothin
   }
 });
 
+// Bug (2026-12-31): an explosion that grows to 32.4 m ran over the edge of the paper, and so did bullets of 7,400 times the size.
+for (const language of ['en', 'tr']) test(`extreme values stay on the paper (${language})`, async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); // here the letters are a little wider than in small windows
+  await page.addInitScript((l) => localStorage.setItem('sore-loser', JSON.stringify({ language: l })), language);
+  await openFrozen(page);
+  await play(page);
+  for (const [card, n, value] of [['boom.e', 8, /32/], ['boom.e', 12, /47/], ['big.e', 12, /K|bin/], ['buck.e', 12, /\d m/], ['tank.e', 8, /3.?844/]] as const) {
+    await page.evaluate(`{
+      const m = game.match, s = m.save();
+      s.players[0].cards = Array(${n}).fill('${card}');
+      m.load({ ...s, phase: 'pick', phaseT: 0, fight: m.fight + 1, picks: [{ id: 0, offer: ['${card}', 'orbs', 'mag'], box: [], fallback: 0, chosen: null }] });
+    }`);
+    await page.clock.runFor(200);
+    await still(page);
+    await page.locator('#offer .ticket').first().focus();
+    await expect(page.locator('.value:is(.good, .bad) b', { hasText: value }).first()).toBeVisible();
+    expect(await page.evaluate(`[...document.querySelectorAll('.value > :not(small)')].filter((e) => e.getBoundingClientRect().right > e.closest('.receipt').getBoundingClientRect().right - 2).map((e) => e.parentElement.ariaLabel)`), `${n} times ${card}`).toEqual([]);
+  }
+});
+
 test('a receipt opens with words when somebody points at it, and never stands in the way of a ticket', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 });
   await openFrozen(page);

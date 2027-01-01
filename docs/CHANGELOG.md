@@ -2,6 +2,17 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.36.2 (2027-01-01)
+
+- The arrows on the papers beside the card pick say higher or lower, and the colour and shape of the label say better or worse. Before, up meant better, and a new player read the arrow at a shorter reload as "more". A change that is neither better nor worse has an arrow too, but no label.
+- Fix: extreme values stay on these papers, such as an explosion that grows to 32 m. From 10 m on there are whole metres, and a unit that both numbers have stands only once.
+- The gust in Laundry Day has a sound (owner, chosen by ear from three): a breath that says "wooo", sheets that flap and a line that squeaks. It begins 1.4 s before the sheets go up. It is a loop that follows the wind and not one long sound, so that it stops in the pause and while cards are chosen. Calm effects show less wind but do not make it quieter, because then it is the better sign.
+  Not chosen: wet sheets that slap without a tone, and somebody very large who blows with full cheeks.
+- The damage on the end screen counts only the health that was there. A shot with 250 damage at the last 10 health counted 250. The award Sponge counts in the same way, or one wild hit could win it alone. The number that flies up at a hit stays the whole one. Rows with equal knock-outs can stand in another order now.
+- A recording replays also after a basic value of the gun or the shield was changed: the cards and The Wave had copied such values when they were loaded. A test names whatever does it again.
+- 400 lines are no hard limit for a code file (owner). It may be larger when that makes sense, but not for no reason.
+- Three points leave the roadmap without being built (owner): shots at you that sound louder than the rest, 3 instead of 7 fun modifiers for the replay of every arena, and the disadvantage of guests with a delay of 200 ms and more.
+
 ## 0.36.1 (2027-01-01)
 
 - A pull request waits about 4 to 5 minutes for its tests and no longer 7 to 12 (owner: faster, without checking less). GitHub runs them on five machines at the same time, two for the rules and three for the browser. Two small jobs named Rules and Browser look at all of them at the end, because the rules of `main` ask for these names. Each machine has to report that it is done: GitHub's page does not say what a job with several machines counts as when one of them never starts.
