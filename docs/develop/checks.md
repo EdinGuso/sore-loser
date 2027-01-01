@@ -30,5 +30,6 @@ Every pull request runs all checks (`.github/workflows/pages.yml`), `npm run che
 
 - The times in `LONG` in `scripts/checks/check.ts` only decide what starts first and on which machine. When one check takes more than a third of the whole run, split it.
 - A new push stops the older run of the same pull request. Runs of `main` are never stopped.
+- When only `*.md` files are different from `main`, and `main` itself has passed, nothing is tested (`.github/tested.sh`). So no check and no part of the game may read an `.md` file of this repository.
 
 http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts with teams of 4 against 4, `?teams=2-3` with two against three. `?rounds=2` and `?fights=1` set how many rounds win the match and how many fights win a round. `?intro=0` leaves out the arenas before the fights. All of them work only in the local version.
