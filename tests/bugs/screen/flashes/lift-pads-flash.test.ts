@@ -24,6 +24,8 @@ test('at most three rings of a lift pad pass the same place in a second, also at
   for (let i = 601; i <= 660; i++) world.update(i / 60);
   const passed = (now() - before) * many;
   assert.ok(passed > 0.5 && passed <= 3, `${passed.toFixed(1)} rings in a second`);
+  const light = /\bc = ([^;]+);/.exec(rings.material.vertexShader)?.[1];
+  assert.ok(light && !/heat|flow/.test(light), `the rings get brighter when the match is wild: ${light}`);
 });
 
 test('a ring of a lift pad is dark close to the camera, and as bright as ever a few metres away', () => {

@@ -20,7 +20,7 @@ test('at most three rings a second run into an open Vacuum Cleaner', () => {
       m.bullets = [{ id: 3, owner: 0, by: 0, pos, prev: pos, vel: v3(), size: 0.12, life, look: 0, mode: MODE.hole, back: 0 } as Bullet];
       [before, rings] = [rings, []];
       shots.update(m, 1, chars as never, 0, new THREE.Vector3(0, 2, 5), t, DT);
-      if (t > 0.25) rings.forEach((r, i) => { if (Math.abs(r - before[i]) > 0.8) passed.push(t); }); // one that has reached the middle starts again outside. Before that they all open
+      if (t > 0.25) rings.forEach((r, i) => { if (r - before[i] > 0.8) passed.push(t); else assert.ok(r < before[i] + 1e-6, 'a ring grows again, so everything pulses'); }); // one that has reached the middle starts again outside. Before that they all open
     }
     assert.ok(rings.length >= 3 && passed.length >= 1, 'the rings have to move');
     for (const t of passed) assert.ok(passed.filter((x) => x >= t && x < t + 1).length <= 3, `calm: ${calm}, rings at ${passed.map((x) => x.toFixed(2)).join(' ')}`);
