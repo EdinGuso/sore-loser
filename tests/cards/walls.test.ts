@@ -99,6 +99,16 @@ test('a small one sticks with Clingy, and only once: it stays and does not bounc
   assert.deepEqual([of(first, 'explode').length, two.b.mode, two.b.blast], [1, MODE.stuck, two.m.players[0].stats.blast], 'a blast at once, and one of the slime');
 });
 
+test('small ones are as large as their bullet lets them, and stick and explode for whoever has blocked them', () => {
+  const size = (large: number): number => { const m = fight('Crossing', [['pack']]); shot(m, v3(0, 0.6, 7), undefined, { size: large }); far(m, 1); return kids(m)[0].size; };
+  near(size(1), 0.7, 1e-9);
+  near(size(0.5), 0.35, 1e-9);
+  const { m, b } = kid(['cling']);
+  b.owner = 1;
+  far(m, 3);
+  assert.deepEqual([b.mode, b.owner], [MODE.stuck, 1]);
+});
+
 test('small ones steer only with Seeker, and as much as its bullets do', () => {
   const turned = (cards: CardId[]): number => {
     const { m, b } = kid(cards, v3(0, 20, 0), v3(20));
@@ -120,6 +130,14 @@ test('when there is no more room, the oldest small ones go first, then the oldes
   assert.ok(real.every((b) => m.bullets.includes(b)), 'a small one has pushed out a real one');
   assert.deepEqual(old.map((b) => m.bullets.includes(b)), old.map((_, i) => i >= 6), 'the slime and five small ones need six places');
   assert.equal(kids(m).filter((b) => b.mode === MODE.fly).length, 5, 'the new ones are gone at once');
+});
+
+test('a bullet takes the room of whoever fired it, also after somebody else has blocked it', () => {
+  const m = fight('Crossing', [[], []]), fill = (by: number, owner: number, many: number, id: number): Bullet[] => Array.from({ length: many }, (_, i) => bullet(v3(0, 25, i / 10), v3(), { id: id + i, by, owner, life: 9 }));
+  const own = fill(1, 1, POWER.bulletsEach, 5000), blocked = fill(0, 1, POWER.bulletsEach + 3, 7000);
+  m.bullets = [...own, ...blocked];
+  far(m, 1);
+  assert.deepEqual([own, blocked].map((l) => l.filter((b) => !m.bullets.includes(b)).length), [0, 3]);
 });
 
 test('slime at a wall has the blast of an epic Boom, and small ones the bounces that are left and the owner of the bullet', () => {

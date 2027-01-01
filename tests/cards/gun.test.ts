@@ -34,6 +34,21 @@ test('Last Word: only the last bullet is stronger, by half a shot for each bulle
     assert.deepEqual(next(m), [by, POWER.lastSize, LOOK.last], `${more}: two copies are not larger than one`);
   }
   assert.equal(LAST_WORD, 4);
+  const m = fight([['last', 'sniper', 'sniper', 'sniper']]), [{ stats }] = m.players;
+  assert.equal(stats.ammo, 1);
+  assert.ok(Math.abs(stats.damage / statsFor(['sniper', 'sniper', 'sniper']).damage - 1.5) < 1e-9, 'whoever had Last Word first keeps it when only one bullet is left');
+});
+
+test('Last Word makes nothing else larger: not the blast, and no shot that is paid with health', () => {
+  const m = fight([['last', 'boom', 'cheque']]), [p] = m.players;
+  p.ammo = 1;
+  const fired = [LOOK.last, LOOK.paid, LOOK.paid].map((look) => { const shot = next(m); wait(m); assert.equal(shot[2], look); return [...shot.slice(0, 2), m.bullets[0].blast / p.stats.blast]; }); // the step between them begins the reload
+  assert.deepEqual(fired, [[LAST_WORD, POWER.lastSize, 1], [1, 1, 1], [1, 1, 1]]);
+  const v = fight([['last', 'vacuum', 'big.e']]), [q] = v.players;
+  Object.assign(q, { ammo: 1 });
+  q.fx.vacs = POWER.vacuumEvery - 1;
+  next(v);
+  assert.deepEqual([v.bullets[0].mode, v.bullets[0].size], [MODE.hoover, q.stats.bulletSize * POWER.lastSize]);
 });
 
 test('Last Word with One and Done: every shot is the last one, and the values of the gun say so', () => {
