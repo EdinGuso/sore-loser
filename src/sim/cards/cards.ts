@@ -60,7 +60,7 @@ const hurts = (kind: keyof Effect, key: Value, v: number): boolean => key !== 'g
 /** Whether a disadvantage of this card would cost nothing or hardly anything, because the value is at its limit. next: with the card. */
 export function painless(card: Card, now: Stats, next: Stats): boolean {
   return (['plus', 'more', 'less'] as const).some((kind) => (Object.entries(card[kind] ?? {}) as [Value, number][]).some(([key, v]) => {
-    if (next.one && (key === 'ammo' || key === 'reload')) return false; // One and Done has limits of its own, and says so
+    if (next.one && (key === 'ammo' || key === 'reload')) return false; // one bullet cannot get fewer, and it says so. Its reload is at its limit only as long as the gun is that slow
     const k = key === 'rate' ? 'fireInterval' : key;
     return hurts(kind, key, v) && (now[k] === next[k] || (atLimit(next, k) && Math.abs(next[k] - now[k]) < 0.05 * now[k]));
   }));
@@ -109,7 +109,7 @@ const LEAST_PELLETS = 1 + Math.min(...CARD_IDS.flatMap((id) => CARDS[id].more?.p
 /** Whether a value stands at its limit, so that more cards for it change nothing. */
 export function atLimit(s: Stats, k: keyof Stats): boolean {
   if (k === 'blockCooldown') return s.blockCooldown <= s.blockTime + BLOCK.rest;
-  if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= POWER.oneReload))) return true;
+  if (s.one && (k === 'ammo' || (k === 'reload' && s.reload <= s.fireInterval))) return true;
   if (k === 'size' && s.size >= LIMITS.size![1]!) return true;
   if (k === 'pellets') return s.pellets * LEAST_PELLETS > mostPellets(s);
   return k === 'fireInterval' || k === 'size' ? s[k] <= LIMITS[k]![0] : s[k] >= (LIMITS[k]?.[1] ?? LARGEST);
@@ -129,10 +129,12 @@ export function statsFor(cards: CardId[]): Stats {
   s.ammo = Math.round(s.ammo);
   s.maxHp = Math.round(s.maxHp);
   if (s.one) {
+    // What has no room for more bullets hits harder with them, and with one bullet a faster gun can only mean a faster reload.
+    s.damage *= POWER.oneDamage * (1 + POWER.oneMore * Math.max(0, s.ammo - GUN.ammo));
+    s.reload /= Math.max(1, s.rate);
     s.ammo = 1;
-    s.damage *= POWER.oneDamage;
-    s.reload = Math.max(POWER.oneReload, s.reload);
   }
   limit(s);
+  if (s.one) s.reload = Math.max(s.reload, s.fireInterval); // the next shot cannot come sooner, and the receipts say so
   return s;
 }

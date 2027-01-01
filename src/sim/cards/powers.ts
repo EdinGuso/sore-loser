@@ -66,6 +66,9 @@ export function bonus(p: Player): number {
  */
 export const shotDamage = (p: Player): number => p.stats.damage * p.stats.pellets * bonus(p);
 
+/** Blank Cheque: whether an empty gun shoots on for health, also while it reloads. */
+export const pays = (p: Player): boolean => p.stats.cheque > 0 && p.ammo <= 0 && p.hp > POWER.chequeStop;
+
 /** How many shots come before the next one that is a Vacuum Cleaner. 0: the next one is it. */
 export const beforeVacuum = (p: Player): number => POWER.vacuumEvery - 1 - p.fx.vacs;
 
@@ -190,7 +193,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
     m.effect('sore', from, centre(from), centre(p));
   }
   if (from && from.team !== p.team && from.stats.lap && from.alive) {
-    from.ammo = from.stats.ammo;
+    from.ammo = Math.max(from.ammo, from.stats.ammo); // One and Done with Loyalty Card can have one more
     from.reloadT = 0;
     m.heal(from, POWER.lapHeal * from.stats.lap);
     m.effect('lap', from, centre(from));
@@ -210,7 +213,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
 export function onLand(m: Match, p: Player, speed: number): void {
   const { stomp } = p.stats, [least, most] = POWER.stompDamage;
   if (!stomp || speed < POWER.stompFrom || m.predict || m.phase !== 'fight') return;
-  const damage = clamp(least + (speed - POWER.stompFrom) * POWER.stompMore, least, most) * (0.5 + stomp / 2) * shotDamage(p);
+  const damage = clamp(least + (speed - POWER.stompFrom) * POWER.stompMore, least, most) * stomp * shotDamage(p);
   m.effect('stomp', p, p.pos);
   for (const q of m.players) {
     const c = centre(q);
@@ -287,7 +290,7 @@ export function nap(m: Match, p: Player): void {
   fx.still = p.grounded && hypot(p.vel.x, p.vel.z) < 0.5 && p.fireCd <= 0 && m.phase === 'fight' ? fx.still + DT : 0;
   if (fx.still < POWER.napAfter || fx.nap <= 0 || fx.ghost || p.hp >= s.maxHp || m.predict) return;
   if (was < POWER.napAfter) m.effect('nap', p, centre(p));
-  const part = Math.min(fx.nap, POWER.napHeal * DT, s.maxHp - p.hp);
+  const part = Math.min(fx.nap, s.nap * POWER.napHeal * DT, s.maxHp - p.hp);
   m.heal(p, part);
   fx.nap -= part; // exactly 0 at the end. Measured by the health, a tiny rest stayed for good
 }

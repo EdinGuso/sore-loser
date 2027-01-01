@@ -68,7 +68,7 @@ export const POWER = {
   coin: [0.5, 2], // damage of an unlucky and a lucky shot
   recoilUp: 14, // fastest way up by shooting down
   chequeCost: 2, chequeStop: 10, // health for each shot, and the health that always stays
-  oneDamage: 3.2, oneReload: 1,
+  oneDamage: 3.2, oneMore: 0.07, // more: for each bullet that other cards add, because the gun has no room for them
   bloomMore: 2, // for each second of the flight
   pierceDamage: 0.8,
   backAfter: 0.7, backDamage: 1.3, backCatch: 1.6,
@@ -90,7 +90,7 @@ export const POWER = {
   earlyTime: 6, earlyMore: 0.4,
   shoveReach: 5, shoveUp: 0.5, shovePush: 16, shoveDamage: 0.5,
   burnTime: 3, burnTicks: 3, // the damage of a burn comes in so many parts
-  napAfter: 1, napHeal: 12, // seconds without moving, then health per second
+  napAfter: 1, napHeal: 0.24, // seconds without moving, then the part of all it can heal that comes per second
   packDamage: 0.5, packSpread: 0.6,
   clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6,
   echoAfter: 0.5,
