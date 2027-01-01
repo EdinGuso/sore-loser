@@ -12,7 +12,7 @@ A browser arena shooter for 2 to 8 players. Whoever loses a round gets an upgrad
 - **Alone or with friends**: bots, or up to 7 friends online, from one against one to 4 against 4.
 - **In English and Turkish**, each with its own jokes.
 
-<img alt="A fight" src="https://raw.githubusercontent.com/EdinGuso/sore-loser/pr-media/readme/fight.jpg" width="49%"> <img alt="The card pick" src="https://raw.githubusercontent.com/EdinGuso/sore-loser/pr-media/readme/cards.jpg" width="49%">
+<img alt="A fight on a dinner table: an orange creature with a cape stands on the paw of a giant cat" src="https://raw.githubusercontent.com/EdinGuso/sore-loser/pr-media/readme/fight.jpg" width="49%"> <img alt="The card pick: three tickets, the first one drops a piano on somebody" src="https://raw.githubusercontent.com/EdinGuso/sore-loser/pr-media/readme/cards.png" width="49%">
 
 ## Play with friends
 
