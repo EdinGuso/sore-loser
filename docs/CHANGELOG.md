@@ -27,6 +27,7 @@ Cards that got in each other's way (owner). All 1,711 pairs of the 59 cards were
 - Kept bullets of Keep the Change fly like the own shot (owner): no drop with Slow News, they steer with Seeker, and bonuses such as Pep Talk count. They still do not explode, bounce or stick. Each bullet of the ring of Clearance Sale is as strong as the whole shot and not as one small bullet of Scatterbrain, because other cards already count the whole shot.
 - Many explosions shake the picture only as much as the nearest one, and not as their sum. With a blast at every wall, and epic Boom, Clingy and rare Rubber Rounds for all eight players, it would have shaken for 65% of the time, and before this version for 12%. Whoever is hit turns white at most three times a second, as strong flashes do, because own blasts hurt a little and come far more often now. The eyes still close at every hit.
 - One shot is one hit for the numbers at the end, however much slime and however many bullets come from it. The numbers of what comes from a bullet are worked out in a new way: with slime and small ones at every wall, those of Echo Chamber got the numbers of a few shots before.
+- Fix: what a bullet of Boomerang Tax leaves at a wall has numbers of its own, also after a block on its way home. Two bullets had the same one, and sparks flew between them.
 - Left out (owner): Personal Space that always pushes away from the shooter, Hang Time that floats during a reload, and a piano of Special Delivery at exactly half health.
 
 ## 0.36.4 (2027-01-01)
