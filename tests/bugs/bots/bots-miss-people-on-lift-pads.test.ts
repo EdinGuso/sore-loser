@@ -1,0 +1,53 @@
+// Bug (2026-12-31): bots hardly hit somebody who stood on a lift pad and only let it throw them up and down, above all in the chimneys of Stuck Again and on
+// Flying Trapeze. They aimed after the movement, and it turned round before the aim was there.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ARENAS, layouts } from '../../../src/sim/arenas/arenas.ts';
+import type { Arena } from '../../../src/sim/arenas/arenas.ts';
+import { Bot } from '../../../src/sim/bots/bot.ts';
+import { DT } from '../../../src/sim/config.ts';
+import { clamp, v3 } from '../../../src/sim/math.ts';
+import type { V3 } from '../../../src/sim/math.ts';
+import { idleCmd } from '../../../src/sim/online/sync.ts';
+import type { GameEvent } from '../../../src/sim/match/match.ts';
+import { fight, put } from '../../helpers/fight.ts';
+
+/** A bot against somebody who stays on the first lift pad of the arena, and walks away from it at last. Nobody is knocked out. */
+function bounce(arena: Arena, at: V3, seed: number, seconds: number, watch: (events: GameEvent[], bot: Bot) => void, leaves = Infinity): void {
+  const m = fight(arena), bot = new Bot(seed), [me, foe] = m.players, [pad] = arena.pads!;
+  put(m, at, v3(pad.x, pad.y, pad.z));
+  for (let i = 0; i < seconds / DT; i++) {
+    for (const p of m.players) p.hp = p.stats.maxHp;
+    m.events = [];
+    const moveZ = i * DT > leaves ? Number(foe.pos.z < pad.z + 6) : clamp(pad.z - foe.pos.z, -1, 1);
+    m.step([bot.think(m, me.id), { ...idleCmd(), moveX: clamp(pad.x - foe.pos.x, -1, 1), moveZ }]); // back onto it after a hit
+    watch(m.events, bot);
+  }
+}
+
+test('bots hit somebody who stays on a lift pad', () => {
+  for (const [name, least] of [['Stuck Again', 9], ['Flying Trapeze', 13], ['Hourglass', 8], ['Treehouse', 11]] as const) {
+    const [arena] = layouts(ARENAS.find((a) => a.name === name)!);
+    let hits = 0, throws = 0;
+    for (let seed = 1; seed <= 12; seed++) bounce(arena, arena.spawns[0][0], seed, 40, (events) => {
+      for (const e of events) { if (e.type === 'hit' && e.id === 1) hits++; else if (e.type === 'pad' && e.id === 1) throws++; }
+    });
+    assert.ok(throws > 200, `${name}: only ${throws} throws`);
+    assert.ok(hits / 8 > least, `${name}: ${(hits / 8).toFixed(1)} hits a minute`);
+  }
+});
+
+test('a bot aims at the top of a bounce only when it has seen it once, and no longer when they leave the pad', () => {
+  const arena = { ...ARENAS[0], boxes: [{ kind: 'floor' as const, min: v3(-20, -1, -20), max: v3(20, 0, 20) }], pads: [{ x: 6, y: 0, z: 0, w: 2, d: 2, up: 20 }] };
+  for (let seed = 1; seed <= 6; seed++) {
+    const aims: number[] = [];
+    let last = 0;
+    bounce(arena, v3(-6, 0, 0), seed, 9, (events, bot) => {
+      last = (bot as unknown as { aim: V3 }).aim.y;
+      if (events.some((e) => e.type === 'pad' && e.id === 1)) aims.push(last);
+    }, 6);
+    // Where it aims while the pad throws them up, for the first, second and third time: the first bounce is new to it.
+    assert.ok(aims.length > 3, `only ${aims.length} throws`);
+    assert.ok(aims[1] < 5 && aims[2] > 6 && last < 3, `seed ${seed}: aims ${[...aims, last].map((y) => y.toFixed(1))} m high`);
+  }
+});

@@ -1,4 +1,5 @@
 // What a bot remembers, and what it knows about the ground. Ground, Walker and Bot are one class in three steps, each in its own file.
+import type { Pad } from '../arenas/arenas.ts';
 import { BOT, DT } from '../config.ts';
 import { add, clamp, hypot, lerp, makeRng, scale, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
@@ -48,6 +49,8 @@ export class Ground {
   protected targetT = 0;
   /** Which doll it takes for its target, or by chance the right one, and whether it shoots at it. */
   protected guess = { pos: v3(), shoots: false, time: 0 };
+  /** Somebody over a lift pad: whether they rise, where it last saw them turn round up there, and whether the pad has thrown them up once more since. */
+  protected bounce: { pad?: Pad; rises: boolean; top: V3 | null; again: boolean } = { rises: false, top: null, again: false };
   protected pickT = 0;
   /** Slime and open Vacuum Cleaners of enemies that it has noticed, which way it goes because of them, and how long until it thinks about that again. */
   protected perils: Bullet[] = [];

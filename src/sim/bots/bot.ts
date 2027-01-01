@@ -62,10 +62,10 @@ export class Bot extends Walker {
     // The bot reacts to where the opponent was a moment ago.
     this.seen.push({ pos: centre(foe), vel: copy(foe.vel) });
     if (this.seen.length > this.skill.reactionTicks) this.seen.shift();
-    const target = this.seen[0];
-    const from = eye(me);
+    let target = this.seen[0];
+    const from = eye(me), sees = this.sees(m, me, foe, target.pos), top = this.bounces(m, target, sees);
+    if (top && !segBoxes(from, sub(top, from), this.solid)) target = { pos: top, vel: v3() };
     const d = dist(from, target.pos);
-    const sees = this.sees(m, me, foe, target.pos);
     this.perils = m.bullets.filter((b) => ((b.mode === MODE.stuck && b.life < POWER.clingTime - this.skill.heed) || (b.mode === MODE.hole && b.life < POWER.vacuumTime - this.skill.heed)) && m.canHit(b.owner, me));
 
     this.aimAt(me, target, d, cmd);
@@ -122,6 +122,22 @@ export class Bot extends Walker {
     this.targetT = BOT.keepTarget;
     if (next !== old) { this.target = next; this.seen = []; }
     return next;
+  }
+
+  /**
+   * Somebody who stays on a lift pad goes up and down too fast for the aim. Whoever has seen that once aims at the place where they turn round,
+   * because they are slow there. null for everybody else, above all for who takes a pad only once.
+   */
+  protected bounces(m: Match, { pos, vel }: { pos: V3; vel: V3 }, sees: boolean): V3 | null {
+    if (!this.bounce.pad && vel.y <= 0) return null; // nearly always
+    const pad = m.arena.pads?.find((p) => Math.abs(p.x - pos.x) < p.w / 2 + 0.5 && Math.abs(p.z - pos.z) < p.d / 2 + 0.5 && pos.y > p.y), rises = vel.y > 0;
+    if (pad !== this.bounce.pad) this.bounce = { pad, rises, top: null, again: false };
+    if (!pad) return null;
+    const { bounce } = this;
+    if (bounce.rises && !rises && sees) bounce.top = copy(pos);
+    bounce.again ||= !!bounce.top && rises && !bounce.rises;
+    bounce.rises = rises;
+    return bounce.again ? bounce.top : null;
   }
 
   protected mateInLine(m: Match, me: Player, to: V3): boolean {
