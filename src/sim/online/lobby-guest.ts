@@ -4,8 +4,9 @@ import type { Message } from './sync.ts';
 import { cleanRows } from '../match/tally.ts';
 import { VERSION, cleanName, MOST_PEOPLE, STAND_IN } from './lobby.ts';
 import type { LobbyState, LobbyLink, LobbyEvents, Seat } from './lobby.ts';
-import { MOST_EARLY } from './lobby-host.ts';
 import type { Running } from './lobby-host.ts';
+
+const MOST_EARLY = 10; // a limit for what a guest accepts from a host
 
 export class GuestLobby {
   readonly role = 'guest';
