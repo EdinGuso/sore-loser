@@ -1,6 +1,6 @@
 # Checks
 
-`npm run check` runs all checks without a browser, most of them at the same time. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request. The checks need Node.js 22.18 or newer. The automatic tests run only in Microsoft Edge.
+`npm run check` runs all checks without a browser, as many at a time as the computer has processors, the longest first. Each line shows how long one took, and the last line names what has failed. `npm run check -- net-check tests/cards` runs only what has one of these words in its path. `npm run check:browser` runs the browser tests. They can grab the real mouse. Both must pass on every pull request. The checks need Node.js 22.18 or newer. The automatic tests run only in Microsoft Edge.
 
 | Command | Fails when |
 | --- | --- |
@@ -22,6 +22,14 @@
 
 The browser tests take several minutes and need Microsoft Edge. They build the game again into `dist` and use the ports 5198, 5199 and 9199, so do not run them at the same time as `npm run build`.
 
-When a browser test fails, it saves a trace: every step with pictures and errors. Open it with `npx playwright show-trace <zip>`. With `--trace on`, a single test also saves the page at every step and the network traffic. The file is in `test-results/traces/`, or for a pull request in `traces` at the bottom of the run's page on GitHub.
+When a browser test fails, it saves a trace: every step with pictures and errors. Open it with `npx playwright show-trace <zip>`. With `--trace on`, a single test also saves the page at every step and the network traffic. The file is in `test-results/traces/`, or for a pull request in `traces-1` to `traces-3` at the bottom of the run's page on GitHub.
+
+## On GitHub
+
+Every pull request runs all checks (`.github/workflows/pages.yml`), `npm run check` on two machines and the browser tests on three. `Rules` and `Browser` are two small jobs at the end that pass only when all their machines have passed. The machines share the work by themselves (`--part=1/2`, `--shard=1/3`), so a new test needs no entry anywhere. For one more machine, add its number to `part` in `pages.yml`.
+
+- The times in `LONG` in `scripts/checks/check.ts` only decide what starts first and on which machine. When one check takes more than a third of the whole run, split it.
+- A new push stops the older run of the same pull request. Runs of `main` are never stopped.
+- When only `*.md` files are different from `main`, and `main` itself has passed, nothing is tested (`.github/tested.sh`). So no check and no part of the game may read an `.md` file of this repository.
 
 http://127.0.0.1:5173/?auto lets a bot play for you. `?lag=80&late=5` adds 80 ms of delay and makes 5% of messages late. `?teams=4` starts with teams of 4 against 4, `?teams=2-3` with two against three. `?rounds=2` and `?fights=1` set how many rounds win the match and how many fights win a round. `?intro=0` leaves out the arenas before the fights. All of them work only in the local version.

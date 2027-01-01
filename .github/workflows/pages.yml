@@ -12,40 +12,76 @@ permissions:
   pull-requests: read
   checks: read
 
+# A new push stops the older run of the same pull request. Every run of main has a group of its own and is never stopped.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# Each kind of test runs on several machines. The rules of main and tested.sh ask for the two jobs "Rules" and "Browser", which look at all of them.
 jobs:
-  rules:
-    name: Rules
+  rules-part:
+    name: Rules ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # tested.sh compares a pull request with main
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           # .npmrc uses a project-local npm cache, so caching stays off.
           package-manager-cache: false
       - run: npm ci
-      # Not again on main when the pull request was tested with exactly these files.
-      - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check
+      - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check -- --part=${{ matrix.part }}/${{ strategy.job-total }}
 
-  browser:
-    name: Browser
+  rules:
+    name: Rules
+    needs: rules-part
+    # Always: GitHub would leave it out when a part has failed or was stopped, and counts a job that was left out as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.rules-part.result }}" = success
+
+  browser-part:
+    name: Browser ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
       - run: npm ci
-      - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check:browser
+      - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check:browser -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
       # Shows step by step what the browser did, see docs/develop/checks.md.
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: traces
+          name: traces-${{ matrix.part }}
           path: test-results/traces
+
+  browser:
+    name: Browser
+    needs: browser-part
+    if: always() # as above
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.browser-part.result }}" = success
 
   # Only main is published, and only when all tests have passed.
   build:
