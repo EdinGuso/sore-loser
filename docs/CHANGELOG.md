@@ -2,6 +2,11 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.35.2 (2027-01-01)
+
+- The same card in two rarities is two small cards, each with its own number: under Tab, below the offer and on the end screen. They were joined into the higher one, so a common and a rare Big Shot looked like two rare ones. They lie beside each other, the lower rarity first, or nobody would see that they belong together.
+  The rarity also stands in the small box of the mouse and is read by screen readers, because two cards have the same name now. Anger Management already kept them apart. The looks of the characters still join them, because there a family of cards is one thing that grows.
+
 ## 0.35.1 (2027-01-01)
 
 - F8 can save a match of any length. The whole recording became one text, and a browser can hold about 537 million letters in one: with 8 players that is full after about 3.5 hours, and then nothing was saved, without a word. Now the file is written and read in lines. Together they are still the same kind of file, older files can be read, and `npm run replay` reads long ones too.

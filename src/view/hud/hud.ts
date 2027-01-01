@@ -6,7 +6,6 @@ import { beforeVacuum } from '../../sim/cards/powers.ts';
 import { cardName, t } from '../../words/words.ts';
 import { bigEyes, FOE, headshot, INK, ME, OUT, shout, skinOf } from '../draw.ts';
 import type { Face } from '../draw.ts';
-import { wornBy } from '../characters/looks/looks.ts';
 import { picture } from '../cards/pictures.ts';
 import { symbol, SYMBOLS } from '../symbols.ts';
 import './hud.css';
@@ -19,18 +18,19 @@ const GOLD = '#ffdd1f', RED = '#ff2d3f', GREY = '#8b8179';
 /** Stands on the shield until somebody has blocked for the first time: a mouse, and its right button is the one to press. */
 const RIGHT_MOUSE = `<g class="hint"><g transform="translate(9 -84) rotate(10) scale(.88)" stroke="${INK}" stroke-width="9" stroke-linejoin="round"><path d="M0-62c24 0 36 15 36 37v28c0 22-12 37-36 37s-36-15-36-37v-28c0-22 12-37 36-37z" fill="#fff"/><path d="M0-62c24 0 36 15 36 37v9H0z" fill="${RED}"/><path d="M-36-16H0"/></g></g>`;
 
-/** The cards of a player as small scraps of paper with a picture. names: with the name below. */
-export function miniCards(p: Player, names = false): HTMLElement[] {
-  return [...wornBy(p.cards)].map(([family, { n, tier }]) => {
-    const e = draw('span', `mini ${TIERS[tier]}`, picture(family)), name = cardName(family);
-    e.title = name;
+/** The cards of a player as small scraps of paper with a picture. Each tier of a card has its own one, beside the others of its family. names: with the name below. */
+export function miniCards({ cards }: Pick<Player, 'cards'>, names = false): HTMLElement[] {
+  const families = [...new Set(cards.map((id) => CARDS[id].family))], place = (id: CardId): number => families.indexOf(CARDS[id].family) * TIERS.length + TIERS.indexOf(CARDS[id].tier);
+  return [...new Set(cards)].sort((a, b) => place(a) - place(b)).map((id) => {
+    const { family, tier } = CARDS[id], e = draw('span', `mini ${tier}`, picture(family)), n = cards.filter((c) => c === id).length, name = cardName(id), called = `${name}, ${t(tier)}`;
+    e.title = called;
     if (n > 1) e.append(make('b', '', `x${n}`));
-    if (names) e.append(make('small', '', name)); else e.append(make('span', 'hush', name));
+    if (names) e.append(make('small', '', name, make('span', 'hush', `, ${t(tier)}`))); else e.append(make('span', 'hush', called));
     return e;
   });
 }
 
-/** Long matches: the more kinds of cards, the smaller they are. room: in pixels, most: the largest size. */
+/** Long matches: the more different cards, the smaller they are. room: in pixels, most: the largest size. */
 export const fitting = (cards: number, room: number, most: number): string => `${Math.min(most, Math.sqrt(room / Math.max(1, cards))).toFixed(0)}px`;
 
 /** What the screen says in large letters. */

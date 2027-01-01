@@ -19,7 +19,7 @@ export { cut, read, onTicket, fillReceipts, unfold, receiptAt, reachReceipts } f
 
 /** What somebody has taken. What was in the box counts, not the box. */
 const cardsOf = (p: CardPick): CardId[] => (p.chosen === null ? [] : p.offer[p.chosen] === 'box' ? p.box : [p.offer[p.chosen]]);
-/** Kinds of own cards that fit below the tickets, large and small. */
+/** Different own cards that fit below the tickets, large and small. */
 const LARGE = 12, SMALL = 16;
 /** Room below the board. The paper ends lower than its box: torn edge, shadow and tilt take up to 17 of it. */
 const BELOW = 60;
@@ -111,7 +111,7 @@ export class PickScreen {
     const all = miniCards(this.own.m.players[this.own.me]), owned = $('pickValues').querySelector('.owned')!, rest = make('b', 'rest', `+${all.length - SMALL + 1}`);
     owned.classList.toggle('small', all.length > LARGE);
     owned.replaceChildren(...(all.length > SMALL ? [rest, ...all.slice(1 - SMALL)] : all));
-    rest.title = all.slice(0, 1 - SMALL).map((e) => e.title).join(', ');
+    rest.title = all.slice(0, 1 - SMALL).map((e) => e.title).join('\n');
   }
 
   private ticket(id: CardId, i: number, best: number, onPick: ((i: number) => void) | null): HTMLElement {
