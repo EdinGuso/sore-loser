@@ -270,7 +270,7 @@ export class Walker extends Ground {
     return { x: dir.x * part, z: dir.z * part };
   }
 
-  /** Steers to the nearest platform where nothing hangs above the way up: beside it while below its top, onto it once above. */
+  /** Steers to the nearest platform where nothing hangs above the way up, and no wall stands in the way once above: beside it while below its top, then onto it. */
   protected recover(m: Match, me: Player): { x: number; z: number } {
     const { x, y, z } = me.pos, pad = me.stats.size * 0.5 + 0.3, old = this.goal?.floor;
     let best = Infinity, dir = { x: 0, z: 0 };
@@ -281,7 +281,7 @@ export class Walker extends Ground {
       const ways = above ? [[clamp(x, min.x, max.x), clamp(z, min.z, max.z)]] : inside(f, x, z, pad) ? [[min.x - pad, z], [max.x + pad, z], [x, min.z - pad], [x, max.z + pad]] : [[px, pz]];
       for (const [wx, wz] of ways) {
         const far = hypot(wx - x, wz - z), score = far + high;
-        if (score >= best || (!above && segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.29))) continue;
+        if (score >= best || (above ? segBoxes(v3(x, Math.max(y, max.y) + 0.5, z), v3(wx - x, 0, wz - z), m.boxes) : segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.29))) continue;
         best = score;
         this.goal = { x: cx, z: cz, floor: f };
         dir = above ? this.fly(m, me, cx, cz) : this.fly(m, me, wx, wz);
