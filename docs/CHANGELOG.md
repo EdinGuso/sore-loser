@@ -5,14 +5,15 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 ## 0.36.1 (2027-01-01)
 
 - The game is faster and plays exactly as before (owner). Measured first, and only what brought something was built. The numbers are in docs/research/picture-and-sound.md and docs/research/online.md.
-- Drawing: on a weak graphics card, half of every picture was spent after the scene, on the glow and on smooth edges. The glow is now added in the last step, and the smoothing reads 10 bits per colour instead of 16. 8 bits were not faster, and see-through things got stripes. Single pixels differ by rounding, everything else here leaves the picture exactly the same.
+- Drawing: on a weak graphics card, half of every picture was spent after the scene, on the glow and on smooth edges. The glow is now added in the last step, and the smoothing reads 10 bits per colour instead of 16. 8 bits were not faster, and see-through things got stripes. Single pixels differ by rounding, everything else here leaves the picture exactly the same. New photos of the arenas would differ by a few bytes, so the old ones stay.
   The shadow map has no colour, and the page does not shine through the canvas, because nothing is behind it.
-- No picture is drawn behind the lobby, joining, messages and the card pick, which cover everything, and none in a pause alone after ten seconds, when everything has come to rest. Nothing gets faster by that, but the graphics card has nothing to do there, and it took as much as a fight.
+- No picture is drawn behind the lobby, joining, messages and the card pick, which cover everything. It took the graphics card as much work as a fight.
 - Start: the graphics driver makes all shaders side by side, and those of all arenas soon after the start. Before, each one was waited for alone, and a new kind of surface stopped the game for up to 0.4 seconds at the beginning of a fight.
-  three.js has a file of its own, because it changes far less often than the game. So a new version is a smaller download.
+  three.js has a file of its own, because it changes far less often than the game. So a new version is a smaller download. The name of the file of PeerJS stays the same now: a page that was open while a new version went online can still connect to friends.
 - Arenas stand about five times as fast and need about a quarter of the memory: each corner is kept once and not for every triangle.
 - With many bullets a guest needs about 40% less time for a picture and the host about half for a step. All boxes of the arenas have the same fields, bullets look only at the boxes near them, and a state is packed without copying it first.
-- Left out: 11 bits per colour for the scene would save about 3 ms more on weak graphics cards, but the glow around dark things gets weaker. A recording kept in large blocks needs half the memory, but F8 then stops a running match for longer. Keeping the shapes of things in an arena for the next one saved hardly anything.
+- Moving floors no longer make sparks in a pause. They stood still in the air, piled up and took the place of trails, and after GO ON all of them flew off at once.
+- Left out: 11 bits per colour for the scene would save about 3 ms more on weak graphics cards, but the glow around dark things gets weaker. A recording kept in large blocks needs half the memory, but F8 then stops a running match for longer. Keeping the shapes of things in an arena for the next one saved hardly anything. Drawing nothing in a pause after ten seconds was tried and taken out again: the picture is not at rest then, because fuses and sparks go on, and nothing got faster.
 
 ## 0.36.0 (2027-01-01)
 

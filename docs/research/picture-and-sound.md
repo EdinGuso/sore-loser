@@ -48,7 +48,7 @@ Arenas in their largest version, Intel UHD:
 | Arenas whose first picture takes more than 50 ms | 12 of 54 | 3 of 54: Laundry Day, The Carpet Is Lava, The Cat |
 | Memory of the shapes of all 54 | 620 MB | 171 MB |
 
-Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 14.2 > 0 ms, card pick 14.6 > 0 ms, options 18.6 > 0.1 ms, a pause after 10 seconds 20.5 > 1.3 ms.
+Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 14.2 > 0 ms, card pick 14.6 > 0 ms, options 18.6 > 0.1 ms.
 
 ## Many bullets
 
