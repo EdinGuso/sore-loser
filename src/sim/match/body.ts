@@ -7,7 +7,7 @@ import { SMASH } from '../mechanics.ts';
 import { onLand, topSpeed } from '../cards/powers.ts';
 import { DEADLY } from '../rules.ts';
 import type { Match } from './match.ts';
-import { centre } from './state.ts';
+import { centre, solid } from './state.ts';
 import type { Player } from './state.ts';
 import { chip } from './bullets.ts';
 
@@ -134,11 +134,11 @@ export function fallCheck(m: Match, p: Player, boxes: Box[]): void {
     if (exits.x) p.vel.x = exits.x * push; else p.vel.z = exits.z * push;
   }
   m.events.push({ type: 'fallBounce', id: p.id, pos: copy(p.pos), saved });
-  if (saved) { p.fx.fried = 1; return; }
   const { fallDamage } = m.rules, { maxHp, field } = p.stats, cost = fallDamage >= DEADLY ? maxHp : fallDamage;
   // The rising field has to end every fight, so no card helps then, and much health only a little.
   const damage = m.overtime < 0 ? cost * field : Math.max(cost, (maxHp * FALL.damage) / HEALTH);
-  if (damage) m.hurt(p, damage, v3(0, 1, 0), null);
+  if (!damage || !solid(p)) return; // nothing to save
+  if (saved) p.fx.fried = 1; else m.hurt(p, damage, v3(0, 1, 0), null);
 }
 
 /**

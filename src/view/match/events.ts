@@ -241,7 +241,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.world.pulse(e.pos);
       fx.splash(e.pos, e.saved ? '#b9c9ff' : view.world.fieldColor());
       char(e.id).bounce(7);
-      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved) hud.toast(t('Fall blocked. No shield until you land')); }
+      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved && match.players[me].fx.fried) hud.toast(t('Fall blocked. No shield until you land')); }
       break;
     case 'death':
       fx.death(e.pos, color(e.id));

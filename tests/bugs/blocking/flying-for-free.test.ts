@@ -6,11 +6,12 @@ import type { CardId } from '../../../src/sim/cards/cards.ts';
 import { DT, FALL } from '../../../src/sim/config.ts';
 import type { Match } from '../../../src/sim/match/match.ts';
 import { v3 } from '../../../src/sim/math.ts';
+import type { Rules } from '../../../src/sim/rules.ts';
 import { fight, put, step } from '../../helpers/fight.ts';
 
 /** Beside the arena, all jumps used as late as possible, a block right before each touch that `block` names. What each touch cost. */
-function fly(cards: CardId[], touches: number, block = (_touch: number): boolean => true): { m: Match; lost: number[] } {
-  const m = fight('Crossing', [cards]), [me] = m.players, lost: number[] = [];
+function fly(cards: CardId[], touches: number, block = (_touch: number): boolean => true, rules: Partial<Rules> = {}): { m: Match; lost: number[] } {
+  const m = fight('Crossing', [cards], rules), [me] = m.players, lost: number[] = [];
   put(m, v3(31, 0, 0));
   for (let i = 0; lost.length < touches; i++) {
     assert.ok(i < 3000, 'never touched the field');
@@ -53,6 +54,24 @@ test('after a blocked touch the shield stands still in the air, and loads again 
   land(m, x, y, z);
   for (let i = 0; i < 10; i++) step(m, { jump: !i });
   assert.ok(!me.grounded && me.blockCd < left - 9 * DT, 'still stands still after the next jump');
+});
+
+test('a block that saves nothing does not stop the shield: falls cost nothing, or the player is a ghost', () => {
+  const free = fly([], 1, undefined, { fallDamage: 0 });
+  assert.equal(free.m.players[0].fx.fried, 0, 'falls cost nothing');
+  const ghost = fight('Crossing'), [me] = ghost.players;
+  put(ghost, v3(31, FALL.y + 0.1, 0));
+  me.vel.y = -20;
+  me.fx.ghost = 2;
+  assert.ok(step(ghost, { block: true }).some((e) => e.type === 'fallBounce' && e.saved), 'no blocked touch');
+  assert.equal(me.fx.fried, 0, 'ghost');
+  // Above the time limit the field hurts also then, and a block still helps for a while.
+  const late = fight('Crossing', [], { fallDamage: 0, timeLimit: 30 }), [p] = late.players;
+  late.clock = Math.round(31 / DT);
+  put(late, v3(31, late.fieldY + 0.1, 0));
+  p.vel.y = -20;
+  assert.ok(step(late, { block: true }).some((e) => e.type === 'fallBounce' && e.saved) && late.overtime > 0, 'no blocked touch in overtime');
+  assert.equal(p.fx.fried, 1, 'overtime');
 });
 
 test('a lift pad is ground too', () => {
