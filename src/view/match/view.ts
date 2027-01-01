@@ -49,7 +49,7 @@ export class View {
   crowd: Crowd;
   shots: Shots;
   private dolls = new Dolls();
-  private sheets = new Sheets(this.scene);
+  readonly sheets = new Sheets(this.scene);
   readonly cat: Cat;
   private fpGun = new THREE.Object3D(); // the place of the gun in first person, seen from the camera
   private dealt = ''; // the cards of everybody when these were worked out

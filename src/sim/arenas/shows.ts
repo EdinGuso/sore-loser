@@ -1,5 +1,4 @@
 // Arenas of sports, music and the circus.
-import { MOVE } from '../config.ts';
 import type { Box } from '../math.ts';
 import { floor, cover, glass, ice, bouncy, skin, move, pair, pads, spawns, named } from './kit.ts';
 import type { Layout } from './kit.ts';
@@ -64,9 +63,9 @@ function accordion(many: number, deep: number, end: number, period: number, onFo
  * The Wave: a stadium. Every fan stands up a little after the one before, so that the wave goes along a stand as fast as people run: whoever runs with it stays
  * at the same place of it, and the heads are nearly level. Every part of a fan reaches down into the floor, also when it stands, so nobody gets below one.
  */
-const FANS = { wide: 4.6, up: 2.6, period: 3.4 };
+const FANS = { wide: 4.6, up: 2.6, period: 3.4, run: 9 }; // run: MOVE.speed, but a copy of its own, or a new speed would change the arena below old recordings
 /** x: with whom it stands up. The back row does it together with the front one, because what moves as one is drawn as one. */
-const cheer = (x: number, b: Box): Box => { const at = 0.8 - x / (MOVE.speed * FANS.period); return move(b, 0, FANS.up, 0, FANS.period, at - Math.floor(at)); };
+const cheer = (x: number, b: Box): Box => { const at = 0.8 - x / (FANS.run * FANS.period); return move(b, 0, FANS.up, 0, FANS.period, at - Math.floor(at)); };
 /** n: fans in the front row. The banner behind the last row is so low that whoever fell off there gets back over it. deep: from the middle of the pitch to the stands. grumpy: the places x of the two in the front and in the back row who never get up. */
 function stadium(n: number, deep: number, entry: number, grumpy: [number, number]): Box[] {
   const { wide } = FANS, half = (n * wide) / 2 + 0.7, z = -deep - 1.3, row = (many: number): number[] => Array.from({ length: many }, (_, i) => (i - (many - 1) / 2) * wide);

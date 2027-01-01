@@ -102,7 +102,7 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - What draws a text has to draw it again when the language changes, also behind the pause: `setLanguage` in src/app/settings-panel.ts.
 
 ## Folders
-- A folder has about 10 entries, a code file about 300 lines, 400 at most. The same topic has the same name in src/sim, src/view and tests.
+- A folder has about 10 entries, a code file about 300 lines. 400 is no hard limit, but a file is larger only when that makes sense. The same topic has the same name in src/sim, src/view and tests.
   tests/view has the rest of the picture, and tests/bugs is sorted by what went wrong.
 - A file with the name of its folder, such as cards/cards.ts, puts the files beside it together. kit.ts holds what those files share.
 - The files in src/app use each other. What runs while the page loads goes into the start function of its file, never beside it, or the page stops before it begins.

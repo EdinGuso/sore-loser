@@ -74,7 +74,7 @@ type Fields<E> = E extends unknown ? Exclude<keyof E, 'type'> : never;
 function validEvent(e: GameEvent | null, players: number): boolean {
   const isId = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < players, any = (): boolean => true;
   const good: Record<Fields<GameEvent>, (x: unknown) => boolean> = {
-    id: isId, owner: isId, by: (n) => n === null || isId(n), pos: isVec, to: isVec, dir: isVec, n: isVec, damage: finite, size: finite, radius: finite,
+    id: isId, owner: isId, by: (n) => n === null || isId(n), pos: isVec, to: isVec, dir: isVec, n: isVec, damage: finite, cost: finite, size: finite, radius: finite,
     card: isCardId, i: Number.isInteger, look: any, key: (k) => /^[a-z]\d+(:\d+)*$/.test(String(k)), direct: any, saved: any, broken: any, shot: any,
   };
   if (e?.type === 'bounce' && !String(e.key).includes(':')) return false; // one of the limits for what a guest accepts from a host

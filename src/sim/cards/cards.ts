@@ -12,8 +12,9 @@ export type Group = 'gun' | 'bullet' | 'hit' | 'block' | 'move' | 'body' | 'risk
 /**
  * What everybody starts with. Values from `last` on belong to one special card each and are 0 without it. Where such a card
  * gives a percentage, its number is in POWER and the value counts the copies, so that each one multiplies. See `times`.
+ * A function, because a replay switches config.ts to the recorded values only after this file is loaded.
  */
-const BASE = {
+const base = () => ({
   damage: GUN.damage, bulletSpeed: GUN.bulletSpeed, bulletSize: GUN.bulletSize, rate: 1, ammo: GUN.ammo, reload: GUN.reload,
   pellets: 1, spread: GUN.spread, bounces: 0, homing: 0, blast: 0, lifesteal: 0, maxHp: HEALTH, size: 1,
   blockCooldown: BLOCK.cooldown, blockTime: BLOCK.active, reach: BLOCK.reach,
@@ -21,9 +22,9 @@ const BASE = {
   last: 0, pierce: 0, bloom: 0, back: 0, chill: 0, mark: 0, snack: 0, parry: 0, swap: 0, pep: 0, stomp: 0, recoil: 0, flyer: 0, wrap: 0,
   mood: 0, coin: 0, lap: 0, retreat: 0, sore: 0, one: 0, angle: 0, rush: 0, moon: 0, cheque: 0, copy: 0,
   hang: 0, early: 0, loyal: 0, shove: 0, spicy: 0, nap: 0, pack: 0, cling: 0, change: 0, echo: 0, ram: 0, vacuum: 0, piano: 0, sale: 0,
-};
-type Value = keyof typeof BASE;
-export type Stats = typeof BASE & { fireInterval: number };
+});
+type Value = keyof ReturnType<typeof base>;
+export type Stats = ReturnType<typeof base> & { fireInterval: number };
 
 /** What Last Word makes of the last bullet of a normal magazine. */
 export const LAST_WORD = Number((1 + POWER.lastMore * (GUN.ammo - 1)).toFixed(1));
@@ -91,8 +92,8 @@ export const isCardId = (x: unknown): x is CardId => typeof x === 'string' && Ob
 export const LIMITS: Partial<Record<keyof Stats, [number, number?]>> = {
   fireInterval: [DT], // one shot per step
   bulletSpeed: [1, 4000], // from there on, a bullet crosses every arena in one step
-  pellets: [1, POWER.pelletsMost],
-  pack: [0, POWER.bulletsEach],
+  get pellets(): [number, number] { return [1, POWER.pelletsMost]; }, // read each time, for replays. See base
+  get pack(): [number, number] { return [0, POWER.bulletsEach]; },
   ammo: [1], maxHp: [1],
   size: [0.1, 3], // smaller than 15 cm, the eyes are inside the floor. At 4.5 m, four teammates still find free places to start in every arena
 };
@@ -116,7 +117,7 @@ export function atLimit(s: Stats, k: keyof Stats): boolean {
 }
 
 export function statsFor(cards: CardId[]): Stats {
-  const s: Stats = { ...BASE, fireInterval: 0 }, by: Part = {};
+  const s: Stats = { ...base(), fireInterval: 0 }, by: Part = {};
   // Sorted, because even a sum differs in the last digit when the order does.
   for (const id of [...cards].sort()) {
     const c = CARDS[id];
