@@ -112,10 +112,12 @@ test('the gust of Laundry Day is heard from its sign on, in no other arena, and 
     };
     const loud = Array.from({ length: 30 / DT }, (_, c) => at(c)), all = `${arena.name}, calm ${calm}`;
     if (!arena.sheets) { assert.equal(Math.max(...loud), 0, all); continue; }
-    loud.forEach((v, c) => { const { up, sign } = gust(c); assert.equal(v > 0, up + sign > 0, `${all}, step ${c}`); });
+    loud.forEach((v, c) => { const { up, sign } = gust(c); assert.equal(v > 0, up + sign > 0 || gust(c + 1).up > 0, `${all}, step ${c}`); });
     const first = loud.findIndex((v) => v > 0) * DT, most = Math.max(...loud);
     assert.ok(Math.abs(first - (SHEETS.first - SHEETS.sign)) < 0.05, `${all}: first heard after ${first} s`);
     assert.ok(Math.max(...loud.slice(0, SHEETS.first / DT)) < 0.75 * most, 'the sign is quieter');
+    // From the sign to the sheets that are up, it never gets quieter: no breath between them.
+    for (let c = Math.ceil((SHEETS.first - SHEETS.sign) / DT) + 1; c < (SHEETS.first + 0.5) / DT; c++) assert.ok(loud[c] >= loud[c - 1], `${all}: quieter at step ${c}`);
     // In the middle of a gust: the pause, the cards, and a draw in which nobody did anything.
     const now = (SHEETS.first + 1) / DT;
     assert.deepEqual([at(now), at(now, 'fight', false), at(now, 'pick'), at(now, 'reveal'), at(now, 'intro')], [most, 0, 0, 0, 0], all);

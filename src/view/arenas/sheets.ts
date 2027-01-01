@@ -130,7 +130,7 @@ export class Sheets {
     v.time.value = time;
     v.up.value = up;
     v.gale.value = Math.max(sign, up) * calm;
-    this.blow = Math.max(Math.sqrt(sign) * 0.7, up);
+    this.blow = Math.max(Math.sqrt(sign) * 0.7, up, gust(clock + 1).up > up ? 0.7 : 0); // no breath between the sign and the gust
     bodies.value.forEach((b, i) => {
       const p = m.players[i], on = p?.alive && p.pos.y < SHEETS.top, k = 0.09;
       b.set(spots[i]?.x ?? 0, spots[i]?.z ?? 0, on ? p.vel.x * k : 0, on ? p.vel.z * k : 0);

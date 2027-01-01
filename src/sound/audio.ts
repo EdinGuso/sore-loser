@@ -78,7 +78,12 @@ export class Sound {
 
   /** Browsers only allow sound after a click or key press. */
   unlock(): void { this.clicked = true; this.wake(); }
-  private wake(): void { if (this.on) void this.ctx!.resume(); }
+  private wake(): void {
+    if (!this.on) return;
+    // While the sound was off, the volume of the loops stood still, maybe in the middle of a gust that is long over.
+    if (this.ctx!.state === 'suspended') for (const [, out] of this.loops.values()) out.gain.setValueAtTime(0, this.ctx!.currentTime);
+    void this.ctx!.resume();
+  }
   /** A page in the background draws no pictures, so nothing would turn the machines off. */
   background(hidden: boolean): void { if (hidden) void this.ctx?.suspend(); else this.wake(); }
   private get on(): boolean { return this.clicked && !!this.ctx && this.volume.all > 0; }
