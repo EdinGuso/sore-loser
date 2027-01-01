@@ -739,7 +739,7 @@ The game had no version number yet.
 - Perfect Timing doubles a bullet to at most 8 times the damage of its maker. Between two shields
   close to each other a bullet flies back and forth in every step, and its damage grew to billions. (No longer true: this limit is gone, up to 32 times was seen, see 2026-12-30.)
 - The glow is worked out with half the pixels. It looks the same and saves 1.6 ms per picture. 8 players with 8 cards
-  each now take 13 to 14 ms in Pistons and Market Day on an Intel UHD at 1600 x 900, before it was 16.
+  each now take 13 to 14 ms in Pistons and Market Day on a weak graphics card at 1600 x 900, before it was 16.
 - On the end screen the camera goes back until everybody fits between the title and the awards, also with a tower of hats.
 - The legendary card Night Shift is now called Unpaid Intern, because an arena has the same name.
 - `check:net` leaves out what a guest fires after going down at the host, before hearing of it. With many cards that
@@ -828,7 +828,7 @@ The game had no version number yet.
 - Perfect Timing and One and Done do not stop the picture, as first planned. The camera jumps closer for a moment, which
   needs no second clock.
 - All parts of all characters are drawn with one call per shape. 8 players with 8 cards each have about 840 parts and
-  take about 15 ms per picture on an Intel UHD at 1600 x 900, without cards about 13.
+  take about 15 ms per picture on a weak graphics card at 1600 x 900, without cards about 13.
 - With many effects at once, each one gets weaker. Otherwise a late fight turned white instead of colourful.
 - Bots take the best card, and one that fits if there is a choice. Balance tests let them take any.
 - Teams of 1 to 4 players a side, uneven allowed. One against one is a team match with one player per team, not a second

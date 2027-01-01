@@ -31,7 +31,7 @@ Eight players with many cards, 170 ms ping, median and worst 5% of the steps. A 
   | 8 random cards each | 0.29 > 0.26 ms | 0.94 > 0.94 ms | 0.31 > 0.28 ms | 1.04 > 0.99 ms |
   | 15 random cards each | 0.59 > 0.39 ms | 1.6 > 1.1 ms | 0.91 > 0.65 ms | 2.7 > 2.1 ms |
   | 15 each, all for more bullets, up to 1120 bullets | 3.5 > 1.8 ms | 6.9 > 3.8 ms | 10.1 > 6.0 ms | 20.5 > 13.2 ms |
-- A picture with 8 players and 8 cards each takes 13 ms in Pistons and 14 ms in Market Day at 1600 x 900 on Intel UHD graphics (median, worst 10% above 14 and 16 ms). Without cards 1 to 2 ms less.
+- A picture with 8 players and 8 cards each takes 13 ms in Pistons and 14 ms in Market Day at 1600 x 900 on a weak graphics card (median, worst 10% above 14 and 16 ms). Without cards 1 to 2 ms less.
 - Uneven teams of equal bots without cards, share of fights the smaller team won, 150 fights each, +- 4 points: 31% at 1 against 2, 31% at 2 against 3, 45% at 3 against 4. Without the extra health: 13% at 2 against 3, 16% at 3 against 4.
 - Half of the home connections in [Germany](https://telecomlead.com/broadband/germany-isp-performance-2026-deutsche-glasfaser-tops-broadband-speeds-as-fiber-rollout-accelerates-126828) upload less than about 38 Mbit/s.
 - Every guest needs a direct connection to the host. In [data from 2015-16](https://webrtchacks.com/usage-stats/), 22% of sessions needed a relay.

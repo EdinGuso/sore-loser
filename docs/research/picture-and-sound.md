@@ -4,7 +4,7 @@ The numbers are from 2026-12-28 where no other date or version stands.
 
 ## Pictures
 
-Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel UHD graphics, one picture in the first and in the last round, better of two runs:
+Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on a weak graphics card, one picture in the first and in the last round, better of two runs:
 
 | Arena | Before | After |
 | --- | --- | --- |
@@ -20,24 +20,24 @@ One picture at 1920 x 1080 on its way to the screen, 12 cards each at 4 against 
 
 | Card, arena | Before | After |
 | --- | --- | --- |
-| Intel UHD, Flamingo Crossing, 4 against 4 | 15.0 ms | 12.2 ms |
-| Intel UHD, Shoebox, 1 against 1 | 12.2 ms | 9.3 ms |
+| Weak graphics card, Flamingo Crossing, 4 against 4 | 15.0 ms | 12.2 ms |
+| Weak graphics card, Shoebox, 1 against 1 | 12.2 ms | 9.3 ms |
 | Fast, Flamingo Crossing, 4 against 4 | 2.9 ms | 2.5 ms |
 
-- Most of it comes from the glow in the last step and 10 bits before the smoothing. A shadow map without colour and a canvas that one cannot see through save about 0.5 ms each on Intel.
-- On Intel, about half of a picture is spent after the scene, also in an empty arena.
+- Most of it comes from the glow in the last step and 10 bits before the smoothing. A shadow map without colour and a canvas that one cannot see through save about 0.5 ms each on the weak graphics card.
+- On the weak graphics card, about half of a picture is spent after the scene, also in an empty arena.
 - 11 bits per colour for the scene: about 3 ms more, but what is just bright enough to glow falls below the limit by rounding. Not in the game.
 - No gain: fewer reads for the smoothing, no work for the lights of explosions while they are off, characters before the arena, fewer calls to the graphics card.
 
 Start of the page with nothing kept in the browser, and the picture that takes longest after GO:
 
-| Intel UHD, middle of 5 | Normal | Processor slowed down to a quarter |
+| Weak graphics card, middle of 5 | Normal | Processor slowed down to a quarter |
 | --- | --- | --- |
 | First picture of the match behind the menu | 1.8 > 1.1 s | 3.5 > 2.5 s |
 | Longest standstill until then | 1.07 > 0.61 s | 1.66 > 1.56 s |
 | Longest picture after GO | 123 > 21 ms | 225 > 85 ms |
 
-Arenas in their largest version, Intel UHD:
+Arenas in their largest version, on a weak graphics card:
 
 | | Before | After |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Arenas in their largest version, Intel UHD:
 | Arenas whose first picture takes more than 50 ms | 13 of 54 | 3 of 54: Laundry Day, The Carpet Is Lava, The Cat |
 | Memory of the shapes of all 54 | 620 MB | 171 MB |
 
-Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
+Work of the graphics card for one picture on a weak graphics card, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
 
 ## Quality of the picture (0.36.3)
 
@@ -81,7 +81,7 @@ What is drawn for one picture, counted and worked out:
 
 ## Many bullets
 
-Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, median of 80 pictures:
+Time per picture to place and send bullets, 1600 x 900, weak graphics card, median of 80 pictures:
 
 | Bullets | Before | After |
 | --- | --- | --- |
