@@ -1,5 +1,81 @@
 # Cards
 
+## Three cards to try out (0.38.0)
+
+Last Word, One and Done with Last Word and with Blank Cheque, and Family Pack with five small ones. Measured on 2027-01-01 as the table below: equal bots in every arena from both sides, the same seeds, arenas and opponents in both versions, 3,648 fights for each number, +-1.7 points. Before, the game kept One and Done apart from the other two.
+
+| Build | Against | 0.37.0 | 0.38.0 |
+| --- | --- | --- | --- |
+| Last Word | none | 53.2% | 57.3% |
+| Last Word, aiming badly | none | 53.7% | 57.7% |
+| Last Word, aiming badly and holding the button | none | 53.1% | 55.7% |
+| Last Word | rare Big Boy | 39.7% | 45.6% |
+| Last Word, aiming badly | rare Big Boy | 39.4% | 45.1% |
+| Last Word, rare Trigger Happy | same colours | 46.5% | 49.2% |
+| Last Word, rare Deep Pockets | same colours | 43.5% | 44.1% |
+| Last Word | same colours | 47.7% | 51.1% |
+| One and Done, Last Word | One and Done | kept apart | 61.1% |
+| One and Done, Last Word | none | kept apart | 61.8% |
+| One and Done, Last Word | same colours | kept apart | 50.9% |
+| One and Done, Last Word, aiming badly and holding the button | same colours | kept apart | 48.4% |
+| One and Done, Blank Cheque | none | kept apart | 71.3% |
+| One and Done, Blank Cheque, aiming badly | none | kept apart | 61.0% |
+| One and Done, Blank Cheque, aiming badly and holding the button | none | kept apart | 62.4% |
+| One and Done, Blank Cheque | same colours | kept apart | 52.5% |
+| One and Done, Blank Cheque, aiming badly and holding the button | same colours | kept apart | 47.1% |
+| One and Done, Blank Cheque, aiming badly and holding the button | Blank Cheque | kept apart | 57.4% |
+| One and Done, Blank Cheque | One and Done | kept apart | 67.4% |
+| One and Done, Blank Cheque, rare Scatterbrain | same colours | kept apart | 60.3% |
+| Family Pack | none | 55.9% | 58.4% |
+| Family Pack, aiming badly | none | 59.9% | 61.6% |
+| Family Pack, aiming badly and holding the button | none | 59.8% | 62.2% |
+| Family Pack | same colours | 44.5% | 45.6% |
+| Family Pack, Boom | none | 63.5% | 64.3% |
+| Family Pack, Boom, aiming badly | none | 66.1% | 69.8% |
+| Family Pack, epic Boom | none | 74.6% | 77.5% |
+| Family Pack, Clingy | none | 69.1% | 74.3% |
+| Family Pack, Clingy, aiming badly | none | 76.5% | 81.7% |
+| Family Pack, Seeker | none | 68.2% | 69.8% |
+| Family Pack, Seeker, aiming badly | none | 74.4% | 77.3% |
+| Family Pack, epic Boom | same colours | 50.5% | 53.7% |
+| Family Pack, Clingy | same colours | 46.3% | 49.9% |
+| Family Pack, Seeker | same colours | 51.8% | 53.0% |
+| Family Pack, Family Pack | same colours | 42.9% | 44.2% |
+| Family Pack, Rubber Rounds | none | 62.7% | 64.8% |
+| Family Pack, rare Rubber Rounds | none | 68.3% | 70.1% |
+| Family Pack, epic Boom, rare Rubber Rounds | none | 77.3% | 80.1% |
+| Family Pack, epic Boom, Clingy | none | 81.4% | 84.7% |
+| Family Pack, epic Boom, rare Rubber Rounds | same colours | 55.4% | 58.6% |
+| Family Pack, epic Boom, Clingy | same colours | 49.3% | 52.1% |
+| Family Pack, epic Boom, epic Scatterbrain | same colours | 60.7% | 61.5% |
+| Family Pack, Clingy, rare Rubber Rounds | none | 78.1% | 80.2% |
+| Family Pack, Clingy, rare Rubber Rounds | same colours | 53.5% | 57.5% |
+| Family Pack, epic Scatterbrain | same colours | 59.7% | 61.6% |
+
+- One hit knocks out somebody with 100 health in about 6 of 10 fights with One and Done and one of the other two, and in 3 of 10 with Last Word alone.
+- **Teams**, everybody in the team has the build, 0.37.0 and 0.38.0 (2 against 2: 1,800 fights, +-2.4. 4 against 4: 900, +-3.3):
+
+  | Build | Against | 2 against 2 | 4 against 4 |
+  | --- | --- | --- | --- |
+  | Last Word | none | 55.5, 60.3% | 62.6, 66.0% |
+  | One and Done, Last Word | same colours | 48.6% | 54.6% |
+  | One and Done, Blank Cheque | same colours | 51.6% | 51.9% |
+  | Family Pack | none | 55.8, 60.3% | 60.8, 66.5% |
+  | Family Pack | same colours | 41.8, 44.1% | 43.1, 49.1% |
+  | Family Pack, epic Boom, rare Rubber Rounds | same colours | 56.2, 60.2% | 67.1, 75.6% |
+  | Family Pack, Clingy, rare Rubber Rounds | same colours | 54.4, 60.8% | 69.7, 81.1% |
+
+- **A third card**, each of the 75 beside One and Done with Last Word, One and Done with Blank Cheque, all three, and Family Pack with epic Boom, Clingy or Seeker, against random cards of the same colours (400 fights each, +-5): nothing gets out of hand. Sore Loser, Umbrella Policy and epic Scatterbrain are on top of nearly every list. Measured again with 3,648 fights, 0.37.0 and 0.38.0: Family Pack, epic Boom, Sore Loser 66.3 and 70.0%, Family Pack, Clingy, Sore Loser 61.9 and 67.9%, Family Pack, epic Boom, Umbrella Policy 63.2 and 65.0%, One and Done, Blank Cheque, epic Scatterbrain 65.3%, One and Done, Last Word, Blank Cheque 50.9%. Last Word with epic Scatterbrain 62.5%, and epic Scatterbrain alone 62.1%.
+- **Explosions**, the most in half a second when everybody has the cards, holds the button and shoots at the floor half of the time, before and now:
+
+  | Cards | One against one | 4 against 4 |
+  | --- | --- | --- |
+  | Family Pack, epic Boom | 6, 20 | 17, 79 |
+  | and rare Rubber Rounds | 13, 58 | 45, 280 |
+  | and epic Scatterbrain | 47, 288 | 235, 1,166 |
+
+  In fights of bots as they play, one against one, it is 72 instead of 16 with Family Pack, epic Boom and epic Scatterbrain. In 99 of 100 steps the rules need less than 2.1 ms of 16.7.
+
 ## Cards that got in each other's way (0.37.0)
 
 Measured on 2027-01-01: equal bots in every arena from both sides, 0.36.1 and 0.37.0 with the same seeds, arenas and opponents. 3,648 fights for each number one against one, +-1.7 points. "Same colours" are random cards of the same tiers. Boom, Clingy, Family Pack, Boomerang Tax, rare Rubber Rounds, Through and Through and One and Done give the same number in both versions when they are alone.

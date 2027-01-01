@@ -12,7 +12,8 @@ Three cards to try out in real matches (owner). Each one is a commit of its own,
   The factor stands in the values of the player and not in the shot, because it counts for every shot. So the papers show the real damage, and everything that takes a part of a shot takes it from that.
 - One and Done goes together with Blank Cheque, and the shots that cost health are as loud as the others. A version with small shots of a third of the damage was tried: it needs a rule and a sentence of its own, and the owner wants to feel the loud one first.
 - Family Pack: five small ones instead of three, and they take over Boom, Clingy and Seeker of the shooter. It was the weakest epic card, and its small ones hit with 2 of 100 real shots. Small ones that always steer a little would be as strong, but feel like cheating (owner).
-  Each small one explodes or sticks only once. Without that, the wildest builds make a quarter more explosions. As slime it stays for good and does not bounce on, because a second slime of a small one is more than one can follow.
+  Beside a wall the blasts of five small ones throw people far: whoever shoots at the foot of a wall flies about 23 m high with Boom. Whether that is fun or a nuisance has to show in real matches.
+  Each small one explodes only once and sticks only once. Without that, the wildest builds make a quarter more explosions. As slime it stays for good and does not bounce on, because a second slime of a small one is more than one can follow.
   When somebody has 140 bullets in the air, the oldest small ones make room first. The newest went until now, so with slime the new ones would have disappeared at once.
 - A very large bullet of a very small player began inside the wall beside them and flew through it. It happened with two epic Big Shots and two Fun Size, and Last Word would have made it less rare.
 
