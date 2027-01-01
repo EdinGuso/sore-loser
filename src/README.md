@@ -83,7 +83,6 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/match/lens.ts`, `src/view/match/flight.ts` | The camera: behind the player, in first person, and on its way down from above |
 | `src/view/match/events.ts` | Pictures and sound for everything that happens in a match |
 | `src/view/match/effects.ts`, `src/view/match/particles.ts` | What each event looks like, and how particles and flashes are drawn |
-| `src/view/match/finish.ts` | The end of every picture: glow, colours of the screen, smooth edges |
 | `src/view/match/shots.ts` | How the cards change bullets |
 | `src/view/match/heat.ts` | How wild the match looks and sounds, from 0 to 1, worked out from the score |
 | `src/view/hud/hud.ts` | Everything on the screen during a fight |

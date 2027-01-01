@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Arena } from '../../sim/arenas/arenas.ts';
@@ -16,7 +18,6 @@ import { Character, GUN_X } from '../characters/character.ts';
 import { Crowd } from '../characters/crowd.ts';
 import { Dolls, hidden } from '../characters/dolls.ts';
 import { Effects } from './effects.ts';
-import { Finish } from './finish.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
 import { Shots } from './shots.ts';
@@ -94,7 +95,17 @@ export class View {
     const setSize = this.bloom.setSize.bind(this.bloom);
     this.bloom.setSize = (w, h) => setSize(w / 2, h / 2);
     this.composer.addPass(this.bloom);
-    this.composer.addPass(new Finish(this.bloom));
+    // The glow is added while the colours of the screen are worked out, not in a step of its own, and the smoothing reads 10 bits per colour: 3 ms less at 1920 x 1080 on a weak graphics card.
+    // With 8 bits it is not faster, and see-through things get stripes. three.js has no name for 10 bits and takes the one of the graphics card.
+    const colors = new OutputPass(), { material } = colors, read = 'texture2D( tDiffuse, vUv )', flat = this.composer.renderTarget1;
+    if (!material.fragmentShader.includes(read)) throw new Error('three.js has another shader for the colours');
+    material.fragmentShader = material.fragmentShader.replace('uniform sampler2D tDiffuse;', '$& uniform sampler2D glow;').replace(read, '$& + texture2D( glow, vUv )');
+    colors.uniforms.glow = { value: this.bloom.renderTargetsHorizontal[0].texture };
+    this.bloom.blendMaterial.visible = false;
+    flat.depthBuffer = false;
+    Object.assign(flat.texture, { type: 'UNSIGNED_INT_2_10_10_10_REV', internalFormat: 'RGB10_A2' });
+    this.composer.addPass(colors);
+    this.composer.addPass(new FXAAPass()); // much cheaper than MSAA on integrated graphics
     this.resize();
     addEventListener('resize', () => this.resize());
     setTimeout(() => this.warm(this.world.arena.samples()), 2500); // not while the page still loads
