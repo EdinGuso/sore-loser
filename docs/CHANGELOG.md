@@ -27,6 +27,15 @@ Cards that got in each other's way (owner). All 1,711 pairs of the 59 cards were
 - One shot is one hit for the numbers at the end, however much slime and however many bullets come from it. The numbers of what comes from a bullet are worked out in a new way: with slime and small ones at every wall, those of Echo Chamber got the numbers of a few shots before.
 - Left out (owner): Personal Space that always pushes away from the shooter, Hang Time that floats during a reload, and a piano of Special Delivery at exactly half health.
 
+## 0.36.3 (2027-01-01)
+
+- The field of view can be chosen, 60 to 90 degrees from the top of the screen to the bottom (owner). 75 is normal and stands in the middle of the slider, as before, and first person has 8 more. Below 60 the own character and the gun cover too much, above 90 the edges get very stretched.
+  The aim and the place of the camera stay the same, so nobody sees further around a corner. Before a fight the camera above the arena keeps 75, because the whole arena has to fit. The picture behind the start screen shows the choice.
+- The quality of the picture can be chosen: low, normal, high (owner, for weak computers). Low draws about a third fewer dots, 11 in place of 16 bits for each colour, a smaller shadow map and less decoration, and takes 27 to 43% less time on a weak graphics card. High draws one and a half times as many dots in each direction as the screen has, and sharper shadows. That shows most on screens larger than 1920 x 1080.
+  Low keeps glow and shadows: without glow one sees opponents more clearly than others do, and without shadows nobody sees where somebody in the air comes down. It also keeps all sounds, which are fewer only when the computer really does not keep up. Where a browser cannot draw into 11 bits, low takes 16.
+  Left out: four samples for each dot in place of more dots. Nobody could see them.
+- Fix: on many screens, also at 1920 x 1080, what one looks through had blotches and a film of colour, such as the sheets in Laundry Day (owner, after seeing both pictures). The last step of a picture was one dot larger than the canvas, so the smoothing of edges read beside the dots. Now both have the same whole numbers. Where they were the same before, the picture has not changed.
+
 ## 0.36.2 (2027-01-01)
 
 - The arrows on the papers beside the card pick say higher or lower, and the colour and shape of the label say better or worse. Before, up meant better, and a new player read the arrow at a shorter reload as "more". A change that is neither better nor worse has an arrow too, but no label.

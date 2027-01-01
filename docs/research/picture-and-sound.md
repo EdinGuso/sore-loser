@@ -48,6 +48,37 @@ Arenas in their largest version, Intel UHD:
 
 Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
 
+## Quality of the picture (0.36.3)
+
+Time for one picture on a weak graphics card, until the card is done, middle of 15 rounds in turn. 12 cards each at 4 against 4, 4 cards in Shoebox:
+
+| Window, arena | Low | Normal | High |
+| --- | --- | --- | --- |
+| 1920 x 1080, Flamingo Crossing, 4 against 4 | 7.1 ms | 11.3 ms | 25.5 ms |
+| 1920 x 1080, Shoebox, 1 against 1 | 5.8 ms | 10.1 ms | 23.6 ms |
+| 1920 x 1080, Market Day, 4 against 4 | 7.0 ms | 11.1 ms | 26.0 ms |
+| 1366 x 768, Flamingo Crossing, 4 against 4 | 5.3 ms | 7.3 ms | 15.3 ms |
+| 1366 x 768, Shoebox, 1 against 1 | 4.0 ms | 6.2 ms | 13.5 ms |
+| 1366 x 768, Market Day, 4 against 4 | 5.0 ms | 7.1 ms | 15.4 ms |
+
+- At 1920 x 1080 fewer dots alone save about 2.9 ms, fewer bits 1.5 and the smaller shadow map 0.5.
+- With high, such a card does not reach 60 pictures a second at 1920 x 1080 (16.7 ms), so the game lowers the resolution by itself.
+
+What is drawn for one picture, counted and worked out:
+
+| Window | Quality | Dots of the scene | Scene with its depth | Shadow map |
+| --- | --- | --- | --- | --- |
+| 1920 x 1080 | low | 1.30 million | 9.9 MB | 768 x 768, 2.2 MB |
+| | normal | 2.00 million | 22.9 MB | 1536 x 1536, 9.0 MB |
+| | high | 4.67 million | 53 MB | 3072 x 3072, 36 MB |
+| 1366 x 768 | low | 0.67 million | 5.1 MB | 768 x 768, 2.2 MB |
+| | normal | 1.05 million | 12.0 MB | 1536 x 1536, 9.0 MB |
+
+- Most dots: low 1.3 million and at most 0.8 in each direction for each of the screen, normal 2 million and 1, high 8.3 million and 1.5.
+- Triangles and calls of one frozen moment are the same with all three: 554,000 and 59 in Flamingo Crossing at 4 against 4, 95,000 and 47 in Shoebox at 1 against 1.
+- Low begins with 60% of the decoration. Below 60% of what somebody has chosen the computer counts as slow, and then the sound has fewer voices and no echo.
+- Four samples for each dot of the scene looked the same as none, because the edges are smoothed afterwards anyway.
+
 ## Many bullets
 
 Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, median of 80 pictures:

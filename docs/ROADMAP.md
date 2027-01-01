@@ -26,7 +26,6 @@ Whenever there is time: play online with friends on different networks, each hos
 - For any new arena: only with what the game has (lift pads, belts, light air, glass, ice, jelly, sheets, and platforms that move by the clock), or the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody
   moves everywhere. No place may need a jump card, no two may feel alike, and there are four fair places to start, so that free-for-all can use it.
 - Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
-- A setting for the field of view, and one for the picture quality (low, normal, high) for weak computers.
 - Review the awards at the end of a match with the owner. Sore Loser (most cards) seems redundant, because whoever loses gets the cards anyway. The others are Return to Sender, Last One Standing, Gravity's Friend, Sharp Eye, Bullet Rain and Sponge.
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - A rented server only if and when it is needed.
