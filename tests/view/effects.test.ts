@@ -54,6 +54,14 @@ test('on a slow computer a new explosion shows its place and size through everyt
   assert.deepEqual(shows().slice(0, 2), [false, false], 'and then makes room');
 });
 
+test('many explosions shake the picture as much as the strongest of them, and not as their sum', () => {
+  const shaken = (...all: [number, number?][]): number => { const fx = effects(); for (const [a, most] of all) fx.shake(a, most); return fx.trauma; };
+  assert.equal(shaken([0.4, 0.4], [0.3, 0.3], [0.4, 0.4]), 0.4);
+  assert.equal(shaken([0.8], [0.3, 0.3]), 0.8, 'a weaker one takes nothing away');
+  assert.equal(shaken([0.4], [0.3]).toFixed(3), '0.700', 'what is no explosion adds up as before');
+  assert.equal(shaken([0.8], [0.8]), 1);
+});
+
 test('never more than fits, and half of it on a slow computer', () => {
   const volley = effects(0.3);
   for (let i = 0; i < 200; i++) volley.explode(at(i / 1000), 6);

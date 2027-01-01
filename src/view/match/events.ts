@@ -236,7 +236,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       fx.explode(e.pos, e.radius, style(e.owner).colors);
       if (style(e.owner).pairs.has('popcorn')) fx.burst(e.pos, 14, 8, 0.24, '#fff3c8', { glow: 1.1, life: 1, g: 13 });
       if (fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.6);
-      if (!quiet) fx.shake(0.75 / (1 + dist(e.pos, my.pos) * 0.16));
+      if (!quiet) { const near = 0.75 / (1 + dist(e.pos, my.pos) * 0.16); fx.shake(near, near); } // many at once shake as much as the nearest one
       break;
     case 'fallBounce':
       view.world.pulse(e.pos);

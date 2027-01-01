@@ -162,7 +162,8 @@ export class Particles {
     l.light.color.set(color);
   }
 
-  shake(amount: number): void { if (!this.calm) this.trauma = Math.min(1, this.trauma + amount); }
+  /** most: together with others of its kind it shakes no more than this. */
+  shake(amount: number, most = 1): void { if (!this.calm) this.trauma = Math.max(this.trauma, Math.min(most, this.trauma + amount)); }
 
   protected after(t: number, run: () => void): void { this.later.push({ t, run }); }
 
