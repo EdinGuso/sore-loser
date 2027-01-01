@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import type { V3 } from '../../src/sim/math.ts';
+import { shared } from '../../src/view/arenas/surfaces.ts';
+import { World } from '../../src/view/arenas/world.ts';
 import { Effects } from '../../src/view/match/effects.ts';
 import { QUALITY } from '../../src/view/match/quality.ts';
 
@@ -104,4 +106,18 @@ test('of many explosions only a few are whole, each one shows its place and size
     assert.ok(flashes >= 2 && flashes <= 3 && lit === flashes, `${flashes} flashes, ${lit} pictures with one`);
     assert.ok(all >= 2 * most && all <= 3 * most, `${all} whole explosions`);
   }
+});
+
+test('between many explosions, what bounces or ends at a wall has only its ring', () => {
+  const fx = effects(), made = (run: () => void): number[] => { const was = [fx.parts.length, fx.sprites.length]; run(); return [fx.parts.length - was[0], fx.sprites.length - was[1]]; };
+  const small = [(): void => fx.bounce(at(0), ACROSS), (): void => fx.impact(at(0), ACROSS, 0.2, '#ffffff', COLORS)];
+  for (const run of small) assert.ok(made(run)[0] > 5, 'alone they have sparks');
+  for (let i = 0; i < 4; i++) fx.explode(at(i * 9), 6, COLORS);
+  for (const run of small) assert.deepEqual(made(run), [0, 1]);
+});
+
+test('rings over the ground: one of an explosion waits until the last ring is a second old, the others always come', () => {
+  const world = Object.assign(Object.create(World.prototype) as object, { wave: 0, ringAt: -9, calm: false }) as unknown as World;
+  const rings = (t: number, spare: boolean): number => { shared.time.value = t; for (const w of shared.waves.value) w.set(0, 0, -10, 0); world.pulse(at(0), 0.5, spare); return shared.waves.value.filter((w) => w.w === 0.5).length; };
+  assert.deepEqual([rings(20, true), rings(20.9, true), rings(20.95, false), rings(21.9, true), rings(22, true)], [1, 0, 1, 0, 1]);
 });
