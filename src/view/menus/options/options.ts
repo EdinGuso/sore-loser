@@ -59,10 +59,10 @@ const ARENA_SETS: { name: Plain; text: Plain; photo: ArenaName; arenas?: string[
 ];
 
 /** The addresses of all photos. The pictures themselves are loaded when they come on the screen. */
-const PHOTOS = import.meta.glob<string>('../../../photos/*.webp', { eager: true, query: '?url', import: 'default' });
+const PHOTOS = Object.fromEntries(Object.entries(import.meta.glob<string>('../../../photos/*/*.webp', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [path.split('/').pop()!, url]));
 /** The photo of an arena, or only its colour while there is none. */
 function photo(arena: Arena): HTMLElement {
-  const box = make('span', 'photo'), src = PHOTOS[`../../../photos/${photoFile(arena.name)}`];
+  const box = make('span', 'photo'), src = PHOTOS[photoFile(arena.name)];
   box.style.backgroundColor = arena.palette.top;
   if (!src) return box;
   const img = document.createElement('img');
