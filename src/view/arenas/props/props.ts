@@ -50,6 +50,6 @@ const UNIT: Record<Exclude<Prop['shape'], 'box' | 'soft'>, () => THREE.BufferGeo
 };
 /** Its shape, already in place. */
 export function shapeOf({ shape, x, y, z, w, h, d, along }: Prop): THREE.BufferGeometry {
-  const least = Math.min(w, h, d), geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, least * 0.3)) : shape === 'soft' ? block(w, h, d, 2, least * 0.28) : sized(lying(UNIT[shape](), along).toNonIndexed().scale(w, h, d), w, h, d);
+  const least = Math.min(w, h, d), geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, least * 0.3)) : shape === 'soft' ? block(w, h, d, 2, least * 0.28) : sized(lying(UNIT[shape](), along).scale(w, h, d), w, h, d);
   return geo.translate(x, y + h / 2, z);
 }

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const WAVES = 4;
 /** Values that sky, energy field and platforms share. Changing one here changes it everywhere. */
@@ -184,20 +183,40 @@ export function surface(kind: Kind): THREE.MeshLambertMaterial {
   return m;
 }
 
-/** Gives a whole shape one colour, so that it can be drawn together with others. */
-export function tinted(geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.BufferGeometry {
-  const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) rgb.set([r, g, b], i * 3);
-  return geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+/** The same three numbers for every corner of a shape. */
+function same(geo: THREE.BufferGeometry, x: number, y: number, z: number): THREE.BufferAttribute {
+  const all = new Float32Array(geo.attributes.position.count * 3);
+  for (let i = 0; i < all.length; i += 3) { all[i] = x; all[i + 1] = y; all[i + 2] = z; }
+  return new THREE.BufferAttribute(all, 3);
 }
+
+/** Gives a whole shape one colour, so that it can be drawn together with others. */
+export const tinted = (geo: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.BufferGeometry => geo.setAttribute('color', same(geo, r, g, b));
 
 /** Remembers the size of a shape and each place in it, also after it was moved. The surfaces need both to find edges. */
 export function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number): THREE.BufferGeometry {
-  const n = geo.attributes.position.count, ext = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) ext.set([w / 2, h / 2, d / 2], i * 3);
-  return geo.setAttribute('ext0', new THREE.BufferAttribute(ext, 3)).setAttribute('at0', geo.attributes.position.clone());
+  geo.deleteAttribute('uv'); // no surface has a picture
+  return geo.setAttribute('ext0', same(geo, w / 2, h / 2, d / 2)).setAttribute('at0', geo.attributes.position.clone());
 }
-export const block = (w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry =>
-  sized(new RoundedBoxGeometry(w, h, d, segments, radius), w, h, d);
+
+/** Of a box with round edges: on which side of the middle each corner lies, and where it looks. */
+interface Round { index: THREE.BufferAttribute | null; side: Float32Array; normal: Float64Array }
+/** By segments. The size of a box does not change them, so they are worked out once. */
+const ROUND = new Map<number, Round>();
+function round(segments: number): Round {
+  const known = ROUND.get(segments);
+  if (known) return known;
+  const n = segments * 2 + 1, half = 0.5 / n, { index, attributes: { position: { array } } } = new THREE.BoxGeometry(1, 1, 1, n, n, n), side = Float32Array.from(array, Math.sign), normal = new Float64Array(array.length), v = new THREE.Vector3();
+  for (let i = 0; i < normal.length; i += 3) v.set(array[i] - side[i] * half, array[i + 1] - side[i + 1] * half, array[i + 2] - side[i + 2] * half).normalize().toArray(normal, i);
+  const made = { index, side, normal };
+  ROUND.set(segments, made);
+  return made;
+}
+/** A box with round edges: the corners of RoundedBoxGeometry of three.js, but each only once, which is faster to build and to draw. */
+export function block(w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry {
+  const { index, side, normal } = round(segments), r = Math.min(w / 2, h / 2, d / 2, radius), x = w / 2 - r, y = h / 2 - r, z = d / 2 - r, at = new Float32Array(side.length);
+  for (let i = 0; i < at.length; i += 3) { at[i] = x * side[i] + normal[i] * r; at[i + 1] = y * side[i + 1] + normal[i + 1] * r; at[i + 2] = z * side[i + 2] + normal[i + 2] * r; }
+  return sized(new THREE.BufferGeometry().setIndex(index).setAttribute('position', new THREE.BufferAttribute(at, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)), w, h, d);
+}
 export const disc = (w: number, h: number): THREE.BufferGeometry =>
-  sized(new THREE.CylinderGeometry(w / 2, w / 2 + 0.12, h, 40).toNonIndexed(), w, h, w);
+  sized(new THREE.CylinderGeometry(w / 2, w / 2 + 0.12, h, 40), w, h, w);

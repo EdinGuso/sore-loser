@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ARENAS, layouts } from '../../src/sim/arenas/arenas.ts';
 import type { Arena } from '../../src/sim/arenas/arenas.ts';
 import { v3 } from '../../src/sim/math.ts';
@@ -10,6 +11,7 @@ import { Boxes } from '../../src/sim/mechanics.ts';
 import { ArenaView } from '../../src/view/arenas/arena.ts';
 import { partsOf, PROPS, propsOf, SKINS } from '../../src/view/arenas/props/props.ts';
 import type { Prop } from '../../src/view/arenas/props/props.ts';
+import { block } from '../../src/view/arenas/surfaces.ts';
 
 const ALL = ARENAS.flatMap(layouts), named = (a: Arena): string => `${a.name} for ${a.fits}`;
 const space = ({ x, y, z, w, h, d }: Prop): Pick<Box, 'min' | 'max'> => ({ min: v3(x - w / 2, y, z - d / 2), max: v3(x + w / 2, y + h, z + d / 2) });
@@ -124,4 +126,12 @@ test('above the tiles of a washroom, steam shows where the wall goes on that nob
     tested++;
   }
   assert.equal(tested, 2);
+});
+
+test('a box with round edges has the corners of the one of three.js, each only once', () => {
+  for (const [w, h, d, segments, radius] of [[4, 2, 3, 3, 0.14], [1, 0.1, 5, 2, 0.05], [0.3, 0.3, 0.3, 1, 0.5]]) {
+    const ours = block(w, h, d, segments, radius), theirs = new RoundedBoxGeometry(w, h, d, segments, radius), drawn = ours.toNonIndexed();
+    assert.ok(ours.attributes.position.count < theirs.attributes.position.count / 2);
+    for (const k of ['position', 'normal']) assert.deepEqual(drawn.attributes[k].array, theirs.attributes[k].array, k);
+  }
 });
