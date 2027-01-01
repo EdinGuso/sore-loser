@@ -1,5 +1,6 @@
 // Bug (2026-12-30): at two against two in Occupied, two opponents began in open stalls right across from each other, with nothing between them.
 // Bots hit somebody within the first second in 6 of 10 of these fights.
+// Bug (2026-12-31): at two against two in Thin Ice, two opponents began in opposite corners with nothing between them. There it was 4 of 10.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BODY } from '../../../src/sim/config.ts';
@@ -17,11 +18,14 @@ function inReach(m: Match, from: Player, { pos, stats: { size } }: Player): bool
   return parts.some((p) => !segBoxes(e, sub(p, e), walls));
 }
 
-test('nobody in Occupied is in the line of fire of an opponent when a fight begins', () => {
-  for (const [a, b] of [[1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [1, 4], [4, 4]]) {
-    const m = fight('Occupied', [], { teams: teamsOf(a, b) }), places = new Set<string>(), pairs = new Set<string>();
+for (const [name, sizes, teams] of [
+  ['Occupied', [0.5, 1, 1.7], [[1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [1, 4], [4, 4]]],
+  ['Thin Ice', [0.5, 1, 1.35], [[1, 1], [1, 2], [2, 2]]], // larger ones see each other above the block in the middle
+] as const) test(`nobody in ${name} is in the line of fire of an opponent when a fight begins`, () => {
+  for (const [a, b] of teams) {
+    const m = fight(name, [], { teams: teamsOf(a, b) }), places = new Set<string>(), pairs = new Set<string>();
     for (let n = 0; n < 24; n++) { // sides and places take turns
-      for (const size of [0.5, 1, 1.7]) {
+      for (const size of sizes) {
         for (const p of m.players) p.stats = { ...p.stats, size };
         for (const p of m.players) for (const q of m.players) if (p.team !== q.team) {
           const way = `from ${p.pos.x} | ${p.pos.z} to ${q.pos.x} | ${q.pos.z}`;
@@ -35,7 +39,9 @@ test('nobody in Occupied is in the line of fire of an opponent when a fight begi
     }
     assert.ok(places.size === 2 * Math.max(a, b) && pairs.size >= 2 * a * b, `only ${places.size} places and ${pairs.size} pairs at ${a} against ${b}`);
   }
-  // Would it notice? The two who saw each other.
+});
+
+test('the test above would notice the two who saw each other', () => {
   const m = fight('Occupied', [], { teams: teamsOf(2, 2) });
   put(m, v3(-1.8, 0, -5.5), v3(1.8, 0, 5.5));
   assert.ok(inReach(m, m.players[0], m.players[1]) && inReach(m, m.players[1], m.players[0]), 'the test does not notice two who see each other');
