@@ -2,7 +2,7 @@
 import { dist } from '../../sim/math.ts';
 import type { Box, V3 } from '../../sim/math.ts';
 import type { Style } from './shots.ts';
-import { Particles, BURST, SEEN, NONE, UP, WHOLE, WHOLE_CALM } from './particles.ts';
+import { Particles, BURST, SEEN, NONE, UP, STORM, STORM_CALM, WHOLE, WHOLE_CALM } from './particles.ts';
 import type { Color } from './particles.ts';
 
 /** Particles, rings, stars, blast shells, flashes and screen shake. Everything is pooled. */
@@ -92,11 +92,12 @@ export class Effects extends Particles {
 
   /** colors: of the build. The more cards, the more rings and sparks follow. */
   impact(p: V3, n: V3, size: number, color: Color, colors: Color[] = []): void {
+    this.sprite('ring', p, 0.08, 0.5 + size * 2, 0.24, color, 1.5, n);
+    if (this.busy) return;
     colors.slice(1, 4).forEach((c, i) => this.after(0.05 * (i + 1), () => {
       this.sprite('ring', p, 0.1, 0.6 + size * 2 + 0.25 * i, 0.24, c, 1.4, n);
       this.burst(p, 3, 6, 0.05 + size * 0.1, c, { dir: n, glow: 1.7, life: 0.35, g: 9 });
     }));
-    this.sprite('ring', p, 0.08, 0.5 + size * 2, 0.24, color, 1.5, n);
     this.sprite('glow', p, 0.3 + size, 0.5 + size * 2, 0.16, color, 0.8);
     this.burst(p, 6, 8, 0.04 + size * 0.1, color, { dir: n, glow: 1.9, life: 0.28, g: 10, drag: 3, shape: 'streak' });
     this.burst(p, 4, 4, 0.06 + size * 0.2, color, { dir: n, glow: 1.3, life: 0.35 });
@@ -104,12 +105,16 @@ export class Effects extends Particles {
 
   bounce(p: V3, n: V3, color: Color = '#5dff8f'): void {
     this.sprite('ring', p, 0.1, 0.8, 0.2, color, 1.6, n);
-    this.burst(p, 6, 6, 0.05, color, { dir: n, glow: 1.9, life: 0.25, drag: 2, shape: 'streak' });
+    if (!this.busy) this.burst(p, 6, 6, 0.05, color, { dir: n, glow: 1.9, life: 0.25, drag: 2, shape: 'streak' });
   }
+
+  /** Whether there are so many explosions at the moment that nothing small may add sparks. */
+  get busy(): boolean { return this.recent.length >= (this.calm ? STORM_CALM : STORM); }
 
   /** False when there are too many at the moment, and this one shows only its place and size. */
   explode(p: V3, r: number, colors: Color[] = []): boolean {
-    const h = this.heat, whole = this.whole.length < (this.calm ? WHOLE_CALM : WHOLE);
+    const h = this.heat, whole = this.whole.length < (this.calm ? WHOLE_CALM : WHOLE) && (!this.busy || this.lit || this.sinceFlash >= 0.34);
+    this.recent.push(0);
     // The star faces the camera, the ring shows it from above. A volley at one place needs them only once.
     const blast = !this.sprites.some((s) => s.blast && s.t < SEEN && s.to >= r && dist(s.p, p) < r / 4);
     this.sprite('star', p, r * 0.5, r * 0.95, 0.11, '#fff0c0', whole ? 1.8 : 0.6, NONE, blast);

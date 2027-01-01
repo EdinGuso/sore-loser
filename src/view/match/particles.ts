@@ -11,6 +11,8 @@ const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vect
 const col = new THREE.Color(), WHITE = new THREE.Color('#ffffff'), Z = new THREE.Vector3(0, 0, 1);
 /** Whole explosions in 0.34 seconds, and with calm effects. Of more, one sees only the place and the size, or the picture flashes more than three times a second. */
 export const WHOLE = 4, WHOLE_CALM = 2;
+/** From so many explosions in a second on, and with calm effects, whole ones come only together with a strong light, at most at three moments a second. */
+export const STORM = 4, STORM_CALM = 3;
 export const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
 export type Color = THREE.ColorRepresentation;
 
@@ -48,6 +50,8 @@ export class Particles {
   protected sinceFlash = 9;
   /** How long ago the last whole explosions were. */
   protected whole: number[] = [];
+  /** How long ago all explosions of the last second were. */
+  protected recent: number[] = [];
   protected mesh: THREE.InstancedMesh;
   protected sprites: Sprite[] = [];
   protected spriteMesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
@@ -188,6 +192,7 @@ export class Particles {
     this.trailLeft = TRAIL * this.detail;
     this.burstLeft = BURST;
     this.sinceFlash += realDt;
+    this.recent = this.recent.map((t) => t + realDt).filter((t) => t < 1);
     this.whole = this.whole.map((t) => t + realDt).filter((t) => t < 0.34);
     for (const l of this.later) if ((l.t -= dt) <= 0) l.run();
     this.later = this.later.filter((l) => l.t > 0);

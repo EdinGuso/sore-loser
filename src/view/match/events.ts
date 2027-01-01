@@ -229,13 +229,13 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       {
         const { colors, pairs } = style(e.owner), note = e.key ? Math.max(0, match.players[e.owner].stats.bounces - 1 - Number(e.key.split(':')[1])) : 0;
         fx.bounce(e.pos, e.n, colors[(note + 1) % colors.length]);
-        if (pairs.has('popcorn')) fx.burst(e.pos, 4, 5, 0.13, '#fff3c8', { dir: e.n, glow: 1.1, life: 0.8, g: 12 });
+        if (pairs.has('popcorn') && !fx.busy) fx.burst(e.pos, 4, 5, 0.13, '#fff3c8', { dir: e.n, glow: 1.1, life: 0.8, g: 12 });
       }
       break;
     case 'explode': {
       const whole = fx.explode(e.pos, e.radius, style(e.owner).colors);
       if (whole && style(e.owner).pairs.has('popcorn')) fx.burst(e.pos, 14, 8, 0.24, '#fff3c8', { glow: 1.1, life: 1, g: 13 });
-      if (fx.lit && fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.6);
+      if (fx.lit && fx.heat > 0.3) view.world.pulse(e.pos, fx.heat * 0.6, true);
       if (!quiet) { const near = 0.75 / (1 + dist(e.pos, my.pos) * 0.16); fx.shake(near, near); } // many at once shake as much as the nearest one
       break;
     }

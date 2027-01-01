@@ -36,8 +36,8 @@ test('the light of slime blinks faster and faster, but never more than three tim
   }
 });
 
-test('with calm effects the light of slime stays on', () => {
+test('with calm effects the light of slime only gets brighter, slowly and without a step', () => {
   const lights = lightOf(300, true);
-  assert.ok(lights.length > 200 && lights[0] > 0);
-  assert.equal(new Set(lights).size, 1);
+  assert.ok(lights.length > 200 && lights[0] > 0 && lights.at(-1)! > 3 * lights[0], `from ${lights[0]} to ${lights.at(-1)}`);
+  for (const [i, x] of lights.entries()) if (i) assert.ok(x >= lights[i - 1] && x - lights[i - 1] < 0.01, `${lights[i - 1]} to ${x}`);
 });
