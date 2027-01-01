@@ -114,11 +114,11 @@ export class Shots {
       for (let i = 0; i < 4; i++) { const t = (b.life * 1.6 + i / 4) % 1, w = (0.65 + t * 1.5) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.3 + 0.6 * (1 - t)); }
       return;
     }
-    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second
-      const late = 1 - b.life / POWER.clingTime, light = this.crowd.calm || Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0, k = 0.22 + 0.3 * r;
+    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second. With calm effects it only gets brighter
+      const late = 1 - b.life / POWER.clingTime, light = this.crowd.calm ? 0.2 + 1.4 * late : Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0 ? 2.4 : 0, k = 0.22 + 0.3 * r;
       this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#7ad03a', 0.2, [0, 0, 0], 1);
       for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, team, 0.5);
-      this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, team, light ? (this.crowd.calm ? 1 : 2.4) : 0);
+      this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, team, light);
       return;
     }
     if (b.look === LOOK.piano) { // the front with the keys looks to where it flies when it comes back, and up when it falls
