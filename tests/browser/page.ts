@@ -60,7 +60,11 @@ export async function play(page: Page): Promise<void> {
 }
 
 /** No movement on the card pick. Animations of the page run in real time, also while its clock stands still. */
-export const still = (page: Page): Promise<unknown> => page.addStyleTag({ content: '#pick * { animation: none !important; transition: none !important; }' });
+export const still = (page: Page): Promise<unknown> => page.evaluate(`{
+  const sheet = new CSSStyleSheet(); // the page allows no styles but its own, except made like this
+  sheet.replaceSync('#pick * { animation: none !important; transition: none !important; }');
+  document.adoptedStyleSheets.push(sheet);
+}`);
 
 /** Opens a match with a clock that stands still, in its first fight. */
 export async function fight(page: Page, path?: string): Promise<void> {
