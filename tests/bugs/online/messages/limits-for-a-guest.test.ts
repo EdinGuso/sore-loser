@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT } from '../../../../src/sim/config.ts';
-import { GuestLobby } from '../../../../src/sim/online/lobby.ts';
+import { GuestLobby } from '../../../../src/sim/online/lobby-guest.ts';
 import type { GameEvent } from '../../../../src/sim/match/match.ts';
 import { v3 } from '../../../../src/sim/math.ts';
 import { cleanRules } from '../../../../src/sim/rules.ts';

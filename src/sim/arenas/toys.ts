@@ -1,3 +1,4 @@
+// Arenas of toys, games and books.
 import { v3 } from '../math.ts';
 import type { Box } from '../math.ts';
 import { floor, cover, glass, skin, move, pair, pads, spawns, named } from './kit.ts';
@@ -63,7 +64,7 @@ const wave = (x: number, z: number, d: number): Box[] => fold(1.7, false, skin('
 
 /** Hourglass: the heights of its floors. roof: how high the lower room is at the sides, enough for the largest players. */
 const SAND = { neck: 9.2, up: 11.6, roof: 4.7 };
-/** Both rooms, w by d from the middle to the wall, and the bowl of nw by nd between them. The glass around them goes on far above, but it is drawn only around the two rooms, see glazing in arena.ts. */
+/** Both rooms, w by d from the middle to the wall, and the bowl of nw by nd between them. The glass around them goes on far above, but it is drawn only around the two rooms, see glazing in src/view/arenas/pieces.ts. */
 const bulbs = (w: number, d: number, nw: number, nd: number): Box[] => [
   floor(0, 0, 0, 2 * w, 2 * d, 1.4),
   ...[floor(-(w + nw) / 2, SAND.up, 0, w - nw, 2 * d, 1.2), floor(0, SAND.up, -(d + nd) / 2, 2 * nw, d - nd, 1.2)]

@@ -1,7 +1,8 @@
 // Bug (2026-12-28): a name could be invisible, and a bot could get the name of somebody who waited for the next match.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanName, HostLobby, VERSION } from '../../../../src/sim/online/lobby.ts';
+import { cleanName, VERSION } from '../../../../src/sim/online/lobby.ts';
+import { HostLobby } from '../../../../src/sim/online/lobby-host.ts';
 import type { LobbyLink } from '../../../../src/sim/online/lobby.ts';
 
 test('a name that shows nothing is no name', () => {

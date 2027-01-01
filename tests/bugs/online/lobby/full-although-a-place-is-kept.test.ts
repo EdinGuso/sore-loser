@@ -1,7 +1,8 @@
 // Bug (2026-12-30): when somebody new came while a bot kept a place, the game was full, and whoever had dropped out could not come back.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostLobby, VERSION } from '../../../../src/sim/online/lobby.ts';
+import { VERSION } from '../../../../src/sim/online/lobby.ts';
+import { HostLobby } from '../../../../src/sim/online/lobby-host.ts';
 import type { LobbyLink } from '../../../../src/sim/online/lobby.ts';
 import { idleCmd } from '../../../../src/sim/online/sync.ts';
 

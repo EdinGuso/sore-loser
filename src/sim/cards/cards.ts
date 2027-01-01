@@ -1,3 +1,4 @@
+// What a card is, what everybody starts with, the limits, and how cards add up. The cards themselves are in kinds.ts.
 import { BLOCK, DT, GUN, HEALTH, POWER } from '../config.ts';
 import { clamp } from '../math.ts';
 import { KINDS } from './kinds.ts';

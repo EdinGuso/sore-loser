@@ -1,3 +1,4 @@
+// Small helpers for the page: find an element, make one, draw one, and buttons.
 import { t } from '../words/words.ts';
 import { symbol } from './symbols.ts';
 

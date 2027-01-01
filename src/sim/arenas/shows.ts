@@ -1,3 +1,4 @@
+// Arenas of sports, music and the circus.
 import { MOVE } from '../config.ts';
 import type { Box } from '../math.ts';
 import { floor, cover, glass, ice, bouncy, skin, move, pair, pads, spawns, named } from './kit.ts';
@@ -43,7 +44,7 @@ const numbers = (first: number, second: number): Layout => ({
 
 /**
  * Squeeze Box: the folds of an accordion, which lies on a table. Each fold is a stair to both sides, no step is higher than what lifts people
- * up, see getOut in match.ts. So folds that come together lift everybody out of the gap between them, and squeeze nobody.
+ * up, see getOut in match/body.ts. So folds that come together lift everybody out of the gap between them, and squeeze nobody.
  * open and closed: the distance from one fold to the next when it is pulled apart and when it is pushed together.
  */
 const FOLD = { open: 4.2, closed: 1.55, wide: 1.3, step: 0.28, out: 0.2, steps: 4, top: 1.55, end: 2, rest: 0.16 };

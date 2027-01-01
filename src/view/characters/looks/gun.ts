@@ -1,3 +1,4 @@
+// How the cards for the gun change a character.
 import * as THREE from 'three';
 import type { Family } from '../../../sim/cards/cards.ts';
 import { POWER } from '../../../sim/config.ts';

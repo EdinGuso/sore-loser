@@ -1,7 +1,7 @@
 // Bug (2026-12-28): "Surprise" took modifiers out of the list while it went through it, so only 4 of the 7 were played.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostLobby } from '../../../src/sim/online/lobby.ts';
+import { HostLobby } from '../../../src/sim/online/lobby-host.ts';
 import { FUN_IDS } from '../../../src/sim/rules.ts';
 
 test('a surprise plays every fun modifier once before one comes again', () => {

@@ -4,10 +4,10 @@ import { add, clamp, copy, dist, dot, hypot, len, lob, norm, scale, sub, v3 } fr
 import type { V3 } from '../math.ts';
 import { centre, LOOK, MAX_CARDS, MODE, solid } from '../match/state.ts';
 import type { Bullet, Match, Player } from '../match/match.ts';
-export { moonUp, moonShot, turnBack, comeBack, keep, throwKept, echoOf, split, stick, openHole, stay, pianoDrop, hang, clearance } from './powers-bullets.ts';
 
 /*
- * What the special cards do, called from fixed places in match.ts. No card has code of its own there: everything
+ * What the special cards do, called from fixed places in src/sim/match. What they do with bullets is in
+ * powers-bullets.ts. No card has code of its own in the match: everything
  * hangs on a value from statsFor. Only the host decides who is hit, healed or marked, but everybody runs `bonus`,
  * `pace` and the timers, so that a guest predicts its own steps and shots correctly.
  */

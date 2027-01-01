@@ -8,7 +8,7 @@ import { segBoxes, sub, v3 } from '../../../src/sim/math.ts';
 import type { V3 } from '../../../src/sim/math.ts';
 import { centre } from '../../../src/sim/match/match.ts';
 import type { Match } from '../../../src/sim/match/match.ts';
-import { moonUp } from '../../../src/sim/cards/powers.ts';
+import { moonUp } from '../../../src/sim/cards/powers-bullets.ts';
 import { outfit } from '../../../src/view/characters/character.ts';
 import type { Now } from '../../../src/view/characters/looks/looks.ts';
 import { fight, put, step } from '../../helpers/fight.ts';

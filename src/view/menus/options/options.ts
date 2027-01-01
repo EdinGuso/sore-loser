@@ -1,3 +1,4 @@
+// How the options are shown, and how somebody changes them.
 import { ARENAS, arenasFor, fits } from '../../../sim/arenas/arenas.ts';
 import type { Options } from '../../../sim/rules.ts';
 import { arenaName, arenaText, fitting, language, percent, t } from '../../../words/words.ts';

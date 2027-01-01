@@ -1,3 +1,4 @@
+// What the sounds of all files here need: what a sound is, notes, drops and thumps.
 import { fall, hump, layer, paste, rise, sat, sine, SR } from '../dsp.ts';
 import type { Body, Random, Samples, Sides } from '../dsp.ts';
 import type { DrumName, ToneName } from '../instruments.ts';

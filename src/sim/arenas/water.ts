@@ -1,3 +1,4 @@
+// Arenas with water.
 import type { Box } from '../math.ts';
 import { floor, cover, skin, move, pair, pads, belts, spawns, named } from './kit.ts';
 import type { Pad, Belt } from './kit.ts';

@@ -1,3 +1,4 @@
+// The things in the arenas of food and dishes.
 import type { Box } from '../../../sim/math.ts';
 import { prop, twice, DARK, STEEL, CERAMIC, RED, INK, times, arena } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';

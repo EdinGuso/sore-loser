@@ -1,3 +1,4 @@
+// How a bot walks: where it goes, how it gets there, and what it keeps away from.
 import { padHeight } from '../arenas/arenas.ts';
 import type { Pad } from '../arenas/arenas.ts';
 import { BODY, BOT, DT, MOVE, POWER } from '../config.ts';

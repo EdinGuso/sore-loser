@@ -1,3 +1,4 @@
+// The picture of an arena: platforms, glass and what moves. The parts of a box are in pieces.ts.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ICE, padHeight } from '../../sim/arenas/arenas.ts';

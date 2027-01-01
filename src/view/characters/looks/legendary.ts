@@ -1,3 +1,4 @@
+// How the legendary cards change a character. They are of all groups.
 import * as THREE from 'three';
 import type { Family } from '../../../sim/cards/cards.ts';
 import { POWER } from '../../../sim/config.ts';

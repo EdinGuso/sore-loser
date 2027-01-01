@@ -6,7 +6,7 @@ import { POWER } from '../../../../src/sim/config.ts';
 import { v3 } from '../../../../src/sim/math.ts';
 import { LOOK } from '../../../../src/sim/match/match.ts';
 import type { Bullet, Match } from '../../../../src/sim/match/match.ts';
-import { throwKept } from '../../../../src/sim/cards/powers.ts';
+import { throwKept } from '../../../../src/sim/cards/powers-bullets.ts';
 import { idleCmd } from '../../../../src/sim/online/sync.ts';
 import { online } from '../../../helpers/online.ts';
 

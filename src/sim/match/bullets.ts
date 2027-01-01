@@ -1,7 +1,9 @@
+// One step of all bullets: their flight, what they hit, and explosions.
 import { BLOCK, DT, FALL, GUN, POWER } from '../config.ts';
 import { add, clamp, copy, dist, dot, len, lob, norm, scale, segBoxes, segSphere, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { comeBack, fallOf, flightOf, flow, hang, keep, onCatch, onHit, openHole, split, stay, stick, times, turnBack } from '../cards/powers.ts';
+import { fallOf, flightOf, flow, onCatch, onHit, times } from '../cards/powers.ts';
+import { comeBack, hang, keep, openHole, split, stay, stick, turnBack } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
 import { MODE, LOOK, solid, centre, FAR, hitRadius } from './state.ts';
 import type { Bullet, Player } from './state.ts';

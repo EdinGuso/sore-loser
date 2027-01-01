@@ -3,8 +3,6 @@ import { TEAM_SIZE } from '../rules.ts';
 import type { Options } from '../rules.ts';
 import type { Connection } from './sync.ts';
 import type { Row } from '../match/tally.ts';
-export { HostLobby } from './lobby-host.ts';
-export { GuestLobby } from './lobby-guest.ts';
 
 /*
  * Who plays with whom, before and between matches. The host keeps the only true list and sends the whole of it

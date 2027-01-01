@@ -1,3 +1,4 @@
+// How the cards that do something on a hit change a character.
 import * as THREE from 'three';
 import type { Family } from '../../../sim/cards/cards.ts';
 import { Piece } from '../crowd.ts';

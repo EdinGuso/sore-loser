@@ -1,3 +1,4 @@
+// How a bot decides: which card, whom to shoot at, when to block. How it walks is in walker.ts, what it remembers in ground.ts.
 import { CARDS, TIERS } from '../cards/cards.ts';
 import { BODY, BOT, DOLLS, DT, GUN, POWER, ROUND } from '../config.ts';
 import { add, copy, dist, hypot, lerp, lob, segBoxes, segSphere, sub, v3 } from '../math.ts';

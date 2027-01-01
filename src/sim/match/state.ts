@@ -1,3 +1,4 @@
+// What a match is made of: commands, players, bullets, events and phases, with the numbers and small functions that all parts of the rules need.
 import type { CardId, Family, Stats } from '../cards/cards.ts';
 import { BODY } from '../config.ts';
 import { v3 } from '../math.ts';

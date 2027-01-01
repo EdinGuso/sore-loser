@@ -1,3 +1,4 @@
+// The things in the arenas of toys, games and books.
 import type { Box } from '../../../sim/math.ts';
 import { prop, twice, DARK, IVORY, GOLD, STEEL, CERAMIC, INK, CREAM, WOOD, BOOKS, times, around, arena } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';

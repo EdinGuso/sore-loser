@@ -58,7 +58,7 @@ export const BLOCK = {
 };
 
 /**
- * Values of the special cards. What a card adds to a player is in cards.ts. Damage of moon, shove, stomp, ram, piano and
+ * Values of the special cards. What a card adds to a player is in kinds.ts. Damage of moon, shove, stomp, ram, piano and
  * vacuum is a part of the damage of a whole shot, see shotDamage in powers.ts.
  */
 export const POWER = {
