@@ -1,4 +1,4 @@
-// A match in the browser: to the end and again, what is drawn in it, and the published version.
+// A match in the browser: to the end and again, what is drawn in it, and the published version. Tests with the tag @others also run in Firefox and WebKit.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
@@ -10,7 +10,7 @@ import { deal, fight, openFrozen, play, until, watch } from './page.ts';
 // A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
 
-test('a solo match runs to the end, replays exactly from its F8 file and can be played again', async ({ page }) => {
+test('a solo match runs to the end, replays exactly from its F8 file and can be played again', { tag: '@others' }, async ({ page }) => {
   const errors = watch(page);
   await openFrozen(page, '/?intro=0&auto&rounds=2');
   await play(page);
@@ -50,7 +50,7 @@ test('a solo match runs to the end, replays exactly from its F8 file and can be 
   expect(errors).toEqual([]);
 });
 
-test('keyboard and mouse reach the game', async ({ page }) => {
+test('keyboard and mouse reach the game', { tag: '@others' }, async ({ page }) => {
   const errors = watch(page);
   const me = <T>(field: string): Promise<T> => page.evaluate<T>(`game.match.players[0].${field}`);
   const camera = (): Promise<{ x: number; z: number; turn: number }> => page.evaluate('({ ...game.view.camera.position, turn: game.view.camera.rotation.y })');
@@ -66,7 +66,7 @@ test('keyboard and mouse reach the game', async ({ page }) => {
   expect(Math.hypot(to.x - from.x, to.z - from.z), 'the camera comes along').toBeGreaterThan(1);
 
   // The clock stands still between down and up, so the click is always shorter than one step.
-  await page.mouse.move(320, 180);
+  await page.mouse.move(420, 180); // GO was at 320, and Firefox counts from there
   await page.mouse.down();
   await page.mouse.up();
   await page.clock.runFor(1000);
@@ -348,7 +348,7 @@ test('the mouse on the shield stays when a bot blocks, and calm effects do not m
   expect(await page.evaluate('JSON.parse(localStorage["sore-loser"]).hasBlocked')).toBe(false);
 });
 
-test('the published version starts a match', async ({ page, request }) => {
+test('the published version starts a match', { tag: '@others' }, async ({ page, request }) => {
   const errors = watch(page), address = 'http://127.0.0.1:5198/';
   // Software graphics need 0.3 s for a picture, and the game goes on by 0.1 s at most with each. So only every 30th is really drawn, and whenever `picture` wants one.
   await page.addInitScript(`{
