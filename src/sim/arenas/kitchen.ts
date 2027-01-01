@@ -1,3 +1,4 @@
+// Arenas of food and dishes.
 import { v3 } from '../math.ts';
 import type { Box } from '../math.ts';
 import { floor, cover, glass, ice, skin, move, pair, pads, spawns, named } from './kit.ts';

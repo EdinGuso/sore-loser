@@ -1,3 +1,4 @@
+// Arenas at home.
 import type { Box } from '../math.ts';
 import { floor, cover, glass, ice, bouncy, skin, wall, move, pair, pads, belts, spawns, chimney, named } from './kit.ts';
 import type { Pad, Sheet } from './kit.ts';

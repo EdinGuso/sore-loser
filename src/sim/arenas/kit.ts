@@ -1,3 +1,4 @@
+// What the arenas of all themes are built from: their type, and functions for floors, cover, glass and what moves.
 import { v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 
@@ -60,7 +61,7 @@ export const glass = (b: Box): Box => ({ ...b, glass: 50 });
 export const ice = (b: Box): Box => ({ ...b, ice: true });
 export const bouncy = (b: Box): Box => ({ ...b, bouncy: true });
 export const skin = (name: string, b: Box): Box => ({ ...b, skin: name });
-/** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and roomNear in match.ts. */
+/** Around a closed room. So high that nothing throws anybody over it, see MOVE.ceiling and roomNear in match/body.ts. */
 export const wall = (x: number, z: number, w: number, d: number): Box => ({ ...cover(x, -1.4, z, w, 120, d), skin: 'wall' });
 
 export const move = (b: Box, x: number, y: number, z: number, period: number, phase = 0, rest = 0.1): Box => ({ ...b, move: { x, y, z, period, phase, rest } });

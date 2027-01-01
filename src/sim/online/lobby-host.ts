@@ -1,3 +1,4 @@
+// The lobby as the host keeps it: the only true list of who plays with whom.
 import { ROUND } from '../config.ts';
 import { makeRng } from '../math.ts';
 import { HostPlay } from '../match/play.ts';
@@ -8,7 +9,6 @@ import type { Message } from './sync.ts';
 import { cleanName, fits, MOST_PEOPLE, NAME_LENGTH, BOT_NAMES } from './lobby.ts';
 import type { LobbyLink, LobbyEvents, LobbyState, Seat } from './lobby.ts';
 
-export const MOST_EARLY = 10; // a limit for what a guest accepts from a host
 /** The running match in the list of everybody who plays in it. g: its number. */
 export interface Running { g: number; you: number; rules: Rules; names: string[] }
 

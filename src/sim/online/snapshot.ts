@@ -1,3 +1,4 @@
+// The state of a match as the host sends it, and how a guest takes it over.
 import { ARENAS } from '../arenas/arenas.ts';
 import { isCardId } from '../cards/cards.ts';
 import type { CardId } from '../cards/cards.ts';

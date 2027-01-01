@@ -1,3 +1,4 @@
+// Arenas of plain blocks.
 import { cos, sin, v3 } from '../math.ts';
 import { floor, cover, pair, pads, spawns, named } from './kit.ts';
 

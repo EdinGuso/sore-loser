@@ -1,3 +1,4 @@
+// A match: who takes part, and what happens in one step. The parts of a step are in rounds.ts, player.ts, body.ts and bullets.ts.
 import { ARENAS, layoutOf } from '../arenas/arenas.ts';
 import type { Arena } from '../arenas/arenas.ts';
 import { statsFor } from '../cards/cards.ts';

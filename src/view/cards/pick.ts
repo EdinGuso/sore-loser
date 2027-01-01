@@ -1,3 +1,4 @@
+// The card pick, and the board with the taken cards.
 import { CARDS, TIERS } from '../../sim/cards/cards.ts';
 import type { CardId } from '../../sim/cards/cards.ts';
 import type { CardPick, Match } from '../../sim/match/match.ts';

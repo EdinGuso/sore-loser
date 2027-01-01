@@ -4,6 +4,9 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 ## 0.35.0 (2027-01-01)
 
+- No code file has more than 400 lines any more (owner), because files with up to 1,753 lines were hard to read and to change. 18 had more. They were cut and not rewritten: scripts moved whole functions and tables, so that the finished game could be compared with the one before, and a mistake is easier to find than in code that was also improved.
+  The arenas are split by the themes of the photos, in the rules and in the picture, and the looks of the cards by their groups. Walk the Plank has a file of its own in the picture, or the one for water would be too long. The old files stay and put the parts together, so nearly nothing that used them had to change.
+  A name that stands in two parts of a table is no longer an error of the type-check, the later one would win. A small test names it now. The rule of 400 lines has no test.
 - The files lie in folders by topic (owner), because folders with 20, 40 or 90 files were hard to look through. Now every folder has about 10 entries. A topic has the same name everywhere: arenas, bots, cards, match, online, and what all topics use lies beside them. Only places and paths have changed, by a script, and the finished game is the same. Older entries here keep the old names of files.
   The photos of the arenas and later the code of the arenas have the same themes, such as kitchen, town and water. `plain` and `tricks` are the early arenas without a theme. The game finds a photo by the name of its file alone, so a folder can change.
   The top still holds 17 entries, because the tools look for their files there. Only the two settings for the type-check of the rules and of the scripts moved into the folder they are for. No test counts the entries, it is a rule in CLAUDE.md.

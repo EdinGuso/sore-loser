@@ -1,3 +1,4 @@
+// How the cards for bullets change a character.
 import type { Family } from '../../../sim/cards/cards.ts';
 import { Piece } from '../crowd.ts';
 import { WHITE, DARK, WOOD, RED, GREEN, sin, cos, PI, min, random, group, around } from './kit.ts';

@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT } from '../../../../src/sim/config.ts';
-import { GuestLobby, HostLobby } from '../../../../src/sim/online/lobby.ts';
+import { GuestLobby } from '../../../../src/sim/online/lobby-guest.ts';
+import { HostLobby } from '../../../../src/sim/online/lobby-host.ts';
 import type { LobbyEvents, LobbyLink } from '../../../../src/sim/online/lobby.ts';
 import { idleCmd } from '../../../../src/sim/online/sync.ts';
 import type { Message } from '../../../../src/sim/online/sync.ts';

@@ -1,3 +1,4 @@
+// Where somebody can stand in an arena, and what leads from one place to another. The search for a way is in paths.ts.
 import { padHeight } from '../arenas/arenas.ts';
 import type { Arena, Pad } from '../arenas/arenas.ts';
 import { BODY, DT } from '../config.ts';

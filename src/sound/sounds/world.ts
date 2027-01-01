@@ -1,3 +1,4 @@
+// Moving, the arena, the magazine, the card pick and the countdown.
 import { fall, Filter, hiss, hump, hz, join, layer, paste, ring, rise, sat, saw, sine } from '../dsp.ts';
 import { bits, BRIGHT, DARK } from '../instruments.ts';
 import { cut, thump } from './kit.ts';

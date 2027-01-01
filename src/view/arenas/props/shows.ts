@@ -1,3 +1,4 @@
+// The things in the arenas of sports, music and the circus.
 import type { Box } from '../../../sim/math.ts';
 import { prop, twice, DARK, IVORY, GOLD, RED, INK, times, around, plain } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';

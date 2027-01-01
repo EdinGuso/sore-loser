@@ -1,3 +1,4 @@
+// The things in the arenas on the street, in shops and wherever else people wait.
 import type { Box } from '../../../sim/math.ts';
 import { prop, twice, DARK, PANE, WHITE, SIGN, GOLD, STEEL, CERAMIC, GREY, INK, CREAM, times, arena } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';
@@ -38,7 +39,7 @@ const lampAt = (x: number, z: number, color: string): Prop[] => [prop('tube', GR
 /** A receipt that somebody dropped. */
 const receipt = (x: number, z: number): Prop[] => twice(prop('box', '#f0ead8', x, -0.02, z, 3.4, 0.05, 1.1), ...times(6, (i) => [prop('box', INK, x + 1.3 - i * 0.45, -0.01, z - 0.1 * (i % 2), 0.12, 0.05, 0.8 - 0.2 * (i % 3))]));
 
-/** The throat at the end of the first team, and the lips at the other one, for the daylight between them see pieces in arena.ts. long, wide: size of the mouth. */
+/** The throat at the end of the first team, and the lips at the other one, for the daylight between them see pieces.ts. long, wide: size of the mouth. */
 function jaws(long: number, wide: number): Prop[] {
   const back = -long / 2, front = long / 2, teeth = Math.floor(wide / 5.4);
   return [
@@ -126,7 +127,7 @@ export const TOWN_SKINS: Record<string, Skin> = {
   },
   offer: { parts: ({ w, h, d }) => times(Math.round(d), (i) => [prop('box', i % 2 ? GOLD : '#d8263c', 0, 0.2, i + 0.5 - d / 2, w + 0.05, h - 0.4, 0.9)]) },
   // Say Aaah
-  flesh: { parts: () => [] }, palate: { parts: () => [] }, cheek: { parts: () => [] }, // see pieces in arena.ts
+  flesh: { parts: () => [] }, palate: { parts: () => [] }, cheek: { parts: () => [] }, // see pieces.ts
   tooth: { instead: true, parts: (size, b) => [...tooth(size, b, '#f2e6c8'), ...(Math.round(b.min.x + b.max.z) % 3 ? [] : [prop('soft', '#4fa838', size.w * 0.22, size.h * 0.5, size.d / 2, 0.7, 0.5, 0.2)])] }, // spinach
   gold: { instead: true, parts: (size, b) => tooth(size, b, '#ffc81a') },
   rotten: { instead: true, parts: (size, b) => [...tooth(size, b, '#e6d9a8'), ...[-1, 1].map((s) => prop('ball', '#3a1c10', 0.25 * s, size.h * 0.42, (s * size.d) / 2, 1, 0.95, 0.24)), prop('ball', '#3a1c10', 0.3, size.h - 0.12, 0, 0.9, 0.22, 0.8)] },

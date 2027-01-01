@@ -1,7 +1,7 @@
 // Bug (2026-12-28): a wrong "left" message from the host broke the list of names, or made a name longer with every message.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GuestLobby } from '../../../../src/sim/online/lobby.ts';
+import { GuestLobby } from '../../../../src/sim/online/lobby-guest.ts';
 
 test('a guest believes only once, and only about players, that a bot plays on', () => {
   const left: string[] = [], none = (): void => {};

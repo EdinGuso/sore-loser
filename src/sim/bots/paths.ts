@@ -1,3 +1,4 @@
+// The search for a way through an arena, on the places of grid.ts.
 import type { Arena, Pad } from '../arenas/arenas.ts';
 import { hypot } from '../math.ts';
 import type { Box, V3 } from '../math.ts';

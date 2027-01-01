@@ -1,3 +1,4 @@
+// What the tickets of the cards are made of: their paper, their numbers, and the receipts beside them.
 import { CARDS } from '../../sim/cards/cards.ts';
 import type { CardId, Tier } from '../../sim/cards/cards.ts';
 import type { Match } from '../../sim/match/match.ts';

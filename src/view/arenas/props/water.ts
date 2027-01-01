@@ -1,3 +1,4 @@
+// The things in the arenas with water. Those of Walk the Plank are in plank.ts.
 import { prop, twice, WHITE, STEEL, RED, GREY, INK, DUCK, times, arena } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';
 

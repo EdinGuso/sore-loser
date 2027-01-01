@@ -1,3 +1,4 @@
+// Everything on the screen during a fight.
 import { CARDS, TIERS } from '../../sim/cards/cards.ts';
 import type { CardId } from '../../sim/cards/cards.ts';
 import type { Match, Player } from '../../sim/match/match.ts';

@@ -1,3 +1,4 @@
+// How the cards for the block change a character.
 import type { Family } from '../../../sim/cards/cards.ts';
 import { Piece } from '../crowd.ts';
 import { WHITE, DARK, METAL, GOLD, WOOD, RED, GREEN, sin, cos, PI, max, min, group, around, over } from './kit.ts';

@@ -1,3 +1,4 @@
+// The parts of a box: their shapes and surfaces.
 import * as THREE from 'three';
 import type { Belt } from '../../sim/arenas/arenas.ts';
 import { FALL } from '../../sim/config.ts';

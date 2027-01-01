@@ -1,3 +1,4 @@
+// How effects are drawn: particles, flat pictures, shells and flashes. What each event looks like is in effects.ts.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { V3 } from '../../sim/math.ts';
