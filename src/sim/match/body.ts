@@ -116,9 +116,9 @@ export function fallCheck(m: Match, p: Player, boxes: Box[]): void {
   p.jumpsLeft = p.stats.airJumps;
   if (p.stats.flyer) p.fx.fly = POWER.flyTime;
   // If a platform is right above, push the player out from under it.
-  const over = (b: Box, room: number): boolean => {
-    const h = BODY.half * p.stats.size + room;
-    return !b.glass && b.max.y > y && p.pos.x > b.min.x - h && p.pos.x < b.max.x + h && p.pos.z > b.min.z - h && p.pos.z < b.max.z + h;
+  const half = BODY.half * p.stats.size, over = (b: Box, room: number, x = p.pos.x, z = p.pos.z): boolean => {
+    const h = half + room;
+    return !b.glass && b.max.y > y && x > b.min.x - h && x < b.max.x + h && z > b.min.z - h && z < b.max.z + h;
   };
   const roof = boxes.find((b) => b.kind === 'floor' && over(b, 0.6));
   if (roof && m.overtime >= 0 && roof.min.y < y + BODY.height * p.stats.size + 1 && (roof.max.y < y + 5 || boxes.some((b) => over(b, 0)))) {
@@ -129,9 +129,11 @@ export function fallCheck(m: Match, p: Player, boxes: Box[]): void {
     const exits = [
       { d: p.pos.x - roof.min.x, x: -1, z: 0 }, { d: roof.max.x - p.pos.x, x: 1, z: 0 },
       { d: p.pos.z - roof.min.z, x: 0, z: -1 }, { d: roof.max.z - p.pos.z, x: 0, z: 1 },
-    ].sort((a, b) => a.d - b.d)[0];
-    const push = 7 + Math.max(0, exits.d) * 4;
-    if (exits.x) p.vel.x = exits.x * push; else p.vel.z = exits.z * push;
+    ].sort((a, b) => a.d - b.d);
+    // The nearest edge can lead below the platform beside it, and they would hit that and fall again. Then over another near edge, if it leads into the open.
+    const open = ({ d, x, z }: typeof exits[0]): boolean => !boxes.some((b) => b !== roof && b.kind === 'floor' && over(b, 0, p.pos.x + x * (d + half), p.pos.z + z * (d + half)));
+    const out = exits.find((e) => e.d < 1 && open(e)) ?? exits[0], push = 7 + Math.max(0, out.d) * 4;
+    if (out.x) p.vel.x = out.x * push; else p.vel.z = out.z * push;
   }
   m.events.push({ type: 'fallBounce', id: p.id, pos: copy(p.pos), saved });
   const { fallDamage } = m.rules, { maxHp, field } = p.stats, cost = fallDamage >= DEADLY ? maxHp : fallDamage;
