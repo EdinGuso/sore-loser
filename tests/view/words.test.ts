@@ -69,7 +69,8 @@ test('no sentence in the code goes around the table', () => {
 test('the rules know no language, or friends with different ones would drift apart', () => {
   for (const f of filesIn('src/sim')) {
     assert.doesNotMatch(read(f), /toLocale|Intl\./, f);
-    for (const [, to] of read(f).matchAll(/from '([^']+)'/g)) assert.ok(new URL(to, `file:///${f}`).pathname.startsWith('/src/sim/'), `${f} needs ${to}`);
+    // Also an import that only runs a file, one in the middle of the code, and a package.
+    for (const [, to] of read(f).matchAll(/(?<!['"])\b(?:from|import)\s*\(?\s*['"]([^'"]+)/g)) assert.ok(to.startsWith('.') && new URL(to, `file:///${f}`).pathname.startsWith('/src/sim/'), `${f} needs ${to}`);
   }
 });
 

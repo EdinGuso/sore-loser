@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
-import { LOOK, Match, MODE } from '../../src/sim/match/match.ts';
+import { centre, LOOK, Match, MODE } from '../../src/sim/match/match.ts';
 import { len, v3 } from '../../src/sim/math.ts';
 import { flightOf, pace, topSpeed } from '../../src/sim/cards/powers.ts';
 import { teamsOf } from '../../src/sim/rules.ts';
@@ -146,6 +146,16 @@ test('Vampire heals from shots, but not from the moon', () => {
     wait(m, 3);
     assert.equal(m.players[0].hp, child ? 50 : 54.5);
   }
+});
+
+test('Vampire does not heal from teammates, whom only friendly fire can hit', () => {
+  const m = fight([['vampire']], { teams: teamsOf(2, 2), friendlyFire: true }), [me, , mate] = m.players, { x, y, z } = centre(mate);
+  assert.equal(mate.team, me.team);
+  me.hp = 50;
+  hit(m, 0, { pos: v3(x, y, z - 2.6), vel: v3(0, 0, 40) });
+  wait(m, 3);
+  assert.ok(lost(m, 2) > 0, 'the test did not hit');
+  assert.equal(me.hp, 50);
 });
 
 test('Personal Space pushes further, but nobody gets so fast that a wall does not stop them', () => {
