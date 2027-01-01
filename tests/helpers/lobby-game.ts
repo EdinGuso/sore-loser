@@ -1,7 +1,8 @@
 // What the tests of the lobby begin with: a host and guests with real messages between them.
 import assert from 'node:assert/strict';
 import { DT } from '../../src/sim/config.ts';
-import { GuestLobby, HostLobby } from '../../src/sim/online/lobby.ts';
+import { GuestLobby } from '../../src/sim/online/lobby-guest.ts';
+import { HostLobby } from '../../src/sim/online/lobby-host.ts';
 import type { LobbyEvents, LobbyLink } from '../../src/sim/online/lobby.ts';
 import { botSeat } from '../../src/sim/match/play.ts';
 import type { Play } from '../../src/sim/match/play.ts';

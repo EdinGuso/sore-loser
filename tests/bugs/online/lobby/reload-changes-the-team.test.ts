@@ -2,7 +2,8 @@
 // against bots came back as an opponent.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostLobby, VERSION } from '../../../../src/sim/online/lobby.ts';
+import { VERSION } from '../../../../src/sim/online/lobby.ts';
+import { HostLobby } from '../../../../src/sim/online/lobby-host.ts';
 import type { LobbyLink } from '../../../../src/sim/online/lobby.ts';
 
 const none = (): void => {}, link = (): LobbyLink => ({ busy: false, silence: 0, ping: 0, send: none, close: none });
