@@ -642,6 +642,74 @@ test('whoever comes by a link is warned about the flashes too, and can open the 
   await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
 });
 
+test('the host reads above GO what the mode is about, when nothing more important stands there', async ({ page, browser }) => {
+  const text = page.locator('#lobbyText'), mode = (name: string): Promise<void> => page.click(`button:has-text("${name}")`);
+  await host(page);
+  await expect(text).toHaveText('Send friends the code. Keep this page open.');
+  const mia = await guest(browser, page);
+  await mia.click('#joinGo');
+  await expect(text).toHaveText(/ is still asleep$/);
+  await mia.click('#ready');
+  await expect(text).toHaveText('Everybody is ready The normal game');
+  // Whoever was ready was so for other rules.
+  await mode('Sniper');
+  await expect(text).toHaveText(/ is still asleep$/);
+  const wake = (): Promise<unknown> => page.evaluate('game.lobby.places.find((p) => p.person?.link).person.ready = true, game.lobby.changed()');
+  await wake();
+  await expect(text).toHaveText('Everybody is ready One hit is enough');
+  await expect(mia.locator('#lobbyText')).toHaveText(/^Waiting for /);
+  // Both lines fit between GO and the edge of the strip, in both languages.
+  await page.setViewportSize({ width: 1024, height: 640 });
+  for (const language of ['en', 'tr']) {
+    await page.click('#lobby [data-panel=settings]');
+    await page.click(`#languages [lang=${language}]`);
+    await page.keyboard.press('Escape');
+    for (const button of await page.locator('#presets button').all()) {
+      await button.click();
+      await wake();
+      const [lines, above, below] = await page.evaluate<number[]>(`(() => { const e = document.querySelector('#lobbyText'), at = (id) => document.querySelector(id).getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); return [new Set([...r.getClientRects()].filter((x) => x.width).map((x) => Math.round(x.top))).size, at('#lobbyText').top - at('#strip').top, at('#go').top - at('#lobbyText').bottom]; })()`);
+      expect([lines, above > 0, below > -1], (await text.textContent())!).toEqual([2, true, true]);
+    }
+  }
+});
+
+test('alone, the words above GO are about the mode, or about a team without anybody', async ({ page }) => {
+  const text = page.locator('#lobbyText');
+  await open(page, '/?intro=0');
+  await page.click('#play');
+  await expect(text).toHaveText('The normal game');
+  await page.click('button:has-text("Hockey")');
+  await expect(text).toHaveText('Ice, and falling off is the end');
+  // Arenas and bots belong to no mode. Everything else makes own rules, and nobody knows a sentence for those.
+  await page.evaluate(`game.lobby.setOptions({ ...game.lobby.options, arenas: ['Ring'], bots: 2 })`);
+  await expect(text).toHaveText('Ice, and falling off is the end');
+  await page.evaluate('game.lobby.setOptions({ ...game.lobby.options, rounds: 9 })');
+  await expect(text).toHaveText('');
+  await page.click('button:has-text("Quick")');
+  await page.click('#team1 [aria-label^="Remove"]');
+  await expect(text).toHaveText('Each team needs somebody.');
+});
+
+test('a guest has the mouse on the shield too, until a block of their own and not of the bot that helps out', async ({ page, browser }) => {
+  await host(page);
+  await page.evaluate('game.lobby.setOptions({ arenas: ["Crossing"], timeLimit: 0, bots: 0 })');
+  const mia = await guest(browser, page), hint = mia.locator('#shield .hint');
+  await mia.click('#joinGo');
+  await mia.click('#ready');
+  await page.click('#go');
+  await mia.waitForFunction('game.mode === "play" && game.match.phase === "fight"');
+  await page.evaluate('for (const p of game.match.players) p.hp = 1e6');
+  await expect(hint).toBeVisible();
+  // As if the host's bot had taken over for a moment.
+  await mia.evaluate('{ const { play } = game.lobby, refresh = play.refresh.bind(play); play.refresh = (dt) => { const e = refresh(dt); window.told ||= e.some((x) => x.type === "block" && x.id === 1); return e; }; }');
+  await page.evaluate('{ const m = game.match, step = m.step.bind(m); m.step = (cmds) => { cmds[1].block = !window.blocked; step(cmds); window.blocked ||= m.players[1].blockT > 0; }; }');
+  await mia.waitForFunction('!!window.told && document.querySelector("#shield").classList.contains("ready")');
+  await expect(hint).toBeVisible();
+  await mia.keyboard.press('KeyE');
+  await expect(hint).toHaveCount(0);
+  expect(await mia.evaluate('JSON.parse(localStorage["sore-loser"]).hasBlocked')).toBe(true);
+});
+
 // Bug (2026-12-31): the page went on thinking that it waits on the bench. And with one round it said "1 rounds to win".
 test('whoever came during a match does not read after AGAIN that the match is over', async ({ page, browser }) => {
   await host(page);

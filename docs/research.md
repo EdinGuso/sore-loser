@@ -639,7 +639,10 @@ Measured on 2026-12-31 against the bots of 0.28.3. All arenas, both layouts, wit
 - Steps over an edge, two against two, 336 fights a level: one fall in 11 (easy) and 42 fights (normal), none with hard ones, who all saved themselves. About 1.5 m beside the edge, and always up again after one fall. The first version went up to 6 m out, and 13% of its falls were two or three in a row.
 - A bot that did not get 7 m away from its start for more than 5 s, normal level, in Overpacked: 20% before, 60% in the first version and 0 of 200 now with 1 against 4, and 50%, 30% and 0 of 200 with 2 against 4 (200 fights each).
 - Most damage of slime and Vacuum Cleaners cannot be avoided, because slime near somebody bursts at once and a hole pulls almost as fast as people run: 114 and 105 damage a minute from slime, 88 and 78 from a Vacuum Cleaner.
-- Time that bots press against glass in Overpacked: 4.5% and 1.9%. A detour of 8 m instead of 16 m for a wall of glass made it 2.3%.
+- Time that bots press against glass in Overpacked: 4.5% and 1.9%.
+- Bots that shot away glass in their way (0.32.0 to 0.34.2): only Overpacked and the large Occupied have a way that leads through glass, and they aimed at it in 0 to 3 of 100 fights.
+  Without that (0.35.0), against the bots of 0.34.2, whole matches, every fight played twice with sides changed: 49.9 to 50.1% in each level and team size (3000 fights each, +- 0.1), the same number of falls and of bots that stay on one spot for 4 s. In Overpacked, Occupied and Doll Shop alone 50.0% (36,000 fights each, +- 0.2), falls and stops the same, too. With all glass broken, their ways are as long as before in every arena.
+  Somebody who stood still in the middle stall of the large Occupied was hit until out after 13 s on average by three bots in 0.34.2, 90 without a way in there, and 7 now that the lift pad leads there (300 fights each).
 
 ## Testing
 

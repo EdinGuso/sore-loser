@@ -164,6 +164,7 @@ function applySettings(): void {
   const { calm, muted, firstPerson, volume, effects, music, mouse, crosshair, name } = settings;
   view.lens.firstPerson = firstPerson;
   view.world.calm = view.fx.calm = hud.calm = calm;
+  hud.hasBlocked = settings.hasBlocked;
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
@@ -480,16 +481,17 @@ function showLobby(): void {
   $('go').hidden = !host;
   $('ready').setAttribute('aria-pressed', String(!!me?.ready));
   $<HTMLButtonElement>('go').disabled = empty;
+  const chosen = modeOf(s.options), about = chosen ? t(chosen.text) : '';
   $('lobbyText').textContent = waits ? t(s.back !== null ? 'You play again in the next fight.' : s.joins !== null ? 'You play in the next fight.' : 'You play in the next match.')
     : empty ? t('Each team needs somebody.')
-    : !online ? '' : !guests.length ? t('Send friends the code. Keep this page open.')
+    : !online ? about : !guests.length ? t('Send friends the code. Keep this page open.')
     : !host && !me!.ready ? t('You are still asleep')
     : asleep.length ? (asleep.length > 1 ? t('{n} are still asleep', { n: asleep.length }) : t('{name} is still asleep', { name: asleep[0].name }))
-    : host ? t('Everybody is ready') : t('Waiting for {name}', { name: s.seats.find((x) => x.kind === 'host')?.name ?? t('The host') });
+    : host ? `${t('Everybody is ready')}\n${about}` : t('Waiting for {name}', { name: s.seats.find((x) => x.kind === 'host')?.name ?? t('The host') });
   if (waited && !waits && !s.playing) hud.toast(t('The match is over'));
   waited = waits;
   const changed = lastOptions ? changes(lastOptions, s.options) : [];
-  const chosen = modeOf(s.options), other = lastOptions && chosen !== modeOf(lastOptions);
+  const other = lastOptions && chosen !== modeOf(lastOptions);
   if (!host && changed.length) hud.toast(t('The host changed: {what}', { what: chosen && other ? t(chosen.name) : changed.join(', ') }));
   lastOptions = s.options;
 }
@@ -735,7 +737,11 @@ function frame(now: number): void {
   acc += online && running ? real : dt;
   if (running) play.refresh(dt).forEach(onEvent);
   view.offset = play.offset;
-  for (; acc >= DT; acc -= DT) play.step(command).forEach(onEvent);
+  for (; acc >= DT; acc -= DT) for (const e of play.step(command)) {
+    onEvent(e);
+    // Only a block of this person comes from here. When a bot helps out for a guest, the host tells of its blocks, see refresh.
+    if (e.type === 'block' && e.id === play.me && mode === 'play' && !auto && !settings.hasBlocked) { settings.hasBlocked = hud.hasBlocked = true; saveSettings(settings); }
+  }
   const { match, me } = play;
   if (auto && mode === 'play') {
     view.lens.yaw = match.players[me].yaw;

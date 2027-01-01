@@ -18,10 +18,10 @@ const real = ARENAS.length;
 after(() => { ARENAS.length = real; });
 
 /** A bot at one place looks for somebody who stands still at another. Returns the match after every step until it sees them, or fails. */
-function search(layout: Omit<Layout, 'spawns'>, from: V3, to: V3, seconds: number, seed: number, done: (me: V3) => boolean, watch: (m: Match) => void = () => {}): number {
+function search(layout: Omit<Layout, 'spawns'>, from: V3, to: V3, seconds: number, seed: number, done: (me: V3) => boolean, watch: (m: Match) => void = () => {}, panes: Match['panes'] = []): number {
   const places = Array<V3>(4).fill(from), index = ARENAS.push({ ...ARENAS[0], ...layout, name: `Test ${ARENAS.length}`, spawns: [places, Array<V3>(4).fill(to)] }) - 1;
   const m = new Match(cleanRules({ timeLimit: 0 }), seed), bot = new Bot(seed), start = m.save();
-  m.load({ ...start, arenaIndex: index, phase: 'fight', players: start.players.map((p, i) => ({ ...p, pos: i ? to : from })) });
+  m.load({ ...start, arenaIndex: index, panes, phase: 'fight', players: start.players.map((p, i) => ({ ...p, pos: i ? to : from })) });
   for (let i = 0; i < seconds / DT; i++) {
     for (const p of m.players) p.hp = p.stats.maxHp;
     m.events = [];
@@ -108,6 +108,38 @@ test('when a floor of glass has broken, a bot jumps across the hole, and in the 
   assert.equal(down.next(v3(-4), v3(0, -3, 0)), null);
   down.leaveOut([[2, 0]]);
   assert.ok(down.next(v3(-4), v3(0, -3, 0)));
+});
+
+test('a broken wall of glass is open for bots, until the next fight', () => {
+  const boxes = [box('floor', 0, 0, 30, 24, -1, 0), box('cover', 0, -2, 1, 11, 0, 6), box('cover', 0, 9.75, 1, 4.5, 0, 6), { ...box('cover', 0, 5.5, 0.5, 4, 0, 4), glass: 50 }], from = v3(-4, 0, 6), to = v3(4, 0, 6);
+  for (const size of [1, 1.5]) {
+    const paths = new Paths({ ...ARENAS[0], boxes, pads: undefined }, size);
+    /** How far to the side the way leads. */
+    const aside = (): number => {
+      let at = from, most = 0;
+      for (let step = paths.next(at, to), n = 0; step && n < 30; step = paths.next(at, to), n++) { at = v3(step.x, 0, step.z); most = Math.max(most, Math.abs(at.z - 6)); }
+      assert.equal(at.x, 4, 'the way does not get there');
+      return most;
+    };
+    assert.ok(aside() > 2, 'through the glass');
+    paths.leaveOut([[3, 0]]);
+    assert.ok(aside() < 1, 'around the hole');
+    paths.leaveOut([]);
+    assert.ok(aside() > 2, 'through the new glass');
+  }
+  // And they walk through it, without a hop. A wall hides one from the other, or the bot would go straight without looking for a way.
+  for (let seed = 1; seed <= 4; seed++) {
+    let jumps = 0;
+    search({ boxes: [...boxes, box('cover', 4, 6, 1, 5, 0, 4)] }, from, v3(6, 0, 6), 5, seed, (p) => p.x > 0.8, (m) => { assert.equal(m.boxes.length, 4); jumps += m.events.filter((e) => e.type === 'jump' && e.id === 0).length; }, [[3, 0]]);
+    assert.equal(jumps, 0, `seed ${seed}`);
+  }
+});
+
+test('there is a way into the middle stall of the large Occupied, whose door is of glass', () => {
+  const large = layouts(ARENAS.find((a) => a.name === 'Occupied')!)[1], paths = new Paths(large, 1), stall = v3(0, 0, 3);
+  let at = large.spawns[0][0];
+  for (let step = paths.next(at, stall), n = 0; step && n < 80; step = paths.next(at, stall), n++) at = v3(step.x, step.floor.max.y, step.z);
+  assert.ok(hypot(at.x - stall.x, at.z - stall.z) < 1.5 && Math.abs(at.y) < 0.1, `ends at ${JSON.stringify(at)}`);
 });
 
 test('a bot gets up onto a platform close beside it that hangs higher than its head', () => {

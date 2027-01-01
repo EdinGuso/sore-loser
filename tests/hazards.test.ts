@@ -1,4 +1,4 @@
-// Bots and what is in their way: a wall of glass, slime of an enemy, and an open Vacuum Cleaner. Each level does it as well as it fits.
+// Bots and what is in their way: slime of an enemy, and an open Vacuum Cleaner. Each level does it as well as it fits.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/sim/arenas.ts';
@@ -27,25 +27,6 @@ function run(boxes: Box[], from: V3, to: V3, bots: number, seed: number, seconds
   }
   return Infinity;
 }
-
-/** Two rooms and a wall between them with one door of glass at its end. Whoever stands at the other end of the wall is not seen through it. */
-const rooms = (...more: Box[]): Box[] => [box('floor', 0, 0, 30, 24, -1, 0), box('cover', 0, -2, 1, 20, 0, 6), box('cover', 0, 10, 0.5, 4, 0, 4, { glass: 50 }), ...more];
-
-test('a bot shoots away the wall of glass that keeps it from going on', () => {
-  for (const [level, most] of [[EASY, 12], [NORMAL, 10], [HARD, 10]]) for (let seed = 1; seed <= 8; seed++) {
-    const time = run(rooms(), v3(-8, 0, -8), v3(1.5, 0, -10), level, seed, 20, (m) => m.players[0].pos.x > 1);
-    assert.ok(time < most, `level ${level}, seed ${seed}: ${time} s`);
-  }
-});
-
-test('a bot leaves the glass alone when there is an open way beside it', () => {
-  const boxes = [...rooms().slice(0, 1), box('cover', 0, -3.5, 1, 17, 0, 6), box('cover', 0, 6.5, 0.5, 3, 0, 4, { glass: 50 })];
-  for (let seed = 1; seed <= 8; seed++) {
-    let hits = 0;
-    const time = run(boxes, v3(-8, 0, -8), v3(1.5, 0, -10), NORMAL, seed, 20, (m, events) => { hits += events.filter((e) => e.type === 'glass').length; return m.players[0].pos.x > 1; });
-    assert.ok(time < 10 && !hits, `seed ${seed}: ${time} s, ${hits} hits`);
-  }
-});
 
 const slime = (): Bullet => bullet(v3(0, 0.1, 0), v3(), { owner: 1, by: 1, mode: MODE.stuck, blast: POWER.clingBlast, life: POWER.clingTime });
 /** How often a bot steps into slime on its way through a hall, and how long the longest of these ways takes. */

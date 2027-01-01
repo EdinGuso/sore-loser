@@ -3,7 +3,7 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to CHANGELOG.md, numbers and sources to docs/research.md.
 
 ## Next
-1. Show new players how to block. Not together with the introduction of an arena, because both at once is confusing.
+1. Explore a better way to teach new players the game. A mouse on the shield shows how to block until somebody has done it once, but the owner feels that there is something better than a sign. Not together with the introduction of an arena, because both at once is confusing.
 2. Four rare card cases, each one to be talked through first: the second Heavy Landing gives only half of what it says, Late Bloomer does not help explosions and small bullets, Rush Hour keeps an enemy Vacuum Cleaner open twice as long, and one more quick gun can make
     a storm of bullets weaker.
 3. A mark on GitHub for every published version, and a page to try a branch before it is merged.
@@ -17,7 +17,7 @@ Also play the nine arenas for moving around with friends. Bots cannot tell wheth
 - More than 8 players. The computer of the host would have to send more, so this probably needs a rented server and larger arenas.
 - Choose the colours of the teams. Today the own team is always orange.
 - Old arenas with a twist: variants with a real change, and not only other colours.
-- Three more ideas for arenas: a paper theatre where shots tear holes and one sees only shadows, a meadow where walking sheep are the only cover, and a barbecue.
+- Two more ideas for arenas: a paper theatre where shots tear holes and one sees only shadows, and a meadow where walking sheep are the only cover.
 - Shots at you sound louder than the rest of a wild fight.
 - Test other browsers on GitHub: Firefox, and WebKit, which Safari is built on. A few tests first: start a match, pick a card, and play Edge against Firefox online.
 - Watch in real matches, because bots cannot tell: epic Big Shot (two of them knock out somebody with 100 health in one hit), Umbrella Policy (in most of the strongest builds), Scatterbrain with Umbrella Policy, Excuse Me with Scatterbrain (154 damage a touch with two epic ones), Cold Feet (three copies leave 34% of the speed), giants, long matches now that percentages multiply, Seeker, One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), all block cards together, Rush Hour, Blank Cheque with Vampire, and in 4 against 4 whether the losing team catches up too easily. First knobs are in `src/sim/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research.md.

@@ -145,8 +145,7 @@ export const BOT = {
   patience: 1.2, // seconds on one spot before it tries something else
   search: 6, // seconds without seeing its opponent before it looks elsewhere, too
   elbowRoom: 3, // distance it likes to keep from teammates
-  heed: 0.5, // seconds before it does something about slime, an open Vacuum Cleaner, a wall of glass in its way, or an edge that it has stepped over
+  heed: 0.5, // seconds before it does something about slime, an open Vacuum Cleaner, or an edge that it has stepped over
   burstJump: 0.7, // seconds before a Vacuum Cleaner bursts that it jumps
-  paneFrom: 6, // so near it shoots at that glass
   swift: 0.85, // the part of its speed that it keeps in the air before it lands where nobody can fall off
 };
