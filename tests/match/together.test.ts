@@ -7,7 +7,7 @@ import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, FALL, GUN, POWER, ROUND } from '../../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../../src/sim/match/match.ts';
 import type { Bullet, Cmd } from '../../src/sim/match/match.ts';
-import { makeRng, v3 } from '../../src/sim/math.ts';
+import { dist, makeRng, v3 } from '../../src/sim/math.ts';
 import type { V3 } from '../../src/sim/math.ts';
 import { makeOffer, useful } from '../../src/sim/cards/offer.ts';
 import { flightOf, pace } from '../../src/sim/cards/powers.ts';
@@ -159,7 +159,7 @@ test('what the special cards do grows with a whole shot: damage, bullets, bonuse
   for (const card of Object.keys(SIDE) as CardId[]) {
     const one = dealt(card);
     same(dealt(card, ['glass']), one * 2, `${card} with Glass Jaw`);
-    same(dealt(card, ['buck.e']), one * 0.42 * (card === 'sale' ? 1 : 5), `${card} with Scatterbrain`);
+    same(dealt(card, ['buck.e']), one * 0.42 * 5, `${card} with Scatterbrain`);
     same(dealt(card, [], true), one * (1 + POWER.pepMore), `${card} with Pep Talk`);
   }
   for (const card of ['shove', 'ram'] as CardId[]) same(dealt(card, [card]), dealt(card) * 2, `two of ${card}`);
@@ -332,4 +332,39 @@ test('Switcheroo saves from a blocked fall: one swap, and the shield waits until
   for (let i = 0; !p.grounded; i++) { assert.ok(i < 60, 'did not land'); wait(m); }
   wait(m, 5);
   assert.ok(p.blockCd < left && !p.fx.fried);
+});
+
+test('a guest and the host agree about a swap with a throw and about kept bullets, at any delay', () => {
+  for (const delay of [0, 3, 6]) for (const guestBlocks of [true, false]) {
+    const o = online(delay), start = o.host.save(), me = guestBlocks ? 1 : 0, foe = 1 - me;
+    start.players[me].cards = ['swap', 'shove', 'change', 'homing', 'pep'];
+    o.host.load(start);
+    while (o.host.phase !== 'fight') o.step();
+    for (let i = 0; i < 20; i++) { o.host.players.forEach((p, k) => Object.assign(p, { pos: v3(k === me ? 0 : 3.5, 20, 0), vel: v3(), blockCd: 0 })); o.step(); }
+    const act = (c: Partial<Cmd>): ReturnType<typeof o.step> => { const cmd = { ...idleCmd(), ...c }; return guestBlocks ? o.step(cmd) : o.step(idleCmd(), cmd); };
+    let swaps = 0;
+    const count = (e: ReturnType<typeof o.step>): void => { swaps += e.host.filter((x) => x.type === 'effect' && x.card === 'swap').length; };
+    act({ block: true });
+    for (let i = 0; !o.host.players[me].blockT; i++) { assert.ok(i < 20, 'the host saw no block'); o.step(); }
+    const c = centre(o.host.players[me]), d = centre(o.host.players[foe]), way = Math.sign(d.x - c.x);
+    for (let i = 0; i < 3; i++) bullet(o.host, foe, v3(c.x + way * 2.4, c.y, 0), v3(-way * 40));
+    for (let i = 0; i < 10; i++) count(o.step());
+    assert.deepEqual([swaps, o.host.players[me].fx.kept], [1, 3], `delay ${delay}`);
+    assert.ok(Math.sign(o.host.players[foe].pos.x - o.host.players[me].pos.x) === -way && o.host.players[foe].vel.x * way < -5, `delay ${delay}: not thrown`);
+    for (let i = 0; i < 3 * delay + 4; i++) o.step();
+    assert.deepEqual([o.guest.players[me].fx.swapped, o.guest.players[me].fx.kept], [1, 3], `delay ${delay}`);
+    // The guest is ahead of the host, which has to come through the same place a moment later.
+    const own = { ...o.guest.players[1].pos };
+    let off = dist(own, o.host.players[1].pos);
+    for (let i = 0; i < 3 * delay + 6; i++) { o.step(); off = Math.min(off, dist(own, o.host.players[1].pos)); }
+    assert.ok(off < 0.02, `delay ${delay}, ${guestBlocks}: the guest is ${off} m beside the way of the host`);
+    const seen = [new Map<number, Bullet>(), new Map<number, Bullet>()];
+    for (let i = 0; i < 40; i++) {
+      act({ fire: i === 0, aim: v3(0, 90, 0) });
+      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((x) => { if (x.look === LOOK.kept && !seen[k].has(x.id)) seen[k].set(x.id, { ...x }); }));
+    }
+    assert.deepEqual([...seen[0].keys()].sort(), [...seen[1].keys()].sort(), `delay ${delay}`);
+    assert.equal(seen[0].size, 3);
+    for (const [id, x] of seen[0]) { const y = seen[1].get(id)!; assert.ok(y.homing === 1 && Math.abs(x.damage - y.damage) < 1e-3 && x.damage > GUN.damage, `${x.damage} ${y.damage}`); }
+  }
 });

@@ -1,7 +1,7 @@
 // Rules that must hold at every moment of every match, whatever the players do and whichever cards they have.
 import { BODY, FALL, POWER } from '../../src/sim/config.ts';
 import { hypot } from '../../src/sim/math.ts';
-import { MAX_BULLETS } from '../../src/sim/match/match.ts';
+import { LOOK, MAX_BULLETS } from '../../src/sim/match/match.ts';
 import type { Match } from '../../src/sim/match/match.ts';
 
 /** Returns a function to call after every step of one match. It lists the rules that are broken now. */
@@ -33,7 +33,7 @@ export function ruleChecker(m: Match): () => string[] {
       const speed = hypot(b.vel.x, b.vel.y, b.vel.z);
       rule([b.pos.x, b.pos.y, b.pos.z, speed, b.damage, b.life, b.size].every(Number.isFinite) && b.damage >= 0 && b.life > 0, `a bullet of player ${b.by} has a broken number`);
       rule(speed < 4100, `a bullet of player ${b.by} flies with ${speed} m/s`);
-      rule(!b.child || (b.homing === 0 && b.blast === 0 && b.pierce === 0 && b.back === 0), 'the bullet of a card has cards itself');
+      rule(!b.child || ((b.homing === 0 || b.look === LOOK.kept) && b.blast === 0 && b.pierce === 0 && b.back === 0), 'the bullet of a card has cards itself');
     }
     rule(standing === last || last === '' || (m.phase === 'fightOver' && m.phaseT === 0), 'the score changed outside the end of a fight');
     rule(standing === last || last === '' || (up.size === 1 && up.has(m.winner!)), 'a point although nobody won');

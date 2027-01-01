@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
 import { centre, LOOK } from '../../src/sim/match/match.ts';
+import type { Bullet } from '../../src/sim/match/match.ts';
 import { dist, v3 } from '../../src/sim/math.ts';
 import { bonus, pace } from '../../src/sim/cards/powers.ts';
 import { teamsOf } from '../../src/sim/rules.ts';
@@ -159,4 +160,19 @@ test('Keep the Change: blocked bullets fly out with the next shot, with their da
   wait(m, 2);
   assert.ok(m.bullets.some((b) => b.by === 1 && b.owner === 0));
   assert.equal(p.fx.kept, POWER.bulletsEach);
+});
+
+test('Keep the Change: what was kept flies like the own shot, with Slow News, Seeker and Pep Talk', () => {
+  const thrown = (cards: CardId[], fx = {}): { m: ReturnType<typeof fight>; kept: Bullet } => {
+    const m = fight([['change', ...cards]]);
+    Object.assign(m.players[0].fx, { kept: 1, keep: 20, ...fx });
+    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+    return { m, kept: m.bullets.find((b) => b.look === LOOK.kept)! };
+  };
+  const fall = (...cards: CardId[]): number[] => { const { m } = thrown(cards), was = m.bullets.map((b) => b.vel.y); wait(m); return m.bullets.map((b, i) => was[i] - b.vel.y); };
+  assert.deepEqual(fall('orbs'), [0, 0]);
+  assert.ok(fall()[0] > 0.1, 'without cards it falls');
+  assert.equal(thrown(['pep'], { pep: 1, pepT: 1 }).kept.damage, 20 * (1 + POWER.pepMore));
+  const { kept } = thrown(['homing', 'boom', 'bounce', 'pierce', 'back', 'cling']);
+  assert.deepEqual([kept.homing, kept.blast, kept.bounces, kept.pierce, kept.back, kept.child], [1, 0, 0, 0, 0, true]);
 });

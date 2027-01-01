@@ -231,7 +231,7 @@ export function onLand(m: Match, p: Player, speed: number): void {
 /** How fast a bullet falls. Neither the option for gravity nor light air changes it, and what is steered does not fall. */
 export function fallOf(m: Match, b: Bullet): number {
   if (b.homing > 0 || b.back === 2) return 0;
-  return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child ? 1 : m.players[b.by].stats.gravity);
+  return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child && b.look !== LOOK.kept ? 1 : m.players[b.by].stats.gravity);
 }
 
 /** Whether this player's Rush Hour slows this bullet down. Only what flies: slime, an open Vacuum Cleaner and a waiting echo would just stay longer. */
