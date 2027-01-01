@@ -25,6 +25,10 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2]
+    outputs:
+      of: ${{ strategy.job-total }}
+      part1: ${{ steps.passed.outputs.part1 }}
+      part2: ${{ steps.passed.outputs.part2 }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,6 +42,9 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || npm run check -- --part=${{ matrix.part }}/${{ strategy.job-total }}
+      # The last job asks each part for this.
+      - id: passed
+        run: echo "part${{ matrix.part }}=yes" >> "$GITHUB_OUTPUT"
 
   rules:
     name: Rules
@@ -47,7 +54,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.rules-part.result }}" = success
+      - env:
+          RESULT: ${{ needs.rules-part.result }}
+          PARTS: ${{ toJSON(needs.rules-part.outputs) }}
+        run: |
+          echo "$RESULT $PARTS"
+          test "$RESULT" = success
+          jq -en 'env.PARTS | fromjson | (.of | tonumber) as $of | $of > 0 and all(range(1; $of + 1) as $i | .["part\($i)"]; . == "yes")'
 
   browser-part:
     name: Browser ${{ matrix.part }}
@@ -55,6 +68,11 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2, 3]
+    outputs:
+      of: ${{ strategy.job-total }}
+      part1: ${{ steps.passed.outputs.part1 }}
+      part2: ${{ steps.passed.outputs.part2 }}
+      part3: ${{ steps.passed.outputs.part3 }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -73,6 +91,8 @@ jobs:
         with:
           name: traces-${{ matrix.part }}
           path: test-results/traces
+      - id: passed
+        run: echo "part${{ matrix.part }}=yes" >> "$GITHUB_OUTPUT"
 
   browser:
     name: Browser
@@ -81,7 +101,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.browser-part.result }}" = success
+      - env:
+          RESULT: ${{ needs.browser-part.result }}
+          PARTS: ${{ toJSON(needs.browser-part.outputs) }}
+        run: |
+          echo "$RESULT $PARTS"
+          test "$RESULT" = success
+          jq -en 'env.PARTS | fromjson | (.of | tonumber) as $of | $of > 0 and all(range(1; $of + 1) as $i | .["part\($i)"]; . == "yes")'
 
   # Only main is published, and only when all tests have passed.
   build:

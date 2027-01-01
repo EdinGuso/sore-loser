@@ -26,7 +26,7 @@ When a browser test fails, it saves a trace: every step with pictures and errors
 
 ## On GitHub
 
-Every pull request runs all checks (`.github/workflows/pages.yml`), `npm run check` on two machines and the browser tests on three. `Rules` and `Browser` are two small jobs at the end that pass only when all their machines have passed. The machines share the work by themselves (`--part=1/2`, `--shard=1/3`), so a new test needs no entry anywhere. For one more machine, add its number to `part` in `pages.yml`.
+Every pull request runs all checks (`.github/workflows/pages.yml`), `npm run check` on two machines and the browser tests on three. `Rules` and `Browser` are two small jobs at the end that pass only when each of their machines has said that it is done: one that never started, was stopped or ran out of time makes them red. The machines share the work by themselves (`--part=1/2`, `--shard=1/3`), so a new test needs no entry anywhere, only the right name: `.test.ts` below `tests/`, `.spec.ts` below `tests/browser/`, and `-check.ts` for a script below `scripts/checks/`. Nothing else is run, and nothing says so. For one more machine, add its number to `part` in `pages.yml` and a line to `outputs` below it. Without that line the last job is red.
 
 - The times in `LONG` in `scripts/checks/check.ts` only decide what starts first and on which machine. When one check takes more than a third of the whole run, split it.
 - A new push stops the older run of the same pull request. Runs of `main` are never stopped.
