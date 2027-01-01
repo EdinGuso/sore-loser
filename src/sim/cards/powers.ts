@@ -3,7 +3,7 @@ import type { Stats } from './cards.ts';
 import { BLOCK, BODY, DT, FALL, GUN, MOVE, POWER } from '../config.ts';
 import { add, clamp, copy, cos, dist, dot, hypot, len, lob, norm, scale, segBoxes, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { centre, LOOK, MAX_BULLETS, MAX_CARDS, MODE, solid } from '../match/match.ts';
+import { centre, LOOK, MAX_BULLETS, MAX_CARDS, MODE, solid } from '../match/state.ts';
 import type { Bullet, Match, Player } from '../match/match.ts';
 
 /*

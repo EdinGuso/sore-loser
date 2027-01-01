@@ -67,7 +67,7 @@ class RangeMatch extends Match {
   }
 
   /** Cards that need a won fight or its start work from the beginning. */
-  protected override ready(p: Player): void {
+  override ready(p: Player): void {
     super.ready(p);
     p.fx.lap = Math.min(1, p.stats.lap);
     p.fx.early = p.stats.early ? POWER.earlyTime : 0;
