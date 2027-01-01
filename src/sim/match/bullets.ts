@@ -1,6 +1,6 @@
 // One step of all bullets: their flight, what they hit, and explosions.
 import { BLOCK, DT, FALL, GUN, POWER } from '../config.ts';
-import { add, clamp, copy, dist, dot, len, lob, norm, scale, segBoxes, segSphere, sub, v3 } from '../math.ts';
+import { add, around, clamp, copy, dist, dot, len, lob, norm, scale, segBoxes, segSphere, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 import { fallOf, flightOf, flow, onCatch, onHit, times } from '../cards/powers.ts';
 import { comeBack, hang, keep, openHole, split, stay, stick, turnBack } from '../cards/powers-bullets.ts';
@@ -81,7 +81,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   let left = part;
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
-    const wall = segBoxes(b.pos, d, boxes, Math.min(0.35, b.size * 0.6));
+    const wall = segBoxes(b.pos, d, around(b.pos, d, boxes), Math.min(0.35, b.size * 0.6));
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.
