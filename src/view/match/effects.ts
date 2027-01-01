@@ -2,7 +2,7 @@
 import { dist } from '../../sim/math.ts';
 import type { Box, V3 } from '../../sim/math.ts';
 import type { Style } from './shots.ts';
-import { Particles, BURST, SEEN, NONE, UP } from './particles.ts';
+import { Particles, BURST, SEEN, NONE, UP, WHOLE, WHOLE_CALM } from './particles.ts';
 import type { Color } from './particles.ts';
 
 /** Particles, rings, stars, blast shells, flashes and screen shake. Everything is pooled. */
@@ -107,19 +107,22 @@ export class Effects extends Particles {
     this.burst(p, 6, 6, 0.05, color, { dir: n, glow: 1.9, life: 0.25, drag: 2, shape: 'streak' });
   }
 
-  explode(p: V3, r: number, colors: Color[] = []): void {
-    const h = this.heat;
+  /** False when there are too many at the moment, and this one shows only its place and size. */
+  explode(p: V3, r: number, colors: Color[] = []): boolean {
+    const h = this.heat, whole = this.whole.length < (this.calm ? WHOLE_CALM : WHOLE);
+    // The star faces the camera, the ring shows it from above. A volley at one place needs them only once.
+    const blast = !this.sprites.some((s) => s.blast && s.t < SEEN && s.to >= r && dist(s.p, p) < r / 4);
+    this.sprite('star', p, r * 0.5, r * 0.95, 0.11, '#fff0c0', whole ? 1.8 : 0.6, NONE, blast);
+    this.sprite('ring', p, r * 0.3, r * 1.4, 0.38, '#ff5a6a', 1.7, UP, blast);
+    this.wave(p, r, 0.4, '#ff6a3c');
+    if (!whole) { this.burst(p, 4, 6 + r * 4, 0.2, '#ff9a4a', { glow: 1, life: 0.5, g: 6, drag: 3.5 }); return false; }
+    this.whole.push(0);
     colors.slice(1, 5).forEach((c, i) => {
       this.burst(p, 7, 5 + r * 3, 0.16, c, { glow: 1.8, life: 0.7, g: 7, drag: 2.5 });
       this.after(0.04 + 0.06 * i, () => this.sprite('ring', p, r * 0.3, r * (1.1 + 0.25 * i), 0.4, c, 1.3, UP));
     });
-    // The star faces the camera, the ring shows it from above. A volley at one place needs them only once.
-    const blast = !this.sprites.some((s) => s.blast && s.t < SEEN && s.to >= r && dist(s.p, p) < r / 4);
     this.sprite('glow', p, r * 1.5, r * 0.8, 0.22, '#ffb35a', 1.3);
-    this.sprite('star', p, r * 0.5, r * 0.95, 0.11, '#fff0c0', 1.8, NONE, blast);
     this.sprite('rays', p, r * 0.7, r * (1.5 + 0.5 * h), 0.32, '#ff7a3c', 1.8);
-    this.sprite('ring', p, r * 0.3, r * 1.4, 0.38, '#ff5a6a', 1.7, UP, blast);
-    this.wave(p, r, 0.4, '#ff6a3c');
     this.burst(p, 22, 6 + r * 4, 0.2, '#ff9a4a', { glow: 2, life: 0.5, g: 6, drag: 3.5 });
     this.burst(p, 12, 10 + r * 5, 0.06, '#ffe28a', { glow: 2.4, life: 0.45, g: 8, drag: 2.5, shape: 'streak' });
     this.burst(p, 9, 3 + r * 1.5, 0.4, '#5a3565', { glow: 0.8, life: 0.8, g: -3, drag: 2.5 });
@@ -127,7 +130,8 @@ export class Effects extends Particles {
       this.burst(p, 12, 8 + r * 2, 0.12, this.hues[0], { glow: 1.4, life: 1, g: 9, drag: 1.8, shape: 'confetti' });
       this.after(0.09, () => this.sprite('ring', p, r * 0.3, r * (1.6 + h), 0.45, this.hue('#ff5a6a', 1), 1.6, UP));
     }
-    this.flash(p, 75, '#ff9a4a');
+    if (this.sinceFlash >= 0.34) this.flash(p, 75, '#ff9a4a');
+    return true;
   }
 
   /** Sparks fly off machines that run, once the match is warm. */

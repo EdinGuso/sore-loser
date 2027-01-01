@@ -6,7 +6,7 @@ One file for each subject:
 
 - [balance.md](balance.md): what a card is worth, strongest builds, how matches go, living on the energy field
 - [cards.md](cards.md): single cards and kinds of cards, and how bullets fall
-- [arenas.md](arenas.md): length and fairness of the fights in each arena
+- [arenas.md](arenas.md): length and fairness of the fights in each arena, falls and the way back up
 - [arenas-for-jumping.md](arenas-for-jumping.md): the same for the nine arenas for jumping
 - [bots.md](bots.md): how bots find their way
 - [online.md](online.md): data and computer time for 8 players, servers and prices, host advantage

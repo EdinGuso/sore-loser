@@ -67,7 +67,7 @@ test('bonuses that come and go also give exactly what the card says', () => {
       near(after[1], before[1] * (1 + speed), `${id} for ${own}, speed`);
     }
   }
-  near(LAST_WORD, times(POWER.lastMore * (GUN.ammo - 1), 1), 'Last Word with a normal magazine');
+  near(LAST_WORD, times(POWER.lastMore * GUN.ammo, 1), 'Last Word with a normal magazine');
   all([]);
   p.reloadT = 0;
   Object.assign(p.fx, { slow: 3, slowT: 1 });

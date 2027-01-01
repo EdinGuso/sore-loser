@@ -94,7 +94,7 @@ What the four changes against broken builds do:
 | Umbrella Policy (only the words) | 65.5% | |
 
 - Strongest builds now (900 fights, +-3.3): two epic Scatterbrains with two Umbrella Policies 78.7%, also with a Big Boy and Perfect Timing 83.7%. Three epic Big Boys and an Umbrella Policy 74.2% (85% before),
-  the best build with 8 cards from the search above 80.2%. No build of up to 8 cards that was tried wins over 90%.
+  the best build with 8 cards from the search above 80.2%. One build with 6 cards is known that wins over 90%: Sore Loser with three Seekers, Echo Chamber and a rare Trigger Happy, 94% one against one.
 - **Why a shot has at most 45 bullets:** damage a second of somebody who holds the button at a target that stands still, never reloads and has only epic Scatterbrains. With 125 bullets, 86% vanished on 20 m.
 
 | Distance | Two copies, 25 bullets | Three copies, 125 bullets, no longer possible |

@@ -25,9 +25,11 @@ export function useful(own: CardId[], id: CardId, old = statsFor(own)): boolean 
   if (families.filter((f) => f === c.family).length >= c.max) return false;
   if (families.some((f) => c.not.includes(f) || CARDS[f].not.includes(c.family))) return false;
   if (c.family === 'box') return true;
-  const after = statsFor([...own, id]), now = old[c.main], next = after[c.main];
+  const after = statsFor([...own, id]);
+  // With One and Done, more bullets mean more damage, and a faster gun a faster reload.
+  const main = after.one && c.main === 'ammo' ? 'damage' : after.one && c.main === 'fireInterval' ? 'reload' : c.main, now = old[main], next = after[main];
   if (old.pellets * (1 + (c.more?.pellets ?? 0)) > mostPellets(after)) return false; // with fewer bullets than it says, it would only cost damage
-  if (c.plus?.last && after.ammo < 2) return false; // no other bullet makes the last one stronger
+  if (c.plus?.last && after.ammo < 2 && !after.one) return false; // no other bullet makes the last one stronger. With One and Done that is meant
   return Math.abs(next - now) >= 0.05 * Math.abs(now) && next !== now && !painless(c, old, after);
 }
 

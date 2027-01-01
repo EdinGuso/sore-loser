@@ -65,6 +65,15 @@ test('Tactical Retreat: faster while reloading, and one more jump', () => {
   assert.ok(pace(m, p) > MOVE.speed * 1.3);
 });
 
+test('Tactical Retreat: one more jump for each copy', () => {
+  for (const left of [0, 1, 3]) { // they do not come on top of what is left
+    const m = fight([['retreat', 'retreat']]), p = m.players[0];
+    Object.assign(p, { jumpsLeft: left, ammo: 2 });
+    wait(m, 1, { reload: true });
+    assert.equal(p.jumpsLeft, Math.max(2, left));
+  }
+});
+
 // ---------- Body, risk ----------
 test('Bubble Wrap softens the first two real hits', () => {
   const m = fight([[], ['wrap']]), after: number[] = [];
@@ -82,6 +91,10 @@ test('Victory Lap: a knock-out heals and reloads, and a won fight helps in the n
   assert.deepEqual([p.hp, p.ammo], [50, 6]);
   while (phase(m) !== 'countdown') wait(m);
   assert.equal(bonus(p), 1.3);
+  const n = fight([['lap', 'one', 'loyal']]), q = n.players[0];
+  q.ammo = 2;
+  n.hurt(n.players[1], 999, v3(0, 1, 0), q);
+  assert.equal(q.ammo, 2, 'it takes away the bullet of Loyalty Card');
 });
 
 test('Power Nap: heals who stands still, only so much per fight', () => {
@@ -95,6 +108,18 @@ test('Power Nap: heals who stands still, only so much per fight', () => {
   place(m, v3(), v3(7, 0, 0));
   wait(m, 10 / DT);
   assert.ok(Math.abs(p.hp - 60) < 1e-6, `${p.hp}`);
+});
+
+test('a second Power Nap heals twice as fast, and twice as much', () => {
+  const healed = (n: number, seconds: number): number => {
+    const m = fight([Array<CardId>(n).fill('nap')], { health: 300 }), p = m.players[0];
+    place(m, v3(), v3(7, 0, 0));
+    p.hp = 1;
+    wait(m, seconds / DT);
+    return p.hp - 1;
+  };
+  assert.ok(Math.abs(healed(1, 3) - 24) < 1, `${healed(1, 3)}`);
+  for (const [seconds, what] of [[3, 'as fast'], [9, 'as much']] as [number, string][]) assert.ok(Math.abs(healed(2, seconds) / healed(1, seconds) - 2) < 1e-6, what);
 });
 
 test('Excuse Me: running into somebody hurts and throws them, a block stops it', () => {

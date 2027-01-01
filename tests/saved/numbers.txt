@@ -68,13 +68,14 @@ config MOVE thinnest: 0.4
 config POWER pelletsMost: 45
 config POWER pelletsEcho: 27
 config POWER bulletsEach: 140
-config POWER lastMore: 0.4
+config POWER lastMore: 0.5
+config POWER lastSize: 3
 config POWER coin: 0.5, 2
 config POWER recoilUp: 14
 config POWER chequeCost: 2
 config POWER chequeStop: 10
 config POWER oneDamage: 3.2
-config POWER oneReload: 1
+config POWER oneMore: 0.07
 config POWER bloomMore: 2
 config POWER pierceDamage: 0.8
 config POWER backAfter: 0.7
@@ -124,9 +125,10 @@ config POWER shoveDamage: 0.5
 config POWER burnTime: 3
 config POWER burnTicks: 3
 config POWER napAfter: 1
-config POWER napHeal: 12
+config POWER napHeal: 0.24
 config POWER packDamage: 0.5
 config POWER packSpread: 0.6
+config POWER packPush: 0.3
 config POWER clingTime: 4
 config POWER clingNear: 2.2
 config POWER clingBlast: 2.6
@@ -379,15 +381,15 @@ card big.e more damage: 1
 card big.e more bulletSize: 1.1
 card big.e more reload: 0.27
 card big.e less rate: 0.85
-card rapid: common, at most Infinity, not with one
+card rapid: common, at most Infinity, not with nothing
 card rapid plus ammo: 2
 card rapid more rate: 0.3
 card rapid less damage: 0.93
-card rapid.r: rare, at most Infinity, not with one
+card rapid.r: rare, at most Infinity, not with nothing
 card rapid.r plus ammo: 4
 card rapid.r more rate: 0.65
 card rapid.r less damage: 0.85
-card rapid.e: epic, at most Infinity, not with one
+card rapid.e: epic, at most Infinity, not with nothing
 card rapid.e plus ammo: 7
 card rapid.e more rate: 1.1
 card rapid.e less damage: 0.8
@@ -397,9 +399,9 @@ card reload less reload: 0.75
 card reload.r: rare, at most Infinity, not with nothing
 card reload.r plus ammo: 2
 card reload.r less reload: 0.55
-card mag: common, at most Infinity, not with one
+card mag: common, at most Infinity, not with nothing
 card mag plus ammo: 4
-card mag.r: rare, at most Infinity, not with one
+card mag.r: rare, at most Infinity, not with nothing
 card mag.r plus ammo: 8
 card mag.r more damage: 0.1
 card buck: rare, at most Infinity, not with nothing
@@ -416,7 +418,7 @@ card sniper more bulletSpeed: 1.6
 card sniper more damage: 0.6
 card sniper less rate: 0.55
 card sniper less gravity: 0
-card last: rare, at most Infinity, not with one, cheque
+card last: rare, at most Infinity, not with nothing
 card last plus last: 1
 card echo: epic, at most Infinity, not with nothing
 card echo plus echo: 0.5
@@ -437,7 +439,7 @@ card boom.e: epic, at most Infinity, not with nothing
 card boom.e plus blast: 3.6
 card boom.e more damage: 0.3
 card boom.e less rate: 0.75
-card pierce: rare, at most Infinity, not with nothing
+card pierce: rare, at most 1, not with nothing
 card pierce plus pierce: 2
 card pierce more damage: 0.15
 card bloom: rare, at most Infinity, not with nothing
@@ -452,7 +454,7 @@ card back: epic, at most 1, not with nothing
 card back plus back: 1
 card back more damage: 0.1
 card pack: epic, at most Infinity, not with nothing
-card pack plus pack: 3
+card pack plus pack: 5
 card pack more damage: 0.2
 card cling: epic, at most 1, not with nothing
 card cling plus cling: 1
@@ -467,7 +469,7 @@ card knock more knock: 1.2
 card knock more damage: 0.08
 card mark: rare, at most Infinity, not with nothing
 card mark plus mark: 1
-card loyal: common, at most Infinity, not with one
+card loyal: common, at most Infinity, not with nothing
 card loyal plus loyal: 1
 card loyal more damage: 0.1
 card spicy: rare, at most Infinity, not with nothing
@@ -553,14 +555,14 @@ card coin: rare, at most 1, not with nothing
 card coin plus coin: 1
 card lap: rare, at most Infinity, not with nothing
 card lap plus lap: 1
-card retreat: common, at most Infinity, not with cheque
+card retreat: common, at most Infinity, not with nothing
 card retreat plus retreat: 1
 card retreat less reload: 0.9
 card box: rare, at most Infinity, not with nothing
 card sore: legendary, at most 1, not with nothing
 card sore plus sore: 1
 card sore more damage: 0.25
-card one: legendary, at most 1, not with rapid, mag, last, cheque
+card one: legendary, at most 1, not with nothing
 card one plus one: 1
 card one less reload: 0.8
 card angle: legendary, at most 1, not with nothing
@@ -569,10 +571,10 @@ card rush: legendary, at most 1, not with nothing
 card rush plus rush: 1
 card moon: legendary, at most 1, not with nothing
 card moon plus moon: 1
-card cheque: legendary, at most 1, not with one, last, retreat
+card cheque: legendary, at most 1, not with nothing
 card cheque plus cheque: 1
 card cheque more damage: 0.35
-card vacuum: legendary, at most 1, not with one
+card vacuum: legendary, at most 1, not with nothing
 card vacuum plus vacuum: 1
 card vacuum less reload: 0.8
 card piano: legendary, at most 1, not with nothing
@@ -598,7 +600,7 @@ ticket mag.r: good ammo +8: More bullets | good damage 10%: More damage
 ticket buck: good pellets 3x: More bullets per shot | bad spread: Less exact | bad damage 45%: Less damage per bullet
 ticket buck.e: good pellets 5x: More bullets per shot | bad spread: Less exact | bad damage 58%: Less damage per bullet
 ticket sniper: good bulletSpeed 160%: Faster bullets | good damage 60%: More damage | flat straight: Bullets do not drop | bad ammo -2: Fewer bullets | bad rate 45%: Shoot slower
-ticket last: good lastBullet > damage 3x: The last bullet of 6 hits 3x as hard | good ammo > damage: More bullets: even harder
+ticket last: good lastBullet > damage 4x, bulletSize 3x: The last bullet of 6 hits 4x as hard and is 3x as large | good ammo > damage: More bullets: even harder. Only 1 bullet: 1.5x
 ticket echo: good echo 50%: Every shot comes again after 0.5 s, from the same place
 ticket bounce: good bounces +1: Bullets bounce | good damage 15%: More damage
 ticket bounce.r: good bounces +3: Bullets bounce | good damage 35%: More damage
@@ -609,8 +611,8 @@ ticket pierce: good pierce +2: Through cover and players | good damage 15%: More
 ticket bloom: good grow > damage 200%/s: Hits harder for each second in flight | bad damage 15%: Less damage
 ticket orbs: good damage 100%: More damage | good bulletSize 100%: Bigger bullets | flat straight: Bullets do not drop | bad bulletSpeed 60%: Slower bullets
 ticket back: good onMiss > comeBack: Missed bullets fly back | good comeBack > ammo +1: Catch them for ammo | good damage 10%: More damage
-ticket pack: good kids 3x: Break into small ones at the first wall | good damage 20%: More damage | bad kids > damage only 50%: Less damage for each small one
-ticket cling: good cling 4 s: Stick to walls, explode near enemies
+ticket pack: good kids 5x: Small bullets fly off at every wall. They explode, stick or follow if yours do | good damage 20%: More damage | bad kids > damage only 50%: Less damage for each small one
+ticket cling: good cling 4 s: Slime on walls explodes near enemies
 ticket vampire: good onHit > health 18%: Your hits heal you
 ticket vampire.r: good onHit > health 35%: Your hits heal you
 ticket chill: good onHit > slow 30%: Your hits slow them
@@ -651,11 +653,11 @@ ticket lap: good cup > damage 30%, speed 15%: Win a fight: stronger in the next 
 ticket retreat: good reload > speed 35%: Reloading: run faster | good reload > airJump: And jump again | good reload 10%: Faster reload
 ticket box: flat cards 2x: 2 random common cards
 ticket sore: good onDown > ghost 3.5 s: Knocked out? Fight on as a ghost, once per fight | good ghost > onKnockOut, health 25%: Knock an enemy out as a ghost: alive again with 25% health | good damage 25%: More damage
-ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet, reload takes at least 1 s
+ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet. Each one that does not fit adds 7% damage
 ticket angle: good autoBlock 8 s: Blocks a bullet for you every 8 s
 ticket rush: good near > slow 55%: Bullets near you slow down
 ticket moon: good helper, damage 0.4x: A helper shoots for you: 0.4x the damage of your shot
-ticket cheque: good damage 35%: More damage | flat noBullets > health -2: Empty? Shoot on for 2 health a shot, down to 10
+ticket cheque: good damage 35%: More damage | flat noBullets > health -2: Empty? Shoot on during the reload for 2 health a shot, down to 10
 ticket vacuum: good vacuum 6th, damage 1.5x: Every 6th shot pulls all enemies in, then bursts: up to 1.5x the damage of your shot | good reload 20%: Faster reload
 ticket piano: good foeHalf > piano, damage 2.2x: An enemy drops below half health: a very fast piano with 2.2x the damage of your shot, once for each | flat onBlock > sendBack: They can block it back
 ticket sale: good reload > allWays 3x: Bullets in all directions for each one you used | good damage 30%: More damage | good reload 25%: Faster reload
@@ -864,8 +866,8 @@ Thin Ice: cover 2 x 2 at x 0, z 0, from y 0 to 2.6
 Thin Ice: 2x cover 2.4 x 1.4 at x -11, z -9.6, from y 0.9 to 2.4
 Thin Ice: 2x cover 1.4 x 3 at x -10.6, z 2.4, from y 0 to 2.2
 Thin Ice: 2x cover 3 x 1.4 at x 2.8, z -10.6, from y 0 to 1.4
-Thin Ice: places of team 0 {x: -13, y: 0.9, z: -11.5} {x: -13, y: 0.9, z: 11.5} {x: -9, y: 0.9, z: -11.6} {x: -9, y: 0.9, z: 11.6}
-Thin Ice: places of team 1 {x: 13, y: 0.9, z: 11.5} {x: 13, y: 0.9, z: -11.5} {x: 9, y: 0.9, z: 11.6} {x: 9, y: 0.9, z: -11.6}
+Thin Ice: places of team 0 {x: -13, y: 0.9, z: -11.5} {x: -11.5, y: 0.9, z: -8} {x: -9, y: 0.9, z: -11.6} {x: -13, y: 0.9, z: 11.5}
+Thin Ice: places of team 1 {x: 13, y: 0.9, z: 11.5} {x: 11.5, y: 0.9, z: 8} {x: 9, y: 0.9, z: 11.6} {x: 13, y: 0.9, z: -11.5}
 Pinball: for teams of 2 to 3
 Pinball: floor 34 x 20 at x 0, z 0, from y -3.4 to 0
 Pinball: 2x cover 26 x 1.2 at x 0, z -9.4, from y 0 to 1.7, {bouncy: true}
@@ -1453,7 +1455,7 @@ Bad Neighbours: 2x cover house 6.4 x 0.5 at x -6.4, z -7.75, from y -1.2 to 8
 Bad Neighbours: 2x cover fence 4 x 0.5 at x -11.6, z -7.75, from y -1.2 to 3
 Bad Neighbours: 2x cover house 6.4 x 0.5 at x -6.4, z 7.75, from y -1.2 to 8
 Bad Neighbours: 2x cover fence 4 x 0.5 at x -11.6, z 7.75, from y -1.2 to 3
-Bad Neighbours: floor 3 x 6 at x 0, z 0, from y -1.2 to 0
+Bad Neighbours: floor 3 x 6 at x 0, z 0, from y -9.2 to 0
 Bad Neighbours: 2x cover house 0.4 x 7.4 at x -9.4, z 0, from y 0 to 3.4
 Bad Neighbours: 2x cover house 0.4 x 7 at x -9.4, z 1.6, from y 4 to 7.4
 Bad Neighbours: 2x cover window 0.4 x 4.6 at x -3.4, z -4.8, from y 0 to 3, {glass: 50}
@@ -1485,7 +1487,7 @@ Bad Neighbours large: 2x cover house 7 x 0.5 at x -7.5, z -17.25, from y -1.2 to
 Bad Neighbours large: 2x cover fence 4.6 x 0.5 at x -13.3, z -17.25, from y -1.2 to 3
 Bad Neighbours large: 2x cover house 7 x 0.5 at x -7.5, z 17.25, from y -1.2 to 8
 Bad Neighbours large: 2x cover fence 4.6 x 0.5 at x -13.3, z 17.25, from y -1.2 to 3
-Bad Neighbours large: floor 4 x 9 at x 0, z 0, from y -1.2 to 0
+Bad Neighbours large: floor 4 x 9 at x 0, z 0, from y -9.2 to 0
 Bad Neighbours large: 2x cover house 0.4 x 10 at x -10.8, z -8, from y 0 to 3.4
 Bad Neighbours large: 2x cover house 0.4 x 10 at x -10.8, z 8, from y 0 to 3.4
 Bad Neighbours large: 2x cover house 0.4 x 9 at x -10.8, z -6.4, from y 4 to 7.4
@@ -2731,88 +2733,88 @@ Stuck Again large: pads {x: 14.9, y: 0, z: -4.4, w: 2.8, d: 2.8, up: 23.5}
 Stuck Again large: pads {x: -11.9, y: 0, z: 15.4, w: 2.8, d: 2.8, up: 23.5}
 Stuck Again large: pads {x: 11.9, y: 0, z: -15.4, w: 2.8, d: 2.8, up: 23.5}
 Who Ate the Middle?: for teams of 1 to 2
-Who Ate the Middle?: floor cakeplate 36 x 28 at x 0, z 0, from y -4.2 to -3
-Who Ate the Middle?: 2x floor layers 4 x 4 at x -16, z -12, from y -3 to 2.7
-Who Ate the Middle?: 2x floor layers 4 x 12 at x -12, z -8, from y -3 to 4.6
-Who Ate the Middle?: 2x floor layers 4 x 4 at x -8, z -12, from y -3 to -1.1
-Who Ate the Middle?: 2x floor layers 8 x 4 at x -2, z -12, from y -3 to 4.6
-Who Ate the Middle?: 2x floor layers 4 x 4 at x 4, z -12, from y -3 to 2.7
-Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -12, from y -3 to -1.1
-Who Ate the Middle?: 2x floor layers 8 x 4 at x 14, z -12, from y -3 to 4.6
-Who Ate the Middle?: 2x floor layers 4 x 12 at x -16, z -4, from y -3 to 4.6
-Who Ate the Middle?: 2x floor layers 4 x 8 at x -8, z -6, from y -3 to 0.8
-Who Ate the Middle?: 2x floor layers 4 x 4 at x -4, z -8, from y -3 to 2.7
-Who Ate the Middle?: 2x floor layers 8 x 4 at x 2, z -8, from y -3 to -1.1
-Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -8, from y -3 to 0.8
-Who Ate the Middle?: 2x floor layers 4 x 8 at x 12, z -6, from y -3 to 2.7
-Who Ate the Middle?: 2x floor layers 4 x 8 at x 16, z -6, from y -3 to 4.6
-Who Ate the Middle?: 2x floor layers 4 x 4 at x -4, z -4, from y -3 to -1.1
-Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -4, from y -3 to -1.1
-Who Ate the Middle?: 2x floor layers 4 x 4 at x -12, z 0, from y -3 to 2.7
-Who Ate the Middle?: 2x floor layers 4 x 4 at x -8, z 0, from y -3 to -1.1
-Who Ate the Middle?: floor lastpiece 4 x 4 at x 0, z 0, from y -3 to 6.5
-Who Ate the Middle?: 2x floor candle 2.4 x 2.4 at x -6, z -3, from y -1.1 to 6.5
-Who Ate the Middle?: 2x floor candle 2.4 x 2.4 at x 0, z -7, from y -1.1 to 6.5
-Who Ate the Middle?: 2x cover wafer 0.8 x 7.6 at x -14.6, z 0, from y 4.6 to 7.2
-Who Ate the Middle?: 2x cover cherry 1.8 x 1.8 at x -12.6, z -11.6, from y 4.6 to 6.2
-Who Ate the Middle?: 2x cover cherry 1.8 x 1.8 at x 1.4, z -12.6, from y 4.6 to 6.2
-Who Ate the Middle?: 2x cover chocolate 1 x 2.4 at x -11, z 6, from y 2.7 to 4.1
-Who Ate the Middle?: 2x cover chocolate 1 x 2.4 at x -6.6, z 3, from y -1.1 to 0.3
-Who Ate the Middle?: 2x cover chocolate 2.2 x 1 at x 2.6, z -6.6, from y -1.1 to 0.3
-Who Ate the Middle?: places of team 0 {x: -16.6, y: 4.6, z: -1.2} {x: -16.6, y: 4.6, z: 1.2} {x: -16.6, y: 4.6, z: -3.4} {x: -16.6, y: 4.6, z: 3.4}
-Who Ate the Middle?: places of team 1 {x: 16.6, y: 4.6, z: 1.2} {x: 16.6, y: 4.6, z: -1.2} {x: 16.6, y: 4.6, z: 3.4} {x: 16.6, y: 4.6, z: -3.4}
-Who Ate the Middle?: pads {x: -4, y: -3, z: 4, w: 2, d: 2, up: 24.6}
-Who Ate the Middle?: pads {x: 4, y: -3, z: -4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle?: floor cakeplate 36 x 28 at x 0, z 0, from y -5.3 to -4.1
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -16, z -12, from y -4.1 to 1.6
+Who Ate the Middle?: 2x floor layers 4 x 12 at x -12, z -8, from y -4.1 to 3.5
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -8, z -12, from y -4.1 to -2.2
+Who Ate the Middle?: 2x floor layers 8 x 4 at x -2, z -12, from y -4.1 to 3.5
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 4, z -12, from y -4.1 to 1.6
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -12, from y -4.1 to -2.2
+Who Ate the Middle?: 2x floor layers 8 x 4 at x 14, z -12, from y -4.1 to 3.5
+Who Ate the Middle?: 2x floor layers 4 x 12 at x -16, z -4, from y -4.1 to 3.5
+Who Ate the Middle?: 2x floor layers 4 x 8 at x -8, z -6, from y -4.1 to -0.3
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -4, z -8, from y -4.1 to 1.6
+Who Ate the Middle?: 2x floor layers 8 x 4 at x 2, z -8, from y -4.1 to -2.2
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -8, from y -4.1 to -0.3
+Who Ate the Middle?: 2x floor layers 4 x 8 at x 12, z -6, from y -4.1 to 1.6
+Who Ate the Middle?: 2x floor layers 4 x 8 at x 16, z -6, from y -4.1 to 3.5
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -4, z -4, from y -4.1 to -2.2
+Who Ate the Middle?: 2x floor layers 4 x 4 at x 8, z -4, from y -4.1 to -2.2
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -12, z 0, from y -4.1 to 1.6
+Who Ate the Middle?: 2x floor layers 4 x 4 at x -8, z 0, from y -4.1 to -2.2
+Who Ate the Middle?: floor lastpiece 4 x 4 at x 0, z 0, from y -4.1 to 5.4
+Who Ate the Middle?: 2x floor candle 2.4 x 2.4 at x -6, z -3, from y -2.2 to 5.4
+Who Ate the Middle?: 2x floor candle 2.4 x 2.4 at x 0, z -7, from y -2.2 to 5.4
+Who Ate the Middle?: 2x cover wafer 0.8 x 7.6 at x -14.6, z 0, from y 3.5 to 6.1
+Who Ate the Middle?: 2x cover cherry 1.8 x 1.8 at x -12.6, z -11.6, from y 3.5 to 5.1
+Who Ate the Middle?: 2x cover cherry 1.8 x 1.8 at x 1.4, z -12.6, from y 3.5 to 5.1
+Who Ate the Middle?: 2x cover chocolate 1 x 2.4 at x -11, z 6, from y 1.6 to 3
+Who Ate the Middle?: 2x cover chocolate 1 x 2.4 at x -6.6, z 3, from y -2.2 to -0.8
+Who Ate the Middle?: 2x cover chocolate 2.2 x 1 at x 2.6, z -6.6, from y -2.2 to -0.8
+Who Ate the Middle?: places of team 0 {x: -16.6, y: 3.5, z: -1.2} {x: -16.6, y: 3.5, z: 1.2} {x: -16.6, y: 3.5, z: -3.4} {x: -16.6, y: 3.5, z: 3.4}
+Who Ate the Middle?: places of team 1 {x: 16.6, y: 3.5, z: 1.2} {x: 16.6, y: 3.5, z: -1.2} {x: 16.6, y: 3.5, z: 3.4} {x: 16.6, y: 3.5, z: -3.4}
+Who Ate the Middle?: pads {x: -4, y: -4.1, z: 4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle?: pads {x: 4, y: -4.1, z: -4, w: 2, d: 2, up: 24.6}
 Who Ate the Middle? large: for teams of 3 to 4
-Who Ate the Middle? large: floor cakeplate 52 x 36 at x 0, z 0, from y -4.2 to -3
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -24, z -16, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor layers 8 x 8 at x -18, z -14, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 8 at x -12, z -14, from y -3 to -1.1
-Who Ate the Middle? large: 2x floor layers 4 x 8 at x -8, z -14, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 8 at x -4, z -14, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor layers 4 x 8 at x 0, z -14, from y -3 to 0.8
-Who Ate the Middle? large: 2x floor layers 8 x 8 at x 6, z -14, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 12 at x 12, z -12, from y -3 to -1.1
-Who Ate the Middle? large: 2x floor layers 8 x 8 at x 18, z -14, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x 24, z -16, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor layers 4 x 16 at x -24, z -6, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 12 at x 24, z -8, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 12 at x -20, z -4, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z -8, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor layers 8 x 4 at x -10, z -8, from y -3 to 0.8
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -4, z -8, from y -3 to -1.1
-Who Ate the Middle? large: 2x floor layers 8 x 4 at x 6, z -8, from y -3 to -1.1
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x 16, z -8, from y -3 to 0.8
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x 20, z -8, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z -4, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -12, z -4, from y -3 to 0.8
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -8, z -4, from y -3 to -1.1
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x 8, z -4, from y -3 to -1.1
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x 12, z -4, from y -3 to 0.8
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x 16, z -4, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x 20, z -4, from y -3 to 4.6
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z 0, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor layers 4 x 4 at x -12, z 0, from y -3 to -1.1
-Who Ate the Middle? large: floor lastpiece 5 x 5 at x 0, z 0, from y -3 to 6.5
-Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x -9, z -4, from y -1.1 to 6.5
-Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 0, z -9, from y -3 to 6.5
-Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 6, z -4, from y -3 to 2.7
-Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 7, z 1, from y -3 to 4.6
-Who Ate the Middle? large: 2x cover wafer 0.8 x 11.6 at x -21.6, z 0, from y 4.6 to 7.2
-Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -21, z -9, from y 4.6 to 6.2
-Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -19.6, z 10, from y 4.6 to 6.2
-Who Ate the Middle? large: 2x cover chocolate 1 x 3 at x -15, z -14, from y 4.6 to 6
-Who Ate the Middle? large: 2x cover chocolate 3 x 1 at x 7, z -13, from y 4.6 to 6
-Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -7.6, z -15, from y 4.6 to 6.2
-Who Ate the Middle? large: 2x cover chocolate 1 x 2.6 at x -14.6, z 0, from y 2.7 to 4.1
-Who Ate the Middle? large: 2x cover chocolate 1 x 2.6 at x -10.8, z 1, from y -1.1 to 0.3
-Who Ate the Middle? large: 2x cover chocolate 2.6 x 1 at x 10, z -6.7, from y -1.1 to 0.3
-Who Ate the Middle? large: places of team 0 {x: -24.4, y: 4.6, z: -1.4} {x: -24.4, y: 4.6, z: 1.4} {x: -24.4, y: 4.6, z: -4.2} {x: -24.4, y: 4.6, z: 4.2}
-Who Ate the Middle? large: places of team 1 {x: 24.4, y: 4.6, z: 1.4} {x: 24.4, y: 4.6, z: -1.4} {x: 24.4, y: 4.6, z: 4.2} {x: 24.4, y: 4.6, z: -4.2}
-Who Ate the Middle? large: pads {x: 4.6, y: -3, z: 4.4, w: 2, d: 2, up: 24.6}
-Who Ate the Middle? large: pads {x: -4.6, y: -3, z: -4.4, w: 2, d: 2, up: 24.6}
-Who Ate the Middle? large: pads {x: -1.6, y: -3, z: 4.8, w: 2, d: 2, up: 24.6}
-Who Ate the Middle? large: pads {x: 1.6, y: -3, z: -4.8, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: floor cakeplate 52 x 36 at x 0, z 0, from y -5.3 to -4.1
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -24, z -16, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor layers 8 x 8 at x -18, z -14, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x -12, z -14, from y -4.1 to -2.2
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x -8, z -14, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x -4, z -14, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor layers 4 x 8 at x 0, z -14, from y -4.1 to -0.3
+Who Ate the Middle? large: 2x floor layers 8 x 8 at x 6, z -14, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 12 at x 12, z -12, from y -4.1 to -2.2
+Who Ate the Middle? large: 2x floor layers 8 x 8 at x 18, z -14, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 24, z -16, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor layers 4 x 16 at x -24, z -6, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 12 at x 24, z -8, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 12 at x -20, z -4, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z -8, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor layers 8 x 4 at x -10, z -8, from y -4.1 to -0.3
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -4, z -8, from y -4.1 to -2.2
+Who Ate the Middle? large: 2x floor layers 8 x 4 at x 6, z -8, from y -4.1 to -2.2
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 16, z -8, from y -4.1 to -0.3
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 20, z -8, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z -4, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -12, z -4, from y -4.1 to -0.3
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -8, z -4, from y -4.1 to -2.2
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 8, z -4, from y -4.1 to -2.2
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 12, z -4, from y -4.1 to -0.3
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 16, z -4, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x 20, z -4, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -16, z 0, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor layers 4 x 4 at x -12, z 0, from y -4.1 to -2.2
+Who Ate the Middle? large: floor lastpiece 5 x 5 at x 0, z 0, from y -4.1 to 5.4
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x -9, z -4, from y -2.2 to 5.4
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 0, z -9, from y -4.1 to 5.4
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 6, z -4, from y -4.1 to 1.6
+Who Ate the Middle? large: 2x floor candle 2.4 x 2.4 at x 7, z 1, from y -4.1 to 3.5
+Who Ate the Middle? large: 2x cover wafer 0.8 x 11.6 at x -21.6, z 0, from y 3.5 to 6.1
+Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -21, z -9, from y 3.5 to 5.1
+Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -19.6, z 10, from y 3.5 to 5.1
+Who Ate the Middle? large: 2x cover chocolate 1 x 3 at x -15, z -14, from y 3.5 to 4.9
+Who Ate the Middle? large: 2x cover chocolate 3 x 1 at x 7, z -13, from y 3.5 to 4.9
+Who Ate the Middle? large: 2x cover cherry 1.8 x 1.8 at x -7.6, z -15, from y 3.5 to 5.1
+Who Ate the Middle? large: 2x cover chocolate 1 x 2.6 at x -14.6, z 0, from y 1.6 to 3
+Who Ate the Middle? large: 2x cover chocolate 1 x 2.6 at x -10.8, z 1, from y -2.2 to -0.8
+Who Ate the Middle? large: 2x cover chocolate 2.6 x 1 at x 10, z -6.7, from y -2.2 to -0.8
+Who Ate the Middle? large: places of team 0 {x: -24.4, y: 3.5, z: -1.4} {x: -24.4, y: 3.5, z: 1.4} {x: -24.4, y: 3.5, z: -4.2} {x: -24.4, y: 3.5, z: 4.2}
+Who Ate the Middle? large: places of team 1 {x: 24.4, y: 3.5, z: 1.4} {x: 24.4, y: 3.5, z: -1.4} {x: 24.4, y: 3.5, z: 4.2} {x: 24.4, y: 3.5, z: -4.2}
+Who Ate the Middle? large: pads {x: 4.6, y: -4.1, z: 4.4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: pads {x: -4.6, y: -4.1, z: -4.4, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: pads {x: -1.6, y: -4.1, z: 4.8, w: 2, d: 2, up: 24.6}
+Who Ate the Middle? large: pads {x: 1.6, y: -4.1, z: -4.8, w: 2, d: 2, up: 24.6}
 Domino Effect: for teams of 1 to 2
 Domino Effect: 2x floor 8.8 x 24 at x -16.4, z 0, from y -2 to 0
 Domino Effect: floor doubleSix 4.6 x 3.8 at x 0, z 0, from y -9.4 to 4.8

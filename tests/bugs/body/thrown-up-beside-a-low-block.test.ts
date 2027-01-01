@@ -54,7 +54,7 @@ test('a fall costs health and throws people back up in every arena', () => {
   for (const arena of ARENAS.flatMap(layouts)) {
     const wide = Math.max(...arena.boxes.map((b) => b.max.x)) + 3, deep = Math.max(...arena.boxes.map((b) => b.max.z)) + 3;
     let tested = 0;
-    for (const size of [1, 1.7, 3]) for (let i = 0, m = fightIn(arena, size); i < 20; i++) tested += Number(falls(m, v3((r() * 2 - 1) * wide, -4.5 - 1.5 * size, (r() * 2 - 1) * deep), `${arena.name}, size ${size}`));
+    for (const size of [1, 1.7, 3]) for (let i = 0, m = fightIn(arena, size); i < 40; i++) tested += Number(falls(m, v3((r() * 2 - 1) * wide, -4.5 - 1.5 * size, (r() * 2 - 1) * deep), `${arena.name}, size ${size}`));
     assert.ok(tested > 5, `${arena.name}: only ${tested} falls`);
   }
 });
