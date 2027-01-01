@@ -38,6 +38,8 @@ export class View {
   world: World;
   chars: Character[] = []; // by the number of the player
   tags = new Tags();
+  /** Nobody needs a new picture, so none is drawn. But everything in it goes on. */
+  idle = false;
   /** Lowered automatically when the frame rate stays low. */
   quality = 1;
   private renderer: THREE.WebGLRenderer;
@@ -113,6 +115,7 @@ export class View {
 
   /** Lowers the resolution when frames are slow for two seconds and raises it again when there is room. */
   watchSpeed(frame: number): void {
+    if (this.idle) return; // without drawing every computer is fast
     this.sinceRaise += frame;
     const bad = frame > 1 / 50;
     this.slow = bad ? this.slow + frame : Math.max(0, this.slow - frame * 2);
@@ -318,8 +321,10 @@ export class View {
     this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.lens.inside > 0.75);
     this.crowd.end(dt);
     this.world.update(time, this.fx.detail);
+    const { detail } = this.fx;
     this.fx.update(dt, realDt);
-    this.composer.render(realDt);
+    if (this.idle) this.fx.detail = detail; // as in watchSpeed
+    else this.composer.render(realDt);
   }
 
   /** What a player with many cards leaves behind while moving. */
