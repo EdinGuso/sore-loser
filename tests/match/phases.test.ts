@@ -45,6 +45,15 @@ test('every fight begins with its arena, and nobody can do anything meanwhile', 
   assert.deepEqual(seen, ['fight', 'fight', 'fight']);
 });
 
+test('nothing is left to wait for from the fight before', () => {
+  const m = match(), all = m.players, reach = (phase: Phase): void => { while (m.phase !== phase) pass(m); };
+  reach('fight');
+  for (const p of all) Object.assign(p, { blockCd: 99, blockT: 99, reloadT: 99, fireCd: 99, ammo: 0 });
+  lose(m, 0);
+  reach('countdown');
+  for (const p of all) assert.deepEqual([p.blockCd, p.blockT, p.reloadT, p.fireCd, p.ammo], [0, 0, 0, 0, p.stats.ammo]);
+});
+
 test('host and guest show the arena at the same time', () => {
   const o = online(6);
   let most = 0;

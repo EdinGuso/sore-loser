@@ -2,7 +2,7 @@
 
 One line for each folder here:
 
-- `app/`: what the page needs besides the picture: connections, keyboard and mouse, and what the browser remembers
+- `app/`: what the page does: screens, lobby, pause and main loop, and also connections, keyboard and mouse, and what the browser remembers
 - `sim/`: the rules. No browser in here
 - `view/`: everything you see
 - `sound/`: which sound belongs to what, and how sounds and music are made and played
@@ -23,7 +23,7 @@ One line for each folder here:
 | `hud/` | | What is on the screen during a fight, and the introduction of an arena |
 | `menus/` | | The lobby, the pause and the end. `options/`: the options |
 
-What all topics use lies beside these folders. A file with the name of its folder, such as `cards/cards.ts`, puts the files beside it together, and `kit.ts` holds what those files share. Each of these files says in its first line what is in it.
+What all topics use lies beside these folders. A file with the name of its folder, such as `cards/cards.ts`, puts the files beside it together, and `kit.ts` holds what those files share. Most files say at the top what is in them.
 
 ## Where to change things
 

@@ -4,13 +4,13 @@ import { ROUND } from '../sim/config.ts';
 import { cleanOptions } from '../sim/rules.ts';
 import { Sound } from '../sound/audio.ts';
 import { $, Hud } from '../view/hud/hud.ts';
-import '../view/hud/intro.ts'; // only loaded here: the order of the styles, and of what reads the page, stays
-import '../view/menus/lobby.ts'; // only loaded here: the order of the styles, and of what reads the page, stays
+import '../view/hud/intro.ts'; // not used here, only loaded: the order of the styles, and of what reads the page, stays
+import '../view/menus/lobby.ts'; // not used here, only loaded: the order of the styles, and of what reads the page, stays
 import { PickScreen } from '../view/cards/pick.ts';
 import { RangeScreen } from '../view/cards/range.ts';
-import '../view/menus/sure.ts'; // only loaded here: the order of the styles, and of what reads the page, stays
+import '../view/menus/sure.ts'; // not used here, only loaded: the order of the styles, and of what reads the page, stays
 import { View } from '../view/match/view.ts';
-import '../words/page.ts'; // only loaded here: the order of the styles, and of what reads the page, stays
+import '../words/page.ts'; // not used here, only loaded: the order of the styles, and of what reads the page, stays
 
 export const view = new View($<HTMLCanvasElement>('view'));
 export const hud = new Hud();
