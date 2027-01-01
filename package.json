@@ -15,6 +15,7 @@
     "check:fingerprints": "node scripts/checks/fingerprint-check.ts",
     "check:bugs": "node --test \"tests/**/*.test.ts\"",
     "check:browser": "playwright test",
+    "check:others": "playwright test --config tests/other-browsers/playwright.config.ts",
     "check": "node scripts/checks/check.ts",
     "fingerprints:update": "node scripts/checks/fingerprint-check.ts --update",
     "photos": "node scripts/photos.ts",

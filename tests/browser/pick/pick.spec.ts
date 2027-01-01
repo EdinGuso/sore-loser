@@ -264,7 +264,7 @@ test('there is room below the cards on the board', async ({ page }) => {
 });
 
 // Bug (2026-12-30): whoever still clicked from the fight took a card without having seen it.
-test('the mouse takes a card only after a second, the keys right away', async ({ page }) => {
+test('the mouse takes a card only after a second, the keys right away', { tag: '@others' }, async ({ page }) => {
   await openFrozen(page);
   await play(page);
   const chosen = (): Promise<unknown> => page.evaluate('[game.match.phaseT < 1, game.match.picks[0].chosen]'), first = page.locator('#offer .ticket').first();
