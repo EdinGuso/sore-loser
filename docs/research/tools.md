@@ -1,5 +1,7 @@
 # Testing and rejected ideas
 
+The numbers are from 2026-12-28 where no other date or version stands. Prices and tools change, so check them again before relying on them.
+
 ## Testing
 
 - Replaying commands alone matched 0 of 40 matches while the bots shared the match's random numbers, and 40 of 40 with their own.

@@ -1,5 +1,7 @@
 # Online play
 
+The numbers are from 2026-12-28 where no other date or version stands. Prices and tools change, so check them again before relying on them.
+
 ## More than two players
 
 Measured with bots on an i9-11900H while other work was running (`npm run check:sim`, which is gone since, and `npm run check:net`). The JSON values are from an earlier copy with 4 cards each.

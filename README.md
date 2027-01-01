@@ -10,13 +10,14 @@ A browser arena shooter for 2 to 8 players. Whoever loses a round gets an upgrad
 - **More than 70 cards**, and they pile up without an end: on your gun, on your back and on your head.
 - **More than 50 arenas**: a bathtub, a waffle, a half eaten birthday cake, a dinner table with a very large cat.
 - **Alone or with friends**: bots, or up to 7 friends online, from one against one to 4 against 4.
+- **Anger Management**: a [shooting range](docs/play/rules.md#try-the-cards) with every card, to try them without an opponent.
 - **In English and Turkish**, each with its own jokes.
 
 <img alt="A fight on a dinner table: an orange creature with a cape stands on the paw of a giant cat" src="https://raw.githubusercontent.com/EdinGuso/sore-loser/pr-media/readme/fight.jpg" width="49%"> <img alt="The card pick: three tickets, the first one drops a piano on somebody" src="https://raw.githubusercontent.com/EdinGuso/sore-loser/pr-media/readme/cards.png" width="49%">
 
 ## Play with friends
 
-Press PLAY, then INVITE, and send the link or the code of 6 letters and numbers. Your friends open the link, or press JOIN and type the code. The match runs in your browser, so keep the page open.
+Press PLAY, then INVITE, and send the link or the code of 6 letters and numbers. Your friends open the link, or press JOIN and type the code. The match runs in your browser, so keep the page open and visible.
 
 Play only with people you know: you and each guest can see each other's internet address. More in [Play with friends](docs/play/friends.md) and [Privacy](docs/play/privacy.md).
 

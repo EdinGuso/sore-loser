@@ -1,5 +1,7 @@
 # Picture and sound
 
+The numbers are from 2026-12-28 where no other date or version stands.
+
 ## Pictures
 
 Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel UHD graphics, one picture in the first and in the last round, better of two runs:

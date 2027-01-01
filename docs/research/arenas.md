@@ -1,5 +1,7 @@
 # Arenas
 
+The numbers are from 2026-12-28 where no other date or version stands.
+
 Equal bots without cards, 500 to 600 fights per arena and team size, +- 2 points for the share of one side:
 
 - A fight takes 10 to 22 s (median), the longest 59 s. One side won 47 to 55% everywhere. The 55% are Market Day with 3 against 3, which is the same after half a turn, so this is probably chance.
