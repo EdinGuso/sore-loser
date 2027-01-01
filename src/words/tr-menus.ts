@@ -255,6 +255,9 @@ export const MENUS = {
   'Mix the teams': 'Takımları karıştır',
   // The name of somebody new. At most 16 letters with the number.
   'Player {n}': 'Oyuncu {n}',
+  // Without WebGL2.
+  'No picture': 'Görüntü yok',
+  'This browser cannot draw the game in 3D: try another one, or turn on hardware acceleration in its settings.': 'Bu tarayıcı oyunu 3D çizemiyor: başka bir tarayıcı dene ya da ayarlarından donanım hızlandırmayı aç.',
   // Why a connection has ended or did not begin.
   'The host has left the game.': 'Kurucu oyundan çıktı.',
   'This game is full. It has room for 8 people.': 'Burası dolu. En çok 8 kişi sığıyor.',

@@ -135,6 +135,8 @@ test('the settings fit into small windows, in both languages, also with a large 
         const panel = document.querySelector('#settings'), box = panel.getBoundingClientRect(), out = (r, a) => r.left < a.left - 1 || r.top < a.top - 1 || r.right > a.right + 1 || r.bottom > a.bottom + 1;
         return [...(out(box, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }) ? ['panel'] : []), ...[...panel.querySelectorAll('*')].filter((e) => out(e.getBoundingClientRect(), box)).map((e) => e.id || e.textContent || e.tagName)];
       })()`), { message: `${language}, ${mode}, ${width} x ${height}` }).toEqual([]);
+      // Bug (2027-01-01): with the rows closer together the two switches touched each other.
+      expect(await page.evaluate(`{ const [a, b] = ['full', 'calm'].map((id) => document.getElementById(id).getBoundingClientRect()); (b.top - a.bottom) / a.height }`), 'room between the switches').toBeGreaterThan(0.15);
       if (mode === 'lobby') for (const below of ['#go', '#openOptions']) await page.click(below, { trial: true, timeout: 5000 }); // not under the panel
     }
     await page.setViewportSize({ width: 1280, height: 720 });

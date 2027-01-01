@@ -167,8 +167,10 @@ export class Character {
     if (!p.alive) return;
 
     // Squash and stretch spring. Whoever has Rubber Rounds wobbles longer.
-    this.squashV += (-this.squash * 260 - this.squashV * (w.jelly ? 5 : 15)) * dt;
-    this.squash = THREE.MathUtils.clamp(this.squash + this.squashV * dt, -0.4, 0.45);
+    for (let n = Math.ceil(dt / 0.05), h = dt / n; n > 0; n--) { // in one long step it would jump between flat and tall for ever
+      this.squashV += (-this.squash * 260 - this.squashV * (w.jelly ? 5 : 15)) * h;
+      this.squash = THREE.MathUtils.clamp(this.squash + this.squashV * h, -0.4, 0.45);
+    }
     const air = p.grounded ? 0 : THREE.MathUtils.clamp(Math.abs(p.vel.y) * 0.009, 0, 0.18) * (p.stats.stomp && p.vel.y < -6 ? 2.2 : 1);
     const sy = 1 + this.squash + air;
     w.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
