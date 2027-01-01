@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type * as THREE from 'three';
-import { Match } from '../../../src/sim/match/match.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import { bareView, mute } from '../../helpers/view.ts';
+import { Match } from '../../../../src/sim/match/match.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import { bareView, mute } from '../../../helpers/view.ts';
 
 test('the next match frees the podium of the one before', () => {
   const m = new Match(cleanRules({}), 1), podium = null as { mesh: THREE.Group } | null;

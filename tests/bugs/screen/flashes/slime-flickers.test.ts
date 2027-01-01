@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { DT, POWER } from '../../../src/sim/config.ts';
-import { v3 } from '../../../src/sim/math.ts';
-import { Match, MODE } from '../../../src/sim/match/match.ts';
-import type { Bullet } from '../../../src/sim/match/match.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import { Shots } from '../../../src/view/match/shots.ts';
+import { DT, POWER } from '../../../../src/sim/config.ts';
+import { v3 } from '../../../../src/sim/math.ts';
+import { Match, MODE } from '../../../../src/sim/match/match.ts';
+import type { Bullet } from '../../../../src/sim/match/match.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import { Shots } from '../../../../src/view/match/shots.ts';
 
 // Bug (2027-01-01): the light of slime was to blink faster and faster. But the speed was multiplied with the time since the page was opened, so each small
 // change of the speed moved the light on by many blinks: it flickered more than 10 times a second, and 13 to 21 times in the last one. Too much for people with light-sensitive epilepsy.

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { QUALITY } from '../../../src/view/match/quality.ts';
-import { bareView } from '../../helpers/view.ts';
+import { QUALITY } from '../../../../src/view/match/quality.ts';
+import { bareView } from '../../../helpers/view.ts';
 
 /** Something that is drawn into: its size times the dots for each of them, as three.js works it out. */
 const surface = (): { size: number[]; setPixelRatio: (r: number) => void; setSize: (w: number, h: number) => void } => {

@@ -1,10 +1,10 @@
 // Bug (2026-12-30): every picture worked out again what Plagiarism copies. With 45 cards at 4 against 4 that took 10 of the 16.7 ms for a picture.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CardId } from '../../../src/sim/cards/cards.ts';
-import { Match } from '../../../src/sim/match/match.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import { bareView, mute } from '../../helpers/view.ts';
+import type { CardId } from '../../../../src/sim/cards/cards.ts';
+import { Match } from '../../../../src/sim/match/match.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import { bareView, mute } from '../../../helpers/view.ts';
 
 test('the cards on the characters are worked out only when somebody has other ones, and are always right', () => {
   let asked = 0, seen: CardId[][] = [];

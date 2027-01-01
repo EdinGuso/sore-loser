@@ -2,9 +2,9 @@
 // with their signs first, and the view then wrote the names once more without them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Match } from '../../../src/sim/match/match.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import { bareView, mute } from '../../helpers/view.ts';
+import { Match } from '../../../../src/sim/match/match.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import { bareView, mute } from '../../../helpers/view.ts';
 
 test('the view does not write the names again at the start of a match', () => {
   let signs = ['Mia'];

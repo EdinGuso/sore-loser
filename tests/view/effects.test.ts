@@ -2,11 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import type { V3 } from '../../src/sim/math.ts';
+import { Match } from '../../src/sim/match/match.ts';
+import type { GameEvent } from '../../src/sim/match/match.ts';
+import { cleanRules } from '../../src/sim/rules.ts';
 import { shared } from '../../src/view/arenas/surfaces.ts';
 import { World } from '../../src/view/arenas/world.ts';
 import { Effects } from '../../src/view/match/effects.ts';
 import { QUALITY } from '../../src/view/match/quality.ts';
 
+const file = '../../src/view/match/events.ts'; // as a value, or the type-check of the tests would want a page
+const { showEvent } = await import(file) as { showEvent: (e: GameEvent, match: Match, screen: object, quiet: boolean, names: string[]) => void };
 const COLORS = ['#ff9a4a', '#5dff8f', '#4dabff'], ACROSS = { x: 1, y: 0, z: 0 }, at = (x: number): V3 => ({ x, y: 1, z: 0 });
 /** What is on the screen. It is private, because the game only draws it. */
 type Shown = { parts: unknown[]; sprites: { p: { x: number }; kind: number; n: { y: number }; to: number }[]; shells: { p: { x: number } }[]; frame: number };
@@ -111,9 +116,12 @@ test('of many explosions only a few are whole, each one shows its place and size
 test('between many explosions, what bounces or ends at a wall has only its ring', () => {
   const fx = effects(), made = (run: () => void): number[] => { const was = [fx.parts.length, fx.sprites.length]; run(); return [fx.parts.length - was[0], fx.sprites.length - was[1]]; };
   const small = [(): void => fx.bounce(at(0), ACROSS), (): void => fx.impact(at(0), ACROSS, 0.2, '#ffffff', COLORS)];
-  for (const run of small) assert.ok(made(run)[0] > 5, 'alone they have sparks');
-  for (let i = 0; i < 4; i++) fx.explode(at(i * 9), 6, COLORS);
-  for (const run of small) assert.deepEqual(made(run), [0, 1]);
+  for (const [calm, many] of [[false, 4], [true, 3]] as const) {
+    fx.calm = calm;
+    for (let i = 0; i < many; i++) { for (const run of small) assert.ok(made(run)[0] > 2, `calm: ${calm}, no sparks after ${i} explosions`); fx.explode(at(i * 9), 6, COLORS); }
+    for (const run of small) assert.deepEqual(made(run), [0, 1], `calm: ${calm}`);
+    for (let i = 0; i < 70; i++) fx.update(1 / 60, 1 / 60); // and then it is over
+  }
 });
 
 test('rings over the ground: one of an explosion waits until the last ring is a second old, the others always come', () => {
@@ -131,4 +139,17 @@ test('in a storm of explosions whole ones come at most at three moments a second
   next(70);
   assert.equal(fx.busy, false);
   assert.deepEqual([0, 9, 18, 27].map((i) => { next(3); return fx.explode(at(i), 6, COLORS); }), [true, true, true, true]);
+});
+
+test('between many explosions the popcorn waits too, and only the ring of an explosion may be left out', () => {
+  const match = new Match(cleanRules({}), 1), fx = effects(), rings: boolean[] = [], pos = at(0);
+  const style = { colors: ['#ffffff'], pairs: new Set(['popcorn']), power: 1 }, view = { fx, me: 0, watch: 0, color: () => '#ffffff', chars: match.players.map(() => ({ style, bounce() {} })), world: { pulse: (_p: object, _s: number, spare = false) => rings.push(spare), fieldColor: () => '#ffffff' } };
+  const show = (e: object): number => { const was = fx.parts.length; showEvent(e as GameEvent, match, { view }, true, []); return fx.parts.length - was; }, bounce = { type: 'bounce', owner: 0, pos, n: pos, key: '' }, sparks = show(bounce);
+  style.pairs.clear();
+  assert.ok(sparks > show(bounce), 'there is no popcorn');
+  style.pairs.add('popcorn');
+  for (let i = 0; i < 4; i++) show({ type: 'explode', owner: 0, pos: at(i * 9), radius: 3 });
+  assert.equal(show(bounce), 0);
+  show({ type: 'fallBounce', id: 0, pos, saved: false });
+  assert.deepEqual([rings[0], rings.at(-1)], [true, false]);
 });

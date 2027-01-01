@@ -1,13 +1,13 @@
 // Bug (2026-12-29): jump height and damage of a fall on the receipts ignored the options and the fun modifier Moon. The rules always counted them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FALL } from '../../../src/sim/config.ts';
-import { Match } from '../../../src/sim/match/match.ts';
-import { v3 } from '../../../src/sim/math.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import type { Rules } from '../../../src/sim/rules.ts';
-import { valuesOf } from '../../../src/view/cards/values.ts';
-import { fight, step } from '../../helpers/fight.ts';
+import { FALL } from '../../../../src/sim/config.ts';
+import { Match } from '../../../../src/sim/match/match.ts';
+import { v3 } from '../../../../src/sim/math.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import type { Rules } from '../../../../src/sim/rules.ts';
+import { valuesOf } from '../../../../src/view/cards/values.ts';
+import { fight, step } from '../../../helpers/fight.ts';
 
 const shown = (m: Match, key: string): string => valuesOf(m, 0).find((v) => v.key === key)!.now;
 /** How high player 0 really jumps in free air, and what a fall really costs. */
