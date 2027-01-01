@@ -92,7 +92,8 @@ test('One and Done: every card for the gun does something, in both orders', () =
     assert.ok(useful(['one'], id) && useful([id], 'one'), id);
     assert.equal(statsFor(['one', id]).ammo, 1);
   }
-  for (const id of ['last', 'cheque'] as CardId[]) assert.ok(!useful(['one'], id) && !useful([id], 'one'), id);
+  assert.ok(!useful(['one'], 'last') && !useful(['last'], 'one'));
+  assert.ok(!useful(['one'], 'cheque') && !useful(['cheque'], 'one'));
   for (const id of ['last', 'retreat'] as CardId[]) assert.ok(useful(['cheque'], id) && useful([id], 'cheque'), id);
   near(statsFor(['one', 'mag']).damage, one.damage * 1.28);
   near(statsFor(['one', 'mag', 'mag']).damage, one.damage * 1.56); // added up, not multiplied

@@ -227,7 +227,7 @@ export const KINDS = {
     legendary: { plus: { sore: 1 }, more: { damage: 0.25 } },
   },
   one: {
-    name: 'One and Done', text: 'Say it once. Say it loud.', color: '#ffd23d', group: 'gun', main: 'one', max: 1, not: ['last', 'cheque'],
+    name: 'One and Done', text: 'Say it once. Say it loud.', color: '#ffd23d', group: 'gun', main: 'one', max: 1,
     legendary: { plus: { one: 1 }, less: { reload: 0.8 } },
   },
   angle: {
