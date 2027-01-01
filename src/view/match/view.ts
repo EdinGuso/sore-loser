@@ -97,6 +97,7 @@ export class View {
     this.composer.addPass(new FXAAPass()); // much cheaper than MSAA on integrated graphics
     this.resize();
     addEventListener('resize', () => this.resize());
+    setTimeout(() => this.warm(this.world.arena.samples()), 2500); // not while the page still loads
   }
 
   resize(): void {

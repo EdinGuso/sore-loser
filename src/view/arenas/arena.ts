@@ -58,6 +58,12 @@ export class ArenaView {
     this.group.add(this.built, this.springs, this.light, this.leaf.mesh);
   }
 
+  /** A small shape with each kind of surface, for the shaders of arenas that nobody has seen yet. */
+  samples(): THREE.Group {
+    const shape = block(1, 1, 1, 1, 0.1);
+    return new THREE.Group().add(...KINDS.map((k) => new THREE.Mesh(shape, this.mats[k])));
+  }
+
   /** Air in which players are light: a curtain of light around it, and specks that float up inside. */
   private lightAir(): THREE.Group {
     const box = { low: { value: new THREE.Vector3() }, size: { value: new THREE.Vector3() } }, group = new THREE.Group();
