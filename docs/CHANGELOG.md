@@ -14,6 +14,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 - After a fall, bots no longer press against a wall or a window in front of the nearest ground, they take ground that is open.
 - After a fall, bots shoot whole glass right in front of them, as people do, or they push against Snack Machine until they are dead. This takes nothing back from 0.35.0: on their way through an arena they still go around glass and never shoot it away. That was taken out because it hardly ever happened and changed nothing. Here there is no way around, because all of the front is glass.
   The arena itself stays as it was. Lower glass would have helped, too, but people who hop about would have fallen out twice as often, and a ledge in front would have been a new place outside.
+
 ## 0.36.3 (2027-01-01)
 
 - The field of view can be chosen, 60 to 90 degrees from the top of the screen to the bottom (owner). 75 is normal and stands in the middle of the slider, as before, and first person has 8 more. Below 60 the own character and the gun cover too much, above 90 the edges get very stretched.
