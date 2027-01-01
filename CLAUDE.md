@@ -53,9 +53,9 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 ## Online play
 - The host decides damage, deaths and match flow. The guest only predicts.
 - States travel as packed numbers (src/sim/online/wire.ts), one description for both directions. The type-check names
-  what is missing there, in `ONLY_HOST` (src/sim/online/sync.ts: which events only the host decides) and in `Match.load`, but not optional fields.
+  what is missing there, in `ONLY_HOST` (src/sim/online/sync.ts: which events only the host decides) and in `load` (src/sim/online/snapshot.ts), but not optional fields.
 - These fail without an error when forgotten:
-  - new `Player` field: set it back at the start of a fight in src/sim/match/match.ts, if it should not stay
+  - new `Player` field: set it back at the start of a fight, if it should not stay: in `ready` (src/sim/match/match.ts) or `placePlayers` (src/sim/match/rounds.ts)
   - new event type: what it looks like goes to src/view/match/events.ts, the type-check names only its sound. If only the host decides it, add it to
     `TOLD` in scripts/checks/net-match.ts, or `check:net` does not notice when a guest never hears of it
   - new switch in `Cmd`: add its bit to `flags` in src/sim/online/sync.ts
@@ -70,21 +70,23 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - Matches are player-hosted. Keep the way to a server open: nothing in src/sim may need a page.
 
 ## Content
-- Cards are data in src/sim/cards/cards.ts. `plus` adds up, `more` and `less` multiply, so the order never matters. A value gets
+- Cards are data in src/sim/cards/kinds.ts. `plus` adds up, `more` and `less` multiply, so the order never matters. A value gets
   either whole amounts or percentages, never both, or a card cannot give exactly what it says. The words
   of a ticket come from the numbers through `VALUES` in src/view/cards/chips.ts.
 - Cards stack: check many copies. Values have no limit, except in `LIMITS` (src/sim/cards/cards.ts) where the computer needs one. `max: 1` is for cards that
   are only switched on. A card that gives a percentage for a while counts its copies, see `times` in src/sim/cards/powers.ts. Host options and fun modifiers
   come after the cards, in `applyRules` (src/sim/rules.ts), and keep to the same limits.
-- A new card needs an entry in src/sim/cards/cards.ts, a look in src/view/characters/looks/looks.ts and a drawing in src/view/cards/pictures.ts. A
-  new kind of value also needs an entry in `VALUES` in src/view/cards/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/cards/powers.ts, its numbers to `POWER` in
-  src/sim/config.ts.
+- A new card needs an entry in src/sim/cards/kinds.ts, a look in the file of its group in src/view/characters/looks/ and a drawing in src/view/cards/pictures.ts. A
+  new kind of value also needs an entry in `VALUES` in src/view/cards/chips.ts. The type-check names what is missing. What a special card does goes to src/sim/cards/powers.ts,
+  or to powers-bullets.ts beside it when a bullet does it, its numbers to `POWER` in src/sim/config.ts.
 - What a card leaves in the world (slime, an open vacuum cleaner, a waiting echo, a piano) is a bullet with a `mode` or a `look`.
   So it is saved, sent, limited and removed without extra code.
 - What cards and players do must use `m.boxes` (moves and breaks), `m.speed` and `m.gravityAt`, not the
   plain values of the arena and src/sim/config.ts. tests/match/together.test.ts has examples.
 - No card has a fixed number for damage. It takes a part of `shotDamage` (src/sim/cards/powers.ts), where the other cards are in.
 - New effects need a weaker version for `calm`.
+- A new arena goes into the file of its theme in src/sim/arenas/, and its name with the next number into `PLACES` in arenas.ts there. The `skin` of its blocks and its props go into
+  the file of the same theme in src/view/arenas/props/. A skin needs a name that no other theme has: the later one would win without an error of the type-check, only tests/view/parts.test.ts names it.
 - A new mechanic of an arena needs a line in src/view/arenas/lines.ts. The type-check names it when it is missing.
   An arena with a trick of its own gets its own line there, by the `skin` of its blocks. Nothing names it.
 - A new arena, or one that looks different, needs its photo: `npm run photos -- "<name>"`. It writes a new one into src/photos/: move it into the folder of its theme. A test names an arena without one, not one with an old photo. Nothing names its missing row in docs/play/arenas.md.
@@ -97,10 +99,12 @@ docs, tests or tools. A higher number sets the ones after it back to 0. Write th
 - The type-check names a card, arena, line, option or text of `t` without Turkish. `tests/view/words.test.ts` names the texts of index.html and sentences that go around `t`.
 - Turkish has its own jokes, never word for word. Casual, with "sen". No ending behind a hole, because it changes with the word before it.
 - src/sim knows no language, and nothing about it is sent: friends with different languages play together. Browser tests run in English.
-- What draws a text has to draw it again when the language changes, also behind the pause: `setLanguage` in src/main.ts.
+- What draws a text has to draw it again when the language changes, also behind the pause: `setLanguage` in src/app/settings-panel.ts.
 
 ## Folders
 - A folder has about 10 entries, a code file about 300 lines, 400 at most. The same topic has the same name in src/sim, src/view and tests.
+  tests/view has the rest of the picture, and tests/bugs is sorted by what went wrong.
+- A file with the name of its folder, such as cards/cards.ts, puts the files beside it together. kit.ts holds what those files share.
 - When a folder in tests/bugs reaches 13, split it by kind.
 
 ## Packages

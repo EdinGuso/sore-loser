@@ -1,0 +1,390 @@
+// The lobby as the host keeps it: the only true list of who plays with whom.
+import { ROUND } from '../config.ts';
+import { makeRng } from '../math.ts';
+import { HostPlay } from '../match/play.ts';
+import type { Guest, Seed } from '../match/play.ts';
+import { cleanOptions, cleanRules, TEAM_SIZE } from '../rules.ts';
+import type { Options, Rules } from '../rules.ts';
+import type { Message } from './sync.ts';
+import { cleanName, fits, MOST_PEOPLE, NAME_LENGTH, BOT_NAMES } from './lobby.ts';
+import type { LobbyLink, LobbyEvents, LobbyState, Seat } from './lobby.ts';
+
+/** The running match in the list of everybody who plays in it. g: its number. */
+export interface Running { g: number; you: number; rules: Rules; names: string[] }
+
+/** wish: the name they want, without the number for a second one. asked: number of the newest message of each kind. */
+interface Person extends Guest { link: LobbyLink; name: string; wish: string; token: string; browser: string; ready: boolean; asked: Record<string, number> }
+/** person: null for a bot, and for the host, who is always the first. gone: who left during the match, so that a bot plays on. */
+interface Place { team: number; name: string; person: Person | null; gone?: Person | undefined }
+
+export class HostLobby {
+  readonly role = 'host';
+  /** Whether friends can join. Everybody starts alone, and may invite them later. */
+  online: boolean;
+  options: Options;
+  /** The names of the players in the current match, by their number. */
+  names: string[] = [];
+  play: HostPlay | null = null;
+  playing = false;
+  /** Whether bots keep the teams equal. */
+  even: boolean;
+  private places: Place[];
+  private waiting: Person[] = [];
+  private inMatch: Place[] = []; // by the number of the player
+  private banned = new Set<string>();
+  private wasIn = new Map<string, { team: number; browser: string }>(); // where somebody was who has left, by their token
+  private game = 0; // number of the current match, so that late messages from the one before are ignored
+  private sent = 0; // counts lists, because they can overtake each other
+  private rulesSince = 0; // the first list with the current options
+  private stoppedGame = 0; // the last match that ended before anybody won
+  private hidden = false; // whether the host looks at another window
+  private seed: Seed;
+  private on: LobbyEvents;
+
+  /** sizes: players of both teams to begin with, filled up with bots. */
+  constructor(name: string, options: Options, sizes: [number, number], online: boolean, seed: Seed, on: LobbyEvents) {
+    this.online = online;
+    this.options = options;
+    this.seed = seed;
+    this.on = on;
+    this.places = [{ team: 0, name: cleanName(name) || 'Host', person: null }];
+    this.even = sizes[0] === sizes[1];
+    sizes.forEach((n, team) => { while (this.size(team) < n) this.seatBot(team); });
+  }
+
+  get state(): LobbyState { return this.stateFor(null); }
+  get people(): Person[] { return this.places.flatMap((p) => p.person ?? []); }
+  /** Whether anybody else is here, also somebody who waits. */
+  get hasGuests(): boolean { return this.people.length + this.waiting.length > 0; }
+  size(team: number): number { return this.places.filter((p) => p.team === team).length; }
+  get sizes(): [number, number] { return [this.size(0), this.size(1)]; }
+  get canStart(): boolean { return !this.playing && this.sizes.every((n) => n > 0); }
+  get allReady(): boolean { return this.people.every((p) => p.ready); }
+  isBot(i: number): boolean { return i > 0 && !this.places[i].person; }
+
+  // ---------- Guests ----------
+  receive(m: Message, link: LobbyLink): void {
+    const person = [...this.people, ...this.waiting].find((p) => p.link === link);
+    if (m.t === 'hello') { if (!person) this.welcome(m, link); return; }
+    if (!person) return;
+    if (!['away', 'name', 'set'].includes(m.t)) { this.play?.receive(m, link); return; }
+    if (!(Number(m.k) > (person.asked[m.t] ?? 0))) return;
+    person.asked[m.t] = Number(m.k);
+    if (m.t === 'away') { person.away = m.v === true; this.play?.stutter.pause(); if (this.waiting.includes(person)) this.changed(); }
+    else if (m.t === 'name') this.rename(m.name, person);
+    else {
+      const place = this.places.find((p) => p.person === person);
+      if (!place || this.playing) return;
+      if (m.other === true) this.switchTeam(this.places.indexOf(place));
+      // Ready counts only for the options the guest has seen.
+      if (typeof m.ready === 'boolean') person.ready = m.ready && Number(m.seen) >= this.rulesSince;
+      this.changed();
+    }
+  }
+
+  private welcome(m: Message, link: LobbyLink): void {
+    if (!fits(m.v)) { link.close('version'); return; }
+    const [token, browser] = [m.token, m.browser].map((x) => (typeof x === 'string' ? x.slice(0, 40) : ''));
+    if (token && this.banned.has(token)) { link.close('removed'); return; }
+    // The page was loaded again before the old connection has noticed its end, or the tab was copied. The newest one counts.
+    // Another tab of the same browser is another player, unless the one before has crashed: that says no goodbye, but is silent.
+    const here = [...this.people, ...this.waiting], other = token && browser && !this.wasIn.has(token);
+    const old = token && here.find((p) => p.token === token) || other && here.find((p) => p.browser === browser && p.link.silence > 3);
+    if (old) { this.left(old.link); old.link.close('elsewhere'); }
+    // When another tab of this browser already waits for a place, the start of the next fight decides, see next.
+    if (token && browser && !this.wasIn.has(token) && !this.waiting.some((p) => p.browser === browser && !this.placeOf(p))) this.follow(token, browser);
+    // Whoever has a place in the match gets it in any case. When it ends, there may be one person too many, see finish.
+    if (!this.placeOf({ token }) && this.people.length + this.waiting.length >= MOST_PEOPLE - 1) { link.close('full'); return; }
+    const person: Person = { link, away: m.away === true, name: '', wish: cleanName(m.name) || 'Friend', token, browser, ready: false, asked: {} }, back = this.placeOf(person);
+    person.name = this.free(person.wish, back, back?.gone);
+    if (this.playing) this.waiting.push(person); else this.seat(person);
+    this.changed();
+  }
+
+  /** Hands over what is kept for a tab that is gone to another tab of the same browser. A place in the match goes before a team in the lobby. */
+  private follow(token: string, browser: string): void {
+    const here = [...this.people, ...this.waiting].map((p) => p.token);
+    const gone = [...this.wasIn].filter(([t, was]) => was.browser === browser && !here.includes(t)).reverse();
+    const found = gone.find(([t]) => this.placeOf({ token: t })) ?? gone[0];
+    if (found) this.hand(found[0], token);
+  }
+  private hand(before: string, token: string): void {
+    const was = this.wasIn.get(before), place = this.placeOf({ token: before });
+    if (place) place.gone!.token = token;
+    this.wasIn.delete(before);
+    if (was) this.wasIn.set(token, was);
+  }
+  /** Other tabs that get back the place of a tab that is gone go on with its team, and may have the name that was kept for it. */
+  private settle(next: Map<Person, Place>): void {
+    for (const [person, place] of next) if (place.gone && this.owns(person, place.gone)) { this.hand(place.gone.token, person.token); person.name = this.free(person.wish, person, place, place.gone); }
+  }
+
+  /** Call when a connection has ended. */
+  left(link: LobbyLink): void {
+    const place = this.places.find((p) => p.person?.link === link);
+    this.waiting = this.waiting.filter((p) => p.link !== link);
+    if (place) {
+      const id = this.playing ? this.inMatch.indexOf(place) : -1, { name, team } = place, person = place.person!;
+      this.wasIn.delete(person.token); // so that the newest is always the last
+      if (person.token) this.wasIn.set(person.token, { team, browser: person.browser });
+      place.person = null;
+      if (id >= 0) {
+        this.play!.leave(link);
+        place.name = `Bot (${name})`;
+        place.gone = person;
+        person.name = name; // the one of this match, also when they have changed it since the start
+      } else if (this.even) place.name = this.botName(); else this.places.splice(this.places.indexOf(place), 1);
+      this.changed();
+      this.on.left(name);
+    } else this.changed();
+  }
+
+  /** The place in the match that is kept for this person. Only the token tells, so it never goes to other guests. */
+  private placeOf({ token }: { token: string }): Place | undefined { return token ? this.places.find((p) => p.gone?.token === token) : undefined; }
+
+  /** Whether a place is kept for this tab, or for another one of the same browser. */
+  private owns({ token, browser }: Person, gone: Person): boolean { return !!token && !!gone.token && (gone.token === token || !!browser && gone.browser === browser); }
+
+  /**
+   * Who of those who wait takes over which bot at the next fight: first the same tab again, then another tab of the same browser, then new people
+   * in the order they came. kept: whether places that are kept may go to anybody but the same tab.
+   */
+  private next(kept = true): Map<Person, Place> {
+    const next = new Map<Person, Place>();
+    for (const p of this.waiting) { const own = this.placeOf(p); if (own) next.set(p, own); }
+    if (kept) for (const p of this.waiting) {
+      const own = !next.has(p) && this.places.find((x) => x.gone && this.owns(p, x.gone) && ![...next.values()].includes(x));
+      if (own) next.set(p, own);
+    }
+    for (const p of this.waiting) {
+      // A match of two would stand still for somebody new who looks at another window.
+      if (next.has(p) || p.away && this.inMatch.length === 2) continue;
+      const taken = [...next.values()], bots = this.teamsFor(p, taken).flatMap((t) => this.botsIn(t, taken));
+      // A place that is kept for somebody only when there is no other bot.
+      const bot = bots.find((b) => !b.gone) ?? (kept ? bots[0] : undefined);
+      if (bot) next.set(p, bot);
+    }
+    return next;
+  }
+
+  /** People who wait take over from bots, with everything that these players have by now. */
+  private giveBack(): void {
+    // Later in the introduction a kept place stays kept, so that whoever loads the page again has at least until the next fight.
+    const { phase, phaseT } = this.play!.match, begins = !phaseT && (phase === 'intro' || ROUND.intro <= 0), next = this.next(begins);
+    if (!next.size) return;
+    this.settle(next);
+    this.waiting = this.waiting.filter((p) => !next.has(p));
+    const news: [string[], string[]] = [[], []];
+    for (const [person, place] of next) {
+      const fresh = this.placeOf(person) !== place;
+      if (fresh && place.gone) this.wasIn.delete(place.gone.token); // whose place this was is somebody new from now on
+      const name = fresh ? person.name : place.gone!.name; // the one of this match, also when they have another one now
+      Object.assign(place, { person, name, gone: undefined });
+      this.play!.join(this.inMatch.indexOf(place), person);
+      news[Number(fresh)].push(name);
+    }
+    this.changed();
+    this.on.back(...news);
+  }
+
+  /**
+   * Changes the name of a guest, or of the host. A match keeps the names it has started with, also for whoever comes back:
+   * then the new one counts from the next lobby on.
+   */
+  rename(to: unknown, person: Person | null = null): void {
+    const name = cleanName(to), place = person ? this.places.find((p) => p.person === person) : this.places[0], back = person ? this.placeOf(person) : undefined;
+    if (!name) return;
+    const free = this.free(name, person, place, back, back?.gone);
+    if (person) Object.assign(person, { name: free, wish: name });
+    if (place && !this.playing) place.name = free;
+    this.changed();
+  }
+
+  /** Everything with a name: somebody can have another one in the match than afterwards. */
+  private get named(): { name: string }[] { return [...this.places, ...this.waiting, ...this.people, ...this.places.flatMap((p) => p.gone ?? [])]; }
+  /** The same name twice gets a number. own: what belongs to the same person, and does not count. */
+  private free(name: string, ...own: ({ name: string } | null | undefined)[]): string {
+    const taken = this.named.filter((p) => !own.includes(p)).map((p) => p.name);
+    let free = name;
+    for (let n = 2; taken.includes(free); n++) free = `${[...name].slice(0, NAME_LENGTH - 2).join('')} ${n}`;
+    return free;
+  }
+
+  /** The bots of a team, without those that somebody is about to take over. */
+  private botsIn(team: number, taken: Place[] = []): Place[] { return this.places.filter((p, i) => p.team === team && this.isBot(i) && !taken.includes(p)); }
+  /** Both teams, first the one that this person had before, or else the one with fewer people. */
+  private teamsFor({ token }: Person, taken?: Place[]): number[] {
+    const before = this.wasIn.get(token)?.team, humans = (team: number): number => this.size(team) - this.botsIn(team, taken).length;
+    return [1, 0].sort((a, b) => Number(b === before) - Number(a === before) || humans(a) - humans(b) || this.size(a) - this.size(b));
+  }
+
+  /** In the place of a bot if there is one. False when both teams are full of people. */
+  private seat(person: Person): boolean {
+    const team = this.teamsFor(person).find((t) => this.botsIn(t).length || this.size(t) < TEAM_SIZE);
+    if (team === undefined) return false;
+    const [place] = this.botsIn(team);
+    if (place) Object.assign(place, { person, name: person.name }); else this.places.push({ team, name: person.name, person });
+    if (this.even) this.level();
+    return true;
+  }
+
+  // ---------- What the host can change ----------
+  setOptions(o: Options): void {
+    this.options = cleanOptions(o);
+    this.rulesSince = this.sent + 1;
+    for (const p of this.people) p.ready = false;
+    this.changed();
+  }
+
+  /** Moves a player to the other team, if there is room. */
+  switchTeam(i: number): boolean {
+    const p = this.places[i], team = 1 - p.team;
+    // A bot in a full team makes room.
+    const swap = this.size(team) < TEAM_SIZE ? null : this.places.find((q, k) => q.team === team && this.isBot(k));
+    if (swap === undefined) return false;
+    if (swap) swap.team = p.team;
+    p.team = team;
+    if (this.isBot(i)) this.even = false; else if (this.even) this.level();
+    this.changed();
+    return true;
+  }
+
+  /** Adds a bot to a team. Then the host decides about the size of the teams. */
+  addBot(team: number): void {
+    if (this.size(team) >= TEAM_SIZE) return;
+    this.even = false;
+    this.seatBot(team);
+    this.changed();
+  }
+
+  /** Takes a bot away, or sends a guest away for good. */
+  remove(i: number): void {
+    const { person } = this.places[i];
+    if (person) {
+      if (person.token) this.banned.add(person.token);
+      person.browser = ''; // whoever comes in another tab after that is somebody new
+      this.left(person.link);
+      person.link.close('removed');
+    } else if (i > 0) {
+      this.even = false;
+      this.places.splice(i, 1);
+      this.changed();
+    }
+  }
+
+  /** Brings both teams to this size with bots. People stay. */
+  fill(size: number): void {
+    for (const team of [0, 1]) {
+      for (let i = this.places.length - 1; i > 0 && this.size(team) > size; i--) if (this.places[i].team === team && this.isBot(i)) this.places.splice(i, 1);
+      while (this.size(team) < size) this.seatBot(team);
+    }
+    this.even = true;
+    this.level();
+    this.changed();
+  }
+
+  shuffle(): void {
+    const rng = makeRng(this.seed()), teams = this.places.map((p) => p.team);
+    for (const p of this.places) [p.team] = teams.splice(Math.floor(rng() * teams.length), 1);
+    this.changed();
+  }
+
+  private botName(): string { return BOT_NAMES.find((n) => !this.named.some((p) => p.name === n)) ?? 'Bot'; }
+  private seatBot(team: number): void { this.places.push({ team, name: this.botName(), person: null }); }
+
+  /** Makes the teams equal: moves a bot, takes one away or adds one. */
+  private level(): void {
+    for (const big of [0, 1]) {
+      const people = (team: number): number => this.places.filter((p, i) => p.team === team && !this.isBot(i)).length;
+      while (this.size(big) > this.size(1 - big)) {
+        const i = this.places.reduce((last, p, k) => (p.team === big && this.isBot(k) ? k : last), 0);
+        if (i > 0 && this.size(big) > this.size(1 - big) + 1) this.places[i].team = 1 - big;
+        else if (i > 0 && this.size(1 - big) >= Math.max(1, people(big))) this.places.splice(i, 1); else this.seatBot(1 - big);
+      }
+    }
+  }
+
+  // ---------- The match ----------
+  start(): boolean {
+    if (!this.canStart) return false;
+    // The host first, then the teams in turn, so that neither team always moves first.
+    const own = this.places.filter((p) => p.team === this.places[0].team), others = this.places.filter((p) => !own.includes(p));
+    this.inMatch = Array.from({ length: TEAM_SIZE }, (_, i) => [own[i], others[i]]).flat().filter((p) => p);
+    // With several fun modifiers the order is a surprise.
+    const rng = makeRng(this.seed()), left = [...this.options.fun ?? []], fun = [...left].map(() => left.splice(Math.floor(rng() * left.length), 1)[0]);
+    // Alone nobody waits, so there is all the time in the world to pick. Online somebody can join during the match.
+    const rules = cleanRules({ ...(this.online ? {} : { pickTime: 0 }), ...this.options, fun, teams: this.inMatch.map((p) => p.team) });
+    this.game++;
+    this.playing = true;
+    for (const p of this.people) p.ready = false;
+    const play = new HostPlay(rules, this.game, this.seed, this.inMatch.slice(1).map((p) => p.person));
+    play.open = () => this.giveBack();
+    play.over = () => {
+      for (const p of this.people) p.link.send({ t: 'end', g: this.game, rows: play.tally.rows });
+      this.finish();
+      this.on.rows(play.tally.rows);
+    };
+    play.stutters = () => this.changed();
+    this.play = play;
+    this.changed();
+    this.on.start(play);
+    return true;
+  }
+
+  /** Ends the match for everybody before it is decided. */
+  stop(): void {
+    if (!this.playing) return;
+    this.play = null;
+    this.stoppedGame = this.game;
+    this.finish();
+    this.on.stopped();
+  }
+
+  private finish(): void {
+    this.playing = false;
+    // Whoever still has a place goes first, then who was here before, or somebody new could take the place in their team.
+    this.settle(this.next());
+    const first = new Map(this.waiting.map((p) => [p, this.placeOf(p) ? 2 : Number(this.wasIn.has(p.token))]));
+    // Bots that played on for somebody are normal bots again, and who has waited gets a place.
+    for (const p of this.places) {
+      if (p.gone) Object.assign(p, { name: this.botName(), gone: undefined });
+      if (p.person) p.name = p.person.name;
+    }
+    for (const p of [...this.people, ...this.waiting]) this.rename(p.wish, p); // a number is only needed while the name is taken
+    for (const p of this.waiting.splice(0).sort((a, b) => first.get(b)! - first.get(a)!)) if (!this.seat(p)) p.link.close('full');
+    this.changed();
+  }
+
+  /** Why the match has to wait, or null. In larger matches a bot plays until the guest is back. */
+  get waitFor(): 'away' | 'silent' | null {
+    const people = this.inMatch.flatMap((p) => p.person ?? []);
+    if (people.length !== 1 || this.inMatch.length > 2) return null;
+    return people[0].away ? 'away' : people[0].link.silence > 3 ? 'silent' : null;
+  }
+
+  /** Tells the guests that the host looks at another window, or is back. */
+  away(v: boolean): void {
+    this.play?.stutter.pause();
+    this.hidden = v;
+    this.changed();
+  }
+
+  private stateFor(to: Person | null): LobbyState {
+    const bad = (i: number): boolean => this.playing && !this.isBot(i) && !!this.play?.stutter.has(this.inMatch.indexOf(this.places[i]));
+    const seats = this.places.map(({ team, name, person }, i): Seat => ({ name, team, kind: i ? (person ? 'guest' : 'bot') : 'host', ready: !!person?.ready, ping: person?.link.ping ?? 0, stutters: bad(i) }));
+    const next = this.next(), place = to ? next.get(to) : undefined, again = !!to && !!place?.gone && this.owns(to, place.gone), team = place?.team ?? null, [back, joins] = again ? [team, null] : [null, team];
+    return { seats, me: to ? this.places.findIndex((p) => p.person === to) : 0, options: this.options, playing: this.playing, back, joins, waiting: this.waiting.filter((p) => !next.has(p)).map((p) => p.name), score: this.play?.match.score ?? [0, 0], away: this.hidden };
+  }
+  private runningFor(to: Person): Running | null {
+    const you = this.playing ? this.inMatch.findIndex((p) => p.person === to) : -1;
+    return you < 0 ? null : { g: this.game, you, rules: this.play!.match.rules, names: this.names };
+  }
+
+  /** Sends the list to everybody. Call now and then, so that the delays on it are fresh. */
+  changed(): void {
+    this.sent++;
+    if (this.playing) this.names = this.inMatch.map((p) => p.name);
+    for (const p of [...this.people, ...this.waiting]) p.link.send({ t: 'lobby', n: this.sent, stopped: this.stoppedGame, match: this.runningFor(p), ...this.stateFor(p) });
+    this.on.changed();
+  }
+}

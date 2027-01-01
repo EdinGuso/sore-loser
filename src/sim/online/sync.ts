@@ -16,7 +16,7 @@ import { SHORT } from './stutter.ts';
  *   at once, and bullets appear where they will be when the guest's reaction reaches the host.
  * - All other players, and the bullets that cannot hit the guest, are shown a bit after the newest state (see
  *   GuestSync.follow). Each command says at which step, and the host lets the guest's shots start back
- *   there (see Match.catchUp). So both sides hit what they see, and both see enemy bullets already on
+ *   there (see catchUp in match/bullets.ts). So both sides hit what they see, and both see enemy bullets already on
  *   their way.
  * - Every guest has its own HostSync with its own commands and delay. Guests know nothing of each other.
  * This file knows nothing about the actual connection, so it can be tested without one.
