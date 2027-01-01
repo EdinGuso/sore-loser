@@ -55,8 +55,8 @@ export class Match {
   predict = false;
   /** The arenas of the next fights. */
   arenas: number[] = [];
-  /** Switcheroo: who changes places at the end of the step, with the caught bullet. */
-  swaps: [Player, Player, Bullet][] = [];
+  /** Switcheroo: who changes places at the end of the step, with the caught bullets. */
+  swaps: [Player, Player, Bullet[]][] = [];
   /** Bullets that others have broken into. They fly from the next step on. */
   born: Bullet[] = [];
   lag: number[];
@@ -218,7 +218,7 @@ export class Match {
     }
     this.separate(only);
     stepBullets(this, only);
-    for (const [a, b, bullet] of this.swaps) swapPlaces(this, a, b, bullet);
+    for (const [a, b, bullets] of this.swaps) swapPlaces(this, a, b, bullets);
     this.swaps = [];
     // The guest does this by itself too. Otherwise it would show its first jump only after the host has told of the start, or never.
     if (this.phase === 'countdown' && this.phaseT >= ROUND.countdown) {

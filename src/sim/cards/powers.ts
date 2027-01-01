@@ -19,7 +19,7 @@ export const FX = [
   'pep', 'pepT', // Pep Talk: how many copies of it
   'fly',
   'wrap', // hits that Bubble Wrap still softens
-  'fed', // 1 when this block has already healed
+  'fed', 'swapped', // 1 when this block has already healed, or changed places
   'ghost', 'ghosted', 'ghostBy', // ghosted: 1 when used in this fight. ghostBy: number of the player who did it + 1
   'angle', 'moon', // until the next one
   'lap', // 1 when the last fight was won
@@ -124,21 +124,32 @@ export function onCatch(m: Match, p: Player, b: Bullet, from: Player): void {
     }
     m.effect('pep', p, centre(p));
   }
-  if (s.swap && from !== p && solid(from) && !m.swaps.some(([a]) => a === p)) m.swaps.push([p, from, b]);
+  const swap = m.swaps.find(([a, q]) => a === p && q === from);
+  if (swap) swap[2].push(b);
+  else if (s.swap && !fx.swapped && from !== p && solid(from)) {
+    fx.swapped = 1;
+    m.swaps.push([p, from, [b]]);
+  }
 }
 
-/** Two players change places, and the caught bullet flies on from the new one. */
-export function swapPlaces(m: Match, a: Player, b: Player, bullet: Bullet): void {
+/** Two players change places, and the bullets caught in this step fly on from the new one, side by side. */
+export function swapPlaces(m: Match, a: Player, b: Player, bullets: Bullet[]): void {
   if (!a.alive || !b.alive) return;
   const was = copy(a.pos);
   m.effect('swap', a, centre(a), centre(b));
+  // Do Not Disturb has thrown them: they fly on, away from the new place of its owner.
+  const flies = a.stats.shove ? v3(-b.vel.x, b.vel.y, -b.vel.z) : v3();
   m.moveTo(a, b.pos);
   m.moveTo(b, was);
-  const speed = len(bullet.vel), from = centre(a), way = norm(sub(centre(b), from));
-  if (!speed) return; // on its way back to a delayed player it already sticks to a wall
-  bullet.pos = add(from, way, 1.2);
-  bullet.prev = copy(bullet.pos);
-  bullet.vel = scale(norm(lob(sub(centre(b), bullet.pos), speed, fallOf(m, bullet))), speed);
+  b.vel = flies;
+  const from = centre(a), way = norm(sub(centre(b), from)), side = norm(v3(-way.z, 0, way.x)), n = bullets.length;
+  bullets.forEach((x, i) => {
+    const speed = len(x.vel);
+    if (!speed) return; // on its way back to a delayed player it already sticks to a wall
+    x.pos = add(add(from, way, 1.2), side, (i - (n - 1) / 2) * Math.min(0.2, 0.6 / (n - 1))); // no wider than a player, who has room there
+    x.prev = copy(x.pos);
+    x.vel = scale(norm(lob(sub(centre(b), x.pos), speed, fallOf(m, x))), speed);
+  });
 }
 
 /** Whether a hit of this bullet is one for the cards of its maker. Of what cards make, only the small ones of Family Pack. */
@@ -226,11 +237,11 @@ export function onLand(m: Match, p: Player, speed: number): void {
 /** How fast a bullet falls. Neither the option for gravity nor light air changes it, and what is steered does not fall. */
 export function fallOf(m: Match, b: Bullet): number {
   if (b.homing > 0 || b.back === 2) return 0;
-  return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child ? 1 : m.players[b.by].stats.gravity);
+  return b.look === LOOK.piano ? POWER.pianoFall : GUN.bulletGravity * (b.child && b.look !== LOOK.kept ? 1 : m.players[b.by].stats.gravity);
 }
 
-/** Whether this player's Rush Hour slows this bullet down. */
-export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
+/** Whether this player's Rush Hour slows this bullet down. Only what flies: slime, an open Vacuum Cleaner and a waiting echo would just stay longer. */
+export const slows = (m: Match, p: Player, b: Bullet): boolean => p.stats.rush > 0 && (b.mode === MODE.fly || b.mode === MODE.hoover) && p.alive && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.rushReach;
 /** How much of a step a bullet flies. */
 export const flow = (m: Match, b: Bullet): number => (m.players.some((p) => slows(m, p, b)) ? POWER.rushSpeed : 1);
 
