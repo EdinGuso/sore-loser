@@ -33,7 +33,8 @@ export function ruleChecker(m: Match): () => string[] {
       const speed = hypot(b.vel.x, b.vel.y, b.vel.z);
       rule([b.pos.x, b.pos.y, b.pos.z, speed, b.damage, b.life, b.size].every(Number.isFinite) && b.damage >= 0 && b.life > 0, `a bullet of player ${b.by} has a broken number`);
       rule(speed < 4100, `a bullet of player ${b.by} flies with ${speed} m/s`);
-      rule(!b.child || ((b.homing === 0 || b.look === LOOK.kept) && b.blast === 0 && b.pierce === 0 && b.back === 0), 'the bullet of a card has cards itself');
+      const kid = b.look === LOOK.kid, s = m.players[b.by].stats; // the small ones of Family Pack have three cards of their maker
+      rule(!b.child || ((b.homing === 0 || b.look === LOOK.kept || (kid && b.homing <= s.homing)) && (b.blast === 0 || (kid && (s.blast > 0 || s.cling > 0))) && b.pierce === 0 && b.back === 0), 'the bullet of a card has cards itself');
     }
     rule(standing === last || last === '' || (m.phase === 'fightOver' && m.phaseT === 0), 'the score changed outside the end of a fight');
     rule(standing === last || last === '' || (up.size === 1 && up.has(m.winner!)), 'a point although nobody won');

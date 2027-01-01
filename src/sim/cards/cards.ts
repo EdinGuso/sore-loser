@@ -27,7 +27,7 @@ type Value = keyof ReturnType<typeof base>;
 export type Stats = ReturnType<typeof base> & { fireInterval: number };
 
 /** What Last Word makes of the last bullet of a normal magazine. */
-export const LAST_WORD = Number((1 + POWER.lastMore * (GUN.ammo - 1)).toFixed(1));
+export const LAST_WORD = Number((1 + POWER.lastMore * GUN.ammo).toFixed(1));
 /** Values where less is better. */
 const LOW: Value[] = ['reload', 'size', 'blockCooldown', 'field', 'spread'];
 
@@ -134,6 +134,10 @@ export function statsFor(cards: CardId[]): Stats {
     s.damage *= POWER.oneDamage * (1 + POWER.oneMore * Math.max(0, s.ammo - GUN.ammo));
     s.reload /= Math.max(1, s.rate);
     s.ammo = 1;
+  }
+  if (s.last && s.ammo <= 1) { // with one bullet, every shot is the last one, so Last Word belongs to the gun itself
+    for (let i = 0; i < s.last; i++) s.damage *= 1 + POWER.lastMore;
+    s.bulletSize *= POWER.lastSize;
   }
   limit(s);
   if (s.one) s.reload = Math.max(s.reload, s.fireInterval); // the next shot cannot come sooner, and the receipts say so

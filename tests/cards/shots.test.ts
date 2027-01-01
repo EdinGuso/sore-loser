@@ -212,13 +212,14 @@ function atFloor(cards: CardId[], steps = 6): Match {
   return m;
 }
 
-test('Family Pack: three small ones at a wall, which go on without other cards but keep bouncing, like the large one', () => {
-  const m = atFloor(['pack', 'bounce', 'boom']), small = m.bullets.filter((b) => b.child);
-  assert.deepEqual([small.length, m.bullets.length], [3, 4]);
-  assert.ok(small.every((b) => b.look === LOOK.kid && b.child && !b.blast && b.bounces === 1 && b.vel.y > 0 && b.damage < GUN.damage));
+test('Family Pack: five small ones at a wall, half as strong, which bounce and explode like the large one but pierce nothing and do not come back', () => {
+  const m = atFloor(['pack', 'bounce', 'boom', 'pierce', 'back']), small = m.bullets.filter((b) => b.child);
+  assert.deepEqual([small.length, m.bullets.length], [5, 6]);
+  const s = m.players[0].stats;
+  assert.ok(small.every((b) => b.look === LOOK.kid && b.blast === s.blast && b.bounces === 1 && !b.pierce && !b.back && b.vel.y > 0 && Math.abs(b.damage - s.damage / 2) < 1e-9));
   assert.ok(m.events.some((e) => e.type === 'explode'));
-  assert.equal(new Set(m.bullets.map((b) => b.id)).size, 4);
-  assert.equal(atFloor(['pack', 'pack']).bullets.length, 6);
+  assert.equal(new Set(m.bullets.map((b) => b.id)).size, 6);
+  assert.equal(atFloor(['pack', 'pack']).bullets.length, 10);
 });
 
 test('Clingy: sticks, waits for an opponent, and goes off at the end, however many there are', () => {

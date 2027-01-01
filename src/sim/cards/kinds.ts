@@ -35,7 +35,7 @@ export const KINDS = {
     rare: { more: { bulletSpeed: 1.6, damage: 0.6 }, plus: { ammo: -2 }, less: { rate: 0.55, gravity: 0 } },
   },
   last: {
-    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last', not: ['one'],
+    name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last',
     rare: { plus: { last: 1 } },
   },
   echo: {
@@ -75,7 +75,7 @@ export const KINDS = {
   },
   pack: {
     name: 'Family Pack', text: 'Bring the kids.', color: '#ffa8c8', group: 'bullet', main: 'pack',
-    epic: { plus: { pack: 3 }, more: { damage: 0.2 } },
+    epic: { plus: { pack: 5 }, more: { damage: 0.2 } },
   },
   cling: {
     name: 'Clingy', text: 'Please do not go.', color: '#8be04a', group: 'bullet', main: 'cling', max: 1,
@@ -227,7 +227,7 @@ export const KINDS = {
     legendary: { plus: { sore: 1 }, more: { damage: 0.25 } },
   },
   one: {
-    name: 'One and Done', text: 'Say it once. Say it loud.', color: '#ffd23d', group: 'gun', main: 'one', max: 1, not: ['last', 'cheque'],
+    name: 'One and Done', text: 'Say it once. Say it loud.', color: '#ffd23d', group: 'gun', main: 'one', max: 1,
     legendary: { plus: { one: 1 }, less: { reload: 0.8 } },
   },
   angle: {
@@ -243,7 +243,7 @@ export const KINDS = {
     legendary: { plus: { moon: 1 } },
   },
   cheque: {
-    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1, not: ['one'],
+    name: 'Blank Cheque', text: 'Somebody will pay for this.', color: '#7dffb0', group: 'gun', main: 'cheque', max: 1,
     legendary: { plus: { cheque: 1 }, more: { damage: 0.35 } },
   },
   vacuum: {

@@ -28,7 +28,7 @@ export interface Bullet {
   id: number; owner: number; pos: V3; prev: V3; vel: V3; damage: number; size: number;
   bounces: number; homing: number; blast: number; life: number;
   by: number; // who fired it. owner changes when it is blocked
-  child: boolean; // made by a card, and triggers no other card
+  child: boolean; // made by a card, and triggers no other card, see LOOK.kid for the one exception
   look: number; // what kind of shot it was, only for the picture
   pierce: number; skip: number; // things it can still go through, and the player it went through last or -1. Of a piano that hangs: the player below it
   back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
@@ -36,7 +36,7 @@ export interface Bullet {
   thrown: number; // how often a shield has thrown it back
   first?: number; // of a copy: number of the bullet that was fired. Only for the tally and not sent
 }
-/** Values of Bullet.look. */
+/** Values of Bullet.look. kid: a small one of Family Pack, which has Boom, Clingy and Seeker of its maker and counts as a hit. */
 export const LOOK = { normal: 0, lucky: 1, unlucky: 2, last: 3, paid: 4, kept: 5, kid: 6, piano: 7, sale: 8 };
 /** Values of Bullet.mode. stuck: on a wall, Clingy. hole and hoover: Vacuum Cleaner, open and on the way. wait: Echo Chamber. hang: Special Delivery, before it falls. */
 export const MODE = { fly: 0, stuck: 1, hole: 2, wait: 3, hoover: 4, hang: 5 };

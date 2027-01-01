@@ -2,6 +2,21 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.38.0 (2027-01-01)
+
+Three cards to try out in real matches (owner). Each one is a commit of its own, so that it can be taken back alone. Numbers are in docs/research/cards.md.
+
+- Last Word: the last bullet does half a shot more for each bullet of the gun, 4 times the damage with 6, and is 3 times as large. It was the weakest of the rare cards that were measured. 33% more damage on average was the first idea and left it as weak as before. Also tried: a hit that loads the gun, and the last third of the bullets with double damage. Neither brought more than the size, and the size is what one sees.
+  More copies multiply the damage, not the size, or two would already fill a door.
+- Last Word goes together with One and Done: every shot is the last one, with 1.5 times the damage and 3 times as large. This takes back a decision of 0.15.0, that Last Word is not offered to somebody with only one bullet because no other bullet makes it stronger. Without One and Done that still counts, for whoever has three Straight Answers.
+  The factor stands in the values of the player and not in the shot, because it counts for every shot. So the papers show the real damage, and everything that takes a part of a shot takes it from that.
+- One and Done goes together with Blank Cheque, and the shots that cost health are as loud as the others. A version with small shots of a third of the damage was tried: it needs a rule and a sentence of its own, and the owner wants to feel the loud one first.
+- Family Pack: five small ones instead of three, and they take over Boom, Clingy and Seeker of the shooter. It was the weakest epic card, and its small ones hit with 2 of 100 real shots. Small ones that always steer a little would be as strong, but feel like cheating (owner).
+  The blasts of small ones push with 30% of the usual force (owner) and hurt as much as always. With all of it, whoever shot at the foot of a wall with Boom flew 23 m high, because five go off at once there, and enemies beside a wall flew through the arena.
+  Each small one explodes only once and sticks only once. Without that, the wildest builds make a quarter more explosions. As slime it stays for good and does not bounce on, because a second slime of a small one is more than one can follow.
+  When somebody has 140 bullets in the air, the oldest small ones make room first. The newest went until now, so with slime the new ones would have disappeared at once.
+- A very large bullet of a very small player began inside the wall beside them and flew through it. It happened with two epic Big Shots and two Fun Size, and Last Word would have made it less rare.
+
 ## 0.37.0 (2027-01-01)
 
 Cards that got in each other's way (owner). All 1,711 pairs of the 59 cards were looked at: where one took something away from the other, both do their part now. Numbers are in docs/research/cards.md, what happens when cards meet is in docs/play/rules.md.

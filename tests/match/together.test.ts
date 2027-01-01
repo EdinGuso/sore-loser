@@ -176,7 +176,7 @@ test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other c
 });
 
 test('a guest shoots as the host says at any delay and across reloads: which shots are a Vacuum Cleaner, paid with health, or come sooner', () => {
-  for (const cards of [['vacuum', 'reload.r'], ['vacuum', 'cheque'], ['vacuum', 'one', 'rapid.e', 'reload.r']] as CardId[][]) for (const delay of [0, 5]) {
+  for (const cards of [['vacuum', 'reload.r'], ['vacuum', 'cheque'], ['vacuum', 'one', 'cheque'], ['vacuum', 'one', 'rapid.e', 'reload.r']] as CardId[][]) for (const delay of [0, 5]) {
     const o = online(delay), seen = [new Map<number, number>(), new Map<number, number>()], start = o.host.save();
     start.players[1].cards = cards;
     o.host.load(start);
@@ -189,6 +189,21 @@ test('a guest shoots as the host says at any delay and across reloads: which sho
     const [host, guest] = seen, vacuums = [...host.values()].filter((x) => x % 100 === MODE.hoover).length;
     assert.equal([...host.values()].some((x) => x >= 100 * LOOK.paid && x < 100 * (LOOK.paid + 1)), cards.includes('cheque'));
     assert.ok(vacuums > 2 && reloads > 2, `${vacuums} vacuums, ${reloads} reloads`);
+    for (const [id, shot] of host) assert.equal(guest.get(id), shot, `${cards}, delay ${delay}, bullet ${id}`);
+  }
+});
+
+test('host and guest agree on which shot is the last one, how large it is and how hard it hits', () => {
+  for (const cards of [['last', 'mag'], ['one', 'last', 'loyal']] as CardId[][]) for (const delay of [0, 3, 6]) {
+    const o = online(delay), start = o.host.save(), seen = [new Map<number, string>(), new Map<number, string>()];
+    start.players[1].cards = cards;
+    o.host.load(start);
+    for (let i = 0; i < 700; i++) {
+      o.step({ ...idleCmd(), aim: v3(0, 90, 0), fire: true });
+      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, `${b.look} ${b.size.toFixed(4)} ${b.damage.toFixed(3)}`); }));
+    }
+    const [host, guest] = seen, large = [...host.values()].filter((x) => x.startsWith(`${LOOK.last} `)).length;
+    assert.ok(large > 1 && (large === host.size) === (cards[0] === 'one'), `${large} of ${host.size}`);
     for (const [id, shot] of host) assert.equal(guest.get(id), shot, `${cards}, delay ${delay}, bullet ${id}`);
   }
 });
@@ -276,10 +291,10 @@ test('Clingy rides on what moves, and goes off when the glass under it breaks', 
 test('Boomerang Tax with Family Pack and Clingy: the small ones fly off, a slime stays, and the bullet comes back', () => {
   const m = fightIn('Crossing', [['back', 'pack']], []), b = drop(m, m.boxes[0]);
   for (let n = 0; n < 5; n++) { away(m); wait(m); }
-  assert.deepEqual([b.back, m.bullets.filter((x) => x.look === LOOK.kid).length], [2, 3]);
+  assert.deepEqual([b.back, m.bullets.filter((x) => x.look === LOOK.kid).length], [2, 5]);
   const n = fightIn('Crossing', [['back', 'pack', 'cling']], []), c = drop(n, n.boxes[0]);
   for (let k = 0; k < 5; k++) { away(n); wait(n); }
-  assert.deepEqual([c.mode, c.back, n.bullets.length, n.bullets.filter((x) => x.mode === MODE.stuck).length], [MODE.fly, 2, 5, 1]);
+  assert.deepEqual([c.mode, c.back, n.bullets.length, n.bullets.filter((x) => x.mode === MODE.stuck).length], [MODE.fly, 2, 7, 1]);
 });
 
 test('a ghost neither burns, naps nor sets anything off, and Vacuum Cleaner lets it go', () => {
