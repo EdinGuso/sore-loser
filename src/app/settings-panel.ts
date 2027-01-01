@@ -15,11 +15,12 @@ import { rename, updatePhase } from './loop.ts';
 
 // ---------- Personal settings ----------
 /** Volume and mouse are in the pause too. */
-const SLIDERS = [...document.querySelectorAll<HTMLInputElement>('[data-of]')].map((e) => ({ e, of: e.dataset.of as 'volume' | 'effects' | 'music' | 'mouse' | 'crosshair' }));
+const SLIDERS = [...document.querySelectorAll<HTMLInputElement>('[data-of]')].map((e) => ({ e, of: e.dataset.of as 'volume' | 'effects' | 'music' | 'mouse' | 'crosshair' | 'fov' }));
 const CAMERAS = document.querySelectorAll<HTMLElement>('[data-camera]');
 export function applySettings(): void {
-  const { calm, muted, firstPerson, volume, effects, music, mouse, crosshair, name } = settings;
+  const { calm, muted, firstPerson, volume, effects, music, mouse, crosshair, fov, name } = settings;
   view.lens.firstPerson = firstPerson;
+  view.lens.fov = fov;
   view.world.calm = view.fx.calm = hud.calm = calm;
   hud.hasBlocked = settings.hasBlocked;
   document.body.classList.toggle('calm', calm);

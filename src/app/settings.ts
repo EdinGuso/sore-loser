@@ -14,6 +14,8 @@ export interface Settings {
   firstPerson: boolean;
   /** In percent. volume: of everything. */
   volume: number; effects: number; music: number; mouse: number; crosshair: number;
+  /** Field of view in degrees, from the top of the screen to the bottom. First person has 8 more. */
+  fov: number;
   /** The last match against bots, and the last options. */
   options: Options; sizes: [number, number];
   /** How many arenas there were, see withNew. Not saved before 0.34.2, and until 0.31.0 there were 45. */
@@ -38,7 +40,7 @@ export function loadSettings(): Settings {
   return {
     name: cleanName(s.name) || t('Player {n}', { n: 1000 + Math.floor(Math.random() * 9000) }), language,
     calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
-    muted: s.muted === true, firstPerson: s.firstPerson === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300), crosshair: num(s.crosshair, 100, 50, 150),
+    muted: s.muted === true, firstPerson: s.firstPerson === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300), crosshair: num(s.crosshair, 100, 50, 150), fov: num(s.fov, 75, 60, 90),
     options: withNew(cleanOptions(s.options), num(s.known, 45, 0, ARENAS.length)), known: ARENAS.length, sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], flashSeen: s.flashSeen === true, knowsAddress: s.knowsAddress === true, hasBlocked: s.hasBlocked === true,
   };
 }

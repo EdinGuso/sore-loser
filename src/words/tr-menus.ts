@@ -43,6 +43,8 @@ export const MENUS = {
   'crosshair': 'nişangâh',
   'camera': 'kamera',
   'Camera': 'Kamera',
+  'field of view': 'görüş açısı',
+  'Field of view': 'Görüş açısı',
   'full screen': 'tam ekran',
   'calm effects': 'sakin efektler',
   'language': 'dil',

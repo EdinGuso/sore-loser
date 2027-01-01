@@ -76,15 +76,15 @@ test('after a long sleep or a slow picture the music goes on and does not catch 
   assert.ok(notes.length > 0 && notes.every((n) => n.t >= 501 - 0.02), 'late notes');
 });
 
-test('settings from before there were languages, volumes for effects and music and a size of the crosshair still load', async () => {
+test('settings from before there were languages, volumes for effects and music, a size of the crosshair and a field of view still load', async () => {
   let saved = '{"name":"Kim","calm":true,"muted":true,"volume":30,"mouse":120,"options":{"rounds":7},"sizes":[2,3],"warned":true}';
   Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
   Object.defineProperty(globalThis, 'navigator', { value: { language: 'tr-TR' }, configurable: true });
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => saved }, configurable: true });
   const { loadSettings } = await import(String(new URL('../../src/app/settings.ts', import.meta.url)));
-  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false, hasBlocked: false });
-  saved = '{"volume":30,"effects":"loud","music":-5,"crosshair":151}';
-  assert.deepEqual([loadSettings().effects, loadSettings().music, loadSettings().crosshair], [100, 0, 150]);
+  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, fov: 75, options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false, hasBlocked: false });
+  saved = '{"volume":30,"effects":"loud","music":-5,"crosshair":151,"fov":10}';
+  assert.deepEqual([loadSettings().effects, loadSettings().music, loadSettings().crosshair, loadSettings().fov], [100, 0, 150, 60]);
 });
 
 test('each event plays the sounds that belong to it', async () => {
