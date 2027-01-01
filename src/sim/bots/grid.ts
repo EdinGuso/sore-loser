@@ -155,8 +155,9 @@ export class Grid {
     gone.forEach((g, t) => {
       if (g && !old[t]) for (const l of this.into.subarray(this.first[t], this.first[t + 1])) { const f = this.from[l]; if (l < this.to.length && this.how[l] < PAD && !gone[f]) again.add(f * 9 + side(this.x[f], this.x[t]) * 3 + side(this.z[f], this.z[t]) + 4); }
     });
+    const near = this.half + 1.05; // the last places before the glass, for a body of any size
     for (const { min, max } of open) this.x.forEach((x, i) => {
-      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 1 && x > min.x - 1.5 && x < max.x + 1.5 && this.z[i] > min.z - 1.5 && this.z[i] < max.z + 1.5) this.through(i);
+      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 1 && x > min.x - near && x < max.x + near && this.z[i] > min.z - near && this.z[i] < max.z + near) this.through(i);
     });
     for (const a of again) { const d = a % 9; this.walks((a - d) / 9, this.arena, [[Math.floor(d / 3) - 1, (d % 3) - 1]]); }
     this.sort();

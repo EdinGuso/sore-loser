@@ -4,7 +4,7 @@ import type { Pad } from '../arenas/arenas.ts';
 import { BODY, BOT, DT, MOVE, POWER } from '../config.ts';
 import { clamp, copy, cos, dist, hypot, lerp, segBoxes, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { onIce, sheetsAt, standsOn } from '../mechanics.ts';
+import { sheetsAt, standsOn } from '../mechanics.ts';
 import { centre, eye, MODE } from '../match/match.ts';
 import type { Cmd, Match, Player } from '../match/match.ts';
 import { pathsOf } from './paths.ts';
@@ -177,10 +177,6 @@ export class Walker extends Ground {
         } else if (how !== 'drop') cmd.jump = true;
       } else if (this.goal.how === 'jump' && segBoxes(v3(me.pos.x, me.pos.y + 0.5, me.pos.z), v3(dir.x * look, 0, dir.z * look), boxes, 0.4)) {
         cmd.jump = true; // over what is in the way. On foot it would slide along it, to where another way begins, and come back again and again
-      } else if (inside(this.goal.floor, me.pos.x, me.pos.z) && onIce(boxes, me)) {
-        // It slides on for a while. When that ends beside the ice, it has to push back now.
-        const speed = hypot(me.vel.x, me.vel.z), slide = speed / (2 * MOVE.iceAccel) + 0.12;
-        if (speed > 2 && !this.groundBelow(boxes, me.pos.x + me.vel.x * slide, me.pos.y, me.pos.z + me.vel.z * slide, 1.6)) dir = flat(-me.vel.x, -me.vel.z);
       }
       // A higher platform close by: it jumps up beside it, not when it is already below its edge or touches a bouncy one.
       const rise = (this.goal?.floor.max.y ?? 0) - me.pos.y, up = this.goal?.floor.bouncy ? rise + 0.5 : Math.max(0, lift + 0.1);

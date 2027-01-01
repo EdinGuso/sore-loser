@@ -33,12 +33,10 @@ Whenever there is time: play online with friends on different networks, each hos
   - Describe only one side of an arena and turn it for the other.
   - Names for questions that the rules ask again and again, such as whether a place is above a block.
   - One place that decides who holds the mouse.
-  - Take out three rules of the bots that changed nothing before 0.32.0, after measuring again: braking on ice, waiting for a steady aim, and leaving by the nearest side below a platform.
 
 ## Known bugs
 The most noticeable first.
 - Whoever is knocked off the back of a mountain in Ski Lift often does not get back up: the edge is at 6 m, and the energy field throws only up to 3.7 m. Of all falls in this arena, 26% were deadly for bots and 53% for a model of a person, nearly all at the two back edges. (found 2027-01-01)
-- Bots hardly hit somebody who stands on a lift pad and only lets it throw them up and down: in the chimneys of Stuck Again, on most pads of Flying Trapeze, also in Hourglass and Treehouse. The end of a long fight stops it. (found 2026-12-31)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
 - In Flying Trapeze and Walk the Plank the player with delay has an advantage: with 150 ms a guest won 57% of the fights between two equal bots, without delay both are even. In Thin Ice at two against two it is smaller: guests with 150 ms won 52 to 54%. (found 2026-12-31)
@@ -47,7 +45,6 @@ The most noticeable first.
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - Slime of Clingy hangs in the empty air in Occupied, Say Aaah and Hourglass: their outer walls go on invisibly above the arena, and slime sticks there. Since 0.37.0 about four times as often. It should not stick to the invisible part, the bullet ends there or bounces on. (found 2027-01-01)
-- Bots from 200% size walk around a wall of glass that is already broken, because `leaveOut` in `src/sim/bots/grid.ts` looks only 1.5 m around it. Half of the body and 1.05 m instead was tried and mends nearly all of it. For the next pull request about bots. (found 2027-01-01)
 - In real fights one against one, a guest sees up to a tenth fewer explosions than the host. The cause is not known, and it was so before 0.37.0, too. (found 2027-01-01)
 - When two players with Switcheroo both block, they change places twice and stand where they began. Rare. (found 2027-01-01)
 - Bots that fall off beyond the two ends of Snack Machine often do not find back around the side wall: 41 to 56% of those falls are deadly. In fights hardly anybody gets there. (found 2027-01-01)

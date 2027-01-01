@@ -66,3 +66,25 @@ Measured on 2026-12-31 against the bots of 0.28.3. All arenas, both layouts, wit
 - Bots that shot away glass in their way (0.32.0 to 0.34.2): only Overpacked and the large Occupied have a way that leads through glass, and they aimed at it in 0 to 3 of 100 fights.
   Without that (0.35.0), against the bots of 0.34.2, whole matches, every fight played twice with sides changed: 49.9 to 50.1% in each level and team size (3000 fights each, +- 0.1), the same number of falls and of bots that stay on one spot for 4 s. In Overpacked, Occupied and Doll Shop alone 50.0% (36,000 fights each, +- 0.2), falls and stops the same, too. With all glass broken, their ways are as long as before in every arena.
   Somebody who stood still in the middle stall of the large Occupied was hit until out after 13 s on average by three bots in 0.34.2, 90 without a way in there, and 7 now that the lift pad leads there (300 fights each).
+
+## Lift pads, broken glass and old rules (0.40.0)
+
+Measured on 2027-01-01 against the bots of 0.36.1, both with the same seeds.
+
+- Hits a minute by one bot, who is not shot at. One person only lets a lift pad throw them up and down, one walks around within 5 m of it, one stands beside it. All 30 arenas with pads, all 205 pads, 3 tries of 60 s, normal bots:
+
+| | On the pad, before and after | Walks | Stands |
+| --- | --- | --- | --- |
+| All | 12.4, 23.0 | 17.4 | 46 |
+| Stuck Again | 4.4, 9.8 | 25.7 | 40 |
+| Flying Trapeze | 7.5, 20.8 | 7.6 | 40 |
+| Hourglass | 6.0, 13.3 | 11.2 | 46 |
+| Treehouse | 7.5, 15.7 | 14.2 | 42 |
+
+- Easy bots hit somebody on a pad 7.4 and 12.8 times a minute, hard ones 17.2 and 29.9 (4 tries of 40 s). Of the shots at somebody on a pad 29% hit, of those at somebody who walks 25%. The walking and the standing person are hit as often as before, also somebody who jumps beside the pad and then stands there.
+- A new bot against an old one, whole matches with real cards, every fight played twice with sides changed, 24,048 fights: 49.9% (+- 0.1), 49.6 to 50.2% for each level and team size, no arena that differs by more than chance, falls a fight 0.059 and 0.059. Everybody 200% large: 50.0% (+- 0.2) of 7,200 fights. At 75, 130, 170 and 240%, measured before the last small mends: 49.9% (+- 0.1) of 62,424.
+- Large bots that still walk around broken glass although there is room: at 200% 154 and 104 of 868 ways, at 220% 225 and 93 of 838, at 240% 207 and 81 of 728. At normal size it is 74 of 972, nearly all over single crates in Overpacked. At 200 and 240% they win 50.0% (+- 0.1, 24,048 fights).
+- Without braking on ice: 50.2% (+- 0.2) of 84,024 fights in the five arenas with ice, falls a fight 0.021 and 0.022.
+- Without waiting for a steady aim, everybody with Straight Answer: 53.1% (+- 0.6) of 24,048 fights, easy bots 57.6%. With One and Done 51.8%, easy bots 53.5%.
+- Without leaving by the nearest side below a platform: 50.0% of 48,024 fights. But of 10,018 bots put at random places in the energy field, 1,759 instead of 1,370 never got back up within 20 s, in The Wave 129 instead of 0 of 240 and in Going Up 128 instead of 33 of 240.
+- A step takes as long as before.
