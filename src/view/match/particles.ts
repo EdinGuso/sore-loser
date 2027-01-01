@@ -30,6 +30,10 @@ export class Particles {
   calm = false;
   /** 1 normal, sinks to 0.3 while pictures are slow. */
   detail = 1;
+  /** The choice of this person: 1, or less on a weak computer. */
+  most = 1;
+  /** Whether the computer does not keep up. Not because somebody has chosen less decoration. */
+  get slow(): boolean { return this.detail < 0.6 * this.most; }
   /** Extra colours that mix in when the match gets hot. */
   hues: Color[] = ['#ffffff'];
   /** From 0 to 1: how much the player has collected who causes what comes next. Set before each event. */
@@ -162,7 +166,8 @@ export class Particles {
     l.light.color.set(color);
   }
 
-  shake(amount: number): void { if (!this.calm) this.trauma = Math.min(1, this.trauma + amount); }
+  /** most: together with others of its kind it shakes no more than this. */
+  shake(amount: number, most = 1): void { if (!this.calm) this.trauma = Math.max(this.trauma, Math.min(most, this.trauma + amount)); }
 
   protected after(t: number, run: () => void): void { this.later.push({ t, run }); }
 
@@ -171,7 +176,8 @@ export class Particles {
     // Less decoration while pictures are slow, before the view lowers the resolution.
     this.frame += (realDt - this.frame) * (1 - Math.exp(-3 * realDt));
     if (this.frame > 1 / 48) this.detail = Math.max(0.3, this.detail - realDt * 0.6);
-    else if (this.frame < 1 / 54) this.detail = Math.min(1, this.detail + realDt * 0.1);
+    else if (this.frame < 1 / 54) this.detail += realDt * 0.1;
+    this.detail = Math.min(this.most, this.detail);
     this.trailLeft = TRAIL * this.detail;
     this.burstLeft = BURST;
     this.sinceFlash += realDt;
