@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Bot } from '../../src/sim/bots/bot.ts';
 import { Match } from '../../src/sim/match/match.ts';
 import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
-import { awards, cleanRows, Tally } from '../../src/sim/match/tally.ts';
+import { awards, cleanRows, hitRate, Tally } from '../../src/sim/match/tally.ts';
 
 test('counting a match of bots adds up', () => {
   const m = new Match(cleanRules({ arenas: ['Springs'], rounds: 2, teams: teamsOf(2, 2) }), 4), bots = m.players.map((p) => new Bot(p.id)), t = new Tally(4);
@@ -49,7 +49,9 @@ test('the Sore Loser has the most cards, and with a tie is in the team that lost
 });
 
 test('numbers from the network are checked', () => {
-  for (const x of [null, 'x', [null, 5], [{ damage: 'x', taken: -1, outs: Infinity, shots: NaN, __proto__: 1 }]]) {
+  for (const x of [null, 'x', [null, 5], [{ damage: 'x', taken: -1, outs: Infinity, shots: NaN, __proto__: 1 }], [{ damage: '5', taken: 1e9 }], { length: 1, 0: { damage: 5 } }]) {
     assert.ok(cleanRows(x, 2).every((r) => Object.values(r).every((v) => v === 0)), JSON.stringify(x));
   }
+  const [row, ...more] = cleanRows(Array(9).fill({ hits: 9, shots: 3 }), 2);
+  assert.deepEqual([row.hits, more.length, hitRate(row), hitRate({ ...row, hits: 1 })], [9, 1, 1, 1 / 3], 'more rows than players, or more hits than shots');
 });
