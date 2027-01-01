@@ -10,7 +10,7 @@ export const KINDS = {
     epic: { more: { damage: 1, bulletSize: 1.1, reload: 0.27 }, less: { rate: 0.85 } },
   },
   rapid: {
-    name: 'Trigger Happy', text: 'Hold the button and hope.', color: '#ffd83d', group: 'gun', main: 'fireInterval', not: ['one'],
+    name: 'Trigger Happy', text: 'Hold the button and hope.', color: '#ffd83d', group: 'gun', main: 'fireInterval',
     common: { more: { rate: 0.3 }, plus: { ammo: 2 }, less: { damage: 0.93 } },
     rare: { more: { rate: 0.65 }, plus: { ammo: 4 }, less: { damage: 0.85 } },
     epic: { more: { rate: 1.1 }, plus: { ammo: 7 }, less: { damage: 0.8 } },
@@ -21,7 +21,7 @@ export const KINDS = {
     rare: { less: { reload: 0.55 }, plus: { ammo: 2 } },
   },
   mag: {
-    name: 'Deep Pockets', text: 'Laundry day will be loud.', color: '#c9a06a', group: 'gun', main: 'ammo', not: ['one'],
+    name: 'Deep Pockets', text: 'Laundry day will be loud.', color: '#c9a06a', group: 'gun', main: 'ammo',
     common: { plus: { ammo: 4 } },
     rare: { plus: { ammo: 8 }, more: { damage: 0.1 } },
   },
@@ -100,7 +100,7 @@ export const KINDS = {
     rare: { plus: { mark: 1 } },
   },
   loyal: {
-    name: 'Loyalty Card', text: 'Buy one hit, get one bullet.', color: '#f0a05a', group: 'hit', main: 'loyal', not: ['one'],
+    name: 'Loyalty Card', text: 'Buy one hit, get one bullet.', color: '#f0a05a', group: 'hit', main: 'loyal',
     common: { plus: { loyal: 1 }, more: { damage: 0.1 } },
   },
   spicy: {
@@ -227,7 +227,7 @@ export const KINDS = {
     legendary: { plus: { sore: 1 }, more: { damage: 0.25 } },
   },
   one: {
-    name: 'One and Done', text: 'Say it once. Say it loud.', color: '#ffd23d', group: 'gun', main: 'one', max: 1, not: ['rapid', 'mag', 'last', 'cheque'],
+    name: 'One and Done', text: 'Say it once. Say it loud.', color: '#ffd23d', group: 'gun', main: 'one', max: 1, not: ['last', 'cheque'],
     legendary: { plus: { one: 1 }, less: { reload: 0.8 } },
   },
   angle: {
@@ -247,7 +247,7 @@ export const KINDS = {
     legendary: { plus: { cheque: 1 }, more: { damage: 0.35 } },
   },
   vacuum: {
-    name: 'Vacuum Cleaner', text: 'Nobody asked for a clean house.', color: '#7a5cff', group: 'bullet', main: 'vacuum', max: 1, not: ['one'],
+    name: 'Vacuum Cleaner', text: 'Nobody asked for a clean house.', color: '#7a5cff', group: 'bullet', main: 'vacuum', max: 1,
     legendary: { plus: { vacuum: 1 }, less: { reload: 0.8 } },
   },
   piano: {

@@ -190,7 +190,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
     m.effect('sore', from, centre(from), centre(p));
   }
   if (from && from.team !== p.team && from.stats.lap && from.alive) {
-    from.ammo = from.stats.ammo;
+    from.ammo = Math.max(from.ammo, from.stats.ammo); // One and Done with Loyalty Card can have one more
     from.reloadT = 0;
     m.heal(from, POWER.lapHeal * from.stats.lap);
     m.effect('lap', from, centre(from));

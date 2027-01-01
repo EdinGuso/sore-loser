@@ -175,20 +175,21 @@ test('Heavy Landing hurts more the faster the fall, from 8 to 35 without other c
   assert.deepEqual([POWER.stompFrom - 1, POWER.stompFrom, 37].map((v) => Math.round(dealt(v))), [0, 9, 35]);
 });
 
-test('a guest marks the same shots as Vacuum Cleaner as the host, at any delay and across reloads', () => {
-  for (const delay of [0, 5]) {
+test('a guest shoots as the host says at any delay and across reloads: which shots are a Vacuum Cleaner, paid with health, or come sooner', () => {
+  for (const cards of [['vacuum', 'reload.r'], ['vacuum', 'cheque'], ['vacuum', 'one', 'rapid.e', 'reload.r']] as CardId[][]) for (const delay of [0, 5]) {
     const o = online(delay), seen = [new Map<number, number>(), new Map<number, number>()], start = o.host.save();
-    start.players[1].cards = ['vacuum', 'reload.r'];
+    start.players[1].cards = cards;
     o.host.load(start);
     let reloads = 0;
     for (let i = 0; i < 700; i++) {
       const e = o.step({ ...idleCmd(), aim: v3(0, 90, 0), fire: true });
       reloads += e.host.filter((x) => x.type === 'reload' && x.id === 1).length;
-      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, b.mode); })); // as it was fired: the guest sees its own shots before the host does
+      [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, 100 * b.look + b.mode); })); // as it was fired: the guest sees its own shots before the host does
     }
-    const [host, guest] = seen, vacuums = [...host.values()].filter((x) => x === MODE.hoover).length;
+    const [host, guest] = seen, vacuums = [...host.values()].filter((x) => x % 100 === MODE.hoover).length;
+    assert.equal([...host.values()].some((x) => x >= 100 * LOOK.paid && x < 100 * (LOOK.paid + 1)), cards.includes('cheque'));
     assert.ok(vacuums > 2 && reloads > 2, `${vacuums} vacuums, ${reloads} reloads`);
-    for (const [id, mode] of host) assert.equal(guest.get(id), mode, `delay ${delay}, bullet ${id}`);
+    for (const [id, shot] of host) assert.equal(guest.get(id), shot, `${cards}, delay ${delay}, bullet ${id}`);
   }
 });
 

@@ -52,7 +52,8 @@ test('options, the coming fun modifier and limits count', () => {
   m.load({ ...m.save(), phase: 'pick', score: [0, 1], winner: 1 });
   assert.equal(m.fun, 'glass');
   assert.equal(look(m).maxHp, '100');
-  assert.equal(look(match({}, ['one']), 'mag').ammo, '1', 'with One and Done there is only one bullet');
+  const { ammo, damage } = look(match({}, ['one']), 'mag');
+  assert.deepEqual([ammo, damage, look(match({}, ['one']), 'rapid').reload], ['1', '80 > 102 better', '1 s > 0.8 s better'], 'with One and Done there is only one bullet, and other cards make it stronger and faster');
 });
 
 test('what every hit and every block does is there too, and grows with each copy', () => {
@@ -92,7 +93,7 @@ test('MAX stands beside a value at its limit, and nowhere else', () => {
   assert.equal(max([]), '');
   assert.equal(max(['big.e', 'glass', 'tank.e', 'guard.r', 'guard.r', 'vampire.r', 'shoes.r', 'jump.e', 'mag.r', 'mag.r', 'bounce.r', 'boom.e']), '');
   assert.equal(max(['guard.r', 'guard.r', 'guard.r']), 'blockCooldown');
-  assert.deepEqual([max(['one']), max(['one'], 'reload.r')], ['ammo', 'ammo,reload']);
+  assert.deepEqual([max(['one']), max(['one', 'reload.r'], 'reload.r'), max(['one', 'reload.r', 'reload.r'], 'reload.r')], ['ammo', 'ammo', 'ammo,reload']);
   assert.equal(max(['rapid.e', 'rapid.e', 'rapid.e'], 'rapid.e'), 'fireInterval');
   assert.equal(max(Array(5).fill('sniper')), 'bulletSpeed');
   assert.equal(max(Array(12).fill('shoes.r')), 'speed');

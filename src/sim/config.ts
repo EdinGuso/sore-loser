@@ -68,7 +68,7 @@ export const POWER = {
   coin: [0.5, 2], // damage of an unlucky and a lucky shot
   recoilUp: 14, // fastest way up by shooting down
   chequeCost: 2, chequeStop: 10, // health for each shot, and the health that always stays
-  oneDamage: 3.2, oneReload: 1,
+  oneDamage: 3.2, oneMore: 0.07, // more: for each bullet that other cards add, because the gun has no room for them
   bloomMore: 2, // for each second of the flight
   pierceDamage: 0.8,
   backAfter: 0.7, backDamage: 1.3, backCatch: 1.6,

@@ -256,7 +256,7 @@ export class Hud {
       return;
     }
     if (this.last.ammo === dots) return;
-    const many = s.ammo > MOST_BULLETS, n = many ? 1 : s.ammo, step = Math.min(14, 150 / Math.max(1, n - 1)), size = Math.min(7.5, step * 0.62);
+    const many = s.ammo > MOST_BULLETS, n = many ? 1 : Math.max(s.ammo, left), step = Math.min(14, 150 / Math.max(1, n - 1)), size = Math.min(7.5, step * 0.62);
     const look = (i: number): [string, number] => (i >= left ? [INK, 1] : i === 0 && s.last ? [GOLD, 1.25] : i === left - 1 && coin === 'lucky' ? [GOLD, 1.45] : i === left - 1 && coin ? [GREY, 1] : ['#fff', 1]);
     this.set('ammo', dots, Array.from({ length: n }, (_, k) => {
       const i = many ? left - 1 : k, [color, grow] = look(i), deg = (n - 1) * step * 0.5 - k * step, [x, y] = at(deg).split(' ');

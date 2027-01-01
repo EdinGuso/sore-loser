@@ -17,7 +17,7 @@ export function ruleChecker(m: Match): () => string[] {
       rule(p.hp > 0 || !p.alive || p.fx.ghost > 0, `${who} is alive without health`);
       rule(Object.values(p.fx).every((x) => Number.isFinite(x) && x >= 0), `${who} has a broken effect ${JSON.stringify(p.fx)}`);
       rule(m.bullets.filter((b) => b.by === p.id).length <= POWER.bulletsEach + 1, `${who} has too many bullets in the air`);
-      rule(p.ammo >= 0 && p.ammo <= s.ammo, `${who} has ${p.ammo} of ${s.ammo} bullets`);
+      rule(p.ammo >= 0 && p.ammo <= s.ammo + (s.one ? s.loyal : 0), `${who} has ${p.ammo} of ${s.ammo} bullets`);
       rule(hypot(p.pos.x, p.pos.z) <= FALL.maxRadius + 0.01, `${who} is outside the arena`);
       rule(alive[p.id] || !p.alive || m.phase === 'intro' || m.phase === 'countdown', `${who} came back to life`);
       if (!p.alive) continue;

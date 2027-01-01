@@ -6,6 +6,7 @@ import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, GUN, MOVE, POWER } from '../../src/sim/config.ts';
 import { centre, LOOK, Match, MODE } from '../../src/sim/match/match.ts';
 import { dist, v3 } from '../../src/sim/math.ts';
+import { useful } from '../../src/sim/cards/offer.ts';
 import { bonus, pace, shotDamage } from '../../src/sim/cards/powers.ts';
 import { idleCmd } from '../../src/sim/online/sync.ts';
 import '../helpers/no-intro.ts';
@@ -83,7 +84,39 @@ test('One and Done: a hit reloads at once, a miss takes a second', () => {
   hit(m);
   wait(m, 3);
   assert.deepEqual([p.ammo, p.reloadT], [1, 0]);
-  assert.equal(statsFor(['one', 'reload.r', 'reload.r', 'reload.r']).reload, POWER.oneReload);
+});
+
+test('One and Done: every card for the gun does something, in both orders', () => {
+  const one = statsFor(['one']), near = (a: number, b: number): void => assert.ok(Math.abs(a - b) < 1e-9, `${a} instead of ${b}`);
+  for (const id of ['reload', 'reload.r', 'mag', 'mag.r', 'rapid', 'rapid.r', 'rapid.e', 'loyal', 'vacuum'] as CardId[]) {
+    assert.ok(useful(['one'], id) && useful([id], 'one'), id);
+    assert.equal(statsFor(['one', id]).ammo, 1);
+  }
+  for (const id of ['last', 'cheque'] as CardId[]) assert.ok(!useful(['one'], id) && !useful([id], 'one'), id);
+  for (const id of ['last', 'retreat'] as CardId[]) assert.ok(useful(['cheque'], id) && useful([id], 'cheque'), id);
+  near(statsFor(['one', 'mag']).damage, one.damage * 1.28);
+  near(statsFor(['one', 'mag', 'mag']).damage, one.damage * 1.56); // added up, not multiplied
+  near(statsFor(['one', 'mag.r', 'reload.r']).damage, one.damage * 1.1 * 1.7);
+  near(statsFor(['one', 'sniper']).damage, one.damage * 1.6); // fewer bullets cost nothing, as before
+  near(statsFor(['one', 'rapid']).reload, one.reload / 1.3);
+  near(statsFor(['one', 'boom']).reload, one.reload); // a slower gun costs nothing here, as before
+  assert.deepEqual([useful(['one', 'sniper'], 'rapid'), useful(['one', 'sniper'], 'rapid.e')], [false, true], 'a gun that is still slow reloads no faster');
+});
+
+test('One and Done: only the time between two shots limits the reload, and the values say so', () => {
+  const shots = (cards: CardId[]): number[] => {
+    const m = fight([cards]), at: number[] = [];
+    for (let i = 0; i < 600; i++) { m.events = []; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); if (m.events.some((e) => e.type === 'shoot' && e.id === 0)) at.push(i); }
+    return at;
+  };
+  for (const [cards, least] of [[['one', 'reload.r', 'reload.r'], false], [['one', 'rapid.e', 'reload.r'], false], [['one', 'reload.r', 'reload.r', 'reload.r'], true], [['one', 'rapid.e', 'reload.r', 'reload.r', 'reload.r'], true]] as [CardId[], boolean][]) {
+    const s = statsFor(cards), at = shots(cards), took = ((at.at(-1)! - at[0]) * DT) / (at.length - 1);
+    assert.ok(s.reload < 0.5, `${cards}: ${s.reload}`);
+    assert.equal(s.reload === s.fireInterval, least, cards.join());
+    assert.ok(Math.abs(took - s.reload) < DT / 5, `${cards}: ${took} s instead of ${s.reload}`);
+    assert.equal(useful(cards, 'reload.r'), !least, 'another one would not make it faster');
+    assert.ok(useful(cards, 'rapid'), 'a faster gun still does');
+  }
 });
 
 test('Unpaid Intern: the moon shoots at opponents it sees, without any other card, and not on the guest', () => {
