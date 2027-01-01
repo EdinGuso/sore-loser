@@ -14,7 +14,7 @@ async function refused(page: Page): Promise<string[]> {
   return all;
 }
 
-test('the published page may do everything that the game does', async ({ page }) => {
+test('the published page may do everything that the game does', { tag: '@others' }, async ({ page }) => {
   const all = await refused(page), down = 'The connection service could not be reached. Try again in a moment.'; // no test reaches the real one
   await Promise.all([page.waitForEvent('worker'), page.goto(PUBLISHED + '#join=bcdfgh')]); // the worker makes the sounds
   await page.click('#joinGo');
@@ -36,7 +36,7 @@ test('the published page may do everything that the game does', async ({ page })
   expect(all).toEqual([]);
 });
 
-test('the published page runs no foreign script and contacts no foreign address', async ({ page }) => {
+test('the published page runs no foreign script and contacts no foreign address', { tag: '@others' }, async ({ page }) => {
   const all = await refused(page), other = 'http://127.0.0.1:9199/'; // it runs and lets every page ask it
   await page.goto(PUBLISHED);
   const ran = await page.evaluate(`(async () => {

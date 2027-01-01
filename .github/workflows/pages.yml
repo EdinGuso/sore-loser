@@ -109,10 +109,10 @@ jobs:
           test "$RESULT" = success
           jq -en 'env.PARTS | fromjson | (.of | tonumber) as $of | $of > 0 and all(range(1; $of + 1) as $i | .["part\($i)"]; . == "yes")'
 
-  # Not asked for by the rules of main, tested.sh or the build below: when it is red, one can still merge, and main is published.
+  # Not asked for by the rules of main or the build below: when it is red, one can still merge, and main is published.
   # The browsers are downloaded here and nowhere else, each in the version that belongs to the Playwright in package-lock.json.
   others:
-    name: Other browsers, ${{ matrix.browser }}
+    name: Other browsers, ${{ matrix.browser }} # tested.sh asks for it below
     strategy:
       fail-fast: false
       matrix:
@@ -128,7 +128,9 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci
-      - run: GH_TOKEN=${{ github.token }} bash .github/tested.sh || { npx --no-install playwright install --with-deps ${{ matrix.browser }} && xvfb-run -a npm run check:others -- --project=${{ matrix.browser }}; }
+      # Ends before the job does: after that, the traces would not be saved.
+      - timeout-minutes: 12
+        run: GH_TOKEN=${{ github.token }} bash .github/tested.sh "Other browsers, ${{ matrix.browser }}" || { npx --no-install playwright install --with-deps ${{ matrix.browser }} && xvfb-run -a npm run check:others -- --project=${{ matrix.browser }}; }
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

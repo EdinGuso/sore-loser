@@ -72,6 +72,7 @@ test('keyboard and mouse reach the game', { tag: '@others' }, async ({ page }) =
   await page.clock.runFor(1000);
   expect(await me('shots')).toBe(1);
   expect(Math.abs((await camera()).turn - to.turn), 'the camera turns with the mouse').toBeGreaterThan(0.1);
+  await expect.poll(() => page.evaluate('!!document.pointerLockElement'), 'the mouse is captured').toBe(true);
 
   await page.keyboard.press('KeyE');
   await page.clock.runFor(50);

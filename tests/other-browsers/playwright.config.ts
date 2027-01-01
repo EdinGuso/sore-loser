@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test';
 import edge from '../../playwright.config.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const proxy = { server: 'http://127.0.0.1:1', bypass: '127.0.0.1' }; // nobody is there, so no public service can be reached
 const { channel, permissions, launchOptions, ...use } = edge.use!; // what only Edge understands
 
 // npm run check:others: the tests with the tag @others, in Firefox and in WebKit, which Safari is built on. GitHub's machines download both (.github/workflows/pages.yml).
@@ -18,8 +19,8 @@ export default defineConfig({
   projects: [
     { name: 'edge', use: { channel, permissions, launchOptions } },
     // Without a window Firefox has no WebGL on a machine without a graphics card. With one it has: GitHub's machines give it a screen that nobody sees (xvfb-run).
-    { name: 'firefox', use: { browserName: 'firefox', headless: false } },
-    { name: 'webkit', use: { browserName: 'webkit' } },
+    { name: 'firefox', use: { browserName: 'firefox', headless: false, proxy } },
+    { name: 'webkit', use: { browserName: 'webkit', proxy } },
   ],
   webServer: [edge.webServer!].flat().map((server) => ({ ...server, cwd: ROOT })),
 });
