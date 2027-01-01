@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import type { Arena } from '../../sim/arenas/arenas.ts';
@@ -18,6 +16,7 @@ import { Character, GUN_X } from '../characters/character.ts';
 import { Crowd } from '../characters/crowd.ts';
 import { Dolls, hidden } from '../characters/dolls.ts';
 import { Effects } from './effects.ts';
+import { Finish } from './finish.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
 import { Shots } from './shots.ts';
@@ -38,6 +37,8 @@ export class View {
   world: World;
   chars: Character[] = []; // by the number of the player
   tags = new Tags();
+  /** Nobody needs a new picture, so none is drawn. But everything in it goes on. */
+  idle = false;
   /** Lowered automatically when the frame rate stays low. */
   quality = 1;
   private renderer: THREE.WebGLRenderer;
@@ -69,7 +70,9 @@ export class View {
   private ceiling = 1;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    // three.js always asks for a canvas that one can see through, which the browser then blends with the page. Without a context it tries by itself, and reports why there is none.
+    const context = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false, powerPreference: 'high-performance' }) ?? undefined;
+    this.renderer = new THREE.WebGLRenderer({ canvas, context });
     this.renderer.shadowMap.enabled = true;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1;
@@ -91,10 +94,10 @@ export class View {
     const setSize = this.bloom.setSize.bind(this.bloom);
     this.bloom.setSize = (w, h) => setSize(w / 2, h / 2);
     this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.composer.addPass(new FXAAPass()); // much cheaper than MSAA on integrated graphics
+    this.composer.addPass(new Finish(this.bloom));
     this.resize();
     addEventListener('resize', () => this.resize());
+    setTimeout(() => this.warm(this.world.arena.samples()), 2500); // not while the page still loads
   }
 
   resize(): void {
@@ -110,6 +113,7 @@ export class View {
 
   /** Lowers the resolution when frames are slow for two seconds and raises it again when there is room. */
   watchSpeed(frame: number): void {
+    if (this.idle) return; // without drawing every computer is fast
     this.sinceRaise += frame;
     const bad = frame > 1 / 50;
     this.slow = bad ? this.slow + frame : Math.max(0, this.slow - frame * 2);
@@ -214,6 +218,14 @@ export class View {
   private build(arena: Arena): void {
     this.world.build(arena, this.teams[this.me]);
     this.cat.build(arena);
+    this.warm(this.scene);
+  }
+
+  /** Lets the graphics driver make all shaders of these things side by side. While drawing, each one is waited for before the next one starts. */
+  private warm(things: THREE.Object3D): void {
+    this.renderer.setRenderTarget(this.composer.readBuffer); // where the scene is drawn, or three.js makes other shaders
+    this.renderer.compile(things, this.camera, this.scene);
+    this.renderer.setRenderTarget(null);
   }
 
   startFight(m: Match): void {
@@ -307,8 +319,10 @@ export class View {
     this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.lens.inside > 0.75);
     this.crowd.end(dt);
     this.world.update(time, this.fx.detail);
+    const { detail } = this.fx;
     this.fx.update(dt, realDt);
-    this.composer.render(realDt);
+    if (this.idle) this.fx.detail = detail; // as in watchSpeed
+    else this.composer.render(realDt);
   }
 
   /** What a player with many cards leaves behind while moving. */

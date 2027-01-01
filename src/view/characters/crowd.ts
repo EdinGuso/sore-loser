@@ -78,12 +78,14 @@ export class Crowd {
           float extra = vLook.y > 2.5 ? .12 : vLook.y > 1.5 ? .22 + .2 * sin(time * 4. + vLook.w) : 0.;
           totalEmissiveRadiance = diffuseColor.rgb * (vLook.x + extra + edge * .55);`);
     };
+    const shadow = new THREE.MeshDepthMaterial({ colorWrite: false }); // a shadow only needs to know how far away things are
     for (const far of [false, true]) for (const [shape, make] of Object.entries(SHAPES) as [Shape, (far: boolean) => THREE.BufferGeometry][]) {
       const geo = make(far), room = ROOM[shape] * (far ? FAR_ROOM : 1), look = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4);
       geo.setAttribute('look', look);
       const mesh = new THREE.InstancedMesh(geo, material, room);
       mesh.setColorAt(0, new THREE.Color());
       mesh.castShadow = !far || shape === 'orb'; // nobody sees more of a small shadow
+      mesh.customDepthMaterial = shadow;
       mesh.frustumCulled = false;
       mesh.count = 0;
       scene.add(mesh);
