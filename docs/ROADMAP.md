@@ -38,6 +38,7 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Known bugs
 The most noticeable first.
+- Whoever is knocked off the back of a mountain in Ski Lift often does not get back up: the edge is at 6 m, and the energy field throws only up to 3.7 m. Of all falls in this arena, 26% were deadly for bots and 53% for a model of a person, nearly all at the two back edges. (found 2027-01-01)
 - Bots hardly hit somebody who stands on a lift pad and only lets it throw them up and down: in the chimneys of Stuck Again, on most pads of Flying Trapeze, also in Hourglass and Treehouse. The end of a long fight stops it. (found 2026-12-31)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
