@@ -19,7 +19,7 @@ const line = (x: object): string => JSON.stringify(x, (_, v: unknown) => (typeof
 function box({ min, max, kind, skin, move, ...rest }: Box, side = 1): string {
   const middle = (a: number, b: number): string => num((side * (a + b)) / 2);
   return `${kind}${skin ? ` ${skin}` : ''} ${num(max.x - min.x)} x ${num(max.z - min.z)} at x ${middle(min.x, max.x)}, z ${middle(min.z, max.z)}, from y ${num(min.y)} to ${num(max.y)}` +
-    `${move ? `, moves ${line({ ...move, x: side * move.x, z: side * move.z })}` : ''}${Object.keys(rest).length ? `, ${line(rest)}` : ''}`;
+    `${move ? `, moves ${line({ ...move, x: side * move.x, z: side * move.z })}` : ''}${line(rest) === '{}' ? '' : `, ${line(rest)}`}`;
 }
 /** Most boxes stand there twice, the same after half a turn. They get one line. */
 function boxes(all: Box[]): string[] {
