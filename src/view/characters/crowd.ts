@@ -12,7 +12,7 @@ const SHAPES = {
   gem: () => new THREE.OctahedronGeometry(1),
 } satisfies Record<string, (far: boolean) => THREE.BufferGeometry>;
 export type Shape = keyof typeof SHAPES;
-const ROOM: Record<Shape, number> = { orb: 64, ball: 2600, half: 200, cone: 1400, tube: 900, box: 1600, ring: 700, gem: 700 };
+export const ROOM: Record<Shape, number> = { orb: 64, ball: 2600, half: 200, cone: 1400, tube: 900, box: 1600, ring: 700, gem: 700 };
 /** Room for the copies that are far away, times as much. */
 const FAR_ROOM = 4;
 
@@ -52,6 +52,15 @@ export function send(n: number, ...all: THREE.InstancedBufferAttribute[]): void 
     a.addUpdateRange(0, n * a.itemSize);
     a.needsUpdate = true;
   }
+}
+
+const known = new Map<THREE.ColorRepresentation, THREE.Color>();
+/** The same colour, without reading its name again: with many bullets that took a third of a millisecond in each picture. Only to copy from. */
+export function named(color: THREE.ColorRepresentation): THREE.ColorRepresentation {
+  if (typeof color !== 'string') return color;
+  let c = known.get(color);
+  if (!c) known.set(color, c = new THREE.Color(color));
+  return c;
 }
 
 /** Draws all parts of all characters with one call per shape, whatever people wear. */

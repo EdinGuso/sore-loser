@@ -2,6 +2,17 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.47.0 (2027-01-02)
+
+- Each player can have 400 bullets in the air, before 140. One shot has up to 125, before 45, and up to 75 with Echo Chamber, before 27. So a third epic Scatterbrain fits. The limit protects slow computers and the upload of the host (owner: as high as possible without harm). It was measured at 4 against 4 with 15 cards each and two players with as many bullets as possible: a weak laptop needs as long for a picture as before, within 10%. The numbers are in docs/research/online.md.
+- A host sends much less in wild fights: with the same bullets about 40% of before, and with the new limits still less than before. Events wait for the next state, 30 a second, except the end of a match. Most bullets take 20 bytes in place of 29. With more than 2,000 bullets in the air a state goes out every third step.
+  Places are rounded on their way, and a bullet right before a wall can begin inside its edge. There a guest looks a bit closer to the wall, or it would see the bullet fly on behind it for a moment. That happened now and then before, too.
+- With very many bullets, a guest no longer misses hits and deaths: what comes in large numbers may be up to 1,000 a picture, and when even that is not enough, only flashes are left out.
+- With hundreds of bullets in the air, a step of a guest and the rules of a host take about a third of the time, and drawing them takes a third less. Results are the same to the last digit, and but for very many slimes the picture is, too.
+- With more than 150 slimes the others have no drops, so that there is room to show all of them.
+- Keep the Change still holds at most 140 blocked bullets (owner). It took its limit from the one in the air and would have grown to 400 with it. After three blocked shots of 125 bullets, the next shot would then do 720 damage 6 m away. With 140 it does 284. Before, with three shots of 45, the most there were, it was 275.
+- Keep the Change and Clearance Sale count their bullets apart. With more than 200 of one card in the air, two could get the same number.
+
 ## 0.46.0 (2027-01-02)
 
 - What a shot of a guest leaves at a near wall no longer jumps back on the guest's screen: small bullets of Family Pack, slime, a copy that bounces. The host let a late shot fly through the past up to now, but what it left on the way started only now. With 100 ms each way a small bullet was 2.7 m behind at a wall 2 m away. Now it catches up too, and hits what its shooter saw, like any other bullet. Only shots with delay change. The numbers are in docs/research/online.md.

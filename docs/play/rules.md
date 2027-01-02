@@ -40,7 +40,7 @@ Every card does its own part, also beside others. What a card does stands on its
 - Late Bloomer makes stronger whatever the bullet leaves, as much as the bullet has grown by then. Slime does not grow while it waits.
 - Blank Cheque: an empty gun always reloads, and until it is done every shot costs 2 health, down to 10. A gun that still has bullets never costs health.
 - One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger. Only cards for the reload make the reload shorter, a faster gun does not, and it never gets shorter than the time between two shots. With Loyalty Card a hit loads two bullets.
-- Keep the Change: kept bullets fly as your own shots do, with Slow News, Seeker, Pep Talk and the like, but they do not explode, stick or bounce.
+- Keep the Change: kept bullets fly as your own shots do, with Slow News, Seeker, Pep Talk and the like, but they do not explode, stick or bounce. It holds at most 140, the next ones only fly back.
 - Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. Two players with it who hit each other's shields within half a second change places twice and stand where they began, and NEVER MIND appears over both. With Do Not Disturb, an enemy whom the block has thrown also flies on, away from you.
 - Rush Hour slows only what flies, not slime, an open Vacuum Cleaner or an echo that waits.
 - One and Done with Blank Cheque: the shots that cost health are as strong as the loaded one, but without Last Word. Whoever hits with one of them has a loaded gun at once.

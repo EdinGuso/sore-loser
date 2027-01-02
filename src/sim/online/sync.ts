@@ -39,11 +39,17 @@ export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: Match
 
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
 const SNAPSHOT_EVERY = 2;
+const MANY = 2000, MANY_EVERY = 3; // with more bullets in the air, states go out less often, or the upload of a host with 7 guests gets too large
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
-/** Limits for what a guest accepts from a host: events that wait, events in one picture, and keys that are remembered. 8 players with 30 random cards each reach 500 in a step and 4500 in their wildest second. */
+/** Limits for what a guest accepts from a host: events that wait, events in one picture, and keys that are remembered. Two players with as many bullets as possible reach 1100 in a step and 10000 a second, and a key comes again after up to 3800 others. */
 export const MOST_EVENTS = 2000;
 export const EVENTS_PER_PICTURE = 200;
-export const MOST_KEYS = 3000;
+export const MOST_PER_PICTURE = 1000;
+/** What only flashes up for a moment. It goes first when too many events wait, see newest. */
+const FLASHES: GameEvent['type'][] = ['explode', 'impact', 'bounce', 'reflect'];
+/** What comes in large numbers and is cheap to show. Only this may be more than EVENTS_PER_PICTURE, because everything else takes longer to draw. */
+const often = (e: GameEvent): boolean => FLASHES.includes(e.type) || e.type === 'hit' || e.type === 'glass' || (e.type === 'effect' && e.card !== 'piano');
+export const MOST_KEYS = 8000;
 const APART = 10, AROUND = 20; // steps. Hardly anything happens to a player twice in less than the first. The same event comes up to the second earlier or later at the host
 const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
 
@@ -83,11 +89,15 @@ function validEvent(e: GameEvent | null, players: number): boolean {
   return !!e && Object.hasOwn(ONLY_HOST, e.type) && Object.entries(e).every(([k, x]) => k === 'type' || good[k as Fields<GameEvent>]?.(x));
 }
 
-/** The newest ones, if there are too many. The last start of a fight stays, because the picture of the whole fight begins with it. */
+/**
+ * If there are too many, first those go that only flash up for a moment, the oldest first: never a hit or a death before them. Then the oldest of the
+ * others, but the last start of a fight stays, because the picture of the whole fight begins with it.
+ */
 function newest(events: GameEvent[]): GameEvent[] {
-  if (events.length <= MOST_EVENTS) return events;
-  const from = events.length - MOST_EVENTS + 1;
-  return [...events.slice(0, from).filter((e) => e.type === 'fightStart').slice(-1), ...events.slice(from)];
+  let spare = events.length - MOST_EVENTS;
+  if (spare <= 0) return events;
+  const kept = events.filter((e) => spare <= 0 || !FLASHES.includes(e.type) || !spare--), from = kept.length - MOST_EVENTS + 1;
+  return spare ? [...kept.slice(0, from).filter((e) => e.type === 'fightStart').slice(-1), ...kept.slice(from)] : kept;
 }
 
 /** The host's side of one guest. */
@@ -157,14 +167,16 @@ export class HostSync {
   /** Whether the last step had to do without a command, although some had come before. */
   get missing(): boolean { return this.empty > 0 && !!this.lastCmd; }
 
-  /** Call after every step. Returns a message to send, or null when it is not time yet. */
+  /** Call after every step. Returns a message to send, or null when it is not time yet. state is asked each time, so it should give all guests the same one. */
   after(state: () => MatchState, events: GameEvent[], busy = false): StateMsg | null {
     this.events = newest([...this.events, ...events]);
     if (busy) return null; // events are kept for the next message
-    if (!this.events.length && this.ticks % SNAPSHOT_EVERY) return null;
+    const s = state();
+    // Events wait for the next state. Only the end of the match does not: after it, the host takes no more steps.
+    if (this.ticks % (s.bullets.length > MANY ? MANY_EVERY : SNAPSHOT_EVERY) && !this.events.some((e) => e.type === 'matchOver')) return null;
     const e = this.events;
     this.events = [];
-    return { t: 'st', g: this.game, n: this.ticks, ack: this.last, s: state(), e };
+    return { t: 'st', g: this.game, n: this.ticks, ack: this.last, s, e };
   }
 }
 
@@ -290,7 +302,9 @@ export class GuestSync {
   apply(match: Match, dt: number): GameEvent[] {
     this.glide(dt);
     const m = this.state;
-    const e = this.remote.splice(0, EVENTS_PER_PICTURE); // the rest comes in the next pictures
+    let n = 0, others = 0;
+    while (n < this.remote.length && n < MOST_PER_PICTURE && (often(this.remote[n]) || ++others <= EVENTS_PER_PICTURE)) n++;
+    const e = this.remote.splice(0, n); // the rest comes in the next pictures
     this.state = null;
     if (m) {
       const before = match.players.map((p) => copy(p.pos)), fight0 = this.started ? match.fight : -1;

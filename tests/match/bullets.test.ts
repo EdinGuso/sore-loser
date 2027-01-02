@@ -6,13 +6,16 @@ import { ARENAS, layouts } from '../../src/sim/arenas/arenas.ts';
 import { Bot } from '../../src/sim/bots/bot.ts';
 import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, GUN, ROUND } from '../../src/sim/config.ts';
-import { add, around, dist, len, lob, makeRng, norm, scale, segBoxes, sub, v3 } from '../../src/sim/math.ts';
+import { add, around, copy, dist, len, lob, makeRng, norm, scale, segBoxes, sub, v3 } from '../../src/sim/math.ts';
 import type { V3 } from '../../src/sim/math.ts';
+import { ballsOf, glide, stepBullet } from '../../src/sim/match/bullets.ts';
 import { centre, eye, Match } from '../../src/sim/match/match.ts';
 import type { Cmd } from '../../src/sim/match/match.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import type { Rules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/online/sync.ts';
+import { cover, glass } from '../../src/sim/arenas/kit.ts';
+import * as place from '../helpers/fight.ts';
 
 /** Two players high above everything, who hang still. Player 0 is at x = 0. */
 function fight(x: number, y = 0, cards: CardId[] = [], rules: Partial<Rules> = {}): { m: Match; step: (...cmds: Partial<Cmd>[]) => void } {
@@ -97,4 +100,54 @@ test('a bullet that looks only at the boxes near it hits the same one as with al
     hits += Number(!!hit); less += Number(near.length < boxes.length / 2);
   }
   assert.ok(hits > 5000 && less > 50000, `${hits} hits, ${less} times less than half of the boxes`);
+});
+
+test('fired bullets and those from a message have their fields in the same order', () => {
+  const { m, step } = fight(3, 0, ['echo']), fields = new Set<string>(), note = (): void => { for (const b of m.bullets) fields.add(Object.keys(b).join()); };
+  step({ fire: true });
+  note();
+  assert.ok(m.bullets.length > 1, 'no echo');
+  m.load(m.save());
+  note();
+  assert.equal(fields.size, 1, [...fields].join('\n'));
+});
+
+test('the quick step of a bullet gives exactly what the full one gives, or leaves it to that one', () => {
+  const r = makeRng(2), any = (n: number): number => (r() - 0.5) * n;
+  let quick = 0, left = 0;
+  for (const cards of [[], ['rush'], ['buck', 'moon'], ['cling', 'boom', 'pierce', 'bounce']] as CardId[][]) {
+    const { m, step } = fight(3, 0, cards), [me, foe] = m.players, s = m.save();
+    step({ fire: true, aim: v3(0, 99, 0) });
+    const [shot] = m.bullets;
+    ARENAS.forEach((_, arenaIndex) => {
+      m.load({ ...s, arenaIndex, clock: Math.floor(r() * 2000) });
+      for (let i = 0; i < 400; i++) {
+        foe.pos = v3(any(20), any(20), any(20));
+        me.pos = add(foe.pos, v3(any(20), any(20), any(20)));
+        foe.blockT = r() < 0.3 ? 0.2 : 0;
+        const pos = add(foe.pos, v3(any(14), any(14), any(14))), owner = r() < 0.5 ? me.id : foe.id;
+        const given = { ...shot, owner, pos, prev: v3(any(9)), vel: v3(any(150), any(150), any(150)), life: r() < 0.1 ? DT : 2, homing: r() < 0.2 ? 1 : 0, size: r() < 0.5 ? 0.16 : 1 };
+        const one = structuredClone(given), two = structuredClone(given), push = copy(foe.vel), where = `${ARENAS[arenaIndex].name}: ${JSON.stringify(given)}`;
+        m.events = [];
+        if (!glide(m, one, m.boxes, ballsOf(m, owner))) { assert.deepEqual(one, given, where); left++; continue; }
+        assert.ok(stepBullet(m, two), where);
+        assert.deepEqual(one, two, where);
+        assert.ok(!m.events.length && !m.born.length, where);
+        assert.deepEqual(foe.vel, push, where);
+        quick++;
+      }
+    });
+  }
+  assert.ok(quick > 20000 && left > 20000, `${quick} quick, ${left} left to the full one`);
+});
+
+/** A pane that the first bullet breaks. The second one comes through the hole in the same step. */
+test('right behind the bullet that breaks a glass, the next one flies on through the hole', () => {
+  const m = place.fight({ ...ARENAS[0], boxes: [glass(cover(0, 20, 0, 6, 6, 0.4))], large: undefined, pads: undefined });
+  place.put(m, v3(20, 0, 20), v3(-20, 0, 20));
+  m.bullets = [1, 2].map((id) => place.bullet(v3(0, 23, 0.5), v3(0, 0, -60), { id, damage: 1000 }));
+  const events = place.step(m);
+  assert.ok(events.some((e) => e.type === 'glass' && e.broken), 'the glass did not break');
+  assert.deepEqual(m.bullets.map((b) => b.id), [2]);
+  assert.ok(m.bullets[0].pos.z < -0.2, `it is still at ${m.bullets[0].pos.z}`);
 });

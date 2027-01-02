@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { V3 } from '../../sim/math.ts';
-import { send } from '../characters/crowd.ts';
+import { named, send } from '../characters/crowd.ts';
 import { additive } from '../arenas/surfaces.ts';
 
 export const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100, BURST = 1600; // TRAIL, BURST: new particles per picture, of trails and of bursts
@@ -128,7 +128,7 @@ export class Particles {
   // ---------- Building blocks ----------
   emit(p: V3, v: V3, life: number, size: number, color: Color, glow = 1, g = 0, drag = 0, shape: Shape = 'ball'): void {
     const i = this.parts.length < MAX ? this.parts.length : this.next++ % MAX;
-    col.set(color).multiplyScalar(glow);
+    col.set(named(color)).multiplyScalar(glow);
     this.parts[i] = { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, life, max: life, size, g, drag, shape, r: col.r, gr: col.g, b: col.b };
   }
 

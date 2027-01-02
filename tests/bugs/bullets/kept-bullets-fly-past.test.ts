@@ -20,7 +20,7 @@ function thrown(n: number, far: number): { arrived: number; angles: number[] } {
 }
 
 test('Keep the Change: all kept bullets reach whoever they are aimed at, few and many', () => {
-  for (const n of [1, 3, 8, 15, 25, 45, POWER.bulletsEach - 1]) for (const far of [2, 3.5, 6, 10, 12]) { // the shot itself takes one place
+  for (const n of [1, 3, 8, 15, 25, 45, POWER.changeMost]) for (const far of [2, 3.5, 6, 10, 12]) {
     const { arrived } = thrown(n, far);
     assert.ok(Math.abs(arrived - 1) < 1e-6, `${Math.round(arrived * 100)}% of ${n} bullets arrived ${far} m away`);
   }

@@ -62,8 +62,9 @@ export const BLOCK = {
  * vacuum is a part of the damage of a whole shot, see shotDamage in powers.ts.
  */
 export const POWER = {
-  pelletsMost: 45, pelletsEcho: 27, // bullets of one shot, and with Echo Chamber. With more, a shot would push the last one out of the air before it arrives. See useful in offer.ts
-  bulletsEach: 140, // bullets of one player in the air. The oldest makes room, but no Vacuum Cleaner, to protect slow computers
+  pelletsMost: 125, pelletsEcho: 75, // bullets of one shot, and with Echo Chamber. With more, a shot would push the last one out of the air before it arrives. See useful in offer.ts
+  bulletsEach: 400, // bullets of one player in the air. The oldest makes room, but no Vacuum Cleaner, to protect slow computers
+  changeMost: 140, // blocked bullets that Keep the Change holds. More would make one shot after a few blocks too strong
   lastMore: 0.5, lastSize: 3, // more: for each bullet of the magazine. size: of the last bullet, whatever the number of cards
   coin: [0.5, 2], // damage of an unlucky and a lucky shot
   recoilUp: 14, // fastest way up by shooting down

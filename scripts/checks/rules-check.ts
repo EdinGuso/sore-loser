@@ -11,9 +11,9 @@ import { idleCmd } from '../../src/sim/online/sync.ts';
 import { decode, encode } from '../../src/sim/online/wire.ts';
 import { ruleChecker } from './rules.ts';
 
-/** The first place where two states differ, except for the last digits, which the packed message leaves out. */
+/** The first place where two states differ, except for the last digits, which the packed message leaves out. Places of bullets come to 8 mm, their speeds to 3 cm/s. */
 const diff = (a: unknown, b: unknown, at = 'state'): string | null => {
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 0.0011 + Math.abs(a) * 1e-6 ? null : `${at} (${a}, ${b})`;
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= (/bullets\.\d+\.pos/.test(at) ? 0.0041 : /bullets\.\d+\.vel/.test(at) ? 0.016 : 0.0011) + Math.abs(a) * 1e-6 ? null : `${at} (${a}, ${b})`;
   if (typeof a !== 'object' || a === null || b === null) return a === b ? null : at;
   const x = a as Record<string, unknown>, y = b as Record<string, unknown>, keys = Object.keys(x);
   if (keys.length !== Object.keys(y).length) return at;
