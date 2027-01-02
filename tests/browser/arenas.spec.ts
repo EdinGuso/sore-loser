@@ -34,3 +34,22 @@ for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every
     }
   });
 }
+
+// Making one takes so long that the first picture stands still. These arenas have shaders of their own.
+test('an arena with a picture of its own begins without a new shader', async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await page.goto('/?intro=0&auto&teams=4');
+  await page.clock.runFor(5000); // somebody looks at the start screen
+  await page.click('#play');
+  await page.click('#go');
+  await page.clock.runFor(50);
+  const shaders = (): Promise<string[]> => page.evaluate('game.view.renderer.info.programs.map((p) => p.cacheKey)');
+  for (const name of ['Shoebox', 'Laundry Day', 'The Carpet Is Lava', 'The Cat']) {
+    const known = await shaders();
+    await page.evaluate(`{ const m = game.match; m.load({ ...m.save(), arenaIndex: ${ARENAS.findIndex((a) => a.name === name)} }); m.placePlayers(); game.view.startFight(m); }`);
+    const before = await page.evaluate<number>('game.view.renderer.info.render.frame');
+    await page.clock.runFor(50);
+    expect(await page.evaluate(`[game.view.world.current.name, game.view.renderer.info.render.frame > ${before}]`)).toEqual([name, true]);
+    expect((await shaders()).filter((s) => !known.includes(s)), name).toEqual([]);
+  }
+});
