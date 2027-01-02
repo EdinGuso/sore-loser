@@ -11,6 +11,7 @@ import type { Match } from './match.ts';
 export interface Cmd {
   moveX: number; moveZ: number; // wanted world direction, length 0..1
   aim: V3; // world point being aimed at
+  view?: [number, number]; // yaw and pitch of the camera, where the figure looks. Left out: towards aim. Near things lie aside of the view, because the camera is not in the head
   fire: boolean; jump: boolean; block: boolean; reload: boolean;
   lag?: number; // how many steps old the opponent was on this player's screen, 0 when left out
 }

@@ -15,8 +15,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   const s = p.stats;
   if (!runTimers(m, p)) return;
   const way = sub(c.aim, eye(p)), dir = len(way) < 0.001 ? v3(-sin(p.yaw), 0, -cos(p.yaw)) : norm(way); // a shot always needs a direction
-  p.yaw = atan2(-dir.x, -dir.z);
-  p.pitch = asin(clamp(dir.y, -1, 1));
+  [p.yaw, p.pitch] = c.view ?? [atan2(-dir.x, -dir.z), asin(clamp(dir.y, -1, 1))]; // only how the figure is turned: shots go along dir
 
   // Horizontal movement
   let mx = live ? c.moveX : 0, mz = live ? c.moveZ : 0;

@@ -60,6 +60,9 @@ export class Lens {
     this.cam.lookAt(0, 0.5, 0);
   }
 
+  /** Yaw and pitch of the picture that aimPoint belongs to. The mouse may have moved on since then. */
+  get view(): [number, number] { const { x, y, z } = this.aim; return [Math.atan2(-x, -z), Math.atan2(y, Math.hypot(x, z))]; }
+
   /** World point under the crosshair. Bullets fly from the player to this point. spots: where the feet are drawn. */
   aimPoint(m: Match, me: number, spots: V3[]): V3 {
     const dir = plain(this.aim);
