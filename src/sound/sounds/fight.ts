@@ -113,10 +113,25 @@ export const FIGHT_SOUNDS = {
     hiss(out, 0, 0.3, 2.4, r, 'lp', (t) => 500 + 3400 * fall(t, 0.014), 0.9, (t) => fall(t, 0.022) + 0.22 * fall(t, 0.07));
     ring(out, 0.002, 0.5, [[236 * p, 0.09, 1], [571 * p, 0.06, 0.8], [1010 * p, 0.03, 0.6]], r);
   } },
-  /** Only for the shooter, with every hit: one hard, thin tick of metal, like a fingernail on a blade. */
+  /** Only for the shooter, when one bullet hits: one hard, thin tick of metal, like a fingernail on a blade. */
   clink: { versions: 1, sec: 0.12, drive: 2.6, cut: 700, make([out], r) {
     ring(out, 0, 1, [[3520, 0.018, 1], [4699, 0.014, 0.9], [2093, 0.012, 0.6], [6272, 0.007, 0.3]]);
     hiss(out, 0, 0.012, 1.1, r, 'bp', () => 4200, 0.9, (t) => fall(t, 0.0018));
+  } },
+  /** Only for the shooter, when many bullets of a shot hit: a sledgehammer on a steel door. */
+  blow: { versions: 3, sec: 0.6, drive: 2.2, cut: 32, end: 0.08, make([out], r) {
+    const p = 0.94 + r() * 0.12;
+    hiss(out, 0, 0.012, 1.8, r, 'bp', () => 3000, 0.8, (t) => fall(t, 0.0018));
+    thump(out, 0, 0.35, 1.4, 92 * p, 380, 0.012, 0.06);
+    ring(out, 0.001, 0.8, [[164 * p, 0.13, 1], [287 * p, 0.1, 0.9], [452 * p, 0.08, 0.7], [713 * p, 0.05, 0.6], [1180 * p, 0.025, 0.4]], r, 0.02);
+    hiss(out, 0, 0.1, 1.5, r, 'lp', (t) => 500 + 3800 * fall(t, 0.01), 0.9, (t) => fall(t, 0.016));
+  } },
+  /** After the blow, many times: a bolt falls on concrete. */
+  strike: { versions: 6, sec: 0.18, drive: 2, cut: 60, make([out], r) {
+    const p = 0.85 + r() * 0.3;
+    hiss(out, 0, 0.012, 1, r, 'bp', () => 2900, 0.8, (t) => fall(t, 0.0018));
+    ring(out, 0, 0.7, [[540 * p, 0.022, 1], [905 * p, 0.02, 0.9], [1480 * p, 0.014, 0.6], [2210 * p, 0.008, 0.35]], r, 0.06);
+    thump(out, 0, 0.06, 0.8, 150 * p, 260, 0.008, 0.016);
   } },
   /** Only for whoever knocked somebody out: two short plucked notes, a fourth up, in the key of the music. */
   gotEm: { versions: 1, rate: BRIGHT, sec: 0.55, drive: 1.5, cut: 250, end: 0.06, make([out], r) {

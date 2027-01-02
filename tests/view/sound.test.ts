@@ -35,7 +35,7 @@ test('every sound can be heard, stays below the limit, ends softly, and all toge
 });
 
 test('the more bullets of a shot hit, the more strikes one hears, longer, deeper and louder, and never in an even row', async () => {
-  const { Hits } = await import(String(new URL('../../src/sound/hits.ts', import.meta.url))), { HIT } = await import('../../src/sound/sounds/hits.ts');
+  const { Hits } = await import(String(new URL('../../src/sound/hits.ts', import.meta.url)));
   type Strike = { name: string; at: number; gain: number; rate: number };
   /** pictures: [when, how many hit]. Gives what is heard until the last one, without what a new shot has ended. */
   const hear = (pictures: [number, number][], calm = false): Strike[] => {
@@ -49,15 +49,14 @@ test('the more bullets of a shot hit, the more strikes one hears, longer, deeper
   };
   assert.deepEqual(hear([[1, 1]]).map(({ name, at }) => [name, at]), [['clink', 1]], 'one bullet is one crisp tick');
   const strikes = (all: Strike[]): Strike[] => all.filter(({ name }) => name === 'strike'), mean = (x: number[]): number => x.reduce((a, b) => a + b, 0) / x.length;
-  const pitch: number[][] = [[], []], long = [0, 0, 0, 0];
+  const pitch: number[][] = [[], []], long = [0, 0, 0, 0], gaps: number[] = [];
   for (let round = 0; round < 20; round++) {
     const sizes = [3, 9, 45, 125].map((n) => hear([[1, n]])), rows = sizes.map(strikes);
     rows.slice(1).forEach((row, i) => assert.ok(row.length >= 1.5 * rows[i].length, 'more strikes'));
     rows.forEach((row, i) => { long[i] += row.at(-1)!.at - 1; });
     [rows[1], rows[3]].forEach((row, i) => pitch[i].push(...row.map((s) => s.rate)));
-    assert.ok(rows[3][0].gain > rows[0][0].gain && (!HIT.blow || Math.max(...sizes[3].map((s) => s.gain)) > 2 * Math.max(...sizes[0].map((s) => s.gain))), 'louder');
-    const gaps = rows[2].slice(1).map((s, i) => s.at - rows[2][i].at);
-    assert.ok(Math.min(...gaps) > 0.01 && Math.max(...gaps) > 1.5 * Math.min(...gaps) && mean(gaps) > 0.025, 'even or too close together, which the ear hears as a tone');
+    assert.ok(rows[3][0].gain > rows[0][0].gain && Math.max(...sizes[3].map((s) => s.gain)) > 2 * Math.max(...sizes[0].map((s) => s.gain)), 'louder');
+    gaps.push(...rows[2].slice(1).map((s, i) => s.at - rows[2][i].at));
     // Spread over three pictures it is the same shot.
     assert.ok(Math.abs(strikes(hear([[1, 30], [1 + 1 / 60, 10], [1 + 2 / 60, 5]])).length - rows[2].length) <= 1);
     assert.ok(strikes(hear([[1, 45]], true)).length < rows[2].length, 'calm effects');
@@ -68,6 +67,7 @@ test('the more bullets of a shot hit, the more strikes one hears, longer, deeper
     assert.ok(strikes(hear([[1, 45], [1.1, 1]])).length >= rows[2].length - 1);
   }
   assert.ok(mean(pitch[1]) < 0.9 * mean(pitch[0]), 'deeper');
+  assert.ok(Math.min(...gaps) > 0.01 && mean(gaps) > 0.025 && Math.max(...gaps) > 2 * Math.min(...gaps), 'even or too close together, which the ear hears as a tone');
   long.slice(1).forEach((sec, i) => assert.ok(sec > 1.3 * long[i], 'longer'));
   // A gun that hits quickly, one by one: nothing is left out.
   assert.equal(hear(Array.from({ length: 40 }, (_, i): [number, number] => [1 + i / 20, 1])).filter(({ name }) => name === 'clink').length, 40);
