@@ -292,6 +292,7 @@ export class GuestSync {
     const m = this.state;
     const e = this.remote.splice(0, EVENTS_PER_PICTURE); // the rest comes in the next pictures
     this.state = null;
+    for (let i = e.map((x) => x.type).lastIndexOf('fightStart') - 1; i >= 0; i--) if (e[i].type === 'fightStart') e.splice(i, 1); // the picture of a fight begins anew with each, so only the last one counts
     if (m) {
       const before = match.players.map((p) => copy(p.pos)), fight0 = this.started ? match.fight : -1;
       try { match.load(m.s); } catch { return e; } // broken state: wait for the next one

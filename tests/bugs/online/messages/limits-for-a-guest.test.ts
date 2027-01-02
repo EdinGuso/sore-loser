@@ -32,6 +32,13 @@ test('a guest remembers only the newest keys', () => {
   assert.ok(shown.has(`${s.fight}s${6 * MOST_EVENTS - 1}`), 'the newest one is gone');
 });
 
+test('in one picture only the last start of a fight is shown', () => {
+  const o = online(0), start: GameEvent = { type: 'fightStart' }, [land] = lands(1);
+  o.step();
+  o.gs.receive({ t: 'st', g: 1, n: 50, ack: 0, s: o.host.save(), e: [start, start, land, start, land] });
+  assert.deepEqual(o.gs.apply(o.guest, DT).map((e) => e.type), ['land', 'fightStart', 'land']);
+});
+
 test('a key that is too long is not read', () => {
   const s = online(0).host.save(), read = (length: number): StateMsg | null => sent<StateMsg>({ t: 'st', g: 1, n: 1, ack: 0, s, e: [{ type: 'shoot', id: 1, pos: v3(), dir: v3(), look: 0, key: 's'.padEnd(length, '1') }] });
   assert.equal(read(LONGEST_KEY)?.e.length, 1);
