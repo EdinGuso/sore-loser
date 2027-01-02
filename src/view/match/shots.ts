@@ -7,7 +7,7 @@ import { LOOK, MAX_BULLETS, MODE } from '../../sim/match/match.ts';
 import type { Bullet, Match } from '../../sim/match/match.ts';
 import { flightOf, slows } from '../../sim/cards/powers.ts';
 import type { Character } from '../characters/character.ts';
-import { send } from '../characters/crowd.ts';
+import { named, send } from '../characters/crowd.ts';
 import type { Crowd, Shape } from '../characters/crowd.ts';
 import type { Effects } from './effects.ts';
 import { powerOf, wornBy } from '../characters/looks/looks.ts';
@@ -102,7 +102,7 @@ export class Shots {
   /** Adds a shape to the bullet that `base` stands for. Its flight is along +Z. */
   private put(shape: Shape, s: [number, number, number], x: number, y: number, z: number, color: THREE.ColorRepresentation, glow: number, turn: [number, number, number] = [0, 0, 0], tier = 0, fade = 1): void {
     local.compose(at.set(x, y, z), q2.setFromEuler(e.set(...turn)), size.set(...s));
-    this.crowd.put(shape, m4.multiplyMatrices(base, local), tint.set(color), glow, tier, fade);
+    this.crowd.put(shape, m4.multiplyMatrices(base, local), tint.set(named(color)), glow, tier, fade);
   }
 
   /** team: the colour of whoever it belongs to now. */
