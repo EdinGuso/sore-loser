@@ -11,6 +11,7 @@ import type { Match } from './match.ts';
 export interface Cmd {
   moveX: number; moveZ: number; // wanted world direction, length 0..1
   aim: V3; // world point being aimed at
+  view?: [number, number]; // yaw and pitch of the camera, where the figure looks. Left out: towards aim. Near things lie aside of the view, because the camera is not in the head
   fire: boolean; jump: boolean; block: boolean; reload: boolean;
   lag?: number; // how many steps old the opponent was on this player's screen, 0 when left out
 }
@@ -24,6 +25,9 @@ export interface Player {
   seed: number; shots: number; // own random sequence and bullet counter, so a guest can predict its own shots exactly
 }
 
+/** From the way of a shot to the way of the view, which begins at the camera and not at the gun. at: life that the bullet has left when it is at the point under the crosshair. */
+export interface Turn extends V3 { at: number }
+
 export interface Bullet {
   id: number; owner: number; pos: V3; prev: V3; vel: V3; damage: number; size: number;
   bounces: number; homing: number; blast: number; life: number;
@@ -34,6 +38,7 @@ export interface Bullet {
   back: number; // Boomerang Tax: 0 off, 1 on, 2 on the way back
   mode: number; // whether it flies at all, see MODE
   thrown: number; // how often a shield has thrown it back
+  turn: Turn | null; // Through and Through, until it has flown through what was under the crosshair
   first?: number; // of a copy: number of the bullet that was fired. Only for the tally and not sent
 }
 /** Values of Bullet.look. kid: a small one of Family Pack, which has Boom, Clingy and Seeker of its maker and counts as a hit. */
