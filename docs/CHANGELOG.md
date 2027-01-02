@@ -2,6 +2,16 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.48.3 (2027-01-02)
+
+Only Anger Management changes, no rule of a match.
+
+- Anger Management warns when no match could give you these cards, and marks the card that it is about (owner). Whoever takes a card off keeps the others, so this can happen: 8 Slow News and 3 Straight Answers, then one Straight Answer less. A build counts as impossible only when there is no order in which each card would have been offered.
+- Two reasons on grey cards have new words. "One downside would cost you nothing" read like a reason to take the card, and "It would hardly change anything" was not true for a few builds.
+- After three presses in a row that came too late, the sign for the block in the training comes 0.6 s before the shot and not 0.4 s (owner). Whoever needs 0.6 to 0.7 s to react hardly ever got past this step. In a model everybody up to 0.7 s does now, half of them within 15 s.
+  An earlier sign for everybody was the other way, but then quick people press too early. Somebody who presses too early gets the normal sign back, and who only looks on has missed nothing.
+- Three Turkish signs of the training are nearer to how people speak (owner): DİREKT DAL, KUKLAYI VUR, UZAKTAKİ: DAHA YUKARI.
+
 ## 0.48.2 (2027-01-02)
 
 The numbers are in docs/research/picture-and-sound.md.
