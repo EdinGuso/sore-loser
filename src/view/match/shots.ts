@@ -39,6 +39,7 @@ const FROM_GUN = 10;
 const WRECK = 0.4; // seconds
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
 const DANCERS = 60; // and how many of them dance
+const SIZES = 200; // of dancers that are remembered, far more than one fight has
 const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
 const pos = new THREE.Vector3(), vel = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
 const Z = new THREE.Vector3(0, 0, 1), WHITE = new THREE.Color('#ffffff'), GOLD = '#ffc62e';
@@ -173,7 +174,10 @@ export class Shots {
   private dance({ id, size: r }: Bullet, team: THREE.Color, time: number, inside: boolean): void {
     const { calm } = this.crowd, fit = Math.round(r * 20);
     let parts = this.dancers.get(fit);
-    if (!parts) this.dancers.set(fit, parts = dancer(fit / 20));
+    if (!parts) {
+      if (this.dancers.size >= SIZES) this.dancers.clear();
+      this.dancers.set(fit, parts = dancer(fit / 20));
+    }
     base.compose(at.copy(pos).setY(pos.y + (calm ? 0 : Math.sin(time * 6 + id) * 0.08)), q2.setFromEuler(e.set(0.35, time * (calm ? 1 : 5) + id, 0)), size.set(1, 1, 1));
     for (const { shape, m, color } of parts) if (color || !inside) this.crowd.put(shape, m4.multiplyMatrices(base, m), color ?? team, color ? 0.2 : 1, 0, inside ? 0.5 : 1);
   }

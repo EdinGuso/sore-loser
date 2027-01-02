@@ -99,9 +99,9 @@ test('Bullet Ballet: enemy bullets near this player dance in the colour of their
   const shots = new Shots(scene, { calm: false, put: (_shape: string, _m: object, color: THREE.Color) => put.push(color.getHexString()) } as never, { trail: () => {} } as never);
   const wear = (cards: CardId[]): void => { m.players[0].cards = cards; m.players[0].stats = statsFor(cards); chars[0].style = styleOf(cards, '#ff8a3c'); };
   const chars = ['#ff8a3c', '#3cc4ff'].map((color) => ({ color, muzzle: new THREE.Vector3(), style: styleOf([], color) }));
-  const drawn = (owner: number, away: number, inside = false): string[] => {
+  const drawn = (owner: number, away: number, inside = false, size = 0.12): string[] => {
     const { x, y, z } = centre(m.players[0]), pos = v3(x + away, y, z);
-    m.bullets = [{ id: 1, owner, by: owner, pos, prev: pos, vel: v3(1), size: 0.12, life: 0.1, look: 0, mode: 0, back: 0 } as Bullet];
+    m.bullets = [{ id: 1, owner, by: owner, pos, prev: pos, vel: v3(1), size, life: 0.1, look: 0, mode: 0, back: 0 } as Bullet];
     put.length = 0;
     shots.update(m, 1, chars as never, 0, new THREE.Vector3(x, y, z), 0, 0.01, inside);
     return [...put];
@@ -112,6 +112,10 @@ test('Bullet Ballet: enemy bullets near this player dance in the colour of their
   assert.deepEqual([drawn(1, 3, true).length > 0, drawn(1, 3, true).includes(team)], [true, false], 'in first person, head and arms hide who has fired');
   assert.equal(shots.count, 1, 'the bright middle is gone');
   assert.deepEqual([drawn(1, POWER.rushReach + 0.1), drawn(0, 3)], [[], []], 'far away, and an own one');
+  // The shapes are kept for each size, but not without an end.
+  const { dancers } = shots as unknown as { dancers: Map<number, unknown> };
+  for (let i = 1; i <= 999; i++) drawn(1, 3, false, i / 20);
+  assert.ok(dancers.size > 1 && dancers.size <= 200, `${dancers.size} sizes`);
   wear(['rush']);
   assert.deepEqual(drawn(1, 3), [], 'one card alone');
 });
