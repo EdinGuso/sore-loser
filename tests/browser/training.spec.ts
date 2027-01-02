@@ -64,6 +64,7 @@ test('the training: signs with ticks, the card pick, and back to the normal rang
   await expect(page.locator('#pickInfo')).not.toContainText('Starting cards');
   await expect(page.locator('#pickTime')).toBeEmpty();
   await expect(page.locator('#range')).toBeHidden();
+  await expect(page.locator('#hits'), 'the number of the bullet that was sent back').toHaveCSS('visibility', 'hidden');
   await page.clock.runFor(30_000);
   await page.keyboard.press('Escape'); // the pause, and the cards are still there afterwards
   await page.click('#resume');
@@ -75,6 +76,7 @@ test('the training: signs with ticks, the card pick, and back to the normal rang
   await page.clock.runFor(1000);
   await expect(page.locator('#pick')).toBeHidden();
   await expect(signs).toHaveText(['NOW HIT A DUMMY']);
+  await expect(page.locator('#hits')).toHaveCSS('visibility', 'visible');
   await expect(papers).toBeVisible();
   await expect(page.locator('#rangeOwn .mini')).toHaveCount(1);
   await expect(page.locator('#rangeWay')).toBeHidden();
