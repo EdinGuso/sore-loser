@@ -6,7 +6,7 @@ body:has(#range.choosing) :is(#cross, #ammo, #vitals) { visibility: hidden; }
 #dps { position: absolute; left: 50%; top: 14px; translate: -50% 0; display: flex; align-items: center; gap: 10px; line-height: 1; color: #fff; -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; } #dps .sym { width: 62px; height: 62px; padding: 9px; --k: var(--ink); background: var(--ink); border-radius: 50%; } #dps b { font-size: 84px; } #dps small { align-self: flex-end; padding-bottom: 10px; font-size: 34px; -webkit-text-stroke-width: 10px; }
 
 /* What each hit does. Not inside #range, because its places are pixels of the screen. */
-#hits { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; } [data-mode=paused] #hits { visibility: hidden; }
+#hits { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; } [data-mode=paused] #hits { visibility: hidden; } #range.choosing { z-index: 1; } /* the drawer and its ticket lie above them */
 #hits b { position: absolute; font-size: calc(46px * var(--ui, 1)); line-height: 1; color: #fff; -webkit-text-stroke: calc(11px * var(--ui, 1)) var(--ink); paint-order: stroke fill; translate: calc(-50% + var(--x)) calc(-50% + var(--y)); animation: number .9s forwards; } #hits .burn { font-size: calc(34px * var(--ui, 1)); color: #ffb03d; }
 @keyframes number { from { transform: scale(.4); } 12% { transform: scale(1.2); } 22%, 60% { transform: none; opacity: 1; } to { transform: translateY(-.7em); opacity: 0; } } .calm #hits b { animation: number-calm 1s forwards; } @keyframes number-calm { from { opacity: 0; } 20%, 70% { opacity: 1; } to { opacity: 0; } }
 
