@@ -155,12 +155,22 @@ test('Keep the Change: blocked bullets fly out with the next shot, with their da
   const kept = m.bullets.filter((b) => b.look === LOOK.kept);
   assert.deepEqual([kept.length, kept[0].damage, kept[0].blast, kept[0].child, p.fx.kept], [2, 2 * GUN.damage, 0, true, 0]);
   assert.equal(new Set(m.bullets.map((b) => b.id)).size, 3);
-  p.fx.kept = POWER.bulletsEach;
-  p.blockT = 0.3;
-  hit(m, 1);
-  wait(m, 2);
-  assert.ok(m.bullets.some((b) => b.by === 1 && b.owner === 0));
-  assert.equal(p.fx.kept, POWER.bulletsEach);
+});
+
+test('Keep the Change holds 140 bullets and throws all of them. The next one flies back, but is not kept', () => {
+  const m = fight([['change']]), p = m.players[0];
+  Object.assign(p.fx, { kept: 139, keep: GUN.damage });
+  for (const kept of [140, 140]) {
+    m.bullets = [];
+    p.blockT = 0.3;
+    hit(m, 1);
+    wait(m, 2);
+    assert.ok(m.bullets.some((b) => b.by === 1 && b.owner === 0), 'nothing was blocked');
+    assert.equal(p.fx.kept, kept);
+  }
+  m.bullets = [];
+  wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+  assert.equal(m.bullets.filter((b) => b.look === LOOK.kept).length, 140);
 });
 
 test('Keep the Change: what was kept flies like the own shot, with Slow News, Seeker and Pep Talk', () => {

@@ -68,6 +68,7 @@ config MOVE thinnest: 0.4
 config POWER pelletsMost: 125
 config POWER pelletsEcho: 75
 config POWER bulletsEach: 400
+config POWER changeMost: 140
 config POWER lastMore: 0.5
 config POWER lastSize: 3
 config POWER coin: 0.5, 2

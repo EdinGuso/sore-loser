@@ -23,8 +23,9 @@ test('what a bullet leaves at a wall before and after a block has numbers of its
   assert.equal(new Set(m.bullets.map((x) => x.id)).size, m.bullets.length);
 });
 
-// Found 2027-01-02, before the limit went from 140 to 400: the bullets of Clearance Sale counted on from 400, those of Keep the Change from 200.
+// Found 2027-01-02, before the limit in the air went from 140 to 400: the bullets of Clearance Sale counted on from 400, those of Keep the Change from 200.
 test('with the most bullets in the air, no two that cards have made have one number', () => {
+  POWER.changeMost = POWER.bulletsEach; // as many as could ever be in the air, or they would not meet, whatever their numbers
   const m = fight('Crossing', [['change', 'sale', 'mag.r', ...Array<CardId>(9).fill('reload.r')]]), [p] = m.players;
   const go = (mine = {}): void => { put(m, v3(0, 40), v3(0, 40, 30)); step(m, { aim: v3(0, 60, 0), ...mine }); };
   while (p.ammo) go({ fire: true }); // now it reloads, and the sale flies out
