@@ -127,7 +127,9 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
   let left = part;
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
-    const pad = thick(b.size, maker.size), wall = segBoxes(b.pos, d, around(b.pos, d, boxes), pad);
+    const pad = thick(b.size, maker.size), near = around(b.pos, d, boxes);
+    // A guest gets places rounded by up to 4 mm, so a bullet right before a wall can begin in its edge. From there it would fly through.
+    const wall = segBoxes(b.pos, d, near, pad) ?? (m.predict ? segBoxes(b.pos, d, near, pad - 0.005) : null);
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.
