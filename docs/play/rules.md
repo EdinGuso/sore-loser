@@ -44,7 +44,7 @@ Every card does its own part, also beside others. What a card does stands on its
 - Rush Hour slows only what flies, not slime, an open Vacuum Cleaner or an echo that waits.
 - One and Done with Blank Cheque: the shots that cost health are as strong as the loaded one, but without Last Word. Whoever hits with one of them has a loaded gun at once.
 - Last Word: the last bullet does half a shot more for each bullet that fits into the gun, 4 times the damage with 6, and is 3 times as large. Every further copy multiplies the damage again, not the size. With room for only one bullet, as with One and Done, every loaded bullet is the last one: 1.5 times the damage, and 3 times as large. Shots that cost health with Blank Cheque never are.
-- Last Word with Loyalty Card: a bullet that comes back into an empty gun is a normal one, until the gun has reloaded. With room for only one bullet it is a last one, too.
+- Last Word with Loyalty Card or Boomerang Tax: a bullet that comes back into an empty gun is a normal one, until the gun has reloaded. With room for only one bullet it is a last one, too.
 
 ## Try the cards
 
