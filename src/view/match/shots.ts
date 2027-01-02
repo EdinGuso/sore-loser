@@ -7,7 +7,7 @@ import { LOOK, MAX_BULLETS, MODE } from '../../sim/match/match.ts';
 import type { Bullet, Match } from '../../sim/match/match.ts';
 import { flightOf, slows } from '../../sim/cards/powers.ts';
 import type { Character } from '../characters/character.ts';
-import { send } from '../characters/crowd.ts';
+import { named, send } from '../characters/crowd.ts';
 import type { Crowd, Shape } from '../characters/crowd.ts';
 import type { Effects } from './effects.ts';
 import { powerOf, wornBy } from '../characters/looks/looks.ts';
@@ -75,8 +75,9 @@ export class Shots {
   private dancers = new Map<number, ReturnType<typeof dancer>>(); // by the size of the bullet, in steps of 5 cm
   private cores: THREE.InstancedMesh;
   /** gun: from the start of a bullet to the gun, until it is drawn where it is. */
-  /** piano: where one that nobody has blocked was drawn last. hangs: whether it did not fall yet. */
-  private trails = new Map<number, { p: THREE.Vector3; way: number; gun: THREE.Vector3 | null; piano?: THREE.Vector3; hangs?: boolean }>();
+  /** piano: where one that nobody has blocked was drawn last. hangs: whether it did not fall yet. drawn: in which picture it was there last. */
+  private trails = new Map<number, { p: THREE.Vector3; way: number; gun: THREE.Vector3 | null; piano?: THREE.Vector3; hangs?: boolean; drawn: number }>();
+  private pictures = 0;
   private beams: Beam[] = [];
   private wrecks: { at: THREE.Vector3; t: number; part: number }[] = [];
   private crowd: Crowd;
@@ -101,8 +102,8 @@ export class Shots {
 
   /** Adds a shape to the bullet that `base` stands for. Its flight is along +Z. */
   private put(shape: Shape, s: [number, number, number], x: number, y: number, z: number, color: THREE.ColorRepresentation, glow: number, turn: [number, number, number] = [0, 0, 0], tier = 0, fade = 1): void {
-    local.compose(at.set(x, y, z), q2.setFromEuler(e.set(...turn)), size.set(...s));
-    this.crowd.put(shape, m4.multiplyMatrices(base, local), tint.set(color), glow, tier, fade);
+    local.compose(at.set(x, y, z), turn[0] || turn[1] || turn[2] ? q2.setFromEuler(e.set(turn[0], turn[1], turn[2])) : q2.identity(), size.set(s[0], s[1], s[2]));
+    this.crowd.put(shape, m4.multiplyMatrices(base, local), tint.set(named(color)), glow, tier, fade);
   }
 
   /** team: the colour of whoever it belongs to now. */
@@ -210,17 +211,16 @@ export class Shots {
     const colors = chars.map((c) => new THREE.Color(c.color)), team = m.players[me].team;
     // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
     const bright = colors.map((c, id) => c.clone().lerp(WHITE, 0.45).multiplyScalar(id !== me && m.players[id].team === team ? 1.2 : 2));
-    const alive = new Set<number>();
+    const fired = m.players.map(({ stats }) => ({ whole: flightOf(stats.bulletSpeed), pierce: stats.pierce })), now = ++this.pictures; // once for each player: there can be thousands of bullets
     const stage = m.players.filter((p) => chars[p.id].style.pairs.has('ballet'));
     let n = 0, extras = 0, dancers = 0;
     for (const b of m.bullets) {
       if (n >= MAX_BULLETS) break;
-      alive.add(b.id);
-      const { style } = chars[b.by], age = flightOf(m.players[b.by].stats.bulletSpeed) - b.life;
+      const { style } = chars[b.by], { whole, pierce } = fired[b.by], age = whole - b.life;
       pos.set(b.prev.x + (b.pos.x - b.prev.x) * alpha, b.prev.y + (b.pos.y - b.prev.y) * alpha, b.prev.z + (b.pos.z - b.prev.z) * alpha);
       vel.set(b.vel.x, b.vel.y, b.vel.z);
       const flown = Math.max(0, age - (1 - alpha) * DT), left = 1 - (flown * vel.length()) / FROM_GUN;
-      const seen = this.trails.get(b.id), shot = left > 0 && b.by === b.owner && !b.child && b.mode !== MODE.stuck && b.mode !== MODE.hole && b.pierce >= m.players[b.by].stats.pierce; // behind what it went through, and where one bounces off it, it is drawn where it is
+      const seen = this.trails.get(b.id), shot = left > 0 && b.by === b.owner && !b.child && b.mode !== MODE.stuck && b.mode !== MODE.hole && b.pierce >= pierce; // behind what it went through, and where one bounces off it, it is drawn where it is
       const gun = !shot ? null : seen ? seen.gun : chars[b.owner].muzzle.clone().sub(pos).addScaledVector(vel, flown);
       if (gun) pos.addScaledVector(gun, left);
       const piano = b.look === LOOK.piano && b.owner === b.by, hangs = piano && b.mode === MODE.hang;
@@ -244,16 +244,17 @@ export class Shots {
         this.dress(b, style, chars[b.owner].color, time, age, m);
       }
       if (stage.length && near && dancers < DANCERS && b.mode === MODE.fly && b.look !== LOOK.piano && stage.some((p) => slows(m, p, b))) { dancers++; this.dance(b, colors[b.owner], time, inside); }
-      if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun, piano: piano ? pos.clone() : undefined, hangs }); continue; }
-      Object.assign(seen, { gun, hangs });
+      if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun, piano: piano ? pos.clone() : undefined, hangs, drawn: now }); continue; }
+      seen.gun = gun; seen.hangs = hangs; seen.drawn = now;
       seen.piano?.copy(pos);
       const d = seen.p.distanceTo(pos), step = Math.max(0.28, b.size * 0.9), count = Math.min(8, Math.floor(d / step));
+      if (!count) continue;
       const own = b.owner === b.by ? undefined : chars[b.owner].color; // a blocked one belongs to somebody else now
       this.fx.trail(seen.p, pos, count, r, own ?? (sad ? '#6a6678' : b.look === LOOK.lucky || b.look === LOOK.last ? GOLD : null), style, seen.way, near);
-      if (count) { seen.p.copy(pos); seen.way += count; }
+      seen.p.copy(pos); seen.way += count;
     }
-    for (const [id, { piano, hangs }] of this.trails) {
-      if (alive.has(id)) continue;
+    for (const [id, { piano, hangs, drawn }] of this.trails) {
+      if (drawn === now) continue;
       if (piano && hangs) { this.fx.pop(piano, '#d8b08a', 1.5); this.fx.burst(piano, 12, 5, 0.3, '#d8d0f0', { glow: 0.7, life: 0.7, g: -1, drag: 3 }); } // nobody is left below it
       this.trails.delete(id);
     }

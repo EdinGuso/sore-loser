@@ -54,6 +54,15 @@ export function send(n: number, ...all: THREE.InstancedBufferAttribute[]): void 
   }
 }
 
+const known = new Map<THREE.ColorRepresentation, THREE.Color>();
+/** The same colour, without reading its name again: with many bullets that took a third of a millisecond in each picture. Only to copy from. */
+export function named(color: THREE.ColorRepresentation): THREE.ColorRepresentation {
+  if (typeof color !== 'string') return color;
+  let c = known.get(color);
+  if (!c) known.set(color, c = new THREE.Color(color));
+  return c;
+}
+
 /** Draws all parts of all characters with one call per shape, whatever people wear. */
 export class Crowd {
   /** For people who are sensitive to it: nothing pulses, and less flies around. */
