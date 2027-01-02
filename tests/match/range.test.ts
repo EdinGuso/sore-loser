@@ -7,7 +7,7 @@ import { makeOffer } from '../../src/sim/cards/offer.ts';
 import { DT, POWER } from '../../src/sim/config.ts';
 import { makeRng, v3 } from '../../src/sim/math.ts';
 import type { Cmd, GameEvent } from '../../src/sim/match/match.ts';
-import { MAT, RANGE, RANGE_CARDS, RangePlay } from '../../src/sim/match/range.ts';
+import { FAR_ONE, FAR_SHOT, MAT, RANGE, RANGE_CARDS, RangePlay } from '../../src/sim/match/range.ts';
 
 const still: Cmd = { moveX: 0, moveZ: 0, aim: v3(0.95, 0.85, 0), fire: false, jump: false, block: false, reload: false };
 /** Runs so many seconds, and gives all that happened. */
@@ -172,7 +172,7 @@ test('nothing ends when all are knocked out at once', () => {
   const play = open(), { match } = play;
   for (const p of match.players) match.hurt(p, 500, v3(), match.players[p.id ? 0 : 3]);
   const events = run(play, 0.1);
-  assert.equal(events.filter((e) => e.type === 'death').length, 4);
+  assert.equal(events.filter((e) => e.type === 'death').length, 5);
   assert.ok(match.players.every((p) => p.alive === !!p.id), 'dummies are never away');
   events.push(...run(play, 1));
   assert.ok(!events.some((e) => e.type === 'fightOver') && match.phase === 'fight' && match.players.every((p) => p.alive && p.hp === 100));
@@ -193,7 +193,7 @@ test('a dummy that was pushed away walks back, and one that has fallen comes bac
 
 // It ran against the step below the dummy that shoots.
 test('dummies come back from anywhere', () => {
-  for (const id of [1, 2, 3]) for (const [x, z] of [[11, -2.5], [12, -1.5], [10.2, -3.5], [16, 0], [-16, 13], [13, 13], [0, 13], [-15, -11]]) {
+  for (const id of [1, 2, 3, FAR_ONE]) for (const [x, z] of [[11, -2.5], [12, -1.5], [10.2, -3.5], [16, 0], [-16, 13], [13, 13], [0, 13], [-15, -11]]) {
     const play = open(), { match } = play, p = match.players[id];
     p.pos = v3(x, 0, z);
     run(play, 9);
@@ -264,6 +264,91 @@ test('the mat lies free, away from the start and from the way to the dummy that 
   assert.ok(Math.hypot(start.x - MAT.x, start.z - MAT.z) > r + 3);
   assert.ok(Math.abs((from.x - start.x) * (MAT.z - start.z) - (from.z - start.z) * (MAT.x - start.x)) / Math.hypot(from.x - start.x, from.z - start.z) > r);
   assert.ok(!RANGE.boxes.some((b) => b.max.y > 0 && b.min.x < MAT.x + r && b.max.x > MAT.x - r && b.min.z < MAT.z + r && b.max.z > MAT.z - r));
+});
+
+// The places of a team are turned by one. In another order, another dummy would walk, shoot or stand where the crosshair is at the start.
+test('the first dummy stands, the second moves, the third shoots, and the last one is far away', () => {
+  const play = new RangePlay(1), { match } = play, far = (id: number): number => Math.hypot(match.players[id].pos.x, match.players[id].pos.z - 10);
+  const at = match.players.map((p) => [p.pos.x, p.pos.y, p.pos.z]);
+  assert.deepEqual([at[1], at[3]], [[0.95, 0, 0], [8, 0.5, -2.5]]);
+  assert.equal(match.players.length, FAR_ONE + 1);
+  assert.ok(far(FAR_ONE) > 22 && far(FAR_ONE) < 23 && [1, 2, 3].every((id) => far(id) < 16));
+  run(play, 1);
+  assert.deepEqual(match.players.map((p, id) => Math.hypot(p.pos.x - at[id][0], p.pos.z - at[id][2]) > 0.5), [false, false, true, false, false]);
+});
+
+/** Shoots at this height of the far dummy from this distance, and gives how far the bullets flew that hit it, and all others that were hit. */
+const atFar = (metres: number, height: number, cmd: Partial<Cmd> = {}): { flown: number[]; others: number } => {
+  const play = open(), { match } = play, { x, z } = match.players[FAR_ONE].pos, l = Math.hypot(x, 10 - z), flown: number[] = [];
+  let others = 0;
+  Object.assign(match.players[0], { pos: v3(x - (x / l) * metres, 0, z + ((10 - z) / l) * metres), grounded: true });
+  for (let i = 0; i < 180; i++) for (const e of play.step(() => ({ ...still, aim: v3(x, height, z), fire: i < 90, ...cmd }))) if (e.type === 'hit') { if (e.id === FAR_ONE) flown.push(match.flown); else others++; }
+  return { flown, others };
+};
+
+test('the far dummy is only hit by whoever aims higher, and a hit tells from how far away it came', () => {
+  const start = Math.hypot(5, 21.8);
+  assert.deepEqual([atFar(start, 0.75), atFar(20, 0.75)], [{ flown: [], others: 0 }, { flown: [], others: 0 }], 'aiming at its middle is enough');
+  for (const metres of [19.7, 20, start]) { // from 19.7 m on, the training says to aim higher
+    const { flown, others } = atFar(metres, 1.7);
+    assert.ok(flown.length >= 5 && !others && flown.every((f) => f >= FAR_SHOT), `${metres} m: ${flown} and ${others} others`);
+  }
+  const near = atFar(18, 1.5).flown;
+  assert.ok(near.length >= 5 && near.every((f) => f < FAR_SHOT), `${near}`);
+  // Whoever shoots and runs on has still aimed from afar: the first bullet counts, those from nearer do not.
+  const runs = atFar(start, 1.7, { moveZ: -1 }).flown;
+  assert.ok(runs[0] >= FAR_SHOT && runs.at(-1)! < FAR_SHOT, `${runs}`);
+});
+
+// Added up, 3 x Boom, Scatterbrain and 3 x Rubber Rounds showed a third more against the near dummy than without the far one.
+test('the far dummy changes no number of a gun at the others, and has its own', () => {
+  const play = open(['boom', 'boom', 'boom', 'buck', 'bounce', 'bounce', 'bounce']), last: [number, number, boolean][] = [];
+  let both = 0;
+  for (let i = 0; i < 900; i++) {
+    for (const e of play.step(() => ({ ...still, fire: true }))) if (e.type === 'hit' && e.by === 0 && e.id) last.push([play.match.clock, e.damage, e.id === FAR_ONE]);
+    const sum = (far: boolean): number => last.reduce((s, [at, damage, f]) => (f === far && (play.match.clock - at) * DT < 3 ? s + damage : s), 0) / 3;
+    if (sum(true) && sum(false)) both++;
+    assert.ok(Math.abs(play.perSecond - Math.max(sum(true), sum(false))) < 1e-6);
+  }
+  assert.ok(both > 100, 'the far one was never hit by the way');
+  const only = open(), { pos } = only.match.players[FAR_ONE], hits = run(only, 1.5, { aim: v3(pos.x, 1.7, pos.z), fire: true }).filter((e) => e.type === 'hit');
+  assert.ok(hits.length >= 3 && Math.abs(only.perSecond - hits.length * 25 / 3) < 1e-9);
+});
+
+test('the lift pad lies free, throws whoever steps on it, and leads to the highest block', () => {
+  const [pad] = RANGE.pads!, { match } = open(), clear = pad.w / 2 + 1;
+  assert.ok(!RANGE.boxes.some((b) => b.max.y > 0 && b.min.x < pad.x + clear && b.max.x > pad.x - clear && b.min.z < pad.z + clear && b.max.z > pad.z - clear));
+  assert.ok(Math.hypot(pad.x - MAT.x, pad.z - MAT.z) > 5);
+  for (let i = 0; i < 300; i++, match.clock++) for (const id of [1, 2, 3, FAR_ONE]) assert.ok(Math.hypot(match.spot(id).x - pad.x, match.spot(id).z - pad.z) > clear + 1, `${id} is thrown`);
+  // Walks there from the start, and then to the block without a second jump.
+  const play = open(), [me] = play.match.players, top = RANGE.boxes.find((b) => b.max.y === 3.4)!;
+  const to = (x: number, z: number): GameEvent[] => { const far = Math.hypot(x - me.pos.x, z - me.pos.z) || 1; return play.step(() => ({ ...still, moveX: (x - me.pos.x) / Math.max(1, far), moveZ: (z - me.pos.z) / Math.max(1, far) })); };
+  let thrown = false;
+  for (let i = 0; i < 240 && !thrown; i++) thrown = to(pad.x, pad.z).some((e) => e.type === 'pad' && e.id === 0);
+  assert.ok(thrown, 'the pad did nothing');
+  for (let i = 0; i < 90; i++) to((top.min.x + top.max.x) / 2, (top.min.z + top.max.z) / 2);
+  assert.ok(me.grounded && me.pos.y === top.max.y, JSON.stringify(me.pos));
+});
+
+// A flight takes more than a second, and newcomers hold W all the way. With the pad 8.5 m from the left edge, most of them ended below it.
+test('whoever runs to the lift pad and keeps running comes down on the place', () => {
+  const [pad] = RANGE.pads!;
+  /** Runs there from x and z without letting go, jumps so many steps after the throw, and gives the height of the landing. */
+  const lands = (x: number, z: number, jump = 0): number => {
+    const play = open(), [me] = play.match.players, far = Math.hypot(pad.x - x, pad.z - z), ahead = { ...still, moveX: (pad.x - x) / far, moveZ: (pad.z - z) / far };
+    let flown = -1;
+    go(play, x, z);
+    for (let i = 0; i < 600; i++) {
+      if (flown >= 0) flown++;
+      if (play.step(() => ({ ...ahead, jump: !!jump && flown === jump })).some((e) => e.type === 'pad' && e.id === 0)) flown = 0;
+      if (flown > 0 && (me.grounded || me.pos.y < -1)) return me.pos.y;
+    }
+    return assert.fail(`nobody was thrown from ${x} ${z}`);
+  };
+  const { x, z } = open().match.spot(0), below: string[] = [];
+  for (let dx = -4; dx <= 10; dx += 2) for (let at = 6; at <= 12; at += 2) if (lands(x + dx, at) < 0) below.push(`${x + dx} ${at}`);
+  assert.deepEqual(below, [], 'from the front');
+  for (const jump of [20, 36]) assert.ok(lands(x, z, jump) >= 0, `with a second jump after ${jump} steps`);
 });
 
 test('any 30 cards, also those that never meet in a match, break nothing', () => {

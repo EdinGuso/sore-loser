@@ -409,4 +409,14 @@ export class View {
     const at = new THREE.Vector3(p.x, p.y, p.z).project(this.camera);
     return at.z > 1 ? null : { x: ((at.x + 1) * innerWidth) / 2, y: ((1 - at.y) * innerHeight) / 2 };
   }
+
+  /** Where an arrow to a place belongs: at that place, or at the edge of the screen when it is outside. turn: of an arrow that points down, in radians. */
+  pointer(p: V3): { x: number; y: number; turn: number } {
+    const at = new THREE.Vector3(p.x, p.y, p.z).project(this.camera), behind = at.z > 1, across = 0.92, high = at.y < 0 ? 0.62 : 0.8; // above health and shield
+    let { x, y } = at, turn = 0;
+    if (behind) { x = x > 0 ? -across : across; y = 0; }
+    const out = Math.max(Math.abs(x) / across, Math.abs(y) / high);
+    if (behind || out > 1) { turn = Math.atan2(-x * innerWidth, -y * innerHeight); x /= out; y /= out; }
+    return { x: ((x + 1) * innerWidth) / 2, y: ((1 - y) * innerHeight) / 2, turn };
+  }
 }

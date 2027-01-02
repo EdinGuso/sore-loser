@@ -2,6 +2,17 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.44.2 (2027-01-02)
+
+- At the first visit Anger Management asks: TRAINING or JUST SHOOT. Everybody sees it once, also who has played before, because nobody has chosen yet. It never starts by itself, later T starts it (owner).
+- The training has four steps (owner). Its card pick is the real one, so that newcomers see what comes in every match. Its progress lives in the rules, or a change of the language would begin it anew.
+  On the mat the keys jump 0.4 s before a shot, and only when the shield is ready. In a model, whoever reacts to the shot itself is always too late, and with 0.3 s slow people hardly managed it. While the training runs, the dummy shoots only in the step about blocking.
+  The signs name the thing and not only the key, because two jumps from the floor or a hit on the near dummy do not count.
+- Anger Management has a lift pad and a fourth dummy far away, for the training and to try aiming higher. The far one counts for itself in the damage a second, or stray pellets and blasts would show up to a third more for the same gun.
+  The pad stands 12 m from the edge. Nearer was the other way: newcomers keep running while they fly, and in a model most who do that fell.
+- "New here?" at ANGER MANAGEMENT goes when the training was done or a match has reached its end, not with a choice: who only shoots at dummies is still new.
+- The mouse on the shield is gone (owner). The training shows the block with a try of one's own. Friends who come by a link see nothing about blocking.
+
 ## 0.44.1 (2027-01-02)
 
 - Cards in Anger Management are grey when a match could not offer them now, and say why: you have it already, no room in one shot, it would hardly change anything, or one of its downsides would cost nothing (owner). Luck and tiers do not count. Before, one could try builds that no match can have.

@@ -49,11 +49,19 @@ Every card does its own part, also beside others. What a card does stands on its
 
 ## Try the cards
 
-ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, no rounds and no time limit. Three dummies take everything as a player does. One stands, one moves, and one shoots at you while you are on the round mat with the shield, so that you can try blocks. The first shot comes after a second, and stepping off stops it.
+ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, no rounds and no time limit. Four dummies take everything as a player does. One stands, one moves, one stands 22 m away, so that you have to aim higher, and one shoots at you while you are on the round mat with the shield, so that you can try blocks. The first shot comes after a second, and stepping off stops it. On the left is a lift pad.
 
 - Tab opens the drawer with all cards and frees the mouse. Click a card to get one more of it. A card that a match could not offer you now is grey, and says why when you point at it: you have it already, one shot has no room for more bullets, it would hardly change anything, or one of its downsides would cost you nothing, because that value is at its limit. Click one of your own cards above the drawer to take one off, or the red cross to take all off. Arrow keys and Enter do the same.
 - Point at a card to read it. The papers at the sides show what it would change, as in the card pick.
 - Tab, Esc or a click into the game closes the drawer. New cards count at once, and your health is full again.
-- Every hit shows its damage, burns are orange. Hits that come within 0.15 seconds are added up to one number. At the top is your damage per second, the average of the last 3 seconds. A hit counts in full, also when the dummy had less health left.
+- Every hit shows its damage, burns are orange. Hits that come within 0.15 seconds are added up to one number. At the top is your damage per second, the average of the last 3 seconds. The far dummy counts for itself, and you see the larger of both numbers. A hit counts in full, also when the dummy had less health left.
 - A dummy that is knocked out is full again at once. You lie there for a second, then you are back at the start, full again. A change of your cards brings you back at once. Your gun shoots again once you have let go of the button.
 - Mystery Box and Plagiarism are not there: one only holds other cards, and the dummies have nothing to copy.
+
+### Training
+
+At your first visit you choose between TRAINING and JUST SHOOT. Later you are in at once, and T starts the training or ends it at any time, except while the drawer is open. A button in the pause ends it too.
+
+- Four steps, and the next one comes when you have done what the signs say: run, jump again in the air and use the lift pad | hit a dummy, then the far one from at least 20 m | send a bullet back with a block | pick one of three cards and hit a dummy with it.
+- On the mat, the key for the block jumps a moment before each shot that you can block. Only the training does that. While it runs, the dummy shoots only in the third step, and for the first time after two seconds on the mat.
+- It begins at the start and without cards. At the end you get your own cards back, or keep the new one when you had none. If you end it earlier, you always get your own back.

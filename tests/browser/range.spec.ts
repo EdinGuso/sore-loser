@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openFrozen, play, until, watch } from './page.ts';
+import { openFrozen, play, shoot, until, watch } from './page.ts';
 
 // A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
@@ -8,7 +8,7 @@ test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) awai
 test('the shooting range opens with a look at the dummies', async ({ page }) => {
   await openFrozen(page);
   await page.evaluate('game.view.lens.yaw = 1.5');
-  await page.click('#toRange');
+  await shoot(page);
   await page.clock.runFor(200);
   expect(await page.evaluate('game.match.clock'), 'the range did not run').toBeGreaterThan(0);
   expect(Math.abs(await page.evaluate<number>('game.view.lens.yaw'))).toBeLessThan(0.2);
@@ -16,7 +16,7 @@ test('the shooting range opens with a look at the dummies', async ({ page }) => 
 
 test('TAB gives the mouse to the cards of the shooting range and back, also pressed quickly', async ({ page }) => {
   await openFrozen(page);
-  await page.click('#toRange');
+  await shoot(page);
   const state = (): Promise<string> => page.evaluate('[game.mode, !!document.pointerLockElement, !document.querySelector("#shelf").hidden].join()');
   const settles = (what: string): Promise<void> => expect.poll(async () => { await page.clock.runFor(50); return state(); }).toBe(what);
   const press = (keys: string[]): Promise<void> => page.evaluate(`for (const code of ${JSON.stringify(keys)}) document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }))`);
@@ -44,7 +44,7 @@ test('TAB gives the mouse to the cards of the shooting range and back, also pres
 test('the shooting range: take a card in the drawer, hit a dummy, see the number, and leave', async ({ page }) => {
   const errors = watch(page), cards = (): Promise<string[]> => page.evaluate<string[]>('game.match.players[0].cards');
   await openFrozen(page, '/');
-  await page.click('#toRange');
+  await shoot(page);
   await page.clock.runFor(200);
   await page.keyboard.press('Tab');
   await expect(page.locator('#shelf')).toBeVisible();
@@ -118,7 +118,7 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   // Its recording is still there after another visit to the range.
   await page.clock.runFor(200);
   await leave();
-  await page.click('#toRange');
+  await shoot(page);
   await page.clock.runFor(200);
   await leave();
   await Promise.all([page.waitForEvent('download'), page.keyboard.press('F8')]);
@@ -135,7 +135,7 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await counting();
   await expect(page.locator('#cross')).toHaveCSS('visibility', 'hidden');
   await leave();
-  await page.click('#toRange');
+  await shoot(page);
   await page.clock.runFor(200);
   await expect(page.locator('#cross')).toHaveCSS('visibility', 'visible');
   await expect(page.locator('#ammo')).toHaveCSS('visibility', 'visible');

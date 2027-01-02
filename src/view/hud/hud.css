@@ -30,7 +30,7 @@
 #teeth { display: block; overflow: visible; } #jaw { fill: var(--ink); stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; } #lostTeeth path { fill: #ff2d3f; stroke: #fff; stroke-width: 4; animation: fall-out .9s forwards cubic-bezier(.5, 0, .9, .6); }
 @keyframes fall-out { 25% { transform: translateY(12px) rotate(var(--turn)); opacity: 1; } 100% { transform: translateY(150px) rotate(calc(var(--turn) * 5)); opacity: 0; } }
 .low #jaw { fill: #d3122d; stroke: #fff; } .low #healthText { color: #ff5a68; font-size: 92px; } .low #teeth { animation: throb .8s infinite ease-in-out alternate; } @keyframes throb { to { transform: scale(1.04, 1.1); } }
-#shield { flex: none; width: 188px; height: 188px; margin: -40px 0 -40px -22px; overflow: visible; font-family: var(--fat); } #shield.ready { animation: ready .3s cubic-bezier(.3, 1.8, .5, 1); } @keyframes ready { from { scale: .8; } } .hint { transform-box: fill-box; transform-origin: 50% 100%; }
+#shield { flex: none; width: 188px; height: 188px; margin: -40px 0 -40px -22px; overflow: visible; font-family: var(--fat); } #shield.ready { animation: ready .3s cubic-bezier(.3, 1.8, .5, 1); } @keyframes ready { from { scale: .8; } }
 
 /* ---------- Large words ---------- */
 #banner { position: absolute; top: 112px; left: 0; width: 100%; } #banner > div { display: flex; flex-direction: column; align-items: center; animation: open .3s cubic-bezier(.2, 1.7, .4, 1); } #banner .shout { font-family: var(--fat); display: block; } #banner .eyes { width: 250px; margin-bottom: -34px; animation: none; } #banner .say-round { padding-top: 20px; }

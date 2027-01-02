@@ -39,7 +39,7 @@ export function show(m: Mode): void {
   stopAsking();
   if (m !== 'play' && m !== 'paused') { fullAgain = false; showFull(); }
   if (m !== 'lobby' && !$('options').hidden) showOptions(false);
-  if (m === 'menu') showPencil();
+  if (m === 'menu') { showPencil(); $('newHere').hidden = settings.notNew; }
   if (m === 'join') { $('joinFlash').hidden = settings.flashSeen; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
   if (!settings.flashSeen && (m === 'menu' || m === 'join')) { settings.flashSeen = true; saveSettings(settings); }
   if (m === 'lobby') showLobby();
@@ -68,6 +68,7 @@ export function showPause(): void {
     make('div', '', '', make('b', '', arenaName(arena.name)), ...(fun ? [make('small', '', t(FUN[fun].name))] : []), ...(online ? [make('small', '', t('The match goes on.'))] : [])),
   ]));
   $('toLobby').hidden = lobby?.role !== 'host';
+  $('endTraining').hidden = !range.play?.training; // in its place
   $('toLobby').title = t(online ? 'End the match for everybody' : 'Teams and options');
   $('quit').title = t(online ? 'Leave the game' : 'Back to start');
 }

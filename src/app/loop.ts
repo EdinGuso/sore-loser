@@ -47,6 +47,12 @@ export function setPlay(p: Play): void {
   $('pick').hidden = true;
   showIntro(null);
 }
+/** The training in Anger Management, from its first step on. */
+export function startTraining(): void {
+  range.play!.train();
+  view.lens.start(play.match.players[play.me].yaw);
+  input.clear();
+}
 /** Takes over the names of the match, at its start and when a bot plays on for somebody. */
 export function rename(): void {
   names = play.match.players.map(({ id }) => lobby?.names[id] ?? '');
@@ -71,7 +77,7 @@ export function choose(i: number): void {
 let lastScene = '', lastCount = 0, drawn = false;
 /** Overlays and banners that depend on the phase of the match. again: only writes them anew, without sound and without leaving the pause. */
 export function updatePhase(again = false): void {
-  if (range.play) return;
+  if (range.play && !picking() && $('pick').hidden) return; // only the training has a card pick there
   if (!again && mode !== 'play' && !(lobby?.online && mode === 'paused')) return;
   const { match, me } = play, { phase: p, score, fights, rules } = match, mine = match.players[me].team, other = 1 - mine;
   if (lobby?.role === 'guest' && !lobby.play?.started) return; // until then the match here is made up
@@ -100,6 +106,8 @@ export function updatePhase(again = false): void {
       if (match.roundWon && !again) hud.confetti([COLORS[w === mine ? 0 : 1], ...match.players.filter((q) => q.team === w).flatMap((q) => q.cards.map((c) => CARDS[c].color)), '#ffffff']);
     }
     if (p === 'matchOver') {
+      settings.notNew = true;
+      saveSettings(settings);
       const won = score[mine] > score[other];
       $('end').classList.toggle('lost', !won);
       $('endTitle').textContent = won ? t(duel() ? 'You win' : 'Your team wins') : duel() ? t('{name} wins', { name: names[1 - me] }) : t('The other team wins');
@@ -129,7 +137,7 @@ export function updatePhase(again = false): void {
       hud.banner(say);
     }
   }
-  if (p === 'fight') {
+  if (p === 'fight' && !range.play) {
     const rising = match.overtime >= 0 && match.overtime < 2.5;
     if (rising && !lastCount) { lastCount = 1; sound.siren(); }
     hud.banner(rising ? { word: t('UP UP'), who: 'me', size: 'fight', lines: [t('The energy field is rising')] } : match.phaseT < 0.6 ? { word: t('FIGHT'), who: 'me', size: 'go' } : null);
@@ -171,11 +179,7 @@ export function frame(now: number): void {
   acc += online && running ? real : dt;
   if (running) play.refresh(dt).forEach(onEvent);
   view.offset = play.offset;
-  for (; acc >= DT; acc -= DT) for (const e of play.step(command)) {
-    onEvent(e);
-    // Only a block of this person comes from here. When a bot helps out for a guest, the host tells of its blocks, see refresh.
-    if (e.type === 'block' && e.id === play.me && mode === 'play' && !auto && !settings.hasBlocked) { settings.hasBlocked = hud.hasBlocked = true; saveSettings(settings); }
-  }
+  for (; acc >= DT; acc -= DT) play.step(command).forEach(onEvent);
   if (hud.knowsFall && !settings.knowsFall) { settings.knowsFall = true; saveSettings(settings); }
   const { match, me } = play;
   if (auto && mode === 'play') {
@@ -196,6 +200,7 @@ export function frame(now: number): void {
   // These screens have no gap. In the pause one sees the picture, also when it is open over the cards. The first picture of a match is always drawn, because it takes a moment.
   view.idle = drawn && (mode === 'join' || mode === 'message' || mode === 'lobby' || (mode === 'play' && !$('pick').hidden));
   view.render(match, acc / DT, dt, real, clock, attract());
+  range.lead((p) => view.pointer(p)); // now the camera stands where it is seen
   if (!drawn) { drawn = true; last = performance.now(); rate.from(last); }
   surround(match, { view, sound }, running && !attract());
 }
