@@ -17,8 +17,8 @@ Nothing in the game looks or plays differently, two rules have one place now.
   To wait longer for a slow service was the other way, but then everybody waits longer when it is silent.
 - Calm effects really make the sound less deep: 9 dB less below 130 Hz. The filter for it was there since the first version of the sounds, but nothing went through it.
 - The beam of Straight Answer also ends at edges that the shot only just hits. It was measured without the thickness of the bullet.
-- Parts that turn or swing faster for a while no longer jump: the drill of Through and Through after a shot, the small ones of Family Pack, wings, propeller, watch, flag, hands, and the tail of The Cat. They multiplied the speed of now with the whole time since the page was opened. Now each picture adds its own step.
-- In Anger Management the drawer and its cards lie above the damage numbers, and whoever comes back no longer glows white from the last hit.
+- Parts that turn or swing faster for a while no longer jump: the drill of Through and Through after a shot, the small ones of Family Pack, the wings of Boomerang Tax, the propeller of two Frequent Flyer, the watch of Perfect Timing, the cloth of the flag of Tactical Retreat, the hands of Fast Hands while they reload, and the tail of The Cat. They multiplied the speed of now with the whole time since the page was opened. Now each picture adds its own step.
+- In Anger Management the drawer and its cards lie above the damage numbers, and whoever comes back, or stands on the podium as the loser, no longer glows white from the last hit.
 - Bad Neighbours, Flamingo Crossing and Stuck Again have no stray line of light in the energy field.
 
 ## 0.47.0 (2027-01-02)
@@ -34,8 +34,8 @@ Nothing in the game looks or plays differently, two rules have one place now.
 ## 0.46.0 (2027-01-02)
 
 - What a shot of a guest leaves at a near wall no longer jumps back on the guest's screen: small bullets of Family Pack, slime, a copy that bounces. The host let a late shot fly through the past up to now, but what it left on the way started only now. With 100 ms each way a small bullet was 2.7 m behind at a wall 2 m away. Now it catches up too, and hits what its shooter saw, like any other bullet. Only shots with delay change. The numbers are in docs/research/online.md.
-- Laundry Day, The Carpet Is Lava and The Cat no longer begin with a hitch. Their own shaders are made in the background soon after the page has loaded, like those of all other surfaces, and the cat herself too. A part of the hitch was not the graphics card but building the shapes, so all arenas are built faster now. The numbers are in docs/research/picture-and-sound.md.
-  Everything is prepared in small pieces and not while a match starts. All surfaces at once were a stop of 0.2 seconds on slow computers.
+- Laundry Day, The Carpet Is Lava and The Cat now begin like all other arenas and no longer with a long hitch. Their own shaders are made in the background soon after the page has loaded, like those of all other surfaces, and the cat herself too. A part of the hitch was not the graphics card but building the shapes, so all arenas are built faster now. The numbers are in docs/research/picture-and-sound.md.
+  Everything is prepared in small pieces and not while a match starts. While pictures are slow, what waits for the graphics card comes only behind a screen such as the lobby or the card pick, or with high quality an arena is shown in jerks. All surfaces at once were a stop of 0.2 seconds on slow computers.
 - That a guest sees up to a tenth fewer explosions than the host was no bug, and is off the list. The count was wrong: it stopped when the fight was over for the host, and the last explosion, which decides the fight, reaches the guest a moment later. Counted to the end, none is missing.
 
 ## 0.45.0 (2027-01-02)

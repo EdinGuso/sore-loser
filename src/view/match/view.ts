@@ -272,9 +272,12 @@ export class View {
       // Each finished shader is asked once what it needs, which takes some ms and would otherwise happen in the first picture. three.js may have thrown it away by then.
       const programs = this.renderer.info.programs as (THREE.WebGLProgram & { isReady(): boolean })[];
       todo.push(...programs.map((p) => () => { if (programs.includes(p) && p.isReady()) p.getUniforms(); }));
+      asks = true;
     }];
+    let asks = false;
     const next = (): void => {
-      if (performance.now() - this.built > 1000) todo.shift()!();
+      // The answer waits for the graphics card. When pictures are slow it is busy, until a screen hides them.
+      if (performance.now() - this.built > 1000 && (!asks || this.idle || !this.slow)) todo.shift()!();
       if (todo.length) setTimeout(next, 30);
     };
     next();
