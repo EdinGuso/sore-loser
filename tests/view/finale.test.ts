@@ -38,7 +38,8 @@ test('the winner who is shown made the last knock-out, or stands with the most h
 
 test('only the last knock-out of a match is shown, and only to those who play it', () => {
   const shown = (m: Match, quiet = false): number | undefined => {
-    const view = bareView({ me: 1, watch: 1, outBy: [3, 2], lens: new Lens(), fx: mute(), chars: m.players.map(() => ({ style: { power: 0 } })), teams: [0, 1, 0, 1] });
+    const view = bareView({ me: 1, watch: 1, outBy: [], lens: new Lens(), fx: mute({ heat: 0 }), world: mute(), chars: m.players.map(() => ({ style: { power: 0 }, color: '#ffffff', burst: () => {} })), teams: [0, 1, 0, 1] });
+    for (const [id, by] of [[3, 0], [0, 3], [1, 2]]) showEvent({ type: 'death', id, by, pos: v3() }, m, { view, hud: mute(), sound: mute() }, quiet, []);
     showEvent({ type: 'fightOver' }, m, { view, hud: mute(), sound: mute() }, quiet, []);
     return view.lens.finale?.id;
   };

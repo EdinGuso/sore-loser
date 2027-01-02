@@ -62,7 +62,7 @@ test('no sentence in the code goes around the table', () => {
   const known = new Set([...texts.map(([en]) => en), ...ARENAS.map((a) => a.name), 'ticket on #']);
   const found = files.flatMap((f) => {
     const code = read(f).replace(/\/\*[^]*?\*\/|\/\/ .*$/gm, '');
-    return [...quoted(code), ...[...code.matchAll(/`([^`\n]*)`/g)].map((m) => m[1].replace(/\$\{[^}]*\}/g, '#'))].filter((s) => /^[A-Z][a-z]+,? [a-z#]|^(#,? )?[a-z]+( [a-z#]+){2,}[.?!]?$|^[A-Z]{2,}( [A-Z]+)+$/.test(s) && !known.has(s)).map((s) => `${f}: ${s}`);
+    return [...quoted(code), ...[...code.matchAll(/`([^`\n]*)`/g)].map((m) => m[1].replace(/\$\{[^}]*\}/g, '#'))].filter((s) => /^[A-Z][a-z]+,? [a-z#]|^(#,? )?[a-z]+( [a-z#]+){2,}[.?!]?$|^[A-Z]{2,}( [A-Z]+)+$/.test(s) && !known.has(s.replaceAll('\\n', '\n'))).map((s) => `${f}: ${s}`);
   });
   assert.deepEqual(found, []);
 });

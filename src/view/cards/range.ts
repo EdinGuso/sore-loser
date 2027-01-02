@@ -24,7 +24,7 @@ const TOGETHER = 150;
 const BESIDE = [[0, 0], [-1.6, -0.3], [1.6, -0.3], [0, -1.1], [-1.6, -1.4], [1.6, -1.4]];
 
 /** Why a card is grey. */
-const WHY: Record<Why, Plain> = { have: 'You have it already', room: 'One shot has no room for more', little: 'It would hardly change anything', free: 'One downside would cost you nothing' };
+const WHY: Record<Why, Plain> = { have: 'You have it already', room: 'One shot has no room for more', little: 'Its main effect would hardly grow', free: 'One downside is at its limit' };
 
 /** The shooting range on screen: damage, receipts, and the drawer with all cards. */
 export class RangeScreen {
@@ -38,6 +38,8 @@ export class RangeScreen {
   /** When each player was last seen going down. */
   private outAt: number[] = [];
   private shown = 0;
+  /** An own card that no match could have given with the others. */
+  private odd: RangePlay['misfit'] = null;
   /** The cards on the screen. */
   private dealt = '';
   private signs: TrainingScreen;
@@ -104,12 +106,16 @@ export class RangeScreen {
       b.ariaDisabled = String(!!why);
       b.ariaLabel = [read(id), ...(why === 'have' ? [] : [t('You have {n}', { n })]), ...(why ? [t(WHY[why])] : [])].join('. ');
     }
+    this.odd = this.play!.misfit;
+    const warning = this.odd ? t('No match could give you these cards') : '';
+    if ($('rangeOdd').textContent !== warning) $('rangeOdd').textContent = warning; // a screen reader says it once
     const kinds = [...new Set(cards)], clear = button('round out', symbol('cross'), () => this.change(() => this.play!.drop()), t('Take all off'));
     own.style.setProperty('--size', fitting(kinds.length, this.open ? 100_000 : 48_000, 62));
     own.replaceChildren(...kinds.map((id) => {
       const b = this.card(id, () => this.change(() => this.play!.drop(id)));
       b.append(...badge(id));
-      b.ariaLabel = `${t('Take off {name}, {tier}', { name: cardName(id), tier: t(CARDS[id].tier) })}. ${t('You have {n}', { n: count(id) })}`;
+      b.classList.toggle('odd', id === this.odd?.id);
+      b.ariaLabel = `${t('Take off {name}, {tier}', { name: cardName(id), tier: t(CARDS[id].tier) })}. ${t('You have {n}', { n: count(id) })}${id === this.odd?.id ? `. ${t(WHY[this.odd.why])}` : ''}`;
       return b;
     }), ...(this.open && kinds.length ? [clear] : []));
     if (focused) (own.querySelector<HTMLElement>(`[data-card="${focused}"]`) ?? own.querySelector<HTMLElement>('button') ?? $('shelf').querySelector<HTMLElement>('button'))?.focus();
@@ -129,7 +135,7 @@ export class RangeScreen {
   /** The card with its words above the drawer, and what one more of it would change. */
   private showPointed(): void {
     if (!this.play) return;
-    const { pointed: id, play } = this, box = $('rangeLook'), why = id && !this.own ? play.whyNot(id) : null;
+    const { pointed: id, play } = this, box = $('rangeLook'), why = !id ? null : !this.own ? play.whyNot(id) : id === this.odd?.id ? this.odd.why : null;
     fillReceipts($('range'), play.match, play.me, id && !this.own && !why ? id : undefined);
     for (const b of $('shelf').querySelectorAll<HTMLElement>('[data-card]')) b.classList.toggle('at', b.dataset.card === id);
     box.replaceChildren();

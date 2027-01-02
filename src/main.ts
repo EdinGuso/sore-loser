@@ -30,7 +30,7 @@ for (const e of document.querySelectorAll<HTMLElement>('[data-eyes]')) e.innerHT
 startLooking(() => mode !== 'play' || picking());
 writePage();
 showLanguage();
-$('flashNote').hidden = settings.flashSeen;
+$('flashNote').hidden = settings.knowsFlashing;
 $('version').textContent = VERSION;
 applySettings();
 setPlay(play);

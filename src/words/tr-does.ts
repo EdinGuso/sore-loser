@@ -151,8 +151,9 @@ export const DOES = {
   // Anger Management: why a card is grey, then the words for screen readers.
   'You have it already': 'Bu sende zaten var',
   'One shot has no room for more': 'Bir atışa daha fazlası sığmaz',
-  'It would hardly change anything': 'Pek bir şey değiştirmez',
-  'One downside would cost you nothing': 'Bir eksisi artık sana işlemez',
+  'Its main effect would hardly grow': 'Asıl etkisi artık pek artmaz',
+  'One downside is at its limit': 'Bir eksisi zaten sınırda',
+  'No match could give you these cards': 'Bu kartlar hiçbir maçta yan yana gelmez',
   'You have {n}': 'Sende {n} tane var',
   'Take all off': 'Hepsini çıkar',
   'Take off {name}, {tier}': 'Çıkar: {name}, {tier}',

@@ -5,6 +5,7 @@ import type { CardId } from '../../src/sim/cards/cards.ts';
 import { flightOf } from '../../src/sim/cards/powers.ts';
 import { DT, POWER } from '../../src/sim/config.ts';
 import { ARENAS, layouts } from '../../src/sim/arenas/arenas.ts';
+import { floor } from '../../src/sim/arenas/kit.ts';
 import { add, scale, v3 } from '../../src/sim/math.ts';
 import type { Box, V3 } from '../../src/sim/math.ts';
 import { LOOK, MODE } from '../../src/sim/match/match.ts';
@@ -57,6 +58,18 @@ test('it goes through what stands up and through thin upper floors, but not thro
     assert.ok(box, `${arena} has no ${name} any more`);
     assert.deepEqual(Object.values(SIDES).map((n) => opens(boxes, { n, box })), want, `${arena}, ${name}`);
   }
+});
+
+test('an upper floor is open up to 2 m and closed when it is thicker', () => {
+  for (const [thick, open] of [[2, true], [2.5, false]] as const) {
+    const box = floor(0, 10, 0, 20, 20, thick), boxes = [floor(0, 0, 0, 60, 60, 3), box];
+    assert.deepEqual([SIDES.top, SIDES.bottom].map((n) => opens(boxes, { n, box })), [open, open], `${thick} m`);
+  }
+});
+
+test('a bullet that bounces off closed ground does not turn any more', () => {
+  const m = fight('Domino Effect', [['pierce', 'bounce']]), { b, all } = into(m, boxOf(m, (x) => x.max.y === 0 && x.max.x - x.min.x > 8), SIDES.top, 2, { turn: { x: 0.5, y: 0, z: 0, at: 0 } });
+  assert.deepEqual([of(all, 'bounce').length, b.turn], [1, null]);
 });
 
 test('the lowest floor of every arena stays closed from above, if it is no narrow thing', () => {

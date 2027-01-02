@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { ARENAS } from '../../src/sim/arenas/arenas.ts';
 import { CARDS } from '../../src/sim/cards/cards.ts';
 import type { CardId } from '../../src/sim/cards/cards.ts';
-import { makeOffer } from '../../src/sim/cards/offer.ts';
+import { makeOffer, misfit, whyNot } from '../../src/sim/cards/offer.ts';
 import { DT, POWER } from '../../src/sim/config.ts';
 import { makeRng, v3 } from '../../src/sim/math.ts';
 import type { Cmd, GameEvent } from '../../src/sim/match/match.ts';
@@ -57,6 +57,31 @@ test('the grey cards are those that a match never offers with these cards, and t
   play.drop('sniper');
   assert.deepEqual(play.cards, ['sniper', 'sniper', 'big']);
   assert.ok(play.take('sniper'));
+});
+
+test('cards that no match could give together are found, in whatever order they were taken', () => {
+  const play = open([...Array<CardId>(3).fill('sniper'), ...Array<CardId>(8).fill('orbs')]);
+  assert.equal(play.misfit, null);
+  play.drop('sniper');
+  assert.deepEqual(play.misfit, { id: 'orbs', why: 'free' }); // the eighth would not have been offered without the third Straight Answer
+  play.drop('orbs');
+  assert.equal(play.misfit, null);
+  // The third Quick Guard would be grey now, but it may have come before Do Not Disturb.
+  const quick: CardId[] = ['shove', 'guard.r', 'guard.r', 'guard.r'];
+  assert.equal(whyNot(quick.slice(0, 3), 'guard.r'), 'little');
+  assert.equal(misfit(quick), null);
+  // Cards of a Mystery Box and a copied one come one after the other too.
+  assert.equal(misfit(['copy', 'box', 'mag', 'vampire', ...quick]), null);
+  assert.deepEqual(misfit(['swap', 'box', 'big', 'swap']), { id: 'swap', why: 'have' });
+});
+
+test('random cards taken one after the other are never called impossible', () => {
+  const r = makeRng(9);
+  for (let n = 0; n < 300; n++) {
+    const own: CardId[] = [], few = Array.from({ length: n % 2 ? 4 : 30 }, () => RANGE_CARDS[Math.floor(r() * RANGE_CARDS.length)]);
+    for (let i = 0; i < 15; i++) { const id = few[Math.floor(r() * few.length)]; if (!whyNot(own, id)) own.push(id); }
+    assert.equal(misfit([...own].sort(() => r() - 0.5)), null, own.join());
+  }
 });
 
 test('damage per second is what the dummies lose in 3 seconds, also beyond their health', () => {

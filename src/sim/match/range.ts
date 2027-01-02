@@ -1,7 +1,7 @@
 import type { Arena } from '../arenas/arenas.ts';
 import { CARD_IDS } from '../cards/cards.ts';
 import type { CardId } from '../cards/cards.ts';
-import { whyNot } from '../cards/offer.ts';
+import { misfit, whyNot } from '../cards/offer.ts';
 import type { Why } from '../cards/offer.ts';
 import { flightOf } from '../cards/powers.ts';
 import { DT, FALL, GUN, POWER } from '../config.ts';
@@ -52,6 +52,8 @@ const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 const SHOT_DAMAGE = 10;
 /** Steps before a shot at which the training says that it comes. Whoever presses only when they see the bullet is always too late. */
 const WARN = 24;
+/** After so many presses in a row that were too late, the sign comes so many steps before the shot. */
+const LATE = 3, EARLY = 36;
 /** Steps more on the mat before the first shot, so that somebody in the training can read what to do. */
 const READ = 60;
 /** Seconds that the card chosen in the training is shown. */
@@ -232,14 +234,23 @@ export class RangePlay extends LocalPlay {
       else if (!training.tasks.length) this.training = null;
     }
     const left = (FIRST_SHOT - (this.waited % SHOT_STEPS) + SHOT_STEPS) % SHOT_STEPS;
-    if (left === WARN) this.warns = me.blockCd <= 0; // while the shield loads, pressing would do nothing
-    this.warns &&= this.waited > 0 && !!left && left <= WARN && me.blockCd <= 0 && training.tasks.includes('block');
+    const mine = (type: 'hit' | 'block'): boolean => events.some((e) => e.type === type && !e.id);
+    if (training.told === 'sign' && mine('hit')) {
+      if (me.blockCd > 0) training.late = 0; // pressed too early, so the normal sign is right
+      training.told = me.blockCd > 0 ? null : 'hit';
+    }
+    if (training.told === 'hit' && mine('block')) { training.late++; training.told = null; }
+    const sign = training.late < LATE ? WARN : EARLY;
+    if (left === sign && me.blockCd <= 0) { this.warns = true; training.told = 'sign'; } // while the shield loads, pressing would do nothing
+    this.warns &&= this.waited > 0 && !!left && left <= sign && me.blockCd <= 0 && training.tasks.includes('block');
   }
 
   get cards(): CardId[] { return this.match.players[this.me].cards; }
 
   /** Why this card cannot be taken now: as in a match, where it would not be offered. Only luck and the tiers do not count here. */
   whyNot(id: CardId): Why | null { return this.cards.length < MAX_CARDS ? whyNot(this.cards, id) : 'little'; }
+  /** A card that no match could have given together with the others, which can happen when one was taken off. */
+  get misfit(): ReturnType<typeof misfit> { return misfit(this.cards); }
   take(id: CardId): boolean {
     if (this.whyNot(id)) return false;
     this.match.deal([...this.cards, id]);

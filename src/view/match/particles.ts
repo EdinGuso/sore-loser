@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { V3 } from '../../sim/math.ts';
 import { named, send } from '../characters/crowd.ts';
-import { additive } from '../arenas/surfaces.ts';
+import { additive, soft } from '../arenas/surfaces.ts';
 
 export const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100, BURST = 1600; // TRAIL, BURST: new particles per picture, of trails and of bursts
 export const SEEN = 0.1; // seconds that an explosion shows its place and size for sure. By then the ring is as large as the explosion
@@ -15,6 +15,11 @@ export const WHOLE = 4, WHOLE_CALM = 2;
 export const STORM = 4, STORM_CALM = 3;
 export const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
 export type Color = THREE.ColorRepresentation;
+
+/** How bright a colour is, 1 = white. */
+export const lightOf = ({ r, g, b }: THREE.Color): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/** The same colour, at most as bright as this. What comes and goes is a flash from a tenth of white on. */
+export function dull(c: THREE.Color, most = 0.12): THREE.Color { return c.multiplyScalar(Math.min(1, most / lightOf(c))); }
 
 /** Ball, line along its flight, or a thin disc that turns. */
 type Shape = 'ball' | 'streak' | 'confetti';
@@ -32,6 +37,8 @@ export class Particles {
   heat = 0;
   /** Fewer particles, weak flashes and no shaking, for people who are sensitive to them. */
   calm = false;
+  /** The third step, always together with calm: the least flashing. No light, no glow, and everything is dull. */
+  dim = false;
   /** 1 normal, sinks to 0.3 while pictures are slow. */
   detail = 1;
   /** The choice of this person: 1, or less on a weak computer. */
@@ -53,18 +60,22 @@ export class Particles {
   /** How long ago all explosions of the last second were. */
   protected recent: number[] = [];
   protected mesh: THREE.InstancedMesh;
+  private bright = new THREE.MeshBasicMaterial();
+  private soft = new THREE.MeshBasicMaterial(soft);
   protected sprites: Sprite[] = [];
   protected spriteMesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
+  private pictures: THREE.ShaderMaterial[]; // as light, and as paint with the least flashing
   protected shells: { t: number; dur: number; r: number; p: V3; color: THREE.Color }[] = [];
   protected shellMesh: THREE.InstancedMesh;
+  private shellPaint: THREE.ShaderMaterial[]; // as light, and with the least flashing with a rim that covers, or nobody sees on a bright floor how far an explosion reaches
   protected lights: { light: THREE.PointLight; t: number; power: number }[] = [];
   protected later: { t: number; run: () => void }[] = [];
 
   constructor(scene: THREE.Scene) {
-    this.mesh = new THREE.InstancedMesh(mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), new THREE.MeshBasicMaterial(), MAX);
+    this.mesh = new THREE.InstancedMesh(mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), this.bright, MAX);
     this.mesh.setColorAt(0, WHITE);
     // Smaller close to the camera, so that they do not cover the view.
-    (this.mesh.material as THREE.Material).onBeforeCompile = (m) => {
+    for (const paint of [this.bright, this.soft]) paint.onBeforeCompile = (m) => {
       m.vertexShader = m.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(.2, 5., distance(cameraPosition, instanceMatrix[3].xyz));');
     };
 
@@ -74,8 +85,9 @@ export class Particles {
     for (const [name, size] of [['place', 4], ['facing', 4], ['color', 4], ['age', 1]] as const) {
       quad.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(SPRITES * size), size).setUsage(THREE.DynamicDrawUsage));
     }
-    this.spriteMesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-      ...additive, side: THREE.DoubleSide,
+    // over: how much of what is behind a picture it covers. Weak light that is only added is not to be seen on a white floor. So with the least flashing it takes away about as much as it adds there, and only the colour changes.
+    const flat = (how: typeof additive | typeof soft, over: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+      ...how, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: `attribute vec4 place; attribute vec4 facing; attribute vec4 color; attribute float age; varying vec2 at; varying vec4 c; varying float t;
         void main(){
           at = position.xy; c = color; t = age;
@@ -105,15 +117,19 @@ export class Particles {
             float head = mix(.35, 1., sqrt(t)) * (.7 + .3 * n), tail = head * (.35 + .6 * t);
             k = step(tail, r) * step(r, head) * step(s, .75 * (r - tail) / (head - tail + .001)) * step(.25, n);
           }
-          gl_FragColor = vec4(mix(c.rgb, vec3(max(c.r, max(c.g, c.b))), hot * .8) * k, 1.);
+          gl_FragColor = vec4(mix(c.rgb, vec3(max(c.r, max(c.g, c.b))), hot * .8) * k, ${over});
         }`,
-    }));
+    });
+    this.pictures = [flat(additive, '1.'), flat(soft, 'k * 2. * dot(c.rgb, vec3(.2126, .7152, .0722))')];
+    this.spriteMesh = new THREE.Mesh(quad, this.pictures[0]);
 
-    this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({
-      ...additive,
+    const shell = (how: typeof additive | typeof soft, over: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+      ...how, depthWrite: false,
       vertexShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ vec4 p = modelViewMatrix * instanceMatrix * vec4(position,1.); n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); v = normalize(-p.xyz); c = instanceColor * smoothstep(1., 12., length(p.xyz)); gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c * (.08 + f * f), 1.); }',
-    }), SHELLS);
+      fragmentShader: `varying vec3 n; varying vec3 v; varying vec3 c; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c * (.08 + f * f), ${over}); }`,
+    });
+    this.shellPaint = [shell(additive, '1.'), shell(soft, 'min(.7, 40. * dot(c, vec3(.2126, .7152, .0722)) * f * f)')];
+    this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), this.shellPaint[0], SHELLS);
     this.shellMesh.setColorAt(0, WHITE);
     for (const m of [this.mesh, this.spriteMesh, this.shellMesh]) { m.frustumCulled = false; scene.add(m); }
     this.spriteMesh.renderOrder = this.shellMesh.renderOrder = 4;
@@ -129,6 +145,7 @@ export class Particles {
   emit(p: V3, v: V3, life: number, size: number, color: Color, glow = 1, g = 0, drag = 0, shape: Shape = 'ball'): void {
     const i = this.parts.length < MAX ? this.parts.length : this.next++ % MAX;
     col.set(named(color)).multiplyScalar(glow);
+    if (this.dim) dull(col);
     this.parts[i] = { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, life, max: life, size, g, drag, shape, r: col.r, gr: col.g, b: col.b };
   }
 
@@ -156,19 +173,20 @@ export class Particles {
       if (i < 0 && this.sprites.length < SPRITES / 2) break;
       this.sprites.splice(Math.max(0, i), 1);
     }
-    this.sprites.push({ p: { ...p }, n, blast, from, to, t: 0, dur, kind: KINDS[kind], turn: Math.random() * 6.283, color: new THREE.Color(color).multiplyScalar(glow * (this.calm ? 0.35 : 0.7)) });
+    this.sprites.push({ p: { ...p }, n, blast, from, to, t: 0, dur, kind: KINDS[kind], turn: Math.random() * 6.283, color: this.dim ? dull(new THREE.Color(color), blast ? 0.1 : 0.05) : new THREE.Color(color).multiplyScalar(glow * (this.calm ? 0.35 : 0.7)) });
   }
 
   /** A shell that grows and fades. */
   protected wave(p: V3, r: number, dur: number, color: Color): void {
     while (this.shells.length >= SHELLS * this.detail && (this.shells.length >= SHELLS / 2 || this.shells[0].t > SEEN)) this.shells.shift();
-    this.shells.push({ t: 0, dur, r, p: { ...p }, color: new THREE.Color(color) });
+    this.shells.push({ t: 0, dur, r, p: { ...p }, color: this.dim ? dull(new THREE.Color(color), 0.16) : new THREE.Color(color) });
   }
 
   /** Whether a strong flash has begun in this picture. */
   get lit(): boolean { return this.sinceFlash === 0; }
 
   flash(p: V3, power: number, color: Color): void {
+    if (this.dim) return;
     // Strong flashes at most three times per second, for people with light-sensitive epilepsy.
     if (power > 60) { if (this.sinceFlash < 0.34) power = 30; else this.sinceFlash = 0; }
     const l = this.lights.reduce((a, b) => (b.t > a.t ? b : a));
@@ -200,8 +218,9 @@ export class Particles {
     this.updateParticles(dt);
     this.updateSprites(dt);
     let n = 0;
+    this.shellMesh.material = this.shellPaint[Number(this.dim)];
     this.shells = this.shells.filter((s) => (s.t += dt) < s.dur);
-    const share = Math.min(1, 2 / this.shells.length);
+    const share = Math.min(1, 2 / this.shells.length) ** (this.dim ? 2 : 1); // with the least flashing one dome is easy to see, and many at once are faint
     for (const s of this.shells) {
       const f = s.t / s.dur, k = s.r * (0.25 + 0.75 * (1 - (1 - f) ** 3));
       this.shellMesh.setMatrixAt(n, m4.compose(pos.set(s.p.x, s.p.y, s.p.z), q.identity(), scl.setScalar(k)));
@@ -217,6 +236,7 @@ export class Particles {
   }
 
   protected updateParticles(dt: number): void {
+    this.mesh.material = this.dim ? this.soft : this.bright;
     const { parts, mesh } = this, m = mesh.instanceMatrix.array, c = mesh.instanceColor!.array;
     for (let i = 0; i < parts.length; i++) {
       const a = parts[i];
@@ -230,7 +250,7 @@ export class Particles {
       a.vx *= slow; a.vy = a.vy * slow - a.g * dt; a.vz *= slow;
       a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
       const f = a.life / a.max, s = a.size * Math.sqrt(f), o = i * 16;
-      let shine = 0.85 + Math.max(0, f - 0.85) * 6; // starts white hot
+      let shine = this.dim ? 1 : 0.85 + Math.max(0, f - 0.85) * 6; // starts white hot
       if (a.shape === 'ball') {
         m[o] = m[o + 5] = m[o + 10] = s;
         m[o + 1] = m[o + 2] = m[o + 4] = m[o + 6] = m[o + 8] = m[o + 9] = 0;
@@ -242,7 +262,7 @@ export class Particles {
           const t = a.life * 9 + a.size * 90;
           q.setFromAxisAngle(pos.set(Math.sin(a.size * 300), 0, Math.cos(a.size * 300)), t);
           scl.set(s, s * 0.15, s);
-          shine = 0.55 + 0.9 * Math.abs(Math.cos(t));
+          if (!this.dim) shine = 0.55 + 0.9 * Math.abs(Math.cos(t));
         }
         m4.compose(pos.set(0, 0, 0), q, scl).toArray(m, o);
       }
@@ -255,6 +275,7 @@ export class Particles {
 
   protected updateSprites(dt: number): void {
     this.sprites = this.sprites.filter((s) => (s.t += dt) < s.dur);
+    this.spriteMesh.material = this.pictures[Number(this.dim)];
     const { geometry } = this.spriteMesh, [place, facing, color, age] = ['place', 'facing', 'color', 'age'].map((k) => geometry.getAttribute(k) as THREE.InstancedBufferAttribute);
     // Light adds up: with many at once each one is weaker, or a wild fight turns white instead of colourful.
     const share = Math.min(1, Math.sqrt(9 / this.sprites.length));

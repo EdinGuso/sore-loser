@@ -2,10 +2,39 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.48.3 (2027-01-02)
+
+Only Anger Management changes, no rule of a match.
+
+- Anger Management warns when no match could give you these cards, and marks the card that it is about (owner). Whoever takes a card off keeps the others, so this can happen: 8 Slow News and 3 Straight Answers, then one Straight Answer less. A build counts as impossible only when there is no order in which each card would have been offered.
+- Two reasons on grey cards have new words. "One downside would cost you nothing" read like a reason to take the card, and "It would hardly change anything" was not true for a few builds.
+- After three presses in a row that came too late, the sign for the block in the training comes 0.6 s before the shot and not 0.4 s (owner). Whoever needs 0.6 to 0.7 s to react hardly ever got past this step. In a model everybody up to 0.7 s does now, half of them within 15 s.
+  An earlier sign for everybody was the other way, but then quick people press too early. Somebody who presses too early gets the normal sign back, and who only looks on has missed nothing.
+- Three Turkish signs of the training are nearer to how people speak (owner): DİREKT DAL, KUKLAYI VUR, UZAKTAKİ: DAHA YUKARI.
+- In first person the arrow of the training no longer covers the second sign of step 2.
+
+## 0.48.2 (2027-01-02)
+
+The numbers are in docs/research/picture-and-sound.md.
+
+- The setting for effects has three steps: normal, calm and least. Old settings are taken over, and normal and calm look as before. With the third one bullets are dull with a dark rim, nothing glows or lights up, explosions are thin dark domes of their true size, the rings of lift pads stand still, and red gets paler.
+  What flashes by itself is much less: with a camera that stands still, in the worst case 10% of the time above three flashes a second, with calm effects 65%. A player sees less of that help, 72 to 74% in place of 80 to 86%, because most of it comes from the view that moves. No flashes of a saturated red were left in 38 films, and red counts on its own.
+  It is called "least" (owner), because that is true for a player too and promises no amount. "Much less" is only true for what flashes by itself. And it is not called "almost none", because the goal was less than 5% with the camera that stands still. Nearly grey bullets had 6.5%, but nobody saw whose they were.
+- Everybody reads the note about flashes once more, because it names the third step now and says that it still flashes and is not safe for everybody.
+- While the note is on the start screen, the fight behind it is drawn in the third step. Before, it flashed while the note said so.
+
+## 0.48.1 (2027-01-02)
+
+Nothing in the game looks or plays differently, two rules have one place now.
+
+- One function, `holdMouse`, decides who has the mouse, and every new screen asks it. Before, eleven places caught it or let it go. A test goes through all screens and moments.
+  Over a board of many cards the mouse is caught and let go at once, as before. Only to free it there was the simpler way, but then everybody has to click before the fight when 5 to 8 play.
+- One function, `over`, answers whether a place is above or below a block. Before, 14 places had it written out. Whole bodies, edges that count and heights keep their own, because they round or mean something else.
+
 ## 0.48.0 (2027-01-02)
 
 - Kept bullets of Keep the Change and the ring of Clearance Sale start as late as every other shot of somebody with delay, and catch up. On the screen of a guest they fell back after every shot, by about 2 m with 50 ms each way.
-- When the connection service does not answer, inviting and joining ask again every 5 seconds, and after 10 seconds they give up whatever has no answer. Before, a host could wait for a code without end, and a guest read after 20 seconds that a network blocks the connection. Now both read after 20 seconds that the service could not be reached.
+- When the connection service does not answer, inviting and joining ask again after 5 seconds, and after 10 seconds they give up whatever has no answer. When two requests in a row stay silent it still fails, because a browser lets only one through at a time. Before, a host could wait for a code without end, and a guest read after 20 seconds that a network blocks the connection. Now both read after 20 seconds that the service could not be reached.
   To wait longer for a slow service was the other way, but then everybody waits longer when it is silent.
 - Calm effects really make the sound less deep: 9 dB less below 130 Hz. The filter for it was there since the first version of the sounds, but nothing went through it.
 - The beam of Straight Answer also ends at edges that the shot only just hits. It was measured without the thickness of the bullet.
@@ -51,7 +80,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
   On the mat the keys jump 0.4 s before a shot, and only when the shield is ready. In a model, whoever reacts to the shot itself is always too late, and with 0.3 s slow people hardly managed it. While the training runs, the dummy shoots only in the step about blocking.
   The signs name the thing and not only the key, because two jumps from the floor or a hit on the near dummy do not count.
 - Anger Management has a lift pad and a fourth dummy far away, for the training and to try aiming higher. The far one counts for itself in the damage a second, or stray pellets and blasts would show up to a third more for the same gun.
-  The pad stands 12 m from the edge. Nearer was the other way: newcomers keep running while they fly, and in a model most who do that fell.
+  The pad stands 12 m from the left edge and 10 m from the front one. Nearer was the other way: newcomers keep running while they fly, and in a model most who do that fell.
 - "New here?" at ANGER MANAGEMENT goes when the training was done or a match has reached its end, not with a choice: who only shoots at dummies is still new.
 - The mouse on the shield is gone (owner). The training shows the block with a try of one's own. Friends who come by a link see nothing about blocking.
 
@@ -96,8 +125,8 @@ The numbers are in docs/research/bots.md and docs/research/arenas.md.
 ## 0.42.0 (2027-01-02)
 
 - Right in front of a wall, a figure looks where its player looks. The camera is above and to the right of the figure, so the way to what is under the crosshair goes far up and aside there, and the others saw somebody look into the air: in a recording of a real match by 63 degrees in the middle of 107 shots. Messages of guests carry the direction of the view now.
-  Shots still go to exactly what is under the crosshair, near things too (owner). To aim at a far point instead was the other way, but then the crosshair would not always tell the truth.
-- The beam of Straight Answer goes from the gun to where the shot arrives. Right in front of a wall it went past the wall into the sky, because the gun is beside the body. Only past glass that breaks in the same shot it still goes on.
+  Shots still go to exactly what is under the crosshair, near things too (owner). Only the ring of Clearance Sale begins where the player looks now, and no longer where the shot goes. To aim at a far point instead was the other way, but then the crosshair would not always tell the truth.
+- The beam of Straight Answer goes from the gun to where the shot arrives. Right in front of a wall it went past the wall into the sky, because the gun is beside the body. Past glass that breaks in the same shot it still goes on, and until 0.48.0 also past edges that the shot only just hit.
 - The gun of somebody right at a wall slides back for the others. It came out on the other side of a thin wall and showed who stands there. The own gun stays as it was.
 - The words "Fall blocked. No shield until you land" come only the first time ever in a browser (owner). Whoever has read them knows it, and the broken shield says it every time.
 - F shows the pictures a second in the worst 1% of the time of the last 10 seconds (1% low), in place of the slowest frame (owner). That one was gone after half a second and never said more than 100 ms. The time in another tab and the building of a match do not count, or every match would begin with a bad number.

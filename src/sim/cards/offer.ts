@@ -19,7 +19,7 @@ const DRY = 2;
 const rank = (id: CardId): number => TIERS.indexOf(CARDS[id].tier);
 const familyOf = (id: CardId): Family => CARDS[id].family;
 
-/** have: it is only switched on, and is already. room: no more bullets fit into one shot. little: its value is at the limit. free: it would still give a lot, but something that it costs is at the limit. */
+/** have: it is only switched on, and is already. room: no more bullets fit into one shot. little: the value that it is for hardly changes any more. free: it would still give a lot, but something that it costs is at the limit. */
 export type Why = 'have' | 'room' | 'little' | 'free';
 /** Why one more of this card is nothing for a player with these cards. null: it does something, and still costs what it says. No list per card, it compares the values. */
 export function whyNot(own: CardId[], id: CardId, old = statsFor(own)): Why | null {
@@ -35,6 +35,39 @@ export function whyNot(own: CardId[], id: CardId, old = statsFor(own)): Why | nu
   return painless(c, old, after) ? 'free' : null;
 }
 export const useful = (own: CardId[], id: CardId, old?: Stats): boolean => !whyNot(own, id, old);
+
+/** Values that count for each other, see `statsFor` and `atLimit`. */
+const TIED: Partial<Record<string, string[]>> = { one: ['ammo', 'damage', 'reload', 'rate'], last: ['ammo', 'damage', 'bulletSize'], echo: ['pellets'], blockTime: ['blockCooldown'] };
+const valuesOf = (id: CardId): string[] => { const { plus, more, less } = CARDS[id]; return Object.keys({ ...plus, ...more, ...less }).flatMap((k) => [k, ...(TIED[k] ?? [])]); };
+/**
+ * A card that no match could have given together with the others, and why. Null when there is an order in which each one does something at its turn.
+ * It only looks for an order among cards that share a value, or a few more cards would make it take half a second.
+ */
+export function misfit(cards: CardId[]): { id: CardId; why: Why } | null {
+  const kinds = [...new Set(cards)], done = new Set<CardId>();
+  let left = 20_000; // shortcut: with very many cards it gives up and says nothing, which takes about 40 ms
+  for (const kind of kinds) {
+    if (done.has(kind)) continue;
+    const near = new Set([kind]), seen = new Set<string>();
+    for (const a of near) for (const b of kinds) if (valuesOf(a).some((v) => valuesOf(b).includes(v))) near.add(b); // goes on with those that it adds
+    near.forEach((id) => done.add(id));
+    let most = -1, odd: { id: CardId; why: Why } | null = null;
+    const fits = (own: CardId[], rest: CardId[]): boolean => {
+      const key = [...own].sort().join(), old = statsFor(own);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      for (const id of new Set(rest)) {
+        if ((left -= own.length + 1) < 0) return true;
+        const why = whyNot(own, id, old);
+        if (why && own.length > most) { most = own.length; odd = { id, why }; }
+        if (!why && fits([...own, id], rest.filter((_, i) => i !== rest.indexOf(id)))) return true;
+      }
+      return !rest.length;
+    };
+    if (!fits([], cards.filter((id) => near.has(id)))) return odd;
+  }
+  return null;
+}
 
 /** The best card of the opponents that is any use, for Plagiarism: highest tier, then the newest. Null without the card. */
 export function copied(own: CardId[], foes: CardId[][]): CardId | null {

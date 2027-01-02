@@ -57,7 +57,7 @@
     <div id="training" role="status"></div><div id="trainingArrow" aria-hidden="true" hidden><svg viewBox="0 0 64 76"><path d="M21 5h22v31h16L32 71 5 36h16z" fill="#ffdd1f" stroke="#1b120c" stroke-width="8" stroke-linejoin="round"/></svg></div>
     <div id="rangeLook" aria-hidden="true"></div>
     <div id="shelf" hidden></div>
-    <div id="rangeMine"><div id="rangeKeys"><div id="rangeWay" role="img" aria-label="Tab: all cards"><kbd>TAB</kbd><span data-symbol="cards"></span></div><div id="rangeTrain"><kbd>T</kbd><b></b></div></div><div id="rangeOwn"></div></div>
+    <div id="rangeMine"><div id="rangeKeys"><div id="rangeWay" role="img" aria-label="Tab: all cards"><kbd>TAB</kbd><span data-symbol="cards"></span></div><div id="rangeTrain"><kbd>T</kbd><b></b></div></div><div id="rangeOwn"></div><p id="rangeOdd" role="status"></p></div>
   </div>
 
   <div id="grab" hidden><span data-symbol="mouse"></span>Click</div>
@@ -90,7 +90,7 @@
       <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
     </div>
     <p id="version"></p>
-    <p id="flashNote" class="flashNote" hidden>This game flashes and shakes.&#10;Calm effects are in the settings.</p>
+    <p id="flashNote" class="flashNote" hidden></p>
   </div>
 
   <div id="join" class="screen" hidden>
@@ -105,7 +105,7 @@
       <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
       <button type="button" class="round" data-panel="controls" data-symbol="help" aria-label="Controls"></button>
     </div>
-    <p id="joinFlash" class="flashNote" hidden>This game flashes and shakes.&#10;Calm effects are in the settings.</p>
+    <p id="joinFlash" class="flashNote" hidden></p>
     <p id="joinNote" role="alert"></p>
   </div>
 
@@ -199,7 +199,7 @@
     <label class="setting"><span data-symbol="angle"></span><b>field of view</b><input id="fov" data-of="fov" type="range" min="60" max="90" step="5" aria-label="Field of view" /></label>
     <div class="setting"><span data-symbol="picture"></span><b>quality</b><div id="qualities" class="pair" role="group" aria-label="Picture quality"><button type="button" data-quality="low">low</button><button type="button" data-quality="normal">normal</button><button type="button" data-quality="high">high</button></div></div>
     <label class="setting" id="fullRow"><span data-symbol="full"></span><b>full screen</b><input id="full" type="checkbox" class="switch" /></label>
-    <label class="setting"><span data-symbol="flash"></span><b>calm effects</b><input id="calm" type="checkbox" class="switch" /></label>
+    <div class="setting"><span data-symbol="flash"></span><b>flashing</b><div class="pair" role="group" aria-label="Flashing and shaking"><button type="button" data-flashing="0" title="Normal effects">normal</button><button type="button" data-flashing="1" title="Calm effects">calm</button><button type="button" data-flashing="2" title="Least flashing">least</button></div></div>
     <hr />
     <div class="setting"><span data-symbol="language"></span><b>language</b><div id="languages" class="pair" role="group" aria-label="Language"></div></div>
   </div>

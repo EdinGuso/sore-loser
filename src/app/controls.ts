@@ -9,9 +9,11 @@ import { view, hud, pick, range, sound, settings } from './setup.ts';
 import { applySettings, setCamera } from './settings-panel.ts';
 import { mode, showNumbers, pause, resume } from './screens.ts';
 import { rec, lobby, toMenu, options, showOptions } from './lobby-screen.ts';
-import { play, picking, pointing, choose, startTraining } from './loop.ts';
+import { play, picking, pointing, choosing, choose, startTraining } from './loop.ts';
 
 // ---------- Input ----------
+/** Whether the mouse has to stay free, because there is something to point at. */
+const free = (): boolean => mode !== 'play' || pointing() || range.open;
 export const input = new Input($<HTMLCanvasElement>('view'), {
   playing: () => mode === 'play' && !picking() && !range.open,
   look: (dx, dy) => {
@@ -50,8 +52,13 @@ export const input = new Input($<HTMLCanvasElement>('view'), {
     return false;
   },
   released: () => { if (mode === 'play' && !(lobby?.online && document.hidden) && !picking() && !range.open && play.match.phase !== 'matchOver') pause(); },
-  free: () => mode !== 'play' || pointing() || range.open,
+  free,
 });
+/** The only place that catches and frees the mouse, beside a click into the game. Every new screen calls it, and what changes `free` without one.
+ *  Over many cards without an own one to choose it is caught too, and `Input` lets it go at once: only then does the browser give it back for the fight without a click. */
+export function holdMouse(): void {
+  if (input.locked ? free() : mode !== 'play' || range.open || choosing()) input.release(); else input.lock();
+}
 /** Escape closes what is open, one thing after the other. False when there is nothing to close. */
 function goBack(): boolean {
   if (stopAsking()) return true;
@@ -69,7 +76,7 @@ function goBack(): boolean {
 function openShelf(on: boolean): void {
   range.toggle(on);
   input.clear();
-  if (on) input.release(); else input.lock();
+  holdMouse();
 }
 /** Saves the match as a file that replays it exactly, for bug reports. It holds no names or addresses. */
 async function saveRecording(): Promise<void> {

@@ -14,8 +14,8 @@
 /* Just before the dummy shoots. */
 #training .now .keys { animation: press .3s cubic-bezier(.3, 1.8, .5, 1); } #training .now kbd { background: var(--gold); } #training .now .mouse path:first-child { fill: var(--gold); } @keyframes press { 50% { translate: 0 -.35em; scale: 1.15; } }
 
-/* Its tip is at the goal. */
-#trainingArrow { position: absolute; left: calc(var(--x) / var(--ui, 1)); top: calc(var(--y) / var(--ui, 1)); } #trainingArrow svg { position: absolute; left: -32px; bottom: 0; width: 64px; height: 76px; overflow: visible; animation: nod .5s infinite alternate ease-in-out; } @keyframes nod { to { translate: 0 -12px; } }
+/* Its tip is at the goal, but never so high that it covers the two signs of the second step. */
+#trainingArrow { position: absolute; left: calc(var(--x) / var(--ui, 1)); top: max(var(--y) / var(--ui, 1), 345px); } #trainingArrow svg { position: absolute; left: -32px; bottom: 0; width: 64px; height: 76px; overflow: visible; animation: nod .5s infinite alternate ease-in-out; } @keyframes nod { to { translate: 0 -12px; } }
 .calm :is(#training, #trainingArrow) :is(.sym, .keys, .end, svg) { animation: none; }
 
 /* Meanwhile nothing else stands there, and the drawer stays closed. The values come back with the first card. */

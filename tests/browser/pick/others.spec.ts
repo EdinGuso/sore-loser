@@ -82,7 +82,7 @@ test('while choosing, the cards of the others hang down from their heads, and a 
 test('with calm effects the card of somebody else is there at once too', async ({ page }) => {
   const errors = watch(page);
   await openFrozen(page, '/?intro=0&teams=4');
-  await page.evaluate("document.getElementById('calm').click()");
+  await page.evaluate(`document.querySelector('[data-flashing="1"]').click()`);
   await play(page);
   const fades = (): Promise<string[]> => page.evaluate(`document.getAnimations().filter((a) => a.effect.target.closest('#look')).map((a) => a.animationName)`);
   await deal(page, EIGHT, [0]);
