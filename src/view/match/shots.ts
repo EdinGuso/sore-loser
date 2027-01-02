@@ -38,6 +38,7 @@ export function styleOf(cards: CardId[], color: string): Style {
 const FROM_GUN = 10;
 const WRECK = 0.4; // seconds
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
+const SLIMES = [150, 600]; // so many have drops around them, and so many a body. Of the others one sees the core, larger. Otherwise Crowd has no room for all, and some are hardly to be seen
 const DANCERS = 60; // and how many of them dance
 const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
 const pos = new THREE.Vector3(), vel = new THREE.Vector3(), size = new THREE.Vector3(), at = new THREE.Vector3(), tint = new THREE.Color();
@@ -106,8 +107,8 @@ export class Shots {
     this.crowd.put(shape, m4.multiplyMatrices(base, local), tint.set(named(color)), glow, tier, fade);
   }
 
-  /** team: the colour of whoever it belongs to now. */
-  private dress(b: Bullet, { form, colors, pairs }: Style, team: string, time: number, age: number, m: Match): void {
+  /** team: the colour of whoever it belongs to now. simple: slime without its drops, see SLIMES. */
+  private dress(b: Bullet, { form, colors, pairs }: Style, team: string, time: number, age: number, m: Match, simple: boolean): void {
     const r = b.size, spin = time * 14 + (b.id % 1000), close = b.look === LOOK.last || (form === 'comet' && m.players[b.by].stats.last) ? 0.55 : 1; // the last bullet is large itself, and what flies around it must not look as if it hits
     if (b.mode === MODE.hole) { // everything turns around a dark middle. Slowly, because close to the camera each ring that passes is a flash
       const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5);
@@ -118,7 +119,7 @@ export class Shots {
     if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second. With calm effects it only gets brighter
       const late = 1 - b.life / POWER.clingTime, light = this.crowd.calm ? 0.2 + 1.4 * late : Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0 ? 2.4 : 0, k = 0.22 + 0.3 * r;
       this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#7ad03a', 0.2, [0, 0, 0], 1);
-      for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, team, 0.5);
+      if (!simple) for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, team, 0.5);
       this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, team, light);
       return;
     }
@@ -213,7 +214,7 @@ export class Shots {
     const bright = colors.map((c, id) => c.clone().lerp(WHITE, 0.45).multiplyScalar(id !== me && m.players[id].team === team ? 1.2 : 2));
     const fired = m.players.map(({ stats }) => ({ whole: flightOf(stats.bulletSpeed), pierce: stats.pierce })), now = ++this.pictures; // once for each player: there can be thousands of bullets
     const stage = m.players.filter((p) => chars[p.id].style.pairs.has('ballet'));
-    let n = 0, extras = 0, dancers = 0;
+    let n = 0, extras = 0, dancers = 0, slimes = 0;
     for (const b of m.bullets) {
       if (n >= MAX_BULLETS) break;
       const { style } = chars[b.by], { whole, pierce } = fired[b.by], age = whole - b.life;
@@ -232,16 +233,17 @@ export class Shots {
       vel.normalize();
       q.setFromUnitVectors(Z, vel);
       const near = pos.distanceToSquared(camera) < SIGHT * SIGHT, sad = b.look === LOOK.unlucky;
-      const small = hangs ? 0.05 : b.look === LOOK.piano || b.mode === MODE.hole ? 0.2 : b.mode === MODE.stuck ? 0.5 : 1;
+      const slime = b.mode === MODE.stuck ? ++slimes : 0;
+      const small = hangs ? 0.05 : b.look === LOOK.piano || b.mode === MODE.hole ? 0.2 : slime && slime <= SLIMES[1] ? 0.5 : 1;
       const r = b.size * small * (style.form === 'bubble' && !b.child ? 0.5 : 1), long = b.child || b.mode ? 1 : style.form === 'bubble' ? 1 : style.form === 'needle' && b.look !== LOOK.last ? 7 : 2;
       this.cores.setMatrixAt(n, m4.compose(pos, q, size.set(r, r, r * long)));
       this.cores.setColorAt(n++, sad ? tint.copy(bright[b.owner]).multiplyScalar(0.55) : bright[b.owner]);
       if (piano) this.warn(m, b, m.canHit(b.owner, m.players[me]));
-      const danger = b.mode === MODE.stuck || b.mode === MODE.hole || b.look === LOOK.piano; // always drawn, there are few and their core is hidden
+      const danger = (slime > 0 && slime <= SLIMES[1]) || b.mode === MODE.hole || b.look === LOOK.piano; // always drawn, because their core is hidden
       if (near && (extras < EXTRAS || danger) && (style.power > 0 || b.child)) {
         extras++;
         base.compose(pos, q, size.set(1, 1, 1));
-        this.dress(b, style, chars[b.owner].color, time, age, m);
+        this.dress(b, style, chars[b.owner].color, time, age, m, slime > SLIMES[0]);
       }
       if (stage.length && near && dancers < DANCERS && b.mode === MODE.fly && b.look !== LOOK.piano && stage.some((p) => slows(m, p, b))) { dancers++; this.dance(b, colors[b.owner], time, inside); }
       if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun, piano: piano ? pos.clone() : undefined, hangs, drawn: now }); continue; }
