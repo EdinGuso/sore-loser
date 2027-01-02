@@ -18,10 +18,12 @@ export function chip(m: Match, pane: Box, damage: number, pos: V3): void {
 
 export function stepBullets(m: Match, only: number | null): void {
   const keep: Bullet[] = [], waits = m.players.map((p) => only !== null && !m.canHit(p.id, m.players[only]));
+  let { panes, boxes } = m;
   for (const b of m.bullets) {
     const by = b.owner;
+    if (panes !== m.panes) ({ panes, boxes } = m); // the one before has broken glass
     // A bullet with a new owner was just reflected.
-    if (waits[by] || (stepBullet(m, b) && (b.owner === by || catchUp(m, b)))) keep.push(b);
+    if (waits[by] || (stepBullet(m, b, m.clock, boxes) && (b.owner === by || catchUp(m, b)))) keep.push(b);
   }
   for (const b of m.born) keep.push(b);
   m.bullets = keep;
@@ -45,7 +47,7 @@ export function stepBullets(m: Match, only: number | null): void {
 export function catchUp(m: Match, b: Bullet): boolean {
   const by = b.owner, steps = m.predict ? m.lag[by] : Math.min(m.lag[by], m.past.length);
   if (!steps) return true;
-  const others = m.players.filter((p) => p.id !== by), now = others.map(({ pos, blockT }) => ({ pos, blockT }));
+  const others = m.past.length ? m.players.filter((p) => p.id !== by) : [], now = others.map(({ pos, blockT }) => ({ pos, blockT }));
   let flying = true;
   for (let i = steps; i > 0 && flying && b.owner === by; i--) {
     for (const p of others) Object.assign(p, m.past.at(-i)?.[p.id]);
@@ -55,8 +57,9 @@ export function catchUp(m: Match, b: Bullet): boolean {
   return flying;
 }
 
-export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
-  const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = m.boxesAt(clock), part = flow(m, b);
+/** boxes: those of this clock. They cost a little, and are the same for all bullets of a step. */
+export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxesAt(clock)): boolean {
+  const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), part = flow(m, b);
   b.prev = copy(b.pos);
   if (b.mode === MODE.hang) return hang(m, b, boxes);
   b.life -= DT * part;
