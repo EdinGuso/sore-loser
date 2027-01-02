@@ -34,7 +34,7 @@ const bullet = (m: Match, by: number, pos: V3, vel: V3): Bullet => {
   const s = m.players[by].stats;
   const b: Bullet = {
     id: 900 + m.bullets.length, owner: by, by, pos, prev: pos, vel, damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast,
-    life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, thrown: 0,
+    life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, thrown: 0, turn: null,
   };
   m.bullets.push(b);
   return b;

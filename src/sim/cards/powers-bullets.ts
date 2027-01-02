@@ -10,7 +10,7 @@ import { shotDamage, flightOf, bonus, ripe } from './powers.ts';
 /** A bullet made by a card. It triggers no other card, except for the small ones of Family Pack. */
 const plain = (p: Player, id: number, pos: V3, vel: V3, damage: number, size: number, more: Partial<Bullet> = {}): Bullet => ({
   id, owner: p.id, by: p.id, child: true, look: LOOK.normal, pos: copy(pos), prev: copy(pos), vel, damage, size, bounces: 0, homing: 0, blast: 0, life: GUN.bulletLife,
-  pierce: 0, skip: -1, back: 0, mode: MODE.fly, thrown: 0, ...more,
+  pierce: 0, skip: -1, back: 0, mode: MODE.fly, thrown: 0, turn: null, ...more,
 });
 /** The number of a bullet that comes from another one. The same on host and guest, and practically never one that is in use. */
 function kin(id: number, k: number): number {
@@ -57,6 +57,7 @@ export function turnBack(m: Match, b: Bullet): void {
   const was = ripe(m, b);
   b.back = 2;
   b.homing = 0;
+  b.turn = null;
   b.skip = -1;
   b.life = Math.max(b.life, 2);
   b.damage *= POWER.backDamage * (was / (ripe(m, b) || 1)); // what Late Bloomer has given stays, although the life is longer now
@@ -100,7 +101,7 @@ export const echoOf = (b: Bullet, s: Stats): Bullet =>
   ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: flightOf(s.bulletSpeed) + POWER.echoAfter, mode: MODE.wait });
 
 /** What a bullet of Through and Through leaves at a thing while it goes on. With Rubber Rounds this one bounces off and has all cards. Without, it must not fly home too, or Boomerang Tax doubles. */
-export const twin = (b: Bullet): Bullet => ({ ...b, id: kin(b.id, 600 + b.pierce), first: b.first ?? b.id, pos: copy(b.pos), prev: copy(b.pos), pierce: 0, back: b.bounces > 0 || b.back === 2 ? b.back : 0 });
+export const twin = (b: Bullet): Bullet => ({ ...b, id: kin(b.id, 600 + b.pierce), first: b.first ?? b.id, pos: copy(b.pos), prev: copy(b.pos), pierce: 0, turn: null, back: b.bounces > 0 || b.back === 2 ? b.back : 0 });
 
 /** Family Pack: small ones fly away from the wall in all directions. They explode and steer as their bullet does. */
 export function split(m: Match, b: Bullet, n: V3): void {
@@ -122,7 +123,7 @@ export function stick(m: Match, b: Bullet, n: V3, goes: boolean): void {
 
 /** Vacuum Cleaner: the bullet opens here and stands for its whole shot, see shotDamage. n: of the wall it has hit. Always true, because it goes on. */
 export function openHole(m: Match, b: Bullet, n = v3()): boolean {
-  Object.assign(b, { mode: MODE.hole, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: ripe(m, b) * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
+  Object.assign(b, { mode: MODE.hole, turn: null, vel: v3(), pos: add(b.pos, n, 0.8), life: POWER.vacuumTime, damage: ripe(m, b) * m.players[b.by].stats.pellets * POWER.vacuumDamage, blast: Math.max(b.blast, POWER.vacuumBlast) });
   m.effect('vacuum', m.players[b.by], b.pos);
   return true;
 }

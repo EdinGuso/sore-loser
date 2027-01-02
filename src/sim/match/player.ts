@@ -7,7 +7,7 @@ import { bonus, flightOf, fried, nap, pace, pays, ram, runTimers, shove, times, 
 import { clearance, echoOf, moonShot, pianoDrop, throwKept } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
 import { eye, centre, LOOK, MODE } from './state.ts';
-import type { Player, Cmd, Bullet } from './state.ts';
+import type { Player, Cmd, Bullet, Turn } from './state.ts';
 import { moveBody, fallCheck } from './body.ts';
 import { catchUp } from './bullets.ts';
 
@@ -82,7 +82,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
     if (s.retreat) p.jumpsLeft = Math.max(s.retreat, p.jumpsLeft);
     m.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
   } else if ((loaded || pays(p)) && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
-    shoot(m, p, dir);
+    shoot(m, p, dir, c.view && s.pierce ? turnOf(c.view, dir, flightOf(s.bulletSpeed) - len(way) / s.bulletSpeed) : null);
   }
   p.fireCd = Math.max(0, p.fireCd); // nobody saves up shots by waiting
   moonShot(m, p);
@@ -100,7 +100,9 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   }
 }
 
-export function shoot(m: Match, p: Player, dir: V3): void {
+const turnOf = ([yaw, pitch]: [number, number], dir: V3, at: number): Turn => ({ ...sub(v3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)), dir), at });
+
+export function shoot(m: Match, p: Player, dir: V3, turn: Turn | null): void {
   const s = p.stats, from = eye(p);
   let power = s.damage * bonus(p), size = s.bulletSize, look = LOOK.normal;
   if (s.vacuum) p.fx.vacs = (p.fx.vacs + 1) % POWER.vacuumEvery;
@@ -132,7 +134,7 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     const b: Bullet = {
       id: ++p.shots * m.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
       damage: power, size, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
-      by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0,
+      by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0, turn,
     };
     const all = s.echo ? [b, echoOf(b, s)] : [b];
     if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });

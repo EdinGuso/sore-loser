@@ -1,0 +1,187 @@
+// Through and Through with the camera of a person: behind what is under the crosshair a bullet flies on along the line of the crosshair.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import type { CardId } from '../../src/sim/cards/cards.ts';
+import { DT, GUN } from '../../src/sim/config.ts';
+import { ARENAS } from '../../src/sim/arenas/arenas.ts';
+import { cover, floor } from '../../src/sim/arenas/kit.ts';
+import { add, dot, len, norm, sub, v3 } from '../../src/sim/math.ts';
+import type { Box, V3 } from '../../src/sim/math.ts';
+import { MODE } from '../../src/sim/match/match.ts';
+import type { Cmd, Match } from '../../src/sim/match/match.ts';
+import { idleCmd } from '../../src/sim/online/sync.ts';
+import { Lens, plain } from '../../src/view/match/lens.ts';
+import { fight, put, step } from '../helpers/fight.ts';
+import { online, sent } from '../helpers/online.ts';
+
+const GROUND = floor(0, 0, 0, 120, 120, 3), ME = v3(0, 0, 0);
+/** A wall across the way, so far from the middle of player 0 to its near side. */
+const wall = (far: number, thick = 1): Box => cover(0, 0, -far - thick / 2, 60, 30, thick);
+/** An open place with these blocks. */
+const place = (...boxes: Box[]) => ({ ...ARENAS[0], boxes: [GROUND, ...boxes], large: undefined, pads: undefined });
+
+/** What a person sends who stands there and looks this way. line: how far beside the line of the crosshair a place is. */
+function look(m: Match, yaw = 0, pitch = 0, me = 0, first = false) {
+  const lens = new Lens(), spots = m.players.map(({ pos }) => new THREE.Vector3(pos.x, pos.y, pos.z));
+  Object.assign(lens, { yaw, pitch, firstPerson: first });
+  for (let i = 0; i < 9; i++) lens.place(m, m.players[me], spots[me], { own: true, rise: 0, radius: 20, shake: 0, calm: false }, 1, 0); // whole seconds, so that the camera has arrived
+  const eye = plain(lens.cam.position), dir = norm(plain(new THREE.Vector3(0, 0, -1).applyQuaternion(lens.cam.quaternion)));
+  const cmd: Partial<Cmd> = { aim: lens.aimPoint(m, me, spots), view: lens.view, fire: true };
+  return { cmd, at: (far: number): V3 => add(eye, dir, far), line: (p: V3): number => { const w = sub(p, eye); return len(sub(w, add(v3(), dir, dot(w, dir)))); } };
+}
+
+/** Player 0 with these cards and this size in front of the wall, and player 1 with the middle of the body on the line of the crosshair, so far behind it. Hits of the next second. */
+function hits(far: number, behind: number, cards: CardId[], size: number, view: boolean, pitch = 0.04): number {
+  const m = fight(place(wall(far)), [cards], { health: 300 }), [p, q] = m.players;
+  p.stats = { ...p.stats, size, gravity: 0 };
+  put(m, ME, v3(0, 50, 50));
+  const { cmd, at } = look(m, 0, pitch);
+  let t = 1;
+  while (at(t).z > -far - 1 - behind) t += 0.05;
+  const c = at(t), feet = v3(c.x, c.y - 0.75, c.z), was = q.hp;
+  if (!view) delete cmd.view;
+  for (let i = 0; i < 1 / DT; i++) { put(m, ME, feet); step(m, i ? {} : cmd); }
+  return Number(q.hp < was);
+}
+
+test('whoever is under the crosshair behind a near wall is hit, at every size and with Scatterbrain', () => {
+  let without = 0, all = 0;
+  for (const far of [1, 2, 3, 5]) for (const behind of [2, 10, 20]) for (const size of [1, 0.23, 3]) for (const cards of [['pierce'], ['pierce', 'buck.e']] as CardId[][]) {
+    if (far < size * 0.5 + 0.3 || (cards.length > 1 && behind > 10)) continue; // it does not fit there, or the spread is wider than a player, see the next test
+    assert.equal(hits(far, behind, cards, size, true), 1, `${cards}, size ${size}, ${far} m before the wall, ${behind} m behind it`);
+    without += hits(far, behind, cards, size, false);
+    all++;
+  }
+  assert.ok(all > 50 && without < all / 2, `also without the view ${without} of ${all} hit, so this test shows nothing`);
+});
+
+test('behind a wall the bullets of Scatterbrain are as far around the line of the crosshair as its spread says', () => {
+  for (const size of [0.23, 1, 3]) {
+    const m = fight(place(wall(2)), [['pierce', 'buck.e']]), [p] = m.players, mid = v3();
+    p.stats = { ...p.stats, size, gravity: 0 };
+    put(m, ME, v3(0, 50, 50));
+    const { cmd, line, at } = look(m, 0, 0.04);
+    let n = 0;
+    for (let shots = 0; shots < 20; shots++) {
+      Object.assign(p, { ammo: 5, fireCd: 0, reloadT: 0 });
+      step(m, cmd);
+      for (let i = 0; i < 26; i++) { put(m, ME, v3(0, 50, 50)); step(m); }
+      for (const b of m.bullets) {
+        const way = -b.pos.z + 1, far = line(b.pos);
+        assert.ok(b.pos.z < -10 && far < 1.1 * p.stats.spread * way + 0.15, `size ${size}: ${far} m beside the line after ${way} m`);
+        const c = at(0), w = sub(b.pos, c), d = sub(at(1), c), off = sub(w, add(v3(), d, dot(w, d)));
+        Object.assign(mid, add(mid, off));
+        n++;
+      }
+      m.bullets = [];
+    }
+    assert.ok(n > 80, `only ${n} bullets`);
+    assert.ok(len(mid) / n < 0.2, `size ${size}: their middle is ${len(mid) / n} m beside the line`);
+  }
+});
+
+/** How far beside the line of the crosshair the first bullet is at most, from the far side of the blocks on. */
+function beside(boxes: Box[], cards: CardId[], yaw = 0, pitch = 0.04, last = -20): number {
+  const m = fight(place(...boxes), [cards]), [p] = m.players;
+  p.stats = { ...p.stats, gravity: 0, spread: 0 };
+  put(m, ME, v3(0, 50, 50));
+  const { cmd, line } = look(m, yaw, pitch);
+  step(m, cmd);
+  const [b] = m.bullets, end = Math.min(...boxes.map((x) => x.min.z));
+  let most = -1;
+  for (let i = 0; i < 90 && m.bullets.includes(b) && b.pos.z > last; i++) { put(m, ME, v3(0, 50, 50)); step(m); if (b.pos.z < end - 0.1) most = Math.max(most, line(b.pos)); }
+  assert.ok(most >= 0, 'it never came out behind the blocks');
+  return most;
+}
+
+test('behind one wall, two walls, a thick one and at a slant it is on the line of the crosshair', () => {
+  for (const [name, boxes] of [['one', [wall(1)]], ['two', [wall(1), wall(6)]], ['thick', [wall(1, 5)]], ['far', [wall(14)]]] as [string, Box[]][]) for (const yaw of [0, 0.5, -0.5])
+    assert.ok(beside(boxes, ['pierce'], yaw) < 0.15, `${name}, yaw ${yaw}: ${beside(boxes, ['pierce'], yaw)} m`);
+  assert.ok(beside([wall(1)], ['pierce', 'big.e', 'big.e', 'one']) < 0.3, 'a very large bullet');
+});
+
+test('a thing beside the crosshair does not turn it: it still goes to what is under the crosshair', () => {
+  // A post beside the figure that the camera looks past, and a wall behind.
+  const post = cover(0.25, 0, -2, 0.5, 30, 0.4), m = fight(place(post, wall(14)), [['pierce']]), [p] = m.players;
+  p.stats = { ...p.stats, gravity: 0, spread: 0 };
+  put(m, ME, v3(0, 50, 50));
+  const { cmd } = look(m, 0, 0.04);
+  assert.ok(cmd.aim!.z < -13, 'the post is under the crosshair');
+  step(m, cmd);
+  const [b] = m.bullets;
+  let hit: V3 | null = null, through = 0;
+  for (let i = 0; i < 60 && !hit; i++) { put(m, ME, v3(0, 50, 50)); for (const e of step(m)) if (e.type === 'impact') { through++; if (e.pos.z < -13) hit = e.pos; } }
+  assert.deepEqual([through, b.pierce], [2, 0], 'it did not go through the post');
+  assert.ok(hit && len(sub(hit, cmd.aim!)) < 0.15, `${hit && len(sub(hit, cmd.aim!))} m beside the crosshair`);
+});
+
+test('behind a person it also flies along the line of the crosshair', () => {
+  const m = fight(place(), [['pierce'], []], { health: 300 }), [p, q] = m.players, near = v3(0.6, 0.9, -2.2); // the crosshair is on the body
+  p.stats = { ...p.stats, gravity: 0, spread: 0 };
+  put(m, ME, near);
+  const { cmd, line } = look(m, 0, 0);
+  assert.ok(cmd.aim!.z > -3, 'nobody is under the crosshair');
+  step(m, cmd);
+  const [b] = m.bullets;
+  let most = 0;
+  for (let i = 0; i < 30; i++) { put(m, ME, near); step(m); if (b.pos.z < -4) most = Math.max(most, line(b.pos)); }
+  assert.ok(q.hp < 300, 'nobody was hit');
+  assert.ok(b.pos.z < -15 && most < 0.3, `${most} m`);
+});
+
+test('only for a shot with a view, and only until it is used: bounces, slime, small ones, and what a shield throws back have none', () => {
+  const m = fight(place(wall(1)), [['pierce', 'bounce', 'cling', 'pack', 'boom', 'echo']]);
+  put(m, ME, v3(0, 50, 50));
+  const { cmd } = look(m, 0, 0.04);
+  step(m, { ...cmd, view: undefined });
+  assert.ok(m.bullets.length && m.bullets.every((b) => b.turn === null));
+  Object.assign(m, { bullets: [] });
+  Object.assign(m.players[0], { fireCd: 0, reloadT: 0, ammo: 5 });
+  step(m, cmd);
+  for (let i = 0; i < 5; i++) { put(m, ME, v3(0, 50, 50)); step(m); }
+  assert.ok(m.bullets.length > 4, 'it never got to the wall');
+  for (const b of m.bullets) assert.equal(b.turn !== null, b.mode === MODE.wait, 'only the echo that still waits has one');
+  const n = fight(place(), [['pierce']]), q = n.players[1];
+  put(n, ME, v3(0, 0, -6));
+  step(n, look(n, 0, 0).cmd);
+  const [b] = n.bullets;
+  for (let i = 0; i < 20 && !b.thrown; i++) { put(n, ME, v3(0, 0, -6)); q.blockT = 0.3; step(n); }
+  assert.deepEqual([b.thrown, b.turn], [1, null]);
+});
+
+test('a guest with 100 ms sees its own bullet fly behind the wall without a jump, and the host the same way', () => {
+  const o = online(3), st = o.host.save(), [, p] = o.host.players, arena = place(wall(1));
+  for (const m of [o.host, o.guest]) Object.defineProperty(m, 'arena', { value: arena });
+  st.players[1].cards = ['pierce'];
+  o.host.load({ ...st, arenaIndex: 0 });
+  p.ammo = p.stats.ammo;
+  let fired = -1, jump = 0, seen = 0, far = 0, last: V3 | null = null, cmd: Partial<Cmd> = {};
+  const host: V3[] = [], guest: V3[] = [];
+  for (let i = 0; i < 600 && (fired < 0 || i < fired + 50); i++) {
+    Object.assign(o.host.players[0], { hp: 100, pos: v3(0, 50, 50), vel: v3() });
+    Object.assign(p, { pos: { ...ME }, vel: v3() });
+    const ready = o.guest.phase === 'fight' && i > 260;
+    if (fired < 0 && ready) { fired = i; cmd = look(o.guest, 0, 0.04, 1).cmd; }
+    o.step({ ...idleCmd(), ...(fired >= 0 ? { ...cmd, fire: i === fired } : {}) });
+    const [b] = o.guest.bullets.filter((x) => x.by === 1), [h] = o.host.bullets.filter((x) => x.by === 1);
+    if (h) host.push({ ...h.pos });
+    if (!b) continue;
+    guest.push({ ...b.pos });
+    if (last) { seen++; jump = Math.max(jump, Math.abs(len(sub(b.pos, last)) - GUN.bulletSpeed * DT)); }
+    last = { ...b.pos };
+    far = Math.min(far, b.pos.z);
+  }
+  assert.ok(fired > 0 && seen > 15 && far < -12, `the test saw no shot: ${fired}, ${seen}, ${far}`);
+  assert.ok(jump < 0.45, `it jumped ${jump} m`);
+  for (const g of guest.filter(({ z }) => z < -3)) assert.ok(Math.min(...host.slice(1).map((h, i) => { const a = host[i], w = sub(h, a), t = Math.min(1, Math.max(0, dot(sub(g, a), w) / (dot(w, w) || 1))); return len(sub(g, add(a, w, t))); })) < 0.1 || g.z < host.at(-1)!.z, 'the guest sees another way');
+});
+
+test('a state keeps the turn of a bullet to a millionth', () => {
+  const m = fight(place(wall(14)), [['pierce', 'buck.e']]);
+  put(m, ME, v3(0, 50, 50));
+  step(m, look(m, 0, 0.04).cmd);
+  const s = sent({ t: 'st', g: 1, n: 1, ack: 1, s: m.save(), e: [] }).s.bullets;
+  assert.ok(s.length > 2 && s.every((b) => b.turn));
+  s.forEach(({ turn }, i) => { const t = m.bullets[i].turn!; assert.ok(len(sub(turn!, t)) < 1e-5 && Math.abs(turn!.at - t.at) < 1e-3); });
+});

@@ -82,7 +82,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
     // Thicker than 0.5 would miss walls, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through.
-    const wall = segBoxes(b.pos, d, around(b.pos, d, boxes), Math.min(0.35, b.size * 0.6, 0.45 * maker.size));
+    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), wall = segBoxes(b.pos, d, around(b.pos, d, boxes), pad);
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.
@@ -100,6 +100,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
         b.owner = foe.id;
         b.life = b.child ? GUN.bulletLife : Math.max(flight, flightOf(speed)); // very fast ones come back slower
         b.back = 0;
+        b.turn = null;
         b.thrown++;
         b.vel = scale(norm(lob(sub(centre(from), b.pos), speed, fallOf(m, b))), speed);
         b.skip = -1;
@@ -122,6 +123,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
       b.damage *= POWER.pierceDamage;
       b.skip = foe.id;
       left *= 1 - first;
+      turn(b, flight, left, b.size * 0.6);
       continue;
     }
 
@@ -131,6 +133,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
     chip(m, wall.box, b.damage, b.pos);
     if (wall.box.bouncy && !wall.n.y) { // costs no bounce, and no card gets a bullet through
       b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
+      b.turn = null;
       m.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}:${Math.round(b.life / DT)}` });
       continue;
     }
@@ -141,12 +144,27 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
       b.pierce--;
       b.damage *= POWER.pierceDamage;
       b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
+      turn(b, flight, left, (pad * len(b.vel)) / Math.abs(dot(b.vel, wall.n)));
       continue;
     }
     if (!atWall(m, b, wall, boxes)) return false;
     if (b.mode === MODE.stuck) return true;
   }
   return true;
+}
+
+/**
+ * Through and Through: behind what was under the crosshair a bullet flies on along the line of the crosshair. Until then it flies from the
+ * gun to that point, which near a wall is far aside of the view. When it meets something else before, it keeps its way.
+ * left: part of the step behind this place. deep: from here to the real side of the thing, because things are larger for thick bullets.
+ */
+function turn(b: Bullet, flight: number, left: number, deep: number): void {
+  if (!b.turn) return;
+  const speed = len(b.vel), dir = scale(b.vel, 1 / speed), ahead = (b.life + DT * left - b.turn.at) * speed, on = clamp(Math.min(deep, ahead), 0, 1);
+  if (ahead - on > Math.max(0.3, 0.15 * (flight - b.turn.at) * speed)) { if (!b.pierce) b.turn = null; return; }
+  b.pos = add(b.pos, dir, on);
+  b.vel = scale(norm(add(dir, b.turn)), speed);
+  b.turn = null;
 }
 
 /** Whether this place is inside a block, where nobody sees what a bullet leaves. */
@@ -179,6 +197,7 @@ export function opens(boxes: Box[], { n, box }: Pick<Hit, 'n' | 'box'>): boolean
 /** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. A small one of Family Pack does so only once: as slime it stays, and after a blast it goes on without one. Inside another block it leaves nothing. False when it is gone. */
 function atWall(m: Match, b: Bullet, { n, box }: Hit, boxes: Box[]): boolean {
   const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, hidden = maker.pierce > 0 && buried(boxes, b.pos), leaves = !hidden && !b.child && b.back !== 2, slime = (leaves || (kid && !hidden)) && maker.cling > 0 && b.pos.y <= (box.seen ?? Infinity), goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
+  b.turn = null; // only for what it goes through
   if (leaves && maker.pack) split(m, b, n);
   if (b.blast > 0 && !hidden) m.explode(b, ripe(m, b), null);
   else if (!goes && !slime && !hidden) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
