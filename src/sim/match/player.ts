@@ -80,7 +80,6 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
     const since = s.fireInterval - p.fireCd;
     p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
     if (s.sale && m.phase === 'fight') clearance(m, p);
-    if (s.retreat) p.jumpsLeft = Math.max(s.retreat, p.jumpsLeft);
     m.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
   } else if ((loaded || pays(p)) && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
     shoot(m, p, dir);
