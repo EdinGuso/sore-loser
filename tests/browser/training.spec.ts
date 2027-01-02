@@ -69,7 +69,10 @@ test('the training: signs with ticks, the card pick, and back to the normal rang
   await page.click('#resume');
   await page.clock.runFor(100);
   await page.keyboard.press('2');
-  await page.clock.runFor(2000);
+  await page.clock.runFor(1000);
+  await expect(page.locator('#board .ticket')).toHaveCount(1);
+  await expect(page.locator('#board .name b'), 'an empty plate for a name').toBeHidden();
+  await page.clock.runFor(1000);
   await expect(page.locator('#pick')).toBeHidden();
   await expect(signs).toHaveText(['NOW HIT A DUMMY']);
   await expect(papers).toBeVisible();
