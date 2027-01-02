@@ -315,7 +315,7 @@ export class View {
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
       const char = this.chars[p.id], high = 1.82 + char.rise; // where the helper is drawn
       char.followed = !menu && p.id === this.watch && !this.lens.air && !this.lens.paradeT;
-      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team, p.stats.moon ? high - moonUp(m, p, high) : 0);
+      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team, p.stats.moon ? high - moonUp(m, p, high) : 0, own ? [] : m.boxes);
       const posing = !menu && hidden(m, p, this.me);
       char.bar.visible = !posing;
       char.draw(this.crowd, p, !hide, posing);

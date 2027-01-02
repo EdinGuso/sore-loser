@@ -11,6 +11,8 @@ import type { GameEvent, Match } from '../../../../src/sim/match/match.ts';
 import { Lens, plain } from '../../../../src/view/match/lens.ts';
 import { fight, put, step } from '../../../helpers/fight.ts';
 import { bareView, mute } from '../../../helpers/view.ts';
+import { Character } from '../../../../src/view/characters/character.ts';
+import type { CardId } from '../../../../src/sim/cards/cards.ts';
 
 const ahead = (yaw: number, pitch: number): V3 => v3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)), degrees = (a: V3, b: V3): number => Math.acos(Math.min(1, dot(a, b))) * 57.3;
 /** Player 0 stands there, looks like this and shoots once. crosshair: what is under it, from the camera along the view. */
@@ -64,4 +66,23 @@ test('the beam of Straight Answer goes from the gun to where the shot hits, not 
   assert.equal(beams.length, 1);
   assert.deepEqual(beams[0][0], muzzle);
   assert.ok(dist(beams[0][1], hit) < 0.25, `ends ${dist(beams[0][1], hit)} m beside the hit`);
+});
+
+test('a gun does not come out of a thin wall on the other side, where it shows who stands behind it', () => {
+  const m = fight('Crossing'), [p] = m.players, face = -0.55, wall = { ...m.boxes[0], min: v3(-9, 0, face - 0.1), max: v3(9, 4, face) };
+  const tip = (cards: CardId[], yaw: number, size: number, boxes = [wall]): number => {
+    const body = new Character(new THREE.Scene(), '#ff8a3c', '#4dabff', false, null);
+    Object.assign(p, { cards, stats: { ...m.statsOf(p), size } });
+    body.dress(p, [], 0);
+    for (let i = 0; i < 2; i++) body.update(p, new THREE.Vector3(0, 0, (size - 1) * BODY.half), yaw, 0, 1 / 60, i / 60, new THREE.Camera(), null, false, 0, boxes);
+    return body.muzzle.z;
+  };
+  let through = 0;
+  for (const cards of [[], ['sniper', 'sniper', 'sniper'], ['pierce']] as CardId[][]) for (const size of [0.5, 1, 2]) for (const yaw of [0, 0.5, -0.5]) {
+    const what = `${cards.join()} size ${size} yaw ${yaw}`;
+    if (tip(cards, yaw, size, []) > wall.min.z) continue; // it does not reach through
+    through++;
+    assert.ok(tip(cards, yaw, size) > wall.min.z, `${what}: out on the other side, up to ${tip(cards, yaw, size)}`);
+  }
+  assert.ok(through > 20, `only ${through} guns would reach through`);
 });
