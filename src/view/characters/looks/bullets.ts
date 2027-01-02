@@ -84,8 +84,8 @@ export const BULLETS_LOOKS = {
     }
   },
   pack: (w, c) => {
-    // The kids ride on the shoulders.
-    for (let i = 0; i < 2 * c.n; i++) {
+    // The kids ride on the shoulders: three with one card, and two more with each further one. The odd one sits left, because the right ones come close to the crosshair of their player.
+    for (let i = 0; i <= 2 * c.n; i++) {
       const x = i % 2 ? 1 : -1, kid = group(w.body, x * (0.6 + 0.14 * (i >> 1)), 0.34 + 0.34 * (i >> 1), 0.08);
       w.add(kid, 'ball', 0.23, [0, 0, 0], { glow: 0.3 });
       for (const e of [-1, 1]) { w.add(kid, 'ball', [0.075, 0.095, 0.05], [e * 0.09, 0.05, -0.19], { color: WHITE, glow: 0.3 }); w.add(kid, 'ball', [0.034, 0.045, 0.03], [e * 0.085, 0.045, -0.235], { color: DARK, glow: 0 }); }

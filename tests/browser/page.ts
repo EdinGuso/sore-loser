@@ -59,6 +59,12 @@ export async function play(page: Page): Promise<void> {
   await page.click('#go');
 }
 
+/** From the start screen into Anger Management, without the training. */
+export async function shoot(page: Page): Promise<void> {
+  await page.click('#toRange');
+  if (await page.isVisible('#sure')) await page.click('#sureYes'); // only the first time
+}
+
 /** No movement on the card pick. Animations of the page run in real time, also while its clock stands still. */
 export const still = (page: Page): Promise<unknown> => page.evaluate(`{
   const sheet = new CSSStyleSheet(); // the page allows no styles but its own, except made like this

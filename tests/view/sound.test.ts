@@ -34,6 +34,53 @@ test('every sound can be heard, stays below the limit, ends softly, and all toge
   assert.equal(JOBS.length, all);
 });
 
+test('every hit ticks, and those of one shot one after the other', async () => {
+  const { Sound } = await import(String(new URL('../../src/sound/audio.ts', import.meta.url)));
+  const sound = new Sound(), pos = { x: 0, y: 0, z: 0 }, view = { me: 1, watch: 1 };
+  let ticks: { at: number; gain: number; rank: number }[] = [];
+  const play = (name: string, how: { at: number; gain: number; rank: number }): void => { if (name === 'clink') ticks.push({ ...how, at: sound.ctx.currentTime + how.at }); };
+  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: {}, mixer: { play } });
+  const hits = (now: number, n: number, by = 1, id = 0): typeof ticks => { ticks = []; sound.ctx.currentTime = now; for (let i = 0; i < n; i++) sound.hear({ type: 'hit', id, by, pos, damage: 5 }, { players: [{ pos }, { pos }] }, { ...view, camera: { matrixWorld: { elements: [1, 0, 0] } } }); return ticks; };
+  const [{ gain: full }] = hits(1, 1);
+  assert.deepEqual([hits(2, 3, 0), hits(2, 3, 0, 1), hits(2, 3, 1, 1)], [[], [], []], 'only for hits of mine on somebody else');
+  for (const n of [1, 3, 9, 24, 45, 125]) {
+    const row = hits(10 * n, n), last = row.at(-1)!;
+    assert.equal(row.length, Math.min(n, 24), `${n} pellets`);
+    assert.ok(row[0].at === 10 * n && Math.abs(row[0].gain - full) < 1e-9, 'the first one at once, and as loud as a single hit');
+    row.slice(1).forEach((t, i) => assert.ok(t.at - row[i].at > 0.009 && t.gain < row[i].gain, `${n} pellets: tick ${i + 1} is not later and quieter than the one before`));
+    assert.ok(last.at - 10 * n <= 0.25 && last.gain > 0.25 && last.rank === row[0].rank, `${n} pellets: the last tick is late or nobody hears it`);
+  }
+  // A very fast gun: nothing is left out, and it does not get silent. Then a single hit is loud again.
+  const fast = Array.from({ length: 60 }, (_, i) => hits(2000 + i / 60, 1)).flat();
+  assert.equal(fast.length, 60);
+  assert.ok(Math.min(...fast.map((t) => t.gain)) > full / 4);
+  assert.ok(hits(2002, 1)[0].gain > 0.99 * full);
+  const wild = hits(3000, 24).at(-1)!.gain;
+  sound.music.calm = true;
+  const [first, ...rest] = hits(4000, 24);
+  assert.ok(Math.abs(first.gain - full) < 1e-9 && rest.at(-1)!.gain < 0.7 * wild, 'a row is calmer with calm effects, a single hit is not');
+});
+
+test('the ticks of a large shot take no room from other sounds, and none of them is refused', async () => {
+  const { Mixer } = await import(String(new URL('../../src/sound/mixer.ts', import.meta.url)));
+  // Stands in for everything that Web Audio makes: any call works, connect returns the next one.
+  const node = (made: object): unknown => new Proxy(made, { get: (o, k) => (k in o ? o[k as keyof typeof o] : k === 'connect' ? (to: unknown) => to : k === 'getChannelData' ? () => new Float32Array(99) : Object.assign(() => node({}), { value: 0, cancelScheduledValues() {}, setTargetAtTime() {} })) });
+  const kinds = ['shot', 'crack', 'hit', 'impact', 'bounce', 'boom', 'clink'], shelf = new Map(kinds.map((k) => [`sound:${k}:0`, { duration: k === 'clink' ? 0.12 : 1 }]));
+  for (const slow of [false, true]) {
+    const mixer = new Mixer(node({ currentTime: 0, sampleRate: 80, destination: {} }), shelf), count = (kind: string): number => mixer.voices.filter((v: { kind: string }) => v.kind === kind).length;
+    mixer.slow = slow;
+    const others = (): number[] => kinds.slice(0, -1).map(count), all = (): void => { for (const k of kinds.slice(0, -1)) for (let i = 0; i < 9; i++) mixer.play(k); };
+    all();
+    const before = others();
+    assert.equal(before.reduce((a, b) => a + b), slow ? 12 : 24, 'no room was left');
+    for (let i = 0; i < 24; i++) mixer.play('clink', { at: i / 100, gain: 1 / (1 + i / 8), rank: 3 });
+    assert.deepEqual([count('clink'), others()], [24, before], 'a tick was refused or took the place of something else');
+    mixer.voices = mixer.voices.filter((v: { kind: string }) => v.kind === 'clink');
+    all();
+    assert.deepEqual([count('clink'), others()], [24, before], 'the ticks took the room of something else');
+  }
+});
+
 /** Lets the band play. moods: [mood, heat, until which second]. */
 function listen(moods: [Mood, number, number][], every = 0.03) {
   const notes: Note[] = [], bars: { t: number; part: string; mood: Mood; len: number }[] = [];
@@ -89,9 +136,14 @@ test('settings from before there were languages, volumes for effects and music, 
   Object.defineProperty(globalThis, 'navigator', { value: { language: 'tr-TR' }, configurable: true });
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => saved }, configurable: true });
   const { loadSettings } = await import(String(new URL('../../src/app/settings.ts', import.meta.url)));
-  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, fov: 75, quality: 'normal', options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false, hasBlocked: false });
+  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, fov: 75, quality: 'normal', options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false, hasChosen: false, notNew: false, knowsFall: false });
   saved = '{"volume":30,"effects":"loud","music":-5,"crosshair":151,"fov":10,"quality":"best"}';
   assert.deepEqual([loadSettings().effects, loadSettings().music, loadSettings().crosshair, loadSettings().fov, loadSettings().quality], [100, 0, 150, 60, 'normal']);
+  // Whoever has blocked before there was a training is not new. They have not chosen yet.
+  saved = '{"hasBlocked":true}';
+  assert.deepEqual([loadSettings().notNew, loadSettings().hasChosen], [true, false]);
+  saved = '{"hasBlocked":false,"notNew":"yes","hasChosen":1}';
+  assert.deepEqual([loadSettings().notNew, loadSettings().hasChosen], [false, false]);
 });
 
 test('the gust of Laundry Day is heard from its sign on, in no other arena, and never while the match stands still', async () => {
@@ -153,16 +205,12 @@ test('each event plays the sounds that belong to it', async () => {
   assert.deepEqual(hear({ type: 'shoot', id: 1, pos: at(0), look: LOOK.lucky }), ['shot', 'lucky']);
   assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'clink']);
   assert.deepEqual(hear({ type: 'hit', id: 1, by: 0, pos: at(0), damage: 45 }), ['hit', 'heavy']);
-  // Pellets that hit together are one tick, and one's own heavy hit goes before those of others.
+  // One's own heavy hit goes before those of others.
   sound.ctx.currentTime = 1;
-  assert.deepEqual([1, 2, 3].flatMap(() => hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 50 })), ['hit', 'heavy', 'clink', 'hit', 'heavy', 'hit', 'heavy']);
+  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 50 }), ['hit', 'heavy', 'clink']);
   const [, [, , mine]] = heard;
   hear({ type: 'hit', id: 0, by: 0, pos: at(0), damage: 50 });
   assert.ok(mine > heard[1][2]);
-  sound.ctx.currentTime = 1.1;
-  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'clink']);
-  sound.ctx.currentTime = 1.16; // a pellet that comes a little later
-  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit']);
   // A piano is as loud for whoever is below when it falls as when it hangs, although it falls from 6 m.
   assert.deepEqual(hear({ type: 'effect', card: 'piano', id: 0, pos: at(0), to: at(6) }), ['pianoHangs']);
   const [[, hangs]] = heard;

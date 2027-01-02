@@ -109,6 +109,19 @@ test('two dominoes: each gets a blast of its own, and the one behind is weaker',
   assert.ok(Math.abs(b.damage - was * POWER.pierceDamage ** 2) < 1e-9);
 });
 
+test('a bullet that a bouncy wall has thrown back, or that flies home, has no turn any more', () => {
+  const turn = { ...v3(0, 0, 0.5), at: 0 };
+  const m = fight('Lemon Jelly', [['pierce']]), box = m.boxes.find((b) => b.bouncy)!;
+  const b = bullet(v3(box.max.x + 0.5, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2), v3(-40), { pierce: 2, turn });
+  m.bullets.push(b);
+  for (let i = 0; i < 2; i++) { put(m, v3(0, 60, -5), v3(0, 60, 5)); step(m); }
+  assert.deepEqual([b.vel.x, b.turn], [40, null]);
+  const n = fight('Crossing', [['pierce', 'back'] as CardId[]]), s = n.players[0].stats, c = bullet(v3(0, 40, 0), v3(40), { pierce: 2, back: 1, turn, life: flightOf(s.bulletSpeed) });
+  n.bullets.push(c);
+  for (let i = 0; i < 2 / DT && c.back !== 2; i++) { put(n, v3(0, 60, -5), v3(0, 60, 5)); step(n); }
+  assert.deepEqual([c.back, c.turn], [2, null]);
+});
+
 test('with Boomerang Tax only one bullet comes home', () => {
   const m = fight('Domino Effect', [['pierce', 'back', 'cling', 'boom']]), { b } = into(m, boxOf(m, (x) => x.skin === 'domino'), SIDES.x, 2);
   let most = 0;

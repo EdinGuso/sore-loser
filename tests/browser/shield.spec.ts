@@ -26,5 +26,15 @@ test('after a blocked fall, the shield shows that it loads only after a landing'
   await expect(shield).toHaveClass('charging');
   await expect(number).toHaveText(/^[1-4]$/);
   expect(await page.evaluate('heard'), 'the sound of it, once').toBe(1);
+  // The words come only the first time ever, the broken shield each time.
+  expect(await page.evaluate('JSON.parse(localStorage["sore-loser"]).knowsFall')).toBe(true);
+  await until(page, '!document.querySelector("#toast.on")', 5);
+  await page.evaluate('{ const [me] = game.match.players; me.blockCd = 0; me.pos = { x: 33, y: -5, z: 0 }; me.vel = { x: 0, y: 0, z: 0 }; }');
+  await until(page, 'game.match.players[0].fx.fried === 1', 3, 0.02);
+  await page.clock.runFor(50);
+  await expect(page.locator('#toast')).not.toHaveClass(/on/);
+  await until(page, 'game.match.players[0].blockT === 0', 3, 0.05);
+  await page.clock.runFor(50);
+  await expect(shield).toHaveClass('fried');
   expect(errors).toEqual([]);
 });

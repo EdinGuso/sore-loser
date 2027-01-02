@@ -12,6 +12,8 @@ The interface is made of the creature from the game: mouths are buttons, and wor
 | Papers beside the cards to pick | All values that you have for the next fight, with options and fun modifier. Pale: normal. Point at a card: the old number is small, the new one on a label: green with a roof when it is better, red with a tip when it is worse. The arrow says whether the number gets higher or lower. From 1000% on it says 12x. MAX: it cannot get better. Point at a paper, or go there with Tab: words for every line |
 | Black sign with a question mark | Point there, and it says in words what it means: the papers, and the cards of others |
 | Small cards below them | Your own cards |
+| Papers at the end of a match | Awards, by what is furthest above normal. In a duel one, in teams two, and Sore Loser beside them: the most damage in the team that lost, in a duel only with more than the winner. Point at one: it says for what |
+| Black label under a name at the end | A nickname, made from your cards |
 | Card, green, points up | Better for you |
 | Card, red, points down, below the holes | Worse for you |
 | Card, white, points to the sides | Different, neither good nor bad |

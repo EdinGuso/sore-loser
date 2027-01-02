@@ -1,4 +1,5 @@
 // The match on the screen: its people, banners and cards, and the main loop.
+import { FrameRate } from './frame-rate.ts';
 import { saveSettings } from './settings.ts';
 import { Bot } from '../sim/bots/bot.ts';
 import { CARDS } from '../sim/cards/cards.ts';
@@ -46,6 +47,12 @@ export function setPlay(p: Play): void {
   $('pick').hidden = true;
   showIntro(null);
 }
+/** The training in Anger Management, from its first step on. */
+export function startTraining(): void {
+  range.play!.train();
+  view.lens.start(play.match.players[play.me].yaw);
+  input.clear();
+}
 /** Takes over the names of the match, at its start and when a bot plays on for somebody. */
 export function rename(): void {
   names = play.match.players.map(({ id }) => lobby?.names[id] ?? '');
@@ -70,7 +77,7 @@ export function choose(i: number): void {
 let lastScene = '', lastCount = 0, drawn = false;
 /** Overlays and banners that depend on the phase of the match. again: only writes them anew, without sound and without leaving the pause. */
 export function updatePhase(again = false): void {
-  if (range.play) return;
+  if (range.play && !picking() && $('pick').hidden) return; // only the training has a card pick there
   if (!again && mode !== 'play' && !(lobby?.online && mode === 'paused')) return;
   const { match, me } = play, { phase: p, score, fights, rules } = match, mine = match.players[me].team, other = 1 - mine;
   if (lobby?.role === 'guest' && !lobby.play?.started) return; // until then the match here is made up
@@ -83,7 +90,6 @@ export function updatePhase(again = false): void {
     hud.heat = heatOf(match, false); // without the calmer start, because it only changes here
     if (p === 'pick' || p === 'intro') hud.banner(null);
     showIntro(p === 'intro' ? match : null);
-    $('hud').classList.toggle('touring', p === 'intro');
     if (p === 'countdown' && !again) announce(match, { view, hud, sound }, names);
     if (again && picking()) pick.show(match, me, names, choose);
     else if (p === 'pick') {
@@ -99,6 +105,8 @@ export function updatePhase(again = false): void {
       if (match.roundWon && !again) hud.confetti([COLORS[w === mine ? 0 : 1], ...match.players.filter((q) => q.team === w).flatMap((q) => q.cards.map((c) => CARDS[c].color)), '#ffffff']);
     }
     if (p === 'matchOver') {
+      settings.notNew = true;
+      saveSettings(settings);
       const won = score[mine] > score[other];
       $('end').classList.toggle('lost', !won);
       $('endTitle').textContent = won ? t(duel() ? 'You win' : 'Your team wins') : duel() ? t('{name} wins', { name: names[1 - me] }) : t('The other team wins');
@@ -112,6 +120,7 @@ export function updatePhase(again = false): void {
       sound.result(won);
     }
   }
+  $('hud').classList.toggle('touring', p === 'intro' || !!view.lens.finale); // a guest can hear of the end after seeing it
   if (match.waits) hud.banner({ word: t('DRAW'), who: 'both', size: 'round', lines: [t('Nobody moved. Move to go on')] });
   if (picking()) pick.update(match, me);
   if (p === 'intro') countIntro(ROUND.intro - match.phaseT);
@@ -128,22 +137,28 @@ export function updatePhase(again = false): void {
       hud.banner(say);
     }
   }
-  if (p === 'fight') {
+  if (p === 'fight' && !range.play) {
     const rising = match.overtime >= 0 && match.overtime < 2.5;
     if (rising && !lastCount) { lastCount = 1; sound.siren(); }
     hud.banner(rising ? { word: t('UP UP'), who: 'me', size: 'fight', lines: [t('The energy field is rising')] } : match.phaseT < 0.6 ? { word: t('FIGHT'), who: 'me', size: 'go' } : null);
   }
 }
 // ---------- Main loop ----------
-let clock = 0, last = performance.now(), acc = 0, frames = 0, fpsT = 0, worst = 0;
+/** What the key F shows. It always counts, or it would know nothing at first. */
+export const rate = new FrameRate();
+let clock = 0, last = performance.now(), acc = 0, told = 0;
+export function showRate(): void {
+  const { fps, low } = rate.read();
+  $('fps').textContent = t('{fps} fps | 1% low {low}', { fps: fps ?? '-', low: low ?? '-' }) + (link?.ping ? ` | ping ${link.ping} ms` : '');
+}
 export function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = Math.min(0.1, (now - last) / 1000);
+  if (drawn) rate.add(now); // not the time in which a match is built
   last = now;
-  frames++; fpsT += real; worst = Math.max(worst, real);
-  if (fpsT >= 0.5) {
-    $('fps').textContent = t('{fps} fps | slowest frame {ms} ms', { fps: Math.round(frames / fpsT), ms: (worst * 1000).toFixed(0) }) + (link?.ping ? ` | ping ${link.ping} ms` : '');
-    frames = fpsT = worst = 0;
+  if (now - told >= 500) {
+    told = now;
+    showRate();
   }
   if (!document.hidden && real < 0.1) view.watchSpeed(real);
 
@@ -164,11 +179,8 @@ export function frame(now: number): void {
   acc += online && running ? real : dt;
   if (running) play.refresh(dt).forEach(onEvent);
   view.offset = play.offset;
-  for (; acc >= DT; acc -= DT) for (const e of play.step(command)) {
-    onEvent(e);
-    // Only a block of this person comes from here. When a bot helps out for a guest, the host tells of its blocks, see refresh.
-    if (e.type === 'block' && e.id === play.me && mode === 'play' && !auto && !settings.hasBlocked) { settings.hasBlocked = hud.hasBlocked = true; saveSettings(settings); }
-  }
+  for (; acc >= DT; acc -= DT) play.step(command).forEach(onEvent);
+  if (hud.knowsFall && !settings.knowsFall) { settings.knowsFall = true; saveSettings(settings); }
   const { match, me } = play;
   if (auto && mode === 'play') {
     view.lens.yaw = match.players[me].yaw;
@@ -188,6 +200,7 @@ export function frame(now: number): void {
   // These screens have no gap. In the pause one sees the picture, also when it is open over the cards. The first picture of a match is always drawn, because it takes a moment.
   view.idle = drawn && (mode === 'join' || mode === 'message' || mode === 'lobby' || (mode === 'play' && !$('pick').hidden));
   view.render(match, acc / DT, dt, real, clock, attract());
-  if (!drawn) { drawn = true; last = performance.now(); }
+  range.lead((p) => view.pointer(p)); // now the camera stands where it is seen
+  if (!drawn) { drawn = true; last = performance.now(); rate.from(last); }
   surround(match, { view, sound }, running && !attract());
 }

@@ -183,7 +183,7 @@ everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good
 | Music in the menu | -26.1 | -26.5 | |
 | Music in a fight at heat 0, 0.5, 1 | -25.4, -22.1, -17.1 | -27.6, -25.8, -22.1 | |
 | Share of pauses in the music at heat 0, 0.5, 1 | 0 | 30%, 13%, 6% | |
-| Most sounds at once | 32 | 24 | |
+| Most sounds at once | 32 | 24, and beside them up to 36 ticks of your own hits | |
 | Highest peak in the worst moment: 8 cannons, 8 explosions, fanfares and music at once | | -0.9 dB | |
 | Work of the sound with 8 players, share of one core | 20% | 16% | 12% |
 | Making all sounds | 8.5 s, on the page | 4.3 to 4.9 s, in a worker | |

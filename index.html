@@ -25,7 +25,7 @@
     <div id="vitals">
       <b id="healthText"></b>
       <svg id="teeth" aria-hidden="true"><path id="jaw"></path><g id="toothRow"></g><g id="lostTeeth"></g></svg>
-      <svg id="shield" viewBox="-94 -94 188 188" role="img" aria-hidden="true"></svg>
+      <svg id="shield" viewBox="-94 -94 188 188" aria-hidden="true"></svg>
     </div>
     <div id="banner" role="status"></div>
     <div id="intro" hidden></div>
@@ -54,9 +54,10 @@
   <div id="range" hidden>
     <div id="dps" role="img" aria-label="Damage per second"><span data-symbol="damage"></span><b></b><small>/s</small></div>
     <div class="receipt"></div><div class="receipt"></div>
+    <div id="training" role="status"></div><div id="trainingArrow" aria-hidden="true" hidden><svg viewBox="0 0 64 76"><path d="M21 5h22v31h16L32 71 5 36h16z" fill="#ffdd1f" stroke="#1b120c" stroke-width="8" stroke-linejoin="round"/></svg></div>
     <div id="rangeLook" aria-hidden="true"></div>
     <div id="shelf" hidden></div>
-    <div id="rangeMine"><div id="rangeWay" role="img" aria-label="Tab: all cards"><kbd>TAB</kbd><span data-symbol="cards"></span></div><div id="rangeOwn"></div></div>
+    <div id="rangeMine"><div id="rangeKeys"><div id="rangeWay" role="img" aria-label="Tab: all cards"><kbd>TAB</kbd><span data-symbol="cards"></span></div><div id="rangeTrain"><kbd>T</kbd><b></b></div></div><div id="rangeOwn"></div></div>
   </div>
 
   <div id="grab" hidden><span data-symbol="mouse"></span>Click</div>
@@ -82,6 +83,7 @@
     <button type="button" class="mouth" id="play"><span>PLAY</span></button>
     <button type="button" class="mouth" id="toJoin"><span>JOIN</span></button>
     <button type="button" class="mouth" id="toRange"><span>ANGER&#10;MANAGEMENT</span></button>
+    <p id="newHere" hidden>New here?</p>
     <div class="corner">
       <button type="button" class="round" id="soundButton" data-symbol="sound" aria-label="Sound"></button>
       <button type="button" class="round" data-panel="settings" data-symbol="gear" aria-label="Settings"></button>
@@ -163,6 +165,7 @@
         <button type="button" data-panel="settings"><span class="round" data-symbol="gear"></span>Settings</button>
         <button type="button" data-panel="controls"><span class="round" data-symbol="help"></span>Controls</button>
         <button type="button" id="toLobby"><span class="round" data-symbol="team"></span>Lobby</button>
+        <button type="button" id="endTraining" title="End the training"><span class="round" data-symbol="cross"></span>End it</button>
         <button type="button" id="quit"><span class="round out" data-symbol="door"></span>Leave</button>
       </div>
     </div>
@@ -172,6 +175,7 @@
     <h1 id="endTitle" class="hush"></h1>
     <p id="endScore" class="hush"></p>
     <svg id="ground" viewBox="0 0 1536 330" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44Q768-32 1536 44V330H0z"></path></svg>
+    <div id="podium"></div>
     <div id="awards"></div>
     <button id="rematch" type="button" class="mouth"><span>AGAIN</span></button>
     <div class="corner">
@@ -208,6 +212,7 @@
       <dt>R</dt><dd>Reload</dd>
       <dt>1 2 3</dt><dd>Pick a card</dd>
       <dt>Tab</dt><dd>Everybody's cards. In Anger Management: all cards</dd>
+      <dt>T</dt><dd>In Anger Management: start or end the training</dd>
       <dt>V</dt><dd>Camera: FPS or TPS</dd>
       <dt>M</dt><dd>Sound on or off</dd>
       <dt>F</dt><dd>Frame rate</dd>
@@ -219,7 +224,7 @@
   <dialog id="sure" class="screen" aria-labelledby="sureText">
     <div class="ball"><div class="look" data-eyes="third"></div></div>
     <h2 id="sureText"></h2>
-    <button type="button" class="mouth" id="sureNo"><span>NO</span></button>
+    <button type="button" class="mouth" id="sureNo"><span></span></button>
     <button type="button" class="mouth" id="sureYes"><span></span></button>
   </dialog>
   <div id="toast" role="status"></div>
