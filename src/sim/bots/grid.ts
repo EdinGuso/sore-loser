@@ -218,7 +218,7 @@ export class Grid {
 
   /** Where somebody gets from here on foot. */
   protected walks(i: number, arena: Arena, dirs: readonly (readonly [number, number])[] = DIRS): void {
-    const x = nearest(this.x[i]), y = this.y[i], z = nearest(this.z[i]), air = gravityAt(arena, v3(x, y, z)), climb = 3.3 / air + 0.01; // 0.01: Snack Machine is 3.3000000000000007 m from shelf to shelf
+    const x = nearest(this.x[i]), y = this.y[i], z = nearest(this.z[i]), air = gravityAt(arena, v3(x, y, z)), climb = 3.3 / air + 0.01, hop = 1.9 / air + 0.01; // what two jumps and one reach. 0.01: Snack Machine is 3.3000000000000007 m from shelf to shelf
     for (const [dx, dz] of dirs) {
       const metres = dx && dz ? 1.4 : 1, beside = this.spot(x + dx, y, z + dz);
       if (beside >= 0 && this.passes(i, beside)) {
@@ -244,7 +244,7 @@ export class Grid {
           if (!across && !curve) continue;
           const from = v3(ax, high + this.tall / 2, az), way = v3(wx, 0, wz);
           if (across && !curve && segBoxes(from, way, this.still, this.tall * (this.large ? 0.3 : 1 / 3))) continue; // a corner between two squares
-          this.link(i, j, drop ? DROP : JUMP, k * metres * COST.metre + (drop ? 0 : COST.jump) + (rise > 1.9 / air || over > 1 || segBoxes(from, way, this.swept, this.tall / 3) ? COST.high : 0));
+          this.link(i, j, drop ? DROP : JUMP, k * metres * COST.metre + (drop ? 0 : COST.jump) + (rise > hop || over > 1 || segBoxes(from, way, this.swept, this.tall / 3) ? COST.high : 0));
           if (rise < -0.5) below = true; else there = true;
           break;
         }
