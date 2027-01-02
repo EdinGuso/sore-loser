@@ -16,20 +16,60 @@ export function chip(m: Match, pane: Box, damage: number, pos: V3): void {
   m.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
 }
 
+/** For glide: a ball around each player whom bullets of this one can reach, in which a shield, a body or Rush Hour could matter: x, y, z and radius of all in one list. */
+export function ballsOf(m: Match, owner: number): number[] {
+  const all: number[] = [];
+  for (const p of m.players) {
+    if (!p.alive || !m.canHit(owner, p)) continue;
+    const c = centre(p), r = hitRadius(p) + Math.max(p.stats.reach, 0.2);
+    all.push(c.x, c.y, c.z, p.stats.rush > 0 ? Math.max(r, POWER.rushReach) : r);
+  }
+  return all;
+}
+/**
+ * One step of a bullet that only flies and surely meets nothing, as nearly all do in nearly all steps. Exactly what stepBullet does with it, but
+ * several times as fast, because it makes no new objects and has no rare cases. When in doubt it changes nothing and gives false.
+ */
+export function glide(m: Match, b: Bullet, boxes: Box[], balls: number[]): boolean {
+  const { pos, vel, prev } = b, life = b.life - DT;
+  if (b.mode !== MODE.fly || b.back || b.homing > 0 || !(life > 0) || !(pos.y >= FALL.y - 1) || !(len(pos) <= FAR)) return false;
+  const vy = vel.y - fallOf(m, b) * DT, d = v3(vel.x * DT, vy * DT, vel.z * DT), x = pos.x + d.x, y = pos.y + d.y, z = pos.z + d.z;
+  const room = Math.min(0.35, b.size * 0.6) + 1e-6; // at least as thick as in stepBullet
+  const x0 = Math.min(pos.x, x) - room, x1 = Math.max(pos.x, x) + room, y0 = Math.min(pos.y, y) - room, y1 = Math.max(pos.y, y) + room, z0 = Math.min(pos.z, z) - room, z1 = Math.max(pos.z, z) + room;
+  for (const { min, max } of around(pos, d, boxes)) if (!(max.x < x0 || min.x > x1 || max.z < z0 || min.z > z1 || max.y < y0 || min.y > y1)) return false;
+  const way = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z) + b.size + 0.001;
+  for (let i = 0; i < balls.length; i += 4) {
+    const dx = pos.x - balls[i], dy = pos.y - balls[i + 1], dz = pos.z - balls[i + 2], r = balls[i + 3] + way;
+    if (!(dx * dx + dy * dy + dz * dz > r * r)) return false;
+  }
+  prev.x = pos.x; prev.y = pos.y; prev.z = pos.z;
+  pos.x = x; pos.y = y; pos.z = z;
+  vel.y = vy;
+  b.life = life;
+  return true;
+}
+
 export function stepBullets(m: Match, only: number | null): void {
-  const keep: Bullet[] = [];
+  const keep: Bullet[] = [], waits = m.players.map((p) => only !== null && !m.canHit(p.id, m.players[only])), balls = m.players.map((p) => ballsOf(m, p.id));
+  let { panes, boxes } = m;
   for (const b of m.bullets) {
     const by = b.owner;
-    const waits = only !== null && !m.canHit(by, m.players[only]);
+    if (panes !== m.panes) ({ panes, boxes } = m); // the one before has broken glass
     // A bullet with a new owner was just reflected.
-    if (waits || (stepBullet(m, b) && (b.owner === by || catchUp(m, b)))) keep.push(b);
+    if (waits[by] || glide(m, b, boxes, balls[by]) || (stepBullet(m, b, m.clock, boxes) && (b.owner === by || catchUp(m, b)))) keep.push(b);
   }
-  m.bullets = [...keep, ...m.born];
+  for (const b of m.born) keep.push(b);
+  m.bullets = keep;
   m.born = [];
   // The first ones make room: the oldest small ones of Family Pack, then the oldest others. A Vacuum Cleaner stays, because it waits for its burst, and a piano, because there are few.
-  if (m.bullets.length <= POWER.bulletsEach) return;
-  const spare = m.players.map((p) => m.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
-  m.bullets = [...m.bullets.filter((b) => b.look === LOOK.kid), ...m.bullets.filter((b) => b.look !== LOOK.kid)].filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
+  if (keep.length <= POWER.bulletsEach) return;
+  const spare = m.players.map(() => -POWER.bulletsEach), kids: Bullet[] = [], others: Bullet[] = [];
+  for (const b of keep) {
+    spare[b.by]++;
+    (b.look === LOOK.kid ? kids : others).push(b);
+  }
+  m.bullets = [...kids, ...others];
+  if (spare.some((n) => n > 0)) m.bullets = m.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
 }
 
 /**
@@ -40,18 +80,21 @@ export function stepBullets(m: Match, only: number | null): void {
 export function catchUp(m: Match, b: Bullet): boolean {
   const by = b.owner, steps = m.predict ? m.lag[by] : Math.min(m.lag[by], m.past.length);
   if (!steps) return true;
-  const others = m.players.filter((p) => p.id !== by), now = others.map(({ pos, blockT }) => ({ pos, blockT }));
-  let flying = true;
-  for (let i = steps; i > 0 && flying && b.owner === by; i--) {
+  const others = m.past.length ? m.players.filter((p) => p.id !== by) : [], now = others.map(({ pos, blockT }) => ({ pos, blockT })), first = m.born.length;
+  let all = [b]; // and what it leaves at walls on the way: otherwise that would jump back on the shooter's screen
+  for (let i = steps; i > 0 && all.length; i--) {
     for (const p of others) Object.assign(p, m.past.at(-i)?.[p.id]);
-    flying = stepBullet(m, b, m.clock - i);
+    const boxes = m.boxesAt(m.clock - i), balls = ballsOf(m, by);
+    all = [...all.filter((x) => x.owner !== by || glide(m, x, boxes, balls) || stepBullet(m, x, m.clock - i)), ...m.born.splice(first)];
   }
   others.forEach((p, i) => Object.assign(p, now[i]));
-  return flying;
+  m.born.push(...all.filter((x) => x !== b));
+  return all.includes(b);
 }
 
-export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
-  const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = m.boxesAt(clock), part = flow(m, b);
+/** boxes: those of this clock. They cost a little, and are the same for all bullets of a step. */
+export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxesAt(clock)): boolean {
+  const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), part = flow(m, b);
   b.prev = copy(b.pos);
   if (b.mode === MODE.hang) return hang(m, b, boxes);
   b.life -= DT * part;
@@ -82,7 +125,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
     // Thicker than 0.5 would miss walls, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through.
-    const wall = segBoxes(b.pos, d, around(b.pos, d, boxes), Math.min(0.35, b.size * 0.6, 0.45 * maker.size));
+    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), wall = segBoxes(b.pos, d, around(b.pos, d, boxes), pad);
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.
@@ -100,6 +143,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
         b.owner = foe.id;
         b.life = b.child ? GUN.bulletLife : Math.max(flight, flightOf(speed)); // very fast ones come back slower
         b.back = 0;
+        b.turn = null;
         b.thrown++;
         b.vel = scale(norm(lob(sub(centre(from), b.pos), speed, fallOf(m, b))), speed);
         b.skip = -1;
@@ -122,6 +166,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
       b.damage *= POWER.pierceDamage;
       b.skip = foe.id;
       left *= 1 - first;
+      turn(b, flight, left, b.size * 0.6);
       continue;
     }
 
@@ -131,33 +176,74 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
     chip(m, wall.box, b.damage, b.pos);
     if (wall.box.bouncy && !wall.n.y) { // costs no bounce, and no card gets a bullet through
       b.vel = add(b.vel, wall.n, -2 * dot(b.vel, wall.n));
+      b.turn = null;
       m.events.push({ type: 'bounce', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `b${b.id}:${b.bounces}:${Math.round(b.life / DT)}` });
       continue;
     }
     if (b.mode === MODE.hoover) return openHole(m, b, wall.n);
-    if (b.pierce > 0 && (wall.box.kind === 'cover' || wall.box.glass)) {
-      m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
-      if (b.bounces > 0) { // it does both: one goes through, and another one bounces off
-        const t = twin(b);
-        if (atWall(m, t, wall)) m.born.push(t);
-      }
+    if (b.pierce > 0 && opens(boxes, wall)) {
+      const t = twin(b); // leaves everything here, and bounces off with Rubber Rounds, while this one goes through
+      if (atWall(m, t, wall, boxes)) m.born.push(t);
       b.pierce--;
       b.damage *= POWER.pierceDamage;
       b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
+      turn(b, flight, left, (pad * len(b.vel)) / Math.abs(dot(b.vel, wall.n)));
       continue;
     }
-    if (!atWall(m, b, wall)) return false;
+    if (!atWall(m, b, wall, boxes)) return false;
     if (b.mode === MODE.stuck) return true;
   }
   return true;
 }
 
-/** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. A small one of Family Pack does so only once: as slime it stays, and after a blast it goes on without one. False when it is gone. */
-function atWall(m: Match, b: Bullet, { n, box }: Hit): boolean {
-  const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, leaves = !b.child && b.back !== 2, slime = (leaves || kid) && maker.cling > 0 && b.pos.y <= (box.seen ?? Infinity), goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
+/**
+ * Through and Through: behind what was under the crosshair a bullet flies on along the line of the crosshair. Until then it flies from the
+ * gun to that point, which near a wall is far aside of the view. When it meets something else before, it keeps its way.
+ * left: part of the step behind this place. deep: from here to the real side of the thing, because things are larger for thick bullets.
+ */
+function turn(b: Bullet, flight: number, left: number, deep: number): void {
+  if (!b.turn) return;
+  const speed = len(b.vel), dir = scale(b.vel, 1 / speed), ahead = (b.life + DT * left - b.turn.at) * speed, on = clamp(Math.min(deep, ahead), 0, 1);
+  if (ahead - on > Math.max(0.3, 0.15 * (flight - b.turn.at) * speed)) { if (!b.pierce) b.turn = null; return; }
+  b.pos = add(b.pos, dir, on);
+  b.vel = scale(norm(add(dir, b.turn)), speed);
+  b.turn = null;
+}
+
+/** Whether this place is inside a block, where nobody sees what a bullet leaves. */
+const buried = (boxes: Box[], { x, y, z }: V3): boolean => boxes.some(({ min, max, glass }) => !glass && x > min.x && x < max.x && y > min.y && y < max.y && z > min.z && z < max.z);
+
+/**
+ * Whether Through and Through gets a bullet through this side of a block: always through cover and glass, and through floors as long as
+ * they are no ground. From the side that is what is not too thick, from above also what is narrow, and from above and below thin upper
+ * floors, with room for somebody right below and something to stand on there. Never through the walls around a closed room.
+ */
+export function opens(boxes: Box[], { n, box }: Pick<Hit, 'n' | 'box'>): boolean {
+  const { min, max } = box, size = sub(max, min);
+  if (max.y > POWER.pierceWalls) return false;
+  if (box.kind === 'cover' || box.glass) return true;
+  if (!n.y) return (n.x ? size.x : size.z) <= POWER.pierceSide;
+  if (n.y > 0 && size.x <= POWER.pierceSide && size.z <= POWER.pierceSide) return true;
+  if (size.y > POWER.pierceFloor) return false;
+  // Asked for the whole floor and not for the place that was hit, so that one floor is the same everywhere.
+  const low = min.y - POWER.pierceRoom, below = boxes.filter((b) => b !== box && b.min.y < min.y && b.min.x < max.x && b.max.x > min.x && b.min.z < max.z && b.max.z > min.z);
+  if (!below.some((b) => b.max.y <= low)) return false;
+  const nx = Math.ceil(size.x), nz = Math.ceil(size.z); // one place in each metre
+  for (let i = 0; i < nx * nz; i++) {
+    const x = min.x + (size.x * ((i % nx) + 0.5)) / nx, z = min.z + (size.z * (Math.floor(i / nx) + 0.5)) / nz;
+    const here = below.filter((b) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z);
+    if (here.length && here.every((b) => b.max.y <= low)) return true;
+  }
+  return false;
+}
+
+/** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. A small one of Family Pack does so only once: as slime it stays, and after a blast it goes on without one. Inside another block it leaves nothing. False when it is gone. */
+function atWall(m: Match, b: Bullet, { n, box }: Hit, boxes: Box[]): boolean {
+  const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, hidden = maker.pierce > 0 && buried(boxes, b.pos), leaves = !hidden && !b.child && b.back !== 2, slime = (leaves || (kid && !hidden)) && maker.cling > 0 && b.pos.y <= (box.seen ?? Infinity), goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
+  b.turn = null; // only for what it goes through
   if (leaves && maker.pack) split(m, b, n);
-  if (b.blast > 0) m.explode(b, ripe(m, b), null);
-  else if (!goes && !slime) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
+  if (b.blast > 0 && !hidden) m.explode(b, ripe(m, b), null);
+  else if (!goes && !slime && !hidden) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
   if (slime) stick(m, b, n, goes);
   if (!goes) {
     if (b.look === LOOK.piano) m.effect('piano', m.players[b.by], b.pos);

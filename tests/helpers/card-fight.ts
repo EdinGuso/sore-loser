@@ -33,7 +33,7 @@ export function hit(m: Match, from = 0, more: Partial<Bullet> = {}): Bullet {
   const s = m.players[from].stats, to = centre(m.players[1 - from]), way = from ? 1 : -1;
   const b: Bullet = {
     id: 900 + m.bullets.length, owner: from, by: from, pos: v3(to.x + way * 2.6, to.y, to.z), prev: v3(), vel: v3(-way * 40, 0, 0), damage: s.damage, size: s.bulletSize,
-    bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, thrown: 0, ...more,
+    bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, thrown: 0, turn: null, ...more,
   };
   m.bullets.push(b);
   return b;

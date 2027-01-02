@@ -139,21 +139,27 @@ test('Blank Cheque pays only for an empty gun, not while one with bullets reload
   assert.deepEqual([p.hp, p.ammo, m.events.some((e) => e.type === 'shoot')], [100, 3, false]);
 });
 
-test('One and Done with Blank Cheque: every shot is as loud, and those during the reload cost 2 health each, down to 10', () => {
+test('Blank Cheque with one bullet: shots during the reload cost 2 health each, down to 10, and are as strong as the loaded one, but never a Last Word', () => {
   assert.ok(useful(['one'], 'cheque') && useful(['cheque'], 'one'));
-  const m = fight([['one', 'cheque', 'last', 'loyal']]), [p] = m.players, shots: [number, number, number][] = [];
-  place(m, v3(0, 20, 0), v3(10, 35, 0));
-  p.ammo = 1;
-  p.hp = 21;
-  for (let i = 0; i < 400; i++) {
-    const was = new Set(m.bullets), hp = p.hp;
-    wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
-    for (const b of m.bullets) if (!was.has(b)) shots.push([b.look, b.damage, hp - p.hp]);
+  const slow: CardId[] = ['sniper', 'sniper', 'sniper', 'big.r', 'big.r', 'cheque']; // without the two Big Shots the gun is so slow that it never pays
+  for (const [cards, words] of [[['one', 'cheque'], 0], [['one', 'cheque', 'last', 'loyal'], 1], [['one', 'cheque', 'last', 'last'], 2], [slow, 0], [[...slow, 'last'], 1]] as [CardId[], number][]) {
+    const m = fight([cards]), [p] = m.players, { damage, bulletSize } = statsFor(cards.filter((id) => id !== 'last')), shots: { look: number; cost: number; by: number; large: number }[] = [], name = cards.join();
+    assert.equal(p.stats.ammo, 1, name);
+    place(m, v3(0, 20, 0), v3(10, 35, 0));
+    p.ammo = 1;
+    p.hp = 21;
+    for (let i = 0; i < 900; i++) {
+      const was = new Set(m.bullets), hp = p.hp;
+      wait(m, 1, { fire: true, aim: v3(0, 90, 0) });
+      for (const b of m.bullets) if (!was.has(b)) shots.push({ look: b.look, cost: hp - p.hp, by: b.damage / damage, large: b.size / bulletSize });
+    }
+    const paid = shots.filter(({ look }) => look === LOOK.paid), free = shots.filter(({ look }) => look !== LOOK.paid), near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
+    assert.ok(free.length > 1, `${name}: only ${free.length} without paying`);
+    assert.ok(paid.length === 6 || (cards[0] === 'sniper' && paid.length > 1), `${name}: ${paid.length} paid ones`);
+    assert.deepEqual(paid.map(({ cost }) => cost), [2, 2, 2, 2, 2, 1].slice(0, paid.length), name);
+    assert.ok(free.every(({ look, by, large }) => near(by, 1.5 ** words) && near(large, words ? POWER.lastSize : 1) && look === (words ? LOOK.last : LOOK.normal)), `${name}: a small loaded one`);
+    assert.ok(paid.every(({ by, large }) => near(by, 1) && near(large, 1)), `${name}: a paid one is a Last Word`);
   }
-  const paid = shots.filter(([look]) => look === LOOK.paid), free = shots.filter(([look]) => look !== LOOK.paid);
-  assert.ok(free.length > 3, `only ${free.length} without paying`);
-  assert.ok(shots.every(([, damage]) => damage === p.stats.damage && damage > 100), 'a small one');
-  assert.deepEqual([paid.map(([, , cost]) => cost), p.hp], [[2, 2, 2, 2, 2, 1], 10]);
 });
 
 test('One and Done: a hit with a bullet paid with health reloads at once, too', () => {
@@ -185,9 +191,9 @@ test('One and Done: every card for the gun does something, in both orders', () =
   near(statsFor(['one', 'mag', 'mag']).damage, one.damage * 1.56); // added up, not multiplied
   near(statsFor(['one', 'mag.r', 'reload.r']).damage, one.damage * 1.1 * 1.7);
   near(statsFor(['one', 'sniper']).damage, one.damage * 1.6); // fewer bullets cost nothing, as before
-  near(statsFor(['one', 'rapid']).reload, one.reload / 1.3);
+  for (const id of ['rapid', 'rapid.r', 'rapid.e'] as CardId[]) near(statsFor(['one', id]).reload, one.reload); // only cards for the reload shorten it. They are offered all the same, for their bullets
   near(statsFor(['one', 'boom']).reload, one.reload); // a slower gun costs nothing here, as before
-  assert.deepEqual([useful(['one', 'sniper'], 'rapid'), useful(['one', 'sniper'], 'rapid.e')], [false, true], 'a gun that is still slow reloads no faster');
+  for (const own of [['one', 'sniper'], ['one', 'mag.r', 'mag.r'], ['one', 'rapid.e', 'rapid.e']] as CardId[][]) for (const id of ['rapid', 'rapid.r', 'rapid.e'] as CardId[]) assert.ok(useful(own, id), `${id} with ${own}`);
 });
 
 test('One and Done: only the time between two shots limits the reload, and the values say so', () => {
@@ -196,9 +202,9 @@ test('One and Done: only the time between two shots limits the reload, and the v
     for (let i = 0; i < 600; i++) { m.events = []; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); if (m.events.some((e) => e.type === 'shoot' && e.id === 0)) at.push(i); }
     return at;
   };
-  for (const [cards, least] of [[['one', 'reload.r', 'reload.r'], false], [['one', 'rapid.e', 'reload.r'], false], [['one', 'reload.r', 'reload.r', 'reload.r'], true], [['one', 'rapid.e', 'reload.r', 'reload.r', 'reload.r'], true]] as [CardId[], boolean][]) {
+  for (const [cards, least] of [[['one'], false], [['one', 'rapid.e'], false], [['one', 'reload.r', 'reload.r'], false], [['one', 'rapid.e', 'reload.r', 'reload.r', 'reload.r'], false], [['one', 'reload.r', 'reload.r', 'reload.r'], true], [['one', 'sniper', 'sniper', 'sniper'], true]] as [CardId[], boolean][]) {
     const s = statsFor(cards), at = shots(cards), took = ((at.at(-1)! - at[0]) * DT) / (at.length - 1);
-    assert.ok(s.reload < 0.5, `${cards}: ${s.reload}`);
+    assert.ok(at.length > 3, `${cards}: ${at.length} shots`);
     assert.equal(s.reload === s.fireInterval, least, cards.join());
     assert.ok(Math.abs(took - s.reload) < DT / 5, `${cards}: ${took} s instead of ${s.reload}`);
     assert.equal(useful(cards, 'reload.r'), !least, 'another one would not make it faster');
