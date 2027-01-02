@@ -60,6 +60,18 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await page.click('#shelf [data-card="big"]');
   await page.click('#shelf [data-card="moon"]');
   await page.click('#shelf [data-card="moon"]', { force: true }); // fits only once, so it is marked as disabled
+  const reason = page.locator('#rangeLook .why');
+  await expect(reason).toHaveText('You have it already');
+  expect(await page.getAttribute('#shelf [data-card="moon"]', 'aria-label')).toContain('You have it already');
+  await page.hover('#shelf [data-card="big"]');
+  await expect(reason).toHaveCount(0);
+  await page.hover('#shelf [data-card="moon"]');
+  await page.keyboard.press('ArrowRight');
+  await expect(reason).toHaveCount(0);
+  await page.keyboard.press('ArrowLeft'); // the keys reach a grey card too
+  await expect(reason).toHaveText('You have it already');
+  await page.keyboard.press('Enter');
+  expect(await cards()).toEqual(['big', 'moon']);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   expect((await cards()).slice(0, 2)).toEqual(['big', 'moon']);

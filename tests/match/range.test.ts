@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { ARENAS } from '../../src/sim/arenas/arenas.ts';
 import { CARDS } from '../../src/sim/cards/cards.ts';
 import type { CardId } from '../../src/sim/cards/cards.ts';
+import { makeOffer } from '../../src/sim/cards/offer.ts';
 import { DT, POWER } from '../../src/sim/config.ts';
 import { makeRng, v3 } from '../../src/sim/math.ts';
 import type { Cmd, GameEvent } from '../../src/sim/match/match.ts';
@@ -34,10 +35,28 @@ test('cards can be taken and removed at any time, and count at once with full he
   assert.deepEqual([me.cards.length, me.stats.damage, me.hp], [0, 25, 100]);
 });
 
-test('a card that is only switched on fits once, all others also when an offer would hide them', () => {
+test('a card fits as long as it does something, and otherwise says why not', () => {
   const play = open(['moon']);
   assert.ok(!play.take('moon'));
   for (const id of ['one', 'rapid', 'mag', 'last', 'cheque'] as CardId[]) assert.ok(play.take(id), id);
+  // Takes this card until it is refused.
+  const until = (id: CardId): [taken: number, why: string | null] => { const p = open(); while (p.take(id)) assert.ok(p.cards.length < 50, id); return [p.cards.length, p.whyNot(id)]; };
+  assert.deepEqual(until('swap'), [1, 'have']);
+  assert.deepEqual(until('sniper'), [3, 'free']); // the magazine cannot get smaller
+  assert.deepEqual(until('rapid.e'), [4, 'little']);
+  const [pellets, why] = until('buck.e');
+  assert.ok(pellets > 1 && why === 'room', `${pellets} ${why}`);
+});
+
+test('the grey cards are those that a match never offers with these cards, and taking one off makes room again', () => {
+  for (const own of [['swap', 'sniper', 'sniper', 'sniper'], ['one', 'echo', 'rapid.e', 'rapid.e', 'rapid.e', 'rapid.e']] as CardId[][]) {
+    const play = open(own), rng = makeRng(3), offered = new Set(Array.from({ length: 500 }, () => makeOffer(rng, own, [], 3, 0, 3).offer).flat());
+    assert.deepEqual(RANGE_CARDS.filter((id) => !play.whyNot(id)), RANGE_CARDS.filter((id) => offered.has(id)), own.join());
+  }
+  const play = open(['sniper', 'sniper', 'sniper', 'big']);
+  play.drop('sniper');
+  assert.deepEqual(play.cards, ['sniper', 'sniper', 'big']);
+  assert.ok(play.take('sniper'));
 });
 
 test('damage per second is what the dummies lose in 3 seconds, also beyond their health', () => {
@@ -90,15 +109,63 @@ test('a knock-out counts for the cards that need one, and the dummy is full agai
   assert.ok(d.alive && d.hp === 100 && Math.hypot(d.pos.x - match.spot(1).x, d.pos.z - match.spot(1).z) < 0.1);
 });
 
-test('a knock-out costs the player nothing', () => {
+test('whoever is knocked out lies there for a second, and it costs nothing', () => {
   const play = open(['change', 'wrap', 'vacuum']), { match } = play, [me, , , shoots] = match.players;
   Object.assign(me.fx, { kept: 3, keep: 20, vacs: 4, wrap: 0, burn: 50, burnT: 3, burnBy: 4 });
   me.ammo = 1;
   me.pos = v3(5, 0, 5);
   match.hurt(me, 500, v3(), shoots);
+  for (let i = 0; i < 59; i++) { play.step(() => ({ ...still, moveX: 1, jump: true })); assert.ok(!me.alive, `back after ${i + 1} steps`); }
+  assert.deepEqual([me.pos.x, me.pos.z], [5, 5], 'it does not lie still');
+  play.step(() => still);
   const { kept, keep, vacs, wrap, burn } = me.fx;
-  assert.deepEqual([me.hp, me.ammo, me.cards.length, kept, keep, vacs, wrap, burn], [me.stats.maxHp, me.stats.ammo, 3, 3, 20, 4, me.stats.wrap, 0]);
-  assert.deepEqual(me.pos, match.spot(0));
+  assert.deepEqual([me.alive, me.hp, me.ammo, me.cards.length, kept, keep, vacs, wrap, burn], [true, me.stats.maxHp, me.stats.ammo, 3, 3, 20, 4, me.stats.wrap, 0]);
+  assert.ok(Math.hypot(me.pos.x - match.spot(0).x, me.pos.z - match.spot(0).z) < 0.01, JSON.stringify(me.pos));
+});
+
+test('a fall is one knock-out, and ends at the start', () => {
+  const play = open(), { match } = play, [me] = match.players;
+  Object.assign(me, { pos: v3(30, -6, 0), hp: 1 });
+  const downs = run(play, 4).filter((e) => e.type === 'death' && e.id === 0);
+  assert.equal(downs.length, 1);
+  assert.ok(me.alive && Math.hypot(me.pos.x - match.spot(0).x, me.pos.z - match.spot(0).z) < 0.01, JSON.stringify(me.pos));
+});
+
+test('a card taken while lying there brings the player back at once, at the start', () => {
+  for (const change of [(play: RangePlay) => play.take('big'), (play: RangePlay) => play.drop('tank')]) {
+    const play = open(['tank']), { match } = play, [me, , , shoots] = match.players;
+    me.pos = v3(5, 0, 5);
+    match.hurt(me, 500, v3(), shoots);
+    run(play, 0.2);
+    assert.ok(!me.alive, 'nobody lies there');
+    change(play);
+    assert.ok(me.alive && me.hp === me.stats.maxHp);
+    assert.deepEqual(me.pos, match.spot(0));
+    me.pos = v3(5, 0, 5);
+    run(play, 2);
+    assert.ok(Math.hypot(me.pos.x - 5, me.pos.z - 5) < 0.1, 'the second went on and ended at the start');
+  }
+});
+
+// Boom at the own feet with the button held: with these cards it knocked out 30 times a second.
+test('after a knock-out the gun rests until the button was let go', () => {
+  const play = open(), { match } = play, [me] = match.players;
+  match.deal(['boom', 'glass', 'glass', 'glass', 'glass']);
+  const own = (type: 'shoot' | 'death', seconds: number, fire: boolean): number => run(play, seconds, { aim: v3(0, 0, 9.9), fire }).filter((e) => e.type === type && e.id === 0).length;
+  assert.equal(own('death', 5, true), 1);
+  assert.ok(me.alive, 'nobody came back');
+  own('shoot', DT, false);
+  assert.equal(own('death', 0.1, true), 1, 'let go and pressed again, it shoots');
+  // Let go and pressed again while lying there is still held at the moment of coming back.
+  own('shoot', 0.1, false);
+  assert.ok(!me.alive);
+  assert.equal(own('shoot', 3, true), 0);
+  // Whoever does not hold it then shoots with the next click.
+  own('shoot', DT, false);
+  assert.equal(own('death', 0.1, true), 1);
+  own('shoot', 1, false);
+  assert.ok(me.alive);
+  assert.equal(own('shoot', DT, true), 1);
 });
 
 test('nothing ends when all are knocked out at once', () => {
@@ -106,6 +173,8 @@ test('nothing ends when all are knocked out at once', () => {
   for (const p of match.players) match.hurt(p, 500, v3(), match.players[p.id ? 0 : 3]);
   const events = run(play, 0.1);
   assert.equal(events.filter((e) => e.type === 'death').length, 4);
+  assert.ok(match.players.every((p) => p.alive === !!p.id), 'dummies are never away');
+  events.push(...run(play, 1));
   assert.ok(!events.some((e) => e.type === 'fightOver') && match.phase === 'fight' && match.players.every((p) => p.alive && p.hp === 100));
   assert.deepEqual([match.score, match.fights], [[0, 0], [0, 0]]);
 });
@@ -159,6 +228,17 @@ test('one dummy shoots, but only at somebody on the mat, and not while cards are
   assert.ok(!match.onMat);
 });
 
+test('the dummy does not shoot at somebody who lies on the mat', () => {
+  const play = new RangePlay(1), { match } = play, [me, , , shoots] = match.players;
+  go(play, MAT.x, MAT.z);
+  assert.equal(shots(run(play, 1.1)), 1, 'it does not shoot at all');
+  run(play, 1);
+  go(play, MAT.x, MAT.z);
+  match.hurt(me, 500, v3(), shoots);
+  assert.equal(shots(run(play, 0.95)), 0);
+  assert.ok(!match.onMat && !me.alive);
+});
+
 test('the first shot on the mat always comes after a second, whenever one left it before', () => {
   for (let before = 0.2; before < 12; before += 0.7) {
     const play = new RangePlay(1);
@@ -190,9 +270,10 @@ test('any 30 cards, also those that never meet in a match, break nothing', () =>
   const r = makeRng(5), any = <T>(list: T[]): T => list[Math.floor(r() * list.length)], used = new Set<CardId>();
   for (let n = 0; n < 40; n++) {
     const play = new RangePlay(n), { match } = play, [me] = match.players;
-    while (me.cards.length < 30) { const id = any(RANGE_CARDS); if (play.take(id)) used.add(id); }
+    const add = (): void => { const id = any(RANGE_CARDS); if (play.whyNot(id) !== 'have') { match.deal([...me.cards, id]); used.add(id); } };
+    while (me.cards.length < 30) add();
     for (let i = 0; i < 400; i++) {
-      if (i % 80 === 79) { play.drop(any(me.cards)); play.take(any(RANGE_CARDS)); }
+      if (i % 80 === 79) { play.drop(any(me.cards)); add(); }
       play.step(() => ({ moveX: r() * 2 - 1, moveZ: r() * 2 - 1, aim: v3(r() * 20 - 10, r() * 3, r() * 20 - 14), fire: r() < 0.7, jump: r() < 0.05, block: r() < 0.02, reload: r() < 0.01 }));
       for (const p of match.players) assert.ok([p.pos.x, p.pos.y, p.pos.z, p.hp, p.ammo].every(Number.isFinite) && p.hp <= p.stats.maxHp, me.cards.join());
       assert.ok(Number.isFinite(play.perSecond) && match.phase === 'fight');

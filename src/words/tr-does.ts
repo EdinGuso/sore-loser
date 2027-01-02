@@ -148,8 +148,11 @@ export const DOES = {
   'Starting cards': 'Başlangıç kartları',
   'better cards': 'daha iyi kartlar',
   '{n} rounds behind: better cards': '{n} tur geride: daha iyi kartlar',
-  // Anger Management, for screen readers.
-  'You have {n}, no more': 'Sende {n} tane var, daha fazlası olmaz',
+  // Anger Management: why a card is grey, then the words for screen readers.
+  'You have it already': 'Bu sende zaten var',
+  'One shot has no room for more': 'Bir atışa daha fazlası sığmaz',
+  'It would hardly change anything': 'Pek bir şey değiştirmez',
+  'One downside would cost you nothing': 'Bir eksisi artık sana işlemez',
   'You have {n}': 'Sende {n} tane var',
   'Take all off': 'Hepsini çıkar',
   'Take off {name}, {tier}': 'Çıkar: {name}, {tier}',

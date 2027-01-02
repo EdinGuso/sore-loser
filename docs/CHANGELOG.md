@@ -2,6 +2,12 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.44.1 (2027-01-02)
+
+- Cards in Anger Management are grey when a match could not offer them now, and say why: you have it already, no room in one shot, it would hardly change anything, or one of its downsides would cost nothing (owner). Luck and tiers do not count. Before, one could try builds that no match can have.
+  Cards in the hand stay when another one is taken off, also when a match would not offer them any more. To take them off too was the other way.
+- In Anger Management, whoever is knocked out lies there for a second, and a button that is still held shoots only after it was let go once (owner). Before, somebody with a strong Boom at the own feet was knocked out 30 times a second, which also flashed. Dummies are still back at once, or the damage per second would be wrong.
+
 ## 0.44.0 (2027-01-02)
 
 - Through and Through goes through everything that stands up, from the side and, when it is small, from above, and through floors up to 2 m thick, from above and from below (owner). Before, only cover and glass let it through, so dominoes, drawers and slices of cheese stopped it, and nobody could see why. The number stays at two things with 20% less damage behind each.

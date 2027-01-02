@@ -51,9 +51,9 @@ Every card does its own part, also beside others. What a card does stands on its
 
 ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, no rounds and no time limit. Three dummies take everything as a player does. One stands, one moves, and one shoots at you while you are on the round mat with the shield, so that you can try blocks. The first shot comes after a second, and stepping off stops it.
 
-- Tab opens the drawer with all cards and frees the mouse. Click a card to get one more of it, as often as you like. Cards that are only switched on fit once. Click one of your own cards above the drawer to take one off, or the red cross to take all off. Arrow keys and Enter do the same.
+- Tab opens the drawer with all cards and frees the mouse. Click a card to get one more of it. A card that a match could not offer you now is grey, and says why when you point at it: you have it already, one shot has no room for more bullets, it would hardly change anything, or one of its downsides would cost you nothing, because that value is at its limit. Click one of your own cards above the drawer to take one off, or the red cross to take all off. Arrow keys and Enter do the same.
 - Point at a card to read it. The papers at the sides show what it would change, as in the card pick.
 - Tab, Esc or a click into the game closes the drawer. New cards count at once, and your health is full again.
 - Every hit shows its damage, burns are orange. Hits that come within 0.15 seconds are added up to one number. At the top is your damage per second, the average of the last 3 seconds. A hit counts in full, also when the dummy had less health left.
-- Whoever is knocked out is full again at once.
+- A dummy that is knocked out is full again at once. You lie there for a second, then you are back at the start, full again. A change of your cards brings you back at once. Your gun shoots again once you have let go of the button.
 - Mystery Box and Plagiarism are not there: one only holds other cards, and the dummies have nothing to copy.
