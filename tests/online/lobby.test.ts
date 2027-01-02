@@ -8,7 +8,7 @@ import { awards } from '../../src/sim/match/tally.ts';
 import { game } from '../helpers/lobby-game.ts';
 import type { GuestSide, Screen } from '../helpers/lobby-game.ts';
 
-const won = ({ did, play }: Screen): unknown[] => { const { rules, score, fight } = play!.match; return awards(did, rules.teams, score, fight); };
+const won = ({ did, play }: Screen): unknown[] => { const { rules, score, fight } = play!.match; return awards(did, rules, score, fight); };
 
 test('friends take the places of bots, and bots keep the teams equal', () => {
   const g = game();

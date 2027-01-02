@@ -1,4 +1,5 @@
 import type { GameEvent, Match } from './match.ts';
+import type { Rules } from '../rules.ts';
 
 /**
  * What one player did in a match. Counted beside the rules, where the match runs, and sent to the guests at its end.
@@ -28,7 +29,8 @@ export class Tally {
         if (e.by === e.id) rows[e.id].own += cost;
         if (!foes(e.by, e.id)) continue;
         rows[e.by].damage += cost;
-        rows[e.by].punch = Math.max(rows[e.by].punch, e.damage);
+        // Long matches reach billions. More digits have no room on the paper of the award, and cleanRows would refuse them at a guest.
+        rows[e.by].punch = Math.min(99999, Math.max(rows[e.by].punch, e.damage));
         // Fire, helpers and blocked bullets are no shots of theirs. A bullet counts once, also when it goes through somebody or its blast reaches several.
         if (e.shot === undefined || this.landed.has(e.shot)) continue;
         this.landed.add(e.shot);
@@ -62,23 +64,25 @@ type Normal = [number, number];
 
 /**
  * Up to three awards, at most one per player. Sore Loser comes first: the most damage in the team that lost, in a duel only with more than the winner.
- * Then those that are the furthest above what is normal, one in a duel and two in teams. Only whoever has the most of something can win it, a tie goes to the lowest
- * number. Everybody works this out alone, so no luck in here.
+ * Then those that are the furthest above what is normal, one in a duel and two in teams. Only whoever has the most of something can win it, a tie goes to
+ * whoever did more damage, and then to the lowest number. Everybody works this out alone, so no luck in here.
  */
-export function awards(rows: Row[], teams: number[], score: number[], fights: number): Award[] {
+export function awards(rows: Row[], { teams, health, help }: Pick<Rules, 'teams' | 'health' | 'help'>, score: number[], fights: number): Award[] {
   const duel = rows.length === 2, rounds = score[0] + score[1], average = rows.reduce((sum, r) => sum + r.damage, 0) / rows.length;
-  const first = (of: (r: Row, id: number) => number): number => rows.reduce((top, r, id) => (of(r, id) > of(rows[top], top) ? id : top), 0);
+  const first = (of: (r: Row, id: number) => number): number => rows.reduce((top, r, id) => ((of(r, id) - of(rows[top], top) || r.damage - rows[top].damage) > 0 ? id : top), 0);
+  // With more health a fight is longer, and there is more to take. The smaller team also gets more as a help.
+  const [few, many] = [0, 1].map((t) => teams.filter((x) => x === t).length).sort((a, b) => a - b), long = (fights * health) / 100;
   // What is counted, what it is divided by, what is normal for that in a duel and in teams, and when it is worth an award. Measured with bots and recordings of people.
   const all: [AwardTitle, (r: Row) => number, number, Normal, Normal, (r: Row) => boolean][] = [
-    ['Return to Sender', (r) => r.reflects, fights, [3, 7.5], [7.5, 13], (r) => r.reflects >= 5],
+    ['Return to Sender', (r) => r.reflects, long, [3, 7.5], [7.5, 13], (r) => r.reflects >= 5],
     ['Last One Standing', (r) => r.clutch, fights, [0, 1], [0.19, 0.25], (r) => r.clutch >= 2],
-    ["Gravity's Friend", (r) => r.falls, fights, [0.2, 1], [0.5, 1.4], (r) => r.falls >= 4],
+    ["Gravity's Friend", (r) => r.falls, long, [0.2, 1], [0.5, 1.4], (r) => r.falls >= 4],
     ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 1, [0.09, 0.2], [0.12, 0.24], (r) => r.shots >= 30 && r.hits > 0],
-    ['Bullet Rain', (r) => r.shots, fights, [30, 65], [55, 220], (r) => r.shots > 0],
-    ['Sponge', (r) => r.taken, fights, [80, 97], [96, 112], (r) => r.taken > 0],
-    ['Own Goal', (r) => r.own, fights, [0, 4], [2, 16], (r) => r.own >= 100 && !r.bot],
-    // With more cards every hit gets stronger, and every round brings cards.
-    ['One Punch', (r) => r.punch, rounds, [6, 29], [17, 62], (r) => r.punch > 0],
+    ['Bullet Rain', (r) => r.shots, long, [30, 65], [55, 220], (r) => r.shots > 0],
+    ['Sponge', (r) => r.taken, help ? (long * many) / few : long, [80, 97], [96, 112], (r) => r.taken > 0],
+    ['Own Goal', (r) => r.own, long, [0, 4], [2, 16], (r) => r.own >= 100 && !r.bot],
+    // With more cards every hit gets stronger, and every round brings cards. Without any everybody hits for 25.
+    ['One Punch', (r) => r.punch, rounds, [6, 29], [17, 62], (r) => r.punch >= 50],
     ['Pacifist', (r) => r.damage, average, [0.85, 0.6], [0.6, 0.4], (r) => average >= 100 && r.damage < average / 5 && !r.bot],
   ];
   const sore = first((r, id) => (score[teams[id]] < score[1 - teams[id]] ? r.damage : -1));
