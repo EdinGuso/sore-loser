@@ -3,7 +3,7 @@
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack without an end: every percentage counts from what you already have, so +100% always doubles it, and hardly any value has a limit.
 - Before every fight, the camera shows the arena from above for 5 seconds, with its name and what is special there. Nobody can move yet. Then it flies down to you during the 3, 2, 1. With calm effects it stands still.
 - There are 59 kinds of cards in four tiers. Some come in several tiers with other numbers, which makes 75 cards: 20 common, 30 rare, 15 epic and 10 legendary. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
-- A card is only offered when it does something for you, and when its downside still costs you something. One of the three leans towards what you already have.
+- A card is only offered when it does something for you, and when its downside still costs you something. Half of the time, one of the three leans towards what you already have.
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
 - Once friends are invited, picking takes at most 20 seconds, then a random card is taken.
