@@ -330,6 +330,27 @@ test('the lift pad lies free, throws whoever steps on it, and leads to the highe
   assert.ok(me.grounded && me.pos.y === top.max.y, JSON.stringify(me.pos));
 });
 
+// A flight takes more than a second, and newcomers hold W all the way. With the pad 8.5 m from the left edge, most of them ended below it.
+test('whoever runs to the lift pad and keeps running comes down on the place', () => {
+  const [pad] = RANGE.pads!;
+  /** Runs there from x and z without letting go, jumps so many steps after the throw, and gives the height of the landing. */
+  const lands = (x: number, z: number, jump = 0): number => {
+    const play = open(), [me] = play.match.players, far = Math.hypot(pad.x - x, pad.z - z), ahead = { ...still, moveX: (pad.x - x) / far, moveZ: (pad.z - z) / far };
+    let flown = -1;
+    go(play, x, z);
+    for (let i = 0; i < 600; i++) {
+      if (flown >= 0) flown++;
+      if (play.step(() => ({ ...ahead, jump: !!jump && flown === jump })).some((e) => e.type === 'pad' && e.id === 0)) flown = 0;
+      if (flown > 0 && (me.grounded || me.pos.y < -1)) return me.pos.y;
+    }
+    return assert.fail(`nobody was thrown from ${x} ${z}`);
+  };
+  const { x, z } = open().match.spot(0), below: string[] = [];
+  for (let dx = -4; dx <= 10; dx += 2) for (let at = 6; at <= 12; at += 2) if (lands(x + dx, at) < 0) below.push(`${x + dx} ${at}`);
+  assert.deepEqual(below, [], 'from the front');
+  for (const jump of [20, 36]) assert.ok(lands(x, z, jump) >= 0, `with a second jump after ${jump} steps`);
+});
+
 test('any 30 cards, also those that never meet in a match, break nothing', () => {
   const r = makeRng(5), any = <T>(list: T[]): T => list[Math.floor(r() * list.length)], used = new Set<CardId>();
   for (let n = 0; n < 40; n++) {

@@ -31,7 +31,7 @@ export const RANGE: Arena = {
   ],
   // The places of a team are turned by one, see placePlayers: the first is that of the last dummy.
   spawns: [[v3(5, 0, -11.8), v3(0.95, 0, 0), v3(-7.5, 0, -1.5), v3(8, 0.5, -2.5)], [v3(0, 0, 10)]],
-  pads: [{ x: -8.5, y: 0, z: 2, w: 2, d: 2, up: 20 }], // right of the paper with the values in the first picture, and up to the highest block
+  pads: [{ x: -5, y: 0, z: 4, w: 2, d: 2, up: 20 }], // up to the highest block, and far enough from the edge for somebody who keeps running
 };
 
 /** The round mat to practise blocks on, in front of the dummy that shoots. x and z: its middle, w: how wide. Clear of the way from the start to that dummy, so that nobody is shot at by accident. */
