@@ -59,7 +59,8 @@ export class Mixer {
     this.comp.connect(this.undo);
     this.bass = ctx.createBiquadFilter();
     this.bass.type = 'lowshelf'; this.bass.frequency.value = 130;
-    const sum = this.gain(0.9, this.bass.connect(this.comp));
+    this.bass.connect(this.comp);
+    const sum = this.gain(0.9, this.bass);
     this.muffler = ctx.createBiquadFilter();
     this.muffler.frequency.value = 20000; this.muffler.Q.value = 0.5;
     this.muffler.connect(sum);
