@@ -97,7 +97,17 @@ test('second step: it sends back whoever stands too near, also without a hit, an
   const play = start(), far = play.match.players[FAR_ONE].pos, near = (metres: number): boolean => { at(play, far.x, far.z + metres); run(play, DT); return play.training!.near; };
   firstStep(play);
   assert.equal(tasks(play), 'hit,far');
-  assert.deepEqual([15, 19.8, 20.2, 19.8, 20.2, 21.2, 20.2, 19.8].map(near), [true, true, true, true, true, false, false, true]);
+  assert.deepEqual([15, 19.85, 20.1, 19.85, 19.6, 19.85, 20.1].map(near), [true, true, false, false, true, true, false]);
+  // The corner at the left of the back wall is hardly further away, and nobody can go back from there.
+  assert.equal(near(15), true);
+  at(play, -13, -10);
+  run(play, 1, { moveX: -1, moveZ: -1 });
+  assert.equal(play.training!.near, false, 'the corner');
+  // Nobody reads to aim higher where it does not count.
+  near(20.1);
+  assert.equal(near(19.75), false);
+  run(play, 1.5, { aim: above(far, 1.6), fire: true });
+  assert.ok(done(play).includes('far'));
 });
 
 test('third step: a sign 0.4 s before each shot that can be blocked, and whoever reacts to it sends the bullet back', () => {

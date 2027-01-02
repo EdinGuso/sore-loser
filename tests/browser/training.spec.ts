@@ -53,6 +53,7 @@ test('the training: signs with ticks, the card pick, and back to the normal rang
   await page.evaluate('game.match.flown = 10');
   await happens(page, { type: 'hit', id: 1 }, { type: 'hit', id: 4 });
   await expect(signs).toHaveText(['HIT A DUMMY', 'FURTHER BACK']);
+  await expect(page.locator('#trainingArrow svg'), 'back from what').toBeVisible();
   await page.evaluate('game.match.flown = 22');
   await happens(page, { type: 'hit', id: 4 });
   await page.clock.runFor(NEXT);

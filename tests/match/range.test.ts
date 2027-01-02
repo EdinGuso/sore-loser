@@ -289,7 +289,7 @@ const atFar = (metres: number, height: number, cmd: Partial<Cmd> = {}): { flown:
 test('the far dummy is only hit by whoever aims higher, and a hit tells from how far away it came', () => {
   const start = Math.hypot(5, 21.8);
   assert.deepEqual([atFar(start, 0.75), atFar(20, 0.75)], [{ flown: [], others: 0 }, { flown: [], others: 0 }], 'aiming at its middle is enough');
-  for (const metres of [20, start]) {
+  for (const metres of [19.7, 20, start]) { // from 19.7 m on, the training says to aim higher
     const { flown, others } = atFar(metres, 1.7);
     assert.ok(flown.length >= 5 && !others && flown.every((f) => f >= FAR_SHOT), `${metres} m: ${flown} and ${others} others`);
   }
