@@ -57,7 +57,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   b.life -= DT * part;
   if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(m, b, m.boxesAt(clock - 1), boxes);
   if (b.mode === MODE.wait) {
-    if (b.life > flight) return true;
+    if (b.life > flight - (DT * part) / 2) return true; // exactly flight still waits, whatever rounding makes of it: otherwise its way is one step ahead of its life, see turn
     b.mode = MODE.fly;
   }
   if (b.mode === MODE.hoover && m.players.some((p) => solid(p) && p.blockT <= 0 && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(m, b);

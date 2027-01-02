@@ -151,6 +151,27 @@ test('behind a person it also flies along the line of the crosshair', () => {
   assert.ok(b.pos.z < -15 && most < 0.3, `${most} m`);
 });
 
+test('the echo of a shot flies along the line of the crosshair too, on the host and after a state from the network', () => {
+  let echoes = 0;
+  for (const cards of [['pierce', 'echo'], ['pierce', 'echo', 'sniper', 'sniper'], ['pierce', 'echo', 'big.e']] as CardId[][]) for (let far = 1; far <= 12; far += 0.5) for (const net of [false, true]) {
+    const m = fight(place(wall(far)), [cards]), [p] = m.players;
+    p.stats = { ...p.stats, gravity: 0, spread: 0 };
+    put(m, ME, v3(0, 50, 50));
+    const { cmd, line } = look(m, 0, 0.04);
+    step(m, cmd);
+    for (let i = 0; i < 10; i++) { put(m, ME, v3(0, 50, 50)); step(m); }
+    if (net) m.load(sent({ t: 'st', g: 1, n: 1, ack: 1, s: m.save(), e: [] }).s); // rounds its life
+    Object.assign(p, { stats: { ...p.stats, gravity: 0, spread: 0 } });
+    const b = m.bullets.find((x) => x.mode === MODE.wait);
+    assert.ok(b, `${cards}: no echo waits`);
+    let most = -1;
+    for (let i = 0; i < 90 && m.bullets.includes(b) && b.pos.z > -far - 9; i++) { put(m, ME, v3(0, 50, 50)); step(m); if (b.pos.z < -far - 1.1) most = Math.max(most, line(b.pos)); }
+    assert.ok(most >= 0 && most < 0.2, `${cards}, wall at ${far} m${net ? ', from the network' : ''}: ${most} m beside the line`);
+    echoes++;
+  }
+  assert.equal(echoes, 138);
+});
+
 test('only for a shot with a view, and only until it is used: bounces, slime, small ones, and what a shield throws back have none', () => {
   const m = fight(place(wall(1)), [['pierce', 'bounce', 'cling', 'pack', 'boom', 'echo']]);
   put(m, ME, v3(0, 50, 50));
