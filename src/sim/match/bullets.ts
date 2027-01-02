@@ -65,14 +65,15 @@ export function stepBullets(m: Match, only: number | null): void {
 export function catchUp(m: Match, b: Bullet): boolean {
   const by = b.owner, steps = m.predict ? m.lag[by] : Math.min(m.lag[by], m.past.length);
   if (!steps) return true;
-  const others = m.past.length ? m.players.filter((p) => p.id !== by) : [], now = others.map(({ pos, blockT }) => ({ pos, blockT }));
-  let flying = true;
-  for (let i = steps; i > 0 && flying && b.owner === by; i--) {
+  const others = m.past.length ? m.players.filter((p) => p.id !== by) : [], now = others.map(({ pos, blockT }) => ({ pos, blockT })), first = m.born.length;
+  let all = [b]; // and what it leaves at walls on the way: otherwise that would jump back on the shooter's screen
+  for (let i = steps; i > 0 && all.length; i--) {
     for (const p of others) Object.assign(p, m.past.at(-i)?.[p.id]);
-    flying = stepBullet(m, b, m.clock - i);
+    all = [...all.filter((x) => x.owner !== by || stepBullet(m, x, m.clock - i)), ...m.born.splice(first)];
   }
   others.forEach((p, i) => Object.assign(p, now[i]));
-  return flying;
+  m.born.push(...all.filter((x) => x !== b));
+  return all.includes(b);
 }
 
 /** boxes: those of this clock. They cost a little, and are the same for all bullets of a step. */
