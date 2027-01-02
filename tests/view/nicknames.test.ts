@@ -13,9 +13,9 @@ test('first a pair, then the card somebody has most of, then its group', () => {
   assert.equal(one('big', 'boom', 'bounce'), 'Popcorn Machine');
   assert.equal(one('sore', 'piano'), 'Ghost With a Lawyer');
   assert.equal(one('big', 'mag', 'mag'), 'Hamster Cheeks', 'two copies count more than one');
-  assert.equal(one('mag', 'mag', 'big.e'), 'Bowling Teacher', 'an epic one counts three');
-  assert.equal(one('big', 'mag'), 'Bowling Teacher', 'the first one, when they count the same');
-  assert.equal(one('swap', 'big'), 'Grumpy Doorman', 'Switcheroo has no name of its own');
+  assert.equal(one('mag', 'mag', 'big.e'), 'Meatball Cannon', 'an epic one counts three');
+  assert.equal(one('big', 'mag'), 'Meatball Cannon', 'the first one, when they count the same');
+  assert.equal(one('shove', 'big'), 'Grumpy Doorman', 'Do Not Disturb has no name of its own');
   assert.equal(one('big', 'copy'), 'Sad Photocopier', 'what Plagiarism copies does not count');
 });
 
