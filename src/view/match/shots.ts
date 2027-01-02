@@ -108,17 +108,17 @@ export class Shots {
   /** team: the colour of whoever it belongs to now. */
   private dress(b: Bullet, { form, colors, pairs }: Style, team: string, time: number, age: number, m: Match): void {
     const r = b.size, spin = time * 14 + (b.id % 1000), close = b.look === LOOK.last || (form === 'comet' && m.players[b.by].stats.last) ? 0.55 : 1; // the last bullet is large itself, and what flies around it must not look as if it hits
-    if (b.mode === MODE.hole) { // everything turns around a dark middle
-      const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5) * (this.crowd.calm ? 1 : 1 + 0.12 * Math.sin(time * 22));
+    if (b.mode === MODE.hole) { // everything turns around a dark middle. Slowly, because close to the camera each ring that passes is a flash
+      const grown = Math.min(1, (POWER.vacuumTime - b.life) * 5);
       this.put('ball', [0.62 * grown, 0.62 * grown, 0.62 * grown], 0, 0, 0, '#160a2e', 0.1);
-      for (let i = 0; i < 4; i++) { const t = (b.life * 1.6 + i / 4) % 1, w = (0.65 + t * 1.5) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.3 + 0.6 * (1 - t)); }
+      for (let i = 0; i < 4; i++) { const t = (b.life * 0.35 + i / 4) % 1, w = (0.65 + t * 1.5) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.3 + 0.6 * (1 - t)); }
       return;
     }
-    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second
-      const late = 1 - b.life / POWER.clingTime, light = this.crowd.calm || Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0, k = 0.22 + 0.3 * r;
+    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second. With calm effects it only gets brighter
+      const late = 1 - b.life / POWER.clingTime, light = this.crowd.calm ? 0.2 + 1.4 * late : Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0 ? 2.4 : 0, k = 0.22 + 0.3 * r;
       this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#7ad03a', 0.2, [0, 0, 0], 1);
       for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, team, 0.5);
-      this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, team, light ? (this.crowd.calm ? 1 : 2.4) : 0);
+      this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, team, light);
       return;
     }
     if (b.look === LOOK.piano) { // the front with the keys looks to where it flies when it comes back, and up when it falls

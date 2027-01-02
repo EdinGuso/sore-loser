@@ -4,7 +4,7 @@ The numbers are from 2026-12-28 where no other date or version stands.
 
 ## Pictures
 
-Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on Intel UHD graphics, one picture in the first and in the last round, better of two runs:
+Sky, field and rocks before and after the calm backgrounds, 1600 x 900 on a weak graphics card, one picture in the first and in the last round, better of two runs:
 
 | Arena | Before | After |
 | --- | --- | --- |
@@ -20,24 +20,24 @@ One picture at 1920 x 1080 on its way to the screen, 12 cards each at 4 against 
 
 | Card, arena | Before | After |
 | --- | --- | --- |
-| Intel UHD, Flamingo Crossing, 4 against 4 | 15.0 ms | 12.2 ms |
-| Intel UHD, Shoebox, 1 against 1 | 12.2 ms | 9.3 ms |
+| Weak graphics card, Flamingo Crossing, 4 against 4 | 15.0 ms | 12.2 ms |
+| Weak graphics card, Shoebox, 1 against 1 | 12.2 ms | 9.3 ms |
 | Fast, Flamingo Crossing, 4 against 4 | 2.9 ms | 2.5 ms |
 
-- Most of it comes from the glow in the last step and 10 bits before the smoothing. A shadow map without colour and a canvas that one cannot see through save about 0.5 ms each on Intel.
-- On Intel, about half of a picture is spent after the scene, also in an empty arena.
+- Most of it comes from the glow in the last step and 10 bits before the smoothing. A shadow map without colour and a canvas that one cannot see through save about 0.5 ms each on the weak graphics card.
+- On the weak graphics card, about half of a picture is spent after the scene, also in an empty arena.
 - 11 bits per colour for the scene: about 3 ms more, but what is just bright enough to glow falls below the limit by rounding. Not in the game.
 - No gain: fewer reads for the smoothing, no work for the lights of explosions while they are off, characters before the arena, fewer calls to the graphics card.
 
 Start of the page with nothing kept in the browser, and the picture that takes longest after GO:
 
-| Intel UHD, middle of 5 | Normal | Processor slowed down to a quarter |
+| Weak graphics card, middle of 5 | Normal | Processor slowed down to a quarter |
 | --- | --- | --- |
 | First picture of the match behind the menu | 1.8 > 1.1 s | 3.5 > 2.5 s |
 | Longest standstill until then | 1.07 > 0.61 s | 1.66 > 1.56 s |
 | Longest picture after GO | 123 > 21 ms | 225 > 85 ms |
 
-Arenas in their largest version, Intel UHD:
+Arenas in their largest version, on a weak graphics card:
 
 | | Before | After |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Arenas in their largest version, Intel UHD:
 | Arenas whose first picture takes more than 50 ms | 13 of 54 | 3 of 54: Laundry Day, The Carpet Is Lava, The Cat |
 | Memory of the shapes of all 54 | 620 MB | 171 MB |
 
-Work of the graphics card for one picture, Intel UHD, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
+Work of the graphics card for one picture on a weak graphics card, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
 
 ## Quality of the picture (0.36.3)
 
@@ -81,7 +81,7 @@ What is drawn for one picture, counted and worked out:
 
 ## Many bullets
 
-Time per picture to place and send bullets, 1600 x 900, Intel UHD graphics, median of 80 pictures:
+Time per picture to place and send bullets, 1600 x 900, weak graphics card, median of 80 pictures:
 
 | Bullets | Before | After |
 | --- | --- | --- |
@@ -105,6 +105,28 @@ Since every wall gets a blast and slime, there can be many more explosions. Time
 - Most explosions in half a second with these cards in the two arenas that were filmed: 54 at 1 against 1 (before 7) and 193 at 4 against 4 (before 17). Other arenas had up to 69 and 256.
 - In ordinary matches between bots that pick their cards, 20 or more in half a second come up in 0.8% of the fights of 1 against 1 to 10 rounds (before 0.3%) and in 2.7% of 4 against 4 (before 1.1%).
 - Part of the time in which the picture is turned by more than 1 degree, in fights between bots: with epic Boom, Clingy and rare Rubber Rounds 17% at 1 against 1 and 65% at 4 against 4 when every explosion adds to the shaking. With the nearest one as the limit 5 and 19%, and in 0.36.1 it was 4 and 12%.
+
+## Flashing (0.40.2)
+
+How much of the time the picture flashes more than three times a second. Counted after the rule of [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) by a program of our own, not by a certified tool: a change of a tenth of white over a quarter of a field as wide and high as a third of the picture, up and down again. Filmed with a camera that stands still beside the fight, because with the camera of a player every turn counts as well. Everybody has the same cards, holds the button and is never knocked out, so this is a hard case. 10 s for each fight, the same fights in all versions, in brackets the worst second.
+
+| Cards, effects | Before, 0.36.2 | 0.40.1 | 0.40.2 |
+| --- | --- | --- | --- |
+| Epic Boom, Clingy, rare Rubber Rounds, epic Scatterbrain, 1 against 1 | 5% (5.5) | 20% (6) | 14% (5.5) |
+| The same, calm | 4% (5.5) | 8% (7) | 5% (5.5) |
+| The same, 4 against 4 | 52% (20.5) | 63% (12) | 54% (14) |
+| The same, calm | 34% (10.5) | 46% (14) | 41% (12) |
+| Family Pack, epic Boom, rare Rubber Rounds, epic Scatterbrain, 1 against 1 | 14% (9) | 21% (8.5) | 17% (8.5) |
+| The same, calm | 7% (6) | 17% (7.5) | 14% (7) |
+| The same, 4 against 4 | 55% (12.5) | 74% (18) | 71% (18) |
+| The same, calm | 33% (11.5) | 69% (16) | 65% (16) |
+
+- 9 fights in The Archive, Shoebox and Lanes for 1 against 1, 12 in Chessboard, Market Day, Crossing and Going Up for 4 against 4. Up to 10 points can be chance. Measured again with other fights, 0.40.2 had 19, 14, 54, 39, 17, 11, 68 and 60% in these rows, and the same direction.
+- Occupied is left out above, because its lift pads are close to the camera. Without cards it flashed 98% of the time there, in 0.40.2 not at all. With Family Pack and the other three cards at 1 against 1 it is still 68 to 79%, before 92 to 98%, and with calm effects 57 to 66%, before 72 to 77% (two times 3 fights).
+- In ordinary matches between bots with the cards that they pick, 41% of the rings over the ground that explosions sent before are gone at 1 against 1, and 60% at 4 against 4.
+- What explosions and sparks alone add to the same pictures is at the level of 0.36.2 or below it in most rows: at 4 against 4, normal effects, 24, 34 and 19% with the first cards and 41, 48 and 33% with the others. The rest comes from bullets and figures that fly by.
+- Without its bright bullets, Family Pack at 4 against 4 with calm effects had 35 in place of 64% (6 fights, a trial shortly before 0.40.2).
+- An open Vacuum Cleaner, 3 m before the camera: 22 to 33% of the time in three arenas, now 0 to 2%. At 1.5 m still up to 26%, before 54 to 61%.
 
 ## Build-up of a match
 

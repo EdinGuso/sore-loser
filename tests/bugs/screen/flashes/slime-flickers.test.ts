@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { DT, POWER } from '../../../src/sim/config.ts';
-import { v3 } from '../../../src/sim/math.ts';
-import { Match, MODE } from '../../../src/sim/match/match.ts';
-import type { Bullet } from '../../../src/sim/match/match.ts';
-import { cleanRules } from '../../../src/sim/rules.ts';
-import { Shots } from '../../../src/view/match/shots.ts';
+import { DT, POWER } from '../../../../src/sim/config.ts';
+import { v3 } from '../../../../src/sim/math.ts';
+import { Match, MODE } from '../../../../src/sim/match/match.ts';
+import type { Bullet } from '../../../../src/sim/match/match.ts';
+import { cleanRules } from '../../../../src/sim/rules.ts';
+import { Shots } from '../../../../src/view/match/shots.ts';
 
 // Bug (2027-01-01): the light of slime was to blink faster and faster. But the speed was multiplied with the time since the page was opened, so each small
 // change of the speed moved the light on by many blinks: it flickered more than 10 times a second, and 13 to 21 times in the last one. Too much for people with light-sensitive epilepsy.
@@ -36,8 +36,8 @@ test('the light of slime blinks faster and faster, but never more than three tim
   }
 });
 
-test('with calm effects the light of slime stays on', () => {
+test('with calm effects the light of slime only gets brighter, slowly and without a step', () => {
   const lights = lightOf(300, true);
-  assert.ok(lights.length > 200 && lights[0] > 0);
-  assert.equal(new Set(lights).size, 1);
+  assert.ok(lights.length > 200 && lights[0] > 0 && lights.at(-1)! > 3 * lights[0], `from ${lights[0]} to ${lights.at(-1)}`);
+  for (const [i, x] of lights.entries()) if (i) assert.ok(x >= lights[i - 1] && x - lights[i - 1] < 0.01, `${lights[i - 1]} to ${x}`);
 });

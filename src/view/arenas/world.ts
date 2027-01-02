@@ -228,9 +228,13 @@ export class World {
   /** The colours of the arena that effects may mix in. */
   hues(): string[] { const { glow, accent, field } = this.current!.palette; return [accent, field, glow]; }
 
-  /** A ring of light that runs through the energy field and over all platforms. */
-  pulse(p: V3, strength = 1): void {
-    shared.waves.value[this.wave++ % WAVES].set(p.x, p.z, shared.time.value, this.calm ? strength * 0.3 : strength);
+  private ringAt = -9; // when the last ring began
+  /** A ring of light that runs through the energy field and over all platforms. spare: not when another one has just begun, because many of them make everything flash. */
+  pulse(p: V3, strength = 1, spare = false): void {
+    const now = shared.time.value;
+    if (spare && now - this.ringAt < 1) return;
+    this.ringAt = now;
+    shared.waves.value[this.wave++ % WAVES].set(p.x, p.z, now, this.calm ? strength * 0.3 : strength);
   }
 
   /** slow: whether pictures are. */

@@ -26,6 +26,7 @@ Whenever there is time: play online with friends on different networks, each hos
   moves everywhere. No place may need a jump card, no two may feel alike, and there are four fair places to start, so that free-for-all can use it.
 - Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
 - Review the awards at the end of a match with the owner. Sore Loser (most cards) seems redundant, because whoever loses gets the cards anyway. The others are Return to Sender, Last One Standing, Gravity's Friend, Sharp Eye, Bullet Rain and Sponge.
+- Mend these looks together with the new looks of the cards: Switcheroo colours the whole figure like the other team when somebody looks from that side, and in team matches that can cost a friend a bullet. With 5 or 6 of the same card, belts, straps and headbands stand away from the body, and the birds of Early Bird hang beside the head. The red end of the gun hides the barrels of Scatterbrain. Late Bloomer, Highlighter, Slow News and Spicy Rounds look nearly the same with every further copy, only larger. (found 2027-01-01)
 - Small extras from the design: titles for builds, the camera turning to the winner, dressed characters in the lobby.
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
@@ -40,7 +41,7 @@ The most noticeable first.
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
 - In Flying Trapeze and Walk the Plank the player with delay has an advantage: with 150 ms a guest won 57% of the fights between two equal bots, without delay both are even. In Thin Ice at two against two it is smaller: guests with 150 ms won 52 to 54%. (found 2026-12-31)
-- Many explosions flash more often than three times a second. One against one with epic Boom, Clingy, rare Rubber Rounds and epic Scatterbrain it was so in about 14% of the time, before 0.37.0 in 1% (two arenas, 5 s each, most of it in The Archive). (found 2027-01-01)
+- Strong builds still make the picture flash more often than three times a second. Worst at 4 against 4, when everybody has Family Pack, epic Boom, rare Rubber Rounds and epic Scatterbrain: with calm effects 65% of the time, before 0.37.0 33%. Most of it comes from the many bright bullets, which stay as they are (owner). One against one with Clingy in place of Family Pack it is 14%, before 5%, and with calm effects 5%, before 4%. In Occupied it is worse: 68 to 79% at 1 against 1 with the cards of the worst case. Up to 10 points can be chance. Numbers are in docs/research/picture-and-sound.md. (found 2027-01-01)
 - Three arenas still begin with a hitch: Laundry Day, The Carpet Is Lava and The Cat. Their first picture takes more than 50 ms on weak graphics. (found 2027-01-01)
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
@@ -49,3 +50,7 @@ The most noticeable first.
 - When two players with Switcheroo both block, they change places twice and stand where they began. Rare. (found 2027-01-01)
 - Bots that fall off beyond the two ends of Snack Machine often do not find back around the side wall: 41 to 56% of those falls are deadly. In fights hardly anybody gets there. (found 2027-01-01)
 - The way search of bots counts a rise above 1.9 m as a high jump without room for rounding (`rise > 1.9 / air` in `src/sim/bots/grid.ts`). So an arena that is moved up or down as a whole can change the ways of bots. (found 2027-01-01)
+- With a delay of 100 ms or more, the small bullets of Family Pack jump half a metre once on the screen of a guest. (found 2027-01-01)
+- In many arenas the energy field can still throw somebody against a platform from below, in gaps between platforms. Rare, and each place needs its own mend. (found 2027-01-01)
+- Bots of 240% size and more hardly ever get back up after a fall in the large Bad Neighbours: 92% of those falls are deadly. (found 2027-01-01)
+- Bots walk around single broken crates in Overpacked, on 8 to 10% of their ways. Harmless. (found 2027-01-01)
