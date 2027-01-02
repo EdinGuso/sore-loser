@@ -9,6 +9,7 @@ import type { Made } from './bank.ts';
 import type { Mood } from './band.ts';
 import { clamp, join } from './dsp.ts';
 import type { ToneName } from './instruments.ts';
+import { Hits } from './hits.ts';
 import { Mixer } from './mixer.ts';
 import type { How, Shelf } from './mixer.ts';
 import { Music } from './music.ts';
@@ -43,7 +44,7 @@ export class Sound {
   private loops = new Map<SoundName, [AudioBufferSourceNode, GainNode]>();
   private heat = 0;
   private lastShot: number[] = [];
-  private lastMark = -9;
+  private hits = new Hits();
   private lastOut = -9;
   private row = 0;
 
@@ -95,6 +96,7 @@ export class Sound {
     const { mixer, shelf } = this;
     mixer.slow = slow;
     mixer.muffle(light);
+    this.hits.play(this.ctx!.currentTime, this.music.calm, (name, how) => this.play(name, how), () => mixer.hush('clink'));
     if (this.volume.music && shelf.has(toneId('choir', 72).id)) this.music.update(mood, heat); // the last instrument of the menu music
     this.loop('machines', machines * 0.3);
     this.loop('gust', wind * 0.22, 0.5 + 0.75 * wind);
@@ -163,13 +165,10 @@ export class Sound {
     reloaded: (e, m, view) => { if (e.id === view.me) this.at('magIn', 0.28, e, m, view); },
     reflect: (e, m, view) => this.at('reflect', 0.34, e, m, view, { room: 0.25 + 0.2 * this.heat }),
     hit: (e, m, view) => {
-      const mine = e.by === view.me && e.id !== view.me, at = this.place(e.pos, e.id === view.watch, m, view), gain = mine ? 1 : at.gain;
-      this.play('hit', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * (mine ? 0.8 : gain), rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
-      if (e.damage >= 45) this.play('heavy', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.6 * gain });
-      const now = this.ctx!.currentTime;
-      if (!mine || now - this.lastMark < 0.07) return; // pellets that hit together are one tick, or they add up
-      this.lastMark = now;
-      this.play('clink', { gain: 1.348, room: 0, rank: 3, vary: 0, ui: true });
+      const at = this.place(e.pos, e.id === view.watch, m, view), mine = e.by === view.me && e.id !== view.me;
+      if (mine) this.hits.add(e.damage, { ...at, own: true, rank: 2 });
+      else this.play('hit', { ...at, own: true, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * at.gain, rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
+      if (e.damage >= 45) this.play('heavy', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.6 * (mine ? 1 : at.gain) });
     },
     impact: (e, m, view) => this.at('impact', 0.32, e, m, view, { rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }),
     bounce: (e, m, view) => {

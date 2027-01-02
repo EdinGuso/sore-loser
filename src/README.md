@@ -82,7 +82,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/cards/range.ts` | The drawer with all cards in the shooting range |
 | `src/view/cards/training.ts` | The signs of the training, and the arrow to where |
 | `src/view/match/view.ts` | Puts the picture of a match together |
-| `src/view/match/lens.ts`, `src/view/match/flight.ts` | The camera: behind the player, in first person, and on its way down from above |
+| `src/view/match/lens.ts`, `src/view/match/flight.ts`, `src/view/match/finale.ts` | The camera: behind the player, in first person, on its way down from above, and at the end of a match to the winner |
 | `src/view/match/quality.ts` | What low, normal and high quality change in a picture |
 | `src/view/match/events.ts` | Pictures and sound for everything that happens in a match |
 | `src/view/match/effects.ts`, `src/view/match/particles.ts` | What each event looks like, and how particles and flashes are drawn |
@@ -97,6 +97,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/menus/options/options.ts`, `src/view/menus/options/choices.ts` | How the options are shown, and the pictures of the choices |
 | `src/photos/`, `src/view/menus/options/photos.ts`, `scripts/photos.ts` | The photo of every arena for the options, the name of its file, and the script that makes it |
 | `src/view/menus/look.ts` | Eyes that follow the mouse, and the panels for settings and controls |
+| `src/view/menus/nicknames.ts` | Which nickname somebody gets at the end, from the cards |
 | `src/view/menus/pause.ts`, `src/view/menus/end.ts` | What the opponent draws on your face in the pause, and how the numbers and awards are shown at the end |
 | `src/view/menus/sure.ts` | The pop-up that asks the host before something ends for friends, and a newcomer about the training |
 
@@ -112,11 +113,11 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/app/controls.ts`, `src/app/settings-panel.ts` | What the keys do, and the personal settings with the language |
 | `src/app/net.ts` | Codes and connections between the browsers, and how much a guest may send |
 | `src/app/input.ts`, `src/app/settings.ts` | Reads keyboard and mouse, and what the browser remembers |
-| `src/sound/audio.ts` | What is heard of everything that happens in a match, how loud and from where |
+| `src/sound/audio.ts`, `src/sound/hits.ts` | What is heard of everything that happens in a match, how loud and from where, and how many bullets sound that hit together |
 | `src/sound/sounds/`, `src/sound/instruments.ts` | How every sound and every instrument is made. There are no audio files. `src/sound/dsp.ts` has the tools for that: waves, noise, filters |
 | `src/sound/band.ts` | The music: tunes, who plays at which heat, pauses |
 | `src/sound/bank.ts`, `src/sound/worker.ts` | Works out all sounds in the background, the most important ones first |
 | `src/sound/mixer.ts`, `src/sound/music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
 | `src/words/words.ts`, `src/words/page.ts` | The two languages: `t`, and the texts of index.html |
-| `src/words/tr-*.ts` | All Turkish words: cards, what they do, arenas, menus. `tests/view/words.test.ts` checks that every text is in both languages |
+| `src/words/tr-*.ts` | All Turkish words: cards, what they do, arenas, menus, nicknames. `tests/view/words.test.ts` checks that every text is in both languages |
 | `src/fonts/` | The two fonts and their licenses. `scripts/letters.py` added the Turkish letters |

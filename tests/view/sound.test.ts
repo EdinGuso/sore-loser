@@ -34,6 +34,65 @@ test('every sound can be heard, stays below the limit, ends softly, and all toge
   assert.equal(JOBS.length, all);
 });
 
+test('the more bullets of a shot hit, the more strikes one hears, longer, deeper and louder, and never in an even row', async () => {
+  const { Hits } = await import(String(new URL('../../src/sound/hits.ts', import.meta.url)));
+  type Strike = { name: string; at: number; gain: number; rate: number };
+  /** pictures: [when, how many hit]. Gives what is heard until the last one, without what a new shot has ended. */
+  const hear = (pictures: [number, number][], calm = false): Strike[] => {
+    const hits = new Hits();
+    let all: Strike[] = [];
+    for (const [now, n] of pictures) {
+      for (let i = 0; i < n; i++) hits.add(5, {});
+      hits.play(now, calm, (name: string, how: Strike) => { if (name !== 'hit') all.push({ name, gain: how.gain, rate: how.rate, at: now + (how.at ?? 0) }); }, () => { all = all.filter((s) => s.at <= now); });
+    }
+    return all.sort((a, b) => a.at - b.at);
+  };
+  assert.deepEqual(hear([[1, 1]]).map(({ name, at }) => [name, at]), [['clink', 1]], 'one bullet is one crisp tick');
+  const strikes = (all: Strike[]): Strike[] => all.filter(({ name }) => name === 'strike'), mean = (x: number[]): number => x.reduce((a, b) => a + b, 0) / x.length;
+  const pitch: number[][] = [[], []], long = [0, 0, 0, 0], gaps: number[] = [];
+  for (let round = 0; round < 20; round++) {
+    const sizes = [3, 9, 45, 125].map((n) => hear([[1, n]])), rows = sizes.map(strikes);
+    rows.slice(1).forEach((row, i) => assert.ok(row.length >= 1.5 * rows[i].length, 'more strikes'));
+    rows.forEach((row, i) => { long[i] += row.at(-1)!.at - 1; });
+    [rows[1], rows[3]].forEach((row, i) => pitch[i].push(...row.map((s) => s.rate)));
+    assert.ok(rows[3][0].gain > rows[0][0].gain && Math.max(...sizes[3].map((s) => s.gain)) > 2 * Math.max(...sizes[0].map((s) => s.gain)), 'louder');
+    gaps.push(...rows[2].slice(1).map((s, i) => s.at - rows[2][i].at));
+    // Spread over three pictures it is the same shot.
+    assert.ok(Math.abs(strikes(hear([[1, 30], [1 + 1 / 60, 10], [1 + 2 / 60, 5]])).length - rows[2].length) <= 1);
+    assert.ok(strikes(hear([[1, 45]], true)).length < rows[2].length, 'calm effects');
+    // Shot after shot: the new one ends the old row, and there is a breath before it.
+    const shots = [0, 1, 2, 3, 4].map((i): [number, number] => [1 + i * 0.28, 45]), all = hear(shots);
+    for (const [now] of shots.slice(2)) assert.ok(all.every(({ at }) => at >= now || at < now - 0.04), 'no breath before the next shot');
+    // One straggler does not end the row of the others.
+    assert.ok(strikes(hear([[1, 45], [1.1, 1]])).length >= rows[2].length - 1);
+  }
+  assert.ok(mean(pitch[1]) < 0.9 * mean(pitch[0]), 'deeper');
+  assert.ok(Math.min(...gaps) > 0.01 && mean(gaps) > 0.025 && Math.max(...gaps) > 2 * Math.min(...gaps), 'even or too close together, which the ear hears as a tone');
+  long.slice(1).forEach((sec, i) => assert.ok(sec > 1.3 * long[i], 'longer'));
+  // A gun that hits quickly, one by one: nothing is left out.
+  assert.equal(hear(Array.from({ length: 40 }, (_, i): [number, number] => [1 + i / 20, 1])).filter(({ name }) => name === 'clink').length, 40);
+});
+
+test('the ticks of a large shot take no room from other sounds, and none of them is refused', async () => {
+  const { Mixer } = await import(String(new URL('../../src/sound/mixer.ts', import.meta.url)));
+  // Stands in for everything that Web Audio makes: any call works, connect returns the next one.
+  const node = (made: object): unknown => new Proxy(made, { get: (o, k) => (k in o ? o[k as keyof typeof o] : k === 'connect' ? (to: unknown) => to : k === 'getChannelData' ? () => new Float32Array(99) : Object.assign(() => node({}), { value: 0, cancelScheduledValues() {}, setTargetAtTime() {} })) });
+  const kinds = ['shot', 'crack', 'hit', 'impact', 'bounce', 'boom', 'clink'], shelf = new Map(kinds.map((k) => [`sound:${k}:0`, { duration: k === 'clink' ? 0.12 : 1 }]));
+  for (const slow of [false, true]) {
+    const mixer = new Mixer(node({ currentTime: 0, sampleRate: 80, destination: {} }), shelf), count = (kind: string): number => mixer.voices.filter((v: { kind: string }) => v.kind === kind).length;
+    mixer.slow = slow;
+    const others = (): number[] => kinds.slice(0, -1).map(count), all = (): void => { for (const k of kinds.slice(0, -1)) for (let i = 0; i < 9; i++) mixer.play(k); };
+    all();
+    const before = others();
+    assert.equal(before.reduce((a, b) => a + b), slow ? 12 : 24, 'no room was left');
+    for (let i = 0; i < 24; i++) mixer.play('clink', { at: i / 100, gain: 1 / (1 + i / 8), rank: 3 });
+    assert.deepEqual([count('clink'), others()], [24, before], 'a tick was refused or took the place of something else');
+    mixer.voices = mixer.voices.filter((v: { kind: string }) => v.kind === 'clink');
+    all();
+    assert.deepEqual([count('clink'), others()], [24, before], 'the ticks took the room of something else');
+  }
+});
+
 /** Lets the band play. moods: [mood, heat, until which second]. */
 function listen(moods: [Mood, number, number][], every = 0.03) {
   const notes: Note[] = [], bars: { t: number; part: string; mood: Mood; len: number }[] = [];
@@ -148,26 +207,22 @@ test('each event plays the sounds that belong to it', async () => {
   const sound = new Sound(), at = (y: number) => ({ x: 0, y, z: 0 });
   let heard: [string, number, number][] = [];
   const play = (name: string, how: { gain: number; rank: number }): void => { heard.push([name, how.gain, how.rank]); };
-  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: { band: { key: 0 }, hole: () => {} }, mixer: { play } });
+  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: { band: { key: 0 }, hole: () => {}, update() {} }, shelf: new Map(), mixer: { play, muffle() {}, hush() {} } });
   const match = { players: [0, 1].map(() => ({ pos: at(0), stats: { bulletSize: 0.16 } })) };
   const view = { me: 1, watch: 1, chars: [{ style: { form: 'needle', power: 0 } }, { style: { form: 'ball', power: 0 } }], camera: { matrixWorld: { elements: [1, 0, 0] } } };
-  const hear = (e: object): string[] => { heard = []; sound.hear(e, match, view); return heard.map(([name]) => name); };
+  const hear = (e: object): string[] => { heard = []; sound.hear(e, match, view); sound.update('fight', 0, 0, 0, false, false); return heard.map(([name]) => name); };
   assert.deepEqual(hear({ type: 'shoot', id: 0, pos: at(0), look: LOOK.normal }), ['crack']); // Straight Answer has a shot of its own
   assert.deepEqual(hear({ type: 'shoot', id: 1, pos: at(0), look: LOOK.unlucky }), ['shot']);
   sound.lastShot = [];
   assert.deepEqual(hear({ type: 'shoot', id: 1, pos: at(0), look: LOOK.lucky }), ['shot', 'lucky']);
   assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'clink']);
   assert.deepEqual(hear({ type: 'hit', id: 1, by: 0, pos: at(0), damage: 45 }), ['hit', 'heavy']);
-  // Pellets that hit together are one tick, and one's own heavy hit goes before those of others.
+  // One's own heavy hit goes before those of others.
   sound.ctx.currentTime = 1;
-  assert.deepEqual([1, 2, 3].flatMap(() => hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 50 })), ['hit', 'heavy', 'clink', 'hit', 'heavy', 'hit', 'heavy']);
-  const [, [, , mine]] = heard;
+  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 50 }), ['heavy', 'hit', 'clink']);
+  const [[, , mine]] = heard;
   hear({ type: 'hit', id: 0, by: 0, pos: at(0), damage: 50 });
   assert.ok(mine > heard[1][2]);
-  sound.ctx.currentTime = 1.1;
-  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit', 'clink']);
-  sound.ctx.currentTime = 1.16; // a pellet that comes a little later
-  assert.deepEqual(hear({ type: 'hit', id: 0, by: 1, pos: at(0), damage: 25 }), ['hit']);
   // A piano is as loud for whoever is below when it falls as when it hangs, although it falls from 6 m.
   assert.deepEqual(hear({ type: 'effect', card: 'piano', id: 0, pos: at(0), to: at(6) }), ['pianoHangs']);
   const [[, hangs]] = heard;

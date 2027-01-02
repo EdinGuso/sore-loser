@@ -61,9 +61,15 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   expect(score[0] + score[1]).toBe(1);
   await expect(tom.locator('#endScore')).toHaveText(`Final score ${score[0]} : ${score[1]}`);
   await expect(mia.locator('#endScore')).toHaveText(`Final score ${score[1]} : ${score[0]}`);
+  const won = await host.locator('#awards .award').allTextContents();
+  expect(won.length).toBeGreaterThan(0);
+  for (const page of [mia, tom]) await expect(page.locator('#awards .award')).toHaveText(won);
   const rows = await host.evaluate<Row[]>('game.lobby.play.tally.rows');
   expect((await cells(host)).sort()).toEqual(rows.map((r) => `${r.outs} ${Math.round(r.damage)} ${Math.round(hitRate(r) * 100)}%`).sort());
   await expect.poll(() => cells(mia)).toEqual(await cells(host));
+  const nicknames = await host.locator('#podium i').allTextContents();
+  expect(new Set(nicknames).size).toBe(4);
+  for (const page of [mia, tom]) await expect(page.locator('#podium i')).toHaveText(nicknames);
 
   for (const page of [host, mia, tom]) await page.click('#rematch');
   await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');

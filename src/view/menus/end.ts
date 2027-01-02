@@ -8,6 +8,7 @@ import { $, draw, fitting, make, miniCards } from '../hud/hud.ts';
 import type { Hud } from '../hud/hud.ts';
 import { symbol } from '../symbols.ts';
 import type { SymbolId } from '../symbols.ts';
+import { nicknames } from './nicknames.ts';
 
 /** The symbol and the sentence of an award, by its title in src/sim/match/tally.ts. */
 const AWARDS: Record<AwardTitle, [SymbolId, (n: string) => string]> = {
@@ -17,14 +18,19 @@ const AWARDS: Record<AwardTitle, [SymbolId, (n: string) => string]> = {
   'Sharp Eye': ['see', (n) => t('{n} of all shots hit', { n })],
   'Bullet Rain': ['ammo', (n) => t('{n} bullets fired', { n })],
   Sponge: ['health', (n) => t('took {n} damage', { n })],
-  'Sore Loser': ['cards', (n) => t('most cards: {n}', { n })],
+  'Own Goal': ['ownHit', (n) => t('{n} damage to themselves', { n })],
+  'One Punch': ['push', (n) => t('{n} damage with one hit', { n })],
+  Pacifist: ['peace', (n) => t('only {n} damage dealt', { n })],
+  'Sore Loser': ['sulk', (n) => t('{n} damage, and still lost', { n })],
 };
 const COLUMNS: [SymbolId, Plain][] = [['onKnockOut', 'Knock-outs'], ['damage', 'Damage'], ['see', 'Hits'], ['cards', 'Cards']];
 
 /** Awards and numbers of a finished match. rows: null while a guest still waits for them. */
 export function showResults(m: Match, me: number, names: string[], rows: Row[] | null, hud: Hud): void {
-  const mine = m.players[me].team;
-  $('awards').replaceChildren(...(rows ? awards(rows, m.players.map((p) => p.cards.length), m.players.map((p) => m.score[p.team] < m.score[1 - p.team])) : []).map((a, i) => {
+  const mine = m.players[me].team, nicks = nicknames(m.players.map((p) => p.cards)).map((n) => t(n));
+  // Where they stand on the podium changes with every picture, see renderPodium in src/view/match/view.ts.
+  $('podium').replaceChildren(...m.players.map(({ id, team }) => make('div', team === mine ? 'me' : 'foe', '', make('b', id === me ? 'own' : '', names[id]), make('i', '', nicks[id]))));
+  $('awards').replaceChildren(...(rows ? awards(rows, m.rules, m.score, m.fight) : []).map((a, i) => {
     const [sign, say] = AWARDS[a.title], n = a.title === 'Sharp Eye' ? percent(Math.round(a.value * 100)) : num(Math.round(a.value)), text = say(n);
     const box = make('div', `award ${m.players[a.id].team === mine ? 'me' : 'foe'}`), top = draw('div', '', symbol(sign));
     box.style.setProperty('--i', String(i));
@@ -40,7 +46,7 @@ export function showResults(m: Match, me: number, names: string[], rows: Row[] |
   titles.append(make('th'), ...COLUMNS.map(([sign, name]) => { const th = draw('th', '', symbol(sign), make('span', 'hush', t(name))); th.title = t(name); return th; }));
   $('table').replaceChildren(titles, ...order.map((id) => {
     const p = m.players[id], r = rows?.[id], tr = make('tr', `${hud.skin(id) === ME ? 'me' : 'foe'}${id === me ? ' self' : ''}`), who = make('td'), cards = make('td');
-    who.append(hud.head(id), make('b', id === me ? 'own' : '', names[id]));
+    who.append(hud.head(id), make('div', '', '', make('b', id === me ? 'own' : '', names[id]), make('i', '', nicks[id])));
     const minis = miniCards(p);
     cards.style.setProperty('--size', fitting(minis.length, m.players.length > 4 ? 30000 : 55000, 62));
     cards.append(...minis);
