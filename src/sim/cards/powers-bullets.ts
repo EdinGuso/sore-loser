@@ -70,7 +70,10 @@ export function comeBack(m: Match, b: Bullet): boolean {
   if (!p.alive) return false;
   if (len(way) < POWER.backCatch) {
     if (p.stats.one && b.look !== LOOK.paid) p.reloadT = 0; // its only bullet is back, so there is nothing left to reload
-    if (p.reloadT <= 0) p.ammo = Math.max(p.ammo, Math.min(p.stats.ammo, p.ammo + 1)); // with Loyalty Card there can be more
+    if (p.reloadT <= 0) {
+      if (p.ammo <= 0) p.fx.again = 1;
+      p.ammo = Math.max(p.ammo, Math.min(p.stats.ammo, p.ammo + 1)); // with Loyalty Card there can be more
+    }
     return true;
   }
   b.vel = scale(norm(add(scale(b.vel, 1 / speed), norm(way), 0.35)), speed);
