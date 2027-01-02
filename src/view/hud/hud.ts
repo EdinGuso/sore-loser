@@ -58,6 +58,8 @@ export class Hud {
   heat = 0;
   /** See Settings.hasBlocked. */
   hasBlocked = false;
+  /** See Settings.knowsFall. */
+  knowsFall = false;
   private last: Record<string, string> = {};
   private toastTimer = 0;
   private names: string[] = [];

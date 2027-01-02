@@ -169,6 +169,7 @@ export function frame(now: number): void {
     // Only a block of this person comes from here. When a bot helps out for a guest, the host tells of its blocks, see refresh.
     if (e.type === 'block' && e.id === play.me && mode === 'play' && !auto && !settings.hasBlocked) { settings.hasBlocked = hud.hasBlocked = true; saveSettings(settings); }
   }
+  if (hud.knowsFall && !settings.knowsFall) { settings.knowsFall = true; saveSettings(settings); }
   const { match, me } = play;
   if (auto && mode === 'play') {
     view.lens.yaw = match.players[me].yaw;
