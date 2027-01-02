@@ -48,7 +48,7 @@ export const DOES = {
   'Bounces of a bullet': 'Mermi sekme sayısı',
   'Bullets bounce': 'Mermiler seker',
   'Things it goes through': 'Delip geçme sayısı',
-  'Through cover and players': 'Siperleri ve oyuncuları delip geçer',
+  'Through cover, thin floors and players': 'Siperleri, ince zeminleri ve oyuncuları delip geçer',
   'Less damage behind each one': 'Her delişte hasar azalır',
   'Reach of an explosion': 'Patlama yarıçapı',
   'Bullets explode': 'Mermiler patlar',
