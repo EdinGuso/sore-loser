@@ -7,7 +7,7 @@ import { bonus, flightOf, fried, nap, pace, pays, ram, runTimers, shove, times, 
 import { clearance, echoOf, moonShot, pianoDrop, throwKept } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
 import { eye, centre, LOOK, MODE } from './state.ts';
-import type { Player, Cmd, Bullet } from './state.ts';
+import type { Player, Cmd, Bullet, Turn } from './state.ts';
 import { moveBody, fallCheck } from './body.ts';
 import { catchUp } from './bullets.ts';
 
@@ -69,7 +69,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   if (p.fireCd > 0) p.fireCd -= DT;
   if (p.reloadT > 0 && (p.reloadT -= DT) <= 0) {
     if (p.fireCd <= 0) p.fireCd = p.reloadT;
-    p.reloadT = 0;
+    p.reloadT = p.fx.again = 0;
     p.ammo = s.ammo;
     m.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
   }
@@ -79,10 +79,9 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
     const since = s.fireInterval - p.fireCd;
     p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
     if (s.sale && m.phase === 'fight') clearance(m, p);
-    if (s.retreat) p.jumpsLeft = Math.max(s.retreat, p.jumpsLeft);
     m.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
   } else if ((loaded || pays(p)) && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
-    shoot(m, p, dir);
+    shoot(m, p, dir, c.view && s.pierce ? turnOf(c.view, dir, flightOf(s.bulletSpeed) - len(way) / s.bulletSpeed) : null);
   }
   p.fireCd = Math.max(0, p.fireCd); // nobody saves up shots by waiting
   moonShot(m, p);
@@ -100,7 +99,9 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   }
 }
 
-export function shoot(m: Match, p: Player, dir: V3): void {
+const turnOf = ([yaw, pitch]: [number, number], dir: V3, at: number): Turn => ({ ...sub(v3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)), dir), at });
+
+export function shoot(m: Match, p: Player, dir: V3, turn: Turn | null): void {
   const s = p.stats, from = eye(p);
   let power = s.damage * bonus(p), size = s.bulletSize, look = LOOK.normal;
   if (s.vacuum) p.fx.vacs = (p.fx.vacs + 1) % POWER.vacuumEvery;
@@ -110,7 +111,7 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
     p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
   }
-  if (s.last && (p.ammo === 1 || s.ammo === 1)) {
+  if (s.last && ((p.ammo === 1 && !p.fx.again) || s.ammo === 1)) {
     if (s.ammo > 1) { // or both are in the values already, see statsFor
       power *= times(POWER.lastMore * s.ammo, s.last);
       size *= POWER.lastSize;
@@ -121,6 +122,10 @@ export function shoot(m: Match, p: Player, dir: V3): void {
   else { // Blank Cheque
     p.hp = Math.max(POWER.chequeStop, p.hp - POWER.chequeCost);
     look = LOOK.paid;
+    if (s.last && s.ammo === 1) { // only a loaded bullet is a Last Word, and with one bullet that is in the values
+      power /= times(POWER.lastMore, s.last);
+      size /= POWER.lastSize;
+    }
   }
   p.fireCd += s.fireInterval;
   const right = norm(v3(-dir.z, 0, dir.x));
@@ -132,7 +137,7 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     const b: Bullet = {
       id: ++p.shots * m.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
       damage: power, size, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
-      by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0,
+      by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0, turn,
     };
     const all = s.echo ? [b, echoOf(b, s)] : [b];
     if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });

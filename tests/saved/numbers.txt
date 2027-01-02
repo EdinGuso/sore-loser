@@ -78,6 +78,10 @@ config POWER oneDamage: 3.2
 config POWER oneMore: 0.07
 config POWER bloomMore: 2
 config POWER pierceDamage: 0.8
+config POWER pierceSide: 6.05
+config POWER pierceFloor: 2.1
+config POWER pierceRoom: 1.5
+config POWER pierceWalls: 100
 config POWER backAfter: 0.7
 config POWER backDamage: 1.3
 config POWER backCatch: 1.6
@@ -105,7 +109,7 @@ config POWER moodBelow: 0.5
 config POWER moodMore: 0.4
 config POWER lapHeal: 30
 config POWER lapMore: 0.3
-config POWER retreatMore: 0.35
+config POWER retreatMore: 0.55
 config POWER ghostTime: 3.5
 config POWER ghostBack: 0.25
 config POWER angleEvery: 8
@@ -418,7 +422,7 @@ card sniper more bulletSpeed: 1.6
 card sniper more damage: 0.6
 card sniper less rate: 0.55
 card sniper less gravity: 0
-card last: rare, at most Infinity, not with nothing
+card last: epic, at most Infinity, not with nothing
 card last plus last: 1
 card echo: epic, at most Infinity, not with nothing
 card echo plus echo: 0.5
@@ -428,7 +432,7 @@ card bounce more damage: 0.15
 card bounce.r: rare, at most Infinity, not with nothing
 card bounce.r plus bounces: 3
 card bounce.r more damage: 0.35
-card homing: rare, at most Infinity, not with nothing
+card homing: epic, at most Infinity, not with nothing
 card homing plus homing: 1
 card homing less bulletSpeed: 0.75
 card homing less damage: 0.92
@@ -453,8 +457,8 @@ card orbs less gravity: 0
 card back: epic, at most 1, not with nothing
 card back plus back: 1
 card back more damage: 0.1
-card pack: epic, at most Infinity, not with nothing
-card pack plus pack: 5
+card pack: rare, at most Infinity, not with nothing
+card pack plus pack: 3
 card pack more damage: 0.2
 card cling: epic, at most 1, not with nothing
 card cling plus cling: 1
@@ -607,11 +611,11 @@ ticket bounce.r: good bounces +3: Bullets bounce | good damage 35%: More damage
 ticket homing: good homing: Bullets follow the enemy | bad bulletSpeed 25%: Slower bullets | bad damage 8%: Less damage
 ticket boom: good blast 2.4 m: Bullets explode | flat blastJump: Your blast throws you too, and hurts a little | bad rate 15%: Shoot slower
 ticket boom.e: good blast 3.6 m: Bullets explode | good damage 30%: More damage | flat blastJump: Your blast throws you too, and hurts a little | bad rate 25%: Shoot slower
-ticket pierce: good pierce +2: Through cover and players | good damage 15%: More damage | bad pierce > damage 20%: Less damage behind each one
+ticket pierce: good pierce +2: Through cover, thin floors and players | good damage 15%: More damage | bad pierce > damage 20%: Less damage behind each one
 ticket bloom: good grow > damage 200%/s: Hits harder for each second in flight | bad damage 15%: Less damage
 ticket orbs: good damage 100%: More damage | good bulletSize 100%: Bigger bullets | flat straight: Bullets do not drop | bad bulletSpeed 60%: Slower bullets
 ticket back: good onMiss > comeBack: Missed bullets fly back | good comeBack > ammo +1: Catch them for ammo | good damage 10%: More damage
-ticket pack: good kids 5x: Small bullets fly off at every wall. They explode, stick or follow if yours do | good damage 20%: More damage | bad kids > damage only 50%: Less damage for each small one
+ticket pack: good kids 3x: Small bullets fly off at every wall. They explode, stick or follow if yours do | good damage 20%: More damage | bad kids > damage only 50%: Less damage for each small one
 ticket cling: good cling 4 s: Slime on walls explodes near enemies
 ticket vampire: good onHit > health 18%: Your hits heal you
 ticket vampire.r: good onHit > health 35%: Your hits heal you
@@ -650,7 +654,7 @@ ticket mood: good halfHealth > damage 40%, speed 20%: Below half health: harder,
 ticket glass: good damage 100%: More damage | bad health 25%: Less health
 ticket coin: flat coin > damage 2x or 0.5x: Every shot is a coin toss
 ticket lap: good cup > damage 30%, speed 15%: Win a fight: stronger in the next | good onKnockOut > health +30, reload: Knock out: heal and reload
-ticket retreat: good reload > speed 35%: Reloading: run faster | good reload > airJump: And jump again | good reload 10%: Faster reload
+ticket retreat: good reload > speed 55%: Reloading: run much faster | good reload 10%: Faster reload
 ticket box: flat cards 2x: 2 random common cards
 ticket sore: good onDown > ghost 3.5 s: Knocked out? Fight on as a ghost, once per fight | good ghost > onKnockOut, health 25%: Knock an enemy out as a ghost: alive again with 25% health | good damage 25%: More damage
 ticket one: good damage 3.2x: Enormous damage | good onHit > reload: A hit reloads at once | good reload 20%: Faster reload | bad ammo only 1: Only 1 bullet. Each one that does not fit adds 7% damage

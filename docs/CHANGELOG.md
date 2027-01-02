@@ -2,6 +2,22 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.44.0 (2027-01-02)
+
+- Through and Through goes through everything that stands up, from the side and, when it is small, from above, and through floors up to 2 m thick, from above and from below (owner). Before, only cover and glass let it through, so dominoes, drawers and slices of cheese stopped it, and nobody could see why. The number stays at two things with 20% less damage behind each.
+  A thing may be 6 m thick from the side. A floor needs room below it, or the ground of many arenas would be open too. Pieces of ground up to 6 m wide and deep are open from above, as in Chessboard. Larger ground and the high walls around the closed rooms of Occupied, Say Aaah and Hourglass stop it. Before, it flew out through those walls.
+- At each thing that it goes through, a bullet leaves its blast, its slime and its small ones, and flies on (owner). So whoever shoots Boom through the wall that they hide behind gets the blast on their own side, too. At people it leaves only the blast, as before.
+- Behind what was under the crosshair, a thing or a person, such a bullet flies on along the line of the crosshair (owner). Before, it went on along the line from the figure to that point: 10 m behind a wall that is 1 m away it was 12.3 m beside the crosshair, now less than 0.15 m.
+- Tactical Retreat gives no jump any more, and runs 55% faster while reloading instead of 35% (owner). With two of them, or with One and Done, somebody could stay in the air for good. This takes back the decision of 0.37.0 to leave it so. It was one of the two weakest common cards. The reload stays 10% faster.
+- One and Done: only cards for the reload shorten its reload, a faster gun does not (owner). This takes back a part of 0.37.0. Trigger Happy is still offered with it, because its bullets add damage, and after a hit, which loads the gun at once, the next shot comes sooner. The reload of the two together gets longer: 1.04 s instead of 0.80, 0.63 and 0.50 s with the common, rare and epic one.
+- Shots that are paid with health never get the damage or the size of Last Word, only a loaded last bullet does (owner). With One and Done, Last Word and Blank Cheque every shot was a huge one.
+- Last Word is offered to somebody with only one bullet, too (owner). It gives 1.5 times the damage and 3 times the size there, but after three Straight Answers it was hidden. This takes back the rest of a decision of 0.15.0.
+- Last Word with Loyalty Card or Boomerang Tax: a bullet that comes back into an empty gun is a normal one, until the gun has reloaded (owner, for Loyalty Card). Whoever hit with the last bullet from very near got it back at once, so every shot was a huge last one. With Boomerang Tax the same happened to guests beside a wall or aiming at the ground. With room for only one bullet it stays a last one.
+- Seeker and Last Word are epic now, with the same numbers. Family Pack is rare and has three small ones again instead of five (owner). The small ones still explode, stick and steer only when the bullets of the shooter do. Whoever has Family Pack carries three small ones, as its ticket says, not two.
+- An echo of Echo Chamber always starts in the same step, so with some cards one step (17 ms) later than before. Rounding decided about that step, and bullets of others jumped on the screen of guests.
+- Excuse Me is "Destur!" in Turkish and no longer "Yağlı Boya": porters shout that in a crowd, but here it only sounded like paint (owner).
+- `check:balance` plays 300 fights for each build instead of 120. With so few, the strongest build went over the limit by chance, 90.1% in place of 84.6%.
+
 ## 0.43.0 (2027-01-02)
 
 The numbers are in docs/research/bots.md and docs/research/arenas.md.

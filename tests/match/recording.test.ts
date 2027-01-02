@@ -14,7 +14,7 @@ function record(rules: Partial<Rules>, seed: number): Recording {
   while (m.phase !== 'matchOver') {
     // Some never choose, so that the time limit takes a card for them.
     for (const { id, chosen } of m.phase === 'pick' ? m.picks : []) if (chosen === null && m.phaseT > 0.5 * id && id !== 2) rec.pick(id, 1);
-    rec.step(bots.map((b, id) => ({ ...b.think(m, id), lag: id && seed % 7 })));
+    rec.step(bots.map((b, id) => ({ ...b.think(m, id), lag: id && seed % 7, view: id === 1 ? [(m.clock % 300) / 100, 0.1] : undefined })));
     m.events = [];
   }
   return JSON.parse(JSON.stringify(rec.save())) as Recording;

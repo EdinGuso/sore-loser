@@ -36,7 +36,7 @@ export const KINDS = {
   },
   last: {
     name: 'Last Word', text: 'Always finish your sentences.', color: '#ffc62e', group: 'gun', main: 'last',
-    rare: { plus: { last: 1 } },
+    epic: { plus: { last: 1 } },
   },
   echo: {
     name: 'Echo Chamber', text: 'You said it twice. You said it twice.', color: '#9ad0ff', group: 'gun', main: 'echo',
@@ -50,7 +50,7 @@ export const KINDS = {
   },
   homing: {
     name: 'Seeker', text: 'Bullets that hold a grudge.', color: '#c77dff', group: 'bullet', main: 'homing',
-    rare: { plus: { homing: 1 }, less: { bulletSpeed: 0.75, damage: 0.92 } },
+    epic: { plus: { homing: 1 }, less: { bulletSpeed: 0.75, damage: 0.92 } },
   },
   boom: {
     name: 'Boom', text: 'Also good for jumping.', color: '#ff4d6d', group: 'bullet', main: 'blast',
@@ -75,7 +75,7 @@ export const KINDS = {
   },
   pack: {
     name: 'Family Pack', text: 'Bring the kids.', color: '#ffa8c8', group: 'bullet', main: 'pack',
-    epic: { plus: { pack: 5 }, more: { damage: 0.2 } },
+    rare: { plus: { pack: 3 }, more: { damage: 0.2 } },
   },
   cling: {
     name: 'Clingy', text: 'Please do not go.', color: '#8be04a', group: 'bullet', main: 'cling', max: 1,

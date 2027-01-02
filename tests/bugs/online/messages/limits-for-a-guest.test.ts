@@ -48,7 +48,7 @@ test('a host keeps no more events than a guest takes, and its message arrives', 
 
 test('places far outside of the arena are ignored', () => {
   const o = online(0), good = o.host.save(), from = { ...good.players[0].pos };
-  const bullet = { id: 1, owner: 0, by: 0, pos: v3(0, 3999), vel: v3(), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0 };
+  const bullet = { id: 1, owner: 0, by: 0, pos: v3(0, 3999), vel: v3(), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, turn: null };
   let n = 50;
   const load = (s: object, e: GameEvent[] = []): GameEvent[] => { o.gs.receive({ t: 'st', g: 1, n: ++n, ack: 0, s: { ...good, ...s }, e }); return o.gs.apply(o.guest, DT); };
   load({});
