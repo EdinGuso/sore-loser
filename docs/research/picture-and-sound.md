@@ -130,23 +130,35 @@ How much of the time the picture flashes more than three times a second. Counted
 
 ### Much less flashing (the third step)
 
-Counted in the same way. Calm was measured in 0.41.0. The version that brought the third step draws normal and calm as before: no cell differed in four fights of 300 pictures, two with each.
+Counted in the same way, calm and much less always in the same fight. Family Pack, epic Boom, rare Rubber Rounds and epic Scatterbrain for everybody, 4 against 4. Normal and calm effects draw the same as before the third step: no cell differed in 24 films.
 
-| Cards, teams | Calm | Much less | Fights, calm and much less |
+| Arena | Calm | Much less | Fights |
 | --- | --- | --- | --- |
-| None, 1 against 1 | 1% (5) | 0% (3) | 9 and 6 |
-| None, 4 against 4 | 5% (6.5) | 1% (4) | 12 and 8 |
-| Boom and Rubber Rounds, 1 against 1 | 5% (7) | 0% (3) | 9 and 6 |
-| Boom and Rubber Rounds, 4 against 4 | 8% (9) | 3% (4) | 12 and 8 |
-| Family Pack, epic Boom, rare Rubber Rounds, epic Scatterbrain, 4 against 4 | 65% (16) | 16% (8.5) | 12 and 12, the same fights |
+| Market Day | 40% (9.5) | 16% (7) | 3 |
+| Chessboard | 52% (12.5) | 12% (6) | 3 |
+| Crossing | 80% (14) | 0% (2.5) | 3 |
+| Going Up | 86% (16) | 14% (6) | 3 |
+| These four together | 65% (16) | 11% (7) | 12 |
+| The Wave | 83% (17) | 44% (5.5) | 2 |
+| Say Aaah | 98% (20) | 39% (7) | 2 |
+| Belly Flop | 94% (18.5) | 33% (13) | 1 |
+| The Cat | 78% (13.5) | 24% (12.5) | 2 |
+| Pyramid | 36% (14) | 22% (8) | 1 |
+| Laundry Day | 61% (10) | 21% (11) | 2 |
+| Who Ate the Middle? | 85% (16.5) | 19% (7) | 2 |
+| Cheese | 66% (16) | 5% (4.5) | 2 |
+| Flamingo Crossing | 37% (12.5) | 3% (4) | 2 |
+| Lemon Jelly, 2 against 2 | 3% (4) | 0% (1) | 1 |
 
-- The goal was never more than three a second in the first four rows and less than 5% of the time in the last one. Both were missed, so it is not called "almost none".
-- Nearly grey bullets had 6.5% in the last row, in other fights, but on a bright floor nobody could tell whose they were.
-- Explosions have a rim that covers what is behind it, because without it nobody saw them on a bright floor. In the same fights that is 16 in place of 13%, and nearly all of it is in Market Day: 35 in place of 25%.
-- The first four rows were measured just before the explosions got that rim. In a check of their own, Boom and Rubber Rounds at 4 against 4 had the same with and without it.
-- What is left comes mostly from bullets and what flies with them. Explosions that were painted over a white floor in place of adding light made it worse: 33%.
+- So the four usual arenas are not the worst ones. With 1 or 2 fights a number can be off by 10 points and more. In The Wave a part of the stand moves through the place of the camera, also without a fight, so a part of its number is the arena. 35 arenas were not measured.
+- No fight was worse than with calm effects: 46 pairs, 11 of them with the version after it, in which Family Pack has three small bullets and each player can have 400 bullets in the air. There, one fight for each of the four usual arenas: 66 with calm effects and 10% with much less flashing, and when all eight have 15 cards for many bullets 83 and 40% (three arenas).
+- Ordinary fights, without cards and with Boom and Rubber Rounds, one or two fights for each of the seven arenas named above this part: 14 of 15 never had more than three a second, the other one (Chessboard, Boom and Rubber Rounds) for 9% of the time, at most 4.
+- The goal was less than 5% of the time in the four usual arenas and never more than three a second in ordinary fights. Both were missed, so it is not called "almost none".
+- Dull bullets are dark spots in front of a bright sky: in Market Day 35% with them, in one of three fights more than with calm effects. So they are lighter where the sky is bright. Lighter ones everywhere would be wrong: in Going Up 30 and 51% in place of 0.
+- Nearly grey bullets flashed less, but on a bright floor nobody could tell whose they were. Explosions have a rim that covers what is behind it, because without it nobody saw them on a bright floor.
 - With the own view every turn counts as well, so it is not in the table. Whoever is thrown by lift pads again and again, without cards, is above three a second nearly all the time: in Under the Bed 86% with much less flashing and 96% with calm effects, in Occupied 92 and 94% (2 fights each, with an earlier look of the bullets). Without any rings it is 82 and 89% in Under the Bed: the view that jumps is the cause.
-- Not measured with much less flashing in its last look: the cards with Clingy, Family Pack at 1 against 1, Occupied, and the own view in ordinary fights.
+- Not measured with much less flashing in its last look: the cards with Clingy, Family Pack at 1 against 1, Occupied, red flashes, and the own view in ordinary fights.
+- The program counts flashes of known speed right. Things that fly by it can count too often or miss.
 
 ## Build-up of a match
 
