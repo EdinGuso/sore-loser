@@ -51,6 +51,14 @@ test('a bullet that comes back while others are in the gun changes nothing', () 
   assert.equal(p.fx.again, 0);
 });
 
+test('a bullet of Boomerang Tax that is caught while others are in the gun changes nothing', () => {
+  const m = fight([['last', 'back']]), [p] = m.players;
+  p.ammo = 2;
+  hit(m, 0, { pos: v3(0, 20, 1), back: 2 });
+  wait(m);
+  assert.deepEqual([p.ammo, p.fx.again], [3, 0]);
+});
+
 test('a knock-out with Victory Lap and the way back as a ghost load the gun anew', () => {
   for (const [cards, out] of [[['last', 'loyal', 'lap'], 1], [['last', 'loyal', 'sore'], 0]] as [CardId[], number][]) {
     const m = fight([cards, []], { teams: [0, 1, 1] }), [p] = m.players;
