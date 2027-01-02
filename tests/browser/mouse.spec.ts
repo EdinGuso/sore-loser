@@ -248,6 +248,22 @@ test('the mouse and full screen: one Escape ends both, and GO ON brings both bac
   await is(page, 'caught', 'full screen again');
 });
 
+// Bug (2027-01-02): the board of the card before was still there, so it looked as if the new one was chosen already.
+test('the mouse is not caught for a moment when the next starting card comes behind the pause', async ({ page }) => {
+  await page.addInitScript(MOUSE);
+  await host(page);
+  await page.evaluate('game.ROUND.revealNext = 3, game.lobby.fill(4), game.lobby.setOptions({ startCards: 2 })');
+  await page.click('#go');
+  await page.waitForFunction('game.match.phase === "pick" && game.match.phaseT > 0.5');
+  await page.keyboard.press('1');
+  await page.waitForFunction('catches === 1 && !document.pointerLockElement'); // at the board of eight, and from now on the browser gives it back without a click
+  await escape(page);
+  expect(await mode(page)).toBe('paused');
+  const catches = await page.evaluate('catches');
+  await page.waitForFunction('game.mode === "play" && game.match.phase === "pick" && game.match.phaseT > 0.3');
+  expect([await mouse(page), await page.evaluate('catches')]).toEqual(['free', catches]);
+});
+
 test('the mouse of a host and a guest: cards behind the pause, another window, leaving, and the end', async ({ page, browser }) => {
   const mia = await (await browser.newContext()).newPage(), errors = watch(page, mia);
   const both = async (want: Mouse, where: string): Promise<void> => { for (const [p, who] of [[page, 'host'], [mia, 'guest']] as const) await soon(p, want, `${who}: ${where}`); };

@@ -95,7 +95,7 @@ export function updatePhase(again = false): void {
     if (p === 'countdown' && !again) announce(match, { view, hud, sound }, names);
     if (again && picking()) pick.show(match, me, names, choose);
     else if (p === 'pick') {
-      if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
+      if (mode === 'paused' && canPick()) { $('pick').hidden = true; show('play'); } // online the time to pick runs on, behind a pause nobody would see it. Hidden: see `choosing`
       sound.deal(pick.show(match, me, names, choose));
       if (pointing()) { input.clear(); holdMouse(); }
     }
