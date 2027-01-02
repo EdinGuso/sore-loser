@@ -8,6 +8,9 @@ import type { Match } from './match.ts';
 import { MODE, LOOK, solid, centre, FAR, hitRadius } from './state.ts';
 import type { Bullet, Player } from './state.ts';
 
+/** How far from its middle a bullet hits walls. Thicker than 0.5 would miss some, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through. maker: size of that player. */
+export const thick = (size: number, maker: number): number => Math.min(0.35, size * 0.6, 0.45 * maker);
+
 /** Glass loses health. Only the host decides, so a guest sees it break a moment later. */
 export function chip(m: Match, pane: Box, damage: number, pos: V3): void {
   if (!pane.glass || m.predict) return;
@@ -49,9 +52,6 @@ export function catchUp(m: Match, b: Bullet): boolean {
   others.forEach((p, i) => Object.assign(p, now[i]));
   return flying;
 }
-
-/** How far from its middle a bullet hits walls. Thicker than 0.5 would miss some, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through. maker: size of that player. */
-export const thick = (size: number, maker: number): number => Math.min(0.35, size * 0.6, 0.45 * maker);
 
 export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = m.boxesAt(clock), part = flow(m, b);
