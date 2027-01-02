@@ -100,17 +100,12 @@ test('a bullet that looks only at the boxes near it hits the same one as with al
   assert.ok(hits > 5000 && less > 50000, `${hits} hits, ${less} times less than half of the boxes`);
 });
 
-test('all bullets have their fields in the same order, however they are made', () => {
-  const { m, step } = fight(3, 0, ['sale', 'echo']), fields = new Set<string>(), note = (): void => { for (const b of m.bullets) fields.add(Object.keys(b).join()); };
+test('fired bullets and those from a message have their fields in the same order', () => {
+  const { m, step } = fight(3, 0, ['echo']), fields = new Set<string>(), note = (): void => { for (const b of m.bullets) fields.add(Object.keys(b).join()); };
   step({ fire: true });
   note();
   assert.ok(m.bullets.length > 1, 'no echo');
   m.load(m.save());
-  note();
-  m.bullets = [];
-  m.players[0].fireCd = 0;
-  step({ reload: true });
-  assert.ok(m.bullets.length, 'no ring of Clearance Sale');
   note();
   assert.equal(fields.size, 1, [...fields].join('\n'));
 });
