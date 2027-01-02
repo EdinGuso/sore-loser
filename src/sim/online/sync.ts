@@ -45,8 +45,10 @@ const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the h
 export const MOST_EVENTS = 2000;
 export const EVENTS_PER_PICTURE = 200;
 export const MOST_PER_PICTURE = 1000;
-/** Kinds that come in large numbers and are cheap to show. Only these may be more than EVENTS_PER_PICTURE: a hundred deaths in one picture already stop the page for a moment. */
-const OFTEN: GameEvent['type'][] = ['explode', 'impact', 'bounce', 'hit'];
+/** What only flashes up for a moment. It goes first when too many events wait, see newest. */
+const FLASHES: GameEvent['type'][] = ['explode', 'impact', 'bounce', 'reflect'];
+/** What comes in large numbers and is cheap to show. Only this may be more than EVENTS_PER_PICTURE: a hundred deaths or pianos in one picture already stop the page for a moment. */
+const often = (e: GameEvent): boolean => FLASHES.includes(e.type) || e.type === 'hit' || e.type === 'glass' || (e.type === 'effect' && e.card !== 'piano');
 export const MOST_KEYS = 8000;
 const APART = 10, AROUND = 20; // steps. Hardly anything happens to a player twice in less than the first. The same event comes up to the second earlier or later at the host
 const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
@@ -87,11 +89,15 @@ function validEvent(e: GameEvent | null, players: number): boolean {
   return !!e && Object.hasOwn(ONLY_HOST, e.type) && Object.entries(e).every(([k, x]) => k === 'type' || good[k as Fields<GameEvent>]?.(x));
 }
 
-/** The newest ones, if there are too many. The last start of a fight stays, because the picture of the whole fight begins with it. */
+/**
+ * If there are too many, first those go that only flash up for a moment, the oldest first: never a hit or a death before them. Then the oldest of the
+ * others, but the last start of a fight stays, because the picture of the whole fight begins with it.
+ */
 function newest(events: GameEvent[]): GameEvent[] {
-  if (events.length <= MOST_EVENTS) return events;
-  const from = events.length - MOST_EVENTS + 1;
-  return [...events.slice(0, from).filter((e) => e.type === 'fightStart').slice(-1), ...events.slice(from)];
+  let spare = events.length - MOST_EVENTS;
+  if (spare <= 0) return events;
+  const kept = events.filter((e) => spare <= 0 || !FLASHES.includes(e.type) || !spare--), from = kept.length - MOST_EVENTS + 1;
+  return spare ? [...kept.slice(0, from).filter((e) => e.type === 'fightStart').slice(-1), ...kept.slice(from)] : kept;
 }
 
 /** The host's side of one guest. */
@@ -297,7 +303,7 @@ export class GuestSync {
     this.glide(dt);
     const m = this.state;
     let n = 0, others = 0;
-    while (n < this.remote.length && n < MOST_PER_PICTURE && (OFTEN.includes(this.remote[n].type) || ++others <= EVENTS_PER_PICTURE)) n++;
+    while (n < this.remote.length && n < MOST_PER_PICTURE && (often(this.remote[n]) || ++others <= EVENTS_PER_PICTURE)) n++;
     const e = this.remote.splice(0, n); // the rest comes in the next pictures
     this.state = null;
     if (m) {
