@@ -130,10 +130,12 @@ export const BODY_LOOKS = {
       w.add(pole, 'tube', [0.022, 1.25, 0.022], [0, 0.5, 0], { color: WOOD });
       let at: THREE.Object3D = group(pole, 0, 0.88, 0);
       for (let i = 0; i < 3; i++) { const part = group(at, i ? 0.2 : 0, 0, 0); w.add(part, 'box', [0.21, 0.36, 0.025], [0.1, 0, 0], { color: WHITE, glow: 0.35 }); cloth.push(part); at = part; }
+      let wave = 0;
       w.moves.push((s) => {
         const busy = s.p.reloadT > 0;
+        wave += s.dt * (busy ? 16 : 5);
         pole.rotation.z = busy ? sin(s.time * 15) * 0.55 : 0.12;
-        cloth.forEach((part, i) => { part.rotation.y = sin(s.time * (busy ? 16 : 5) - i * 1.1) * 0.35; });
+        cloth.forEach((part, i) => { part.rotation.y = sin(wave - i * 1.1) * 0.35; });
       });
     });
     for (let i = 0; i < c.n; i++) w.add(w.body, 'box', [0.13, 0.17, 0.03], [-0.08 + i * 0.16, -0.38, -0.55], { color: i ? RED : '#4dabff', turn: [-0.7, 0, 0], glow: 0.4 });

@@ -115,6 +115,7 @@ export class Cat {
   private last: { rests: number; f: number } = { rests: 9, f: 0 };
   private quiet = QUIET / 2;
   private happy = 0;
+  private sway = 0; // how far the tail has swung
 
   constructor(scene: THREE.Scene) {
     this.paint.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * .16;'); };
@@ -249,8 +250,8 @@ export class Cat {
       const s = i ? 1 : -1, twitch = Math.sin(time * 1.3 + i * 2.2) > 0.985 ? Math.sin(time * 40) * 0.14 * shake : 0;
       e.rotation.set(-0.35 * tense, 0, -s * (0.32 + 0.5 * tense) + twitch);
     });
-    const swing = tense && !calm ? 6 : 1.5;
-    this.tail.bend([0, 1, 2, 3, 4, 5].map((i) => { const u = i / 5, a = Math.sin(time * swing - u * 2.6) * u; return new THREE.Vector3(11 + u * 6 + Math.sin(u * 5) * 1.5 + a * 3.4, -8 + u * 27, -18 - u * 2 + a); }));
+    this.sway += dt * (tense && !calm ? 6 : 1.5);
+    this.tail.bend([0, 1, 2, 3, 4, 5].map((i) => { const u = i / 5, a = Math.sin(this.sway - u * 2.6) * u; return new THREE.Vector3(11 + u * 6 + Math.sin(u * 5) * 1.5 + a * 3.4, -8 + u * 27, -18 - u * 2 + a); }));
     this.paws.forEach(({ box, mid, at, arm, shade, plate }, i) => {
       const { y } = box.move!, rise = warn * (0.75 + 0.12 * wiggle), s = i ? 1 : -1;
       at.position.set(mid.x + wiggle * 0.16, mid.y + y * f + rise, mid.z);
