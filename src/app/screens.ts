@@ -11,7 +11,7 @@ import { arenaName, t } from '../words/words.ts';
 import type { Plain } from '../words/words.ts';
 import { range, settings } from './setup.ts';
 import { input } from './controls.ts';
-import { showPencil, showAddress } from './settings-panel.ts';
+import { applyFlashing, showPencil, showAddress } from './settings-panel.ts';
 import { lobby, showOptions, showLobby, join, showLetters } from './lobby-screen.ts';
 import { play, picking, canPick } from './loop.ts';
 
@@ -32,6 +32,7 @@ let counted = 0; // when a click last counted, in milliseconds
 export function show(m: Mode): void {
   mode = m;
   document.body.dataset.mode = m;
+  applyFlashing();
   for (const id of ['menu', 'join', 'message', 'lobby', 'end'] as const) $(id).hidden = m !== id;
   $('pause').hidden = m !== 'paused';
   $('hud').hidden = m !== 'play' && m !== 'paused';
@@ -40,8 +41,8 @@ export function show(m: Mode): void {
   if (m !== 'play' && m !== 'paused') { fullAgain = false; showFull(); }
   if (m !== 'lobby' && !$('options').hidden) showOptions(false);
   if (m === 'menu') showPencil();
-  if (m === 'join') { $('joinFlash').hidden = settings.flashSeen; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
-  if (!settings.flashSeen && (m === 'menu' || m === 'join')) { settings.flashSeen = true; saveSettings(settings); }
+  if (m === 'join') { $('joinFlash').hidden = settings.knowsFlashing; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
+  if (!settings.knowsFlashing && (m === 'menu' || m === 'join')) { settings.knowsFlashing = true; saveSettings(settings); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') { pausedAt = performance.now(); showPause(); }
   if (m === 'end') {

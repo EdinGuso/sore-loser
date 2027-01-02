@@ -135,8 +135,8 @@ test('the settings fit into small windows, in both languages, also with a large 
         const panel = document.querySelector('#settings'), box = panel.getBoundingClientRect(), out = (r, a) => r.left < a.left - 1 || r.top < a.top - 1 || r.right > a.right + 1 || r.bottom > a.bottom + 1;
         return [...(out(box, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }) ? ['panel'] : []), ...[...panel.querySelectorAll('*')].filter((e) => out(e.getBoundingClientRect(), box)).map((e) => e.id || e.textContent || e.tagName)];
       })()`), { message: `${language}, ${mode}, ${width} x ${height}` }).toEqual([]);
-      // Bug (2027-01-01): with the rows closer together the two switches touched each other.
-      expect(await page.evaluate(`{ const [a, b] = ['full', 'calm'].map((id) => document.getElementById(id).getBoundingClientRect()); (b.top - a.bottom) / a.height }`), 'room between the switches').toBeGreaterThan(0.15);
+      // Bug (2027-01-01): with the rows closer together the two switches touched each other. The lower one is three buttons now.
+      expect(await page.evaluate(`{ const [a, b] = ['#full', '[data-flashing]'].map((x) => document.querySelector(x).getBoundingClientRect()); (b.top - a.bottom) / a.height }`), 'room between the switches').toBeGreaterThan(0.15);
       if (mode === 'lobby') for (const below of ['#go', '#openOptions']) await page.click(below, { trial: true, timeout: 5000 }); // not under the panel
     }
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -163,7 +163,7 @@ test('the longer the pause, the more is drawn on the sleeping face, until it is 
   expect(await lines()).toBe(0);
   // With calm effects nothing moves, so all of it is there at once.
   await page.click('#pause [data-panel=settings]');
-  await page.click('#calm');
+  await page.click('[data-flashing="1"]');
   await page.clock.runFor(100);
   expect([await lines(), await pen()]).toEqual([7, done]);
   expect(errors).toEqual([]);
@@ -236,7 +236,7 @@ test('options, teams and personal settings take effect and are remembered', asyn
   await openFrozen(page);
   await page.fill('#name', '<b>Kim\u202e</b>');
   await page.click('[data-panel=settings]');
-  await page.click('#calm');
+  await page.click('[data-flashing="1"]');
   await page.fill('#music', '40');
   // The crosshair beside the slider is as large as the one in the fight.
   const arm = (where: string): Promise<number> => page.evaluate(`document.querySelector('${where} i').getBoundingClientRect().height`), normal = await arm('.setting .cross');
@@ -313,12 +313,37 @@ test('options, teams and personal settings take effect and are remembered', asyn
 
   await page.reload();
   await expect(page.locator('#name')).toHaveValue('<b>Kim</b>');
-  await expect(page.locator('#calm')).toBeChecked();
+  await expect(page.locator('[data-flashing="1"]')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate("['volume', 'effects', 'music', 'crosshair'].map((id) => document.getElementById(id).value)")).toEqual(['50', '100', '40', '150']);
   await page.click('#play');
   await expect(page.locator('.jaw li:not(.free)')).toHaveCount(4);
   await expect(page.locator('#opt-rounds')).toHaveValue('4');
   expect(errors).toEqual([]);
+});
+
+test('the fight behind the start screen does not flash while the note says that the game does, and then comes what was chosen', async ({ page }) => {
+  const steps = (): Promise<boolean[]> => page.evaluate('[game.view.fx, game.hud].flatMap(({ calm, dim }) => [calm, dim])'), note = page.locator('#flashNote');
+  await openFrozen(page);
+  await expect(note).toBeVisible();
+  expect(await steps()).toEqual([true, true, true, true]);
+  await page.click('[data-panel=settings]');
+  await page.fill('#music', '40');
+  expect(await steps(), 'while somebody looks for it').toEqual([true, true, true, true]);
+  for (const [i, step] of [[1, [true, false]], [0, [false, false]], [2, [true, true]]] as const) {
+    await page.click(`[data-flashing="${i}"]`);
+    await expect(note).toBeHidden();
+    expect(await steps()).toEqual([...step, ...step]);
+    await expect(page.locator('body')).toHaveClass(i ? /calm/ : /^$/);
+  }
+  await page.reload();
+  expect(await steps()).toEqual([true, true, true, true]);
+  await expect(page.locator('[data-flashing="2"]')).toHaveAttribute('aria-pressed', 'true');
+  // Whoever goes on without choosing sees the match as it always was.
+  await page.evaluate('localStorage.clear()');
+  await page.reload();
+  await expect(note).toBeVisible();
+  await play(page);
+  expect(await steps()).toEqual([false, false, false, false]);
 });
 
 // A letter that a font does not have comes from the next font in the list, and then its width changes with that one.

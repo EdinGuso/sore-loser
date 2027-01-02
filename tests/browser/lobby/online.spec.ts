@@ -220,16 +220,16 @@ test('the card pick shows up when the pause is open online', async ({ page }) =>
 // Bug (2026-12-31): the note was only on the start screen, but counted as read with every page that was opened.
 test('whoever comes by a link is warned about the flashes too, and can open the settings there', async ({ page, browser }) => {
   await host(page);
-  const mia = await guest(browser, page), note = mia.locator('.flashNote:visible'), warned = (): Promise<unknown> => mia.evaluate('JSON.parse(localStorage.getItem("sore-loser")).flashSeen');
+  const mia = await guest(browser, page), note = mia.locator('.flashNote:visible'), warned = (): Promise<unknown> => mia.evaluate('JSON.parse(localStorage.getItem("sore-loser")).knowsFlashing');
   await expect(mia.locator('#join')).toBeVisible();
   await expect(note).toContainText('This game flashes and shakes');
   expect(await warned()).toBe(true);
   await mia.click('#join [data-panel=settings]');
   await expect(note).toHaveCount(0); // the settings lie there now
-  await mia.check('#calm');
+  await mia.click('[data-flashing="2"]');
   await mia.keyboard.press('Escape');
   await expect(mia.locator('#settings')).toBeHidden();
-  await expect(note).toHaveCount(0); // calm was what it is about
+  await expect(note).toHaveCount(0); // this was what it is about
   await mia.click('#joinGo');
   await expect(mia.locator('#ready')).toBeVisible();
   // On the start screen as before, once.
