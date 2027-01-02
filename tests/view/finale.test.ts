@@ -61,15 +61,16 @@ function film(m: Match, me: number, { calm = false, firstPerson = false, each = 
 test('the camera stays a moment, flies for a second and then stands in front of the winner', () => {
   for (const [me, firstPerson] of [[0, false], [0, true], [1, false]] as const) {
     const m = won(), { pos, yaw } = m.players[0], before = film(m, me, { firstPerson });
-    const at: THREE.Vector3[] = [];
+    const at: THREE.Vector3[] = [], beside: number[] = []; // degrees between the middle of the picture and the winner
     let air = -1;
-    film(m, me, { firstPerson, each: (lens, t) => { at.push(lens.cam.position.clone()); if (t < 0.29) assert.equal(lens.air, 0); if (t > 1.31 && air < 0) air = lens.air; } });
+    film(m, me, { firstPerson, each: (lens, t) => { at.push(lens.cam.position.clone()); if (t > 0.35) beside.push(THREE.MathUtils.radToDeg(lens.cam.getWorldDirection(new THREE.Vector3()).angleTo(new THREE.Vector3(pos.x, pos.y + 0.75, pos.z).sub(lens.cam.position)))); if (t < 0.29) assert.equal(lens.air, 0); if (t > 1.31 && air < 0) air = lens.air; } });
     assert.equal(air, 1);
     assert.ok(at[0].distanceTo(at[16]) < 0.01 && at[17].distanceTo(at.at(-1)!) > 2, 'it has not moved');
+    assert.ok(beside.every((x) => x < 50 || x <= beside[0] + 1), `the winner leaves the picture: ${beside.map(Math.round)}`);
     for (let i = 1; i < at.length; i++) assert.ok(at[i].distanceTo(at[i - 1]) < 1.5, `a jump of ${at[i].distanceTo(at[i - 1])} m`);
     const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), to = before.cam.position.clone().sub(new THREE.Vector3(pos.x, pos.y + 0.75, pos.z)), look = before.cam.getWorldDirection(new THREE.Vector3());
     assert.ok(to.length() > 2 && to.length() < 4.5 && to.clone().normalize().dot(ahead) > 0.6, 'not in front');
-    assert.ok(look.dot(to.normalize()) < -0.99, 'it does not look at the winner');
+    assert.ok(look.dot(to.normalize()) < -0.97, 'it does not look at the winner');
   }
 });
 

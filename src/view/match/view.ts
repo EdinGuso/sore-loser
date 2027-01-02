@@ -312,10 +312,11 @@ export class View {
     this.camera.updateMatrixWorld();
     const star = !menu && finale?.flies ? finale.id : null, shown = this.spots[star ?? this.watch]; // the winner of the match, while the camera is on its way to them or there
     $('tags').hidden = star !== null;
+    this.crowd.eye = star === null ? null : this.camera.position;
 
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
-      const hide = !menu && (star !== null ? (p.id === star ? this.camera.position.distanceTo(spot) < 0.2 + 0.9 * p.stats.size : covers(this.camera.position, spot, p.stats.size)) : p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
+      const hide = !menu && (star !== null ? (p.id === star ? this.camera.position.distanceTo(spot.clone().setY(spot.y + BODY.height * p.stats.size * 0.5)) < 0.15 + p.stats.size : covers(this.camera.position, spot, p.stats.size)) : p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && covers(this.camera.position, spot, p.stats.size));
       let foe: THREE.Vector3 | null = null;

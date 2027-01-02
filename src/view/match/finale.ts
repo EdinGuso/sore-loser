@@ -6,8 +6,12 @@ import { solid } from '../../sim/match/match.ts';
 import type { Match } from '../../sim/match/match.ts';
 
 const HOLD = 0.3, WAY = 1; // real seconds at the last knock-out, and of the flight. Online the end screen comes after 2.2
+const ASIDE = 0.8; // how far the winner may turn before the camera follows
+const LOW = 0.18; // how far above the winner the camera looks, because WON stands in the upper half
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+/** How far up or down the camera turns there, with the winner in the lower half of the picture. */
+const down = (at: V3): number => Math.atan2(-at.y, Math.hypot(at.x, at.z)) + LOW;
 /** Where the camera may stand: how far beside the front of the winner, and how far up. */
 const PLACES = [0.15, 0.6, 1.1].flatMap((up) => [0.35, -0.35, 0.8, -0.8, 1.4, -1.4, 2.2, -2.2, Math.PI].map((side) => ({ side, up })));
 /** Ways there: the short or the long way round the winner, and how much higher in between. */
@@ -27,9 +31,9 @@ export class Finale {
   readonly id: number;
   /** Real seconds since the last knock-out, without those in the pause. */
   t = 0;
-  /** Where the camera was when the flight began, seen from the winner, and where it looked. */
+  /** Where the camera was when the flight began, seen from the winner, and how far it looked beside them. */
   private from: { at: V3; yaw: number; pitch: number } | null = null;
-  private front = 0; // where the winner looked then, so that the camera does not turn with them
+  private front = 0; // the side from which one sees the face. It follows slowly when the winner turns away
   private turn = 0; // how far around the winner the way goes
   private lift = 0;
   private cut = false;
@@ -39,7 +43,6 @@ export class Finale {
   private middle = 0; // height of what the camera looks at. It follows a jump softly
   private sees = false; // from then on no wall comes between the camera and the winner
   private arm = 1; // how much of the distance has room
-  private yaw = 0;
   private last = v3();
 
   constructor(id: number) { this.id = id; }
@@ -60,6 +63,8 @@ export class Finale {
     const room = (to: V3): number => segBoxes(middle, to, boxes, gap)?.t ?? 1;
     const at = ({ side, up }: typeof this.place): V3 => scale(v3(Math.sin(this.front + side) * Math.cos(up), Math.sin(up), Math.cos(this.front + side) * Math.cos(up)), far);
     if (first) this.front = yaw + Math.PI;
+    const away = short(yaw + Math.PI - this.front);
+    if (!calm && Math.abs(away) > ASIDE) this.front += (away - Math.sign(away) * ASIDE) * soon(3);
     const now = room(at(this.place));
     if (first || now < 0.6) { // from nearer the winner would fill the picture
       const good = (p: typeof this.place): number => room(at(p)) * far - Math.abs(short(p.side - this.side)) - p.up, best = PLACES.reduce((a, b) => (good(b) > good(a) ? b : a));
@@ -68,10 +73,13 @@ export class Finale {
     const aside = this.t > HOLD + WAY && this.arm < 0.35 ? 1 : soon(8); // a cut, before one looks into the winner
     this.side += short(this.place.side - this.side) * aside;
     this.up += (this.place.up - this.up) * aside;
-    const end = at({ side: this.side, up: this.up }), { x, y, z } = sub(cam.position, middle);
-    // From inside the own head it goes out backwards.
-    const from = this.from ??= { at: Math.hypot(x, z) < 0.5 ? v3(Math.sin(cam.rotation.y) * 0.01, y, Math.cos(cam.rotation.y) * 0.01) : v3(x, y, z), yaw: cam.rotation.y, pitch: cam.rotation.x };
-    const a = Math.hypot(from.at.x, from.at.z), b = Math.hypot(end.x, end.z), start = Math.atan2(from.at.x, from.at.z), goal = this.front + this.side;
+    const end = at({ side: this.side, up: this.up });
+    if (!this.from) {
+      const { x, y } = cam.rotation, to = sub(cam.position, middle);
+      if (Math.hypot(to.x, to.z) < 0.5) Object.assign(to, { x: Math.sin(y) * 0.01, z: Math.cos(y) * 0.01 }); // out of the own head backwards
+      this.from = { at: to, yaw: short(y - Math.atan2(to.x, to.z)), pitch: x - down(to) };
+    }
+    const { from } = this, a = Math.hypot(from.at.x, from.at.z), b = Math.hypot(end.x, end.z), start = Math.atan2(from.at.x, from.at.z), goal = this.front + this.side;
     /** A place on the way around the winner, never through them. */
     const on = (turn: number, lift: number, t: number): V3 => {
       const k = smooth(t), r = a + (b - a) * (a < b ? smooth(Math.min(1, t * 2)) : k), angle = start + (goal - start + turn) * k;
@@ -102,9 +110,8 @@ export class Finale {
     if (this.sees) to = scale(to, this.arm = Math.min(free, this.arm + (1 - this.arm) * soon(7)));
     this.last = add(middle, to);
     cam.position.set(this.last.x, this.last.y, this.last.z);
-    const k = this.cut ? 1 : smooth(Math.min(1, t * 1.6));
-    this.yaw += short(Math.atan2(to.x, to.z) - from.yaw - this.yaw);
-    cam.rotation.set(from.pitch + (Math.atan2(-to.y, Math.hypot(to.x, to.z)) - from.pitch) * k, from.yaw + this.yaw * k, 0);
+    const left = this.cut ? 0 : 1 - smooth(Math.min(1, t * 1.6));
+    cam.rotation.set(down(to) + from.pitch * left, Math.atan2(to.x, to.z) + from.yaw * left, 0);
     return Math.max(0.001, smooth(t));
   }
 }
