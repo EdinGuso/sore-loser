@@ -12,7 +12,7 @@ import type { Recorder } from '../sim/match/recording.ts';
 import type { Options } from '../sim/rules.ts';
 import type { Row } from '../sim/match/tally.ts';
 import { showResults } from '../view/menus/end.ts';
-import { $ } from '../view/hud/hud.ts';
+import { $, make } from '../view/hud/hud.ts';
 import { showTeams } from '../view/menus/lobby.ts';
 import { togglePanel } from '../view/menus/look.ts';
 import { modeOf } from '../view/menus/modes.ts';
@@ -24,7 +24,7 @@ import { hud, range, sound, seed, settings } from './setup.ts';
 import { input } from './controls.ts';
 import { showAddress } from './settings-panel.ts';
 import { mode, attract, show, showNumbers, message, resume } from './screens.ts';
-import { play, names, canPick, setPlay, rename, showStutters } from './loop.ts';
+import { play, names, canPick, setPlay, rate, rename, showStutters, startTraining } from './loop.ts';
 
 export let rec: Recorder | null = null; // the last match that ran here, for F8. A guest does not run the match
 export let lobby: HostLobby | GuestLobby | null = null; // null on the start screen
@@ -188,6 +188,17 @@ function invite(): void {
   showLobby();
   $('copy').focus();
 }
+/** Anger Management. The click that calls this catches the mouse. */
+function toRange(training: boolean): void {
+  leave();
+  // Nothing of the match before stays, wherever it was left.
+  $('hud').classList.remove('touring');
+  hud.banner(null);
+  hud.heat = 0;
+  settings.hasChosen = true;
+  begin(new RangePlay(seed()));
+  if (training) startTraining();
+}
 export const JOINED = 'sore-loser-game'; // the last game this tab was in, and this browser
 export function join(c: string): void {
   leave();
@@ -250,13 +261,10 @@ export function startLobby(): void {
   $('options').addEventListener('close', () => showOptions(false));
   $('play').onclick = openLobby;
   $('toRange').onclick = () => {
-    leave();
-    // Nothing of the match before stays, wherever it was left.
-    $('hud').classList.remove('touring');
-    hud.banner(null);
-    hud.heat = 0;
-    begin(new RangePlay(seed()));
+    if (settings.hasChosen) toRange(false);
+    else ask(t('New here?'), t('JUST SHOOT'), () => toRange(false), { words: [t('TRAINING'), make('small', '', t('about 1 minute'))], run: () => toRange(true) });
   };
+  range.onDone = () => { settings.notNew = true; saveSettings(settings); };
   $('invite').onclick = invite;
   $('toJoin').onclick = () => show('join');
   $('joinBack').onclick = toMenu;
@@ -281,6 +289,7 @@ export function startLobby(): void {
     const stop = (): void => asHost((l) => l.stop());
     if (hasFriends()) ask(t('End the match for everybody?'), t('END IT'), stop); else stop();
   };
+  $('endTraining').onclick = () => { range.play?.endTraining(); resume(); };
   $('numbers').onclick = () => showNumbers(!!$('tableBox').hidden);
   $('toMenu').onclick = out;
   $('endLobby').onclick = backToLobby;
@@ -294,6 +303,7 @@ export function startLobby(): void {
   document.addEventListener('visibilitychange', () => {
     lobby?.away(document.hidden);
     sound.background(document.hidden);
+    rate.from(performance.now());
   });
   addEventListener('pagehide', () => line?.close());
   addEventListener('hashchange', () => { if (invited()) location.reload(); });

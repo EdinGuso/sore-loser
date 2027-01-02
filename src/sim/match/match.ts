@@ -231,7 +231,7 @@ export class Match {
     for (const p of this.players) if (p.hp > 0) p.fx.ghost = 0; // back alive, see onDown. Only now, so that the order of the players does not matter
 
     if (this.phase === 'fight') {
-      const up = new Set(this.players.filter(solid).map((p) => p.team));
+      const up = new Set(this.players.filter((p) => this.stands(p)).map((p) => p.team));
       // A ghost counts as down, but the fight waits for it: it may still knock somebody out and come back.
       if (!up.size || (up.size < 2 && !this.players.some((p) => p.alive && !up.has(p.team)))) {
         // The last players of both teams going down in the same step is a draw: no point, no card, new fight.
@@ -268,6 +268,9 @@ export class Match {
     p.hp = 0;
     if (!onDown(this, p, from)) this.die(p, from);
   }
+
+  /** Whether this player keeps the own team in the fight. */
+  stands(p: Player): boolean { return solid(p); }
 
   die(p: Player, from: Player | null): void {
     p.alive = false;

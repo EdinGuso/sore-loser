@@ -13,7 +13,7 @@ import { view, hud, range, sound, settings } from './setup.ts';
 import { input } from './controls.ts';
 import { mode, showPause } from './screens.ts';
 import { lobby, options, showLobby } from './lobby-screen.ts';
-import { rename, updatePhase } from './loop.ts';
+import { rename, showRate, updatePhase } from './loop.ts';
 
 // ---------- Personal settings ----------
 /** Volume and mouse are in the pause too. */
@@ -25,7 +25,7 @@ export function applySettings(): void {
   view.lens.fov = fov;
   view.choose(QUALITY[quality]);
   view.world.calm = view.fx.calm = hud.calm = calm;
-  hud.hasBlocked = settings.hasBlocked;
+  hud.knowsFall = settings.knowsFall;
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;
@@ -57,6 +57,7 @@ function setLanguage(to: Language): void {
   writePage();
   applySettings();
   showLanguage();
+  showRate();
   options.build();
   if (mode === 'lobby') showLobby();
   if (mode !== 'paused') return;

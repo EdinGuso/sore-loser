@@ -192,14 +192,17 @@ test('only for a shot with a view, and only until it is used: bounces, slime, sm
   assert.deepEqual([b.thrown, b.turn], [1, null]);
 });
 
-test('a guest with delay hits whoever is under the crosshair behind a wall, and sees its own bullet fly there without a jump', () => {
-  for (const far of [1, 3, 8, 14]) for (const delay of [1, 3, 6]) { // steps each way: 33, 100 and 200 ms there and back
-    const o = online(delay), st = o.host.save(), [foe, p] = o.host.players, arena = place(wall(far)), name = `wall at ${far} m, delay ${delay}`;
+test('a guest with delay hits whoever is under the crosshair behind a wall, at every size and with Scatterbrain, and sees its own bullet fly there without a jump', () => {
+  const many = (id: CardId, n: number): CardId[] => Array<CardId>(n).fill(id), sizes: [number, CardId[]][] = [[1, []], [0.2, many('small', 7)], [3, many('tank.e', 7)]];
+  for (const far of [1, 3, 8, 14]) for (const delay of [1, 3, 6]) for (const [size, body] of sizes) for (const gun of [[], ['buck.e']] as CardId[][]) { // steps each way: 33, 100 and 200 ms there and back
+    if ((size !== 1 || gun.length) && delay !== 3 || far < size * 0.5 + 0.3 || (gun.length && far > 3)) continue; // as above: it does not fit there, or the spread is wider than a player
+    const o = online(delay), st = o.host.save(), [foe, p] = o.host.players, arena = place(wall(far)), name = `wall at ${far} m, delay ${delay}, size ${size}, ${gun}`;
     for (const m of [o.host, o.guest]) Object.defineProperty(m, 'arena', { value: arena });
-    st.players[1].cards = ['pierce'];
+    st.players[1].cards = ['pierce', ...body, ...gun];
     o.host.load({ ...st, arenaIndex: 0 });
     p.ammo = p.stats.ammo;
-    let fired = -1, jump = 0, seen = 0, hit = false, last: V3 | null = null, cmd: Partial<Cmd> = {}, feet = v3(0, 50, 50);
+    assert.ok(Math.abs(p.stats.size - size) < 0.05, `${name}: it is ${p.stats.size}`);
+    let id = -1, fired = -1, jump = 0, seen = 0, hit = false, last: V3 | null = null, cmd: Partial<Cmd> = {}, feet = v3(0, 50, 50);
     for (let i = 0; i < 600 && (fired < 0 || i < fired + 70); i++) {
       Object.assign(foe, { hp: 100, pos: { ...feet }, vel: v3() });
       Object.assign(p, { pos: { ...ME }, vel: v3() });
@@ -213,8 +216,9 @@ test('a guest with delay hits whoever is under the crosshair behind a wall, and 
       if (fired < 0 && i === 320) { fired = i; cmd = look(o.guest, 0, 0.02, 1).cmd; }
       o.step({ ...idleCmd(), ...(fired >= 0 ? { ...cmd, fire: i === fired } : {}) });
       hit ||= foe.hp < 100;
-      const [b] = o.guest.bullets.filter((x) => x.by === 1);
+      const b = o.guest.bullets.find((x) => x.by === 1 && (id < 0 || x.id === id));
       if (!b) { last = null; continue; }
+      id = b.id;
       if (last) { seen++; jump = Math.max(jump, len(sub(b.pos, last)) - GUN.bulletSpeed * DT); } // with 200 ms every bullet may stand still for a step, also without this card
       last = { ...b.pos };
     }

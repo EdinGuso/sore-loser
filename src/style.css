@@ -66,6 +66,8 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 #play { --w: 580px; --h: 184px; left: 300px; bottom: 32px; font-size: 176px; } #play:lang(tr) { font-size: 158px; }
 #menu > #toJoin { z-index: 4; --w: 352px; --h: 112px; right: 27px; bottom: 29px; rotate: 5deg; font-size: 76px; }
 #menu > #toRange { z-index: 1; --w: 282px; --h: 104px; right: 247px; bottom: 396px; font-size: 32px; } #toRange span { top: -5px; line-height: .95; text-align: center; white-space: pre; }
+/* A question of the yellow one, for newcomers. It takes no click, and stays clear of the title, a long name and the note. */
+#newHere { position: absolute; z-index: 6; right: 466px; bottom: 600px; padding: 9px 17px 12px; font-size: 30px; line-height: 1; white-space: nowrap; background: #fff; border: 6px solid var(--ink); border-radius: 26px; pointer-events: none; } #newHere::after { content: ""; position: absolute; right: 26px; top: calc(100% + 5px); border: 12px solid transparent; border-top-color: var(--ink); }
 #version { position: absolute; left: 34px; bottom: 26px; font: 400 27px/1 var(--small); color: var(--ink); }
 .flashNote { white-space: pre-line; position: absolute; right: 34px; top: 110px; /* above the eyes of the yellow one */ padding: 9px 17px 12px; font: 400 25px/1.1 var(--small); color: #fff; background: var(--ink); } .flashNote::before { content: ""; position: absolute; right: 100px; bottom: 100%; border: 13px solid transparent; border-bottom-color: var(--ink); }
 
@@ -75,7 +77,9 @@ fieldset { border: 0; padding: 0; min-width: 0; } ul { list-style: none; padding
 #sure { width: auto; height: auto; max-width: none; max-height: none; border: 0; padding: 0; background: #1b120ccc; color: inherit; } #sure::backdrop { background: none; }
 #sure .ball { left: 50%; top: 250px; translate: -50% 0; width: 1500px; height: 1500px; background: var(--gold); } #sure .look { left: 50%; top: 24px; width: 330px; translate: -50% 0; }
 #sureText { position: absolute; left: 0; top: 104px; width: 100%; text-align: center; font-size: 92px; line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 18px var(--ink); paint-order: stroke fill; }
-#sure .mouth { --w: 420px; bottom: 64px; font-size: 82px; } #sureNo { left: calc(50% - 450px); } #sureYes { right: calc(50% - 450px); background: var(--bad); }
+#sure .mouth { --w: 420px; top: 624px; font-size: 82px; } #sureNo { left: calc(50% - 450px); } #sureYes { right: calc(50% - 450px); background: var(--bad); }
+/* The two buttons of a newcomer. Neither ends anything. The small line stays above the tongue, also while the mouth is open wide. */
+#sure.training .mouth { font-size: 58px; background: var(--ink); } #sure.training .mouth span { top: -14px; text-align: center; } #sure.training #sureNo span { top: -30px; } #sure.training small { display: block; margin-top: 4px; font: 400 30px/1 var(--small); }
 
 /* ---------- Friends, and what goes wrong ---------- */
 .scene { position: absolute; left: calc(50% - 768px); top: 0; width: 1536px; height: 864px; overflow: visible; pointer-events: none; }

@@ -44,6 +44,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/sim/match/match.ts` | Game rules, 60 fixed steps per second. Its parts: `state.ts` what a match is made of, `rounds.ts` between the fights, `player.ts`, `body.ts` and `bullets.ts` one step of each |
 | `src/sim/match/play.ts` | Runs a match: behind the menu, solo, as host or as guest |
 | `src/sim/match/range.ts` | The shooting range: its place, the dummies and the damage per second |
+| `src/sim/match/training.ts` | The steps of the training there, and when each one is done |
 | `src/sim/match/tally.ts` | Numbers and awards for the end screen |
 | `src/sim/match/recording.ts` | Saves a match and replays it exactly |
 | `src/sim/bots/bot.ts`, `walker.ts` and `ground.ts` beside it | What bots decide, how they walk, and what they remember |
@@ -79,6 +80,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/cards/values.ts` | The numbers on the papers beside the card pick |
 | `src/view/cards/pairs.ts` | Pairs of cards with a special look |
 | `src/view/cards/range.ts` | The drawer with all cards in the shooting range |
+| `src/view/cards/training.ts` | The signs of the training, and the arrow to where |
 | `src/view/match/view.ts` | Puts the picture of a match together |
 | `src/view/match/lens.ts`, `src/view/match/flight.ts`, `src/view/match/finale.ts` | The camera: behind the player, in first person, on its way down from above, and at the end of a match to the winner |
 | `src/view/match/quality.ts` | What low, normal and high quality change in a picture |
@@ -97,7 +99,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/menus/look.ts` | Eyes that follow the mouse, and the panels for settings and controls |
 | `src/view/menus/nicknames.ts` | Which nickname somebody gets at the end, from the cards |
 | `src/view/menus/pause.ts`, `src/view/menus/end.ts` | What the opponent draws on your face in the pause, and how the numbers and awards are shown at the end |
-| `src/view/menus/sure.ts` | The pop-up that asks the host before something ends for friends |
+| `src/view/menus/sure.ts` | The pop-up that asks the host before something ends for friends, and a newcomer about the training |
 
 ### The page, the sound and the words
 
@@ -105,6 +107,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | --- | --- |
 | `src/main.ts`, `src/app/setup.ts` | Starts the page, and what it has once: the picture, the signs, the sound |
 | `src/app/loop.ts` | The match on the screen, its banners, and the main loop |
+| `src/app/frame-rate.ts` | What the display behind F counts |
 | `src/app/screens.ts` | Moves between the screens, the pause, the full screen |
 | `src/app/lobby-screen.ts` | The lobby, and the way into a game and out of it |
 | `src/app/controls.ts`, `src/app/settings-panel.ts` | What the keys do, and the personal settings with the language |
