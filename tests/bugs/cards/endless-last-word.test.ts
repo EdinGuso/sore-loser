@@ -1,6 +1,8 @@
 // Bug (2027-01-02): Last Word with Loyalty Card. Whoever hit with the last bullet from very near got it back in the same step, before
 // the gun began to reload, and it was the last one again: every shot was a huge one, without end. What comes back into an empty gun
 // is a normal bullet now, until the gun is loaded again. With a magazine of one bullet every loaded one stays huge.
+// The same with Boomerang Tax, only for guests: their shots begin with the steps of the delay, so a bullet that turns at a near wall
+// was back before the reload began.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CardId } from '../../../src/sim/cards/cards.ts';
@@ -85,5 +87,23 @@ test('a guest who stands right before somebody has no endless Last Word either',
     }
     assert.deepEqual([looks.length, looks[0], looks.slice(1).includes(LOOK.last)], [30, LOOK.last, false], `delay ${delay}: ${looks}`);
     assert.equal(o.guest.players[1].fx.again, 1, `delay ${delay}: the guest still sees a golden dot`);
+  }
+});
+
+test('a guest who catches the bullet of Boomerang Tax at once has no endless Last Word', () => {
+  for (const [cards, normal] of [[['last', 'back'], true], [['last', 'back', 'one'], false]] as [CardId[], boolean][]) for (const delay of [3, 6]) {
+    const o = online(delay), start = o.host.save(), looks: number[] = [];
+    start.players[1].cards = cards;
+    start.arenaIndex = 0; // with ground at both places
+    o.host.load(start);
+    for (let i = 0; i < 1500 && looks.length < 12; i++) {
+      for (const m of [o.host, o.guest]) still(m, v3(0, 0, -7), v3(0, 0, 7));
+      if (i === 300) o.host.players[1].ammo = 1;
+      const e = o.step({ ...idleCmd(), aim: v3(0, -5, 7), fire: i > 300 });
+      for (const x of e.host) if (x.type === 'shoot' && x.id === 1) looks.push(x.look);
+    }
+    assert.equal(o.host.phase, 'fight');
+    assert.ok(looks.length === 12 && looks[0] === LOOK.last && o.host.players[1].reloadT <= 0, `${cards}, delay ${delay}: nothing came back`);
+    assert.ok(looks.slice(1).every((look) => (look === LOOK.last) !== normal), `${cards}, delay ${delay}: ${looks}`);
   }
 });
