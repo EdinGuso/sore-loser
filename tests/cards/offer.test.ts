@@ -118,6 +118,6 @@ test('Plagiarism copies the best and newest card of the opponents that is any us
 });
 
 // ---------- The cards from 60 to 75 ----------
-test('there are 75 cards: 20 common, 28 rare, 17 epic and 10 legendary', () => {
-  assert.deepEqual(['common', 'rare', 'epic', 'legendary'].map((t) => CARD_IDS.filter((id) => CARDS[id].tier === t).length), [20, 28, 17, 10]);
+test('there are 75 cards: 20 common, 29 rare, 16 epic and 10 legendary', () => {
+  assert.deepEqual(['common', 'rare', 'epic', 'legendary'].map((t) => CARD_IDS.filter((id) => CARDS[id].tier === t).length), [20, 29, 16, 10]);
 });

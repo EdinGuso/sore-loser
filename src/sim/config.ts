@@ -92,7 +92,7 @@ export const POWER = {
   burnTime: 3, burnTicks: 3, // the damage of a burn comes in so many parts
   napAfter: 1, napHeal: 0.24, // seconds without moving, then the part of all it can heal that comes per second
   packDamage: 0.5, packSpread: 0.6,
-  packPush: 0.3, // part of the push of a blast that those of small ones have. With all of it, five at the foot of a wall threw people 23 m high
+  packPush: 0.3, // part of the push of a blast that those of small ones have. With all of it, three at the foot of a wall throw people up to 20 m high
   clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6,
   echoAfter: 0.5,
   ramFrom: 7, ramEvery: 0.8, ramPush: 20, ramDamage: 1.4,

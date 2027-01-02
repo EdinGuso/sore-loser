@@ -49,17 +49,17 @@ test('at a wall every card does its part, and then the bullet bounces on or flie
   assert.deepEqual(at('boom', 'back'), [1, 0, 0, 3]);
   assert.deepEqual(at('cling', 'bounce'), [0, 1, 0, 1]);
   assert.deepEqual(at('cling', 'back'), [0, 1, 0, 3]);
-  assert.deepEqual(at('pack', 'bounce'), [0, 0, 5, 1]);
-  assert.deepEqual(at('boom', 'cling', 'back', 'pack'), [1, 1, 5, 3]);
-  assert.deepEqual([at(), at('boom'), at('cling'), at('pack')], [[0, 0, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 5, 0]]);
+  assert.deepEqual(at('pack', 'bounce'), [0, 0, 3, 1]);
+  assert.deepEqual(at('boom', 'cling', 'back', 'pack'), [1, 1, 3, 3]);
+  assert.deepEqual([at(), at('boom'), at('cling'), at('pack')], [[0, 0, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 3, 0]]);
 });
 
 test('with Rubber Rounds every wall gets the full blast, a slime and the small ones, each with a number of its own', () => {
   const { m, b, all } = between(['bounce.r', 'boom', 'cling', 'pack'], 4), blasts = of(all, 'explode');
   assert.deepEqual(blasts.map((e) => e.radius), Array(4).fill(m.players[0].stats.blast));
   assert.equal(new Set(blasts.map((e) => e.key)).size, 4);
-  assert.deepEqual([slimes(m).length, kids(m).length, m.bullets.length], [4, 20, 24]);
-  assert.equal(new Set(m.bullets.map((x) => x.id)).size, 24);
+  assert.deepEqual([slimes(m).length, kids(m).length, m.bullets.length], [4, 12, 16]);
+  assert.equal(new Set(m.bullets.map((x) => x.id)).size, 16);
   assert.equal(new Set(of(all, 'impact').filter((e) => e.key[0] === 'c').map((e) => e.key)).size, 4, 'a guest would show only one');
   assert.ok(slimes(m).includes(b), 'the bullet itself is the last slime');
   assert.ok(slimes(m).every((x) => Math.abs(x.damage - b.damage) < 1e-6 && x.blast === b.blast) && kids(m).every((x) => Math.abs(x.damage - kids(m)[0].damage) < 1e-6));
@@ -89,7 +89,7 @@ test('a small one of Family Pack explodes only once, at a wall or at an enemy, a
   assert.ok(q.hp < 300);
 });
 
-test('five small ones at the foot of a wall throw nobody through the arena, and hurt as much as their blasts say', () => {
+test('small ones at the foot of a wall throw nobody through the arena, and hurt as much as their blasts say', () => {
   /** How high player 0 flies who shoots at the foot of the crate beside them, and what it costs, until all slime has gone off. shots: fired before, which decides where the small ones fly. */
   const shoot = (cards: CardId[], shots: number): [number, number] => {
     const m = fight('Crossing', [cards], { health: 300 }), [p] = m.players, box = m.boxes.find((b) => b.kind === 'cover' && b.max.x > 5)!, z = (box.min.z + box.max.z) / 2; // nothing is above this one
@@ -147,8 +147,8 @@ test('when there is no more room, the oldest small ones go first, then the oldes
   far(m, 1);
   assert.equal(m.bullets.length, most);
   assert.ok(real.every((b) => m.bullets.includes(b)), 'a small one has pushed out a real one');
-  assert.deepEqual(old.map((b) => m.bullets.includes(b)), old.map((_, i) => i >= 6), 'the slime and five small ones need six places');
-  assert.equal(kids(m).filter((b) => b.mode === MODE.fly).length, 5, 'the new ones are gone at once');
+  assert.deepEqual(old.map((b) => m.bullets.includes(b)), old.map((_, i) => i >= 4), 'the slime and three small ones need four places');
+  assert.equal(kids(m).filter((b) => b.mode === MODE.fly).length, 3, 'the new ones are gone at once');
 });
 
 test('a bullet takes the room of whoever fired it, also after somebody else has blocked it', () => {
@@ -165,7 +165,7 @@ test('slime at a wall has the blast of an epic Boom, and small ones the bounces 
   far(m, 1);
   assert.ok(blast > POWER.clingBlast);
   assert.deepEqual(slimes(m).map((b) => b.blast), [blast]);
-  assert.deepEqual(kids(m).map((b) => [b.owner, b.by, b.bounces]), Array(5).fill([1, 0, 1]));
+  assert.deepEqual(kids(m).map((b) => [b.owner, b.by, b.bounces]), Array(3).fill([1, 0, 1]));
 });
 
 test('the second blast hurts and throws as much as the first', () => {
