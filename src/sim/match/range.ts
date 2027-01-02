@@ -3,16 +3,17 @@ import { CARD_IDS } from '../cards/cards.ts';
 import type { CardId } from '../cards/cards.ts';
 import { whyNot } from '../cards/offer.ts';
 import type { Why } from '../cards/offer.ts';
+import { flightOf } from '../cards/powers.ts';
 import { DT, FALL, GUN, POWER } from '../config.ts';
 import { add, copy, hypot, lob, norm, scale, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
 import { centre, eye, Match, MAX_CARDS, solid } from './match.ts';
-import type { Cmd, GameEvent, Player } from './match.ts';
+import type { Bullet, Cmd, GameEvent, Player } from './match.ts';
 import { LocalPlay } from './play.ts';
 import { cleanRules } from '../rules.ts';
 
 /*
- * The shooting range: one player, three dummies and any cards at any time. It runs on the rules of a match, but is never
+ * The shooting range: one player, four dummies and any cards at any time. It runs on the rules of a match, but is never
  * recorded, sent or offered as an arena. So the player may change cards in the middle of a fight, which a match does not know.
  */
 
@@ -27,7 +28,9 @@ export const RANGE: Arena = {
     box('cover', 8, 0, -2.5, 3, 0.5, 3), // below the dummy that shoots
     box('cover', -13.5, 0, 8, 4, 1.6, 5), box('cover', -13.5, 0, 12, 4, 3.4, 3), box('cover', 13, 0, 9, 5, 1.6, 5), // to jump on
   ],
-  spawns: [[v3(8, 0.5, -2.5), v3(0.95, 0, 0), v3(-7.5, 0, -1.5)], [v3(0, 0, 10)]],
+  // The places of a team are turned by one, see placePlayers: the first is that of the last dummy.
+  spawns: [[v3(5, 0, -11.8), v3(0.95, 0, 0), v3(-7.5, 0, -1.5), v3(8, 0.5, -2.5)], [v3(0, 0, 10)]],
+  pads: [{ x: -8.5, y: 0, z: 2, w: 2, d: 2, up: 20 }], // right of the paper with the values in the first picture, and up to the highest block
 };
 
 /** The round mat to practise blocks on, in front of the dummy that shoots. x and z: its middle, w: how wide. Clear of the way from the start to that dummy, so that nobody is shot at by accident. */
@@ -37,8 +40,11 @@ export const MAT = { x: 5.5, z: 4.5, w: 2.8 };
 export const RANGE_CARDS = CARD_IDS.filter((id) => id !== 'box' && id !== 'copy');
 /** Seconds over which the damage is measured. */
 const MEASURE = 3;
-/** One stands, one moves, one shoots. */
+/** One stands, one moves, one shoots, and FAR_ONE stands so far away that a shot at its middle falls short. */
 const [MOVES, SHOOTS] = [2, 3];
+export const FAR_ONE = 4;
+/** Metres that a bullet has flown at least when it was fired from 20 m away. From nearer, aiming at the body is enough. */
+export const FAR_SHOT = 19.5;
 /** Metres to each side, steps for the whole way there and back, steps between two shots, and steps on the mat before the first one. */
 const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 /** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */
@@ -51,9 +57,11 @@ class RangeMatch extends Match {
   private homes: V3[];
   /** Steps until the player is back. */
   private out = 0;
+  /** How far the last bullet that hit FAR_ONE had flown, so whoever runs on meanwhile has still aimed from afar. */
+  flown = 0;
 
   constructor(seed: number) {
-    super({ ...cleanRules({ teams: [0, 1, 1, 1], help: false, timeLimit: 0 }), rounds: 1e9, fights: 1e9 }, seed);
+    super({ ...cleanRules({ teams: [0, 1, 1, 1, 1], help: false, timeLimit: 0 }), rounds: 1e9, fights: 1e9 }, seed);
     this.homes = this.players.map((p) => copy(p.pos));
     this.phase = 'fight';
     this.players[SHOOTS].stats.damage = SHOT_DAMAGE;
@@ -87,6 +95,11 @@ class RangeMatch extends Match {
     super.step(cmds);
     this.players[SHOOTS].ammo = GUN.ammo; // it never reloads, so the first shot always comes in time
     for (const p of this.players) if (p.id && p.pos.y < FALL.y / 2) this.die(p, null); // a dummy would never find the way up again
+  }
+
+  override hurt(p: Player, damage: number, dir: V3, from: Player | null, shot?: Bullet): void {
+    if (p.id === FAR_ONE && shot) { const { bulletSpeed } = this.players[shot.by].stats; this.flown = (flightOf(bulletSpeed) - shot.life) * bulletSpeed; }
+    super.hurt(p, damage, dir, from, shot);
   }
 
   /**
@@ -129,15 +142,21 @@ export class RangePlay extends LocalPlay {
   private waited = 0;
   /** Whether the button is still held since a knock-out. Until it is let go, the gun rests, or a shot at the own feet would go on and on. */
   private held = false;
-  private hits: [step: number, damage: number][] = [];
+  private hits: [step: number, damage: number, far: boolean][] = [];
 
   constructor(seed: number) {
     super(new RangeMatch(seed), []);
     this.seats = this.match.players.slice(1).map(({ id }) => ({ next: () => this.dummy(id) }));
   }
 
-  /** Damage to the dummies per second. A hit counts in full, also beyond the health that was left. What the field below does to them is not the player's. */
-  get perSecond(): number { return this.hits.reduce((sum, [, damage]) => sum + damage, 0) / MEASURE; }
+  /**
+   * Damage to the dummies per second. A hit counts in full, also beyond the health that was left. What the field below does to them is not the player's.
+   * FAR_ONE counts for itself and the larger number stands: added up, stray pellets and blasts that reach it would make the same gun a third stronger.
+   */
+  get perSecond(): number {
+    const sum = (at: boolean): number => this.hits.reduce((s, [, damage, far]) => (far === at ? s + damage : s), 0);
+    return Math.max(sum(false), sum(true)) / MEASURE;
+  }
 
   override step(mine: (m: Match) => Cmd): GameEvent[] {
     this.waited = this.match.onMat && !this.quiet ? this.waited + 1 : 0;
@@ -146,7 +165,7 @@ export class RangePlay extends LocalPlay {
       this.held = cmd.fire && (this.held || !m.players[this.me].alive);
       return { ...cmd, fire: cmd.fire && !this.held };
     }), { clock } = this.match;
-    for (const e of events) if (e.type === 'hit' && e.by === this.me && e.id !== this.me) this.hits.push([clock, e.damage]);
+    for (const e of events) if (e.type === 'hit' && e.by === this.me && e.id !== this.me) this.hits.push([clock, e.damage, e.id === FAR_ONE]);
     this.hits = this.hits.filter(([at]) => (clock - at) * DT < MEASURE);
     return events;
   }
