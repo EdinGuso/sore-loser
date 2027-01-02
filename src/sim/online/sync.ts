@@ -39,6 +39,7 @@ export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: Match
 
 const REPEAT = 6; // each command is sent this often, so a late message rarely matters
 const SNAPSHOT_EVERY = 2;
+const MANY = 2000, MANY_EVERY = 3; // with more bullets in the air, states go out less often, or the upload of a host with 7 guests gets too large
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
 /** Limits for what a guest accepts from a host: events that wait, events in one picture, and keys that are remembered. 8 players with 30 random cards each reach 500 in a step and 4500 in their wildest second. */
 export const MOST_EVENTS = 2000;
@@ -154,15 +155,16 @@ export class HostSync {
   /** Whether the last step had to do without a command, although some had come before. */
   get missing(): boolean { return this.empty > 0 && !!this.lastCmd; }
 
-  /** Call after every step. Returns a message to send, or null when it is not time yet. */
+  /** Call after every step. Returns a message to send, or null when it is not time yet. state is asked each time, so it should give all guests the same one. */
   after(state: () => MatchState, events: GameEvent[], busy = false): StateMsg | null {
     this.events = newest([...this.events, ...events]);
     if (busy) return null; // events are kept for the next message
+    const s = state();
     // Events wait for the next state. Only the end of the match does not: after it, the host takes no more steps.
-    if (this.ticks % SNAPSHOT_EVERY && !this.events.some((e) => e.type === 'matchOver')) return null;
+    if (this.ticks % (s.bullets.length > MANY ? MANY_EVERY : SNAPSHOT_EVERY) && !this.events.some((e) => e.type === 'matchOver')) return null;
     const e = this.events;
     this.events = [];
-    return { t: 'st', g: this.game, n: this.ticks, ack: this.last, s: state(), e };
+    return { t: 'st', g: this.game, n: this.ticks, ack: this.last, s, e };
   }
 }
 

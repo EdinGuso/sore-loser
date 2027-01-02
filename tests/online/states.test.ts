@@ -19,6 +19,12 @@ test('events wait for the next state, and none is lost', () => {
   assert.deepEqual(got, Array.from({ length: 60 }, (_, i) => i));
 });
 
+test('with very many bullets in the air, states come less often', () => {
+  const { hs, host } = online(0), bullet = { id: 1, owner: 0, by: 0, pos: v3(0, 5), prev: v3(0, 5), vel: v3(), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0 };
+  const states = (bullets: number): number => { host.bullets = Array(bullets).fill(bullet); return Array.from({ length: 60 }, () => { hs.next(host); return hs.after(() => host.save(), [{ type: 'go' }]); }).filter(Boolean).length; };
+  assert.deepEqual([states(2000), states(2001), states(0)], [30, 20, 30]);
+});
+
 test('the end of a match reaches the guest in whichever step it comes', () => {
   for (const before of [0, 1, 2, 3, 4, 5]) {
     const { host, guest, hs, gs } = online(0), shown: GameEvent[] = [];
