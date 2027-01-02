@@ -19,7 +19,7 @@ body:has(#range.choosing) :is(#cross, #ammo, #vitals) { visibility: hidden; }
 /* The drawer: all cards at once, the game stays in sight. */
 #shelf { position: absolute; left: 0; right: 0; bottom: 0; height: 262px; padding-top: 15px; display: flex; justify-content: center; gap: 20px; pointer-events: auto; background: var(--ink); } #shelf::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: -13px; height: 24px; background: var(--me); }
 #shelf > div { display: grid; grid-template-columns: repeat(5, 56px); gap: 4px; align-content: start; } #shelf > .rare { grid-template-columns: repeat(8, 56px); } #shelf > .epic { grid-template-columns: repeat(4, 56px); } #shelf > .legendary { grid-template-columns: repeat(3, 56px); }
-#shelf .mini { --size: 56px; box-shadow: none; } #shelf .mini b { right: -4px; top: -4px; outline: 3px solid #fff; } #shelf .at { z-index: 2; scale: 1.18; outline: 6px solid #fff; } #shelf .full { cursor: default; background: #6b6663; } #shelf .full .picture { filter: grayscale(1); opacity: .45; }
+#shelf .mini { --size: 56px; box-shadow: none; } #shelf .mini b { right: -4px; top: -4px; outline: 3px solid #fff; } #shelf .at { z-index: 2; scale: 1.18; outline: 6px solid #fff; } #shelf .full { cursor: default; background: #6b6663; } #shelf .full .picture { filter: grayscale(1); opacity: .6; }
 
 /* The card somebody points at, with its words. Flat, so that it covers little of the game. */
 #rangeLook { position: absolute; width: 470px; transform-origin: 50% 100%; } #rangeLook .ticket { width: 470px; rotate: 0deg; animation: none; } #rangeLook .paper { stroke: var(--ink); stroke-width: 7; }

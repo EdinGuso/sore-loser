@@ -21,7 +21,7 @@ const TOGETHER = 150;
 const BESIDE = [[0, 0], [-1.6, -0.3], [1.6, -0.3], [0, -1.1], [-1.6, -1.4], [1.6, -1.4]];
 
 /** Why a card is grey. */
-const WHY: Record<Why, Plain> = { have: 'You have it already', room: 'One shot has no room for more', little: 'It would hardly change anything' };
+const WHY: Record<Why, Plain> = { have: 'You have it already', room: 'One shot has no room for more', little: 'It would hardly change anything', free: 'Its downside would cost you nothing' };
 
 /** The shooting range on screen: damage, receipts, and the drawer with all cards. */
 export class RangeScreen {
