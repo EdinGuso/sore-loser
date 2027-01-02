@@ -72,3 +72,21 @@ test('a shader that was thrown away is not asked any more', async ({ page }) => 
   await page.clock.runFor(8000);
   expect(said.filter((s) => s.includes('deleted'))).toEqual([]);
 });
+
+// The answer waits for a busy graphics card, so with high quality an arena was shown in jerks.
+test('while pictures are slow, the shaders are asked only behind a screen', async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await page.goto('/?intro=0');
+  await page.evaluate(`{
+    const { view } = game, gl = view.renderer.getContext(), ask = gl.getProgramInfoLog.bind(gl);
+    window.asked = 0;
+    gl.getProgramInfoLog = (p) => { window.asked++; return ask(p); };
+    view.composer.render = () => {}; // drawing asks too
+    Object.defineProperty(view, 'slow', { get: () => 1, set() {} });
+  }`);
+  await page.clock.runFor(8000);
+  expect(await page.evaluate('[!!game.view.cat.tail, window.asked]')).toEqual([true, 0]); // all is made, nothing was asked
+  await page.evaluate('Object.defineProperty(game.view, "idle", { get: () => true, set() {} })');
+  await page.clock.runFor(8000);
+  expect(await page.evaluate<number>('window.asked')).toBeGreaterThan(0);
+});
