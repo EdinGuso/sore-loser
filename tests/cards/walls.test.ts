@@ -139,6 +139,17 @@ test('small ones steer only with Seeker, and as much as its bullets do', () => {
   assert.ok(turned(['homing']) > 2 && turned(['homing', 'homing']) > 1.5 * turned(['homing']));
 });
 
+test('small ones explode, stick and steer only for whoever has the card for it', () => {
+  // Highlighter and Late Bloomer are no reason to do any of it.
+  for (const [cards, can] of [[[], ''], [['mark', 'bloom'], ''], [['boom'], 'explodes'], [['cling'], 'sticks'], [['homing'], 'steers'], [['boom', 'cling', 'homing'], 'explodes sticks steers']] as [CardId[], string][]) {
+    const wall = kid(cards), all = far(wall.m, 2), air = kid(cards, v3(0, 20, 0), v3(20));
+    for (let i = 0; i < 5; i++) { put(air.m, v3(0, 35, -20), v3(12, 20, 6)); step(air.m); }
+    assert.ok(air.b.pos.x > 0.5 && wall.b.pos.y < 0.5, `${cards}: it did not fly`);
+    const does = [of(all, 'explode').length && 'explodes', wall.b.mode === MODE.stuck && 'sticks', air.b.vel.z !== 0 && 'steers'];
+    assert.equal(does.filter(Boolean).join(' '), can, cards.join());
+  }
+});
+
 test('when there is no more room, the oldest small ones go first, then the oldest others, and never a fresh shot', () => {
   const m = fight('Crossing', [['pack', 'cling']]), most = POWER.bulletsEach, real = Array.from({ length: 20 }, (_, i) => bullet(v3(0, 25, i), v3(), { id: 5000 + i, life: 9 }));
   const old = Array.from({ length: most - 20 }, (_, i) => bullet(v3(0, 0.2, 7), v3(), { id: 6000 + i, mode: MODE.stuck, child: true, look: LOOK.kid, blast: 2, life: 2 }));
