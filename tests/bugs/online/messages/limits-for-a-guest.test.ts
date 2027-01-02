@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DT } from '../../../../src/sim/config.ts';
 import { GuestLobby } from '../../../../src/sim/online/lobby-guest.ts';
-import type { GameEvent } from '../../../../src/sim/match/match.ts';
+import type { GameEvent, MatchState } from '../../../../src/sim/match/match.ts';
 import { v3 } from '../../../../src/sim/math.ts';
 import { cleanRules } from '../../../../src/sim/rules.ts';
-import { EVENTS_PER_PICTURE, MOST_EVENTS, MOST_KEYS } from '../../../../src/sim/online/sync.ts';
+import { EVENTS_PER_PICTURE, MOST_EVENTS, MOST_KEYS, MOST_PER_PICTURE } from '../../../../src/sim/online/sync.ts';
 import type { Message, StateMsg } from '../../../../src/sim/online/sync.ts';
 import { LONGEST_KEY } from '../../../../src/sim/online/wire.ts';
 import { online, sent } from '../../../helpers/online.ts';
@@ -25,11 +25,43 @@ test('too many events are ignored, but not the start of a fight', () => {
   assert.equal(Math.max(...shown.map((e) => e.length)), EVENTS_PER_PICTURE);
 });
 
+// Found 2027-01-02, with 400 bullets for each player in the air: a guest showed 200 events a picture, more waited than it keeps, and it lost hits and deaths for good.
+test('with very many bullets the events of impacts and hits come at once, others not', () => {
+  const o = online(0), hits = (n: number): GameEvent[] => Array.from({ length: n }, () => ({ type: 'hit', id: 0, by: null, pos: v3(), dir: v3(1), damage: 1 }));
+  o.step();
+  let n = 200;
+  const got = (e: GameEvent[]): number => { o.gs.receive({ t: 'st', g: 1, n: ++n, ack: 0, s: o.host.save(), e }); return o.gs.apply(o.guest, DT).length; };
+  assert.deepEqual([got(hits(MOST_PER_PICTURE + 50)), got([])], [MOST_PER_PICTURE, 50]);
+  assert.deepEqual([got([...hits(300), ...lands(EVENTS_PER_PICTURE + 50), ...hits(300)]), got([])], [300 + EVENTS_PER_PICTURE, 350]);
+  const blocked = Array.from({ length: 400 }, (_, i): GameEvent => ({ type: 'reflect', id: 0, pos: v3(), key: `r${i}:1` })); // two shields and a large shot between them
+  assert.equal(got(blocked), blocked.length);
+  const caught = Array.from({ length: 400 }, (): GameEvent => ({ type: 'effect', id: 0, card: 'back', pos: v3(), to: v3() }));
+  assert.equal(got(caught), caught.length);
+});
+
+test('when too many events wait, hits and deaths go last', () => {
+  const o = online(0), state = (): MatchState => o.host.save(), hit: GameEvent = { type: 'hit', id: 0, by: null, pos: v3(), dir: v3(1), damage: 1 };
+  const flashes = (from: number): GameEvent[] => Array.from({ length: MOST_EVENTS }, (_, i) => ({ type: 'impact', owner: 0, pos: v3(), n: v3(0, 1), size: 1, key: `i${from + i}` }));
+  o.hs.after(state, [{ type: 'death', id: 0, by: null, pos: v3() }, hit, ...flashes(0)], true); // the line is busy, so they wait
+  o.hs.after(state, [...flashes(MOST_EVENTS), { type: 'fightOver' }], true);
+  const { e } = o.hs.after(state, []) ?? o.hs.after(state, [])!;
+  assert.equal(e.length, MOST_EVENTS);
+  assert.deepEqual([e[0].type, e[1].type, e.at(-1)!.type], ['death', 'hit', 'fightOver']);
+  assert.equal((e.at(-2) as { key: string }).key, `i${2 * MOST_EVENTS - 1}`, 'the newest impact is gone');
+});
+
 test('a guest remembers only the newest keys', () => {
   const o = online(0), s = o.host.save(), { shown } = o.gs as unknown as { shown: Set<string> };
   for (let n = 1; n <= 5; n++) o.gs.receive({ t: 'st', g: 1, n, ack: 0, s, e: Array.from({ length: MOST_EVENTS }, (_, i) => ({ type: 'shoot', id: 1, pos: v3(), dir: v3(), look: 0, key: `s${n * MOST_EVENTS + i}` })) });
   assert.equal(shown.size, MOST_KEYS);
   assert.ok(shown.has(`${s.fight}s${6 * MOST_EVENTS - 1}`), 'the newest one is gone');
+});
+
+test('in one picture only the last start of a fight is shown', () => {
+  const o = online(0), start: GameEvent = { type: 'fightStart' }, [land] = lands(1);
+  o.step();
+  o.gs.receive({ t: 'st', g: 1, n: 50, ack: 0, s: o.host.save(), e: [start, start, land, start, land] });
+  assert.deepEqual(o.gs.apply(o.guest, DT).map((e) => e.type), ['land', 'fightStart', 'land']);
 });
 
 test('a key that is too long is not read', () => {

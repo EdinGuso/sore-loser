@@ -31,6 +31,16 @@ Eight players with many cards, 170 ms ping, median and worst 5% of the steps. A 
   | 8 random cards each | 0.29 > 0.26 ms | 0.94 > 0.94 ms | 0.31 > 0.28 ms | 1.04 > 0.99 ms |
   | 15 random cards each | 0.59 > 0.39 ms | 1.6 > 1.1 ms | 0.91 > 0.65 ms | 2.7 > 2.1 ms |
   | 15 each, all for more bullets, up to 1120 bullets | 3.5 > 1.8 ms | 6.9 > 3.8 ms | 10.1 > 6.0 ms | 20.5 > 13.2 ms |
+- **Upload of a host with 7 guests**, 4 against 4, 15 cards each, button always held, nobody is knocked out, 3 fights of 10 s. A player can have 400 bullets in the air, 125 in a shot. Before, 140 and 45, 29 bytes for a bullet, and a state in nearly every step:
+
+  | Cards | Bullets, mean | Mbit/s | States a second | Before: bullets | Mbit/s |
+  | --- | --- | --- | --- | --- | --- |
+  | none, ordinary fights | 6 | 1.6 | 30 | 6 | 2.3 |
+  | 15 random each | 172 | 9.1 | 30 | 163 | 20 |
+  | two players with as many bullets as possible | 907 | 35 | 30 | 388 | 42 |
+  | all eight like that | 3,200 | 78 | 20 | 1,120 | 111 |
+
+  A bullet takes 20 bytes. Events wait for the next state, and with more than 2,000 bullets a state goes out only every third step. The largest message was 126 KB, browsers allow 256. With two players like that, a guest gets up to 1,100 events in a step and 10,000 a second.
 - A picture with 8 players and 8 cards each takes 13 ms in Pistons and 14 ms in Market Day at 1600 x 900 on a weak graphics card (median, worst 10% above 14 and 16 ms). Without cards 1 to 2 ms less.
 - Uneven teams of equal bots without cards, share of fights the smaller team won, 150 fights each, +- 4 points: 31% at 1 against 2, 31% at 2 against 3, 45% at 3 against 4. Without the extra health: 13% at 2 against 3, 16% at 3 against 4.
 - Half of the home connections in [Germany](https://telecomlead.com/broadband/germany-isp-performance-2026-deutsche-glasfaser-tops-broadband-speeds-as-fiber-rollout-accelerates-126828) upload less than about 38 Mbit/s.
@@ -75,6 +85,23 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 - Limits: above 150 ms the advantage returns. The furthest hits on a host who had reached cover, with a guest at 5 m who aims at the corner: 0.25 m behind it at 80 ms (before 0.10 m), 0.85 m at 150 ms (before 0.55 m), and 1 m at 250 ms or with many
   late messages, as before. At 20 m nothing changed.
 - The rule uses only the shooter's own delay, so it also fits more players: a pair without delay won 49% of 253 fights against a pair with 80 and 150 ms.
+
+## Explosions on the screen of a guest
+
+A guest sees every explosion of the host. In five runs of 6 matches, with 0 to 100 ms each way and messages that overtake each other, the host had 1,084 to 3,805 in each run and not one was missing.
+An older count said up to a tenth fewer. It stopped for both when the fight was over for the host, and the last explosion, which decides the fight, reaches the guest a moment later. Counted to the end, the host has 28.3 a second and the guest 28.5.
+
+## Late shots at a near wall
+
+The host lets the shot of a guest start in the past and fly up to now, and what it leaves at a wall on the way as well: small bullets, slime, a copy that bounces. Farthest place of a small bullet of Family Pack from its real way, on the screen of the guest, when those started only now, and today. Delay each way, 3 tries each:
+
+| Wall | 50 ms | 100 ms | 150 ms |
+| --- | --- | --- | --- |
+| 2 m | 0.54 > 0 m | 2.71 > 0 m | 4.69 > 0 m |
+| 4 m | 0 > 0 m | 1.09 > 0 m | 3.15 > 0 m |
+| 7 m | 0 > 0 m | 0 > 0 m | 1.06 > 0 m |
+
+With messages that overtake each other, up to 0.77 m is left now and then with Echo Chamber at 150 ms.
 
 ## Very long matches
 

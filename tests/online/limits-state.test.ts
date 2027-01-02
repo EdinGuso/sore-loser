@@ -10,7 +10,7 @@ import { idleCmd, MOST_EVENTS } from '../../src/sim/online/sync.ts';
 import { decode, encode } from '../../src/sim/online/wire.ts';
 import { online, sent } from '../helpers/online.ts';
 
-const bullet: MatchState['bullets'][0] = { id: 1, owner: 0, by: 0, pos: v3(0, 5), vel: v3(0, 0, 9), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, turn: null };
+const bullet: MatchState['bullets'][0] = { id: 1, owner: 0, by: 0, pos: v3(0, 5), vel: v3(0, 0, 9), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, turn: { x: 0, y: 0.5, z: 0, at: 0.2 } };
 const pick: MatchState['picks'][0] = { id: 0, offer: ['tank', 'shoes', 'jump'], box: [], fallback: 0, chosen: 1 };
 const good = online(0).host.save(), [player] = good.players, land: GameEvent = { type: 'land', id: 0, pos: v3() };
 const bytes = (s: Partial<MatchState>, e: GameEvent[] = []): Uint8Array<ArrayBuffer> => encode({ t: 'st', g: 1, n: 1, ack: 0, s: { ...good, ...s }, e }) as Uint8Array<ArrayBuffer>;
@@ -64,7 +64,7 @@ test('each number of a state has to be one, and each player has to exist', () =>
   const numbers = (o: object, path: string[] = []): string[][] => Object.entries(o).flatMap(([k, x]) => (typeof x === 'number' ? [[...path, k]] : x && typeof x === 'object' ? numbers(x as object, [...path, k]) : []));
   // These cannot be wrong: the last two are only looked up, and a player is known by the place in the list.
   const all = numbers(full).filter((p) => !/^players\.\d\.id$|^picks\.0\.chosen$|^panes\.0\.0$/.test(p.join('.')));
-  assert.ok(all.length > 100 && all.some((p) => p[0] === 'bullets') && all.some((p) => p.includes('fx')), `${all.length}`);
+  assert.ok(all.length > 100 && all.some((p) => p[0] === 'bullets') && ['fx', 'turn'].every((k) => all.some((p) => p.includes(k))), `${all.length}`);
   for (const path of all) for (const x of [NaN, Infinity, '1']) wrong(path, x);
   for (const path of [['picks', '0', 'id'], ['bullets', '0', 'owner'], ['bullets', '0', 'by']]) for (const x of [2, -1, 0.5]) wrong(path, x);
   assert.doesNotThrow(() => guest.load(full));

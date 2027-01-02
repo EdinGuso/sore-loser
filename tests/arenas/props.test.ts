@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ARENAS, layouts } from '../../src/sim/arenas/arenas.ts';
 import type { Arena } from '../../src/sim/arenas/arenas.ts';
 import { v3 } from '../../src/sim/math.ts';
@@ -11,7 +12,7 @@ import { Boxes } from '../../src/sim/mechanics.ts';
 import { ArenaView } from '../../src/view/arenas/arena.ts';
 import { partsOf, PROPS, propsOf, SKINS } from '../../src/view/arenas/props/props.ts';
 import type { Prop } from '../../src/view/arenas/props/props.ts';
-import { block } from '../../src/view/arenas/surfaces.ts';
+import { block, joined } from '../../src/view/arenas/surfaces.ts';
 
 const ALL = ARENAS.flatMap(layouts), named = (a: Arena): string => `${a.name} for ${a.fits}`;
 const space = ({ x, y, z, w, h, d }: Prop): Pick<Box, 'min' | 'max'> => ({ min: v3(x - w / 2, y, z - d / 2), max: v3(x + w / 2, y + h, z + d / 2) });
@@ -126,6 +127,16 @@ test('above the tiles of a washroom, steam shows where the wall goes on that nob
     tested++;
   }
   assert.equal(tested, 2);
+});
+
+test('shapes are moved and joined as by the tools of three.js', () => {
+  for (const many of [1, 800]) { // with so many corners the numbers need more room
+    const list = (copy: (g: THREE.BufferGeometry) => THREE.BufferGeometry): THREE.BufferGeometry[] => Array.from({ length: many }, (_, i) => copy(block(1, 2, 3, 1 + (i % 2), 0.1)).translate(i, 2, -0.5));
+    const ours = joined(list((g) => g)), theirs = mergeGeometries(list((g) => new THREE.BufferGeometry().copy(g)));
+    assert.deepEqual(ours.index!.array, theirs.index!.array);
+    assert.deepEqual(Object.keys(ours.attributes), Object.keys(theirs.attributes));
+    for (const k in ours.attributes) ours.attributes[k].array.forEach((n, i) => assert.ok(Math.abs(n - theirs.attributes[k].array[i]) < 1e-6, k));
+  }
 });
 
 test('a box with round edges has the corners of the one of three.js, each only once', () => {

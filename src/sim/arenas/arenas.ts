@@ -111,7 +111,11 @@ export function layouts(a: Arena): Arena[] {
   return all;
 }
 /** The version of an arena that teams of this size play in, at this score. The same object every time. */
-export const layoutOf = (a: Arena, size: number, score = [0, 0]): Arena => (a.score ? scoreOf(a, score[0], score[1]) : (size > SMALL && layouts(a)[1]) || layouts(a)[0]);
+export function layoutOf(a: Arena, size: number, score = [0, 0]): Arena {
+  if (a.score) return scoreOf(a, score[0], score[1]);
+  const all = layouts(a);
+  return (size > SMALL && all[1]) || all[0];
+}
 
 export const fits = (a: Arena, size: number): boolean => size >= a.fits[0] && size <= a.fits[1];
 /**

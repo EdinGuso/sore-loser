@@ -101,6 +101,22 @@ test('the shooting range: take a card in the drawer, hit a dummy, see the number
   await expect(page.locator('#hits b').first()).toHaveText(String(Math.round(damage)));
   await expect(page.locator('#dps b')).not.toHaveText('0');
 
+  // Bug (2027-01-02): for a second after a shot, its numbers covered the words of a card in the drawer.
+  await page.keyboard.press('Tab');
+  await page.hover('#shelf [data-card="big"]');
+  await expect(page.locator('#rangeLook .ticket')).toBeVisible();
+  const above = await page.evaluate(`(() => {
+    const ask = (on) => { for (const id of ['hits', 'rangeLook']) document.getElementById(id).style.pointerEvents = on; }; // the mouse goes through both
+    const { x, y, width, height } = document.querySelector('#rangeLook .ticket').getBoundingClientRect();
+    ask('auto');
+    const found = document.elementFromPoint(x + width / 2, y + height / 2).closest('#hits, #range').id;
+    ask('');
+    return found;
+  })()`);
+  expect(above).toBe('range');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#shelf')).toBeHidden();
+
   await page.keyboard.press('F8');
   await expect(page.locator('#toast')).toHaveText('Anger Management is not recorded');
   const leave = async (): Promise<void> => {

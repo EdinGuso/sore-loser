@@ -1,4 +1,4 @@
-// Bug (2026-12-29): a shot has at most 45 bullets, and a Scatterbrain that has no room is not offered. The one that Plagiarism copies did not count. Whoever
+// Bug (2026-12-29): a shot had at most 45 bullets then, and a Scatterbrain that has no room is not offered. The one that Plagiarism copies did not count. Whoever
 // had 25 bullets with it was offered 5 times as many and got 25, or even 15, because the copy then had no room itself.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

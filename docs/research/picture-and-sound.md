@@ -48,6 +48,26 @@ Arenas in their largest version, on a weak graphics card:
 
 Work of the graphics card for one picture on a weak graphics card, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
 
+## First picture of an arena
+
+Three arenas had shaders of their own that were made only in their first picture: 2 in Laundry Day, 1 in The Carpet Is Lava, 3 in The Cat. Building the shapes took a part of the time, too.
+Longest time between two pictures at the first start of an arena, on a laptop with a weak graphics card, 1920 x 1080, 4 against 4, on 2027-01-02. Before in 5 runs, after in 3, middle (longest):
+
+| | Browser just opened | Page opened again |
+| --- | --- | --- |
+| Laundry Day | 184 (200) > 17 (17) ms | 50 (50) > 17 (17) ms |
+| The Carpet Is Lava | 117 (117) > 33 (33) ms | 50 (67) > 33 (34) ms |
+| The Cat | 117 (133) > 33 (34) ms | 83 (100) > 34 (50) ms |
+| Shoebox, to compare | 17 (17) > 17 (33) ms | 17 (17) > 17 (17) ms |
+
+- Before and after were measured one after the other, not in turn.
+- Arenas whose first picture takes more than 50 ms of work, all 54 in their largest version, one run each on a busy laptop, with a state shortly before the last one: 25 > 1 (Stuck Again, 53 ms). The table for 0.36.1 was measured in another way, without the introduction of the arena, so the two do not compare.
+- The start screen is as fast as before: 766 > 767 ms until it works, 1,155 > 1,147 ms until the first picture of the arena, middle of 7. With the processor slowed down to a quarter, 2,155 > 2,143 and 2,726 > 2,710 ms, middle of 5.
+  There, preparing all surfaces at once was a stop of 150 to 217 ms. It is gone, and there are more short ones of 50 to 100 ms in its place.
+- All of this was measured while the preparing began 2.5 s after loading and took until about 8 s. Now it begins after 1 s, is done after about 4 s and waits while a match starts.
+  GO about 2 s after loading, longest stop, middle of 3: Shoebox 90 > 90 ms, Treehouse 89 > 72 ms, Market Day 90 > 71 ms.
+- Not measured: other computers, Firefox, and one of the three arenas as the first match while not everything is prepared.
+
 ## Quality of the picture (0.36.3)
 
 Time for one picture on a weak graphics card, until the card is done, middle of 15 rounds in turn. 12 cards each at 4 against 4, 4 cards in Shoebox:
@@ -86,10 +106,25 @@ Time per picture to place and send bullets, 1600 x 900, weak graphics card, medi
 | Bullets | Before | After |
 | --- | --- | --- |
 | 468 | 0.8 ms | 0.3 ms |
-| 1170, the most in 1v1 | 1.9 ms | 0.5 ms |
-| 4680, the most in 4v4 | 7.8 ms | 1.9 ms |
+| 1170, then the most in 1v1 | 1.9 ms | 0.5 ms |
+| 4680, then the most in 4v4 | 7.8 ms | 1.9 ms |
 
 The whole picture takes 12.5 ms without bullets, 13.5 ms with 1170 and 19.8 ms with 4680.
+
+## 400 bullets for each player (0.47.0)
+
+4 against 4, 15 cards each, two players with as many bullets as possible, on a laptop with a weak graphics card, 1920 x 1080, low quality, calm effects, on 2027-01-02. 95 of 100 are below these times, before (140 in the air, 45 in a shot) and now (400 and 125):
+
+| | Before | Now |
+| --- | --- | --- |
+| A picture in Chessboard | 12.4 ms | 12.9 ms |
+| A picture in Market Day | 11.3 ms | 12.7 ms |
+| One step of a guest | 7.0 ms | 6.9 ms |
+| Both together, Chessboard | 19.4 ms | 19.8 ms |
+| Both together, Market Day | 18.3 ms | 19.6 ms |
+
+- The goal of 16.7 ms for both together is missed, before and now.
+- When all eight have such cards, the longest picture took 36 ms.
 
 ## Many explosions (0.37.0)
 
@@ -163,13 +198,14 @@ everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good
 | Music in the menu | -26.1 | -26.5 | |
 | Music in a fight at heat 0, 0.5, 1 | -25.4, -22.1, -17.1 | -27.6, -25.8, -22.1 | |
 | Share of pauses in the music at heat 0, 0.5, 1 | 0 | 30%, 13%, 6% | |
-| Most sounds at once | 32 | 24 | |
+| Most sounds at once | 32 | 24, and beside them up to 36 ticks of your own hits | |
 | Highest peak in the worst moment: 8 cannons, 8 explosions, fanfares and music at once | | -0.9 dB | |
 | Work of the sound with 8 players, share of one core | 20% | 16% | 12% |
 | Making all sounds | 8.5 s, on the page | 4.3 to 4.9 s, in a worker | |
 | Until every sound of a fight can be heard once | | 0.4 to 0.8 s | |
 | Memory | 60 MB | 30 MB | |
 
+- The numbers for calm effects are from before 0.48.0. Since then everything below 130 Hz is 9 dB quieter with them.
 - While the sounds are made, 99% of the pictures come within 17 ms, the same as with the sound off.
 - The browser's compressor makes everything 1.65 times louder with these settings, and 3.03 times with those for calm effects. That cannot be turned off, so it is taken back afterwards.
 - All instruments are in tune within 12 cents.

@@ -91,6 +91,9 @@ export class Sheets {
     };
   }
 
+  /** A small shape with the surface of the sheets or that of their shadow, see View.prepare. Like the sheets it has no normals, or three.js would make another shader. */
+  sample(shade = false): THREE.Mesh { return new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]), shade ? this.shade : this.cloth); }
+
   private build(arena: Arena): void {
     this.arena = arena;
     this.blow = 0;

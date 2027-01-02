@@ -12,7 +12,7 @@ const SHAPES = {
   gem: () => new THREE.OctahedronGeometry(1),
 } satisfies Record<string, (far: boolean) => THREE.BufferGeometry>;
 export type Shape = keyof typeof SHAPES;
-const ROOM: Record<Shape, number> = { orb: 64, ball: 2600, half: 200, cone: 1400, tube: 900, box: 1600, ring: 700, gem: 700 };
+export const ROOM: Record<Shape, number> = { orb: 64, ball: 2600, half: 200, cone: 1400, tube: 900, box: 1600, ring: 700, gem: 700 };
 /** Room for the copies that are far away, times as much. */
 const FAR_ROOM = 4;
 
@@ -54,6 +54,15 @@ export function send(n: number, ...all: THREE.InstancedBufferAttribute[]): void 
   }
 }
 
+const known = new Map<THREE.ColorRepresentation, THREE.Color>();
+/** The same colour, without reading its name again: with many bullets that took a third of a millisecond in each picture. Only to copy from. */
+export function named(color: THREE.ColorRepresentation): THREE.ColorRepresentation {
+  if (typeof color !== 'string') return color;
+  let c = known.get(color);
+  if (!c) known.set(color, c = new THREE.Color(color));
+  return c;
+}
+
 /** Draws all parts of all characters with one call per shape, whatever people wear. */
 export class Crowd {
   /** For people who are sensitive to it: nothing pulses, and less flies around. */
@@ -61,6 +70,8 @@ export class Crowd {
   private batches = {} as Record<Shape, Batch>;
   private far = {} as Record<Shape, Batch>;
   private debris: Debris[] = [];
+  /** From the camera to somebody who has to be seen. What flies around in between is not drawn. */
+  sight: THREE.Line3 | null = null;
   private clock = { value: 0 };
 
   constructor(scene: THREE.Scene) {
@@ -175,8 +186,14 @@ export class Crowd {
       if (p.y < d.floor && d.v.y < 0 && d.v.y > -40) { p.y = d.floor; d.v.multiplyScalar(0.62); d.v.y *= -0.8; d.spin *= 0.6; }
       const small = d.life < 0.4 ? 1 - dt * 4 : 1;
       d.m.setPosition(0, 0, 0).premultiply(turn.makeRotationAxis(d.axis, d.spin * dt)).premultiply(turn.makeScale(small, small, small)).setPosition(p);
-      this.put(d.shape, d.m, d.color, 0.25, d.tier);
+      if (!this.hides(p)) this.put(d.shape, d.m, d.color, 0.25, d.tier);
     }
+  }
+
+  /** Nearer to the camera a piece covers more. */
+  private hides(at: THREE.Vector3): boolean {
+    const k = this.sight?.closestPointToPointParameter(at, true) ?? 0;
+    return !!this.sight && this.sight.at(k, near).distanceTo(at) < 2.5 - 1.3 * k;
   }
 
   end(dt: number): void {
@@ -188,4 +205,4 @@ export class Crowd {
     }
   }
 }
-const mixed = new THREE.Color();
+const mixed = new THREE.Color(), near = new THREE.Vector3();

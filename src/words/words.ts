@@ -4,16 +4,17 @@ import { ARENA_NAMES, LINES } from './tr-arenas.ts';
 import { CARD_NAMES } from './tr-cards.ts';
 import { DOES } from './tr-does.ts';
 import { MENUS } from './tr-menus.ts';
+import { NAMES } from './tr-names.ts';
 
 /*
- * The two languages of the game. English stands where it is used, and is the key to its Turkish in the four files beside this one.
+ * The two languages of the game. English stands where it is used, and is the key to its Turkish in the five files beside this one.
  * Nothing in src/sim knows about it, and nothing about it is sent: friends with different languages play together.
  */
 
 /** Each in its own words. */
 export const LANGUAGES = { en: 'English', tr: 'Türkçe' };
 export type Language = keyof typeof LANGUAGES;
-const TR = { ...DOES, ...LINES, ...MENUS };
+const TR = { ...DOES, ...LINES, ...MENUS, ...NAMES };
 /** All of it, for tests. */
 export const TURKISH = { texts: TR as Record<string, string>, cards: CARD_NAMES, arenas: ARENA_NAMES };
 export type Words = keyof typeof TR;

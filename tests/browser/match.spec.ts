@@ -251,6 +251,29 @@ test('the name of an opponent: there up close, but not behind a doll', async ({ 
   await expect(tag, 'the same place without dolls').toBeVisible();
 });
 
+test('in a narrow window the name of the winner stands above the awards', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 });
+  await fight(page, '/?intro=0&rounds=1&fights=1');
+  await page.evaluate('game.match.players[1].hp = 1; game.match.players[1].pos.y = -40');
+  await until(page, 'game.mode === "end"', 10);
+  await page.clock.runFor(100);
+  const [name, awards] = await page.evaluate<number[]>('[document.querySelector("#podium .me").getBoundingClientRect().bottom, document.querySelector("#awards").getBoundingClientRect().top]');
+  expect(name).toBeGreaterThan(100);
+  expect(name).toBeLessThan(awards);
+});
+
+// Online a message can overtake another: the match is over before the guest is told of it.
+test('at the end of a match WON makes room for the winner, also when the news comes late', async ({ page }) => {
+  await fight(page, '/?intro=0&rounds=1&fights=1');
+  await page.evaluate('{ const { view, match } = game, end = view.end.bind(view); view.end = () => { setTimeout(() => end(match), 200); }; match.players[1].hp = 1; match.players[1].pos.y = -40; }');
+  await until(page, 'game.match.phase === "fightOver"', 10);
+  expect(await page.evaluate('game.view.lens.finale'), 'not told yet').toBe(null);
+  await until(page, '!!game.view.lens.finale', 1);
+  await page.clock.runFor(100);
+  await expect(page.locator('#hud')).toHaveClass(/touring/);
+  await until(page, 'game.mode === "end"', 10);
+});
+
 // Bug (2026-12-30): whoever still jumped after the last fight pressed AGAIN and never saw the end screen.
 test('AGAIN sleeps for a second on the end screen', async ({ page }) => {
   await fight(page, '/?intro=0&rounds=1&fights=1');

@@ -61,8 +61,8 @@ export function load(m: Match, s: MatchState): void {
   m.bullets = s.bullets.slice(0, MAX_BULLETS).map((b) => {
     const pos = place(b.pos);
     return {
-      id: num(b.id), owner: id(b.owner), by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), mode: num(b.mode), thrown: num(b.thrown), turn: b.turn && { ...vec(b.turn), at: num(b.turn.at) }, pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size),
-      bounces: num(b.bounces), homing: num(b.homing), blast: num(b.blast), life: num(b.life),
+      id: num(b.id), owner: id(b.owner), pos, prev: copy(pos), vel: vec(b.vel), damage: num(b.damage), size: num(b.size), bounces: num(b.bounces), homing: num(b.homing), blast: num(b.blast), life: num(b.life),
+      by: id(b.by), child: !!b.child, look: num(b.look), pierce: num(b.pierce), skip: num(b.skip), back: num(b.back), mode: num(b.mode), thrown: num(b.thrown), turn: b.turn && { ...vec(b.turn), at: num(b.turn.at) },
     };
   });
 }

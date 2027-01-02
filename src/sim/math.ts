@@ -118,12 +118,15 @@ export function segBoxes(o: V3, d: V3, boxes: Box[], pad = 0): Hit | null {
 }
 
 const SQUARE = 4, REACH = 2.5, squares = new WeakMap<Box[], Map<number, Box[]>>();
+let last: Box[] | null = null, known = new Map<number, Box[]>(); // those of the list that was asked for last
 /** Those of the boxes that a bullet at o could touch on its way d, in the same order, or all of them when it is too fast to tell. For bullets, which ask hundreds of times with the same list. */
 export function around(o: V3, d: V3, boxes: Box[]): Box[] {
   if (!(Math.abs(d.x) < REACH && Math.abs(d.z) < REACH && Math.abs(o.x) < 200 && Math.abs(o.z) < 200)) return boxes; // 200: a state from the network can hold bullets kilometres away, and each new square stays in the memory
   const i = Math.floor(o.x / SQUARE), k = Math.floor(o.z / SQUARE), key = i * 1000 + k;
-  let known = squares.get(boxes);
-  if (!known) squares.set(boxes, known = new Map());
+  if (boxes !== last) {
+    known = squares.get(boxes) ?? new Map();
+    squares.set(last = boxes, known);
+  }
   let some = known.get(key);
   if (!some) {
     const room = REACH + 0.5, x = i * SQUARE, z = k * SQUARE; // 0.5: bullets are at most 0.35 thick here

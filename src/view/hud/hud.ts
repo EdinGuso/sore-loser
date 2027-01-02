@@ -237,7 +237,7 @@ export class Hud {
       : `<circle r="27" fill="#7a5cff" stroke="${INK}" stroke-width="6"/>${sign(1.15, '#fff')}`}</g>`;
   }
 
-  /** An arc of dots to the right of the crosshair. The lowest one is the next bullet, its colour says what the coin will do. */
+  /** An arc of dots to the right of the crosshair. The uppermost that is still filled is the next bullet, its colour says what the coin will do. */
   private showAmmo(p: Player): void {
     const { stats: s, ammo: left } = p, coin = s.coin ? (p.fx.coin ? 'lucky' : 'unlucky') : '';
     const before = s.vacuum ? beforeVacuum(p) : '', sign = before === '' ? '' : this.vacuumSign(before), dots = `${left}/${s.ammo}${coin}${s.last}${p.fx.again} ${before}`;

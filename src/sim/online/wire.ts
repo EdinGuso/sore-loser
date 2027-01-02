@@ -22,6 +22,7 @@ import type { Message, StateMsg } from './sync.ts';
 interface Io {
   u8(x: number): number;
   u16(x: number): number;
+  i16(x: number): number;
   u32(x: number): number;
   f32(x: number): number;
   f64(x: number): number;
@@ -48,6 +49,7 @@ class Writer implements Io {
   }
   u8(x: number): number { const at = this.room(1); this.view.setUint8(at, x); return x; }
   u16(x: number): number { const at = this.room(2); this.view.setUint16(at, x); return x; }
+  i16(x: number): number { const at = this.room(2); this.view.setInt16(at, x); return x; }
   u32(x: number): number { const at = this.room(4); this.view.setUint32(at, x); return x; }
   f32(x: number): number { const at = this.room(4); this.view.setFloat32(at, clamp(x, -3e38, 3e38)); return x; } // more would arrive as infinite
   f64(x: number): number { const at = this.room(8); this.view.setFloat64(at, x); return x; }
@@ -80,6 +82,7 @@ class Reader implements Io {
   private skip(n: number): number { this.at += n; return this.at - n; }
   u8(): number { return this.view.getUint8(this.skip(1)); }
   u16(): number { return this.view.getUint16(this.skip(2)); }
+  i16(): number { return this.view.getInt16(this.skip(2)); }
   u32(): number { return this.view.getUint32(this.skip(4)); }
   f32(): number { return this.view.getFloat32(this.skip(4)); }
   f64(): number { return this.view.getFloat64(this.skip(8)); }
@@ -99,6 +102,11 @@ class Reader implements Io {
 const NONE = 255; // instead of null
 const orNull = (io: Io, x: number | null): number | null => { const n = io.u8(x ?? NONE); return n === NONE ? null : n; };
 const point = (io: Io, p: V3): V3 => ({ x: io.mm(p.x), y: io.mm(p.y), z: io.mm(p.z) });
+/** parts: of one unit. For numbers up to 32767 / parts. */
+const shortPoint = (io: Io, p: V3, parts: number): V3 => {
+  const part = (x: number): number => io.i16(Math.round(x * parts)) / parts;
+  return { x: part(p.x), y: part(p.y), z: part(p.z) };
+};
 const direction = (io: Io, d: V3): V3 => {
   const part = (x: number): number => (io.u8(Math.round(x * 127) + 127) - 127) / 127;
   return { x: part(d.x), y: part(d.y), z: part(d.z) };
@@ -143,6 +151,13 @@ const NO_KIND: Kind = { owner: 0, by: 0, child: false, look: 0, damage: 0, size:
 const alike = (a: Kind, b: Kind): boolean => a.by === b.by && a.owner === b.owner && a.damage === b.damage && a.size === b.size && a.child === b.child && a.look === b.look && a.mode === b.mode &&
   a.homing === b.homing && a.blast === b.blast && a.pierce === b.pierce && a.skip === b.skip && a.back === b.back && a.thrown === b.thrown && a.turn === b.turn; // all bullets of a shot have the same one
 const NO_BULLET: NetBullet = { id: 0, pos: v3(), vel: v3(), bounces: 0, life: 0, ...NO_KIND };
+/** Nearly all bullets fit into the short form: 20 bytes, with the place to 8 mm and the speed to 3 cm/s. The others keep the long one. */
+const SHORT = { place: 125, speed: 32, life: 3000 }; // parts of a metre, of a m/s and of a second. The last one has to be exact for whole steps
+const within = (p: V3, most: number): boolean => Math.abs(p.x) < most && Math.abs(p.y) < most && Math.abs(p.z) < most;
+const fitsShort = (b: NetBullet): boolean => within(b.pos, 260) && within(b.vel, 1000) && b.bounces < 256 && b.life >= 0 && b.life < 21;
+/** short: how the bullets of this kind are written. So a kind can be there twice. */
+interface Group { short: boolean; kind: Kind }
+const NO_GROUP: Group = { short: false, kind: NO_KIND };
 const NO_TURN: Turn = { ...v3(), at: 0 };
 /** 12 bytes, to a millionth, because the bullet still flies far with it. */
 const turn = (io: Io, given: Turn | null): Turn | null => {
@@ -150,22 +165,27 @@ const turn = (io: Io, given: Turn | null): Turn | null => {
   return has ? { x: fine(t.x), y: fine(t.y), z: fine(t.z), at: io.mm(t.at * 10) / 10 } : null;
 };
 function bullets(io: Io, all: NetBullet[]): NetBullet[] {
-  const found: Kind[] = [], index: number[] = [];
+  const found: Group[] = [], index: number[] = [];
   let k = 0, at = 0;
   for (const b of all) {
+    const short = fitsShort(b), same = (g: Group): boolean => g.short === short && alike(g.kind, b);
     // Most are of the same kind as the one before.
-    if (!found[k] || !alike(found[k], b)) k = found.findIndex((f) => alike(f, b));
-    if (k < 0) k = found.push(b) - 1;
+    if (!found[k] || !same(found[k])) k = found.findIndex(same);
+    if (k < 0) k = found.push({ short, kind: b }) - 1;
     index.push(k);
   }
-  const kinds = io.list(found, NO_KIND, MAX_BULLETS, (k) => ({
-    owner: io.u8(k.owner), by: io.u8(k.by), child: !!io.u8(Number(k.child)), look: io.u8(k.look), damage: io.f32(k.damage), size: io.f32(k.size),
-    homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u16(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode), thrown: io.u16(k.thrown), turn: turn(io, k.turn),
-  }));
-  return io.list(all, NO_BULLET, MAX_BULLETS, (b) => ({
-    ...(kinds[io.u16(index[at++] ?? 0)] ?? NO_KIND),
-    id: io.u32(b.id), bounces: io.u16(b.bounces), life: io.mm(b.life * 10) / 10, pos: point(io, b.pos), vel: point(io, b.vel),
-  }));
+  const groups = io.list(found, NO_GROUP, MAX_BULLETS, ({ short, kind: k }) => ({
+    short: !!io.u8(Number(short)),
+    kind: {
+      owner: io.u8(k.owner), by: io.u8(k.by), child: !!io.u8(Number(k.child)), look: io.u8(k.look), damage: io.f32(k.damage), size: io.f32(k.size),
+      homing: io.f32(k.homing), blast: io.f32(k.blast), pierce: io.u16(k.pierce), skip: io.u8(k.skip + 1) - 1, back: io.u8(k.back), mode: io.u8(k.mode), thrown: io.u16(k.thrown), turn: turn(io, k.turn),
+    },
+  })), few = groups.length < 256;
+  return io.list(all, NO_BULLET, MAX_BULLETS, (b) => {
+    const g = index[at++] ?? 0, { short, kind } = groups[few ? io.u8(g) : io.u16(g)] ?? NO_GROUP, id = io.u32(b.id);
+    return short ? { ...kind, id, bounces: io.u8(b.bounces), life: io.u16(Math.round(b.life * SHORT.life)) / SHORT.life, pos: shortPoint(io, b.pos, SHORT.place), vel: shortPoint(io, b.vel, SHORT.speed) }
+      : { ...kind, id, bounces: io.u16(b.bounces), life: io.mm(b.life * 10) / 10, pos: point(io, b.pos), vel: point(io, b.vel) };
+  });
 }
 
 const NO_PICK: CardPick = { id: 0, offer: [], box: [], fallback: 0, chosen: null };

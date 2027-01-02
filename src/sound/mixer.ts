@@ -5,7 +5,8 @@ import type { SoundName } from './sounds/sounds.ts';
 /** Finished sounds by name. What is not here yet is not played. */
 export type Shelf = Map<string, AudioBuffer>;
 /** How many of one kind at once. More of them would only be noise. */
-const LIMITS: Partial<Record<Kind, number>> = { shot: 6, crack: 12, shotWild: 2, shotGlory: 1, cannon: 2, hit: 4, heavy: 1, impact: 3, bounce: 3, boom: 3, jump: 2, land: 2, reflect: 2, block: 2, bits: 2, ko: 2, gotEm: 4, glass: 2, glassTick: 2, pad: 2, moon: 2, wrap: 2, chill: 2, mark: 2 };
+const LIMITS: Partial<Record<Kind, number>> = { shot: 6, crack: 12, shotWild: 2, shotGlory: 1, cannon: 2, hit: 4, heavy: 1, impact: 3, bounce: 3, boom: 3, jump: 2, land: 2, reflect: 2, block: 2, bits: 2, ko: 2, gotEm: 4, glass: 2, glassTick: 2, pad: 2, moon: 2, wrap: 2, chill: 2, mark: 2, clink: 36 };
+/** All others together. The ticks of one's own hits come on top, because a large shot has many: see TICKS in audio.ts. */
 const VOICES = 24, SLOW_VOICES = 12;
 /** The quietest sound that is worth a voice. */
 const FAINT = 0.05;
@@ -59,7 +60,8 @@ export class Mixer {
     this.comp.connect(this.undo);
     this.bass = ctx.createBiquadFilter();
     this.bass.type = 'lowshelf'; this.bass.frequency.value = 130;
-    const sum = this.gain(0.9, this.bass.connect(this.comp));
+    this.bass.connect(this.comp);
+    const sum = this.gain(0.9, this.bass);
     this.muffler = ctx.createBiquadFilter();
     this.muffler.frequency.value = 20000; this.muffler.Q.value = 0.5;
     this.muffler.connect(sum);
@@ -98,8 +100,8 @@ export class Mixer {
     const heard = gain * (1 - 0.55 * far), loud = heard + rank;
     if (!ready || heard < FAINT) return;
     this.voices = this.voices.filter((v) => v.end > now);
-    const same = this.voices.filter((v) => v.kind === kind), most = this.slow ? SLOW_VOICES : VOICES;
-    const full = same.length >= (LIMITS[kind] ?? 2) ? same : this.voices.length >= most ? this.voices : null;
+    const same = this.voices.filter((v) => v.kind === kind), others = this.voices.filter((v) => v.kind !== 'clink'), most = this.slow ? SLOW_VOICES : VOICES;
+    const full = same.length >= (LIMITS[kind] ?? 2) ? same : kind !== 'clink' && others.length >= most ? others : null;
     if (full) { // the least important one makes room, or this one stays silent
       const v = full.reduce((a, b) => (b.loud < a.loud || (b.loud === a.loud && b.start < a.start) ? b : a));
       if (v.loud > loud) return;

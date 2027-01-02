@@ -93,7 +93,7 @@ export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): vo
   const { fx, stats: s } = p, n = Math.min(POWER.bulletsEach, fx.kept), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const d = norm(add(dir, right, (i - (n - 1) / 2) * Math.min(0.05, 0.1 / (n - 1))));
-    m.bullets.push(plain(p, kin(id, 200 + i), from, scale(d, s.bulletSpeed), fx.keep * bonus(p), Math.max(0.2, s.bulletSize), { look: LOOK.kept, homing: s.homing }));
+    m.bullets.push(plain(p, kin(id, 1e6 + i), from, scale(d, s.bulletSpeed), fx.keep * bonus(p), Math.max(0.2, s.bulletSize), { look: LOOK.kept, homing: s.homing }));
   }
   fx.kept = fx.keep = 0;
   m.effect('change', p, from);
@@ -190,7 +190,7 @@ export function clearance(m: Match, p: Player): void {
   const { stats: s } = p, n = clamp(POWER.saleEach * (s.ammo - p.ammo), POWER.saleLeast, POWER.bulletsEach), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const a = p.yaw + (i / n) * Math.PI * 2;
-    m.bullets.push(plain(p, kin(id, 400 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), shotDamage(p), s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
+    m.bullets.push(plain(p, kin(id, 2e6 + i), centre(p), scale(norm(v3(sin(a), i % 2 ? 0.02 : 0.14, cos(a))), Math.min(40, s.bulletSpeed)), shotDamage(p), s.bulletSize, { look: LOOK.sale, bounces: s.bounces, life: 1.5 }));
   }
   m.effect('sale', p, centre(p));
 }

@@ -15,7 +15,7 @@ const LETTERS = 'bcdfghjkmnpqrstvwxyz23456789'; // no vowels, so no words, and n
 const CODE_LENGTH = 6;
 const CONNECT_TIMEOUT = 20000, TRY_AGAIN = 5000;
 const SILENCE_TIMEOUT = 12000;
-/** Messages per second, a reserve for hiccups, and letters per message. Far more than is needed: a guest sends 60 commands per second, a host 60 states. */
+/** Messages per second, a reserve for hiccups, and letters per message. Far more than is needed: a guest sends 60 commands per second, a host 30 states. */
 const FROM_GUEST = { rate: 150, burst: 600, letters: 4000 }, FROM_HOST = { rate: 300, burst: 2000, letters: 20000 };
 const WANTS_RATE = 5, WANTS_BURST = 30; // wishes in the lobby, because the host answers each one to everybody
 
@@ -111,31 +111,51 @@ export class Link implements LobbyLink {
 /** Something that can be closed at any time, also while it still opens. */
 export interface Line { close(): void }
 
-/** Loads PeerJS and registers with the connection service, under the given name or any. */
-async function register(name?: string): Promise<Peer> {
+/** All that have asked the connection service, and whether it has answered. */
+type Peers = Map<Peer, boolean>;
+/** Begins again every few seconds: now and then the service does not answer, or a connection never opens although nothing blocks it.
+ *  A slow try goes on beside the new ones. But a browser opens only one socket to the service at a time, and a silent one keeps the others waiting:
+ *  so every second time, all that have no answer yet are given up. failed: every try so far has failed, which those given up never do, or the time is over. Returns what ends it. */
+function keepTrying(peers: Peers, once: () => Promise<void>, failed: (e?: unknown) => void): () => void {
+  let going = 0, tries = 0;
+  const go = (): void => {
+    if (++tries % 2) for (const [p, answered] of peers) if (!answered) p.destroy();
+    going++;
+    once().catch((e) => { if (!--going) { stop(); failed(e); } });
+  };
+  const timer = window.setInterval(go, TRY_AGAIN), limit = window.setTimeout(() => { stop(); failed(); }, CONNECT_TIMEOUT);
+  const stop = (): void => { clearInterval(timer); clearTimeout(limit); };
+  go();
+  return stop;
+}
+
+/** Loads PeerJS and registers with the connection service. Without a name of its own, PeerJS would first have to ask the service for one. */
+async function register(peers: Peers, name: string = crypto.randomUUID()): Promise<Peer> {
   const lib = await import('peerjs');
   // These servers only tell a browser its own public address. There is no relay, so some strict networks cannot connect.
   const options = PEER ? { host: '127.0.0.1', port: PEER, path: '/', config: { iceServers: [] } }
     : { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
-  const peer = name ? new lib.Peer(name, options) : new lib.Peer(options);
+  const peer = new lib.Peer(name, options);
+  peers.set(peer, false);
   return new Promise((ok, fail) => {
     let open = false;
-    peer.on('open', () => { open = true; ok(peer); });
+    peer.on('open', () => { open = true; peers.set(peer, true); ok(peer); });
     // Later errors change nothing any more: open connections do not need the service.
     peer.on('error', (e) => { if (!open) { peer.destroy(); fail(e); } });
     // The service is needed again for the next guest.
     peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 3000));
   });
 }
+const NO_SERVICE: Plain = 'The connection service could not be reached. Try again in a moment.';
 const problem = (e: unknown): Plain => {
   const type = String((e as PeerError<string> | null)?.type);
   if (type === 'browser-incompatible') return 'This browser does not support direct connections.';
-  return type === 'undefined' ? 'The connection code could not be loaded. Check your internet connection.' : 'The connection service could not be reached. Try again in a moment.';
+  return type === 'undefined' ? 'The connection code could not be loaded. Check your internet connection.' : NO_SERVICE;
 };
 
 /** Opens a game for guests. The code works until it is closed. */
 export function openRoom(on: { code: (code: string) => void; failed: (reason: Plain) => void; message: (m: Message, link: Link) => void; left: (link: Link) => void }): Line {
-  const links = new Set<Link>();
+  const links = new Set<Link>(), peers: Peers = new Map(); // the first one that the service answers stays
   let peer: Peer | null = null, closed = false;
   const accept = (c: DataConnection): void => {
     for (const l of links) if (l.done) links.delete(l); // the lobby ends connections too
@@ -150,70 +170,65 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: Pl
     links.add(link);
     setTimeout(() => { if (!greeted) { links.delete(link); link.close(); } }, CONNECT_TIMEOUT);
   };
-  void (async () => {
+  const stop = keepTrying(peers, async () => {
     for (let tries = 5; !closed; tries--) {
       const code = newCode();
       try {
-        const p = await register(PREFIX + code);
-        if (closed) { p.destroy(); return; }
+        const p = await register(peers, PREFIX + code);
+        if (closed || peer) { p.destroy(); return; }
+        stop();
         peer = p;
+        for (const other of peers.keys()) if (other !== p) other.destroy();
         p.on('connection', accept);
         on.code(code);
         return;
       } catch (e) {
-        const taken = (e as PeerError<string> | null)?.type === 'unavailable-id';
-        if (closed || (taken && tries > 0)) continue;
-        on.failed(problem(e));
-        return;
+        if ((e as PeerError<string> | null)?.type !== 'unavailable-id' || !tries) throw e;
       }
     }
-  })();
-  return {
-    close: () => {
-      closed = true;
-      for (const l of links) l.close();
-      setTimeout(() => peer?.destroy(), 300);
-    },
+  }, (e) => {
+    if (closed || peer) return;
+    close();
+    on.failed(e ? problem(e) : NO_SERVICE);
+  });
+  const close = (): void => {
+    closed = true;
+    stop();
+    for (const l of links) l.close();
+    setTimeout(() => { for (const p of peers.keys()) p.destroy(); }, 300);
   };
+  return { close };
 }
 
 /** Connects to a game. closed is called once, when that did not work or when the connection is over. again: whether another try can help. */
 export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: Plain, again: boolean) => void }): Line {
-  let peer: Peer | null = null, link: Link | null = null, over = false, again = 0;
-  const tries: Link[] = []; // the first one that opens becomes the link
+  let link: Link | null = null, over = false;
+  const tries: Link[] = [], peers: Peers = new Map(); // each try registers anew. The first one that opens becomes the link
+  /** Ends all tries, or all but the one that opened. */
+  const drop = (but?: Link, its?: Peer): void => {
+    stop();
+    for (const l of tries) if (l !== but) l.close();
+    setTimeout(() => { for (const p of peers.keys()) if (p !== its) p.destroy(); }, 300);
+  };
   const end = (reason?: Plain, retry = false): void => {
     if (over) return;
     over = true;
-    clearTimeout(limit);
-    clearInterval(again);
-    for (const l of tries) l.close();
-    setTimeout(() => peer?.destroy(), 300);
+    drop();
     if (reason) on.closed(reason, retry);
   };
-  const limit = setTimeout(() => end('No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.', true), CONNECT_TIMEOUT);
-  void (async () => {
-    try {
-      const p = await register();
-      peer = p;
-      if (over) { p.destroy(); return; }
-      p.on('error', (e) => { if (e.type === 'peer-unavailable') end(NO_GAME); });
-      const connect = (): void => {
-        const l: Link = new Link(p.connect(PREFIX + code, { reliable: false, serialization: 'raw' }), false, {
-          open: () => {
-            link = l;
-            clearTimeout(limit);
-            clearInterval(again);
-            for (const other of tries) if (other !== l) other.close();
-            on.open(l);
-          },
-          message: (m) => { if (!over) on.message(m); }, closed: (reason) => { if (l === link) end(reason, reason === REASONS.lost); },
-        });
-        tries.push(l);
-      };
-      connect();
-      // Now and then a connection never opens although nothing blocks it. A slow one goes on beside the new one.
-      again = window.setInterval(connect, TRY_AGAIN);
-    } catch (e) { end(problem(e), (e as PeerError<string> | null)?.type !== 'browser-incompatible'); }
-  })();
+  const stop = keepTrying(peers, async () => {
+    const p = await register(peers);
+    if (over || link) { p.destroy(); return; }
+    p.on('error', (e) => { if (e.type === 'peer-unavailable' && !link) end(NO_GAME); });
+    const l: Link = new Link(p.connect(PREFIX + code, { reliable: false, serialization: 'raw' }), false, {
+      open: () => { link = l; drop(l, p); on.open(l); },
+      message: (m) => { if (!over) on.message(m); }, closed: (reason) => { if (l === link) end(reason, reason === REASONS.lost); },
+    });
+    tries.push(l);
+  }, (e) => {
+    if (link) return;
+    if (e) end(problem(e), (e as PeerError<string> | null)?.type !== 'browser-incompatible');
+    else end(tries.length ? 'No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.' : NO_SERVICE, true);
+  });
   return { close: () => end() };
 }

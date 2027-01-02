@@ -1,9 +1,10 @@
 // Bug (2027-01-01): a bullet of Boomerang Tax that was blocked on its way home left things at the next wall that had the same numbers as those from the wall before.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLOCK, GUN } from '../../../src/sim/config.ts';
+import type { CardId } from '../../../src/sim/cards/cards.ts';
+import { BLOCK, GUN, POWER } from '../../../src/sim/config.ts';
 import { v3 } from '../../../src/sim/math.ts';
-import { MODE } from '../../../src/sim/match/match.ts';
+import { LOOK, MODE } from '../../../src/sim/match/match.ts';
 import { bullet, fight, put, step } from '../../helpers/fight.ts';
 
 test('what a bullet leaves at a wall before and after a block has numbers of its own', () => {
@@ -20,4 +21,17 @@ test('what a bullet leaves at a wall before and after a block has numbers of its
   const { pack } = m.players[0].stats; // small ones at each wall. The bullet is the second slime itself
   assert.deepEqual([first, ids.size], [2 + pack, 2 + 2 * pack]);
   assert.equal(new Set(m.bullets.map((x) => x.id)).size, m.bullets.length);
+});
+
+// Found 2027-01-02, before the limit went from 140 to 400: the bullets of Clearance Sale counted on from 400, those of Keep the Change from 200.
+test('with the most bullets in the air, no two that cards have made have one number', () => {
+  const m = fight('Crossing', [['change', 'sale', 'mag.r', ...Array<CardId>(9).fill('reload.r')]]), [p] = m.players;
+  const go = (mine = {}): void => { put(m, v3(0, 40), v3(0, 40, 30)); step(m, { aim: v3(0, 60, 0), ...mine }); };
+  while (p.ammo) go({ fire: true }); // now it reloads, and the sale flies out
+  while (!p.ammo) go();
+  const sale = m.bullets.filter((b) => b.look === LOOK.sale).length;
+  p.fx.kept = POWER.bulletsEach - sale - 1;
+  while (p.fx.kept) go({ fire: true });
+  assert.ok(sale > 20 && m.bullets.filter((b) => b.look === LOOK.kept).length > 200, 'both are in the air');
+  assert.equal(new Set(m.bullets.map((b) => b.id)).size, m.bullets.length);
 });

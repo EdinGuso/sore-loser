@@ -1,4 +1,6 @@
 // A host and guests in several windows: a whole match, bad connections, and what each of them is told.
+import { connect, createServer } from 'node:net';
+import type { AddressInfo, Server } from 'node:net';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { hitRate } from '../../../src/sim/match/tally.ts';
@@ -61,9 +63,15 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   expect(score[0] + score[1]).toBe(1);
   await expect(tom.locator('#endScore')).toHaveText(`Final score ${score[0]} : ${score[1]}`);
   await expect(mia.locator('#endScore')).toHaveText(`Final score ${score[1]} : ${score[0]}`);
+  const won = await host.locator('#awards .award').allTextContents();
+  expect(won.length).toBeGreaterThan(0);
+  for (const page of [mia, tom]) await expect(page.locator('#awards .award')).toHaveText(won);
   const rows = await host.evaluate<Row[]>('game.lobby.play.tally.rows');
   expect((await cells(host)).sort()).toEqual(rows.map((r) => `${r.outs} ${Math.round(r.damage)} ${Math.round(hitRate(r) * 100)}%`).sort());
   await expect.poll(() => cells(mia)).toEqual(await cells(host));
+  const nicknames = await host.locator('#podium i').allTextContents();
+  expect(new Set(nicknames).size).toBe(4);
+  for (const page of [mia, tom]) await expect(page.locator('#podium i')).toHaveText(nicknames);
 
   for (const page of [host, mia, tom]) await page.click('#rematch');
   await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');
@@ -200,6 +208,33 @@ test('a guest gets in although the first try to connect is lost', async ({ page,
   await expect(mia.locator('#ready')).toBeVisible({ timeout: 15_000 });
   expect(lost).toBe(1);
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
+});
+
+// Bug (2027-01-02): nothing tried again when the connection service itself did not answer. A host then got no code, and a guest waited for nothing.
+// A real server, because a browser lets the next socket out only when the one before it is open or given up. Playwright's own sockets do not do that.
+test('a host and a guest get through although the service never answers their first request', async ({ page, browser }) => {
+  const mia = await (await browser.newContext()).newPage(), servers: Server[] = [];
+  const silentOnce = async (): Promise<string> => {
+    let asked = 0;
+    const server = createServer((from) => {
+      from.on('error', () => {});
+      if (!asked++) return;
+      const to = connect(9199, '127.0.0.1').on('error', () => from.destroy());
+      from.pipe(to).pipe(from);
+    });
+    servers.push(server);
+    await new Promise<void>((ok) => { server.listen(0, '127.0.0.1', ok); });
+    return `/?intro=0&peer=${(server.address() as AddressInfo).port}`;
+  };
+  await open(page, await silentOnce());
+  await page.click('#play');
+  await page.click('#invite');
+  await expect(page.locator('#link')).toHaveValue(/#join=/, { timeout: 18_000 });
+  await open(mia, (await silentOnce()) + new URL(await page.inputValue('#link')).hash);
+  await mia.click('#joinGo');
+  await expect(mia.locator('#ready')).toBeVisible({ timeout: 18_000 });
+  await expect(page.locator('.jaw li.guest')).toHaveCount(1);
+  for (const s of servers) s.close();
 });
 
 // Bug (2026-12-28): online the match goes on behind the pause, and the cards were hidden there until the time to pick was over.

@@ -65,7 +65,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/draw.ts` | The creature that the interface is made of: faces, hats, eyes, mouths, paper |
 | `src/view/symbols.ts` | The small symbols |
 | `src/view/arenas/arena.ts`, `pieces.ts` and `surfaces.ts` beside it | Platforms, pads, belts, glass, ice, bouncy walls, gates and how their surfaces look |
-| `src/view/arenas/props/` | What is only drawn in an arena, one file for each theme, the same ones as in `src/sim/arenas/`: how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/arenas/props.test.ts` checks that it never looks like a place to stand or to hide |
+| `src/view/arenas/props/` | What is only drawn in an arena, one file for each theme of `src/sim/arenas/` that has such things (`tricks` has none, Walk the Plank has its own): how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/arenas/props.test.ts` checks that it never looks like a place to stand or to hide |
 | `src/view/arenas/world.ts` | Sky, energy field, rocks and light |
 | `src/view/arenas/lines.ts` | The line for each special thing of an arena, for its introduction |
 | `src/view/arenas/cat.ts`, `leaf.ts` and `sheets.ts` beside it | The cat behind the table of The Cat, of which only the paws are blocks for the rules, the page that turns in Pop-up Book, and the bed sheets of Laundry Day |
@@ -82,7 +82,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/cards/range.ts` | The drawer with all cards in the shooting range |
 | `src/view/cards/training.ts` | The signs of the training, and the arrow to where |
 | `src/view/match/view.ts` | Puts the picture of a match together |
-| `src/view/match/lens.ts`, `src/view/match/flight.ts` | The camera: behind the player, in first person, and on its way down from above |
+| `src/view/match/lens.ts`, `src/view/match/flight.ts`, `src/view/match/finale.ts` | The camera: behind the player, in first person, on its way down from above, and at the end of a match to the winner |
 | `src/view/match/quality.ts` | What low, normal and high quality change in a picture |
 | `src/view/match/events.ts` | Pictures and sound for everything that happens in a match |
 | `src/view/match/effects.ts`, `src/view/match/particles.ts` | What each event looks like, and how particles and flashes are drawn |
@@ -97,6 +97,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/menus/options/options.ts`, `src/view/menus/options/choices.ts` | How the options are shown, and the pictures of the choices |
 | `src/photos/`, `src/view/menus/options/photos.ts`, `scripts/photos.ts` | The photo of every arena for the options, the name of its file, and the script that makes it |
 | `src/view/menus/look.ts` | Eyes that follow the mouse, and the panels for settings and controls |
+| `src/view/menus/nicknames.ts` | Which nickname somebody gets at the end, from the cards |
 | `src/view/menus/pause.ts`, `src/view/menus/end.ts` | What the opponent draws on your face in the pause, and how the numbers and awards are shown at the end |
 | `src/view/menus/sure.ts` | The pop-up that asks the host before something ends for friends, and a newcomer about the training |
 
@@ -118,5 +119,5 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/sound/bank.ts`, `src/sound/worker.ts` | Works out all sounds in the background, the most important ones first |
 | `src/sound/mixer.ts`, `src/sound/music.ts` | Plays them: volumes, echo, how many at once, nothing over the limit |
 | `src/words/words.ts`, `src/words/page.ts` | The two languages: `t`, and the texts of index.html |
-| `src/words/tr-*.ts` | All Turkish words: cards, what they do, arenas, menus. `tests/view/words.test.ts` checks that every text is in both languages |
+| `src/words/tr-*.ts` | All Turkish words: cards, what they do, arenas, menus, nicknames. `tests/view/words.test.ts` checks that every text is in both languages |
 | `src/fonts/` | The two fonts and their licenses. `scripts/letters.py` added the Turkish letters |

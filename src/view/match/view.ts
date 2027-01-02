@@ -9,6 +9,7 @@ import type { CardId } from '../../sim/cards/cards.ts';
 import { BODY, DT, POWER, ROUND } from '../../sim/config.ts';
 import { add, scale, segBoxes, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
+import { thick } from '../../sim/match/bullets.ts';
 import { over } from '../../sim/mechanics.ts';
 import { MODE } from '../../sim/match/match.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
@@ -19,6 +20,7 @@ import { Character, GUN_X } from '../characters/character.ts';
 import { Crowd } from '../characters/crowd.ts';
 import { Dolls, hidden } from '../characters/dolls.ts';
 import { Effects } from './effects.ts';
+import { Finale, starOf } from './finale.ts';
 import { covers } from './flight.ts';
 import { Lens, plain } from './lens.ts';
 import { QUALITY } from './quality.ts';
@@ -62,6 +64,7 @@ export class View {
   /** The player the camera follows: me, or a teammate once I am out of a team fight. */
   watch = 0;
   private outT = 0; // seconds since I am out
+  private outBy: (number | null)[] = []; // who made the last knock-out in each team
   private ring: THREE.Mesh; // under my feet in team matches
   /** Added to the drawn position of each player, to hide small network corrections. */
   offset: V3[] = [];
@@ -110,7 +113,7 @@ export class View {
     this.composer.addPass(new FXAAPass()); // much cheaper than MSAA on integrated graphics
     this.resize();
     addEventListener('resize', () => this.resize());
-    setTimeout(() => this.warm(this.world.arena.samples()), 2500); // not while the page still loads
+    setTimeout(() => this.prepare(), 1000); // not while the page still loads
   }
 
   resize(): void {
@@ -179,6 +182,7 @@ export class View {
     this.dealt = '';
     this.crowd.clear();
     this.lens.paradeT = 0;
+    this.lens.finale = null;
   }
 
   private character(id: number, bar = false): Character {
@@ -221,10 +225,12 @@ export class View {
   private get mostInTeam(): number { return Math.max(...[0, 1].map((t) => this.teams.filter((x) => x === t).length)); }
 
   private renderPodium(m: Match, winner: number, dt: number, time: number): void {
-    const { camera } = this, most = this.mostInTeam, tall = Math.max(...m.players.map((p) => (BODY.height + this.chars[p.id].rise) * p.stats.size + (p.team === winner ? 0.55 : 0.9)));
-    // Everybody fits between the title and the numbers, also with a tower of hats. head and foot: how far down the screen that is.
-    const head = $('endScore').getBoundingClientRect().bottom / innerHeight + 0.02, foot = Math.max(head + 0.1, $('awards').getBoundingClientRect().top / innerHeight - 0.05);
-    const away = THREE.MathUtils.clamp(tall / (foot - head) / 1.53, 3.9 + most * 1.25, 12), low = (foot - 0.5) * 1.53 * away;
+    const { camera } = this, most = this.mostInTeam, top = (p: Player): number => (BODY.height + this.chars[p.id].rise) * p.stats.size, labels = [...$('podium').children] as HTMLElement[];
+    const tall = (won: boolean): number => Math.max(...m.players.map((p) => ((p.team === winner) === won ? top(p) : 0))) + (won ? 0.55 : 0.9);
+    // Everybody fits between the title and the numbers, also with a tower of hats. The winners have their names under the feet, the others over the head,
+    // because under their feet are the faces of the winners. head and foot: how far down the screen that is. line: the height of a name there.
+    const head = $('endScore').getBoundingClientRect().bottom / innerHeight + 0.02, line = labels[0].getBoundingClientRect().height / innerHeight, foot = Math.max(head + 0.1 + line, $('awards').getBoundingClientRect().top / innerHeight - 0.05 - line);
+    const away = THREE.MathUtils.clamp(Math.max(tall(true) / (foot - head), tall(false) / (foot - head - line)) / 1.53, 3.9 + most * 1.25, 12), low = (foot - 0.5) * 1.53 * away;
     if (camera.fov !== 75) { camera.fov = 75; camera.updateProjectionMatrix(); }
     camera.position.set(Math.sin(time * 0.4) * 1.2, PODIUM_Y + low + 1.2, away);
     camera.lookAt(0, PODIUM_Y + low, 0);
@@ -233,18 +239,45 @@ export class View {
     for (const p of m.players) {
       const won = p.team === winner, team = m.players.filter((q) => q.team === p.team), place = team.indexOf(p) - (team.length - 1) / 2;
       const hop = won && !this.fx.calm ? Math.abs(Math.sin(time * 5 + p.id * 1.3)) * 0.55 : 0;
-      const spot = this.spots[p.id].set(place * 2.6 + (won ? -0.65 : 0.85), PODIUM_Y + (won ? hop : 0.9), won ? 0 : -2.3);
+      const spot = this.spots[p.id].set(won ? place * 2.6 - 0.65 : (place * 2.6 + 0.85) * (1 + 2.3 / away), PODIUM_Y + (won ? hop : 0.9), won ? 0 : -2.3); // as far apart on the screen in both rows, or the names behind have less room
       const stands: Player = { ...p, alive: true, grounded: hop < 0.05, vel: v3(), blockT: 0, reloadT: 0, fx: noFx() };
       this.chars[p.id].update(stands, spot, Math.PI + Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z) * 0.8, won ? 0.1 : -0.45, dt, time, camera, null, false);
       this.chars[p.id].draw(this.crowd, stands, true);
+      const at = this.onScreen(won ? { x: spot.x, y: PODIUM_Y, z: 1.25 } : { x: spot.x, y: spot.y + top(p) + 0.1, z: spot.z })!, { style } = labels[p.id];
+      style.left = `${(at.x / innerWidth) * 100}%`;
+      style.top = `${Math.min(at.y / innerHeight, won ? foot + 0.035 : 1) * 100}%`; // in a narrow window the front of the step is behind the awards
+      style.translate = won ? '-50% 0' : '-50% -100%';
+      style.maxWidth = `${(2.5 / (won ? away - 1.25 : away) / 1.53 / camera.aspect) * 100}%`; // or they would lie on those beside them
     }
     this.crowd.end(dt);
   }
 
+  private built = 0; // when an arena was put together
   private build(arena: Arena): void {
+    this.built = performance.now();
     this.world.build(arena, this.teams[this.me]);
     this.cat.build(arena);
     this.warm(this.scene);
+  }
+
+  /** What arenas need that nobody has seen yet, or they begin with a hitch. In small pieces one after the other, so that no picture waits long, and not while a match starts, which has enough to do. */
+  private prepare(): void {
+    const { scene, sheets, world } = this, cat = (): void => { const made = this.cat.part(); if (made) this.warm(made); else todo.unshift(cat); };
+    const todo = [...[...world.arena.samples().children, sheets.sample(), world.sample()].map((o) => () => this.warm(o)), () => {
+      const { fog } = scene;
+      scene.fog = null; // three.js draws shadows without it, with another shader
+      this.warm(sheets.sample(true));
+      scene.fog = fog;
+    }, cat, () => {
+      // Each finished shader is asked once what it needs, which takes some ms and would otherwise happen in the first picture. three.js may have thrown it away by then.
+      const programs = this.renderer.info.programs as (THREE.WebGLProgram & { isReady(): boolean })[];
+      todo.push(...programs.map((p) => () => { if (programs.includes(p) && p.isReady()) p.getUniforms(); }));
+    }];
+    const next = (): void => {
+      if (performance.now() - this.built > 1000) todo.shift()!();
+      if (todo.length) setTimeout(next, 30);
+    };
+    next();
   }
 
   /** Lets the graphics driver make all shaders of these things side by side. While drawing, each one is waited for before the next one starts. */
@@ -303,14 +336,19 @@ export class View {
     this.dress(m, time);
     this.crowd.calm = this.fx.calm;
     this.crowd.begin(time);
+    const { finale } = this.lens;
+    if (finale && dt > 0) finale.t += realDt;
     if (menu) this.lens.circle(this.world.arena.radius, time);
-    else this.lens.place(m, m.players[this.watch], this.spots[this.watch], { own: this.watch === this.me, rise: this.chars[this.watch].rise, radius: this.world.arena.radius, shake: this.fx.trauma ** 2, calm: this.fx.calm }, realDt, time);
+    else this.lens.place(m, m.players[this.watch], this.spots[this.watch], { own: this.watch === this.me, rise: this.chars[this.watch].rise, radius: this.world.arena.radius, shake: this.fx.trauma ** 2, calm: this.fx.calm, star: finale ? { spot: this.spots[finale.id], rise: this.chars[finale.id].rise } : undefined }, realDt, time);
     this.camera.updateMatrixWorld();
+    const star = !menu && finale?.flies ? finale.id : null, shown = this.spots[star ?? this.watch]; // the winner of the match, while the camera is on its way to them or there
+    $('tags').hidden = star !== null;
+    this.crowd.sight = star === null ? null : new THREE.Line3(this.camera.position, shown.clone().setY(shown.y + BODY.height * m.players[star].stats.size * 0.5));
 
     let unseen = false; // whether the camera is in or too close to the one it follows
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
-      const hide = !menu && (p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
+      const hide = !menu && (star !== null ? (p.id === star ? this.camera.position.distanceTo(spot.clone().setY(spot.y + BODY.height * p.stats.size * 0.5)) < 0.15 + p.stats.size : covers(this.camera.position, spot, p.stats.size)) : p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && covers(this.camera.position, spot, p.stats.size));
       if (p.id === this.watch) unseen = hide;
@@ -319,32 +357,32 @@ export class View {
       const char = this.chars[p.id], high = 1.82 + char.rise; // where the helper is drawn
       char.followed = !menu && p.id === this.watch && !this.lens.air && !this.lens.paradeT;
       char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team, p.stats.moon ? high - moonUp(m, p, high) : 0, own ? [] : m.boxes);
-      const posing = !menu && hidden(m, p, this.me);
-      char.bar.visible = !posing;
+      const posing = !menu && star === null && hidden(m, p, this.me); // the match is over, so everybody may see who won
+      char.bar.visible = !posing && star === null;
       char.draw(this.crowd, p, !hide, posing);
       if (p.alive && !hide && !posing && dt > 0) this.decorate(p, char, spot, dt);
     }
-    const behind = !menu && !this.lens.air;
-    this.dolls.draw(m, this.cardsOf(m), this.crowd, this.spots, menu ? null : this.me, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), this.camera, time, dt, (id) => this.character(id));
-    this.ring.visible = teams && !menu && mine.alive && this.lens.inside < 0.5;
+    const behind = !menu && (!this.lens.air || star !== null);
+    this.dolls.draw(m, this.cardsOf(m), this.crowd, this.spots, menu || star !== null ? null : this.me, behind ? plain(this.camera.position) : null, plain(shown), this.camera, time, dt, (id) => this.character(id));
+    this.ring.visible = teams && !menu && star === null && mine.alive && this.lens.inside < 0.5;
     this.ring.position.copy(this.spots[this.me]);
     this.ring.position.y += 0.04;
     this.ring.scale.setScalar(mine.stats.size);
     // Before the fight everything moves already, and comes to its first place just in time.
     const clock = m.phase === 'intro' ? Math.min(0, this.lens.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha);
     this.sheets.calm = this.fx.calm;
-    this.sheets.update(m, clock, this.spots, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), time, dt);
+    this.sheets.update(m, clock, this.spots, behind ? plain(this.camera.position) : null, plain(shown), time, dt);
     this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt, unseen);
     // Foam flies along with a gust and announces it.
     if (Math.random() < this.sheets.wind * 40 * dt * this.fx.detail) { const r = this.world.arena.radius; this.fx.emit({ x: (Math.random() * 1.6 - 1.1) * r, y: 0.5 + Math.random() * 3.5, z: (Math.random() * 1.6 - 1.1) * r }, { x: 9, y: 0.4, z: 9 }, 1.1, 0.08 + Math.random() * 0.12, '#e8f4ff', 0.9); }
     this.world.arena.follow(clock, m.panes, this.fx.calm);
-    this.cat.update(clock, this.spots[this.watch], (b) => m.players.some(({ alive, pos }) => alive && pos.y < -1 && over(b, pos.x, pos.z)), this.camera.position, time, dt, this.fx.calm);
+    this.cat.update(clock, shown, (b) => m.players.some(({ alive, pos }) => alive && pos.y < -1 && over(b, pos.x, pos.z)), this.camera.position, time, dt, this.fx.calm);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     if (dt > 0) for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
     this.drawFpGun(mine, menu, dt, time);
     for (const b of m.bullets) if (b.mode === MODE.hole) this.fx.suck(b.pos, POWER.vacuumReach * 0.8, dt);
-    this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && this.lens.inside > 0.75);
+    this.shots.update(m, alpha, this.chars, this.me, this.camera.position, time, dt, behind && star === null && this.lens.inside > 0.75);
     this.crowd.end(dt);
     this.world.update(time, this.fx.slow);
     const { detail } = this.fx;
@@ -390,15 +428,22 @@ export class View {
     gun.updateWorldMatrix(true, true); // back to the body, from where it flies off
   }
 
-  /** Someone is out: everything they wore flies off. */
-  knockOut(m: Match, id: number): void {
+  /** Someone is out: everything they wore flies off. by: null when nobody did it. */
+  knockOut(m: Match, id: number, by: number | null): void {
+    this.outBy[m.players[id].team] = by;
     const p = m.players[id], under = m.boxes.filter((b) => over(b, p.pos.x, p.pos.z) && b.max.y <= p.pos.y + 0.5);
     this.chars[id].burst(this.crowd, Math.max(m.fieldY - 30, ...under.map((b) => b.max.y)) + 0.1, this.fx.heat);
   }
 
+  /** At the end of a match the camera flies to the winner. */
+  end(m: Match): void {
+    const id = m.winner !== null && m.score[m.winner] >= m.rules.rounds ? starOf(m, this.outBy[1 - m.winner] ?? null) : null;
+    this.lens.finale = id === null ? null : new Finale(id);
+  }
+
   /** A line of light from the gun of a player to where a shot arrives. The shot itself starts at the eye: from the gun beside it, the same direction can miss a wall right in front. */
   beamFrom(m: Match, { id, pos, dir }: { id: number; pos: V3; dir: V3 }, color: string, dur: number, wide: number): void {
-    const d = scale(dir, 90), to = add(pos, d, segBoxes(pos, d, m.boxes)?.t ?? 1);
+    const d = scale(dir, 90), { bulletSize, size } = m.players[id].stats, to = add(pos, d, segBoxes(pos, d, m.boxes, thick(bulletSize, size))?.t ?? 1);
     this.shots.beam(this.chars[id].muzzle, new THREE.Vector3(to.x, to.y, to.z), color, dur, wide);
   }
 
