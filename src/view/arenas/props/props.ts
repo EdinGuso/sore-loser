@@ -1,4 +1,4 @@
-// How a box with a `skin` looks, and the things that belong to no box. The themes are in the files beside it, the same ones as in src/sim/arenas.
+// How a box with a `skin` looks, and the things that belong to no box. Each theme of src/sim/arenas that has such things has a file beside it, and Walk the Plank its own.
 import * as THREE from 'three';
 import { SMALL } from '../../../sim/arenas/arenas.ts';
 import type { Arena } from '../../../sim/arenas/arenas.ts';
