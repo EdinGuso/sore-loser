@@ -134,7 +134,7 @@ export function statsFor(cards: CardId[]): Stats {
     s.damage *= POWER.oneDamage * (1 + POWER.oneMore * Math.max(0, s.ammo - GUN.ammo));
     s.ammo = 1;
   }
-  if (s.last && s.ammo <= 1) { // with one bullet, every shot is the last one, so Last Word belongs to the gun itself
+  if (s.last && s.ammo <= 1) { // with one bullet, every loaded shot is the last one, so Last Word belongs to the gun itself
     for (let i = 0; i < s.last; i++) s.damage *= 1 + POWER.lastMore;
     s.bulletSize *= POWER.lastSize;
   }

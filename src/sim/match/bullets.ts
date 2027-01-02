@@ -100,7 +100,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
   b.life -= DT * part;
   if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(m, b, m.boxesAt(clock - 1), boxes);
   if (b.mode === MODE.wait) {
-    if (b.life > flight) return true;
+    if (b.life > flight - (DT * part) / 2) return true; // exactly flight still waits, whatever rounding makes of it: otherwise its way is one step ahead of its life, see turn
     b.mode = MODE.fly;
   }
   if (b.mode === MODE.hoover && m.players.some((p) => solid(p) && p.blockT <= 0 && m.canHit(b.owner, p) && dist(centre(p), b.pos) < POWER.vacuumOpens)) return openHole(m, b);
@@ -166,7 +166,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
       b.damage *= POWER.pierceDamage;
       b.skip = foe.id;
       left *= 1 - first;
-      turn(b, flight, left, b.size * 0.6);
+      turn(b, flight, left, b.size * 0.6, boxes, pad);
       continue;
     }
 
@@ -187,7 +187,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
       b.pierce--;
       b.damage *= POWER.pierceDamage;
       b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
-      turn(b, flight, left, (pad * len(b.vel)) / Math.abs(dot(b.vel, wall.n)));
+      turn(b, flight, left, (pad * len(b.vel)) / Math.abs(dot(b.vel, wall.n)), boxes, pad);
       continue;
     }
     if (!atWall(m, b, wall, boxes)) return false;
@@ -201,11 +201,12 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
  * gun to that point, which near a wall is far aside of the view. When it meets something else before, it keeps its way.
  * left: part of the step behind this place. deep: from here to the real side of the thing, because things are larger for thick bullets.
  */
-function turn(b: Bullet, flight: number, left: number, deep: number): void {
+function turn(b: Bullet, flight: number, left: number, deep: number, boxes: Box[], pad: number): void {
   if (!b.turn) return;
   const speed = len(b.vel), dir = scale(b.vel, 1 / speed), ahead = (b.life + DT * left - b.turn.at) * speed, on = clamp(Math.min(deep, ahead), 0, 1);
   if (ahead - on > Math.max(0.3, 0.15 * (flight - b.turn.at) * speed)) { if (!b.pierce) b.turn = null; return; }
-  b.pos = add(b.pos, dir, on);
+  const next = segBoxes(b.pos, scale(dir, on), boxes, pad); // not into the next block, such as the ground below a wall, or that one holds the start of the way and is not hit
+  b.pos = add(b.pos, dir, next ? Math.max(0, next.t * on - 0.002) : on);
   b.vel = scale(norm(add(dir, b.turn)), speed);
   b.turn = null;
 }
