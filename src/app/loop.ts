@@ -83,7 +83,6 @@ export function updatePhase(again = false): void {
     hud.heat = heatOf(match, false); // without the calmer start, because it only changes here
     if (p === 'pick' || p === 'intro') hud.banner(null);
     showIntro(p === 'intro' ? match : null);
-    $('hud').classList.toggle('touring', p === 'intro' || !!view.lens.finale);
     if (p === 'countdown' && !again) announce(match, { view, hud, sound }, names);
     if (again && picking()) pick.show(match, me, names, choose);
     else if (p === 'pick') {
@@ -112,6 +111,7 @@ export function updatePhase(again = false): void {
       sound.result(won);
     }
   }
+  $('hud').classList.toggle('touring', p === 'intro' || !!view.lens.finale); // a guest can hear of the end after seeing it
   if (match.waits) hud.banner({ word: t('DRAW'), who: 'both', size: 'round', lines: [t('Nobody moved. Move to go on')] });
   if (picking()) pick.update(match, me);
   if (p === 'intro') countIntro(ROUND.intro - match.phaseT);
