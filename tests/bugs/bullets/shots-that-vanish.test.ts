@@ -1,4 +1,4 @@
-// Bug (2026-12-29): a third epic Scatterbrain made 125 bullets a shot. Only 140 of one player can be in the air, so each shot pushed the last one out,
+// Bug (2026-12-29): a third epic Scatterbrain made 125 bullets a shot. Only 140 of one player could be in the air then, so each shot pushed the last one out,
 // and somebody 20 m away was hardly ever hit: 6 damage a second instead of 57 with two of them. The card said nothing about it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

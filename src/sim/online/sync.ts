@@ -47,7 +47,7 @@ export const EVENTS_PER_PICTURE = 200;
 export const MOST_PER_PICTURE = 1000;
 /** What only flashes up for a moment. It goes first when too many events wait, see newest. */
 const FLASHES: GameEvent['type'][] = ['explode', 'impact', 'bounce', 'reflect'];
-/** What comes in large numbers and is cheap to show. Only this may be more than EVENTS_PER_PICTURE: a hundred deaths or pianos in one picture already stop the page for a moment. */
+/** What comes in large numbers and is cheap to show. Only this may be more than EVENTS_PER_PICTURE, because everything else takes longer to draw. */
 const often = (e: GameEvent): boolean => FLASHES.includes(e.type) || e.type === 'hit' || e.type === 'glass' || (e.type === 'effect' && e.card !== 'piano');
 export const MOST_KEYS = 8000;
 const APART = 10, AROUND = 20; // steps. Hardly anything happens to a player twice in less than the first. The same event comes up to the second earlier or later at the host
