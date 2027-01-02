@@ -11,6 +11,7 @@ Only Anger Management changes, no rule of a match.
 - After three presses in a row that came too late, the sign for the block in the training comes 0.6 s before the shot and not 0.4 s (owner). Whoever needs 0.6 to 0.7 s to react hardly ever got past this step. In a model everybody up to 0.7 s does now, half of them within 15 s.
   An earlier sign for everybody was the other way, but then quick people press too early. Somebody who presses too early gets the normal sign back, and who only looks on has missed nothing.
 - Three Turkish signs of the training are nearer to how people speak (owner): DİREKT DAL, KUKLAYI VUR, UZAKTAKİ: DAHA YUKARI.
+- In first person the arrow of the training no longer covers the second sign of step 2.
 
 ## 0.48.2 (2027-01-02)
 
