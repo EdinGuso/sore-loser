@@ -62,5 +62,5 @@ ANGER MANAGEMENT on the start screen is a shooting range: you alone, any cards, 
 At your first visit you choose between TRAINING and JUST SHOOT. Later you are in at once, and T starts the training or ends it at any time, except while the drawer is open. A button in the pause ends it too.
 
 - Four steps, and the next one comes when you have done what the signs say: run, jump again in the air and use the lift pad | hit a dummy, then the far one from at least 20 m | send a bullet back with a block | pick one of three cards and hit a dummy with it.
-- On the mat, the key for the block jumps a moment before each shot. Only the training does that.
+- On the mat, the key for the block jumps a moment before each shot that you can block. Only the training does that.
 - It begins at the start and without cards. At the end you get your own cards back, or keep the new one when you had none. If you end it earlier, you always get your own back.
