@@ -1,6 +1,8 @@
 import type { Arena } from '../arenas/arenas.ts';
-import { CARD_IDS, CARDS } from '../cards/cards.ts';
+import { CARD_IDS } from '../cards/cards.ts';
 import type { CardId } from '../cards/cards.ts';
+import { whyNot } from '../cards/offer.ts';
+import type { Why } from '../cards/offer.ts';
 import { DT, FALL, GUN, POWER } from '../config.ts';
 import { add, copy, hypot, lob, norm, scale, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
@@ -132,13 +134,10 @@ export class RangePlay extends LocalPlay {
 
   get cards(): CardId[] { return this.match.players[this.me].cards; }
 
-  /** Whether one more of this card is possible. All that an offer would hide may be tried here. */
-  fits(id: CardId): boolean {
-    const { family, max } = CARDS[id];
-    return this.cards.length < MAX_CARDS && this.cards.filter((c) => CARDS[c].family === family).length < max;
-  }
+  /** Why this card cannot be taken now: as in a match, where it would not be offered. Only luck and the tiers do not count here. */
+  whyNot(id: CardId): Why | null { return this.cards.length < MAX_CARDS ? whyNot(this.cards, id) : 'little'; }
   take(id: CardId): boolean {
-    if (!this.fits(id)) return false;
+    if (this.whyNot(id)) return false;
     this.match.deal([...this.cards, id]);
     return true;
   }

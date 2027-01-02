@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { ARENAS } from '../../src/sim/arenas/arenas.ts';
 import { CARDS } from '../../src/sim/cards/cards.ts';
 import type { CardId } from '../../src/sim/cards/cards.ts';
+import { makeOffer } from '../../src/sim/cards/offer.ts';
 import { DT, POWER } from '../../src/sim/config.ts';
 import { makeRng, v3 } from '../../src/sim/math.ts';
 import type { Cmd, GameEvent } from '../../src/sim/match/match.ts';
@@ -34,10 +35,28 @@ test('cards can be taken and removed at any time, and count at once with full he
   assert.deepEqual([me.cards.length, me.stats.damage, me.hp], [0, 25, 100]);
 });
 
-test('a card that is only switched on fits once, all others also when an offer would hide them', () => {
+test('a card fits as long as it does something, and otherwise says why not', () => {
   const play = open(['moon']);
   assert.ok(!play.take('moon'));
   for (const id of ['one', 'rapid', 'mag', 'last', 'cheque'] as CardId[]) assert.ok(play.take(id), id);
+  // Takes this card until it is refused.
+  const until = (id: CardId): [taken: number, why: string | null] => { const p = open(); while (p.take(id)) assert.ok(p.cards.length < 50, id); return [p.cards.length, p.whyNot(id)]; };
+  assert.deepEqual(until('swap'), [1, 'have']);
+  assert.deepEqual(until('sniper'), [3, 'little']); // the gun cannot get slower, so a fourth would cost nothing
+  assert.deepEqual(until('rapid.e'), [4, 'little']);
+  const [pellets, why] = until('buck.e');
+  assert.ok(pellets > 1 && why === 'room', `${pellets} ${why}`);
+});
+
+test('the grey cards are those that a match never offers with these cards, and taking one off makes room again', () => {
+  for (const own of [['swap', 'sniper', 'sniper', 'sniper'], ['one', 'echo', 'rapid.e', 'rapid.e', 'rapid.e', 'rapid.e']] as CardId[][]) {
+    const play = open(own), rng = makeRng(3), offered = new Set(Array.from({ length: 500 }, () => makeOffer(rng, own, [], 3, 0, 3).offer).flat());
+    assert.deepEqual(RANGE_CARDS.filter((id) => !play.whyNot(id)), RANGE_CARDS.filter((id) => offered.has(id)), own.join());
+  }
+  const play = open(['sniper', 'sniper', 'sniper', 'big']);
+  play.drop('sniper');
+  assert.deepEqual(play.cards, ['sniper', 'sniper', 'big']);
+  assert.ok(play.take('sniper'));
 });
 
 test('damage per second is what the dummies lose in 3 seconds, also beyond their health', () => {
@@ -190,9 +209,10 @@ test('any 30 cards, also those that never meet in a match, break nothing', () =>
   const r = makeRng(5), any = <T>(list: T[]): T => list[Math.floor(r() * list.length)], used = new Set<CardId>();
   for (let n = 0; n < 40; n++) {
     const play = new RangePlay(n), { match } = play, [me] = match.players;
-    while (me.cards.length < 30) { const id = any(RANGE_CARDS); if (play.take(id)) used.add(id); }
+    const add = (): void => { const id = any(RANGE_CARDS); if (play.whyNot(id) !== 'have') { match.deal([...me.cards, id]); used.add(id); } };
+    while (me.cards.length < 30) add();
     for (let i = 0; i < 400; i++) {
-      if (i % 80 === 79) { play.drop(any(me.cards)); play.take(any(RANGE_CARDS)); }
+      if (i % 80 === 79) { play.drop(any(me.cards)); add(); }
       play.step(() => ({ moveX: r() * 2 - 1, moveZ: r() * 2 - 1, aim: v3(r() * 20 - 10, r() * 3, r() * 20 - 14), fire: r() < 0.7, jump: r() < 0.05, block: r() < 0.02, reload: r() < 0.01 }));
       for (const p of match.players) assert.ok([p.pos.x, p.pos.y, p.pos.z, p.hp, p.ammo].every(Number.isFinite) && p.hp <= p.stats.maxHp, me.cards.join());
       assert.ok(Number.isFinite(play.perSecond) && match.phase === 'fight');
