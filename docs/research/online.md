@@ -76,6 +76,11 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
   late messages, as before. At 20 m nothing changed.
 - The rule uses only the shooter's own delay, so it also fits more players: a pair without delay won 49% of 253 fights against a pair with 80 and 150 ms.
 
+## Explosions on the screen of a guest
+
+A guest sees every explosion of the host. In five runs of 6 matches, with 0 to 100 ms each way and messages that overtake each other, the host had 1,084 to 3,805 in each run and not one was missing.
+An older count said up to a tenth fewer. It stopped for both when the fight was over for the host, and the last explosion, which decides the fight, reaches the guest a moment later. Counted to the end, the host has 28.3 a second and the guest 28.5.
+
 ## Very long matches
 
 34 matches between bots to 30 and 60 to 3 that started with 30 cards each, from 1 against 1 to 4 against 4: at the end up to 59 cards each. Every match ended, no broken numbers, and everything
