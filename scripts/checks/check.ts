@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const FAIR = 'scripts/checks/fair-check.ts', ARENAS = 'scripts/checks/arena-check.ts', LIMIT = 15; // minutes for one job. check:net took 8 on a busy laptop
 /** Seconds that the long ones take at GitHub. They start first, and the machines get what lets both end at about the same time. Every other file counts as 1.5. */
 const LONG: Record<string, number> = {
-  [FAIR]: 49, 'scripts/checks/net-check.ts': 92, [ARENAS]: 67, 'tests/match/options.test.ts': 61, 'scripts/checks/balance.ts': 50,
+  [FAIR]: 49, 'scripts/checks/net-check.ts': 92, [ARENAS]: 67, 'tests/match/options.test.ts': 61, 'scripts/checks/balance.ts': 84,
   'tests/arenas/arenas.test.ts': 17, 'scripts/checks/rules-check.ts': 13, 'tests/bots/paths.test.ts': 16, 'scripts/checks/fingerprint-check.ts': 10,
 };
 const files = globSync(['scripts/checks/**/*-check.ts', 'tests/**/*.test.ts']).map((f) => f.replaceAll('\\', '/')).sort();
