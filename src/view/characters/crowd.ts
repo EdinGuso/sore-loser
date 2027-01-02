@@ -61,6 +61,8 @@ export class Crowd {
   private batches = {} as Record<Shape, Batch>;
   private far = {} as Record<Shape, Batch>;
   private debris: Debris[] = [];
+  /** Nothing that flies around is drawn right in front of this camera. */
+  eye: THREE.Vector3 | null = null;
   private clock = { value: 0 };
 
   constructor(scene: THREE.Scene) {
@@ -175,7 +177,7 @@ export class Crowd {
       if (p.y < d.floor && d.v.y < 0 && d.v.y > -40) { p.y = d.floor; d.v.multiplyScalar(0.62); d.v.y *= -0.8; d.spin *= 0.6; }
       const small = d.life < 0.4 ? 1 - dt * 4 : 1;
       d.m.setPosition(0, 0, 0).premultiply(turn.makeRotationAxis(d.axis, d.spin * dt)).premultiply(turn.makeScale(small, small, small)).setPosition(p);
-      this.put(d.shape, d.m, d.color, 0.25, d.tier);
+      if (!this.eye || p.distanceTo(this.eye) > 2.5) this.put(d.shape, d.m, d.color, 0.25, d.tier);
     }
   }
 

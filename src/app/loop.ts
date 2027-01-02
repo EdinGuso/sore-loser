@@ -83,7 +83,7 @@ export function updatePhase(again = false): void {
     hud.heat = heatOf(match, false); // without the calmer start, because it only changes here
     if (p === 'pick' || p === 'intro') hud.banner(null);
     showIntro(p === 'intro' ? match : null);
-    $('hud').classList.toggle('touring', p === 'intro');
+    $('hud').classList.toggle('touring', p === 'intro' || !!view.lens.finale);
     if (p === 'countdown' && !again) announce(match, { view, hud, sound }, names);
     if (again && picking()) pick.show(match, me, names, choose);
     else if (p === 'pick') {

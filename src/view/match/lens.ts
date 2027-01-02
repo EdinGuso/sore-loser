@@ -3,6 +3,7 @@ import { BODY, ROUND } from '../../sim/config.ts';
 import { add, scale, segBoxes, segSphere, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
+import type { Finale } from './finale.ts';
 import { bend, lookout, pullOf } from './flight.ts';
 
 const PARADE = 1.9; // seconds
@@ -11,8 +12,8 @@ const LANDING = 0.45; // seconds of the flight before the camera begins to circl
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 export const plain = (a: THREE.Vector3): V3 => v3(a.x, a.y, a.z);
 
-/** What the camera needs from the picture. own: it follows me. rise: how much taller the hats make them. radius: of the arena. */
-export interface Situation { own: boolean; rise: number; radius: number; shake: number; calm: boolean }
+/** What the camera needs from the picture. own: it follows me. rise: how much taller the hats make them. radius: of the arena. star: the winner at the end of a match, where their feet are drawn and how much taller the hats make them. */
+export interface Situation { own: boolean; rise: number; radius: number; shake: number; calm: boolean; star?: { spot: THREE.Vector3; rise: number } }
 
 /** The camera of a fight: behind the player, in the head, or on its way down from above. */
 export class Lens {
@@ -24,7 +25,8 @@ export class Lens {
   pitch = 0;
   paradeT = 0; // while the camera flies around a character with a new card
   tourT = 0; // seconds since the arena is shown, evenly also for a guest
-  air = 0; // 1 while the camera shows the arena from above, 0 when it is with the player
+  air = 0; // 1 while the camera shows the arena from above or the winner of the match, 0 when it is with the player
+  finale: Finale | null = null; // at the end of a match
   dist = 5;
   inside = 0; // 0 third person, 1 first person
   private eye = new THREE.Vector3(); // where the camera belongs, also while it is still in the air
@@ -41,6 +43,7 @@ export class Lens {
     this.jumped.set(0, 0, 0);
     this.lastSpot.set(0, 1e9, 0);
     this.tourT = 0;
+    this.finale = null;
     this.pull = undefined;
     this.yaw = yaw;
     this.pitch = -0.08;
@@ -131,6 +134,7 @@ export class Lens {
     cam.position.copy(pivot).addScaledVector(back, Math.max(0, this.dist - 0.05));
     this.eye.copy(cam.position);
     if (flight < 1) this.fly(m, p, now, flight);
+    if (this.finale && now.star) this.air = this.finale.move(cam, m, now.star.spot, now.star.rise, now.calm, dt);
 
     const s = now.shake;
     cam.rotation.x += Math.sin(time * 71) * 0.035 * s;
