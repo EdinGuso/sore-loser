@@ -109,7 +109,7 @@ export class View {
     this.composer.addPass(new FXAAPass()); // much cheaper than MSAA on integrated graphics
     this.resize();
     addEventListener('resize', () => this.resize());
-    setTimeout(() => this.prepare(), 2500); // not while the page still loads
+    setTimeout(() => this.prepare(), 1000); // not while the page still loads
   }
 
   resize(): void {
@@ -240,26 +240,32 @@ export class View {
     this.crowd.end(dt);
   }
 
+  private built = 0; // when an arena was put together
   private build(arena: Arena): void {
+    this.built = performance.now();
     this.world.build(arena, this.teams[this.me]);
     this.cat.build(arena);
     this.warm(this.scene);
   }
 
-  /** What arenas need that nobody has seen yet, or they begin with a hitch. In small pieces one after the other, so that no picture waits long. */
+  /** What arenas need that nobody has seen yet, or they begin with a hitch. In small pieces one after the other, so that no picture waits long, and not while a match starts, which has enough to do. */
   private prepare(): void {
-    const { scene, sheets, world } = this, cat = (): void => { const made = this.cat.part(); if (made) this.warm(made); else setTimeout(cat, 60); };
-    const all = [...[...world.arena.samples().children, sheets.sample(), world.sample()].map((o) => () => this.warm(o)), () => {
+    const { scene, sheets, world } = this, cat = (): void => { const made = this.cat.part(); if (made) this.warm(made); else todo.unshift(cat); };
+    const todo = [...[...world.arena.samples().children, sheets.sample(), world.sample()].map((o) => () => this.warm(o)), () => {
       const { fog } = scene;
       scene.fog = null; // three.js draws shadows without it, with another shader
       this.warm(sheets.sample(true));
       scene.fog = fog;
-    }, cat];
-    // Then each finished shader is asked once what it needs, which takes some ms and would otherwise happen in the first picture.
-    setTimeout(() => {
-      for (const [i, p] of (this.renderer.info.programs as (THREE.WebGLProgram & { isReady(): boolean })[]).entries()) setTimeout(() => { if (p.isReady()) p.getUniforms(); }, i * 50);
-    }, all.length * 60 + 800);
-    all.forEach((run, i) => setTimeout(run, i * 60));
+    }, cat, () => {
+      // Each finished shader is asked once what it needs, which takes some ms and would otherwise happen in the first picture. three.js may have thrown it away by then.
+      const programs = this.renderer.info.programs as (THREE.WebGLProgram & { isReady(): boolean })[];
+      todo.push(...programs.map((p) => () => { if (programs.includes(p) && p.isReady()) p.getUniforms(); }));
+    }];
+    const next = (): void => {
+      if (performance.now() - this.built > 1000) todo.shift()!();
+      if (todo.length) setTimeout(next, 30);
+    };
+    next();
   }
 
   /** Lets the graphics driver make all shaders of these things side by side. While drawing, each one is waited for before the next one starts. */
