@@ -43,7 +43,10 @@ const MANY = 2000, MANY_EVERY = 3; // with more bullets in the air, states go ou
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
 /** Limits for what a guest accepts from a host: events that wait, events in one picture, and keys that are remembered. Two players with as many bullets as possible reach 1100 in a step and 10000 a second, and a key comes again after up to 3800 others. */
 export const MOST_EVENTS = 2000;
-export const EVENTS_PER_PICTURE = 1000;
+export const EVENTS_PER_PICTURE = 200;
+export const MOST_PER_PICTURE = 1000;
+/** Kinds that come in large numbers and are cheap to show. Only these may be more than EVENTS_PER_PICTURE: a hundred deaths in one picture already stop the page for a moment. */
+const OFTEN: GameEvent['type'][] = ['explode', 'impact', 'bounce', 'hit'];
 export const MOST_KEYS = 8000;
 const APART = 10, AROUND = 20; // steps. Hardly anything happens to a player twice in less than the first. The same event comes up to the second earlier or later at the host
 const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
@@ -293,7 +296,9 @@ export class GuestSync {
   apply(match: Match, dt: number): GameEvent[] {
     this.glide(dt);
     const m = this.state;
-    const e = this.remote.splice(0, EVENTS_PER_PICTURE); // the rest comes in the next pictures
+    let n = 0, others = 0;
+    while (n < this.remote.length && n < MOST_PER_PICTURE && (OFTEN.includes(this.remote[n].type) || ++others <= EVENTS_PER_PICTURE)) n++;
+    const e = this.remote.splice(0, n); // the rest comes in the next pictures
     this.state = null;
     if (m) {
       const before = match.players.map((p) => copy(p.pos)), fight0 = this.started ? match.fight : -1;

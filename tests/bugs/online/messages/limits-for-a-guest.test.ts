@@ -6,7 +6,7 @@ import { GuestLobby } from '../../../../src/sim/online/lobby-guest.ts';
 import type { GameEvent } from '../../../../src/sim/match/match.ts';
 import { v3 } from '../../../../src/sim/math.ts';
 import { cleanRules } from '../../../../src/sim/rules.ts';
-import { EVENTS_PER_PICTURE, MOST_EVENTS, MOST_KEYS } from '../../../../src/sim/online/sync.ts';
+import { EVENTS_PER_PICTURE, MOST_EVENTS, MOST_KEYS, MOST_PER_PICTURE } from '../../../../src/sim/online/sync.ts';
 import type { Message, StateMsg } from '../../../../src/sim/online/sync.ts';
 import { LONGEST_KEY } from '../../../../src/sim/online/wire.ts';
 import { online, sent } from '../../../helpers/online.ts';
@@ -23,6 +23,16 @@ test('too many events are ignored, but not the start of a fight', () => {
   assert.equal(shown[0][0].type, 'fightStart');
   assert.equal(shown.flat().length, MOST_EVENTS);
   assert.equal(Math.max(...shown.map((e) => e.length)), EVENTS_PER_PICTURE);
+});
+
+// Found 2027-01-02, with 400 bullets for each player in the air: a guest showed 200 events a picture, more waited than it keeps, and it lost hits and deaths for good.
+test('with very many bullets the events of impacts and hits come at once, others not', () => {
+  const o = online(0), hits = (n: number): GameEvent[] => Array.from({ length: n }, () => ({ type: 'hit', id: 0, by: null, pos: v3(), dir: v3(1), damage: 1 }));
+  o.step();
+  let n = 200;
+  const got = (e: GameEvent[]): number => { o.gs.receive({ t: 'st', g: 1, n: ++n, ack: 0, s: o.host.save(), e }); return o.gs.apply(o.guest, DT).length; };
+  assert.deepEqual([got(hits(MOST_PER_PICTURE + 50)), got([])], [MOST_PER_PICTURE, 50]);
+  assert.deepEqual([got([...hits(300), ...lands(EVENTS_PER_PICTURE + 50), ...hits(300)]), got([])], [300 + EVENTS_PER_PICTURE, 350]);
 });
 
 test('a guest remembers only the newest keys', () => {
