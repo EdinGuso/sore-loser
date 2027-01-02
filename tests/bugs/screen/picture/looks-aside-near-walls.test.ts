@@ -73,7 +73,7 @@ test('a gun does not come out of a thin wall on the other side, where it shows w
   const tip = (cards: CardId[], yaw: number, size: number, boxes = [wall]): number => {
     const body = new Character(new THREE.Scene(), '#ff8a3c', '#4dabff', false, null);
     Object.assign(p, { cards, stats: { ...m.statsOf(p), size } });
-    body.dress(p, [], 0);
+    body.dress(p, cards, 0);
     for (let i = 0; i < 2; i++) body.update(p, new THREE.Vector3(0, 0, (size - 1) * BODY.half), yaw, 0, 1 / 60, i / 60, new THREE.Camera(), null, false, 0, boxes);
     return body.muzzle.z;
   };
