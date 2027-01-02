@@ -54,6 +54,9 @@ const TOOTH = 41, ROWS = [GOLD, '#8fd3ff', '#a77bff'];
 export class Hud {
   /** For people who are sensitive to flashes and motion. The page's code for it is the class calm on the body. */
   calm = false;
+  /** The third step, together with calm: as good as nothing flashes. */
+  dim = false;
+  private edgeAt = -1e4; // when the red edge began
   /** How wild the match is, from 0 to 1. */
   heat = 0;
   /** See Settings.hasBlocked. */
@@ -365,7 +368,11 @@ export class Hud {
   }
 
   hurt(damage: number): void {
-    if (this.calm) $('vignette').animate([{ opacity: 0 }, { opacity: 0.35, offset: 0.4 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out' });
+    if (this.dim) { // once for many hits: each one that begins anew would be a flash
+      if (performance.now() - this.edgeAt < 1500) return;
+      this.edgeAt = performance.now();
+      $('vignette').animate([{ opacity: 0 }, { opacity: 0.2, offset: 0.3 }, { opacity: 0.2, offset: 0.7 }, { opacity: 0 }], { duration: 1500, easing: 'ease-in-out' });
+    } else if (this.calm) $('vignette').animate([{ opacity: 0 }, { opacity: 0.35, offset: 0.4 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out' });
     else {
       $('vignette').animate([{ opacity: Math.min(1, 0.35 + damage / 60) }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
       $('shield').querySelector('.hint')?.animate([0, -16, 13, -8, 0].map((r) => ({ transform: `rotate(${r}deg)` })), 450);

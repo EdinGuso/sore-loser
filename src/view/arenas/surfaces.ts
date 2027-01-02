@@ -7,6 +7,7 @@ export const shared = {
   flow: { value: 0 }, // like time, but runs faster when the match is hot
   heat: { value: 0 },
   calm: { value: 0 }, // 1 for people who are sensitive to motion
+  dim: { value: 0 }, // 1 with almost no flashing
   glow: { value: new THREE.Color() },
   accent: { value: new THREE.Color() },
   field: { value: new THREE.Color() },
@@ -18,7 +19,7 @@ export const shared = {
 };
 /** For everything that only adds light. */
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
-export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform float calm; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
+export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform float calm; uniform float dim; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
   uniform int pattern; uniform float run; uniform float page; uniform float mat; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){
     float k = 0.;
@@ -60,7 +61,7 @@ const LOOKS = {
     diffuseColor.rgb = vec3(0.);`,
   // Lift pad: rings of light run inwards and seem to push up.
   pad: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01;
-    float run = fract(r * 1.6 + flow * .9), wave = smoothstep(.55, .9, run) * smoothstep(1., .94, run);
+    float run = fract(r * 1.6 + flow * .9 * (1. - dim)), wave = smoothstep(.55, .9, run) * smoothstep(1., .94, run);
     totalEmissiveRadiance += accent * (up * (wave * .5 * smoothstep(1., .75, r) + smoothstep(.24 + aa, .24, r) * .45) + smoothstep(.88 - aa, .88, r) * .8);`,
   // The mat of the shooting range: a shield that stands still, because all that moves upwards or inwards is a lift pad. It fills with light while somebody is on it.
   mat: `float r = length(at.xz) / ext.x, up = step(ext.y - .02, at.y), aa = fwidth(r) + .01; vec2 q = at.xz / ext.x;

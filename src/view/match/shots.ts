@@ -9,6 +9,7 @@ import { flightOf, slows } from '../../sim/cards/powers.ts';
 import type { Character } from '../characters/character.ts';
 import { send } from '../characters/crowd.ts';
 import type { Crowd, Shape } from '../characters/crowd.ts';
+import { dull } from './particles.ts';
 import type { Effects } from './effects.ts';
 import { powerOf, wornBy } from '../characters/looks/looks.ts';
 import { pairsOf } from '../cards/pairs.ts';
@@ -81,11 +82,19 @@ export class Shots {
   private wrecks: { at: THREE.Vector3; t: number; part: number }[] = [];
   private crowd: Crowd;
   private fx: Effects;
+  private bright = new THREE.MeshBasicMaterial();
+  private dark = new THREE.MeshBasicMaterial(); // with almost no flashing: a dark rim, so that one sees a dull bullet in front of everything
 
   constructor(scene: THREE.Scene, crowd: Crowd, fx: Effects) {
     this.crowd = crowd;
     this.fx = fx;
-    this.cores = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial(), MAX_BULLETS);
+    this.cores = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), this.bright, MAX_BULLETS);
+    this.dark.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 n; varying vec3 v;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nn = normalMatrix * mat3(instanceMatrix) * normal; v = -mvPosition.xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 n; varying vec3 v;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(.06, 1., smoothstep(.45, .6, dot(normalize(n), normalize(v))));');
+    };
     this.cores.frustumCulled = false;
     this.cores.setColorAt(0, WHITE);
     this.cores.count = 0;
@@ -102,7 +111,12 @@ export class Shots {
   /** Adds a shape to the bullet that `base` stands for. Its flight is along +Z. */
   private put(shape: Shape, s: [number, number, number], x: number, y: number, z: number, color: THREE.ColorRepresentation, glow: number, turn: [number, number, number] = [0, 0, 0], tier = 0, fade = 1): void {
     local.compose(at.set(x, y, z), q2.setFromEuler(e.set(...turn)), size.set(...s));
-    this.crowd.put(shape, m4.multiplyMatrices(base, local), tint.set(color), glow, tier, fade);
+    this.lay(shape, m4.multiplyMatrices(base, local), tint.set(color), glow, tier, fade);
+  }
+  /** color: gets dull here. */
+  private lay(shape: Shape, m: THREE.Matrix4, color: THREE.Color, glow: number, tier = 0, fade = 1): void {
+    if (this.fx.dim) { dull(color); glow = Math.min(glow, 0.3); }
+    this.crowd.put(shape, m, color, glow, tier, fade);
   }
 
   /** team: the colour of whoever it belongs to now. */
@@ -114,8 +128,8 @@ export class Shots {
       for (let i = 0; i < 4; i++) { const t = (b.life * 0.35 + i / 4) % 1, w = (0.65 + t * 1.5) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.3 + 0.6 * (1 - t)); }
       return;
     }
-    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second. With calm effects it only gets brighter
-      const late = 1 - b.life / POWER.clingTime, light = this.crowd.calm ? 0.2 + 1.4 * late : Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0 ? 2.4 : 0, k = 0.22 + 0.3 * r;
+    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second. With calm effects it only gets brighter, and with almost no flashing it stays as it is
+      const late = 1 - b.life / POWER.clingTime, light = this.fx.dim ? 0.3 : this.crowd.calm ? 0.2 + 1.4 * late : Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0 ? 2.4 : 0, k = 0.22 + 0.3 * r;
       this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#7ad03a', 0.2, [0, 0, 0], 1);
       for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, team, 0.5);
       this.put('ball', [k * 0.5, k * 0.5, k * 0.5], 0, k * 0.6, 0, team, light);
@@ -175,7 +189,7 @@ export class Shots {
     let parts = this.dancers.get(fit);
     if (!parts) this.dancers.set(fit, parts = dancer(fit / 20));
     base.compose(at.copy(pos).setY(pos.y + (calm ? 0 : Math.sin(time * 6 + id) * 0.08)), q2.setFromEuler(e.set(0.35, time * (calm ? 1 : 5) + id, 0)), size.set(1, 1, 1));
-    for (const { shape, m, color } of parts) if (color || !inside) this.crowd.put(shape, m4.multiplyMatrices(base, m), color ?? team, color ? 0.2 : 1, 0, inside ? 0.5 : 1);
+    for (const { shape, m, color } of parts) if (color || !inside) this.lay(shape, m4.multiplyMatrices(base, m), tint.copy(color ?? team), color ? 0.2 : 1, 0, inside ? 0.5 : 1);
   }
 
   /** part: of its whole size. tall: the part of its height that is left while it breaks. */
@@ -200,16 +214,17 @@ export class Shots {
     if (!Number.isFinite(y)) return;
     const far = Math.min(1, (pos.y - y) / POWER.pianoHeight), waits = b.mode === MODE.hang ? Math.min(1, b.life / POWER.pianoHang) : 0, wide = b.size * (1 + far + 1.5 * waits), dark = b.size * (1 - 0.8 * waits);
     local.compose(at.set(x, y + 0.06, z), q2.setFromEuler(e.set(-Math.PI / 2, 0, 0)), size.set(wide, wide, 0.6));
-    this.crowd.put('ring', local, tint.set(hits ? '#ff3d3d' : '#ffffff'), hits ? 1.6 : 0.4, 0, hits ? 1 : 0.3);
+    this.lay('ring', local, tint.set(hits ? '#ff3d3d' : '#ffffff'), hits ? 1.6 : 0.4, 0, hits ? 1 : 0.3);
     local.compose(at, q2.identity(), size.set(dark, 0.02, dark));
-    this.crowd.put('tube', local, tint.set('#120d18'), 0, 0, (0.75 - 0.4 * far) * (hits ? 1 : 0.4));
+    this.lay('tube', local, tint.set('#120d18'), 0, 0, (0.75 - 0.4 * far) * (hits ? 1 : 0.4));
   }
 
   /** inside: whether the camera is in first person. */
   update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number, inside = false): void {
     const colors = chars.map((c) => new THREE.Color(c.color)), team = m.players[me].team;
     // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
-    const bright = colors.map((c, id) => c.clone().lerp(WHITE, 0.45).multiplyScalar(id !== me && m.players[id].team === team ? 1.2 : 2));
+    const bright = colors.map((c, id) => { const mate = id !== me && m.players[id].team === team; return this.fx.dim ? dull(c.clone(), mate ? 0.1 : 0.17) : c.clone().lerp(WHITE, 0.45).multiplyScalar(mate ? 1.2 : 2); });
+    this.cores.material = this.fx.dim ? this.dark : this.bright;
     const alive = new Set<number>();
     const stage = m.players.filter((p) => chars[p.id].style.pairs.has('ballet'));
     let n = 0, extras = 0, dancers = 0;
@@ -268,7 +283,7 @@ export class Shots {
       vel.copy(x.to).sub(x.from);
       const l = vel.length() || 1;
       q.setFromUnitVectors(Z, vel.divideScalar(l));
-      this.crowd.put('box', m4.compose(pos.copy(x.from).lerp(x.to, 0.5), q, size.set(w, w, l)), tint.set(x.color), 1 + 1.5 * f);
+      this.lay('box', m4.compose(pos.copy(x.from).lerp(x.to, 0.5), q, size.set(w, w, l)), tint.set(x.color), 1 + 1.5 * f);
     }
   }
 }

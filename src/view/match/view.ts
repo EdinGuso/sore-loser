@@ -29,6 +29,7 @@ import { World } from '../arenas/world.ts';
 
 /** Own team and other team, as seen from this screen. */
 export const COLORS = ['#ff8a3c', '#3cc4ff'];
+const GLOW = 0.5; // how much of it is added around bright things
 const PODIUM_Y = 26; // above everything else
 
 export class View {
@@ -91,7 +92,7 @@ export class View {
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 0.9);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), GLOW, 0.55, 0.9);
     // The glow is blurred anyway. With half the pixels it looks the same and takes 1.6 ms less.
     const setSize = this.bloom.setSize.bind(this.bloom);
     this.bloom.setSize = (w, h) => setSize(w / 2, h / 2);
@@ -285,6 +286,7 @@ export class View {
   /** alpha: how far the picture is between the last two game steps. dt follows slow motion, realDt does not. */
   render(m: Match, alpha: number, dt: number, realDt: number, time: number, menu: boolean): void {
     if (m.waits) alpha = 1; // no step moves anything on, so between two steps it would go back and forth
+    this.bloom.strength = this.fx.dim ? 0 : GLOW;
     if (this.podium) {
       this.renderPodium(m, this.podium.winner, realDt, performance.now() / 1000);
       this.ring.visible = false;
@@ -334,7 +336,7 @@ export class View {
     this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt);
     // Foam flies along with a gust and announces it.
     if (Math.random() < this.sheets.wind * 40 * dt * this.fx.detail) { const r = this.world.arena.radius; this.fx.emit({ x: (Math.random() * 1.6 - 1.1) * r, y: 0.5 + Math.random() * 3.5, z: (Math.random() * 1.6 - 1.1) * r }, { x: 9, y: 0.4, z: 9 }, 1.1, 0.08 + Math.random() * 0.12, '#e8f4ff', 0.9); }
-    this.world.arena.follow(clock, m.panes, this.fx.calm);
+    this.world.arena.follow(clock, m.panes, this.fx.calm, this.fx.dim);
     this.cat.update(clock, this.spots[this.watch], ({ min, max }) => m.players.some(({ alive, pos }) => alive && pos.y < -1 && pos.x > min.x && pos.x < max.x && pos.z > min.z && pos.z < max.z), this.camera.position, time, dt, this.fx.calm);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     if (dt > 0) for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);

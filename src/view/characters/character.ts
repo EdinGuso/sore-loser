@@ -114,9 +114,9 @@ export class Character {
     this.root.traverse((o) => { if (o instanceof THREE.Mesh) { (o.material as THREE.Material).dispose(); (o.geometry as THREE.BufferGeometry).dispose(); } });
   }
 
-  hurt(): void { // white at most three times a second, for people with light-sensitive epilepsy
+  hurt(white = true): void { // white at most three times a second, for people with light-sensitive epilepsy
     this.hurtT = 0.16; this.squashV -= 5;
-    if (this.whiteT < -0.18) this.whiteT = 0.16;
+    if (white && this.whiteT < -0.18) this.whiteT = 0.16;
   }
   bounce(v: number): void { this.squashV += v; }
 

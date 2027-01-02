@@ -16,6 +16,9 @@ export const STORM = 4, STORM_CALM = 3;
 export const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
 export type Color = THREE.ColorRepresentation;
 
+/** The same colour, at most as bright as this (1 = white). What comes and goes is a flash from a tenth of white on. */
+export function dull(c: THREE.Color, most = 0.14): THREE.Color { return c.multiplyScalar(Math.min(1, most / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); }
+
 /** Ball, line along its flight, or a thin disc that turns. */
 type Shape = 'ball' | 'streak' | 'confetti';
 interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; size: number; g: number; drag: number; shape: Shape; r: number; gr: number; b: number }
@@ -32,6 +35,8 @@ export class Particles {
   heat = 0;
   /** Fewer particles, weak flashes and no shaking, for people who are sensitive to them. */
   calm = false;
+  /** The third step, always together with calm: as good as nothing flashes. No light, no glow, and everything is dull. */
+  dim = false;
   /** 1 normal, sinks to 0.3 while pictures are slow. */
   detail = 1;
   /** The choice of this person: 1, or less on a weak computer. */
@@ -129,6 +134,7 @@ export class Particles {
   emit(p: V3, v: V3, life: number, size: number, color: Color, glow = 1, g = 0, drag = 0, shape: Shape = 'ball'): void {
     const i = this.parts.length < MAX ? this.parts.length : this.next++ % MAX;
     col.set(color).multiplyScalar(glow);
+    if (this.dim) dull(col);
     this.parts[i] = { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, life, max: life, size, g, drag, shape, r: col.r, gr: col.g, b: col.b };
   }
 
@@ -156,19 +162,20 @@ export class Particles {
       if (i < 0 && this.sprites.length < SPRITES / 2) break;
       this.sprites.splice(Math.max(0, i), 1);
     }
-    this.sprites.push({ p: { ...p }, n, blast, from, to, t: 0, dur, kind: KINDS[kind], turn: Math.random() * 6.283, color: new THREE.Color(color).multiplyScalar(glow * (this.calm ? 0.35 : 0.7)) });
+    this.sprites.push({ p: { ...p }, n, blast, from, to, t: 0, dur, kind: KINDS[kind], turn: Math.random() * 6.283, color: this.dim ? dull(new THREE.Color(color), blast ? 0.1 : 0.05) : new THREE.Color(color).multiplyScalar(glow * (this.calm ? 0.35 : 0.7)) });
   }
 
   /** A shell that grows and fades. */
   protected wave(p: V3, r: number, dur: number, color: Color): void {
     while (this.shells.length >= SHELLS * this.detail && (this.shells.length >= SHELLS / 2 || this.shells[0].t > SEEN)) this.shells.shift();
-    this.shells.push({ t: 0, dur, r, p: { ...p }, color: new THREE.Color(color) });
+    this.shells.push({ t: 0, dur, r, p: { ...p }, color: this.dim ? dull(new THREE.Color(color), 0.08) : new THREE.Color(color) });
   }
 
   /** Whether a strong flash has begun in this picture. */
   get lit(): boolean { return this.sinceFlash === 0; }
 
   flash(p: V3, power: number, color: Color): void {
+    if (this.dim) return;
     // Strong flashes at most three times per second, for people with light-sensitive epilepsy.
     if (power > 60) { if (this.sinceFlash < 0.34) power = 30; else this.sinceFlash = 0; }
     const l = this.lights.reduce((a, b) => (b.t > a.t ? b : a));
@@ -230,7 +237,7 @@ export class Particles {
       a.vx *= slow; a.vy = a.vy * slow - a.g * dt; a.vz *= slow;
       a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
       const f = a.life / a.max, s = a.size * Math.sqrt(f), o = i * 16;
-      let shine = 0.85 + Math.max(0, f - 0.85) * 6; // starts white hot
+      let shine = this.dim ? 1 : 0.85 + Math.max(0, f - 0.85) * 6; // starts white hot
       if (a.shape === 'ball') {
         m[o] = m[o + 5] = m[o + 10] = s;
         m[o + 1] = m[o + 2] = m[o + 4] = m[o + 6] = m[o + 8] = m[o + 9] = 0;
@@ -242,7 +249,7 @@ export class Particles {
           const t = a.life * 9 + a.size * 90;
           q.setFromAxisAngle(pos.set(Math.sin(a.size * 300), 0, Math.cos(a.size * 300)), t);
           scl.set(s, s * 0.15, s);
-          shine = 0.55 + 0.9 * Math.abs(Math.cos(t));
+          if (!this.dim) shine = 0.55 + 0.9 * Math.abs(Math.cos(t));
         }
         m4.compose(pos.set(0, 0, 0), q, scl).toArray(m, o);
       }
