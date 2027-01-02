@@ -84,8 +84,8 @@ What the four changes against broken builds do:
 | Card | 1 against no cards | 2, 3 and 5 against the same tiers |
 | --- | --- | --- |
 | Big Boy, epic | 66.8% | 52.9, 61.3, 63.0% (eight: 78.8%) |
-| Scatterbrain, rare | 62.6% | 62.1, 69.4% (a fourth is not offered) |
-| Scatterbrain, epic | 67.0% | 69.7% (a third is not offered) |
+| Scatterbrain, rare | 62.6% | 62.1, 69.4% |
+| Scatterbrain, epic | 67.0% | 69.7% |
 | Rubber Rounds, common | 51.3% | 43.2, 44.8% |
 | Rubber Rounds, rare | 59.2% | 51.2, 50.4, 56.7% |
 | Last Word | 54.2% | 45.8, 40.1% |
