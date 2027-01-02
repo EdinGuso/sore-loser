@@ -133,6 +133,36 @@ test('third step: a sign 0.4 s before each shot that can be blocked, and whoever
   assert.ok(done(play).includes('block'));
 });
 
+// Whoever needs 0.55 s or more never managed it with 0.4 s.
+test('third step: after three late presses in a row the sign comes earlier, until somebody presses too early', () => {
+  /** Stands on the mat and presses so many steps after each sign, or never. Gives how long the signs stood there: a press ends them. */
+  const signs = (play: RangePlay, seconds: number, after: number): number[] => {
+    const all: number[] = [], [me] = play.match.players;
+    for (let n = 0, seen = -1e9, was = false; n < seconds / DT && !done(play).includes('block'); n++) {
+      if (me.alive && !play.match.onMat) at(play, MAT.x, MAT.z); // back after a knock-out: three misses cost 90 health
+      play.step(() => ({ ...still, block: seen === after }));
+      assert.ok(!play.warns || me.blockCd <= 0, 'pressing would do nothing');
+      if (play.warns && !was) { all.push(0); seen = 0; }
+      if (play.warns) all[all.length - 1]++;
+      seen++;
+      was = play.warns;
+    }
+    return all;
+  };
+  const onMat = (): RangePlay => { const play = start(); firstStep(play); secondStep(play); at(play, MAT.x, MAT.z); return play; };
+  const slow = onMat();
+  assert.deepEqual(signs(slow, 20, 39), [24, 24, 24, 36]);
+  assert.ok(done(slow).includes('block'), 'somebody who needs 0.65 s');
+  // Whoever is quick again presses too early for the long sign, and gets the normal one back.
+  const quick = onMat();
+  assert.deepEqual(signs(quick, 12, 39), [24, 24, 24]);
+  assert.deepEqual([signs(quick, 12, 15).length, done(quick).includes('block')], [2, true]);
+  // Somebody who has only looked on has missed nothing.
+  const looks = onMat();
+  assert.deepEqual(signs(looks, 8, Infinity), [24, 24, 24, 24, 24]);
+  assert.deepEqual([signs(looks, 3, 15).length, done(looks).includes('block')], [1, true]);
+});
+
 test('fourth step: the card pick of a match without a time limit, then a hit with the card', () => {
   const play = start(), { match } = play;
   firstStep(play);

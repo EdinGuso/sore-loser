@@ -29,6 +29,9 @@ export class Training {
   readonly done = new Set<Task>();
   /** The player stands too near to FAR_ONE. */
   near = false;
+  /** What has come since the last press: the sign before a shot, or also its hit. And how many presses in a row came only after the hit. */
+  told: 'sign' | 'hit' | null = null;
+  late = 0;
   private at = 0;
   private ran = 0;
   private rest = REST;
