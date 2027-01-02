@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Arena } from '../../sim/arenas/arenas.ts';
 import type { CardId } from '../../sim/cards/cards.ts';
 import { BODY, DT, POWER, ROUND } from '../../sim/config.ts';
-import { segBoxes, v3 } from '../../sim/math.ts';
+import { add, scale, segBoxes, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
 import { MODE } from '../../sim/match/match.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
@@ -393,10 +393,10 @@ export class View {
     this.chars[id].burst(this.crowd, Math.max(m.fieldY - 30, ...under.map((b) => b.max.y)) + 0.1, this.fx.heat);
   }
 
-  /** A line of light from the gun of a player to what is in front of it. */
-  beamFrom(m: Match, id: number, dir: V3, color: string, dur: number, wide: number): void {
-    const from = this.chars[id].muzzle, d = v3(dir.x * 90, dir.y * 90, dir.z * 90), t = segBoxes(plain(from), d, m.boxes)?.t ?? 1;
-    this.shots.beam(from, new THREE.Vector3(from.x + d.x * t, from.y + d.y * t, from.z + d.z * t), color, dur, wide);
+  /** A line of light from the gun of a player to where a shot arrives. The shot itself starts at the eye: from the gun beside it, the same direction can miss a wall right in front. */
+  beamFrom(m: Match, { id, pos, dir }: { id: number; pos: V3; dir: V3 }, color: string, dur: number, wide: number): void {
+    const d = scale(dir, 90), to = add(pos, d, segBoxes(pos, d, m.boxes)?.t ?? 1);
+    this.shots.beam(this.chars[id].muzzle, new THREE.Vector3(to.x, to.y, to.z), color, dur, wide);
   }
 
   /** The picture jumps closer for a moment, for the big hits. */

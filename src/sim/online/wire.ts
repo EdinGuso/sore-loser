@@ -183,7 +183,7 @@ function event(io: Io, given: GameEvent): GameEvent {
   const e = { ...NO_EVENT, ...given }, type = EVENTS[io.u8(EVENTS.indexOf(given.type))];
   const key = (): string => io.text(e.key), id = (): number => io.u8(e.id), owner = (): number => io.u8(e.owner), pos = (): V3 => point(io, e.pos);
   switch (type) {
-    case 'shoot': return { type, id: id(), pos: pos(), look: io.u8(e.look), key: key() };
+    case 'shoot': return { type, id: id(), pos: pos(), dir: direction(io, e.dir), look: io.u8(e.look), key: key() };
     case 'reflect': return { type, id: id(), pos: pos(), key: key() };
     case 'effect': return { type, id: id(), card: CARD_IDS[io.u8(CARD_IDS.indexOf(e.card))] as Family, pos: pos(), to: point(io, e.to) };
     case 'jump': case 'doubleJump': case 'land': case 'block': case 'reload': case 'reloaded': case 'pad': return { type, id: id(), pos: pos() };
