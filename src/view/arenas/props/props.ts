@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { SMALL } from '../../../sim/arenas/arenas.ts';
 import type { Arena } from '../../../sim/arenas/arenas.ts';
 import type { Box } from '../../../sim/math.ts';
-import { block, sized } from '../surfaces.ts';
+import { block, Shape, sized } from '../surfaces.ts';
 import { turned, KIT_SKINS } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';
 import { TOYS_SKINS, TOYS_PROPS } from './toys.ts';
@@ -49,8 +49,14 @@ const UNIT: Record<Exclude<Prop['shape'], 'box' | 'soft'>, () => THREE.BufferGeo
   spike: () => new THREE.ConeGeometry(0.5, 1, 4, 1, true).rotateX(Math.PI),
   ring: () => new THREE.TorusGeometry(0.41, 0.09, 6, 28).rotateX(Math.PI / 2).scale(1, 1 / 0.18, 1),
 };
+const MADE: Record<string, THREE.BufferGeometry> = {};
+/** A copy of such a shape. Each is worked out once, because arenas have hundreds of them. */
+function unit(shape: keyof typeof UNIT, along?: 'x' | 'z'): THREE.BufferGeometry {
+  const { index, attributes: { position, normal } } = MADE[`${shape} ${along}`] ??= lying(UNIT[shape](), along);
+  return new Shape().setIndex(index).setAttribute('position', position.clone()).setAttribute('normal', normal.clone());
+}
 /** Its shape, already in place. */
 export function shapeOf({ shape, x, y, z, w, h, d, along }: Prop): THREE.BufferGeometry {
-  const least = Math.min(w, h, d), geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, least * 0.3)) : shape === 'soft' ? block(w, h, d, 2, least * 0.28) : sized(lying(UNIT[shape](), along).scale(w, h, d), w, h, d);
+  const least = Math.min(w, h, d), geo = shape === 'box' ? block(w, h, d, 1, Math.min(0.06, least * 0.3)) : shape === 'soft' ? block(w, h, d, 2, least * 0.28) : sized(unit(shape, along).scale(w, h, d), w, h, d);
   return geo.translate(x, y + h / 2, z);
 }

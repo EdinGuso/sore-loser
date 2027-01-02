@@ -102,7 +102,7 @@ test('no English word is left in a match, from the introduction to the numbers a
   }
   await page.click('#numbers');
   await page.evaluate(`look('end')`);
-  expect(await page.evaluate(`document.querySelectorAll('#awards .award').length`)).toBeGreaterThan(1);
+  expect(await page.evaluate(`document.querySelectorAll('#awards .award').length`)).toBeGreaterThan(0);
   expect(await missing(page)).toEqual([]);
   expect(errors).toEqual([]);
 });

@@ -141,7 +141,10 @@ export function shoot(m: Match, p: Player, dir: V3, turn: Turn | null): void {
     };
     const all = s.echo ? [b, echoOf(b, s)] : [b];
     if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });
-    for (const x of all) if (catchUp(m, x)) m.bullets.push(x);
+    for (const x of all) {
+      if (catchUp(m, x)) m.bullets.push(x);
+      m.bullets.push(...m.born.splice(0)); // what it has left on the way flies in this step too
+    }
   }
   if (s.recoil && p.pos.y < MOVE.ceiling) { // the same push per second for every gun
     const up = p.vel.y;

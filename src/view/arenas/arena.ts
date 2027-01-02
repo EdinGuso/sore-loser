@@ -10,7 +10,7 @@ import { progress } from '../../sim/mechanics.ts';
 import type { Panes } from '../../sim/mechanics.ts';
 import { Leaf } from './leaf.ts';
 import { AHEAD, partsOf, propsOf, SKINS } from './props/props.ts';
-import { additive, block, disc, KINDS, SHARED, shared, surface } from './surfaces.ts';
+import { additive, block, disc, joined, KINDS, SHARED, shared, surface } from './surfaces.ts';
 import type { Kind } from './surfaces.ts';
 import { laid, replaced, pieces, decor, strip, rails, isGate, cables, glazing, blink } from './pieces.ts';
 import type { Piece } from './pieces.ts';
@@ -232,7 +232,7 @@ export class ArenaView {
   /** Draws all parts with the same surface at once. */
   private join(to: THREE.Object3D, list: Piece[]): void {
     for (const kind of new Set(list.map(([k]) => k))) {
-      const mesh = new THREE.Mesh(mergeGeometries(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
+      const mesh = new THREE.Mesh(joined(list.flatMap(([k, geo]) => (k === kind ? [geo] : []))), this.mats[kind]);
       mesh.castShadow = mesh.receiveShadow = !['glow', 'wall', 'flesh', 'steam'].includes(kind);
       mesh.customDepthMaterial = this.shadow;
       if (kind === 'prop') mesh.renderOrder = -1; // it lies on floors and walls, so what it covers is never worked out

@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Arena } from '../../sim/arenas/arenas.ts';
 import { clamp } from '../../sim/math.ts';
 import type { Box, V3 } from '../../sim/math.ts';
 import { progress } from '../../sim/mechanics.ts';
-import { tinted } from './surfaces.ts';
+import { joined, tinted } from './surfaces.ts';
 
 /*
  * The cat behind the table of The Cat. The rules know only her paws, blocks with the skin paw that move by the clock. Everything else is a picture:
@@ -26,7 +25,7 @@ const smooth = (t: number): number => { const x = clamp(t, 0, 1); return x * x *
 
 type Paint = [THREE.BufferGeometry, string];
 /** One shape with a colour for each part. */
-const painted = (parts: Paint[]): THREE.BufferGeometry => mergeGeometries(parts.map(([geo, color]) => tinted(geo.deleteAttribute('uv'), new THREE.Color(color))));
+const painted = (parts: Paint[]): THREE.BufferGeometry => joined(parts.map(([geo, color]) => tinted(geo.deleteAttribute('uv'), new THREE.Color(color))));
 const ball = (x: number, y: number, z: number, w: number, h: number, d: number, fine = 16): THREE.BufferGeometry => new THREE.SphereGeometry(1, fine, Math.round(fine * 0.7)).scale(w, h, d).translate(x, y, z);
 /** Nearly a box, but soft. w, h, d: its full size. */
 function pillow(w: number, h: number, d: number): THREE.BufferGeometry {
@@ -129,14 +128,19 @@ export class Cat {
     return m;
   }
 
-  /** Only when somebody plays there for the first time. */
-  private make(): void {
+  private making = this.make();
+  /** Makes the next part of her, so that no picture waits long, see View.prepare. Gives her for her shaders when she is complete. */
+  part(): THREE.Group | null { return this.making.next().done ? this.group : null; }
+
+  /** Only once: in parts soon after the page has loaded, or all that is left when somebody plays there before that. */
+  private *make(): Generator<void, void> {
     const { body, head } = this, sides = [-1, 1];
     this.mesh(painted([
       [ball(0, -8, -17, 13, 13, 9, 32), FUR], [ball(0, -6, -11.5, 7, 9, 4.6, 24), CREAM],
       // A napkin around her neck, with a fish on it
       [ball(0, 0.4, -9.4, 5.6, 4.6, 3.4, 24), '#e0d6d4'], [ball(-0.6, 0.8, -6.3, 1.7, 0.95, 0.5), PINK], [ball(1.4, 0.8, -6.35, 0.6, 0.85, 0.4), PINK], [ball(-1.5, 1.05, -5.95, 0.2, 0.2, 0.2), BLACK],
     ]), body);
+    yield;
     head.position.set(HEAD.x, HEAD.y, HEAD.z);
     this.mesh(painted([
       [ball(0, 0, 0, SKULL[0], SKULL[1], SKULL[2], 44), FUR], ...sides.map((s): Paint => [ball(s * 6, -2.6, 1.4, CHEEK[0], CHEEK[1], CHEEK[2], 24), FUR]),
@@ -153,6 +157,7 @@ export class Cat {
     ]), head);
     const black = new THREE.MeshLambertMaterial({ color: BLACK }), bright = new THREE.MeshBasicMaterial({ vertexColors: true });
     for (const s of sides) {
+      yield;
       const ear = this.mesh(painted([[new THREE.ConeGeometry(3.5, 6.4, 20).scale(1, 1, 0.5).translate(0, 2.4, 0), FUR], [new THREE.ConeGeometry(2.3, 4.7, 20).scale(1, 1, 0.42).translate(0, 2, 1), PINK]]), head);
       ear.position.set(s * 6.2, 5.4, -0.6);
       this.ears.push(ear);
@@ -167,6 +172,7 @@ export class Cat {
       socket.add(eye);
       head.add(socket);
     }
+    yield;
     body.add(head);
     this.tail = new Limb(26, (t) => (1.9 - 0.5 * t) * Math.sqrt(1 - Math.max(0, (t - 0.88) / 0.12) ** 2), (t) => (t > 0.8 ? CREAM : Math.floor(t * 13) % 3 === 2 ? DARK : FUR), this.paint);
     body.add(this.tail.mesh);
@@ -177,7 +183,7 @@ export class Cat {
     const { boxes } = arena;
     this.group.visible = boxes.some((b) => b.skin === 'paw');
     if (!this.group.visible || arena === this.arena) return;
-    if (!this.arena) this.make();
+    while (!this.part());
     this.arena = arena;
     for (const p of this.paws) {
       p.at.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
@@ -189,9 +195,10 @@ export class Cat {
     this.edge = Math.min(...boxes.map((b) => b.min.z));
     this.size = -this.edge / 15.5;
     // Two blocks for each paw: the paw itself and the wrist above it. The arms begin at the left one.
+    let shape: THREE.BufferGeometry | undefined; // both paws have the same size
     this.paws = boxes.filter((b) => b.skin === 'paw' && b.max.x - b.min.x > 2.5).sort((a, b) => a.min.x - b.min.x).map((box): Paw => {
       const { min, max } = box, w = max.x - min.x, h = max.y - min.y, d = max.z - min.z, at = new THREE.Group(), toe = w / 4;
-      this.mesh(painted([
+      this.mesh(shape ??= painted([
         [pillow(w * 1.04, h, d), FUR], [pillow(w * 1.05, h * 0.5, d * 1.02).translate(0, -h * 0.25, 0), CREAM],
         ...[-1.5, -0.5, 0.5, 1.5].map((i): Paint => [ball(i * toe, -h * 0.18, d / 2 - 0.45 - Math.abs(i) * 0.12, toe * 0.56, h * 0.33, 0.85, 18), CREAM]),
         ...[-1, 0, 1].map((i): Paint => [ball(i * toe, h * 0.02, d / 2 + 0.12, 0.09, 0.42, 0.24, 8), DARK]),

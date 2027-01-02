@@ -74,6 +74,7 @@ export const MENUS = {
   'Pick a card': 'Kart seç',
   'Tab': 'Tab',
   "Everybody's cards. In Anger Management: all cards": "Herkesin kartları. Öfke Odası'nda: tüm kartlar",
+  'In Anger Management: start or end the training': "Öfke Odası'nda: eğitimi başlat, bitir",
   'Camera: FPS or TPS': 'Kamera: FPS ya da TPS',
   'Sound on or off': 'Sesi aç, kapat',
   'Frame rate': 'Kare hızı',

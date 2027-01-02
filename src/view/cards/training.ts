@@ -91,7 +91,7 @@ export class TrainingScreen {
   private goal({ match }: RangePlay, { tasks, done, near }: Training): V3 | null {
     const dummy = (id: number): V3 => { const { x, y, z } = match.players[id].pos; return { x, y: y + 2.6, z }; }, [pad] = RANGE.pads!;
     switch (tasks.find((task) => !done.has(task) && task !== 'run' && task !== 'jump')) {
-      case 'pad': return { x: pad.x, y: 1.6, z: pad.z };
+      case 'pad': return { x: pad.x, y: 1, z: pad.z }; // higher, it touches the signs
       case 'hit': case 'again': return dummy(1);
       case 'far': return near ? null : dummy(FAR_ONE);
       case 'block': return match.onMat ? null : { x: MAT.x, y: 0.3, z: MAT.z };

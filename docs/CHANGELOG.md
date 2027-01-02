@@ -2,6 +2,25 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.46.0 (2027-01-02)
+
+- What a shot of a guest leaves at a near wall no longer jumps back on the guest's screen: small bullets of Family Pack, slime, a copy that bounces. The host let a late shot fly through the past up to now, but what it left on the way started only now. With 100 ms each way a small bullet was 2.7 m behind at a wall 2 m away. Now it catches up too, and hits what its shooter saw, like any other bullet. Only shots with delay change. The numbers are in docs/research/online.md.
+- Laundry Day, The Carpet Is Lava and The Cat no longer begin with a hitch. Their own shaders are made in the background soon after the page has loaded, like those of all other surfaces, and the cat herself too. A part of the hitch was not the graphics card but building the shapes, so all arenas are built faster now. The numbers are in docs/research/picture-and-sound.md.
+  Everything is prepared in small pieces and not while a match starts. All surfaces at once were a stop of 0.2 seconds on slow computers.
+- That a guest sees up to a tenth fewer explosions than the host was no bug, and is off the list. The count was wrong: it stopped when the fight was over for the host, and the last explosion, which decides the fight, reaches the guest a moment later. Counted to the end, none is missing.
+
+## 0.45.0 (2027-01-02)
+
+- The awards at the end are chosen by what is furthest above normal, not by a fixed order (owner): Return to Sender won 98 of 100 duels. What is normal is measured with matches of bots, of a model of a person and of people, see docs/research/balance.md. A duel shows one and teams show two, beside Sore Loser, so most duels have one award where there were mostly two. The health that the host chooses and the help for a smaller team are taken into account. A tie goes to whoever did more damage in the match.
+- New awards are Own Goal (most damage to oneself, from 100), One Punch (the strongest single hit) and Pacifist (least damage, below a fifth of the average). Own Goal and Pacifist never go to bots (owner).
+- Sore Loser goes to the most damage in the team that lost, in a duel only with more than the winner (owner). Before, it went to the most cards, and whoever loses gets those anyway.
+- Sharp Eye needs no hit rate of 10% any more, only 30 bullets: people hit 1 to 11% and would hardly ever get it. This takes back an earlier decision.
+- Everybody gets a nickname at the end of a match, made from the cards (owner): a pair, the card one has most of, or its group. Cards without a good joke use their group: quality before number. Names and nicknames stand on the podium, under the winners and over the heads of the others, because there is no room under all.
+- At the end of a match the camera flies to the winner (owner): whoever made the last knock-out, or the one of the team who stands with the most health. Everybody sees the same. Not chosen by knock-outs, because only the host counts them. With calm effects it is one cut, and then the camera stays there. WON and LOST get smaller and move up, because they covered the winner.
+- Every hit ticks, also each small bullet of a large shot (owner). Before, all hits within 0.07 seconds were one tick. The ticks of one shot come one after the other, a hundredth of a second apart, and each is quieter than the one before, more so with calm effects. At most 24 for one shot, a quarter of a second: with more, the row would go on into the next shot.
+  They no longer take places from other sounds. When a shot of 45 hits, all other sounds are turned down by about 1.4 dB more for a moment. With every tick at full strength at the same time it was up to 13 dB.
+- An award with a very long name no longer pushes the others under AGAIN.
+
 ## 0.44.2 (2027-01-02)
 
 - At the first visit Anger Management asks: TRAINING or JUST SHOOT. Everybody sees it once, also who has played before, because nobody has chosen yet. It never starts by itself, later T starts it (owner).
@@ -9,6 +28,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
   On the mat the keys jump 0.4 s before a shot, and only when the shield is ready. In a model, whoever reacts to the shot itself is always too late, and with 0.3 s slow people hardly managed it. While the training runs, the dummy shoots only in the step about blocking.
   The signs name the thing and not only the key, because two jumps from the floor or a hit on the near dummy do not count.
 - Anger Management has a lift pad and a fourth dummy far away, for the training and to try aiming higher. The far one counts for itself in the damage a second, or stray pellets and blasts would show up to a third more for the same gun.
+  The pad stands 12 m from the edge. Nearer was the other way: newcomers keep running while they fly, and in a model most who do that fell.
 - "New here?" at ANGER MANAGEMENT goes when the training was done or a match has reached its end, not with a choice: who only shoots at dummies is still new.
 - The mouse on the shield is gone (owner). The training shows the block with a try of one's own. Friends who come by a link see nothing about blocking.
 
