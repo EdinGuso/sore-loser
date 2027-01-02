@@ -10,7 +10,8 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 - With very many bullets, a guest no longer misses hits and deaths: what comes in large numbers may be up to 1,000 a picture, and when even that is not enough, only flashes are left out.
 - With hundreds of bullets in the air, a step of a guest and the rules of a host take about a third of the time, and drawing them takes a third less. Results are the same to the last digit, and but for very many slimes the picture is, too.
 - With more than 150 slimes the others have no drops, so that there is room to show all of them.
-- Keep the Change and Clearance Sale count their bullets apart. With more than 200 kept bullets two had the same number.
+- Keep the Change still holds at most 140 blocked bullets (owner). It took its limit from the one in the air and would have grown to 400 with it. After three blocked shots of 125 bullets, the next shot would then do 720 damage 6 m away. With 140 it does 284. Before, with three shots of 45, the most there were, it was 275.
+- Keep the Change and Clearance Sale count their bullets apart. With more than 200 of one card in the air, two could get the same number.
 
 ## 0.46.0 (2027-01-02)
 
