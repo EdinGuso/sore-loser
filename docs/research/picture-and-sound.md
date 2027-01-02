@@ -51,7 +51,7 @@ Work of the graphics card for one picture on a weak graphics card, 1600 x 900, 4
 ## First picture of an arena
 
 Three arenas had shaders of their own that were made only in their first picture: 2 in Laundry Day, 1 in The Carpet Is Lava, 3 in The Cat. Building the shapes took a part of the time, too.
-Longest time between two pictures at the first start of an arena, on a laptop with a weak graphics card, 1920 x 1080, 4 against 4, on 2027-01-02. Before in 5 runs, after in 3, middle (longest):
+Longest time between two pictures at the first start of an arena in a match that is already running, on a laptop with a weak graphics card, 1920 x 1080, 4 against 4, on 2027-01-02. Before in 5 runs, after in 3, middle (longest):
 
 | | Browser just opened | Page opened again |
 | --- | --- | --- |
@@ -61,12 +61,13 @@ Longest time between two pictures at the first start of an arena, on a laptop wi
 | Shoebox, to compare | 17 (17) > 17 (33) ms | 17 (17) > 17 (17) ms |
 
 - Before and after were measured one after the other, not in turn.
+- The first match after opening the page has longer stops, because much more begins with it. GO about 9 s after loading, 2 visits each: 53 to 108 ms in these three arenas (before 177 to 337, once 835), 36 to 89 ms in others. GO within the first 2 s: about as before.
 - Arenas whose first picture takes more than 50 ms of work, all 54 in their largest version, one run each on a busy laptop, with a state shortly before the last one: 25 > 1 (Stuck Again, 53 ms). The table for 0.36.1 was measured in another way, without the introduction of the arena, so the two do not compare.
 - The start screen is as fast as before: 766 > 767 ms until it works, 1,155 > 1,147 ms until the first picture of the arena, middle of 7. With the processor slowed down to a quarter, 2,155 > 2,143 and 2,726 > 2,710 ms, middle of 5.
-  There, preparing all surfaces at once was a stop of 150 to 217 ms. It is gone, and there are more short ones of 50 to 100 ms in its place.
-- All of this was measured while the preparing began 2.5 s after loading and took until about 8 s. Now it begins after 1 s, is done after about 4 s and waits while a match starts.
+  With the same arena behind the menu, pictures of more than 50 ms in the first 9 s take as much time as before: 259 > 257 ms above that, with a quarter of the processor 1,128 > 1,080 ms, middle of 5.
+- All of this was measured while the preparing began 2.5 s after loading and took until about 8 s. Now it begins after 1 s, is done after about 4 s and waits while a match starts. While pictures are slow, the questions to the shaders wait for a screen that hides the picture.
   GO about 2 s after loading, longest stop, middle of 3: Shoebox 90 > 90 ms, Treehouse 89 > 72 ms, Market Day 90 > 71 ms.
-- Not measured: other computers, Firefox, and one of the three arenas as the first match while not everything is prepared.
+- Not measured: other computers and Firefox.
 
 ## Quality of the picture (0.36.3)
 
