@@ -234,6 +234,7 @@ One of the players has the card and three random ones, the others four random on
 
 One copy against no cards, 1,800 fights between normal bots in 13 arenas, +-2.4 points (`node scripts/checks/balance.ts <card>`). 50% means that a card
 changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare, 54 to 74% epic and 55 to 76% legendary.
+The table says what the cards did then. Vacuum Cleaner is every 6th shot today, and damage given as a number is a part of the shot now.
 
 | Card | Tier | What it does | Wins |
 | --- | --- | --- | --- |
