@@ -106,6 +106,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | --- | --- |
 | `src/main.ts`, `src/app/setup.ts` | Starts the page, and what it has once: the picture, the signs, the sound |
 | `src/app/loop.ts` | The match on the screen, its banners, and the main loop |
+| `src/app/frame-rate.ts` | What the display behind F counts |
 | `src/app/screens.ts` | Moves between the screens, the pause, the full screen |
 | `src/app/lobby-screen.ts` | The lobby, and the way into a game and out of it |
 | `src/app/controls.ts`, `src/app/settings-panel.ts` | What the keys do, and the personal settings with the language |

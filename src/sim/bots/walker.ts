@@ -273,6 +273,14 @@ export class Walker extends Ground {
     return { x: dir.x * part, z: dir.z * part };
   }
 
+  /** Through the air to x, z, and first past the nearer end of a wall that stands in between. */
+  protected around(m: Match, me: Player, x: number, z: number): { x: number; z: number } {
+    const half = BODY.half * me.stats.size, wall = segBoxes(centre(me), v3(x - me.pos.x, 0, z - me.pos.z), m.boxes.filter((b) => b.kind === 'cover' && !b.glass), half - 0.01); // 0.01: also when it touches the wall
+    if (!wall) return this.fly(m, me, x, z);
+    const { min, max } = wall.box, room = half + 0.3, beside = (k: 'x' | 'z'): number => (wall.n[k] ? wall.n[k] > 0 : 2 * me.pos[k] > min[k] + max[k]) ? max[k] + room - me.pos[k] : min[k] - room - me.pos[k];
+    return flat(beside('x'), beside('z'));
+  }
+
   /** Steers to the nearest platform where nothing hangs above the way up, and no wall stands in the way once above: beside it while below its top, then onto it. */
   protected recover(m: Match, me: Player): { x: number; z: number } {
     const { x, y, z } = me.pos, pad = me.stats.size * 0.5 + 0.3, old = this.goal?.floor;
@@ -287,7 +295,7 @@ export class Walker extends Ground {
         if (score >= best || (above ? segBoxes(v3(x, Math.max(y, max.y) + 0.5, z), v3(wx - x, 0, wz - z), m.boxes) : segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.29))) continue;
         best = score;
         this.goal = { x: cx, z: cz, floor: f };
-        dir = above ? this.fly(m, me, cx, cz) : this.fly(m, me, wx, wz);
+        dir = above ? this.fly(m, me, cx, cz) : this.around(m, me, wx, wz);
       }
     }
     return dir;

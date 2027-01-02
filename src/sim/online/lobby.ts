@@ -10,7 +10,7 @@ import type { Row } from '../match/tally.ts';
  */
 
 /** Shown on the start screen. Which number to raise is in CLAUDE.md, under Version. */
-export const VERSION = '0.41.0';
+export const VERSION = '0.44.1';
 /** Pages of different age can play together while the first two numbers are the same. */
 export const fits = (v: unknown): boolean => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v) && v.replace(/\d+$/, '') === VERSION.replace(/\d+$/, '');
 export const MOST_PEOPLE = 2 * TEAM_SIZE;

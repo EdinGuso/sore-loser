@@ -127,7 +127,9 @@ export const TRICKS_ARENAS = named([
     text: 'Two icy mountains and a valley. Slide down, or take a gondola across.',
     palette: { sky: '#021a1c', low: '#0f8a5a', body: '#1c2c3c', top: '#6fa07c', cover: '#1f6a4a', glow: '#d8ffe8', accent: '#ffe23d', field: '#8a2dff' },
     boxes: [
-      ...pair(floor(-24.5, 6, 0, 9, 16, 3)), ...pair(ice(floor(-17, 4, 0, 6, 18, 3))), ...pair(ice(floor(-11.5, 2, 0, 5, 20, 3))),
+      ...pair(floor(-24.5, 6, 0, 9, 16, 15.5)), ...pair(ice(floor(-17, 4, 0, 6, 18, 3))), ...pair(ice(floor(-11.5, 2, 0, 5, 20, 3))),
+      // The way back up behind the top, which is too high for the energy field. Both go down to the field, or people would come up below them.
+      ...pair(floor(-29.75, 3, 0, 1.5, 16, 12.5)), ...pair(floor(-27.75, 3, -8.75, 5.5, 1.5, 12.5)), ...pair(floor(-27.75, 3, 8.75, 5.5, 1.5, 12.5)),
       floor(0, 0, 0, 18, 22, 1.8),
       ...pair(move(floor(-13.5, 7.7, -5, 5, 4.4, 0.8), 27, 0, 0, 22)),
       ...pair(cover(-23, 6, 0, 1.4, 1.5, 5)), ...pair(cover(-22, 6, -6, 2.4, 1.3, 1.4)), ...pair(cover(-17, 4, 6, 1.4, 1.5, 3)),

@@ -24,7 +24,7 @@ import { hud, range, sound, seed, settings } from './setup.ts';
 import { input } from './controls.ts';
 import { showAddress } from './settings-panel.ts';
 import { mode, attract, show, showNumbers, message, resume } from './screens.ts';
-import { play, names, canPick, setPlay, rename, showStutters, startTraining } from './loop.ts';
+import { play, names, canPick, setPlay, rate, rename, showStutters, startTraining } from './loop.ts';
 
 export let rec: Recorder | null = null; // the last match that ran here, for F8. A guest does not run the match
 export let lobby: HostLobby | GuestLobby | null = null; // null on the start screen
@@ -303,6 +303,7 @@ export function startLobby(): void {
   document.addEventListener('visibilitychange', () => {
     lobby?.away(document.hidden);
     sound.background(document.hidden);
+    rate.from(performance.now());
   });
   addEventListener('pagehide', () => line?.close());
   addEventListener('hashchange', () => { if (invited()) location.reload(); });

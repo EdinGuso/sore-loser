@@ -149,7 +149,7 @@ export const MENUS = {
   'UP UP': 'YUKARI',
   'The energy field is rising': 'Enerji alanı yükseliyor',
   'FIGHT': 'DÖVÜŞ',
-  '{fps} fps | slowest frame {ms} ms': '{fps} fps | en yavaş kare {ms} ms',
+  '{fps} fps | 1% low {low}': '{fps} fps | en kötü %1: {low}',
   'The host': 'Kurucu',
   '{who} has switched to another window': '{who} başka bir pencereye geçti',
   'Waiting for the connection: {who}': 'Bağlantı bekleniyor: {who}',

@@ -29,6 +29,8 @@ export interface Settings {
   flashSeen: boolean; knowsAddress: boolean;
   /** Whether this person has chosen between training and shooting, and whether they have done the training or finished a match. */
   hasChosen: boolean; notNew: boolean;
+  /** Whether the words about a blocked fall were shown before. They come only once. */
+  knowsFall: boolean;
 }
 const KEY = 'sore-loser';
 
@@ -45,7 +47,7 @@ export function loadSettings(): Settings {
     name: cleanName(s.name) || t('Player {n}', { n: 1000 + Math.floor(Math.random() * 9000) }), language,
     calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
     muted: s.muted === true, firstPerson: s.firstPerson === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300), crosshair: num(s.crosshair, 100, 50, 150), fov: num(s.fov, 75, 60, 90), quality: Object.hasOwn(QUALITY, String(s.quality)) ? s.quality as Quality : 'normal',
-    options: withNew(cleanOptions(s.options), num(s.known, 45, 0, ARENAS.length)), known: ARENAS.length, sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], flashSeen: s.flashSeen === true, knowsAddress: s.knowsAddress === true, hasChosen: s.hasChosen === true,
+    options: withNew(cleanOptions(s.options), num(s.known, 45, 0, ARENAS.length)), known: ARENAS.length, sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], flashSeen: s.flashSeen === true, knowsAddress: s.knowsAddress === true, hasChosen: s.hasChosen === true, knowsFall: s.knowsFall === true,
     notNew: s.notNew === true || s.hasBlocked === true, // saved with the first block, before there was a training
   };
 }

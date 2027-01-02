@@ -54,6 +54,8 @@ export class Hud {
   calm = false;
   /** How wild the match is, from 0 to 1. */
   heat = 0;
+  /** See Settings.knowsFall. */
+  knowsFall = false;
   private last: Record<string, string> = {};
   private toastTimer = 0;
   private names: string[] = [];

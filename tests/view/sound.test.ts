@@ -89,7 +89,7 @@ test('settings from before there were languages, volumes for effects and music, 
   Object.defineProperty(globalThis, 'navigator', { value: { language: 'tr-TR' }, configurable: true });
   Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => saved }, configurable: true });
   const { loadSettings } = await import(String(new URL('../../src/app/settings.ts', import.meta.url)));
-  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, fov: 75, quality: 'normal', options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false, hasChosen: false, notNew: false });
+  assert.deepEqual(loadSettings(), { name: 'Kim', language: 'tr', calm: true, muted: true, firstPerson: false, volume: 30, effects: 100, music: 100, mouse: 120, crosshair: 100, fov: 75, quality: 'normal', options: { rounds: 7 }, known: ARENAS.length, sizes: [2, 3], flashSeen: false, knowsAddress: false, hasChosen: false, notNew: false, knowsFall: false });
   saved = '{"volume":30,"effects":"loud","music":-5,"crosshair":151,"fov":10,"quality":"best"}';
   assert.deepEqual([loadSettings().effects, loadSettings().music, loadSettings().crosshair, loadSettings().fov, loadSettings().quality], [100, 0, 150, 60, 'normal']);
   // Whoever has blocked before there was a training is not new. They have not chosen yet.
