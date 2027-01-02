@@ -243,7 +243,7 @@ export class View {
       this.chars[p.id].draw(this.crowd, stands, true);
       const at = this.onScreen(won ? { x: spot.x, y: PODIUM_Y, z: 1.25 } : { x: spot.x, y: spot.y + top(p) + 0.1, z: spot.z })!, { style } = labels[p.id];
       style.left = `${(at.x / innerWidth) * 100}%`;
-      style.top = `${(at.y / innerHeight) * 100}%`;
+      style.top = `${Math.min(at.y / innerHeight, won ? foot + 0.035 : 1) * 100}%`; // in a narrow window the front of the step is behind the awards
       style.translate = won ? '-50% 0' : '-50% -100%';
       style.maxWidth = `${(2.5 / (won ? away - 1.25 : away) / 1.53 / camera.aspect) * 100}%`; // or they would lie on those beside them
     }
