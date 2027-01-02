@@ -65,12 +65,10 @@ test('second step: a near dummy, and the far one only from afar', () => {
   const far = play.match.players[FAR_ONE].pos;
   at(play, 5, -2);
   run(play, 1, { aim: above(far, 0.9), fire: true });
-  assert.deepEqual([done(play).includes('far'), play.training!.near], [false, true], 'from 10 m it does not count');
+  assert.deepEqual([done(play), play.training!.near], [['run', 'jump', 'pad', 'hit'], true], 'from 10 m it is only a hit');
   at(play, 0, 10);
   run(play, 0.1);
   assert.equal(play.training!.near, false, 'whoever goes back has understood');
-  run(play, 1, { fire: true });
-  assert.ok(done(play).includes('hit') && !done(play).includes('far'));
   run(play, 1.5, { aim: above(far, 1.8), fire: true });
   assert.ok(done(play).includes('far'));
   run(play, 0.6);

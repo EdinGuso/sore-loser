@@ -45,9 +45,9 @@ export class Training {
     for (const e of events) {
       if (e.type === 'hit' && !e.by && e.by !== null && e.id) {
         this.tick('again');
-        if (e.id !== FAR_ONE) this.tick('hit');
-        else if (m.flown >= FAR_SHOT) this.tick('far');
-        else this.near = true;
+        this.tick('hit'); // the far one is a dummy too
+        if (e.id === FAR_ONE && m.flown >= FAR_SHOT) this.tick('far');
+        else if (e.id === FAR_ONE) this.near = true;
       } else if ('id' in e && !e.id) {
         if (e.type === 'doubleJump') this.tick('jump');
         else if (e.type === 'pad') this.tick('pad');
