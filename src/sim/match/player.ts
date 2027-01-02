@@ -70,7 +70,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   if (p.fireCd > 0) p.fireCd -= DT;
   if (p.reloadT > 0 && (p.reloadT -= DT) <= 0) {
     if (p.fireCd <= 0) p.fireCd = p.reloadT;
-    p.reloadT = 0;
+    p.reloadT = p.fx.again = 0;
     p.ammo = s.ammo;
     m.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
   }
@@ -80,7 +80,6 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
     const since = s.fireInterval - p.fireCd;
     p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
     if (s.sale && m.phase === 'fight') clearance(m, p);
-    if (s.retreat) p.jumpsLeft = Math.max(s.retreat, p.jumpsLeft);
     m.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
   } else if ((loaded || pays(p)) && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
     shoot(m, p, dir);
@@ -111,7 +110,7 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
     p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
   }
-  if (s.last && (p.ammo === 1 || s.ammo === 1)) {
+  if (s.last && ((p.ammo === 1 && !p.fx.again) || s.ammo === 1)) {
     if (s.ammo > 1) { // or both are in the values already, see statsFor
       power *= times(POWER.lastMore * s.ammo, s.last);
       size *= POWER.lastSize;
@@ -122,6 +121,10 @@ export function shoot(m: Match, p: Player, dir: V3): void {
   else { // Blank Cheque
     p.hp = Math.max(POWER.chequeStop, p.hp - POWER.chequeCost);
     look = LOOK.paid;
+    if (s.last && s.ammo === 1) { // only a loaded bullet is a Last Word, and with one bullet that is in the values
+      power /= times(POWER.lastMore, s.last);
+      size /= POWER.lastSize;
+    }
   }
   p.fireCd += s.fireInterval;
   const right = norm(v3(-dir.z, 0, dir.x));

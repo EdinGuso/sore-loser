@@ -86,7 +86,7 @@ export const VALUES: Record<Value, Look> & { fireInterval: Row & { low: true } }
   mood: { chips: () => [good([['damage', pct(POWER.moodMore)], ['speed', pct(POWER.moodMore / 2)]], t('Below half health: harder, faster'), 'halfHealth')] },
   coin: { chips: () => [chip('flat', [['damage', t('{a} or {b}', { a: by(POWER.coin[1]), b: by(POWER.coin[0]) })]], t('Every shot is a coin toss'), 'coin')] },
   lap: { chips: () => [good([['damage', pct(POWER.lapMore)], ['speed', pct(POWER.lapMore / 2)]], t('Win a fight: stronger in the next'), 'cup'), good([['health', `+${POWER.lapHeal}`], ['reload']], t('Knock out: heal and reload'), 'onKnockOut')] },
-  retreat: { chips: () => [good([['speed', pct(POWER.retreatMore)]], t('Reloading: run faster'), 'reload'), good([['airJump']], t('And jump again'), 'reload')] },
+  retreat: { chips: () => [good([['speed', pct(POWER.retreatMore)]], t('Reloading: run faster'), 'reload')] },
   sore: { chips: () => [good([['ghost', sec(POWER.ghostTime)]], t('Knocked out? Fight on as a ghost, once per fight'), 'onDown'), good([['onKnockOut'], ['health', pct(POWER.ghostBack)]], t('Knock an enemy out as a ghost: alive again with {n} health', { n: pct(POWER.ghostBack) }), 'ghost')] },
   one: { chips: () => [good([['damage', by(POWER.oneDamage)]], t('Enormous damage')), good([['reload']], t('A hit reloads at once'), 'onHit'), chip('bad', [['ammo', t('only {n}', { n: 1 })]], t('Only 1 bullet. Each one that does not fit adds {more} damage', { more: pct(POWER.oneMore) }))] },
   angle: { chips: () => [good([['autoBlock', sec(POWER.angleEvery)]], t('Blocks a bullet for you every {time}', { time: sec(POWER.angleEvery) }))] },
