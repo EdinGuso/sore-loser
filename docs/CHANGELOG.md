@@ -29,7 +29,8 @@ Nothing in the game looks or plays differently, two rules have one place now.
 - With very many bullets, a guest no longer misses hits and deaths: what comes in large numbers may be up to 1,000 a picture, and when even that is not enough, only flashes are left out.
 - With hundreds of bullets in the air, a step of a guest and the rules of a host take about a third of the time, and drawing them takes a third less. Results are the same to the last digit, and but for very many slimes the picture is, too.
 - With more than 150 slimes the others have no drops, so that there is room to show all of them.
-- Keep the Change and Clearance Sale count their bullets apart. With more than 200 kept bullets two had the same number.
+- Keep the Change still holds at most 140 blocked bullets (owner). It took its limit from the one in the air and would have grown to 400 with it. After three blocked shots of 125 bullets, the next shot would then do 720 damage 6 m away. With 140 it does 284. Before, with three shots of 45, the most there were, it was 275.
+- Keep the Change and Clearance Sale count their bullets apart. With more than 200 of one card in the air, two could get the same number.
 
 ## 0.46.0 (2027-01-02)
 
@@ -41,13 +42,14 @@ Nothing in the game looks or plays differently, two rules have one place now.
 ## 0.45.0 (2027-01-02)
 
 - The awards at the end are chosen by what is furthest above normal, not by a fixed order (owner): Return to Sender won 98 of 100 duels. What is normal is measured with matches of bots, of a model of a person and of people, see docs/research/balance.md. A duel shows one and teams show two, beside Sore Loser, so most duels have one award where there were mostly two. The health that the host chooses and the help for a smaller team are taken into account. A tie goes to whoever did more damage in the match.
-- New awards are Own Goal (most damage to oneself, from 100), One Punch (the strongest single hit) and Pacifist (least damage, below a fifth of the average). Own Goal and Pacifist never go to bots (owner).
+- New awards are Own Goal (most damage to oneself, from 100), One Punch (the strongest single hit) and Pacifist (least damage, below a third of the average). Own Goal and Pacifist never go to bots (owner).
 - Sore Loser goes to the most damage in the team that lost, in a duel only with more than the winner (owner). Before, it went to the most cards, and whoever loses gets those anyway.
-- Sharp Eye needs no hit rate of 10% any more, only 30 bullets: people hit 1 to 11% and would hardly ever get it. This takes back an earlier decision.
+- Sharp Eye keeps its hit rate of 10% and its 30 bullets (owner), although people hit 1 to 11% and so get it seldom.
 - Everybody gets a nickname at the end of a match, made from the cards (owner): a pair, the card one has most of, or its group. Cards without a good joke use their group: quality before number. Names and nicknames stand on the podium, under the winners and over the heads of the others, because there is no room under all.
 - At the end of a match the camera flies to the winner (owner): whoever made the last knock-out, or the one of the team who stands with the most health. Everybody sees the same. Not chosen by knock-outs, because only the host counts them. With calm effects it is one cut, and then the camera stays there. WON and LOST get smaller and move up, because they covered the winner.
-- Every hit ticks, also each small bullet of a large shot (owner). Before, all hits within 0.07 seconds were one tick. The ticks of one shot come one after the other, a hundredth of a second apart, and each is quieter than the one before, more so with calm effects. At most 24 for one shot, a quarter of a second: with more, the row would go on into the next shot.
-  They no longer take places from other sounds. When a shot of 45 hits, all other sounds are turned down by about 1.4 dB more for a moment. With every tick at full strength at the same time it was up to 13 dB.
+- Many bullets that hit sound like many things that hit (owner, chosen by ear from six): a sledgehammer on a steel door, then bolts that fall one by one. The more bullets of a shot hit, the more bolts, and the longer, deeper and louder: about 6 strikes for 9 bullets and 14 for 45. One bullet is the same crisp tick as before. Until now all hits within 0.07 seconds were one tick.
+  Not chosen: a tick for each bullet in a quick row. 100 in a second are heard as one high, gentle tone, and 9 and 45 bullets sounded alike. So the gaps between the strikes are never even, and not every bullet has a strike of its own. A new shot ends the strikes of the last one, and a quick gun leaves a breath before it.
+  All others are turned down much less when many bullets hit, because the slap of a hit comes once and no longer once for each bullet. With calm effects there are fewer strikes, and they are quieter.
 - An award with a very long name no longer pushes the others under AGAIN.
 
 ## 0.44.2 (2027-01-02)
