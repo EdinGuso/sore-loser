@@ -212,7 +212,7 @@ export const DOES = {
   'Knock somebody out to come back': 'Dirilmek için birini nakavt et',
   'On your side': 'Senin takımında',
   'Run|away': 'Kaç',
-  'EXCUSE ME': 'YAĞLI BOYA',
+  'EXCUSE ME': 'DESTUR!',
   'SPECIAL DELIVERY': 'KARGONUZ GELDİ',
   'from {name}': 'gönderen: {name}',
   'SALE': 'ZARARINA',

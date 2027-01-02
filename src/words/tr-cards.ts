@@ -39,7 +39,7 @@ export const CARD_NAMES: Record<Family, readonly [name: string, joke: string]> =
   recoil: ['Geri Gel Geri', 'Çok yer var abi, gel gel... Dur!'],
   flyer: ['Zaten İnecektim', 'Kim düştü? Hızlıca indik, o kadar.'],
   hang: ['Havalara Girdi', 'İnmeye de hiç niyeti yok.'],
-  ram: ['Yağlı Boya', 'Değmesin! Değen uçar.'],
+  ram: ['Destur!', 'Yol verin, yoksa uçarsınız.'],
   tank: ['Tosun Gibi', 'Babaannesi bir tabak daha koymuş.'],
   small: ['Bacak Kadar', 'Boyu bu, dili pabuç kadar.'],
   wrap: ['Naylonu Dursun', 'Daha yeni aldık, çizilmesin.'],
