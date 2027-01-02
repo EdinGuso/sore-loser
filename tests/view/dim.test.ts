@@ -67,6 +67,20 @@ test('with much less flashing bullets and beams are dull, and a bullet keeps the
   assert.ok(dim.cores.slice(0, KINDS.length).every((c) => c.r > 2 * c.b) && dim.cores.slice(KINDS.length).every((c) => c.b > 2 * c.r), 'nobody sees whose it is');
 });
 
+test('with much less flashing one explosion has a clear dome, and many at once have faint ones', () => {
+  const dome = (many: number): number => {
+    const fx = new Effects(new THREE.Scene()), { shellMesh } = fx as unknown as { shellMesh: THREE.InstancedMesh }, c = new THREE.Color();
+    Object.assign(fx, { calm: true, dim: true });
+    for (let i = 0; i < many; i++) fx.explode(at(9 * i), 6);
+    fx.update(1 / 60, 1 / 60);
+    shellMesh.getColorAt(0, c);
+    assert.equal(shellMesh.count, many);
+    return light(c.r, c.g, c.b);
+  };
+  assert.ok(dome(1) > 0.1 && Math.abs(dome(2) - dome(1)) < 1e-6, `${dome(1)}, ${dome(2)}`);
+  assert.ok(dome(8) < dome(1) / 10, `${dome(8)} with eight`);
+});
+
 test('with much less flashing no ring runs over the ground', () => {
   const world = new World(new THREE.Scene()), rings = (): number => shared.waves.value.filter((w) => w.w > 0).length;
   world.update(5);

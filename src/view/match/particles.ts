@@ -128,7 +128,7 @@ export class Particles {
       vertexShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ vec4 p = modelViewMatrix * instanceMatrix * vec4(position,1.); n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); v = normalize(-p.xyz); c = instanceColor * smoothstep(1., 12., length(p.xyz)); gl_Position = projectionMatrix * p; }',
       fragmentShader: `varying vec3 n; varying vec3 v; varying vec3 c; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c * (.08 + f * f), ${over}); }`,
     });
-    this.shellPaint = [shell(additive, '1.'), shell(soft, 'min(.7, 20. * dot(c, vec3(.2126, .7152, .0722)) * f * f)')];
+    this.shellPaint = [shell(additive, '1.'), shell(soft, 'min(.7, 40. * dot(c, vec3(.2126, .7152, .0722)) * f * f)')];
     this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), this.shellPaint[0], SHELLS);
     this.shellMesh.setColorAt(0, WHITE);
     for (const m of [this.mesh, this.spriteMesh, this.shellMesh]) { m.frustumCulled = false; scene.add(m); }
@@ -220,7 +220,7 @@ export class Particles {
     let n = 0;
     this.shellMesh.material = this.shellPaint[Number(this.dim)];
     this.shells = this.shells.filter((s) => (s.t += dt) < s.dur);
-    const share = Math.min(1, 2 / this.shells.length);
+    const share = Math.min(1, 2 / this.shells.length) ** (this.dim ? 2 : 1); // with much less flashing one dome is easy to see, and many at once are faint
     for (const s of this.shells) {
       const f = s.t / s.dur, k = s.r * (0.25 + 0.75 * (1 - (1 - f) ** 3));
       this.shellMesh.setMatrixAt(n, m4.compose(pos.set(s.p.x, s.p.y, s.p.z), q.identity(), scl.setScalar(k)));
