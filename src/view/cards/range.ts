@@ -190,8 +190,8 @@ export class RangeScreen {
   /** Call once per picture. */
   update(): void {
     shared.mat.value = Number(!!this.play?.match.onMat);
-    const word = t(this.play?.training ? 'end' : 'training'), key = $('rangeTrain');
-    if (key.lastElementChild!.textContent !== word) { key.lastElementChild!.textContent = word; key.ariaLabel = `T: ${word}`; }
+    const word = t(this.play?.training ? 'end' : 'training'), sign = $('rangeTrain').querySelector('b')!;
+    if (sign.textContent !== word) sign.textContent = word;
     const text = this.play ? whole(Math.round(this.play.perSecond)) : '', box = $('dps').querySelector('b')!;
     if (box.textContent !== text) box.textContent = text;
     if (!this.play) return;

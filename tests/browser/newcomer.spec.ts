@@ -5,7 +5,7 @@ import { openFrozen, play, shoot, until, watch } from './page.ts';
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
 
 test('a newcomer chooses once between training and shooting, and T, the pause and the corner know whether the training runs', async ({ page }) => {
-  const errors = watch(page), sure = page.locator('#sure'), corner = page.locator('#rangeTrain'), bubble = page.locator('#newHere'), end = page.locator('#endTraining');
+  const errors = watch(page), sure = page.locator('#sure'), corner = page.locator('#rangeTrain b'), bubble = page.locator('#newHere'), end = page.locator('#endTraining');
   const mode = (): Promise<unknown> => page.evaluate('game.mode'), press = async (key: string): Promise<void> => { await page.keyboard.press(key); await page.clock.runFor(100); };
   const pause = (): Promise<void> => page.evaluate('dispatchEvent(new Event("blur"))');
   await openFrozen(page);
@@ -22,28 +22,28 @@ test('a newcomer chooses once between training and shooting, and T, the pause an
   await page.click('#sureNo');
   await page.clock.runFor(100);
   expect(await mode()).toBe('play');
-  await expect(corner).toHaveAccessibleName('T: end');
+  await expect(corner).toHaveText('end');
 
   await press('KeyT');
-  await expect(corner).toHaveAccessibleName('T: training');
+  await expect(corner).toHaveText('training');
   await pause();
   await expect(end).toBeHidden();
   await page.keyboard.press('KeyT'); // not in the pause
   await page.click('#resume');
   await page.clock.runFor(100);
-  await expect(corner).toHaveAccessibleName('T: training');
+  await expect(corner).toHaveText('training');
   await press('Tab');
   await press('KeyT'); // and not while the cards are open
   await press('Tab');
-  await expect(corner).toHaveAccessibleName('T: training');
+  await expect(corner).toHaveText('training');
   await press('KeyT');
-  await expect(corner).toHaveAccessibleName('T: end');
+  await expect(corner).toHaveText('end');
   await pause();
   await expect(page.locator('#toLobby')).toBeHidden();
   await end.click();
   await page.clock.runFor(100);
   expect(await mode()).toBe('play');
-  await expect(corner).toHaveAccessibleName('T: training');
+  await expect(corner).toHaveText('training');
 
   // Ended early, so this person is still new, but has chosen.
   await pause();
@@ -55,7 +55,7 @@ test('a newcomer chooses once between training and shooting, and T, the pause an
   await page.clock.runFor(100);
   await expect(sure).toBeHidden();
   expect(await mode()).toBe('play');
-  await expect(corner).toHaveAccessibleName('T: training');
+  await expect(corner).toHaveText('training');
   expect(errors).toEqual([]);
 });
 
