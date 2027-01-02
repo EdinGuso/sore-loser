@@ -44,8 +44,8 @@ const MEASURE = 3;
 /** One stands, one moves, one shoots, and FAR_ONE stands so far away that a shot at its middle falls short. */
 const [MOVES, SHOOTS] = [2, 3];
 export const FAR_ONE = 4;
-/** Metres that a bullet has flown at least when it was fired from 20 m away. From nearer, aiming at the body is enough. */
-export const FAR_SHOT = 19.5;
+/** Metres that a bullet has flown at least when it was fired from 19.7 m away, where the training sends nobody back. Counted in whole steps of 0.77 m. */
+export const FAR_SHOT = 19;
 /** Metres to each side, steps for the whole way there and back, steps between two shots, and steps on the mat before the first one. */
 const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 /** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */

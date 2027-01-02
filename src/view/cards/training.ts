@@ -52,7 +52,7 @@ export class TrainingScreen {
     if (tasks !== this.made) this.make(tasks, over);
     for (const [task, row] of this.rows) {
       const away = task === 'block' && !match.onMat;
-      const text = t(away ? 'STAND ON THE MAT' : task === 'far' && near ? 'FURTHER BACK' : SIGNS[task][0]), box = row.querySelector('strong')!;
+      const text = t(away ? 'STAND ON THE MAT' : task === 'far' && near && !done.has(task) ? 'FURTHER BACK' : SIGNS[task][0]), box = row.querySelector('strong')!;
       if (box.textContent !== text) box.textContent = text;
       row.classList.toggle('away', away);
       row.classList.toggle('done', done.has(task));
@@ -88,12 +88,12 @@ export class TrainingScreen {
     arrow.style.cssText = `--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;rotate:${turn.toFixed(2)}rad`;
   }
 
-  private goal({ match }: RangePlay, { tasks, done, near }: Training): V3 | null {
+  private goal({ match }: RangePlay, { tasks, done }: Training): V3 | null {
     const dummy = (id: number): V3 => { const { x, y, z } = match.players[id].pos; return { x, y: y + 2.6, z }; }, [pad] = RANGE.pads!;
     switch (tasks.find((task) => !done.has(task) && task !== 'run' && task !== 'jump')) {
       case 'pad': return { x: pad.x, y: 1, z: pad.z }; // higher, it touches the signs
       case 'hit': case 'again': return dummy(1);
-      case 'far': return near ? null : dummy(FAR_ONE);
+      case 'far': return dummy(FAR_ONE); // also when it is too near, or nobody knows what to go back from
       case 'block': return match.onMat ? null : { x: MAT.x, y: 0.3, z: MAT.z };
       default: return null;
     }

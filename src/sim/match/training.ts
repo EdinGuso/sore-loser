@@ -20,14 +20,14 @@ const NOTHING: readonly Task[] = [];
 export const TRAINING_CARDS: CardId[] = ['buck', 'boom', 'big.r'];
 /** Metres to run. */
 const RUN = 4;
-/** From here on, a shot at FAR_ONE counts. */
-const FAR = 20;
+/** From FAR on, nobody is sent back from FAR_ONE. Whoever comes nearer is sent back GAP later, or the words would flicker at the line. Shots from there count, see FAR_SHOT. */
+const FAR = 20, GAP = 0.3;
 /** Steps that the last tick stays before the next step, and that the end stays. */
 const REST = Math.round(0.5 / DT), END = Math.round(3 / DT);
 
 export class Training {
   readonly done = new Set<Task>();
-  /** The last shot at FAR_ONE came from too near, and the player is still there. */
+  /** The player stands too near to FAR_ONE. */
   near = false;
   private at = 0;
   private ran = 0;
@@ -42,14 +42,13 @@ export class Training {
   next(m: RangeMatch, events: GameEvent[]): boolean {
     const [p] = m.players, far = m.players[FAR_ONE].pos;
     this.ran += hypot(p.pos.x - p.prev.x, p.pos.z - p.prev.z);
-    this.near &&= hypot(p.pos.x - far.x, p.pos.z - far.z) < FAR;
+    this.near = hypot(p.pos.x - far.x, p.pos.z - far.z) < (this.near ? FAR : FAR - GAP);
     if (this.ran >= RUN) this.tick('run');
     for (const e of events) {
       if (e.type === 'hit' && !e.by && e.by !== null && e.id) {
         this.tick('again');
         this.tick('hit'); // the far one is a dummy too
         if (e.id === FAR_ONE && m.flown >= FAR_SHOT) this.tick('far');
-        else if (e.id === FAR_ONE) this.near = true;
       } else if ('id' in e && !e.id) {
         if (e.type === 'doubleJump') this.tick('jump');
         else if (e.type === 'pad') this.tick('pad');
