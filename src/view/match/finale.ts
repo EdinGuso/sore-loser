@@ -11,7 +11,7 @@ const LOW = 0.18; // how far above the winner the camera looks, because WON stan
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const short = (a: number): number => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 /** How far up or down the camera turns there, with the winner in the lower half of the picture. */
-const down = (at: V3): number => Math.atan2(-at.y, Math.hypot(at.x, at.z)) + LOW;
+const down = (at: V3): number => Math.atan2(-at.y, Math.max(0.6, Math.hypot(at.x, at.z))) + LOW; // 0.6: not straight down out of the own head
 /** Where the camera may stand: how far beside the front of the winner, and how far up. */
 const PLACES = [0.15, 0.6, 1.1].flatMap((up) => [0.35, -0.35, 0.8, -0.8, 1.4, -1.4, 2.2, -2.2, Math.PI].map((side) => ({ side, up })));
 /** Ways there: the short or the long way round the winner, and how much higher in between. */

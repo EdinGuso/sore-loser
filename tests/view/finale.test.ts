@@ -75,6 +75,15 @@ test('the camera stays a moment, flies for a second and then stands in front of 
   }
 });
 
+// Found in the review (2027-01-02): from the own head the camera first jerked up into the sky, 8 to 16 degrees in one picture.
+test('the camera turns evenly, also out of the own head', () => {
+  for (const firstPerson of [false, true]) {
+    let most = 0, was: THREE.Quaternion | null = null;
+    film(won(), 0, { firstPerson, each: ({ cam }) => { most = Math.max(most, THREE.MathUtils.radToDeg(was?.angleTo(cam.quaternion) ?? 0)); was = cam.quaternion.clone(); } });
+    assert.ok(most > 1 && most < 6, `first person ${firstPerson}: ${most} degrees in one picture`);
+  }
+});
+
 test('with calm effects it is one cut, also when the winner runs on', () => {
   const at: THREE.Vector3[] = [];
   film(won(), 1, { calm: true, run: 9, each: (lens) => at.push(lens.cam.position.clone()) });
