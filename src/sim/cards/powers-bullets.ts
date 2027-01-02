@@ -84,13 +84,13 @@ export function comeBack(m: Match, b: Bullet): boolean {
 /** Keep the Change: a copy of the blocked bullet stays with the player. */
 export function keep(p: Player, b: Bullet): void {
   const { fx } = p;
-  if (!p.stats.change || fx.kept >= POWER.bulletsEach) return; // more could never be in the air
+  if (!p.stats.change || fx.kept >= POWER.changeMost) return;
   fx.keep = (fx.keep * fx.kept + b.damage) / (fx.kept + 1);
   fx.kept++;
 }
 /** They fly out side by side with the next shot, and just like it. More than three only get closer together: about as wide as Scatterbrain, so that all can hit one player. */
 export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): void {
-  const { fx, stats: s } = p, n = Math.min(POWER.bulletsEach, fx.kept), id = p.shots * m.players.length + p.id;
+  const { fx, stats: s } = p, n = Math.min(POWER.changeMost, fx.kept), id = p.shots * m.players.length + p.id;
   for (let i = 0; i < n; i++) {
     const d = norm(add(dir, right, (i - (n - 1) / 2) * Math.min(0.05, 0.1 / (n - 1))));
     m.bullets.push(plain(p, kin(id, 1e6 + i), from, scale(d, s.bulletSpeed), fx.keep * bonus(p), Math.max(0.2, s.bulletSize), { look: LOOK.kept, homing: s.homing }));

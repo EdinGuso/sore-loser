@@ -113,7 +113,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/app/controls.ts`, `src/app/settings-panel.ts` | What the keys do, and the personal settings with the language |
 | `src/app/net.ts` | Codes and connections between the browsers, and how much a guest may send |
 | `src/app/input.ts`, `src/app/settings.ts` | Reads keyboard and mouse, and what the browser remembers |
-| `src/sound/audio.ts` | What is heard of everything that happens in a match, how loud and from where |
+| `src/sound/audio.ts`, `src/sound/hits.ts` | What is heard of everything that happens in a match, how loud and from where, and how many bullets sound that hit together |
 | `src/sound/sounds/`, `src/sound/instruments.ts` | How every sound and every instrument is made. There are no audio files. `src/sound/dsp.ts` has the tools for that: waves, noise, filters |
 | `src/sound/band.ts` | The music: tunes, who plays at which heat, pauses |
 | `src/sound/bank.ts`, `src/sound/worker.ts` | Works out all sounds in the background, the most important ones first |

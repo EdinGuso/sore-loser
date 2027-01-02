@@ -18,10 +18,10 @@ test('nobody throws more kept bullets than one can hold, whatever the host says'
   // All that are made, before the oldest make room for the others.
   const made: Bullet[] = [];
   throwKept({ players: o.guest.players, bullets: made, effect: () => {} } as unknown as Match, structuredClone(o.guest.players[1]), v3(), v3(0, 0, 1), v3(1));
-  assert.equal(made.length, POWER.bulletsEach);
+  assert.equal(made.length, POWER.changeMost);
   o.guest.events = [];
   o.guest.step([idleCmd(), { ...idleCmd(), fire: true }]);
   assert.ok(o.guest.events.some((e) => e.type === 'shoot'), 'nobody shot');
-  assert.equal(o.guest.bullets.filter((b) => b.look === LOOK.kept).length, POWER.bulletsEach - 1);
+  assert.equal(o.guest.bullets.filter((b) => b.look === LOOK.kept).length, POWER.changeMost);
   assert.equal(o.guest.bullets.filter((b) => b.look === LOOK.normal).length, 1, 'they pushed out the shot itself');
 });
