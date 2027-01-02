@@ -150,31 +150,36 @@ test('only for a shot with a view, and only until it is used: bounces, slime, sm
   assert.deepEqual([b.thrown, b.turn], [1, null]);
 });
 
-test('a guest with 100 ms sees its own bullet fly behind the wall without a jump, and the host the same way', () => {
-  const o = online(3), st = o.host.save(), [, p] = o.host.players, arena = place(wall(1));
-  for (const m of [o.host, o.guest]) Object.defineProperty(m, 'arena', { value: arena });
-  st.players[1].cards = ['pierce'];
-  o.host.load({ ...st, arenaIndex: 0 });
-  p.ammo = p.stats.ammo;
-  let fired = -1, jump = 0, seen = 0, far = 0, last: V3 | null = null, cmd: Partial<Cmd> = {};
-  const host: V3[] = [], guest: V3[] = [];
-  for (let i = 0; i < 600 && (fired < 0 || i < fired + 50); i++) {
-    Object.assign(o.host.players[0], { hp: 100, pos: v3(0, 50, 50), vel: v3() });
-    Object.assign(p, { pos: { ...ME }, vel: v3() });
-    const ready = o.guest.phase === 'fight' && i > 260;
-    if (fired < 0 && ready) { fired = i; cmd = look(o.guest, 0, 0.04, 1).cmd; }
-    o.step({ ...idleCmd(), ...(fired >= 0 ? { ...cmd, fire: i === fired } : {}) });
-    const [b] = o.guest.bullets.filter((x) => x.by === 1), [h] = o.host.bullets.filter((x) => x.by === 1);
-    if (h) host.push({ ...h.pos });
-    if (!b) continue;
-    guest.push({ ...b.pos });
-    if (last) { seen++; jump = Math.max(jump, Math.abs(len(sub(b.pos, last)) - GUN.bulletSpeed * DT)); }
-    last = { ...b.pos };
-    far = Math.min(far, b.pos.z);
+test('a guest with delay hits whoever is under the crosshair behind a wall, and sees its own bullet fly there without a jump', () => {
+  for (const far of [1, 3, 8, 14]) for (const delay of [1, 3, 6]) { // steps each way: 33, 100 and 200 ms there and back
+    const o = online(delay), st = o.host.save(), [foe, p] = o.host.players, arena = place(wall(far)), name = `wall at ${far} m, delay ${delay}`;
+    for (const m of [o.host, o.guest]) Object.defineProperty(m, 'arena', { value: arena });
+    st.players[1].cards = ['pierce'];
+    o.host.load({ ...st, arenaIndex: 0 });
+    p.ammo = p.stats.ammo;
+    let fired = -1, jump = 0, seen = 0, hit = false, last: V3 | null = null, cmd: Partial<Cmd> = {}, feet = v3(0, 50, 50);
+    for (let i = 0; i < 600 && (fired < 0 || i < fired + 70); i++) {
+      Object.assign(foe, { hp: 100, pos: { ...feet }, vel: v3() });
+      Object.assign(p, { pos: { ...ME }, vel: v3() });
+      for (const m of [o.host, o.guest]) Object.assign(m.players[1].stats, { gravity: 0 }); // or it falls below somebody 20 m away
+      if (o.guest.phase === 'fight' && i === 260) { // the other one steps behind the wall, and everybody sees it
+        const { at } = look(o.guest, 0, 0.02, 1);
+        let t = 1;
+        while (at(t).z > -far - 9) t += 0.05;
+        feet = v3(at(t).x, at(t).y - 0.75, at(t).z);
+      }
+      if (fired < 0 && i === 320) { fired = i; cmd = look(o.guest, 0, 0.02, 1).cmd; }
+      o.step({ ...idleCmd(), ...(fired >= 0 ? { ...cmd, fire: i === fired } : {}) });
+      hit ||= foe.hp < 100;
+      const [b] = o.guest.bullets.filter((x) => x.by === 1);
+      if (!b) { last = null; continue; }
+      if (last) { seen++; jump = Math.max(jump, len(sub(b.pos, last)) - GUN.bulletSpeed * DT); } // with 200 ms every bullet may stand still for a step, also without this card
+      last = { ...b.pos };
+    }
+    assert.ok(fired > 0 && seen > 8, `${name}: the test saw no shot`);
+    assert.ok(hit, `${name}: nobody was hit`);
+    assert.ok(jump < 0.2, `${name}: the bullet jumped ${jump} m`);
   }
-  assert.ok(fired > 0 && seen > 15 && far < -12, `the test saw no shot: ${fired}, ${seen}, ${far}`);
-  assert.ok(jump < 0.45, `it jumped ${jump} m`);
-  for (const g of guest.filter(({ z }) => z < -3)) assert.ok(Math.min(...host.slice(1).map((h, i) => { const a = host[i], w = sub(h, a), t = Math.min(1, Math.max(0, dot(sub(g, a), w) / (dot(w, w) || 1))); return len(sub(g, add(a, w, t))); })) < 0.1 || g.z < host.at(-1)!.z, 'the guest sees another way');
 });
 
 test('a state keeps the turn of a bullet to a millionth', () => {
