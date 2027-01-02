@@ -238,9 +238,9 @@ test('Scatterbrain: every copy makes a shot stronger, and no shot pushes its own
 });
 
 test('the small bullets of Family Pack never push out the ones that still fly', () => {
-  const m = fight([['pack']]), fly = Array.from({ length: 70 }, () => hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }));
+  const m = fight([['pack']]), half = POWER.bulletsEach / 2, fly = Array.from({ length: half }, () => hit(m, 0, { pos: v3(0, 40, 0), vel: v3(1) }));
   const floor = m.arena.boxes[0].max.y;
-  for (let i = 0; i < 70; i++) hit(m, 0, { pos: v3(0, floor + 0.3, 0), vel: v3(0, -40) });
+  for (let i = 0; i < half; i++) hit(m, 0, { pos: v3(0, floor + 0.3, 0), vel: v3(0, -40) });
   wait(m, 2);
   assert.ok(m.bullets.filter((b) => b.look === LOOK.kid).length > 50, 'nothing broke');
   assert.equal(m.bullets.length, POWER.bulletsEach);
