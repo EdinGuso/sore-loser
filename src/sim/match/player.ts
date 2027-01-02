@@ -78,7 +78,11 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
     // An empty gun has been reloading since its last shot, if that was in the last step.
     const since = s.fireInterval - p.fireCd;
     p.reloadT = Math.max(1e-6, s.reload - (p.ammo <= 0 && since < 2 * DT ? since : 0));
-    if (s.sale && m.phase === 'fight') clearance(m, p);
+    if (s.sale && m.phase === 'fight') {
+      const had = m.bullets.length;
+      clearance(m, p);
+      launch(m, had);
+    }
     m.events.push({ type: 'reload', id: p.id, pos: copy(p.pos) });
   } else if ((loaded || pays(p)) && m.phase === 'fight' && c.fire && p.fireCd <= 0 && p.alive) {
     shoot(m, p, dir, c.view && s.pierce ? turnOf(c.view, dir, flightOf(s.bulletSpeed) - len(way) / s.bulletSpeed) : null);
@@ -101,8 +105,16 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
 
 const turnOf = ([yaw, pitch]: [number, number], dir: V3, at: number): Turn => ({ ...sub(v3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)), dir), at });
 
+/** Whatever somebody with delay fires starts late and has to catch up. had: how many bullets there were before. */
+function launch(m: Match, had: number): void {
+  for (const b of m.bullets.splice(had)) {
+    if (catchUp(m, b)) m.bullets.push(b);
+    m.bullets.push(...m.born.splice(0)); // what it has left on the way flies in this step too
+  }
+}
+
 export function shoot(m: Match, p: Player, dir: V3, turn: Turn | null): void {
-  const s = p.stats, from = eye(p);
+  const s = p.stats, from = eye(p), had = m.bullets.length;
   let power = s.damage * bonus(p), size = s.bulletSize, look = LOOK.normal;
   if (s.vacuum) p.fx.vacs = (p.fx.vacs + 1) % POWER.vacuumEvery;
   const hoover = s.vacuum > 0 && !p.fx.vacs;
@@ -139,13 +151,10 @@ export function shoot(m: Match, p: Player, dir: V3, turn: Turn | null): void {
       damage: power, size, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
       by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0, turn,
     };
-    const all = s.echo ? [b, echoOf(b, s)] : [b];
+    m.bullets.push(...(s.echo ? [b, echoOf(b, s)] : [b]));
     if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });
-    for (const x of all) {
-      if (catchUp(m, x)) m.bullets.push(x);
-      m.bullets.push(...m.born.splice(0)); // what it has left on the way flies in this step too
-    }
   }
+  launch(m, had);
   if (s.recoil && p.pos.y < MOVE.ceiling) { // the same push per second for every gun
     const up = p.vel.y;
     p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
