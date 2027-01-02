@@ -38,3 +38,6 @@ test('bots and people who only push back get onto the cake after one touch of th
 test('bots shoot the glass in front of Snack Machine and get in', () => falls('Snack Machine', ['z'], 'bot', 2));
 
 test('bots that fell beyond an end of Snack Machine go around the side wall and get in', () => falls('Snack Machine', ['x'], 'bot', 2));
+
+// Bug (2027-01-01): nothing behind the mountains was low enough to get onto, so a quarter to half of all who fell there never came back.
+test('who falls behind a mountain of Ski Lift gets onto the ledge', () => { for (const who of ['bot', 'pushes'] as const) falls('Ski Lift', ['x'], who, 2); });
