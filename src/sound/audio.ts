@@ -31,7 +31,7 @@ const PICKED = [[77, 81], [77, 81, 84], [74, 77, 81, 84, 89], [77, 81, 84, 89, 9
 /**
  * Every hit ticks. Those of one moment come one after the other, or they would be one loud tick: seconds between two, and how many
  * can wait, so that no row is longer than a quarter of a second. fade: how long a tick makes the next ones quieter. Without that, a
- * row would press all other sounds down.
+ * row would press all other sounds down, above all with calm effects.
  */
 const TICKS = { apart: 0.01, most: 24, fade: 0.07 };
 /** Half tones that every quick knock-out goes up. All of them stay in the D minor of the music. */
@@ -177,7 +177,7 @@ export class Sound {
       if (!mine || start - now > (most - 0.5) * apart) return;
       this.crowd = 1 + this.crowd * Math.exp((this.lastTick - start) / fade);
       this.lastTick = start;
-      this.play('clink', { at: start - now, gain: 1.348 / this.crowd ** 0.75, room: 0, rank: 3, vary: 0, ui: true });
+      this.play('clink', { at: start - now, gain: 1.348 / this.crowd ** (this.music.calm ? 1 : 0.75), room: 0, rank: 3, vary: 0, ui: true });
     },
     impact: (e, m, view) => this.at('impact', 0.32, e, m, view, { rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }),
     bounce: (e, m, view) => {

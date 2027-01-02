@@ -39,7 +39,7 @@ test('every hit ticks, and those of one shot one after the other', async () => {
   const sound = new Sound(), pos = { x: 0, y: 0, z: 0 }, view = { me: 1, watch: 1 };
   let ticks: { at: number; gain: number; rank: number }[] = [];
   const play = (name: string, how: { at: number; gain: number; rank: number }): void => { if (name === 'clink') ticks.push({ ...how, at: sound.ctx.currentTime + how.at }); };
-  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, mixer: { play } });
+  Object.assign(sound, { clicked: true, volume: { all: 1, effects: 1, music: 1 }, ctx: { currentTime: 0 }, music: {}, mixer: { play } });
   const hits = (now: number, n: number, by = 1, id = 0): typeof ticks => { ticks = []; sound.ctx.currentTime = now; for (let i = 0; i < n; i++) sound.hear({ type: 'hit', id, by, pos, damage: 5 }, { players: [{ pos }, { pos }] }, { ...view, camera: { matrixWorld: { elements: [1, 0, 0] } } }); return ticks; };
   const [{ gain: full }] = hits(1, 1);
   assert.deepEqual([hits(2, 3, 0), hits(2, 3, 0, 1), hits(2, 3, 1, 1)], [[], [], []], 'only for hits of mine on somebody else');
@@ -55,6 +55,10 @@ test('every hit ticks, and those of one shot one after the other', async () => {
   assert.equal(fast.length, 60);
   assert.ok(Math.min(...fast.map((t) => t.gain)) > full / 4);
   assert.ok(hits(2002, 1)[0].gain > 0.99 * full);
+  const wild = hits(3000, 24).at(-1)!.gain;
+  sound.music.calm = true;
+  const [first, ...rest] = hits(4000, 24);
+  assert.ok(Math.abs(first.gain - full) < 1e-9 && rest.at(-1)!.gain < 0.7 * wild, 'a row is calmer with calm effects, a single hit is not');
 });
 
 test('the ticks of a large shot take no room from other sounds, and none of them is refused', async () => {
