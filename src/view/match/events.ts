@@ -187,7 +187,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       c.kick = 1;
       fx.shot(c.muzzle, dir, s.bulletSize, gold ? '#ffc62e' : color(e.id));
       if (e.id === me && !quiet) fx.shake(0.13 + Math.min(0.15, s.bulletSize * 0.2) + (form === 'comet' ? 0.4 : 0) + (power >= 15 ? 0.12 : 0));
-      if (form === 'needle') view.beamFrom(match, e.id, dir, pairs.has('line') && e.look === LOOK.last ? '#ffc62e' : colors.at(-1)!, pairs.has('line') && e.look === LOOK.last ? 1 : 0.25, 0.05);
+      if (form === 'needle') view.beamFrom(match, e, pairs.has('line') && e.look === LOOK.last ? '#ffc62e' : colors.at(-1)!, pairs.has('line') && e.look === LOOK.last ? 1 : 0.25, 0.05);
       if (form === 'comet') fx.pop(c.muzzle, '#ffd23d', 1.3, true);
       if (e.look === LOOK.paid) fx.rain(c.muzzle, 4, pairs.has('money') ? '#7dffb0' : '#ff8a8a', 3);
       if (pairs.has('rocket')) fx.rain(e.pos, 3, '#fff0c0', 4);
@@ -260,7 +260,10 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.world.pulse(e.pos);
       fx.splash(e.pos, e.saved ? '#b9c9ff' : view.world.fieldColor());
       char(e.id).bounce(7);
-      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved && match.players[me].fx.fried) hud.toast(t('Fall blocked. No shield until you land')); }
+      if (!quiet && e.id === me) {
+        fx.shake(0.5);
+        if (e.saved && match.players[me].fx.fried && !hud.knowsFall) { hud.knowsFall = true; hud.toast(t('Fall blocked. No shield until you land')); }
+      }
       break;
     case 'death':
       fx.death(e.pos, color(e.id));

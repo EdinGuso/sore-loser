@@ -25,6 +25,13 @@ test('a command counts only for this match, with a real number, and not from far
   for (const x of [1e5, -1e200]) for (const i of [2, 3, 4]) assert.equal(moves({ c: [walk(i, x)] }), 0, `aims at ${x}`);
 });
 
+test('where a guest looks arrives, stays when a command is lost, and has to be a real angle', () => {
+  const { host } = online(0), got = (...view: unknown[]) => { const sync = new HostSync(1); sync.receive({ t: 'in', g: 1, n: 1, c: [[...walk(), ...view] as Wire] }); return [sync.next(host), sync.next(host)]; };
+  for (const c of got(3, -1.5)) assert.deepEqual(c.view, [3, -1.5]);
+  for (const c of got()) assert.deepEqual([c.moveX, c.view], [1, undefined]); // along the shot, as a bot
+  for (const wrong of [[1], [1, 1, 1], ['1', 1], [1, null], [NaN, 1], [1e9, 0], [0, 1e9], [0, 2]]) assert.equal(got(...wrong)[0].moveX, 0, JSON.stringify(wrong));
+});
+
 test('a host keeps only some commands of a message, and believes only small delays', () => {
   const sync = new HostSync(1), { host } = online(0), waiting = (sync as unknown as { queue: Map<number, unknown> }).queue;
   sync.receive({ t: 'in', g: 1, n: 1, c: Array<Wire>(500).fill(walk()) });

@@ -9,6 +9,7 @@
 - Once friends are invited, picking takes at most 20 seconds, then a random card is taken.
 - When everybody has picked, all taken tickets stay on the screen: one or two for 4 seconds, three or four for 6, more for 8, and between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
 - Up to four of them say in words what they do. With more, point at one, or use Tab. While you still choose, point at a head at the top to see what that person has taken.
+- A shot goes to what is under the crosshair, and the others see you look there. It starts at your eye and not at the camera, so an edge right beside you can stop it although the crosshair is free.
 - Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
 - Every bullet flies up to 138 m, however slow or fast it is. Only very slow ones, slower than 7 m a second, end earlier, after 20 seconds.
 - Nobody gets larger than 300%. Who has no room at a starting place begins at the nearest free one.

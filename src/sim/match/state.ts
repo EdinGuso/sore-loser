@@ -11,6 +11,7 @@ import type { Match } from './match.ts';
 export interface Cmd {
   moveX: number; moveZ: number; // wanted world direction, length 0..1
   aim: V3; // world point being aimed at
+  view?: [number, number]; // yaw and pitch of the camera, where the figure looks. Left out: towards aim. Near things lie aside of the view, because the camera is not in the head
   fire: boolean; jump: boolean; block: boolean; reload: boolean;
   lag?: number; // how many steps old the opponent was on this player's screen, 0 when left out
 }
@@ -47,7 +48,7 @@ export interface CardPick { id: number; offer: CardId[]; box: CardId[]; fallback
 export type Phase = 'intro' | 'countdown' | 'fight' | 'fightOver' | 'pick' | 'reveal' | 'matchOver';
 
 export type GameEvent =
-  | { type: 'shoot'; id: number; pos: V3; look: number; key: string }
+  | { type: 'shoot'; id: number; pos: V3; dir: V3; look: number; key: string } // dir: without the spread. Near something the figure looks elsewhere, see Cmd.view
   | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
   // by: the player who did it, null for the energy field. Only for the tally and not sent: cost, the health that it really took, and shot, the number of the bullet if that player fired it
   | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number; cost?: number; shot?: number }
