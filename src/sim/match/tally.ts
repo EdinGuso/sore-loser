@@ -77,13 +77,13 @@ export function awards(rows: Row[], { teams, health, help }: Pick<Rules, 'teams'
     ['Return to Sender', (r) => r.reflects, long, [3, 7.5], [7.5, 13], (r) => r.reflects >= 5],
     ['Last One Standing', (r) => r.clutch, fights, [0, 1], [0.19, 0.25], (r) => r.clutch >= 2],
     ["Gravity's Friend", (r) => r.falls, long, [0.2, 1], [0.5, 1.4], (r) => r.falls >= 4],
-    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 1, [0.09, 0.2], [0.12, 0.24], (r) => r.shots >= 30 && r.hits > 0],
+    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 1, [0.09, 0.2], [0.12, 0.24], (r) => r.shots >= 30 && hitRate(r) >= 0.1],
     ['Bullet Rain', (r) => r.shots, long, [30, 65], [55, 220], (r) => r.shots > 0],
     ['Sponge', (r) => r.taken, help ? (long * many) / few : long, [80, 97], [96, 112], (r) => r.taken > 0],
     ['Own Goal', (r) => r.own, long, [0, 4], [2, 16], (r) => r.own >= 100 && !r.bot],
     // With more cards every hit gets stronger, and every round brings cards. Without any everybody hits for 25.
     ['One Punch', (r) => r.punch, rounds, [6, 29], [17, 62], (r) => r.punch >= 50],
-    ['Pacifist', (r) => r.damage, average, [0.85, 0.6], [0.6, 0.4], (r) => average >= 100 && r.damage < average / 5 && !r.bot],
+    ['Pacifist', (r) => r.damage, average, [0.85, 0.6], [0.6, 0.4], (r) => average >= 100 && r.damage < average / 3 && !r.bot],
   ];
   const sore = first((r, id) => (score[teams[id]] < score[1 - teams[id]] ? r.damage : -1));
   const won: Award[] = rows[sore].damage > (duel ? rows[1 - sore].damage : 0) ? [{ title: 'Sore Loser', id: sore, value: rows[sore].damage }] : [], most = won.length + (duel ? 1 : 2);

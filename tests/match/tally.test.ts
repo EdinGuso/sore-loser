@@ -52,14 +52,19 @@ test('the Sore Loser did the most damage in the team that lost, in a duel more t
   assert.deepEqual(sore([5000, 0, 5000, 0]), []);
 });
 
-test('Own Goal from 100 damage on, Pacifist below a fifth of the average, and both never for a bot', () => {
-  for (const [title, yes, no] of [['Own Goal', { own: 100 }, { own: 99 }], ['Pacifist', { damage: 150 }, { damage: 160 }]] as const) {
+test('Own Goal from 100 damage on, Pacifist below a third of the average, and both never for a bot', () => {
+  for (const [title, yes, no] of [['Own Goal', { own: 100 }, { own: 99 }], ['Pacifist', { damage: 270 }, { damage: 275 }]] as const) {
     const who = (r: Partial<Row>): unknown[] => given([r, {}, {}, {}]).filter((a) => a.title === title).map((a) => a.id);
     assert.deepEqual([who(yes), who(no), who({ ...yes, bot: 1 })], [[0], [], []], title);
   }
   // A bot with more own damage stands in the way, or somebody with less would get it.
   assert.ok(!given([{ own: 300 }, { own: 400, bot: 1 }, {}, {}]).some((a) => a.title === 'Own Goal'));
   assert.ok(!given([{ damage: 1 }, { damage: 90 }, { damage: 90 }, { damage: 90 }]).some((a) => a.title === 'Pacifist'), 'hardly anybody did anything');
+});
+
+test('Sharp Eye needs 30 bullets, and every tenth has to hit', () => {
+  const eye = (shots: number, hits: number): boolean => given([{ shots, hits }, ...Array.from({ length: 3 }, () => ({ hits: 0 }))]).some((a) => a.title === 'Sharp Eye');
+  assert.deepEqual([eye(30, 3), eye(29, 29), eye(200, 20), eye(200, 19)], [true, false, true, false]);
 });
 
 test('a long match is no reason for One Punch: with more rounds the hits have to be stronger', () => {
