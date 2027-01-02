@@ -70,7 +70,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   if (p.fireCd > 0) p.fireCd -= DT;
   if (p.reloadT > 0 && (p.reloadT -= DT) <= 0) {
     if (p.fireCd <= 0) p.fireCd = p.reloadT;
-    p.reloadT = 0;
+    p.reloadT = p.fx.again = 0;
     p.ammo = s.ammo;
     m.events.push({ type: 'reloaded', id: p.id, pos: copy(p.pos) });
   }
@@ -110,7 +110,7 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     look = p.fx.coin ? LOOK.lucky : LOOK.unlucky;
     p.fx.coin = Number(rand(p) < 0.5); // thrown now, so that the next result can be seen
   }
-  if (s.last && (p.ammo === 1 || s.ammo === 1)) {
+  if (s.last && ((p.ammo === 1 && !p.fx.again) || s.ammo === 1)) {
     if (s.ammo > 1) { // or both are in the values already, see statsFor
       power *= times(POWER.lastMore * s.ammo, s.last);
       size *= POWER.lastSize;
