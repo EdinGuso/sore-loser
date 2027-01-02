@@ -11,8 +11,11 @@ import { whole } from './chips.ts';
 import { $, button, draw, fitting, make } from '../hud/hud.ts';
 import { cut, fillReceipts, onTicket, reachReceipts, read, receiptAt, unfold } from './pick.ts';
 import { picture } from './pictures.ts';
+import { TrainingScreen } from './training.ts';
 import { symbol } from '../symbols.ts';
 import { shared } from '../arenas/surfaces.ts';
+import type { Hud } from '../hud/hud.ts';
+import type { Sound } from '../../sound/audio.ts';
 import './range.css';
 
 /** Milliseconds. Hits on the same dummy that come so close together are one number, or nobody could read them. */
@@ -26,8 +29,6 @@ const WHY: Record<Why, Plain> = { have: 'You have it already', room: 'One shot h
 /** The shooting range on screen: damage, receipts, and the drawer with all cards. */
 export class RangeScreen {
   play: RangePlay | null = null;
-  /** When the last step of the training is done. */
-  onDone: () => void = () => {};
   private pointed: CardId | null = null;
   /** Whether it is an own card, which a click takes off. */
   private own = false;
@@ -37,8 +38,14 @@ export class RangeScreen {
   /** When each player was last seen going down. */
   private outAt: number[] = [];
   private shown = 0;
+  /** The cards on the screen. */
+  private dealt = '';
+  private signs: TrainingScreen;
+  /** Somebody has done the last step of the training. */
+  onDone = (): void => {};
 
-  constructor() {
+  constructor(hud: Hud, sound: Sound) {
+    this.signs = new TrainingScreen(hud, sound);
     $('shelf').append(...TIERS.map((tier) => make('div', tier, '', ...RANGE_CARDS.filter((id) => CARDS[id].tier === tier).map((id) => this.card(id, () => this.change(() => this.play!.take(id)))))));
     reachReceipts($('range'));
     $('range').addEventListener('mousemove', (e) => {
@@ -53,6 +60,8 @@ export class RangeScreen {
   }
 
   get open(): boolean { return !!this.play && !$('shelf').hidden; }
+  /** While the training runs, the drawer stays closed. */
+  get learning(): boolean { const training = this.play?.training; return !!training && !training.over; }
 
   /** Call when a match is put on screen. null: it is not the range. */
   setup(play: RangePlay | null): void {
@@ -61,6 +70,7 @@ export class RangeScreen {
     document.body.classList.toggle('range', !!play);
     $('hits').replaceChildren();
     this.numbers.clear();
+    this.signs.reset();
     this.toggle(false);
     if (play) this.showCards();
   }
@@ -104,6 +114,7 @@ export class RangeScreen {
     }), ...(this.open && kinds.length ? [clear] : []));
     if (focused) (own.querySelector<HTMLElement>(`[data-card="${focused}"]`) ?? own.querySelector<HTMLElement>('button') ?? $('shelf').querySelector<HTMLElement>('button'))?.focus();
     if (this.own && !cards.includes(this.pointed!)) this.pointed = null; // the last one is off
+    this.dealt = cards.join();
     this.showPointed();
   }
 
@@ -183,5 +194,13 @@ export class RangeScreen {
     if (key.lastElementChild!.textContent !== word) { key.lastElementChild!.textContent = word; key.ariaLabel = `T: ${word}`; }
     const text = this.play ? whole(Math.round(this.play.perSecond)) : '', box = $('dps').querySelector('b')!;
     if (box.textContent !== text) box.textContent = text;
+    if (!this.play) return;
+    if (this.play.cards.join() !== this.dealt) this.showCards(); // the training takes and gives some
+    if (this.signs.update(this.play)) this.onDone();
+    $('range').classList.toggle('learning', this.learning);
+    $('range').classList.toggle('bare', this.learning && !this.play.cards.length);
   }
+
+  /** Puts the arrow of the training at its goal. to: see View.pointer. */
+  lead(to: (p: V3) => { x: number; y: number; turn: number }): void { if (this.play) this.signs.point(this.play, to); }
 }

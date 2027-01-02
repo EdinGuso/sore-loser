@@ -280,4 +280,17 @@ export const MENUS = {
   'The connection service could not be reached. Try again in a moment.': 'Bağlantı servisine ulaşılamadı. Birazdan tekrar dene.',
   'No connection to the host was possible. One of your networks may block it: try another network, for example a phone hotspot.': 'Kurucuya bağlanılamadı. Birinizin ağı izin vermiyor olabilir: başka bir ağ dene, mesela telefonundan internet aç.',
   'There is no open game with this code. Check it, or ask for a new link.': 'Bu kodla açık bir oyun yok. Kodu kontrol et ya da yeni link iste.',
+  // The signs of the training in Anger Management, large and beside a drawn key.
+  'RUN AROUND': 'BİRAZ KOŞ',
+  'JUMP AGAIN MID-AIR': 'HAVADA BİR DAHA ZIPLA',
+  'STEP ON THE PAD': 'TRAMBOLİNE BAS',
+  'HIT A DUMMY': 'BİR KUKLA VUR',
+  'FAR ONE: AIM HIGHER': 'UZAKTAKİ: YUKARI NİŞAN AL',
+  'FURTHER BACK': 'BİRAZ GERİLE',
+  'STAND ON THE MAT': 'MİNDERE GEÇ',
+  'BLOCK THE BULLET': 'MERMİYİ BLOKLA',
+  'PICK A CARD': 'BİR KART SEÇ',
+  'NOW HIT A DUMMY': 'BİR DE ŞİMDİ VUR',
+  'DONE': 'OLDU BU İŞ',
+  'Done': 'Tamam',
 };

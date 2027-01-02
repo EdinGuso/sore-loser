@@ -281,9 +281,9 @@ export class Hud {
   }
 
   /** Coloured paper, more of it the wilder the match is. */
-  confetti(colors: string[]): void {
-    if (this.calm || this.heat < 0.25) return;
-    for (let i = 0; i < 30 + 70 * this.heat; i++) {
+  confetti(colors: string[], heat = this.heat): void {
+    if (this.calm || heat < 0.25) return;
+    for (let i = 0; i < 30 + 70 * heat; i++) {
       const e = make('i'), x = Math.random() * 100, dx = (Math.random() - 0.5) * 30, turn = Math.random() * 1400 - 700;
       e.style.background = colors[i % colors.length];
       e.style.left = `${x}vw`;
