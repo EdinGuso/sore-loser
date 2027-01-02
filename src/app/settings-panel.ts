@@ -39,7 +39,7 @@ export function applySettings(): void {
   for (const b of QUALITIES) b.setAttribute('aria-pressed', String(b.dataset.quality === quality));
   for (const b of STEPS) b.setAttribute('aria-pressed', String(Number(b.dataset.flashing) === flashing));
   // The name of the last step stands only at its button.
-  $('flashNote').textContent = $('joinFlash').textContent = t('This game flashes and shakes.\n{name}: in the settings.\nWe cannot promise it for everybody.', { name: STEPS[2].title });
+  $('flashNote').textContent = $('joinFlash').textContent = t('This game flashes and shakes.\n{name}: in the settings.\nIt still flashes: not safe for everybody.', { name: STEPS[2].title });
   saveSettings(settings);
 }
 /** In the picture and the signs. Nobody sees the fight on the start screen flash while the note beside it says that it does. */
