@@ -132,7 +132,7 @@ export class Grid {
   }
 
   /**
-   * Takes away the places on broken floors, opens broken walls, and looks for jumps across the hole or down through it. shortcut: nobody jumps through a broken wall,
+   * Takes away the places on broken floors, opens broken walls, and looks for jumps across the hole or down through it. shortcut: through a broken wall, bots jump only from right beside it,
    * because to search all ways again takes too long for the middle of a fight. Without a way, bots go straight on and find that out themselves.
    */
   leaveOut(panes: Panes): void {
@@ -155,9 +155,9 @@ export class Grid {
     gone.forEach((g, t) => {
       if (g && !old[t]) for (const l of this.into.subarray(this.first[t], this.first[t + 1])) { const f = this.from[l]; if (l < this.to.length && this.how[l] < PAD && !gone[f]) again.add(f * 9 + side(this.x[f], this.x[t]) * 3 + side(this.z[f], this.z[t]) + 4); }
     });
-    const near = this.half + 1.05; // the last places before the glass, for a body of any size
+    const near = this.half + 1.05; // the last places before the glass, for a body of any size. Below it, as far as two jumps reach
     for (const { min, max } of open) this.x.forEach((x, i) => {
-      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 1 && x > min.x - near && x < max.x + near && this.z[i] > min.z - near && this.z[i] < max.z + near) this.through(i);
+      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 3.3 && x > min.x - near && x < max.x + near && this.z[i] > min.z - near && this.z[i] < max.z + near) { this.through(i); this.walks(i, this.arena); }
     });
     for (const a of again) { const d = a % 9; this.walks((a - d) / 9, this.arena, [[Math.floor(d / 3) - 1, (d % 3) - 1]]); }
     this.sort();
@@ -218,7 +218,7 @@ export class Grid {
 
   /** Where somebody gets from here on foot. */
   protected walks(i: number, arena: Arena, dirs: readonly (readonly [number, number])[] = DIRS): void {
-    const x = nearest(this.x[i]), y = this.y[i], z = nearest(this.z[i]), air = gravityAt(arena, v3(x, y, z)), climb = 3.3 / air + 0.01; // 0.01: Snack Machine is 3.3000000000000007 m from shelf to shelf
+    const x = nearest(this.x[i]), y = this.y[i], z = nearest(this.z[i]), air = gravityAt(arena, v3(x, y, z)), climb = 3.3 / air + 0.01, hop = 1.9 / air + 0.01; // what two jumps and one reach. 0.01: Snack Machine is 3.3000000000000007 m from shelf to shelf
     for (const [dx, dz] of dirs) {
       const metres = dx && dz ? 1.4 : 1, beside = this.spot(x + dx, y, z + dz);
       if (beside >= 0 && this.passes(i, beside)) {
@@ -244,7 +244,7 @@ export class Grid {
           if (!across && !curve) continue;
           const from = v3(ax, high + this.tall / 2, az), way = v3(wx, 0, wz);
           if (across && !curve && segBoxes(from, way, this.still, this.tall * (this.large ? 0.3 : 1 / 3))) continue; // a corner between two squares
-          this.link(i, j, drop ? DROP : JUMP, k * metres * COST.metre + (drop ? 0 : COST.jump) + (rise > 1.9 / air || over > 1 || segBoxes(from, way, this.swept, this.tall / 3) ? COST.high : 0));
+          this.link(i, j, drop ? DROP : JUMP, k * metres * COST.metre + (drop ? 0 : COST.jump) + (rise > hop || over > 1 || segBoxes(from, way, this.swept, this.tall / 3) ? COST.high : 0));
           if (rise < -0.5) below = true; else there = true;
           break;
         }
