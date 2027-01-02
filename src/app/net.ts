@@ -15,7 +15,7 @@ const LETTERS = 'bcdfghjkmnpqrstvwxyz23456789'; // no vowels, so no words, and n
 const CODE_LENGTH = 6;
 const CONNECT_TIMEOUT = 20000, TRY_AGAIN = 5000;
 const SILENCE_TIMEOUT = 12000;
-/** Messages per second, a reserve for hiccups, and letters per message. Far more than is needed: a guest sends 60 commands per second, a host 60 states. */
+/** Messages per second, a reserve for hiccups, and letters per message. Far more than is needed: a guest sends 60 commands per second, a host 30 states. */
 const FROM_GUEST = { rate: 150, burst: 600, letters: 4000 }, FROM_HOST = { rate: 300, burst: 2000, letters: 20000 };
 const WANTS_RATE = 5, WANTS_BURST = 30; // wishes in the lobby, because the host answers each one to everybody
 

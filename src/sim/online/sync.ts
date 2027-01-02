@@ -158,7 +158,8 @@ export class HostSync {
   after(state: () => MatchState, events: GameEvent[], busy = false): StateMsg | null {
     this.events = newest([...this.events, ...events]);
     if (busy) return null; // events are kept for the next message
-    if (!this.events.length && this.ticks % SNAPSHOT_EVERY) return null;
+    // Events wait for the next state. Only the end of the match does not: after it, the host takes no more steps.
+    if (this.ticks % SNAPSHOT_EVERY && !this.events.some((e) => e.type === 'matchOver')) return null;
     const e = this.events;
     this.events = [];
     return { t: 'st', g: this.game, n: this.ticks, ack: this.last, s: state(), e };
