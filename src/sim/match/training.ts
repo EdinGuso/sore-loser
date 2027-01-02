@@ -14,6 +14,8 @@ import type { RangeMatch } from './range.ts';
 export type Task = 'run' | 'jump' | 'pad' | 'hit' | 'far' | 'block' | 'pick' | 'again';
 /** One after the other. Those of one step stand there together and may be done in any order. */
 const STEPS: Task[][] = [['run', 'jump', 'pad'], ['hit', 'far'], ['block'], ['pick'], ['again']];
+/** Always the same list: the screen writes its signs anew when it gets another one. */
+const NOTHING: readonly Task[] = [];
 /** Cards whose work one sees with the first shot, all of the same tier. */
 export const TRAINING_CARDS: CardId[] = ['buck', 'boom', 'big.r'];
 /** Metres to run. */
@@ -32,7 +34,7 @@ export class Training {
   private rest = REST;
 
   /** What is to be done now. Empty when everything is done. */
-  get tasks(): readonly Task[] { return STEPS[this.at] ?? []; }
+  get tasks(): readonly Task[] { return STEPS[this.at] ?? NOTHING; }
   /** Whether everything is done, and only the praise still stands there. */
   get over(): boolean { return this.at === STEPS.length; }
 

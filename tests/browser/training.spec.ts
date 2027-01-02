@@ -81,6 +81,9 @@ test('the training: signs with ticks, the card pick, and back to the normal rang
   await happens(page, { type: 'hit', id: 1 });
   await page.clock.runFor(NEXT);
   await expect(page.locator('#training')).toHaveText('DONE');
+  await page.evaluate('document.querySelector("#training .end").dataset.first = ""');
+  await page.clock.runFor(200);
+  await expect(page.locator('#training .end'), 'written once, or its animation begins again with every picture').toHaveAttribute('data-first', '');
   await expect(page.locator('#rangeWay')).toBeVisible();
   await page.clock.runFor(3200);
   await expect(page.locator('#training')).toBeEmpty();
