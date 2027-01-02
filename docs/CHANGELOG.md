@@ -2,6 +2,13 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.46.0 (2027-01-02)
+
+- What a shot of a guest leaves at a near wall no longer jumps back on the guest's screen: small bullets of Family Pack, slime, a copy that bounces. The host let a late shot fly through the past up to now, but what it left on the way started only now. With 100 ms each way a small bullet was 2.7 m behind at a wall 2 m away. Now it catches up too, and hits what its shooter saw, like any other bullet. Only shots with delay change. The numbers are in docs/research/online.md.
+- Laundry Day, The Carpet Is Lava and The Cat no longer begin with a hitch. Their own shaders are made in the background soon after the page has loaded, like those of all other surfaces, and the cat herself too. A part of the hitch was not the graphics card but building the shapes, so all arenas are built faster now. The numbers are in docs/research/picture-and-sound.md.
+  Everything is prepared in small pieces and not while a match starts. All surfaces at once were a stop of 0.2 seconds on slow computers.
+- That a guest sees up to a tenth fewer explosions than the host was no bug, and is off the list. The count was wrong: it stopped when the fight was over for the host, and the last explosion, which decides the fight, reaches the guest a moment later. Counted to the end, none is missing.
+
 ## 0.45.0 (2027-01-02)
 
 - The awards at the end are chosen by what is furthest above normal, not by a fixed order (owner): Return to Sender won 98 of 100 duels. What is normal is measured with matches of bots, of a model of a person and of people, see docs/research/balance.md. A duel shows one and teams show two, beside Sore Loser, so most duels have one award where there were mostly two. The health that the host chooses and the help for a smaller team are taken into account. A tie goes to whoever did more damage in the match.
