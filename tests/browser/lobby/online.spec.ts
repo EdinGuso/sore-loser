@@ -202,6 +202,22 @@ test('a guest gets in although the first try to connect is lost', async ({ page,
   await expect(page.locator('.jaw li.guest')).toHaveCount(1);
 });
 
+// Bug (2027-01-02): nothing tried again when the connection service itself did not answer. A host then got no code, and a guest waited for nothing.
+test('a host and a guest get through although the service never answers their first request', async ({ page, browser }) => {
+  let silent = 0;
+  await page.routeWebSocket(/9199/, (socket) => { if (silent++) socket.connectToServer(); });
+  await host(page);
+  expect(silent).toBe(2);
+  const mia = await (await browser.newContext()).newPage();
+  let asked = 0;
+  await mia.route(/9199.*\/id/, (r) => { if (asked++) void r.continue(); });
+  await open(mia, '/?intro=0&peer=9199' + new URL(await page.inputValue('#link')).hash);
+  await mia.click('#joinGo');
+  await expect(mia.locator('#ready')).toBeVisible({ timeout: 15_000 });
+  expect(asked).toBe(2);
+  await expect(page.locator('.jaw li.guest')).toHaveCount(1);
+});
+
 // Bug (2026-12-28): online the match goes on behind the pause, and the cards were hidden there until the time to pick was over.
 test('the card pick shows up when the pause is open online', async ({ page }) => {
   await host(page);
