@@ -1,5 +1,6 @@
 // The things in the arenas on the street, in shops and wherever else people wait.
 import type { Box } from '../../../sim/math.ts';
+import { over } from '../../../sim/mechanics.ts';
 import { prop, twice, DARK, PANE, WHITE, SIGN, GOLD, STEEL, CERAMIC, GREY, INK, CREAM, times, arena } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';
 
@@ -53,7 +54,7 @@ function jaws(long: number, wide: number): Prop[] {
 /** Stuck Again: windows, doors and icicles on all houses, and what belongs to a fireplace. */
 const village = (version: number): Prop[] => {
   const { boxes, pads } = arena('Stuck Again', version), homes = boxes.filter((b) => b.skin === 'home'), out: Prop[] = [];
-  const shaft = (x: number, z: number): boolean => pads!.some((p) => Math.abs(x - p.x) < 2.8 && Math.abs(z - p.z) < 1.9), shut = (x: number, y: number, z: number): boolean => boxes.some(({ min, max }) => x > min.x && x < max.x && z > min.z && z < max.z && y > min.y && y < max.y);
+  const shaft = (x: number, z: number): boolean => pads!.some((p) => Math.abs(x - p.x) < 2.8 && Math.abs(z - p.z) < 1.9), shut = (x: number, y: number, z: number): boolean => boxes.some((b) => over(b, x, z) && y > b.min.y && y < b.max.y);
   for (const { min, max } of homes) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const long = nx ? max.z - min.z : max.x - min.x, n = Math.floor((long - 0.4) / 2), ice = Math.round(long / 0.7);
     for (let i = 0; i < ice; i++) {

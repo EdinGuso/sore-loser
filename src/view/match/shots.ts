@@ -3,6 +3,7 @@ import { CARDS } from '../../sim/cards/cards.ts';
 import type { CardId, Family } from '../../sim/cards/cards.ts';
 import { DT, POWER } from '../../sim/config.ts';
 import type { V3 } from '../../sim/math.ts';
+import { over } from '../../sim/mechanics.ts';
 import { LOOK, MAX_BULLETS, MODE } from '../../sim/match/match.ts';
 import type { Bullet, Match } from '../../sim/match/match.ts';
 import { flightOf, slows } from '../../sim/cards/powers.ts';
@@ -46,10 +47,10 @@ const Z = new THREE.Vector3(0, 0, 1), WHITE = new THREE.Color('#ffffff'), GOLD =
 /** The floor below a place and the roof above it. */
 function between({ boxes }: Match, { x, y, z }: V3): [number, number] {
   let floor = -Infinity, roof = Infinity;
-  for (const { min, max } of boxes) {
-    if (x <= min.x || x >= max.x || z <= min.z || z >= max.z) continue;
-    if (max.y < y) floor = Math.max(floor, max.y);
-    else if (min.y > y) roof = Math.min(roof, min.y);
+  for (const b of boxes) {
+    if (!over(b, x, z)) continue;
+    if (b.max.y < y) floor = Math.max(floor, b.max.y);
+    else if (b.min.y > y) roof = Math.min(roof, b.min.y);
   }
   return [floor, roof];
 }

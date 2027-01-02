@@ -3,7 +3,7 @@ import { LIMITS } from '../cards/cards.ts';
 import { BODY, BOUNCY, DT, FALL, HEALTH, MOVE, POWER } from '../config.ts';
 import { clamp, copy, hypot, segBoxes, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { SMASH } from '../mechanics.ts';
+import { over, SMASH } from '../mechanics.ts';
 import { onLand, topSpeed } from '../cards/powers.ts';
 import { DEADLY } from '../rules.ts';
 import type { Match } from './match.ts';
@@ -116,13 +116,10 @@ export function fallCheck(m: Match, p: Player, boxes: Box[]): void {
   p.jumpsLeft = p.stats.airJumps;
   if (p.stats.flyer) p.fx.fly = POWER.flyTime;
   // If a platform is right above, push the player out from under it.
-  const half = BODY.half * p.stats.size, over = (b: Box, room: number, x = p.pos.x, z = p.pos.z): boolean => {
-    const h = half + room;
-    return !b.glass && b.max.y > y && x > b.min.x - h && x < b.max.x + h && z > b.min.z - h && z < b.max.z + h;
-  };
+  const half = BODY.half * p.stats.size, above = (b: Box, room: number, x = p.pos.x, z = p.pos.z): boolean => !b.glass && b.max.y > y && over(b, x, z, half + room);
   // Nobody is ever below one that stands in the field. Pushed away from it, they would hit what is beside them from below.
-  const roof = boxes.find((b) => b.kind === 'floor' && (m.overtime >= 0 || b.min.y > y) && over(b, 0.6));
-  if (roof && m.overtime >= 0 && roof.min.y < y + BODY.height * p.stats.size + 1 && (roof.max.y < y + 5 || boxes.some((b) => over(b, 0)))) {
+  const roof = boxes.find((b) => b.kind === 'floor' && (m.overtime >= 0 || b.min.y > y) && above(b, 0.6));
+  if (roof && m.overtime >= 0 && roof.min.y < y + BODY.height * p.stats.size + 1 && (roof.max.y < y + 5 || boxes.some((b) => above(b, 0)))) {
     // The rising field leaves no room below the platform: throw the player through it. Who is beside it and has nothing above them gets only onto low ones this way, or they would land on the top of a tower.
     p.pos.y = roof.max.y;
     for (let b; (b = boxes.find((x) => isIn(m, p, x))); ) p.pos.y = b.max.y;
@@ -132,7 +129,7 @@ export function fallCheck(m: Match, p: Player, boxes: Box[]): void {
       { d: p.pos.z - roof.min.z, x: 0, z: -1 }, { d: roof.max.z - p.pos.z, x: 0, z: 1 },
     ].sort((a, b) => a.d - b.d);
     // The nearest edge can lead below the platform beside it, and they would hit that and fall again. Then over another near edge, if it leads into the open.
-    const open = ({ d, x, z }: typeof exits[0]): boolean => !boxes.some((b) => b !== roof && b.kind === 'floor' && over(b, 0, p.pos.x + x * (d + half), p.pos.z + z * (d + half)));
+    const open = ({ d, x, z }: typeof exits[0]): boolean => !boxes.some((b) => b !== roof && b.kind === 'floor' && above(b, 0, p.pos.x + x * (d + half), p.pos.z + z * (d + half)));
     const out = exits.find((e) => e.d < 1 && open(e)) ?? exits[0], push = 7 + Math.max(0, out.d) * 4;
     if (out.x) p.vel.x = out.x * push; else p.vel.z = out.z * push;
   }
