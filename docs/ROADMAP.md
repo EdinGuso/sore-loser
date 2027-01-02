@@ -47,7 +47,6 @@ The most noticeable first.
 - When two players with Switcheroo both block, they change places twice and stand where they began. Rare. (found 2027-01-01)
 - Bots that fall off beyond the two ends of Snack Machine often do not find back around the side wall: 41 to 56% of those falls are deadly. In fights hardly anybody gets there. (found 2027-01-01)
 - The way search of bots counts a rise above 1.9 m as a high jump without room for rounding (`rise > 1.9 / air` in `src/sim/bots/grid.ts`). So an arena that is moved up or down as a whole can change the ways of bots. (found 2027-01-01)
-- With a delay of 100 ms or more, the small bullets of Family Pack jump half a metre once on the screen of a guest. (found 2027-01-01)
 - In many arenas the energy field can still throw somebody against a platform from below, in gaps between platforms. Rare, and each place needs its own mend. (found 2027-01-01)
 - Bots of 240% size and more hardly ever get back up after a fall in the large Bad Neighbours: 92% of those falls are deadly. (found 2027-01-01)
 - Bots walk around single broken crates in Overpacked, on 8 to 10% of their ways. Harmless. (found 2027-01-01)

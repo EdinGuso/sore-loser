@@ -81,6 +81,18 @@ Rounds won by the host, equal bots, about 1,450 to 2,000 rounds each, +- 2 to 3 
 A guest sees every explosion of the host. In five runs of 6 matches, with 0 to 100 ms each way and messages that overtake each other, the host had 1,084 to 3,805 in each run and not one was missing.
 An older count said up to a tenth fewer. It stopped for both when the fight was over for the host, and the last explosion, which decides the fight, reaches the guest a moment later. Counted to the end, the host has 28.3 a second and the guest 28.5.
 
+## Late shots at a near wall
+
+The host lets the shot of a guest start in the past and fly up to now, and what it leaves at a wall on the way as well: small bullets, slime, a copy that bounces. Farthest place of a small bullet of Family Pack from its real way, on the screen of the guest, when those started only now, and today. Delay each way, 3 tries each:
+
+| Wall | 50 ms | 100 ms | 150 ms |
+| --- | --- | --- | --- |
+| 2 m | 0.54 > 0 m | 2.71 > 0 m | 4.69 > 0 m |
+| 4 m | 0 > 0 m | 1.09 > 0 m | 3.15 > 0 m |
+| 7 m | 0 > 0 m | 0 > 0 m | 1.06 > 0 m |
+
+With messages that overtake each other, up to 0.77 m is left now and then with Echo Chamber at 150 ms.
+
 ## Very long matches
 
 34 matches between bots to 30 and 60 to 3 that started with 30 cards each, from 1 against 1 to 4 against 4: at the end up to 59 cards each. Every match ended, no broken numbers, and everything
