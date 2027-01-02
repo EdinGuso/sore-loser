@@ -6,7 +6,7 @@ import type { Why } from '../cards/offer.ts';
 import { DT, FALL, GUN, POWER } from '../config.ts';
 import { add, copy, hypot, lob, norm, scale, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { centre, eye, Match, MAX_CARDS } from './match.ts';
+import { centre, eye, Match, MAX_CARDS, solid } from './match.ts';
 import type { Cmd, GameEvent, Player } from './match.ts';
 import { LocalPlay } from './play.ts';
 import { cleanRules } from '../rules.ts';
@@ -43,10 +43,14 @@ const [MOVES, SHOOTS] = [2, 3];
 const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 /** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */
 const SHOT_DAMAGE = 10;
+/** Steps that the player lies there after a knock-out. Without them, a strong Boom at the own feet knocked out 30 times a second. */
+const OUT_STEPS = 60;
 
-/** No rounds: whoever is knocked out is full again at once, and nobody ever wins. */
+/** No rounds: a dummy that is knocked out is full again at once, the player after a second, and nobody ever wins. */
 class RangeMatch extends Match {
   private homes: V3[];
+  /** Steps until the player is back. */
+  private out = 0;
 
   constructor(seed: number) {
     super({ ...cleanRules({ teams: [0, 1, 1, 1], help: false, timeLimit: 0 }), rounds: 1e9, fights: 1e9 }, seed);
@@ -58,8 +62,8 @@ class RangeMatch extends Match {
 
   override get arena(): Arena { return RANGE; }
 
-  /** Whether the player is on the mat. A jump there counts too, or it would start the wait for the next shot again. */
-  get onMat(): boolean { const [{ pos }] = this.players; return hypot(pos.x - MAT.x, pos.z - MAT.z) < MAT.w / 2; }
+  /** Whether the player is on the mat and not knocked out. A jump there counts too, or it would start the wait for the next shot again. */
+  get onMat(): boolean { const [{ alive, pos }] = this.players; return alive && hypot(pos.x - MAT.x, pos.z - MAT.z) < MAT.w / 2; }
 
   /** Where a player belongs now. */
   spot(id: number): V3 {
@@ -75,36 +79,45 @@ class RangeMatch extends Match {
     p.fx.early = p.stats.early ? POWER.earlyTime : 0;
   }
 
+  /** The player is alone, and nothing ends when they lie there. */
+  override stands(p: Player): boolean { return !p.id || solid(p); }
+
   override step(cmds: Cmd[]): void {
+    if (this.out && !--this.out) this.comeBack();
     super.step(cmds);
     this.players[SHOOTS].ammo = GUN.ammo; // it never reloads, so the first shot always comes in time
     for (const p of this.players) if (p.id && p.pos.y < FALL.y / 2) this.die(p, null); // a dummy would never find the way up again
   }
 
   /**
-   * Everything that belongs to a knock-out happens, but nobody is ever away: while a dummy was out, strong shots did hardly more damage per
-   * second than weak ones. A dummy keeps its burns and marks, but gets a new piano, and the other bullets of the same shot still hit it.
-   * The player keeps what the cards have collected, and what counts once in a fight is there again.
+   * Everything that belongs to a knock-out happens, but a dummy is never away: while one was out, strong shots did hardly more damage per
+   * second than weak ones. It keeps its burns and marks, but gets a new piano, and the other bullets of the same shot still hit it.
    */
   override die(p: Player, from: Player | null): void {
     super.die(p, from);
+    if (!p.id) { this.out = OUT_STEPS; return; }
     p.alive = true;
-    if (p.id) { p.hp = p.stats.maxHp; p.fx.piano = 0; }
-    else {
-      const { kept, keep, vacs, pep, pepT } = p.fx;
-      this.ready(p);
-      Object.assign(p.fx, { kept, keep, vacs, pep, pepT });
-    }
+    p.hp = p.stats.maxHp;
+    p.fx.piano = 0;
     this.moveTo(p, this.spot(p.id));
   }
 
-  /** Gives the player these cards. They count at once, with full health. */
+  /** The player keeps what the cards have collected, and what counts once in a fight is there again. */
+  private comeBack(): void {
+    const [p] = this.players, { kept, keep, vacs, pep, pepT } = p.fx;
+    this.deal(p.cards);
+    Object.assign(p.fx, { kept, keep, vacs, pep, pepT });
+  }
+
+  /** Gives the player these cards. They count at once, with full health, also for somebody who lies there: that one is back at the start. */
   deal(cards: CardId[]): void {
     const [p] = this.players;
     p.cards = cards;
     p.stats = this.statsNext(p);
     this.ready(p);
-    this.moveTo(p, p.pos); // whoever has grown in a narrow place goes aside
+    this.moveTo(p, p.alive ? p.pos : this.spot(0)); // whoever has grown in a narrow place goes aside
+    p.alive = true;
+    this.out = 0;
   }
 }
 
@@ -114,6 +127,8 @@ export class RangePlay extends LocalPlay {
   quiet = false;
   /** For how many steps the player has been on the mat. */
   private waited = 0;
+  /** Whether the button is still held since a knock-out. Until it is let go, the gun rests, or a shot at the own feet would go on and on. */
+  private held = false;
   private hits: [step: number, damage: number][] = [];
 
   constructor(seed: number) {
@@ -126,7 +141,11 @@ export class RangePlay extends LocalPlay {
 
   override step(mine: (m: Match) => Cmd): GameEvent[] {
     this.waited = this.match.onMat && !this.quiet ? this.waited + 1 : 0;
-    const events = super.step(mine), { clock } = this.match;
+    const events = super.step((m) => {
+      const cmd = mine(m);
+      this.held = cmd.fire && (this.held || !m.players[this.me].alive);
+      return { ...cmd, fire: cmd.fire && !this.held };
+    }), { clock } = this.match;
     for (const e of events) if (e.type === 'hit' && e.by === this.me && e.id !== this.me) this.hits.push([clock, e.damage]);
     this.hits = this.hits.filter(([at]) => (clock - at) * DT < MEASURE);
     return events;

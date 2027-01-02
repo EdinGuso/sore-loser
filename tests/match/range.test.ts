@@ -109,15 +109,63 @@ test('a knock-out counts for the cards that need one, and the dummy is full agai
   assert.ok(d.alive && d.hp === 100 && Math.hypot(d.pos.x - match.spot(1).x, d.pos.z - match.spot(1).z) < 0.1);
 });
 
-test('a knock-out costs the player nothing', () => {
+test('whoever is knocked out lies there for a second, and it costs nothing', () => {
   const play = open(['change', 'wrap', 'vacuum']), { match } = play, [me, , , shoots] = match.players;
   Object.assign(me.fx, { kept: 3, keep: 20, vacs: 4, wrap: 0, burn: 50, burnT: 3, burnBy: 4 });
   me.ammo = 1;
   me.pos = v3(5, 0, 5);
   match.hurt(me, 500, v3(), shoots);
+  for (let i = 0; i < 59; i++) { play.step(() => ({ ...still, moveX: 1, jump: true })); assert.ok(!me.alive, `back after ${i + 1} steps`); }
+  assert.deepEqual([me.pos.x, me.pos.z], [5, 5], 'it does not lie still');
+  play.step(() => still);
   const { kept, keep, vacs, wrap, burn } = me.fx;
-  assert.deepEqual([me.hp, me.ammo, me.cards.length, kept, keep, vacs, wrap, burn], [me.stats.maxHp, me.stats.ammo, 3, 3, 20, 4, me.stats.wrap, 0]);
-  assert.deepEqual(me.pos, match.spot(0));
+  assert.deepEqual([me.alive, me.hp, me.ammo, me.cards.length, kept, keep, vacs, wrap, burn], [true, me.stats.maxHp, me.stats.ammo, 3, 3, 20, 4, me.stats.wrap, 0]);
+  assert.ok(Math.hypot(me.pos.x - match.spot(0).x, me.pos.z - match.spot(0).z) < 0.01, JSON.stringify(me.pos));
+});
+
+test('a fall is one knock-out, and ends at the start', () => {
+  const play = open(), { match } = play, [me] = match.players;
+  Object.assign(me, { pos: v3(30, -6, 0), hp: 1 });
+  const downs = run(play, 4).filter((e) => e.type === 'death' && e.id === 0);
+  assert.equal(downs.length, 1);
+  assert.ok(me.alive && Math.hypot(me.pos.x - match.spot(0).x, me.pos.z - match.spot(0).z) < 0.01, JSON.stringify(me.pos));
+});
+
+test('a card taken while lying there brings the player back at once, at the start', () => {
+  for (const change of [(play: RangePlay) => play.take('big'), (play: RangePlay) => play.drop('tank')]) {
+    const play = open(['tank']), { match } = play, [me, , , shoots] = match.players;
+    me.pos = v3(5, 0, 5);
+    match.hurt(me, 500, v3(), shoots);
+    run(play, 0.2);
+    assert.ok(!me.alive, 'nobody lies there');
+    change(play);
+    assert.ok(me.alive && me.hp === me.stats.maxHp);
+    assert.deepEqual(me.pos, match.spot(0));
+    me.pos = v3(5, 0, 5);
+    run(play, 2);
+    assert.ok(Math.hypot(me.pos.x - 5, me.pos.z - 5) < 0.1, 'the second went on and ended at the start');
+  }
+});
+
+// Boom at the own feet with the button held: with these cards it knocked out 30 times a second.
+test('after a knock-out the gun rests until the button was let go', () => {
+  const play = open(), { match } = play, [me] = match.players;
+  match.deal(['boom', 'glass', 'glass', 'glass', 'glass']);
+  const own = (type: 'shoot' | 'death', seconds: number, fire: boolean): number => run(play, seconds, { aim: v3(0, 0, 9.9), fire }).filter((e) => e.type === type && e.id === 0).length;
+  assert.equal(own('death', 5, true), 1);
+  assert.ok(me.alive, 'nobody came back');
+  own('shoot', DT, false);
+  assert.equal(own('death', 0.1, true), 1, 'let go and pressed again, it shoots');
+  // Let go and pressed again while lying there is still held at the moment of coming back.
+  own('shoot', 0.1, false);
+  assert.ok(!me.alive);
+  assert.equal(own('shoot', 3, true), 0);
+  // Whoever does not hold it then shoots with the next click.
+  own('shoot', DT, false);
+  assert.equal(own('death', 0.1, true), 1);
+  own('shoot', 1, false);
+  assert.ok(me.alive);
+  assert.equal(own('shoot', DT, true), 1);
 });
 
 test('nothing ends when all are knocked out at once', () => {
@@ -125,6 +173,8 @@ test('nothing ends when all are knocked out at once', () => {
   for (const p of match.players) match.hurt(p, 500, v3(), match.players[p.id ? 0 : 3]);
   const events = run(play, 0.1);
   assert.equal(events.filter((e) => e.type === 'death').length, 4);
+  assert.ok(match.players.every((p) => p.alive === !!p.id), 'dummies are never away');
+  events.push(...run(play, 1));
   assert.ok(!events.some((e) => e.type === 'fightOver') && match.phase === 'fight' && match.players.every((p) => p.alive && p.hp === 100));
   assert.deepEqual([match.score, match.fights], [[0, 0], [0, 0]]);
 });
@@ -176,6 +226,17 @@ test('one dummy shoots, but only at somebody on the mat, and not while cards are
   go(play, 0, 10);
   assert.equal(shots(run(play, 5)), 0, 'it goes on without anybody on the mat');
   assert.ok(!match.onMat);
+});
+
+test('the dummy does not shoot at somebody who lies on the mat', () => {
+  const play = new RangePlay(1), { match } = play, [me, , , shoots] = match.players;
+  go(play, MAT.x, MAT.z);
+  assert.equal(shots(run(play, 1.1)), 1, 'it does not shoot at all');
+  run(play, 1);
+  go(play, MAT.x, MAT.z);
+  match.hurt(me, 500, v3(), shoots);
+  assert.equal(shots(run(play, 0.95)), 0);
+  assert.ok(!match.onMat && !me.alive);
 });
 
 test('the first shot on the mat always comes after a second, whenever one left it before', () => {
