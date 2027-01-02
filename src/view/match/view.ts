@@ -9,6 +9,7 @@ import type { CardId } from '../../sim/cards/cards.ts';
 import { BODY, DT, POWER, ROUND } from '../../sim/config.ts';
 import { add, scale, segBoxes, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
+import { thick } from '../../sim/match/bullets.ts';
 import { MODE } from '../../sim/match/match.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
 import { noFx, pays } from '../../sim/cards/powers.ts';
@@ -397,7 +398,7 @@ export class View {
 
   /** A line of light from the gun of a player to where a shot arrives. The shot itself starts at the eye: from the gun beside it, the same direction can miss a wall right in front. */
   beamFrom(m: Match, { id, pos, dir }: { id: number; pos: V3; dir: V3 }, color: string, dur: number, wide: number): void {
-    const d = scale(dir, 90), to = add(pos, d, segBoxes(pos, d, m.boxes)?.t ?? 1);
+    const d = scale(dir, 90), { bulletSize, size } = m.players[id].stats, to = add(pos, d, segBoxes(pos, d, m.boxes, thick(bulletSize, size))?.t ?? 1);
     this.shots.beam(this.chars[id].muzzle, new THREE.Vector3(to.x, to.y, to.z), color, dur, wide);
   }
 

@@ -50,6 +50,9 @@ export function catchUp(m: Match, b: Bullet): boolean {
   return flying;
 }
 
+/** How far from its middle a bullet hits walls. Thicker than 0.5 would miss some, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through. maker: size of that player. */
+export const thick = (size: number, maker: number): number => Math.min(0.35, size * 0.6, 0.45 * maker);
+
 export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), boxes = m.boxesAt(clock), part = flow(m, b);
   b.prev = copy(b.pos);
@@ -81,8 +84,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
   let left = part;
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
-    // Thicker than 0.5 would miss walls, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through.
-    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), wall = segBoxes(b.pos, d, around(b.pos, d, boxes), pad);
+    const pad = thick(b.size, maker.size), wall = segBoxes(b.pos, d, around(b.pos, d, boxes), pad);
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.
