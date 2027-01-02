@@ -1,7 +1,7 @@
 import { CARDS } from '../../sim/cards/cards.ts';
 import { fried } from '../../sim/cards/powers.ts';
 import { POWER } from '../../sim/config.ts';
-import { dist } from '../../sim/math.ts';
+import { add, dist, sub } from '../../sim/math.ts';
 import { gravityAt } from '../../sim/mechanics.ts';
 import type { V3 } from '../../sim/math.ts';
 import { centre, LOOK } from '../../sim/match/match.ts';
@@ -60,6 +60,22 @@ export function announce(match: Match, { view, hud }: Screen, names: string[]): 
   }
 }
 
+const UNDONE = 30; // steps between two swaps, at most
+/** The last swap of each player, by number. Both who changed places have the same one. */
+const swaps = new WeakMap<Match, ({ fight: number; clock: number } | undefined)[]>();
+/** When this swap undoes one of a moment ago: the two who stand where they began. The event does not say who the other one is. spots: where the feet were in the picture before. */
+function undone(e: GameEvent & { type: 'effect' }, match: Match, spots: V3[]): number[] | null {
+  const { fight, clock } = match, last = swaps.get(match) ?? [], first = last[e.id];
+  const nearest = (to: V3, at: (p: Player) => V3): number | undefined => match.players.filter((p) => p.alive && p.id !== e.id).sort((a, b) => dist(at(a), to) - dist(at(b), to))[0]?.id;
+  const set = (other: number | undefined, swap?: { fight: number; clock: number }): void => { last[e.id] = swap; if (other !== undefined) last[other] = swap; };
+  swaps.set(match, last);
+  // Two swaps of one step are told of only after both. So the other one of a second swap is looked up where they are now, and that of a first one where they were.
+  const other = nearest(e.pos, centre);
+  if (first && other !== undefined && last[other] === first && first.fight === fight && Math.abs(clock - first.clock) <= UNDONE) { set(other); return [e.id, other]; }
+  set(nearest(e.to, (p) => add(spots[p.id], sub(centre(p), p.pos))), { fight, clock });
+  return null;
+}
+
 /** A special card has done its work. */
 function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud }: Screen, quiet: boolean, names: string[]): void {
   const { fx, me } = view, p = match.players[e.id], my = match.players[me], { color } = CARDS[e.card], char = view.chars[e.id], mine = e.id === me && !quiet, body = centre(p);
@@ -74,6 +90,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'swap':
       for (const q of [e.pos, e.to]) { fx.pop(q, color, 1.5); fx.burst(q, 14, 5, 0.3, '#d8d0f0', { glow: 0.7, life: 0.7, g: -1, drag: 3 }); }
       view.shots.beam(view.chars[e.id].muzzle.clone().set(e.pos.x, e.pos.y, e.pos.z), view.chars[e.id].muzzle.clone().set(e.to.x, e.to.y, e.to.z), color, 0.4, 0.09);
+      if (!quiet) { const both = undone(e, match, view.spots); if (both) view.tags.say(both, t('NEVER MIND'), color); }
       break;
     case 'pep': fx.sweep(e.pos, 10, color, 0.7); fx.rain(e.pos, 16, color, 7); break;
     case 'angle': fx.pop(e.pos, '#ffe89a', 1.6, true); break;
@@ -170,7 +187,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       c.kick = 1;
       fx.shot(c.muzzle, dir, s.bulletSize, gold ? '#ffc62e' : color(e.id));
       if (e.id === me && !quiet) fx.shake(0.13 + Math.min(0.15, s.bulletSize * 0.2) + (form === 'comet' ? 0.4 : 0) + (power >= 15 ? 0.12 : 0));
-      if (form === 'needle') view.beamFrom(match, e.id, dir, pairs.has('line') && e.look === LOOK.last ? '#ffc62e' : colors.at(-1)!, pairs.has('line') && e.look === LOOK.last ? 1 : 0.25, 0.05);
+      if (form === 'needle') view.beamFrom(match, e, pairs.has('line') && e.look === LOOK.last ? '#ffc62e' : colors.at(-1)!, pairs.has('line') && e.look === LOOK.last ? 1 : 0.25, 0.05);
       if (form === 'comet') fx.pop(c.muzzle, '#ffd23d', 1.3, true);
       if (e.look === LOOK.paid) fx.rain(c.muzzle, 4, pairs.has('money') ? '#7dffb0' : '#ff8a8a', 3);
       if (pairs.has('rocket')) fx.rain(e.pos, 3, '#fff0c0', 4);
@@ -243,7 +260,10 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       view.world.pulse(e.pos);
       fx.splash(e.pos, e.saved ? '#b9c9ff' : view.world.fieldColor());
       char(e.id).bounce(7);
-      if (!quiet && e.id === me) { fx.shake(0.5); if (e.saved && match.players[me].fx.fried) hud.toast(t('Fall blocked. No shield until you land')); }
+      if (!quiet && e.id === me) {
+        fx.shake(0.5);
+        if (e.saved && match.players[me].fx.fried && !hud.knowsFall) { hud.knowsFall = true; hud.toast(t('Fall blocked. No shield until you land')); }
+      }
       break;
     case 'death':
       fx.death(e.pos, color(e.id));

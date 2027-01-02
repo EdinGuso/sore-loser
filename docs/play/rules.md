@@ -9,6 +9,7 @@
 - Once friends are invited, picking takes at most 20 seconds, then a random card is taken.
 - When everybody has picked, all taken tickets stay on the screen: one or two for 4 seconds, three or four for 6, more for 8, and between two starting cards for 2. Whoever does not pick sees each ticket as soon as it is taken.
 - Up to four of them say in words what they do. With more, point at one, or use Tab. While you still choose, point at a head at the top to see what that person has taken.
+- A shot goes to what is under the crosshair, and the others see you look there. It starts at your eye and not at the camera, so an edge right beside you can stop it although the crosshair is free.
 - Bullets fall a little on their way: hardly on 5 m, about 1.1 m on 20 m. Aim higher at somebody far away. The options for gravity and places with less gravity change nothing about that.
 - Every bullet flies up to 138 m, however slow or fast it is. Only very slow ones, slower than 7 m a second, end earlier, after 20 seconds.
 - Nobody gets larger than 300%. Who has no room at a starting place begins at the nearest free one.
@@ -40,7 +41,7 @@ Every card does its own part, also beside others. What a card does stands on its
 - Blank Cheque: an empty gun always reloads, and until it is done every shot costs 2 health, down to 10. A gun that still has bullets never costs health.
 - One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger. Only cards for the reload make the reload shorter, a faster gun does not, and it never gets shorter than the time between two shots. With Loyalty Card a hit loads two bullets.
 - Keep the Change: kept bullets fly as your own shots do, with Slow News, Seeker, Pep Talk and the like, but they do not explode, stick or bounce.
-- Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. With Do Not Disturb, an enemy whom the block has thrown also flies on, away from you.
+- Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. Two players with it who hit each other's shields within half a second change places twice and stand where they began, and NEVER MIND appears over both. With Do Not Disturb, an enemy whom the block has thrown also flies on, away from you.
 - Rush Hour slows only what flies, not slime, an open Vacuum Cleaner or an echo that waits.
 - One and Done with Blank Cheque: the shots that cost health are as strong as the loaded one, but without Last Word. Whoever hits with one of them has a loaded gun at once.
 - Last Word: the last bullet does half a shot more for each bullet that fits into the gun, 4 times the damage with 6, and is 3 times as large. Every further copy multiplies the damage again, not the size. With room for only one bullet, as with One and Done, every loaded bullet is the last one: 1.5 times the damage, and 3 times as large. Shots that cost health with Blank Cheque never are.
