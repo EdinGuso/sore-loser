@@ -84,6 +84,11 @@ test('the training: signs with ticks, the card pick, and back to the normal rang
   await expect(page.locator('#trainingArrow svg')).toBeHidden();
   await page.keyboard.press('Tab');
   await expect(page.locator('#shelf')).toBeVisible();
+  // Not new any more.
+  await page.evaluate('dispatchEvent(new Event("blur"))');
+  await page.click('#quit');
+  await expect(page.locator('#toRange')).toBeVisible();
+  await expect(page.locator('#newHere')).toBeHidden();
   expect(errors).toEqual([]);
 });
 
