@@ -35,7 +35,7 @@ export class Particles {
   heat = 0;
   /** Fewer particles, weak flashes and no shaking, for people who are sensitive to them. */
   calm = false;
-  /** The third step, always together with calm: much less flashes. No light, no glow, and everything is dull. */
+  /** The third step, always together with calm: much less flashing. No light, no glow, and everything is dull. */
   dim = false;
   /** 1 normal, sinks to 0.3 while pictures are slow. */
   detail = 1;
