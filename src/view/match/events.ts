@@ -61,17 +61,19 @@ export function announce(match: Match, { view, hud }: Screen, names: string[]): 
 }
 
 const UNDONE = 30; // steps between two swaps, at most
-/** Who has changed places last: with whom, and when. By the number of the one who blocked. */
-const swaps = new WeakMap<Match, Record<number, { other?: number; fight: number; clock: number }>>();
+/** The last swap of each player, by number. Both who changed places have the same one. */
+const swaps = new WeakMap<Match, ({ fight: number; clock: number } | undefined)[]>();
 /** When this swap undoes one of a moment ago: the two who stand where they began. The event does not say who the other one is. spots: where the feet were in the picture before. */
 function undone(e: GameEvent & { type: 'effect' }, match: Match, spots: V3[]): number[] | null {
-  const { fight, clock } = match, last = swaps.get(match) ?? {};
+  const { fight, clock } = match, last = swaps.get(match) ?? [], first = last[e.id];
   const nearest = (to: V3, at: (p: Player) => V3): number | undefined => match.players.filter((p) => p.alive && p.id !== e.id).sort((a, b) => dist(at(a), to) - dist(at(b), to))[0]?.id;
-  // Before the swap the other one was where this one is now. Two swaps of one step are told of only after both, so the second one is looked up from behind.
-  last[e.id] = { other: nearest(e.to, (p) => add(spots[p.id], sub(centre(p), p.pos))), fight, clock };
+  const set = (other: number | undefined, swap?: { fight: number; clock: number }): void => { last[e.id] = swap; if (other !== undefined) last[other] = swap; };
   swaps.set(match, last);
-  const other = nearest(e.pos, centre), first = other === undefined ? undefined : last[other];
-  return first && first.other === e.id && first.fight === fight && Math.abs(clock - first.clock) <= UNDONE ? [e.id, other!] : null;
+  // Two swaps of one step are told of only after both. So the other one of a second swap is looked up where they are now, and that of a first one where they were.
+  const other = nearest(e.pos, centre);
+  if (first && other !== undefined && last[other] === first && first.fight === fight && Math.abs(clock - first.clock) <= UNDONE) { set(other); return [e.id, other]; }
+  set(nearest(e.to, (p) => add(spots[p.id], sub(centre(p), p.pos))), { fight, clock });
+  return null;
 }
 
 /** A special card has done its work. */
