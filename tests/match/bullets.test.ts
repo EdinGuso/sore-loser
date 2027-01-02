@@ -14,6 +14,8 @@ import type { Cmd } from '../../src/sim/match/match.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import type { Rules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/online/sync.ts';
+import { cover, glass } from '../../src/sim/arenas/kit.ts';
+import * as place from '../helpers/fight.ts';
 
 /** Two players high above everything, who hang still. Player 0 is at x = 0. */
 function fight(x: number, y = 0, cards: CardId[] = [], rules: Partial<Rules> = {}): { m: Match; step: (...cmds: Partial<Cmd>[]) => void } {
@@ -137,4 +139,15 @@ test('the quick step of a bullet gives exactly what the full one gives, or leave
     });
   }
   assert.ok(quick > 20000 && left > 20000, `${quick} quick, ${left} left to the full one`);
+});
+
+/** A pane that the first bullet breaks. The second one comes through the hole in the same step. */
+test('right behind the bullet that breaks a glass, the next one flies on through the hole', () => {
+  const m = place.fight({ ...ARENAS[0], boxes: [glass(cover(0, 20, 0, 6, 6, 0.4))], large: undefined, pads: undefined });
+  place.put(m, v3(20, 0, 20), v3(-20, 0, 20));
+  m.bullets = [1, 2].map((id) => place.bullet(v3(0, 23, 0.5), v3(0, 0, -60), { id, damage: 1000 }));
+  const events = place.step(m);
+  assert.ok(events.some((e) => e.type === 'glass' && e.broken), 'the glass did not break');
+  assert.deepEqual(m.bullets.map((b) => b.id), [2]);
+  assert.ok(m.bullets[0].pos.z < -0.2, `it is still at ${m.bullets[0].pos.z}`);
 });
