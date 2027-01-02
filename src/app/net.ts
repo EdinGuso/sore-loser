@@ -111,28 +111,35 @@ export class Link implements LobbyLink {
 /** Something that can be closed at any time, also while it still opens. */
 export interface Line { close(): void }
 
+/** All that have asked the connection service, and whether it has answered. */
+type Peers = Map<Peer, boolean>;
 /** Begins again every few seconds: now and then the service does not answer, or a connection never opens although nothing blocks it.
- *  A slow try goes on beside the new ones. failed: every try so far has failed, or the time is over. Returns what ends it. */
-function keepTrying(once: () => Promise<void>, failed: (e?: unknown) => void): () => void {
-  let going = 0;
-  const go = (): void => { going++; once().catch((e) => { if (!--going) { stop(); failed(e); } }); };
+ *  A slow try goes on beside the new ones. But a browser opens only one socket to the service at a time, and a silent one keeps the others waiting:
+ *  so every second time, all that have no answer yet are given up. failed: every try so far has failed, which those given up never do, or the time is over. Returns what ends it. */
+function keepTrying(peers: Peers, once: () => Promise<void>, failed: (e?: unknown) => void): () => void {
+  let going = 0, tries = 0;
+  const go = (): void => {
+    if (++tries % 2) for (const [p, answered] of peers) if (!answered) p.destroy();
+    going++;
+    once().catch((e) => { if (!--going) { stop(); failed(e); } });
+  };
   const timer = window.setInterval(go, TRY_AGAIN), limit = window.setTimeout(() => { stop(); failed(); }, CONNECT_TIMEOUT);
   const stop = (): void => { clearInterval(timer); clearTimeout(limit); };
   go();
   return stop;
 }
 
-/** Loads PeerJS and registers with the connection service, under the given name or any. peers: gets the new one at once, before the service has answered. */
-async function register(peers: Peer[], name?: string): Promise<Peer> {
+/** Loads PeerJS and registers with the connection service. Without a name of its own, PeerJS would first have to ask the service for one. */
+async function register(peers: Peers, name: string = crypto.randomUUID()): Promise<Peer> {
   const lib = await import('peerjs');
   // These servers only tell a browser its own public address. There is no relay, so some strict networks cannot connect.
   const options = PEER ? { host: '127.0.0.1', port: PEER, path: '/', config: { iceServers: [] } }
     : { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } };
-  const peer = name ? new lib.Peer(name, options) : new lib.Peer(options);
-  peers.push(peer);
+  const peer = new lib.Peer(name, options);
+  peers.set(peer, false);
   return new Promise((ok, fail) => {
     let open = false;
-    peer.on('open', () => { open = true; ok(peer); });
+    peer.on('open', () => { open = true; peers.set(peer, true); ok(peer); });
     // Later errors change nothing any more: open connections do not need the service.
     peer.on('error', (e) => { if (!open) { peer.destroy(); fail(e); } });
     // The service is needed again for the next guest.
@@ -148,7 +155,7 @@ const problem = (e: unknown): Plain => {
 
 /** Opens a game for guests. The code works until it is closed. */
 export function openRoom(on: { code: (code: string) => void; failed: (reason: Plain) => void; message: (m: Message, link: Link) => void; left: (link: Link) => void }): Line {
-  const links = new Set<Link>(), peers: Peer[] = []; // the first one that the service answers stays
+  const links = new Set<Link>(), peers: Peers = new Map(); // the first one that the service answers stays
   let peer: Peer | null = null, closed = false;
   const accept = (c: DataConnection): void => {
     for (const l of links) if (l.done) links.delete(l); // the lobby ends connections too
@@ -163,7 +170,7 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: Pl
     links.add(link);
     setTimeout(() => { if (!greeted) { links.delete(link); link.close(); } }, CONNECT_TIMEOUT);
   };
-  const stop = keepTrying(async () => {
+  const stop = keepTrying(peers, async () => {
     for (let tries = 5; !closed; tries--) {
       const code = newCode();
       try {
@@ -171,7 +178,7 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: Pl
         if (closed || peer) { p.destroy(); return; }
         stop();
         peer = p;
-        for (const other of peers) if (other !== p) other.destroy();
+        for (const other of peers.keys()) if (other !== p) other.destroy();
         p.on('connection', accept);
         on.code(code);
         return;
@@ -188,7 +195,7 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: Pl
     closed = true;
     stop();
     for (const l of links) l.close();
-    setTimeout(() => { for (const p of peers) p.destroy(); }, 300);
+    setTimeout(() => { for (const p of peers.keys()) p.destroy(); }, 300);
   };
   return { close };
 }
@@ -196,12 +203,12 @@ export function openRoom(on: { code: (code: string) => void; failed: (reason: Pl
 /** Connects to a game. closed is called once, when that did not work or when the connection is over. again: whether another try can help. */
 export function joinRoom(code: string, on: { open: (link: Link) => void; message: (m: Message) => void; closed: (reason: Plain, again: boolean) => void }): Line {
   let link: Link | null = null, over = false;
-  const tries: Link[] = [], peers: Peer[] = []; // each try registers anew. The first one that opens becomes the link
+  const tries: Link[] = [], peers: Peers = new Map(); // each try registers anew. The first one that opens becomes the link
   /** Ends all tries, or all but the one that opened. */
   const drop = (but?: Link, its?: Peer): void => {
     stop();
     for (const l of tries) if (l !== but) l.close();
-    setTimeout(() => { for (const p of peers) if (p !== its) p.destroy(); }, 300);
+    setTimeout(() => { for (const p of peers.keys()) if (p !== its) p.destroy(); }, 300);
   };
   const end = (reason?: Plain, retry = false): void => {
     if (over) return;
@@ -209,7 +216,7 @@ export function joinRoom(code: string, on: { open: (link: Link) => void; message
     drop();
     if (reason) on.closed(reason, retry);
   };
-  const stop = keepTrying(async () => {
+  const stop = keepTrying(peers, async () => {
     const p = await register(peers);
     if (over || link) { p.destroy(); return; }
     p.on('error', (e) => { if (e.type === 'peer-unavailable' && !link) end(NO_GAME); });

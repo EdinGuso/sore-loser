@@ -38,6 +38,21 @@ test('a slow answer still counts, and the second request ends', async (t) => {
   room.close();
 });
 
+// A browser opens one socket to the service at a time. A silent one would keep all later ones waiting.
+test('requests without an answer are given up before the third one, but not a guest who has one', async (t) => {
+  const { wait, asked } = silence(t), room = openRoom({ code: () => {}, failed: assert.fail, message: () => {}, left: () => {} });
+  await wait(11);
+  assert.deepEqual(asked().map((p) => p.destroyed), [true, true, false]);
+  room.close();
+  await wait(1);
+  const line = joinRoom('bcdfgh', { open: assert.fail, message: () => {}, closed: assert.fail });
+  await wait(1);
+  asked()[3].emit('open');
+  await wait(10);
+  assert.deepEqual(asked().slice(3).map((p) => p.destroyed), [false, true, false], 'its connection may still open');
+  line.close();
+});
+
 test('a host is told when the service never answers', async (t) => {
   const { wait, asked } = silence(t), reasons: string[] = [];
   openRoom({ code: assert.fail, failed: (r) => reasons.push(r), message: () => {}, left: () => {} });
