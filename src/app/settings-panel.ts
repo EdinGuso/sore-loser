@@ -25,7 +25,6 @@ export function applySettings(): void {
   view.lens.fov = fov;
   view.choose(QUALITY[quality]);
   view.world.calm = view.fx.calm = hud.calm = calm;
-  hud.hasBlocked = settings.hasBlocked;
   document.body.classList.toggle('calm', calm);
   sound.set(muted, volume / 100, effects / 100, music / 100, calm);
   input.speed = mouse / 100;

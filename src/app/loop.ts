@@ -172,11 +172,7 @@ export function frame(now: number): void {
   acc += online && running ? real : dt;
   if (running) play.refresh(dt).forEach(onEvent);
   view.offset = play.offset;
-  for (; acc >= DT; acc -= DT) for (const e of play.step(command)) {
-    onEvent(e);
-    // Only a block of this person comes from here. When a bot helps out for a guest, the host tells of its blocks, see refresh.
-    if (e.type === 'block' && e.id === play.me && mode === 'play' && !auto && !settings.hasBlocked) { settings.hasBlocked = hud.hasBlocked = true; saveSettings(settings); }
-  }
+  for (; acc >= DT; acc -= DT) play.step(command).forEach(onEvent);
   const { match, me } = play;
   if (auto && mode === 'play') {
     view.lens.yaw = match.players[me].yaw;
