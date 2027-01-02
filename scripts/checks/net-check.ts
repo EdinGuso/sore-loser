@@ -1,5 +1,6 @@
 // Plays a host against guests over simulated connections with delay, jitter and late messages.
 import { ARENAS, fits } from '../../src/sim/arenas/arenas.ts';
+import type { CardId } from '../../src/sim/cards/cards.ts';
 import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
 import type { Rules } from '../../src/sim/rules.ts';
 import { run, TOLD } from './net-match.ts';
@@ -7,7 +8,9 @@ import type { Seen } from './net-match.ts';
 
 const q = (a: number[], f: number): number => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)];
 const duel = { rounds: 2 }, teams = (n: number): Partial<Rules> => ({ rounds: 1, teams: teamsOf(n, n) });
-const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: number; stall?: boolean; cards?: number }[] = [
+/** As many bullets as one player can have in the air. */
+const STORM: CardId[] = ['buck.e', 'buck.e', 'buck.e', 'rapid.e', 'rapid.e', 'rapid.e', 'reload.r', 'reload.r', 'mag.r', 'mag.r', 'bounce.r', 'pack', 'boom.e', 'cling', 'pierce'];
+const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: number; stall?: boolean; cards?: number; crazy?: CardId[] }[] = [
   { rules: duel, pings: [0], late: 0, matches: 8 },
   { rules: duel, pings: [40], late: 0.01, matches: 8 },
   { rules: duel, pings: [80], late: 0.05, matches: 8 },
@@ -18,19 +21,21 @@ const cases: { rules: Partial<Rules>; pings: number[]; late: number; matches: nu
   { rules: teams(4), pings: [20, 40, 60, 80, 100, 150, 200], late: 0.02, matches: 5 },
   { rules: duel, pings: [80], late: 0.05, matches: 24, cards: 6 },
   { rules: teams(4), pings: [80, 150], late: 0.02, matches: 12, cards: 8 },
+  { rules: teams(4), pings: [50], late: 0.16, matches: 4, cards: 15, crazy: STORM }, // large messages, so more of them are late
+  { rules: teams(4), pings: [100], late: 0.16, matches: 4, cards: 15, crazy: STORM },
 ];
 const unseen = new Set(ARENAS.map((a) => a.name)), untold = new Set<string>(TOLD);
-for (const { rules, pings, late, matches, stall, cards } of cases) {
+for (const { rules, pings, late, matches, stall, cards, crazy } of cases) {
   const all = Array.from({ length: matches }, (_, s) => {
     // First in the arenas that were not played yet, so that a few matches are enough for all. Without any, in all that fit.
     const played = cleanRules(rules), next = ARENAS.filter((a) => unseen.has(a.name) && fits(a, played.teams.length / 2)).map((a) => a.name);
-    const result = run({ ...played, arenas: next }, pings.map((p) => p / 1000), late, s + 1, stall, cards);
+    const result = run({ ...played, arenas: next }, pings.map((p) => p / 1000), late, s + 1, stall, cards, crazy);
     for (const name of result.arenas) unseen.delete(name);
     for (const type of Object.keys(result.told)) untold.delete(type);
     return result;
   });
   const sum = (f: (r: (typeof all)[0]) => number): number => all.reduce((a, r) => a + f(r), 0);
-  console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}${cards ? `, ${cards} cards each` : ''}: ${JSON.stringify({
+  console.log(`ping ${pings.join(', ')} ms, ${late * 100}% late${stall ? ', with stalls' : ''}${cards ? `, ${cards} cards each${crazy ? ', two with very many bullets' : ''}` : ''}: ${JSON.stringify({
     hostUploadKBs: +(sum((r) => r.bytes) / sum((r) => r.seconds) / 1000).toFixed(1), biggestMessageKB: +(Math.max(...all.map((r) => r.biggest)) / 1000).toFixed(1),
     guestStepMs: +(sum((r) => r.guestStep) / matches).toFixed(3), score: [sum((r) => r.score[0]), sum((r) => r.score[1])],
   })}`);

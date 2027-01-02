@@ -41,10 +41,10 @@ const REPEAT = 6; // each command is sent this often, so a late message rarely m
 const SNAPSHOT_EVERY = 2;
 const MANY = 2000, MANY_EVERY = 3; // with more bullets in the air, states go out less often, or the upload of a host with 7 guests gets too large
 const MAX_AHEAD = 60; // steps the guest may run ahead before it waits for the host
-/** Limits for what a guest accepts from a host: events that wait, events in one picture, and keys that are remembered. 8 players with 30 random cards each reach 500 in a step and 4500 in their wildest second. */
+/** Limits for what a guest accepts from a host: events that wait, events in one picture, and keys that are remembered. Two players with as many bullets as possible reach 1100 in a step and 10000 a second, and a key comes again after up to 3800 others. */
 export const MOST_EVENTS = 2000;
-export const EVENTS_PER_PICTURE = 200;
-export const MOST_KEYS = 3000;
+export const EVENTS_PER_PICTURE = 1000;
+export const MOST_KEYS = 8000;
 const APART = 10, AROUND = 20; // steps. Hardly anything happens to a player twice in less than the first. The same event comes up to the second earlier or later at the host
 const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
 

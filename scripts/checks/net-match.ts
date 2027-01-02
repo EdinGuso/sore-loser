@@ -1,6 +1,7 @@
 // One match of a host with guests, all played by bots, over simulated connections with delay, jitter and late messages.
 import { Bot } from '../../src/sim/bots/bot.ts';
 import { CARD_IDS } from '../../src/sim/cards/cards.ts';
+import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, ROUND } from '../../src/sim/config.ts';
 import { dist } from '../../src/sim/math.ts';
 import { Match } from '../../src/sim/match/match.ts';
@@ -23,9 +24,9 @@ export interface Seen { own: number[]; foe: number[]; ahead: number[]; twice: nu
 /**
  * The guests are the players from 1 on, one for each entry of rtts (ping in seconds). Bots play the rest at the host.
  * stall: the messages of all guests are held back for 250 ms every 20 seconds. cards: how many random ones everybody
- * starts with.
+ * starts with. crazy: what the first guest and one opponent have in their place.
  */
-export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false, cards = 0) {
+export function run(rules: Rules, rtts: number[], late: number, seed: number, stall = false, cards = 0, crazy: CardId[] = []) {
   const host = new Match(rules, seed), bots = rules.teams.map((_, i) => new Bot(seed * 10 + i));
   let now = 0, rs = seed * 7919, bytes = 0, biggest = 0, i = 0, guestTime = 0;
   const told: Record<string, number> = {};
@@ -43,6 +44,7 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
   if (cards) {
     const start = host.save();
     for (const p of start.players) p.cards = Array.from({ length: cards }, () => CARD_IDS[Math.floor(rnd() * CARD_IDS.length)]);
+    if (crazy.length) for (const i of [1, rules.teams.findIndex((t) => t !== rules.teams[1])]) start.players[i].cards = [...crazy];
     host.load(start);
     for (const p of host.players) Object.assign(p, { hp: p.stats.maxHp, ammo: p.stats.ammo });
   }
@@ -63,7 +65,8 @@ export function run(rules: Rules, rtts: number[], late: number, seed: number, st
       if (host.phase !== 'fight' || !host.players[g.id].alive) g.late.add(key);
     }
   };
-  for (; host.phase !== 'matchOver' || guests.some((g) => g.match.phase !== 'matchOver'); i++) {
+  let rest = 30; // steps after the end, for what is still on its way or waits to be shown
+  for (; host.phase !== 'matchOver' || guests.some((g) => g.match.phase !== 'matchOver') || rest-- > 0; i++) {
     if (i > 60 * 60 * 20) throw new Error(`no end: rtts ${rtts} seed ${seed} host ${host.phase}`);
     now += DT;
     for (const g of guests) {
