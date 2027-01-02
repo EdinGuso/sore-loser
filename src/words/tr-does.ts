@@ -94,7 +94,7 @@ export const DOES = {
   'Every shot is a coin toss': 'Her atış yazı tura',
   'Win a fight: stronger in the next': 'Dövüşü kazan: sonrakinde daha çok hasar ve hız',
   'Knock out: heal and reload': 'Nakavt et: can kazan, şarjörün dolsun',
-  'Reloading: run faster': 'Şarjör dolarken daha hızlı koşarsın',
+  'Reloading: run much faster': 'Şarjör dolarken çok daha hızlı koşarsın',
   'Knocked out? Fight on as a ghost, once per fight': 'Nakavt mı oldun? Hayalet olarak devam, dövüş başına bir kez',
   'Knock an enemy out as a ghost: alive again with {n} health': 'Hayaletken bir rakibi nakavt et: {n} canla dirilirsin',
   'Enormous damage': 'Devasa hasar',
