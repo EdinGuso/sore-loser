@@ -9,8 +9,8 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
   To wait longer for a slow service was the other way, but then everybody waits longer when it is silent.
 - Calm effects really make the sound less deep: 9 dB less below 130 Hz. The filter for it was there since the first version of the sounds, but nothing went through it.
 - The beam of Straight Answer also ends at edges that the shot only just hits. It was measured without the thickness of the bullet.
-- Parts that turn or swing faster for a while no longer jump: the drill of Through and Through after a shot, the small ones of Family Pack, wings, propeller, watch, flag, hands, and the tail of The Cat. They multiplied the speed of now with the whole time since the page was opened. Now each picture adds its own step.
-- In Anger Management the drawer and its cards lie above the damage numbers, and whoever comes back no longer glows white from the last hit.
+- Parts that turn or swing faster for a while no longer jump: the drill of Through and Through after a shot, the small ones of Family Pack, the wings of Boomerang Tax, the propeller of two Frequent Flyer, the watch of Perfect Timing, the cloth of the flag of Tactical Retreat, the hands of Fast Hands while they reload, and the tail of The Cat. They multiplied the speed of now with the whole time since the page was opened. Now each picture adds its own step.
+- In Anger Management the drawer and its cards lie above the damage numbers, and whoever comes back, or stands on the podium as the loser, no longer glows white from the last hit.
 - Bad Neighbours, Flamingo Crossing and Stuck Again have no stray line of light in the energy field.
 
 ## 0.47.0 (2027-01-02)
