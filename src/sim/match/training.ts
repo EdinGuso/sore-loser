@@ -1,0 +1,65 @@
+import type { CardId } from '../cards/cards.ts';
+import { DT } from '../config.ts';
+import { hypot } from '../math.ts';
+import type { GameEvent } from './match.ts';
+import { FAR_ONE, FAR_SHOT } from './range.ts';
+import type { RangeMatch } from './range.ts';
+
+/*
+ * The training in Anger Management: small tasks, and each one is done when the match says so. It knows nothing of the screen, where
+ * everything is drawn anew when the language changes. What changes the match for it stands in range.ts.
+ */
+
+/** again: a hit with the new card. */
+export type Task = 'run' | 'jump' | 'pad' | 'hit' | 'far' | 'block' | 'pick' | 'again';
+/** One after the other. Those of one step stand there together and may be done in any order. */
+const STEPS: Task[][] = [['run', 'jump', 'pad'], ['hit', 'far'], ['block'], ['pick'], ['again']];
+/** Cards whose work one sees with the first shot, all of the same tier. */
+export const TRAINING_CARDS: CardId[] = ['buck', 'boom', 'big.r'];
+/** Metres to run. */
+const RUN = 4;
+/** From here on, a shot at FAR_ONE counts. */
+const FAR = 20;
+/** Steps that the last tick stays before the next step, and that the end stays. */
+const REST = Math.round(0.5 / DT), END = Math.round(3 / DT);
+
+export class Training {
+  readonly done = new Set<Task>();
+  /** The last shot at FAR_ONE came from too near, and the player is still there. */
+  near = false;
+  private at = 0;
+  private ran = 0;
+  private rest = REST;
+
+  /** What is to be done now. Empty when everything is done. */
+  get tasks(): readonly Task[] { return STEPS[this.at] ?? []; }
+  /** Whether everything is done, and only the praise still stands there. */
+  get over(): boolean { return this.at === STEPS.length; }
+
+  /** Call after every step of the match. Whether the next step, or after the last one the normal range, begins now. */
+  next(m: RangeMatch, events: GameEvent[]): boolean {
+    const [p] = m.players, far = m.players[FAR_ONE].pos;
+    this.ran += hypot(p.pos.x - p.prev.x, p.pos.z - p.prev.z);
+    this.near &&= hypot(p.pos.x - far.x, p.pos.z - far.z) < FAR;
+    if (this.ran >= RUN) this.tick('run');
+    for (const e of events) {
+      if (e.type === 'hit' && !e.by && e.by !== null && e.id) {
+        this.tick('again');
+        if (e.id !== FAR_ONE) this.tick('hit');
+        else if (m.flown >= FAR_SHOT) this.tick('far');
+        else this.near = true;
+      } else if ('id' in e && !e.id) {
+        if (e.type === 'doubleJump') this.tick('jump');
+        else if (e.type === 'pad') this.tick('pad');
+        else if (e.type === 'reflect') this.tick('block');
+        else if (e.type === 'picked') this.tick('pick');
+      }
+    }
+    if (!this.tasks.every((t) => this.done.has(t)) || this.rest-- > 0) return false;
+    this.at++;
+    this.rest = this.over ? END : REST;
+    return true;
+  }
+
+  private tick(task: Task): void { if (this.tasks.includes(task)) this.done.add(task); }
+}

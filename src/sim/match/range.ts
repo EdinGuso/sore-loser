@@ -10,6 +10,7 @@ import type { Box, V3 } from '../math.ts';
 import { centre, eye, Match, MAX_CARDS, solid } from './match.ts';
 import type { Bullet, Cmd, GameEvent, Player } from './match.ts';
 import { LocalPlay } from './play.ts';
+import { Training, TRAINING_CARDS } from './training.ts';
 import { cleanRules } from '../rules.ts';
 
 /*
@@ -49,11 +50,15 @@ export const FAR_SHOT = 19.5;
 const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 /** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */
 const SHOT_DAMAGE = 10;
+/** Steps before a shot at which the training says that it comes. Whoever presses only when they see the bullet is always too late. */
+const WARN = 18;
+/** Seconds that the card chosen in the training is shown. */
+const SHOWN = 1.5;
 /** Steps that the player lies there after a knock-out. Without them, a strong Boom at the own feet knocked out 30 times a second. */
 const OUT_STEPS = 60;
 
 /** No rounds: a dummy that is knocked out is full again at once, the player after a second, and nobody ever wins. */
-class RangeMatch extends Match {
+export class RangeMatch extends Match {
   private homes: V3[];
   /** Steps until the player is back. */
   private out = 0;
@@ -61,7 +66,7 @@ class RangeMatch extends Match {
   flown = 0;
 
   constructor(seed: number) {
-    super({ ...cleanRules({ teams: [0, 1, 1, 1, 1], help: false, timeLimit: 0 }), rounds: 1e9, fights: 1e9 }, seed);
+    super({ ...cleanRules({ teams: [0, 1, 1, 1, 1], help: false, timeLimit: 0, pickTime: 0 }), rounds: 1e9, fights: 1e9 }, seed);
     this.homes = this.players.map((p) => copy(p.pos));
     this.phase = 'fight';
     this.players[SHOOTS].stats.damage = SHOT_DAMAGE;
@@ -92,6 +97,7 @@ class RangeMatch extends Match {
 
   override step(cmds: Cmd[]): void {
     if (this.out && !--this.out) this.comeBack();
+    if (this.phase === 'reveal' && this.phaseT > SHOWN) this.resume(this.players[0].cards); // after the picks of a match, a new fight would begin
     super.step(cmds);
     this.players[SHOOTS].ammo = GUN.ammo; // it never reloads, so the first shot always comes in time
     for (const p of this.players) if (p.id && p.pos.y < FALL.y / 2) this.die(p, null); // a dummy would never find the way up again
@@ -122,6 +128,29 @@ class RangeMatch extends Match {
     Object.assign(p.fx, { kept, keep, vacs, pep, pepT });
   }
 
+  /** The card pick of a match, in the middle of the training. */
+  offer(): void {
+    this.bullets = []; // one that hits later would count as a shot with the new card
+    this.picks = [{ id: 0, offer: TRAINING_CARDS, box: [], fallback: 0, chosen: null }];
+    this.setPhase('pick');
+  }
+
+  /** Goes on with these cards, also out of the card pick. */
+  resume(cards: CardId[]): void {
+    this.picks = [];
+    this.setPhase('fight');
+    this.deal(cards);
+  }
+
+  /** Puts the player back at the start, without cards. */
+  restart(): void {
+    const [p] = this.players;
+    this.bullets = [];
+    p.alive = false; // so that `deal` does it
+    this.resume([]);
+    p.yaw = p.pitch = 0;
+  }
+
   /** Gives the player these cards. They count at once, with full health, also for somebody who lies there: that one is back at the start. */
   deal(cards: CardId[]): void {
     const [p] = this.players;
@@ -138,6 +167,12 @@ export class RangePlay extends LocalPlay {
   declare readonly match: RangeMatch;
   /** While the player chooses cards, nobody shoots at them. */
   quiet = false;
+  /** Null when it does not run. */
+  training: Training | null = null;
+  /** In the training: the next shot comes in a moment and can be blocked. */
+  warns = false;
+  /** The cards of before the training, until they are back. */
+  private own: CardId[] = [];
   /** For how many steps the player has been on the mat. */
   private waited = 0;
   /** Whether the button is still held since a knock-out. Until it is let go, the gun rests, or a shot at the own feet would go on and on. */
@@ -167,7 +202,35 @@ export class RangePlay extends LocalPlay {
     }), { clock } = this.match;
     for (const e of events) if (e.type === 'hit' && e.by === this.me && e.id !== this.me) this.hits.push([clock, e.damage, e.id === FAR_ONE]);
     this.hits = this.hits.filter(([at]) => (clock - at) * DT < MEASURE);
+    if (this.training) this.teach(this.training, events);
     return events;
+  }
+
+  /** Starts the training from its first step, also when it runs already. */
+  train(): void {
+    if (!this.training || this.training.over) this.own = this.cards;
+    this.training = new Training();
+    this.warns = false;
+    this.match.restart();
+  }
+
+  /** Ends the training at any time. The cards of before come back. */
+  endTraining(): void {
+    if (this.training && !this.training.over) this.match.resume(this.own);
+    this.training = null;
+    this.warns = false;
+  }
+
+  private teach(training: Training, events: GameEvent[]): void {
+    const { match } = this, [me] = match.players;
+    if (training.next(match, events)) {
+      if (training.tasks.includes('pick')) match.offer();
+      else if (training.over) { if (this.own.length) match.deal(this.own); } // whoever had none keeps the new card
+      else if (!training.tasks.length) this.training = null;
+    }
+    const left = (FIRST_SHOT - (this.waited % SHOT_STEPS) + SHOT_STEPS) % SHOT_STEPS;
+    if (left === WARN) this.warns = me.blockCd <= 0; // while the shield loads, pressing would do nothing
+    this.warns &&= !!this.waited && !!left && left <= WARN && me.blockCd <= 0 && training.tasks.includes('block');
   }
 
   get cards(): CardId[] { return this.match.players[this.me].cards; }
