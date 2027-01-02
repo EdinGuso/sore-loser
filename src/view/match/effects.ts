@@ -13,6 +13,7 @@ export class Effects extends Particles {
    * the first particle since the shot, so that stripes and waves go on. near: with everything, otherwise plain.
    */
   trail(from: V3, to: V3, count: number, size: number, only: Color | null, { colors, patterns, power }: Style, way: number, near: boolean): void {
+    if (this.trailLeft <= 0) return;
     const grown = Math.min(1, power / 12), h = this.calm || !near ? 0 : Math.min(1, this.heat * 0.7 + grown * 0.6), dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, l = Math.hypot(dx, dy, dz) || 1;
     for (let i = 1; i <= count && this.trailLeft > 0; i++) {
       const f = i / count, p = { x: from.x + dx * f, y: from.y + dy * f, z: from.z + dz * f }, k = way + i;
