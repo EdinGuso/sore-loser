@@ -132,7 +132,7 @@ export class Grid {
   }
 
   /**
-   * Takes away the places on broken floors, opens broken walls, and looks for jumps across the hole or down through it. shortcut: nobody jumps through a broken wall,
+   * Takes away the places on broken floors, opens broken walls, and looks for jumps across the hole or down through it. shortcut: through a broken wall, bots jump only from right beside it,
    * because to search all ways again takes too long for the middle of a fight. Without a way, bots go straight on and find that out themselves.
    */
   leaveOut(panes: Panes): void {
@@ -155,9 +155,9 @@ export class Grid {
     gone.forEach((g, t) => {
       if (g && !old[t]) for (const l of this.into.subarray(this.first[t], this.first[t + 1])) { const f = this.from[l]; if (l < this.to.length && this.how[l] < PAD && !gone[f]) again.add(f * 9 + side(this.x[f], this.x[t]) * 3 + side(this.z[f], this.z[t]) + 4); }
     });
-    const near = this.half + 1.05; // the last places before the glass, for a body of any size
+    const near = this.half + 1.05; // the last places before the glass, for a body of any size. Below it, as far as two jumps reach
     for (const { min, max } of open) this.x.forEach((x, i) => {
-      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 1 && x > min.x - near && x < max.x + near && this.z[i] > min.z - near && this.z[i] < max.z + near) this.through(i);
+      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 3.3 && x > min.x - near && x < max.x + near && this.z[i] > min.z - near && this.z[i] < max.z + near) { this.through(i); this.walks(i, this.arena); }
     });
     for (const a of again) { const d = a % 9; this.walks((a - d) / 9, this.arena, [[Math.floor(d / 3) - 1, (d % 3) - 1]]); }
     this.sort();
