@@ -13,7 +13,7 @@ import { view, hud, range, sound, settings } from './setup.ts';
 import { input } from './controls.ts';
 import { mode, showPause } from './screens.ts';
 import { lobby, options, showLobby } from './lobby-screen.ts';
-import { rename, updatePhase } from './loop.ts';
+import { rename, showRate, updatePhase } from './loop.ts';
 
 // ---------- Personal settings ----------
 /** Volume and mouse are in the pause too. */
@@ -58,6 +58,7 @@ function setLanguage(to: Language): void {
   writePage();
   applySettings();
   showLanguage();
+  showRate();
   options.build();
   if (mode === 'lobby') showLobby();
   if (mode !== 'paused') return;

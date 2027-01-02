@@ -139,6 +139,10 @@ export function updatePhase(again = false): void {
 /** What the key F shows. It always counts, or it would know nothing at first. */
 export const rate = new FrameRate();
 let clock = 0, last = performance.now(), acc = 0, told = 0;
+export function showRate(): void {
+  const { fps, low } = rate.read();
+  $('fps').textContent = t('{fps} fps | 1% low {low}', { fps: fps ?? '-', low: low ?? '-' }) + (link?.ping ? ` | ping ${link.ping} ms` : '');
+}
 export function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = Math.min(0.1, (now - last) / 1000);
@@ -146,8 +150,7 @@ export function frame(now: number): void {
   last = now;
   if (now - told >= 500) {
     told = now;
-    const { fps, low } = rate.read();
-    $('fps').textContent = t('{fps} fps | 1% low {low}', { fps, low: low ?? '-' }) + (link?.ping ? ` | ping ${link.ping} ms` : '');
+    showRate();
   }
   if (!document.hidden && real < 0.1) view.watchSpeed(real);
 
