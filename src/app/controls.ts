@@ -30,7 +30,7 @@ export const input = new Input($<HTMLCanvasElement>('view'), {
     if (key === 'KeyF' && !e.repeat) { $('fps').hidden = !$('fps').hidden; return true; }
     if (key === 'Escape' && goBack()) return true;
     if (mode !== 'play') return false;
-    if (key === 'Tab' && range.play) { e.preventDefault(); if (!e.repeat) openShelf(!range.open); return true; }
+    if (key === 'Tab' && range.play && !picking()) { e.preventDefault(); if (!e.repeat && !range.learning) openShelf(!range.open); return true; }
     if (range.open && range.go(key)) { e.preventDefault(); return true; }
     // Not to the next button of the page: that is none, so the focus would leave the window, and the match would pause.
     if (key === 'Tab' && picking()) { e.preventDefault(); pick.next(e.shiftKey ? -1 : 1); return true; }
