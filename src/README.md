@@ -35,7 +35,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | --- | --- |
 | `src/sim/config.ts` | Speed, jump, gun, block, fall and bot values, and the numbers of special cards (`POWER`) |
 | `src/sim/rules.ts` | Options of a match, and the fun modifiers |
-| `src/sim/mechanics.ts` | Lift pads, belts, light air, glass and everything that moves |
+| `src/sim/mechanics.ts` | Lift pads, belts, light air, glass, everything that moves, and whether a place is above a block |
 | `src/sim/math.ts` | Vectors, random numbers, and `sin` and the like that give the same in every browser |
 | `src/sim/arenas/` | Arena layouts, colours, team sizes and a short text for people who choose, one file for each theme. `arenas.ts` has their order |
 | `src/sim/cards/kinds.ts`, `src/sim/cards/cards.ts` | All cards as data, and how they add up: what everybody starts with, and the few limits that are left |
@@ -109,7 +109,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/app/frame-rate.ts` | What the display behind F counts |
 | `src/app/screens.ts` | Moves between the screens, the pause, the full screen |
 | `src/app/lobby-screen.ts` | The lobby, and the way into a game and out of it |
-| `src/app/controls.ts`, `src/app/settings-panel.ts` | What the keys do, and the personal settings with the language |
+| `src/app/controls.ts`, `src/app/settings-panel.ts` | What the keys do and who holds the mouse, and the personal settings with the language |
 | `src/app/net.ts` | Codes and connections between the browsers, and how much a guest may send |
 | `src/app/input.ts`, `src/app/settings.ts` | Reads keyboard and mouse, and what the browser remembers |
 | `src/sound/audio.ts` | What is heard of everything that happens in a match, how loud and from where |

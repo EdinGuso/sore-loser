@@ -29,10 +29,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - Small extras from the design: titles for builds, the camera turning to the winner.
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
-- Left over from the clean-up, to be taken when it helps:
-  - Describe only one side of an arena and turn it for the other.
-  - Names for questions that the rules ask again and again, such as whether a place is above a block.
-  - One place that decides who holds the mouse.
+- Left over from the clean-up, to be taken when it helps: describe only one side of an arena and turn it for the other.
 
 ## Known bugs
 The most noticeable first.
