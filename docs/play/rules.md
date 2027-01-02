@@ -2,7 +2,7 @@
 
 - Two won fights are a round. The loser of a round picks one of three cards. Cards stack without an end: every percentage counts from what you already have, so +100% always doubles it, and hardly any value has a limit.
 - Before every fight, the camera shows the arena from above for 5 seconds, with its name and what is special there. Nobody can move yet. Then it flies down to you during the 3, 2, 1. With calm effects it stands still.
-- There are 59 kinds of cards in four tiers. Some come in several tiers with other numbers, which makes 75 cards: 20 common, 30 rare, 15 epic and 10 legendary. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
+- There are 59 kinds of cards in four tiers. Some come in several tiers with other numbers, which makes 75 cards: 20 common, 29 rare, 16 epic and 10 legendary. From 2 rounds behind, better cards get more likely, and after two offers without an epic card the next one has one.
 - A card is only offered when it does something for you, and when its downside still costs you something. One of the three leans towards what you already have.
 - Every card changes how you look: hats pile up, things hang on your back, the gun grows. Certain pairs of cards have a surprise.
 - First to 5 rounds wins.
@@ -29,19 +29,22 @@ In teams:
 
 Every card does its own part, also beside others. What a card does stands on its ticket, and this is what happens when several meet:
 
-- At every wall, a bullet first leaves all that it has: the blast of Boom, the slime of Clingy, the five small ones of Family Pack. Then it bounces on with Rubber Rounds, or flies home with Boomerang Tax. Each wall gets the full blast. On its way home it leaves only the blast. Bouncy walls do not count, and neither does cover that a bullet only goes through.
+- At every wall, a bullet first leaves all that it has: the blast of Boom, the slime of Clingy, the three small ones of Family Pack. Then it bounces on with Rubber Rounds, or flies home with Boomerang Tax. Each wall gets the full blast. On its way home it leaves only the blast. Bouncy walls do not count.
 - The outer walls of Occupied and Hourglass go on unseen above their tiles and their glass, so that nobody falls out. No slime sticks there, everything else does what it does at a wall.
 - The small ones of Family Pack explode, stick and steer when your bullets do, with Boom, Clingy and Seeker. Each of them does each of it only once: as slime it stays where it is, and after a blast it goes on without one. Their blasts push only 30% as hard.
-- At cover and glass, Rubber Rounds and Through and Through both work: one bullet goes through, and a second one bounces off.
+- Through and Through goes through two things, and behind each one it has 20% less damage. Those are people, cover, glass, everything else that stands up and is not thicker than 6 m, and floors up to 2 m thick with room below, from above and from below. Small things such as a domino are open from above too. The ground and the outer walls stop a bullet, and bouncy walls throw it back. Behind what was under your crosshair, a thing or a person, it flies on along the line of the crosshair.
+- At each thing that it goes through, such a bullet leaves its blast, its slime and its small ones, as at a wall, and flies on. So a blast can hit you when you shoot through the wall right before you. At people it leaves only the blast. Where two blocks touch, the side that nobody can see counts as one of the two things, but nothing is left there.
+- With Rubber Rounds and Through and Through, one bullet goes through and a second one bounces off. Then only the second one leaves the blast, the slime and the small ones.
 - Blasts, slime, the burst of Vacuum Cleaner and the small ones of Family Pack are your hits, as a bullet is: for Vampire, Cold Feet, Highlighter, Personal Space, Loyalty Card, Spicy Rounds and One and Done, once for each enemy. What helps you from the side is not: Unpaid Intern, the ring of Clearance Sale, kept bullets, pianos, and what you do by block, run or landing.
 - Late Bloomer makes stronger whatever the bullet leaves, as much as the bullet has grown by then. Slime does not grow while it waits.
 - Blank Cheque: an empty gun always reloads, and until it is done every shot costs 2 health, down to 10. A gun that still has bullets never costs health.
-- One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger, and a faster gun reloads faster, down to the time between two shots. With Loyalty Card a hit loads two bullets.
+- One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger. Only cards for the reload make the reload shorter, a faster gun does not, and it never gets shorter than the time between two shots. With Loyalty Card a hit loads two bullets.
 - Keep the Change: kept bullets fly as your own shots do, with Slow News, Seeker, Pep Talk and the like, but they do not explode, stick or bounce.
 - Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. With Do Not Disturb, an enemy whom the block has thrown also flies on, away from you.
 - Rush Hour slows only what flies, not slime, an open Vacuum Cleaner or an echo that waits.
-- One and Done with Blank Cheque: the shots that cost health are as strong as the others.
-- Last Word: the last bullet does half a shot more for each bullet that fits into the gun, 4 times the damage with 6, and is 3 times as large. Every further copy multiplies the damage again, not the size. With One and Done every shot is the last one: 1.5 times the damage, and 3 times as large.
+- One and Done with Blank Cheque: the shots that cost health are as strong as the loaded one, but without Last Word. Whoever hits with one of them has a loaded gun at once.
+- Last Word: the last bullet does half a shot more for each bullet that fits into the gun, 4 times the damage with 6, and is 3 times as large. Every further copy multiplies the damage again, not the size. With room for only one bullet, as with One and Done, every loaded bullet is the last one: 1.5 times the damage, and 3 times as large. Shots that cost health with Blank Cheque never are.
+- Last Word with Loyalty Card: a bullet that comes back into an empty gun is a normal one, until the gun has reloaded. With room for only one bullet it is a last one, too.
 
 ## Try the cards
 

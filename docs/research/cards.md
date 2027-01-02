@@ -243,7 +243,7 @@ changes nothing. The design expects 50 to 62% for a common card, 51 to 68% rare,
 | Do Not Disturb | rare | A block throws enemies within 5 m away and costs them 12 health, unless they block too. -20% block cooldown | 51.2% |
 | Spicy Rounds | rare | A hit burns for 50% more damage over 3 s. A block puts it out | 52.4% |
 | Power Nap | rare | Stand still for 1 s: heal 12 per second, up to 50 per fight | 52.1% |
-| Family Pack | epic | 3 small bullets fly off at a wall, each with 50% damage, 5 since 0.38.0. +20% damage | 53.5% |
+| Family Pack | epic, rare today | 3 small bullets fly off at a wall, each with 50% damage, for a while 5, from 0.38.0 on. +20% damage | 53.5% |
 | Clingy | epic | Slime stays on a wall for 4 s and explodes within 2.2 m of an enemy | 60.9% |
 | Keep the Change | epic | Blocked bullets also fly out with the next shot. -35% block cooldown | 55.1% |
 | Echo Chamber | epic | Every shot comes again after 0.5 s from the same place, with 50% damage | 58.7% |
