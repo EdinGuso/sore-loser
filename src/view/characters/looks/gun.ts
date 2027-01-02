@@ -96,7 +96,7 @@ export const GUN_LOOKS = {
     const shine = w.add(w.gun, 'tube', [w.width * 1.7, 0.5, w.width * 1.7], [0, 0, -0.1], { turn: [PI / 2, 0, 0], color: GOLD, glow: 1.6 });
     w.moves.push((s) => {
       hang.rotation.x = -s.speed * 0.5 + sin(s.time * 3) * 0.08;
-      shine.visible = s.p.ammo === 1 && s.p.reloadT <= 0;
+      shine.visible = s.p.ammo === 1 && s.p.reloadT <= 0 && (!s.p.fx.again || s.p.stats.ammo === 1);
       if (shine.visible) w.gun.position.x += sin(s.time * 70) * 0.012;
     });
   },

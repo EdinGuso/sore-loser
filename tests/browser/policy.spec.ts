@@ -1,6 +1,7 @@
 // The content policy of the published page, made in vite.config.ts.
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { shoot } from './page.ts';
 
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
 
@@ -31,7 +32,7 @@ test('the published page may do everything that the game does', { tag: '@others'
   await Promise.all([page.waitForEvent('download'), page.keyboard.press('F8')]);
   await page.evaluate(`dispatchEvent(new Event('blur'))`);
   await page.click('#quit');
-  await page.click('#toRange');
+  await shoot(page);
   await expect(page.locator('#range')).toBeVisible();
   expect(all).toEqual([]);
 });

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { BODY, POWER } from '../../sim/config.ts';
 import { CARDS } from '../../sim/cards/cards.ts';
 import type { CardId, Family, Stats } from '../../sim/cards/cards.ts';
+import { segBoxes } from '../../sim/math.ts';
+import type { Box } from '../../sim/math.ts';
 import type { Player } from '../../sim/match/match.ts';
 import type { Copy, Crowd, Piece } from './crowd.ts';
 import { head } from './heads.ts';
@@ -156,8 +158,8 @@ export class Character {
     return added.length > 0;
   }
 
-  /** foe: where the nearest opponent stands. known: whether a mark on this player shows through walls. low: how much lower the helper floats. */
-  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean, low = 0): void {
+  /** foe: where the nearest opponent stands. known: whether a mark on this player shows through walls. low: how much lower the helper floats. boxes: what the gun cannot go through. */
+  update(p: Player, pos: THREE.Vector3, yaw: number, pitch: number, dt: number, time: number, camera: THREE.Camera, foe: THREE.Vector3 | null, known: boolean, low = 0, boxes: Box[] = []): void {
     const size = p.stats.size, w = this.wear, ghost = p.fx.ghost > 0;
     this.time = time;
     this.root.visible = p.alive;
@@ -259,6 +261,18 @@ export class Character {
     for (const move of w.moves) move(now);
     this.rig.updateMatrixWorld(true);
     w.tip.getWorldPosition(this.muzzle);
+    this.drawBack(boxes);
+  }
+
+  /** Right at a wall the gun slides back. Or it comes out of a thin one, with the flash, and shows who stands behind it. */
+  private drawBack(boxes: Box[]): void {
+    const { gun, tip } = this.wear, middle = this.rig.localToWorld(new THREE.Vector3(0, 0.88, 0)), from = gun.getWorldPosition(new THREE.Vector3()).sub(middle);
+    const end = tip.localToWorld(new THREE.Vector3(0, 0, tip.children.length ? -0.4 : -0.1)).sub(middle), hit = segBoxes(middle, end, boxes); // some cards put things on the tip
+    if (!hit) return;
+    const { x, y, z } = hit.n, n = new THREE.Vector3(x, y, z), start = from.dot(n) / end.dot(n); // how much of the way into the wall the gun begins
+    if (start < 1) gun.translateZ((1 - Math.max(-0.5, (hit.t - start) / (1 - start))) * end.distanceTo(from) / this.rig.scale.x);
+    gun.updateMatrixWorld(true);
+    tip.getWorldPosition(this.muzzle);
   }
 
   /** Hands the crowd copies of this character, which itself has to be in the middle of the world. */

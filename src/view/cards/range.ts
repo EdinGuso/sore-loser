@@ -1,22 +1,30 @@
 import { CARDS, TIERS } from '../../sim/cards/cards.ts';
 import type { CardId } from '../../sim/cards/cards.ts';
+import type { Why } from '../../sim/cards/offer.ts';
 import type { GameEvent } from '../../sim/match/match.ts';
 import type { V3 } from '../../sim/math.ts';
 import { RANGE_CARDS } from '../../sim/match/range.ts';
 import type { RangePlay } from '../../sim/match/range.ts';
 import { cardName, t } from '../../words/words.ts';
+import type { Plain } from '../../words/words.ts';
 import { whole } from './chips.ts';
 import { $, button, draw, fitting, make } from '../hud/hud.ts';
 import { cut, fillReceipts, onTicket, reachReceipts, read, receiptAt, unfold } from './pick.ts';
 import { picture } from './pictures.ts';
+import { TrainingScreen } from './training.ts';
 import { symbol } from '../symbols.ts';
 import { shared } from '../arenas/surfaces.ts';
+import type { Hud } from '../hud/hud.ts';
+import type { Sound } from '../../sound/audio.ts';
 import './range.css';
 
 /** Milliseconds. Hits on the same dummy that come so close together are one number, or nobody could read them. */
 const TOGETHER = 150;
 /** The next numbers stand beside each other, and none lower than the first, where the dummy is. In parts of the size of a number. */
 const BESIDE = [[0, 0], [-1.6, -0.3], [1.6, -0.3], [0, -1.1], [-1.6, -1.4], [1.6, -1.4]];
+
+/** Why a card is grey. */
+const WHY: Record<Why, Plain> = { have: 'You have it already', room: 'One shot has no room for more', little: 'It would hardly change anything', free: 'One downside would cost you nothing' };
 
 /** The shooting range on screen: damage, receipts, and the drawer with all cards. */
 export class RangeScreen {
@@ -30,8 +38,14 @@ export class RangeScreen {
   /** When each player was last seen going down. */
   private outAt: number[] = [];
   private shown = 0;
+  /** The cards on the screen. */
+  private dealt = '';
+  private signs: TrainingScreen;
+  /** Somebody has done the last step of the training. */
+  onDone = (): void => {};
 
-  constructor() {
+  constructor(hud: Hud, sound: Sound) {
+    this.signs = new TrainingScreen(hud, sound);
     $('shelf').append(...TIERS.map((tier) => make('div', tier, '', ...RANGE_CARDS.filter((id) => CARDS[id].tier === tier).map((id) => this.card(id, () => this.change(() => this.play!.take(id)))))));
     reachReceipts($('range'));
     $('range').addEventListener('mousemove', (e) => {
@@ -46,6 +60,8 @@ export class RangeScreen {
   }
 
   get open(): boolean { return !!this.play && !$('shelf').hidden; }
+  /** While the training runs, the drawer stays closed. */
+  get learning(): boolean { const training = this.play?.training; return !!training && !training.over; }
 
   /** Call when a match is put on screen. null: it is not the range. */
   setup(play: RangePlay | null): void {
@@ -54,6 +70,7 @@ export class RangeScreen {
     document.body.classList.toggle('range', !!play);
     $('hits').replaceChildren();
     this.numbers.clear();
+    this.signs.reset();
     this.toggle(false);
     if (play) this.showCards();
   }
@@ -80,12 +97,12 @@ export class RangeScreen {
     const { cards } = this.play!, own = $('rangeOwn'), focused = own.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.card : undefined;
     const count = (id: CardId): number => cards.filter((c) => c === id).length, badge = (id: CardId): HTMLElement[] => (count(id) > 1 ? [make('b', '', `x${count(id)}`)] : []);
     for (const b of $('shelf').querySelectorAll<HTMLElement>('[data-card]')) {
-      const id = b.dataset.card as CardId, n = count(id), full = !this.play!.fits(id);
+      const id = b.dataset.card as CardId, n = count(id), why = this.play!.whyNot(id);
       b.querySelector('b')?.remove();
       if (n) b.append(make('b', '', `x${n}`));
-      b.classList.toggle('full', full);
-      b.ariaDisabled = String(full);
-      b.ariaLabel = `${read(id)}. ${full ? t('You have {n}, no more', { n }) : t('You have {n}', { n })}`;
+      b.classList.toggle('full', !!why);
+      b.ariaDisabled = String(!!why);
+      b.ariaLabel = [read(id), ...(why === 'have' ? [] : [t('You have {n}', { n })]), ...(why ? [t(WHY[why])] : [])].join('. ');
     }
     const kinds = [...new Set(cards)], clear = button('round out', symbol('cross'), () => this.change(() => this.play!.drop()), t('Take all off'));
     own.style.setProperty('--size', fitting(kinds.length, this.open ? 100_000 : 48_000, 62));
@@ -97,6 +114,7 @@ export class RangeScreen {
     }), ...(this.open && kinds.length ? [clear] : []));
     if (focused) (own.querySelector<HTMLElement>(`[data-card="${focused}"]`) ?? own.querySelector<HTMLElement>('button') ?? $('shelf').querySelector<HTMLElement>('button'))?.focus();
     if (this.own && !cards.includes(this.pointed!)) this.pointed = null; // the last one is off
+    this.dealt = cards.join();
     this.showPointed();
   }
 
@@ -111,13 +129,14 @@ export class RangeScreen {
   /** The card with its words above the drawer, and what one more of it would change. */
   private showPointed(): void {
     if (!this.play) return;
-    const { pointed: id, play } = this, box = $('rangeLook');
-    fillReceipts($('range'), play.match, play.me, id && !this.own && play.fits(id) ? id : undefined);
+    const { pointed: id, play } = this, box = $('rangeLook'), why = id && !this.own ? play.whyNot(id) : null;
+    fillReceipts($('range'), play.match, play.me, id && !this.own && !why ? id : undefined);
     for (const b of $('shelf').querySelectorAll<HTMLElement>('[data-card]')) b.classList.toggle('at', b.dataset.card === id);
     box.replaceChildren();
     const from = id && $('shelf').querySelector(`[data-card="${id}"]`);
     if (!from) return;
     const ticket = draw('div', `ticket on ${CARDS[id].tier}`, onTicket(id));
+    if (why) ticket.append(make('span', 'why', t(WHY[why])));
     box.append(ticket);
     // Above the own cards, as near to its place as the receipts allow.
     const { clientWidth: wide } = $('range'), ui = $('range').getBoundingClientRect().width / wide, r = from.getBoundingClientRect(), { offsetWidth: w, offsetHeight: h } = box, bottom = $('rangeOwn').getBoundingClientRect().top / ui - 22;
@@ -171,7 +190,17 @@ export class RangeScreen {
   /** Call once per picture. */
   update(): void {
     shared.mat.value = Number(!!this.play?.match.onMat);
+    const word = t(this.play?.training ? 'end' : 'training'), sign = $('rangeTrain').querySelector('b')!;
+    if (sign.textContent !== word) sign.textContent = word;
     const text = this.play ? whole(Math.round(this.play.perSecond)) : '', box = $('dps').querySelector('b')!;
     if (box.textContent !== text) box.textContent = text;
+    if (!this.play) return;
+    if (this.play.cards.join() !== this.dealt) this.showCards(); // the training takes and gives some
+    if (this.signs.update(this.play)) this.onDone();
+    $('range').classList.toggle('learning', this.learning);
+    $('range').classList.toggle('bare', this.learning && !this.play.cards.length);
   }
+
+  /** Puts the arrow of the training at its goal. to: see View.pointer. */
+  lead(to: (p: V3) => { x: number; y: number; turn: number }): void { if (this.play) this.signs.point(this.play, to); }
 }

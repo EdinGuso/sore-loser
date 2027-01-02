@@ -12,6 +12,7 @@ import type { Hud } from '../hud/hud.ts';
 import { lookAt } from '../menus/look.ts';
 import { picture } from './pictures.ts';
 import { symbol } from '../symbols.ts';
+import { PICK_KEYS } from './training.ts';
 import { inWords, valuesOf } from './values.ts';
 import './pick.css';
 import { reachReceipts, unfold, receiptAt, fillReceipts, onTicket, read, effects, cut } from './tickets.ts';
@@ -85,7 +86,7 @@ export class PickScreen {
     // What is special about this pick, as symbols at the side.
     const info: [string, string, string][] = [];
     if (!mine && m.picks.length === 1) info.push([symbol('cards'), names[first.id], t('picks a card')]);
-    if (mine && m.opening) info.push([symbol('cards'), `${m.opened + 1} / ${m.rules.startCards}`, t('Starting cards')]);
+    if (mine && m.opening) info.push(m.rules.startCards ? [symbol('cards'), `${m.opened + 1} / ${m.rules.startCards}`, t('Starting cards')] : [PICK_KEYS, t('PICK A CARD'), '']); // without any it is the training
     if (oddsStep(behind) && m.rules.quality) info.push([symbol('star'), t('better cards'), t('{n} rounds behind: better cards', { n: behind })]);
     $('pickInfo').replaceChildren(...info.map(([sign, text, title]) => { const e = draw('span', '', sign, make('b', '', text), make('span', 'hush', title)); e.title = title; return e; }));
     $('rays').replaceChildren();

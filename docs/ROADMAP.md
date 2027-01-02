@@ -3,9 +3,8 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to docs/CHANGELOG.md, numbers and sources to docs/research/.
 
 ## Next
-1. Explore a better way to teach new players the game. A mouse on the shield shows how to block until somebody has done it once, but the owner feels that there is something better than a sign. Not together with the introduction of an arena, because both at once is confusing.
-2. Raise the limit of bullets in the air, today 140 for each player, as far as speed and network allow. First send less: guests can work out flying bullets by themselves.
-3. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+1. Raise the limit of bullets in the air, today 140 for each player, as far as speed and network allow. First send less: guests can work out flying bullets by themselves.
+2. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
@@ -16,7 +15,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - Choose the colours of the teams. Today the own team is always orange.
 - Old arenas with a twist: variants with a real change, and not only other colours.
 - Two more ideas for arenas: a paper theatre where shots tear holes and one sees only shadows, and a meadow where walking sheep are the only cover.
-- Watch in real matches, because bots cannot tell: epic Big Shot (two of them knock out somebody with 100 health in one hit), Umbrella Policy (in most of the strongest builds), Scatterbrain with Umbrella Policy, Excuse Me with Scatterbrain (154 damage a touch with two epic ones), Cold Feet (three copies leave 34% of the speed), giants, long matches now that percentages multiply, Seeker, One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), all block cards together, Rush Hour, Blank Cheque with Vampire, two Tactical Retreats (somebody can stay in the air for good), and in 4 against 4 whether the losing team catches up too easily. Clingy with rare Rubber Rounds, also with Boom, Late Bloomer or Sore Loser: models of people who aim badly win 69 to 86% one against one. First knobs are in `src/sim/cards/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research/.
+- Watch in real matches, because bots cannot tell: epic Big Shot (two of them knock out somebody with 100 health in one hit), Umbrella Policy (in most of the strongest builds), Scatterbrain with Umbrella Policy, Excuse Me with Scatterbrain (154 damage a touch with two epic ones), Cold Feet (three copies leave 34% of the speed), giants, long matches now that percentages multiply, Seeker, One and Done with Big Shot, Glass Jaw or Straight Answer (one hit wins), all block cards together, Rush Hour, Blank Cheque with Vampire, and in 4 against 4 whether the losing team catches up too easily. Clingy with rare Rubber Rounds, also with Boom, Late Bloomer or Sore Loser: models of people who aim badly win 69 to 86% one against one. First knobs are in `src/sim/cards/cards.ts` and in `POWER` in `src/sim/config.ts`. Numbers are in docs/research/.
 - Ask after some evenings whether cards for jumps still annoy with Frequent Flyer, or three epic Spring Chickens: with them somebody can still live on the energy field. Numbers are in docs/research/balance.md. (found 2027-01-01)
 - Watch among the new cards: Do Not Disturb and Clearance Sale (people can push off edges and choose the moment, bots do not), Vacuum Cleaner with a high
   fire rate, Clingy at narrow places, Echo Chamber with One and Done. And Special Delivery: whether the 0.65 seconds in which its piano hangs are enough for people to get away or block, also below low roofs.
@@ -37,7 +36,6 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Known bugs
 The most noticeable first.
-- Whoever is knocked off the back of a mountain in Ski Lift often does not get back up: the edge is at 6 m, and the energy field throws only up to 3.7 m. Of all falls in this arena, 26% were deadly for bots and 53% for a model of a person, nearly all at the two back edges. (found 2027-01-01)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
 - In Flying Trapeze and Walk the Plank the player with delay has an advantage: with 150 ms a guest won 57% of the fights between two equal bots, without delay both are even. In Thin Ice at two against two it is smaller: guests with 150 ms won 52 to 54%. (found 2026-12-31)
@@ -46,10 +44,6 @@ The most noticeable first.
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - In real fights one against one, a guest sees up to a tenth fewer explosions than the host. The cause is not known, and it was so before 0.37.0, too. (found 2027-01-01)
-- When two players with Switcheroo both block, they change places twice and stand where they began. Rare. (found 2027-01-01)
-- Bots that fall off beyond the two ends of Snack Machine often do not find back around the side wall: 41 to 56% of those falls are deadly. In fights hardly anybody gets there. (found 2027-01-01)
-- The way search of bots counts a rise above 1.9 m as a high jump without room for rounding (`rise > 1.9 / air` in `src/sim/bots/grid.ts`). So an arena that is moved up or down as a whole can change the ways of bots. (found 2027-01-01)
 - With a delay of 100 ms or more, the small bullets of Family Pack jump half a metre once on the screen of a guest. (found 2027-01-01)
 - In many arenas the energy field can still throw somebody against a platform from below, in gaps between platforms. Rare, and each place needs its own mend. (found 2027-01-01)
 - Bots of 240% size and more hardly ever get back up after a fall in the large Bad Neighbours: 92% of those falls are deadly. (found 2027-01-01)
-- Bots walk around single broken crates in Overpacked, on 8 to 10% of their ways. Harmless. (found 2027-01-01)

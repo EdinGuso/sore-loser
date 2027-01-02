@@ -71,6 +71,7 @@ export const POWER = {
   oneDamage: 3.2, oneMore: 0.07, // more: for each bullet that other cards add, because the gun has no room for them
   bloomMore: 2, // for each second of the flight
   pierceDamage: 0.8,
+  pierceSide: 6.05, pierceFloor: 2.1, pierceRoom: 1.5, pierceWalls: 100, // thickest floor from the side (6 m), also the widest from above, and the thickest from above or below. room: free air below such a floor. walls: whatever is higher stands around a room, see opens in bullets.ts
   backAfter: 0.7, backDamage: 1.3, backCatch: 1.6,
   chillTime: 1.2, chillSlow: 0.3,
   markTime: 3, markMore: 0.5, markTeam: 0.2,
@@ -81,7 +82,7 @@ export const POWER = {
   wrapFrom: 10, wrapDamage: 0.6, // smallest damage that counts as a hit, and what is left of it
   moodBelow: 0.5, moodMore: 0.4, // half of these bonuses is for the speed: Bad Mood, Victory Lap, Early Bird
   lapHeal: 30, lapMore: 0.3,
-  retreatMore: 0.35, // speed
+  retreatMore: 0.55, // speed
   ghostTime: 3.5, ghostBack: 0.25, // back: the part of the health that whoever knocks somebody out as a ghost comes back with
   angleEvery: 8,
   rushReach: 6, rushSpeed: 0.45,
@@ -92,7 +93,7 @@ export const POWER = {
   burnTime: 3, burnTicks: 3, // the damage of a burn comes in so many parts
   napAfter: 1, napHeal: 0.24, // seconds without moving, then the part of all it can heal that comes per second
   packDamage: 0.5, packSpread: 0.6,
-  packPush: 0.3, // part of the push of a blast that those of small ones have. With all of it, five at the foot of a wall threw people 23 m high
+  packPush: 0.3, // part of the push of a blast that those of small ones have. With all of it, three at the foot of a wall throw people up to 20 m high
   clingTime: 4, clingNear: 2.2, clingBlast: 2.6, clingDamage: 1.6,
   echoAfter: 0.5,
   ramFrom: 7, ramEvery: 0.8, ramPush: 20, ramDamage: 1.4,

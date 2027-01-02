@@ -259,26 +259,6 @@ test('whoever comes by a link is warned about the flashes too, and can open the 
   await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
 });
 
-test('a guest has the mouse on the shield too, until a block of their own and not of the bot that helps out', async ({ page, browser }) => {
-  await host(page);
-  await page.evaluate('game.lobby.setOptions({ arenas: ["Crossing"], timeLimit: 0, bots: 0 })');
-  const mia = await guest(browser, page), hint = mia.locator('#shield .hint');
-  await mia.click('#joinGo');
-  await mia.click('#ready');
-  await page.click('#go');
-  await mia.waitForFunction('game.mode === "play" && game.match.phase === "fight"');
-  await page.evaluate('for (const p of game.match.players) p.hp = 1e6');
-  await expect(hint).toBeVisible();
-  // As if the host's bot had taken over for a moment.
-  await mia.evaluate('{ const { play } = game.lobby, refresh = play.refresh.bind(play); play.refresh = (dt) => { const e = refresh(dt); window.told ||= e.some((x) => x.type === "block" && x.id === 1); return e; }; }');
-  await page.evaluate('{ const m = game.match, step = m.step.bind(m); m.step = (cmds) => { cmds[1].block = !window.blocked; step(cmds); window.blocked ||= m.players[1].blockT > 0; }; }');
-  await mia.waitForFunction('!!window.told && document.querySelector("#shield").classList.contains("ready")');
-  await expect(hint).toBeVisible();
-  await mia.keyboard.press('KeyE');
-  await expect(hint).toHaveCount(0);
-  expect(await mia.evaluate('JSON.parse(localStorage["sore-loser"]).hasBlocked')).toBe(true);
-});
-
 // Bug (2026-12-31): the page went on thinking that it waits on the bench. And with one round it said "1 rounds to win".
 test('whoever came during a match does not read after AGAIN that the match is over', async ({ page, browser }) => {
   await host(page);

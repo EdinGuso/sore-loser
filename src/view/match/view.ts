@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Arena } from '../../sim/arenas/arenas.ts';
 import type { CardId } from '../../sim/cards/cards.ts';
 import { BODY, DT, POWER, ROUND } from '../../sim/config.ts';
-import { segBoxes, v3 } from '../../sim/math.ts';
+import { add, scale, segBoxes, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
 import { MODE } from '../../sim/match/match.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
@@ -54,7 +54,7 @@ export class View {
   private fpGun = new THREE.Object3D(); // the place of the gun in first person, seen from the camera
   private dealt = ''; // the cards of everybody when these were worked out
   private cards: CardId[][] = [];
-  private spots: THREE.Vector3[] = []; // where the feet of the players are drawn
+  spots: THREE.Vector3[] = []; // where the feet of the players are drawn
   private teams: number[] = [];
   /** Which player is sitting at this screen. */
   me = 0;
@@ -306,16 +306,18 @@ export class View {
     else this.lens.place(m, m.players[this.watch], this.spots[this.watch], { own: this.watch === this.me, rise: this.chars[this.watch].rise, radius: this.world.arena.radius, shake: this.fx.trauma ** 2, calm: this.fx.calm }, realDt, time);
     this.camera.updateMatrixWorld();
 
+    let unseen = false; // whether the camera is in or too close to the one it follows
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
       const hide = !menu && (p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && covers(this.camera.position, spot, p.stats.size));
+      if (p.id === this.watch) unseen = hide;
       let foe: THREE.Vector3 | null = null;
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
       const char = this.chars[p.id], high = 1.82 + char.rise; // where the helper is drawn
       char.followed = !menu && p.id === this.watch && !this.lens.air && !this.lens.paradeT;
-      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team, p.stats.moon ? high - moonUp(m, p, high) : 0);
+      char.update(p, spot, own ? this.lens.yaw : p.yaw, own ? this.lens.pitch : p.pitch, dt, time, this.camera, foe, p.team !== mine.team, p.stats.moon ? high - moonUp(m, p, high) : 0, own ? [] : m.boxes);
       const posing = !menu && hidden(m, p, this.me);
       char.bar.visible = !posing;
       char.draw(this.crowd, p, !hide, posing);
@@ -331,7 +333,7 @@ export class View {
     const clock = m.phase === 'intro' ? Math.min(0, this.lens.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha);
     this.sheets.calm = this.fx.calm;
     this.sheets.update(m, clock, this.spots, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), time, dt);
-    this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt);
+    this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt, unseen);
     // Foam flies along with a gust and announces it.
     if (Math.random() < this.sheets.wind * 40 * dt * this.fx.detail) { const r = this.world.arena.radius; this.fx.emit({ x: (Math.random() * 1.6 - 1.1) * r, y: 0.5 + Math.random() * 3.5, z: (Math.random() * 1.6 - 1.1) * r }, { x: 9, y: 0.4, z: 9 }, 1.1, 0.08 + Math.random() * 0.12, '#e8f4ff', 0.9); }
     this.world.arena.follow(clock, m.panes, this.fx.calm);
@@ -393,10 +395,10 @@ export class View {
     this.chars[id].burst(this.crowd, Math.max(m.fieldY - 30, ...under.map((b) => b.max.y)) + 0.1, this.fx.heat);
   }
 
-  /** A line of light from the gun of a player to what is in front of it. */
-  beamFrom(m: Match, id: number, dir: V3, color: string, dur: number, wide: number): void {
-    const from = this.chars[id].muzzle, d = v3(dir.x * 90, dir.y * 90, dir.z * 90), t = segBoxes(plain(from), d, m.boxes)?.t ?? 1;
-    this.shots.beam(from, new THREE.Vector3(from.x + d.x * t, from.y + d.y * t, from.z + d.z * t), color, dur, wide);
+  /** A line of light from the gun of a player to where a shot arrives. The shot itself starts at the eye: from the gun beside it, the same direction can miss a wall right in front. */
+  beamFrom(m: Match, { id, pos, dir }: { id: number; pos: V3; dir: V3 }, color: string, dur: number, wide: number): void {
+    const d = scale(dir, 90), to = add(pos, d, segBoxes(pos, d, m.boxes)?.t ?? 1);
+    this.shots.beam(this.chars[id].muzzle, new THREE.Vector3(to.x, to.y, to.z), color, dur, wide);
   }
 
   /** The picture jumps closer for a moment, for the big hits. */
@@ -406,5 +408,15 @@ export class View {
   onScreen(p: V3): { x: number; y: number } | null {
     const at = new THREE.Vector3(p.x, p.y, p.z).project(this.camera);
     return at.z > 1 ? null : { x: ((at.x + 1) * innerWidth) / 2, y: ((1 - at.y) * innerHeight) / 2 };
+  }
+
+  /** Where an arrow to a place belongs: at that place, or at the edge of the screen when it is outside. turn: of an arrow that points down, in radians. */
+  pointer(p: V3): { x: number; y: number; turn: number } {
+    const at = new THREE.Vector3(p.x, p.y, p.z).project(this.camera), behind = at.z > 1, across = 0.92, high = at.y < 0 ? 0.62 : 0.8; // above health and shield
+    let { x, y } = at, turn = 0;
+    if (behind) { x = x > 0 ? -across : across; y = 0; }
+    const out = Math.max(Math.abs(x) / across, Math.abs(y) / high);
+    if (behind || out > 1) { turn = Math.atan2(-x * innerWidth, -y * innerHeight); x /= out; y /= out; }
+    return { x: ((x + 1) * innerWidth) / 2, y: ((1 - y) * innerHeight) / 2, turn };
   }
 }

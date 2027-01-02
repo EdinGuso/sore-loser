@@ -30,7 +30,7 @@
 #teeth { display: block; overflow: visible; } #jaw { fill: var(--ink); stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; } #lostTeeth path { fill: #ff2d3f; stroke: #fff; stroke-width: 4; animation: fall-out .9s forwards cubic-bezier(.5, 0, .9, .6); }
 @keyframes fall-out { 25% { transform: translateY(12px) rotate(var(--turn)); opacity: 1; } 100% { transform: translateY(150px) rotate(calc(var(--turn) * 5)); opacity: 0; } }
 .low #jaw { fill: #d3122d; stroke: #fff; } .low #healthText { color: #ff5a68; font-size: 92px; } .low #teeth { animation: throb .8s infinite ease-in-out alternate; } @keyframes throb { to { transform: scale(1.04, 1.1); } }
-#shield { flex: none; width: 188px; height: 188px; margin: -40px 0 -40px -22px; overflow: visible; font-family: var(--fat); } #shield.ready { animation: ready .3s cubic-bezier(.3, 1.8, .5, 1); } @keyframes ready { from { scale: .8; } } .hint { transform-box: fill-box; transform-origin: 50% 100%; }
+#shield { flex: none; width: 188px; height: 188px; margin: -40px 0 -40px -22px; overflow: visible; font-family: var(--fat); } #shield.ready { animation: ready .3s cubic-bezier(.3, 1.8, .5, 1); } @keyframes ready { from { scale: .8; } }
 
 /* ---------- Large words ---------- */
 #banner { position: absolute; top: 112px; left: 0; width: 100%; } #banner > div { display: flex; flex-direction: column; align-items: center; animation: open .3s cubic-bezier(.2, 1.7, .4, 1); } #banner .shout { font-family: var(--fat); display: block; } #banner .eyes { width: 250px; margin-bottom: -34px; animation: none; } #banner .say-round { padding-top: 20px; }
@@ -43,6 +43,7 @@ body:has(#banner strong ~ p + p) #callouts { top: 67.5%; transition: none; } /* 
 @keyframes leave { to { opacity: 0; transform: translateY(-14px); } }
 #words { position: fixed; inset: 0; overflow: hidden; pointer-events: none; } #words b { position: absolute; font-size: calc(46px * var(--ui, 1)); color: var(--c); -webkit-text-stroke: calc(11px * var(--ui, 1)) var(--ink); paint-order: stroke fill; animation: word .75s forwards cubic-bezier(.2, 1.4, .5, 1); }
 @keyframes word { from { transform: translate(-50%, -50%) rotate(var(--r)) scale(.3); } 35% { transform: translate(-50%, -70%) rotate(var(--r)) scale(1.25); opacity: 1; } to { transform: translate(-50%, -190%) rotate(var(--r)) scale(1); opacity: 0; } }
+.said { position: absolute; left: 0; top: 0; font-size: calc(46px * var(--ui, 1)); line-height: 1; white-space: nowrap; color: var(--c); -webkit-text-stroke: calc(11px * var(--ui, 1)) var(--ink); paint-order: stroke fill; } .said b { display: block; font-weight: inherit; animation: open .25s cubic-bezier(.2, 1.7, .4, 1), leave .25s .95s forwards; } .calm .said b { animation: fade .3s, fade-out .25s .95s forwards; }
 
 /* ---------- Cards of the others ---------- */
 .mini { position: relative; display: inline-block; width: var(--size, 60px); color: var(--ink); text-align: center; background: #fff; --line: var(--ink); vertical-align: top; } .mini.rare { background: #8fd3ff; } .mini.epic { background: #8f5bff; color: #fff; --line: #fff; } .mini.legendary { background: var(--gold); box-shadow: inset 0 0 0 4px var(--ink); }
