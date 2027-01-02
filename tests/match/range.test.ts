@@ -42,7 +42,7 @@ test('a card fits as long as it does something, and otherwise says why not', () 
   // Takes this card until it is refused.
   const until = (id: CardId): [taken: number, why: string | null] => { const p = open(); while (p.take(id)) assert.ok(p.cards.length < 50, id); return [p.cards.length, p.whyNot(id)]; };
   assert.deepEqual(until('swap'), [1, 'have']);
-  assert.deepEqual(until('sniper'), [3, 'free']); // more damage for nothing: the gun cannot get slower
+  assert.deepEqual(until('sniper'), [3, 'free']); // the magazine cannot get smaller
   assert.deepEqual(until('rapid.e'), [4, 'little']);
   const [pellets, why] = until('buck.e');
   assert.ok(pellets > 1 && why === 'room', `${pellets} ${why}`);
