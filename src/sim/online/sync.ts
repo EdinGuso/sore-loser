@@ -33,7 +33,7 @@ export interface Connection {
   readonly silence: number;
 }
 
-export type Wire = [number, number, number, number, number, number, number]; // the last one is the step of the host that was on screen
+export type Wire = [number, number, number, number, number, number, number, ...([] | [number, number])]; // the seventh is the step of the host that was on screen, the last two are Cmd.view
 export interface InputMsg { t: 'in'; g: number; n: number; c: Wire[]; late?: number } // late: how many steps no state had come, see stutter.ts
 export interface StateMsg { t: 'st'; g: number; n: number; ack: number; s: MatchState; e: GameEvent[] }
 
@@ -48,12 +48,14 @@ const APART = 10, AROUND = 20; // steps. Hardly anything happens to a player twi
 const GLIDE = 12, CORNER = 4; // metres. Whoever is further away than the first is there at once, further than the second only through a wall
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
+const angle = (x: number): number => Math.round(x * 1e4) / 1e4;
 export const flags = (c: Cmd): number => Number(c.fire) | (Number(c.jump) << 1) | (Number(c.block) << 2) | (Number(c.reload) << 3);
 const pack = (c: Cmd, seen: number): Wire => [
   round(c.moveX), round(c.moveZ), round(c.aim.x), round(c.aim.y), round(c.aim.z), flags(c), seen,
+  ...(c.view ? [angle(c.view[0]), angle(c.view[1])] as const : [] as const),
 ];
 export const unpack = (w: Wire): Cmd => ({
-  moveX: w[0], moveZ: w[1], aim: v3(w[2], w[3], w[4]),
+  moveX: w[0], moveZ: w[1], aim: v3(w[2], w[3], w[4]), view: w.length === 9 ? [w[7], w[8]] : undefined,
   fire: !!(w[5] & 1), jump: !!(w[5] & 2), block: !!(w[5] & 4), reload: !!(w[5] & 8),
 });
 export const idleCmd = (): Cmd => ({ moveX: 0, moveZ: 0, aim: v3(0, 1, 0), fire: false, jump: false, block: false, reload: false });
@@ -107,7 +109,8 @@ export class HostSync {
     if (Number.isInteger(m.late)) this.late = Math.max(this.late, m.late!);
     m.c.slice(0, 20).forEach((w, i) => {
       const n = m.n + i;
-      if (n <= this.last || n > this.last + 600 || !Array.isArray(w) || w.length !== 7 || !w.every((x) => Number.isFinite(x)) || !inReach(v3(w[2], w[3], w[4]))) return;
+      if (n <= this.last || n > this.last + 600 || !Array.isArray(w) || (w.length !== 7 && w.length !== 9) || !w.every((x) => Number.isFinite(x)) || !inReach(v3(w[2], w[3], w[4]))) return;
+      if (w.length === 9 && (Math.abs(w[7]) > 7 || Math.abs(w[8]) > 1.6)) return; // nobody looks there
       this.queue.set(n, { cmd: unpack(w), seen: w[6] });
     });
   }
@@ -146,7 +149,7 @@ export class HostSync {
     if (!l) return { ...idleCmd(), aim: copy(match.players[0].pos) };
     // Bridge short gaps only. A guest who stays silent stops shooting, then stops moving.
     const moving = this.empty <= 10;
-    return { ...idleCmd(), aim: l.aim, lag: l.lag, fire: l.fire && this.empty <= 3, moveX: moving ? l.moveX : 0, moveZ: moving ? l.moveZ : 0 };
+    return { ...idleCmd(), aim: l.aim, view: l.view, lag: l.lag, fire: l.fire && this.empty <= 3, moveX: moving ? l.moveX : 0, moveZ: moving ? l.moveZ : 0 };
   }
 
   /** The longest time without a state that the guest has told of, in steps. Whoever reads it sets it back to 0. */
