@@ -183,6 +183,9 @@ export class World {
     return mesh;
   }
 
+  /** The lava, for its shader, see View.prepare. */
+  sample(): THREE.Mesh { return new THREE.Mesh(this.field.geometry, this.lava); }
+
   /** team: whose screen it is. */
   build(arena: Arena, team: number): void {
     if (arena === this.current && team === this.team) return;

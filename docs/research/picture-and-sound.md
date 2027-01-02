@@ -48,6 +48,24 @@ Arenas in their largest version, on a weak graphics card:
 
 Work of the graphics card for one picture on a weak graphics card, 1600 x 900, 4 against 4: lobby 9.8 > 0 ms, card pick 10.7 > 0 ms, options 10.5 > 0.1 ms. The pictures right after a card pick are not slower than before, also at a quarter of the processor (longest 60 > 62 ms, middle of 7).
 
+## First picture of an arena
+
+Three arenas had shaders of their own that were made only in their first picture: 2 in Laundry Day, 1 in The Carpet Is Lava, 3 in The Cat. Building the shapes took a part of the time, too.
+Longest time between two pictures at the first start of an arena, on a laptop with a weak graphics card, 1920 x 1080, 4 against 4, on 2027-01-02. Before in 5 runs, after in 3, middle (longest):
+
+| | Browser just opened | Page opened again |
+| --- | --- | --- |
+| Laundry Day | 184 (200) > 17 (17) ms | 50 (50) > 17 (17) ms |
+| The Carpet Is Lava | 117 (117) > 33 (33) ms | 50 (67) > 33 (34) ms |
+| The Cat | 117 (133) > 33 (34) ms | 83 (100) > 34 (50) ms |
+| Shoebox, to compare | 17 (17) > 17 (33) ms | 17 (17) > 17 (17) ms |
+
+- Before and after were measured one after the other, not in turn.
+- Arenas whose first picture takes more than 50 ms of work, all 54 in their largest version, one run each on a busy laptop, with a state shortly before the last one: 25 > 1 (Stuck Again, 53 ms). The table for 0.36.1 was measured in another way, without the introduction of the arena, so the two do not compare.
+- The start screen is as fast as before: 766 > 767 ms until it works, 1,155 > 1,147 ms until the first picture of the arena, middle of 7. With the processor slowed down to a quarter, 2,155 > 2,143 and 2,726 > 2,710 ms, middle of 5.
+  There, preparing all surfaces at once was a stop of 150 to 217 ms. It is gone, and there are more short ones of 50 to 100 ms in its place.
+- Not measured: other computers, Firefox, and a match that starts in the first 8 seconds after loading, before everything is prepared.
+
 ## Quality of the picture (0.36.3)
 
 Time for one picture on a weak graphics card, until the card is done, middle of 15 rounds in turn. 12 cards each at 4 against 4, 4 cards in Shoebox:
