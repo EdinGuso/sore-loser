@@ -1,5 +1,6 @@
 // The things in the arenas of food and dishes.
 import type { Box } from '../../../sim/math.ts';
+import { over } from '../../../sim/mechanics.ts';
 import { prop, twice, DARK, STEEL, CERAMIC, RED, INK, times, arena } from './kit.ts';
 import type { Prop, Skin } from './kit.ts';
 
@@ -66,7 +67,7 @@ const crossings = (version: number): Prop[] => {
 const eaten = (version: number): Prop[] => {
   const { boxes, pads } = arena('Who Ate the Middle?', version), pieces = boxes.filter((b) => b.skin === 'layers'), plate = boxes[0].max;
   const out = pads!.flatMap(({ x, y, z, w }) => [prop('ring', ICING, x, y, z, w + 0.6, 0.34, w + 0.6)]);
-  const top = (x: number, z: number): number => pieces.find((b) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z)?.max.y ?? (Math.abs(x) < plate.x && Math.abs(z) < plate.z ? plate.y : -9);
+  const top = (x: number, z: number): number => pieces.find((b) => over(b, x, z))?.max.y ?? (Math.abs(x) < plate.x && Math.abs(z) < plate.z ? plate.y : -9);
   let n = 0;
   for (let x = 2 - plate.x; x < plate.x; x += 4) for (let z = 2 - plate.z; z < plate.z; z += 4) {
     const y = top(x, z), layer = Math.round((y - plate.y) / 1.9), high = layer === 4, color = high ? SPONGE[3] : ['#48984c', '#bcb42c', '#be3678'][layer - 1];

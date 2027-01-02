@@ -4,6 +4,7 @@ import { ARENAS, layouts, SCORES } from '../../src/sim/arenas/arenas.ts';
 import { Bot } from '../../src/sim/bots/bot.ts';
 import { ROUND, TICK_RATE } from '../../src/sim/config.ts';
 import { Match } from '../../src/sim/match/match.ts';
+import { over } from '../../src/sim/mechanics.ts';
 import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
 
 ROUND.intro = 0; // only the fights count
@@ -42,7 +43,7 @@ for (const [index, arena, title] of ARENAS.flatMap((a, i) => layouts(a).map((l, 
           if (Math.hypot(p.pos.x - at.x, p.pos.z - at.z) > 1.5 || !p.alive) Object.assign(at, p.pos, { since: m.clock });
           else if (m.clock - at.since > 5 * TICK_RATE) { still++; at.since = m.clock; if (process.env.STILL) console.log('  still at', p.pos); }
           if (!p.grounded) continue;
-          const f = m.boxes.find((b) => b.kind === 'floor' && b.max.y === p.pos.y && p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z);
+          const f = m.boxes.find((b) => b.kind === 'floor' && b.max.y === p.pos.y && over(b, p.pos.x, p.pos.z));
           if (f) used.add(String(f.src ?? [f.min.x, f.max.y, f.min.z]));
         }
       }

@@ -4,7 +4,7 @@ import type { Arena, Pad } from '../arenas/arenas.ts';
 import { BODY, DT } from '../config.ts';
 import { add, clamp, hypot, scale, segBoxes, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { gravityAt, progress } from '../mechanics.ts';
+import { gravityAt, over, progress } from '../mechanics.ts';
 import type { Panes } from '../mechanics.ts';
 
 /** Math.round goes up from 1.5 and from -1.5. Both sides of an arena need the same. */
@@ -101,7 +101,7 @@ export class Grid {
     const wide = 0.6 * size;
     this.x.forEach((x, i) => {
       const y = this.y[i], z = this.z[i];
-      this.tight[i] = still.some(({ min, max }) => max.y > y + 0.05 && min.y < y + this.tall && x > min.x - wide && x < max.x + wide && z > min.z - wide && z < max.z + wide);
+      this.tight[i] = still.some((b) => b.max.y > y + 0.05 && b.min.y < y + this.tall && over(b, x, z, wide));
     });
     for (const { min, max, move, kind } of arena.boxes) {
       if (!move || kind === 'floor') continue;
@@ -156,8 +156,8 @@ export class Grid {
       if (g && !old[t]) for (const l of this.into.subarray(this.first[t], this.first[t + 1])) { const f = this.from[l]; if (l < this.to.length && this.how[l] < PAD && !gone[f]) again.add(f * 9 + side(this.x[f], this.x[t]) * 3 + side(this.z[f], this.z[t]) + 4); }
     });
     const near = this.half + 1.05; // the last places before the glass, for a body of any size. Below it, as far as two jumps reach
-    for (const { min, max } of open) this.x.forEach((x, i) => {
-      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < max.y && this.y[i] > min.y - 3.3 && x > min.x - near && x < max.x + near && this.z[i] > min.z - near && this.z[i] < max.z + near) { this.through(i); this.walks(i, this.arena); }
+    for (const b of open) this.x.forEach((x, i) => {
+      if (!gone[i] && !this.pad[i] && !this.floor[i].move && this.y[i] < b.max.y && this.y[i] > b.min.y - 3.3 && over(b, x, this.z[i], near)) { this.through(i); this.walks(i, this.arena); }
     });
     for (const a of again) { const d = a % 9; this.walks((a - d) / 9, this.arena, [[Math.floor(d / 3) - 1, (d % 3) - 1]]); }
     this.sort();
@@ -175,8 +175,7 @@ export class Grid {
   protected free(x: number, z: number, low: number, high: number): boolean {
     return !(this.near[this.square(nearest(x), nearest(z))] ?? []).some((b) => {
       if (b.max.y <= low + 0.05 || b.min.y >= high + this.tall || this.broken.includes(b)) return false;
-      const room = this.room(b);
-      return !this.large || (x > b.min.x - room && x < b.max.x + room && z > b.min.z - room && z < b.max.z + room);
+      return !this.large || over(b, x, z, this.room(b));
     });
   }
 
