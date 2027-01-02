@@ -247,11 +247,12 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       break;
     case 'death':
       fx.death(e.pos, color(e.id));
-      view.knockOut(match, e.id);
+      view.knockOut(match, e.id, e.by);
       view.world.pulse(e.pos, 0.6 + fx.heat);
       if (!quiet) fx.shake(0.9);
       if (!quiet && match.players.length > 2) hud.knockOut(e.by === e.id ? null : e.by, e.id);
       break;
+    case 'fightOver': if (!quiet) view.end(match); break;
     case 'picked':
       // Everybody else has the ticket in front of them.
       if (!quiet && CARDS[e.card].tier === 'legendary' && match.picks.some((p) => p.id === me && p.chosen === null)) hud.legend(names[e.id], e.card, color(e.id));
