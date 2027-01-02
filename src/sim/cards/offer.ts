@@ -19,7 +19,7 @@ const DRY = 2;
 const rank = (id: CardId): number => TIERS.indexOf(CARDS[id].tier);
 const familyOf = (id: CardId): Family => CARDS[id].family;
 
-/** have: it is only switched on, and is already. room: no more bullets fit into one shot. little: its value is at the limit. free: it would still give a lot, but something that it costs is at the limit. */
+/** have: it is only switched on, and is already. room: no more bullets fit into one shot. little: the value that it is for hardly changes any more. free: it would still give a lot, but something that it costs is at the limit. */
 export type Why = 'have' | 'room' | 'little' | 'free';
 /** Why one more of this card is nothing for a player with these cards. null: it does something, and still costs what it says. No list per card, it compares the values. */
 export function whyNot(own: CardId[], id: CardId, old = statsFor(own)): Why | null {
