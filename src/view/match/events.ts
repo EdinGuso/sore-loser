@@ -1,7 +1,7 @@
 import { CARDS } from '../../sim/cards/cards.ts';
 import { fried } from '../../sim/cards/powers.ts';
 import { POWER } from '../../sim/config.ts';
-import { dist } from '../../sim/math.ts';
+import { add, dist, sub } from '../../sim/math.ts';
 import { gravityAt } from '../../sim/mechanics.ts';
 import type { V3 } from '../../sim/math.ts';
 import { centre, LOOK } from '../../sim/match/match.ts';
@@ -60,6 +60,20 @@ export function announce(match: Match, { view, hud }: Screen, names: string[]): 
   }
 }
 
+const UNDONE = 30; // steps between two swaps, at most
+/** Who has changed places last: with whom, and when. By the number of the one who blocked. */
+const swaps = new WeakMap<Match, Record<number, { other?: number; fight: number; clock: number }>>();
+/** When this swap undoes one of a moment ago: the two who stand where they began. The event does not say who the other one is. spots: where the feet were in the picture before. */
+function undone(e: GameEvent & { type: 'effect' }, match: Match, spots: V3[]): number[] | null {
+  const { fight, clock } = match, last = swaps.get(match) ?? {};
+  const nearest = (to: V3, at: (p: Player) => V3): number | undefined => match.players.filter((p) => p.alive && p.id !== e.id).sort((a, b) => dist(at(a), to) - dist(at(b), to))[0]?.id;
+  // Before the swap the other one was where this one is now. Two swaps of one step are told of only after both, so the second one is looked up from behind.
+  last[e.id] = { other: nearest(e.to, (p) => add(spots[p.id], sub(centre(p), p.pos))), fight, clock };
+  swaps.set(match, last);
+  const other = nearest(e.pos, centre), first = other === undefined ? undefined : last[other];
+  return first && first.other === e.id && first.fight === fight && Math.abs(clock - first.clock) <= UNDONE ? [e.id, other!] : null;
+}
+
 /** A special card has done its work. */
 function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud }: Screen, quiet: boolean, names: string[]): void {
   const { fx, me } = view, p = match.players[e.id], my = match.players[me], { color } = CARDS[e.card], char = view.chars[e.id], mine = e.id === me && !quiet, body = centre(p);
@@ -74,6 +88,7 @@ function showEffect(e: GameEvent & { type: 'effect' }, match: Match, { view, hud
     case 'swap':
       for (const q of [e.pos, e.to]) { fx.pop(q, color, 1.5); fx.burst(q, 14, 5, 0.3, '#d8d0f0', { glow: 0.7, life: 0.7, g: -1, drag: 3 }); }
       view.shots.beam(view.chars[e.id].muzzle.clone().set(e.pos.x, e.pos.y, e.pos.z), view.chars[e.id].muzzle.clone().set(e.to.x, e.to.y, e.to.z), color, 0.4, 0.09);
+      if (!quiet) { const both = undone(e, match, view.spots); if (both) view.tags.say(both, t('NEVER MIND'), color); }
       break;
     case 'pep': fx.sweep(e.pos, 10, color, 0.7); fx.rain(e.pos, 16, color, 7); break;
     case 'angle': fx.pop(e.pos, '#ffe89a', 1.6, true); break;
