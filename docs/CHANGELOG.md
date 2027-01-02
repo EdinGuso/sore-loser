@@ -2,6 +2,14 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.48.1 (2027-01-02)
+
+Nothing in the game looks or plays differently, two rules have one place now.
+
+- One function, `holdMouse`, decides who has the mouse, and every new screen asks it. Before, eleven places caught it or let it go. A test goes through all screens and moments.
+  Over a board of many cards the mouse is caught and let go at once, as before. Only to free it there was the simpler way, but then everybody has to click before the fight when 5 to 8 play.
+- One function, `over`, answers whether a place is above or below a block. Before, 14 places had it written out. Whole bodies, edges that count and heights keep their own, because they round or mean something else.
+
 ## 0.48.0 (2027-01-02)
 
 - Kept bullets of Keep the Change and the ring of Clearance Sale start as late as every other shot of somebody with delay, and catch up. On the screen of a guest they fell back after every shot, by about 2 m with 50 ms each way.
