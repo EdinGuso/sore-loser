@@ -34,7 +34,7 @@ export const canPick = (): boolean => play.match.phase === 'pick' && play.match.
 export const pointing = (): boolean => picking() && (play.match.picks.length > 4 || (canPick() && !pick.chosen));
 const onEvent = (e: GameEvent): void => { if (!range.hides(e)) showEvent(e, play.match, { view, hud, sound }, attract(), names); if (range.play) range.show(e, (p) => view.onScreen(p)); };
 /** What the player who sits here does in the next step. */
-const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' && !range.open ? input.command(view.lens.yaw, view.aimPoint(m)) : input.rest());
+const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' && !range.open ? input.command(view.lens.yaw, view.aimPoint(m), view.lens.view) : input.rest());
 export function setPlay(p: Play): void {
   play = p;
   rename();

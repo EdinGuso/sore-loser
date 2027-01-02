@@ -56,22 +56,16 @@ test('Frequent Flyer: a fall costs little and makes the next shots stronger', ()
   assert.equal(bonus(p), 1.3);
 });
 
-test('Tactical Retreat: faster while reloading, and one more jump', () => {
-  const m = fight([['retreat']]), p = m.players[0];
-  p.jumpsLeft = 0;
-  p.ammo = 2;
-  wait(m, 1, { reload: true });
-  assert.equal(p.jumpsLeft, 1);
-  assert.ok(pace(m, p) > MOVE.speed * 1.3);
-});
-
-test('Tactical Retreat: one more jump for each copy', () => {
-  for (const left of [0, 1, 3]) { // they do not come on top of what is left
-    const m = fight([['retreat', 'retreat']]), p = m.players[0];
+test('Tactical Retreat: clearly faster while reloading, with each copy again, and a reload gives no jump', () => {
+  for (const cards of [['retreat'], ['retreat', 'retreat']] as CardId[][]) for (const left of [0, 1]) {
+    const m = fight([cards]), p = m.players[0], walks = pace(m, p);
     Object.assign(p, { jumpsLeft: left, ammo: 2 });
     wait(m, 1, { reload: true });
-    assert.equal(p.jumpsLeft, Math.max(2, left));
+    assert.ok(p.reloadT > 0, 'no reload');
+    assert.ok(Math.abs(pace(m, p) / walks - (1 + POWER.retreatMore) ** cards.length) < 1e-9);
+    assert.equal(p.jumpsLeft, left);
   }
+  assert.ok(POWER.retreatMore >= 0.5, 'nobody notices that it runs faster');
 });
 
 // ---------- Body, risk ----------

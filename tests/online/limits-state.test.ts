@@ -10,7 +10,7 @@ import { idleCmd, MOST_EVENTS } from '../../src/sim/online/sync.ts';
 import { decode, encode } from '../../src/sim/online/wire.ts';
 import { online, sent } from '../helpers/online.ts';
 
-const bullet: MatchState['bullets'][0] = { id: 1, owner: 0, by: 0, pos: v3(0, 5), vel: v3(0, 0, 9), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0 };
+const bullet: MatchState['bullets'][0] = { id: 1, owner: 0, by: 0, pos: v3(0, 5), vel: v3(0, 0, 9), damage: 1, size: 1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, turn: null };
 const pick: MatchState['picks'][0] = { id: 0, offer: ['tank', 'shoes', 'jump'], box: [], fallback: 0, chosen: 1 };
 const good = online(0).host.save(), [player] = good.players, land: GameEvent = { type: 'land', id: 0, pos: v3() };
 const bytes = (s: Partial<MatchState>, e: GameEvent[] = []): Uint8Array<ArrayBuffer> => encode({ t: 'st', g: 1, n: 1, ack: 0, s: { ...good, ...s }, e }) as Uint8Array<ArrayBuffer>;

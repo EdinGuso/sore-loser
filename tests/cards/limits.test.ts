@@ -43,7 +43,7 @@ test('the values of any pile of cards reach the guest as they are', () => {
   o.host.load(state);
   const { stats: s } = o.host.players[0];
   Object.assign(o.host.players[0], { jumpsLeft: 1 + s.airJumps, hp: s.maxHp, ammo: s.ammo });
-  o.host.bullets.push({ id: 1, owner: 0, by: 0, pos: v3(3999), prev: v3(), vel: v3(0, 4000, -4000), damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: 0, blast: 1, life: GUN.longestLife + POWER.echoAfter, child: false, look: 0, pierce: 1000, skip: -1, back: 0, mode: 0, thrown: 0 });
+  o.host.bullets.push({ id: 1, owner: 0, by: 0, pos: v3(3999), prev: v3(), vel: v3(0, 4000, -4000), damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: 0, blast: 1, life: GUN.longestLife + POWER.echoAfter, child: false, look: 0, pierce: 1000, skip: -1, back: 0, mode: 0, thrown: 0, turn: null });
   const got = sent({ t: 'st', g: 1, n: 1, ack: 0, s: o.host.save(), e: [] }).s, [b] = got.bullets;
   assert.equal(got.players[0].jumpsLeft, 1 + s.airJumps);
   assert.deepEqual([b.bounces, b.pierce, b.pos.x, b.vel.y, b.vel.z], [900, 1000, 3999, 4000, -4000]);
@@ -59,7 +59,7 @@ test('a message with absurd numbers does not keep a guest busy', () => {
     Object.assign(p.fx, { pep: 1e15, pepT: 9, slow: 1e15, slowT: 9, kept: 1e15, keep: 1 });
   }
   const floor = o.host.arena.boxes[0].max.y;
-  state.bullets = Array.from({ length: 5000 }, (_, i) => ({ id: i, owner: 0, by: 0, pos: v3(i % 3, floor + 0.3, 0), vel: v3(0, -60, 0), damage: 1, size: 0.1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0 }));
+  state.bullets = Array.from({ length: 5000 }, (_, i) => ({ id: i, owner: 0, by: 0, pos: v3(i % 3, floor + 0.3, 0), vel: v3(0, -60, 0), damage: 1, size: 0.1, bounces: 0, homing: 0, blast: 0, life: 3, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, turn: null }));
   o.guest.load(state);
   const t = performance.now();
   for (let i = 0; i < 5; i++) o.guest.step([idleCmd(), { ...idleCmd(), fire: true }]);

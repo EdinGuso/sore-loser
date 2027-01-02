@@ -19,8 +19,8 @@ const DRY = 2;
 const rank = (id: CardId): number => TIERS.indexOf(CARDS[id].tier);
 const familyOf = (id: CardId): Family => CARDS[id].family;
 
-/** have: it is only switched on, and is already. room: no more bullets fit into one shot. little: a value is at its limit, so it would give or cost hardly anything. */
-export type Why = 'have' | 'room' | 'little';
+/** have: it is only switched on, and is already. room: no more bullets fit into one shot. little: its value is at the limit. free: it would still give a lot, but something that it costs is at the limit. */
+export type Why = 'have' | 'room' | 'little' | 'free';
 /** Why one more of this card is nothing for a player with these cards. null: it does something, and still costs what it says. No list per card, it compares the values. */
 export function whyNot(own: CardId[], id: CardId, old = statsFor(own)): Why | null {
   const c = CARDS[id], families = own.map(familyOf);
@@ -28,11 +28,11 @@ export function whyNot(own: CardId[], id: CardId, old = statsFor(own)): Why | nu
   if (families.some((f) => c.not.includes(f) || CARDS[f].not.includes(c.family))) return 'have'; // shortcut: no two cards exclude each other today, the first two that do need a reason of their own
   if (c.family === 'box') return null;
   const after = statsFor([...own, id]);
-  // With One and Done, more bullets mean more damage, and a faster gun a faster reload.
-  const main = after.one && c.main === 'ammo' ? 'damage' : after.one && c.main === 'fireInterval' ? 'reload' : c.main, now = old[main], next = after[main];
+  // With One and Done, more bullets mean more damage.
+  const main = after.one && c.main === 'ammo' ? 'damage' : c.main, now = old[main], next = after[main];
   if (old.pellets * (1 + (c.more?.pellets ?? 0)) > mostPellets(after)) return 'room'; // with fewer bullets than it says, it would only cost damage
-  if (c.plus?.last && after.ammo < 2 && !after.one) return 'little'; // no other bullet makes the last one stronger. With One and Done that is meant
-  return Math.abs(next - now) >= 0.05 * Math.abs(now) && next !== now && !painless(c, old, after) ? null : 'little';
+  if (Math.abs(next - now) < 0.05 * Math.abs(now) || next === now) return 'little';
+  return painless(c, old, after) ? 'free' : null;
 }
 export const useful = (own: CardId[], id: CardId, old?: Stats): boolean => !whyNot(own, id, old);
 
