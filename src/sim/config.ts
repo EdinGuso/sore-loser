@@ -71,6 +71,7 @@ export const POWER = {
   oneDamage: 3.2, oneMore: 0.07, // more: for each bullet that other cards add, because the gun has no room for them
   bloomMore: 2, // for each second of the flight
   pierceDamage: 0.8,
+  pierceSide: 6.05, pierceFloor: 2.1, pierceRoom: 1.5, pierceWalls: 100, // thickest floor from the side (6 m), also the widest from above, and the thickest from above or below. room: free air below such a floor. walls: whatever is higher stands around a room, see opens in bullets.ts
   backAfter: 0.7, backDamage: 1.3, backCatch: 1.6,
   chillTime: 1.2, chillSlow: 0.3,
   markTime: 3, markMore: 0.5, markTeam: 0.2,

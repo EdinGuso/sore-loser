@@ -30,4 +30,4 @@ export const wait = (m: Match, steps = 1, mine: Partial<Cmd> = {}): GameEvent[] 
 /** Every version of every arena. */
 export const each = (run: (a: Arena) => void): void => ARENAS.flatMap(layouts).forEach(run);
 
-export const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, ...more });
+export const bullet = (pos: V3, vel: V3, more: Partial<Bullet> = {}): Bullet => ({ id: 9, owner: 0, pos, prev: pos, vel, damage: 25, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, turn: null, ...more });

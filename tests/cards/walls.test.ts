@@ -455,7 +455,7 @@ test('Boomerang Tax: a slow bullet gets as far as a normal one before it turns',
 
 // ---------- Online ----------
 test('a guest sees every bounce, blast, slime and small one of its own bullets exactly once, at any delay', () => {
-  for (const cards of [['bounce.r', 'boom'], ['bounce.r', 'cling'], ['bounce.r', 'pierce', 'pack'], ['back', 'boom', 'cling'], ['pack', 'boom', 'bounce.r'], ['pack', 'cling', 'homing'], ['bounce.r', 'pierce', 'boom', 'cling', 'pack', 'echo']] as CardId[][]) for (const delay of [0, 3, 6]) {
+  for (const cards of [['bounce.r', 'boom'], ['bounce.r', 'cling'], ['bounce.r', 'pierce', 'pack'], ['back', 'boom', 'cling'], ['pack', 'boom', 'bounce.r'], ['pack', 'cling', 'homing'], ['bounce.r', 'pierce', 'boom', 'cling', 'pack', 'echo'], ['pierce', 'boom', 'cling', 'pack', 'back']] as CardId[][]) for (const delay of [0, 3, 6]) {
     const o = online(delay), st = o.host.save(), [, p] = o.host.players, keys = { host: new Map<string, number>(), seen: new Map<string, number>() };
     st.players[1].cards = cards;
     o.host.load({ ...st, arenaIndex: 0 });

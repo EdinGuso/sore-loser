@@ -80,14 +80,14 @@ export class Input {
   }
 
   /** What the person wants right now. */
-  command(yaw: number, aim: V3): Cmd {
+  command(yaw: number, aim: V3, view: Cmd['view']): Cmd {
     const on = (code: string): number => Number(this.keys.has(code));
     const f = on('KeyW') - on('KeyS'), r = on('KeyD') - on('KeyA'), s = Math.sin(yaw), c = Math.cos(yaw);
     const { fire, ...want } = this.want;
     this.want = { fire: false, jump: false, block: false, reload: false };
-    return this.last = { moveX: -s * f + c * r, moveZ: -c * f - s * r, aim, fire: this.firing || fire, ...want };
+    return this.last = { moveX: -s * f + c * r, moveZ: -c * f - s * r, aim, view, fire: this.firing || fire, ...want };
   }
 
   /** Standing still, but still looking at the same place. */
-  rest(): Cmd { return { ...idleCmd(), aim: this.last.aim }; }
+  rest(): Cmd { return { ...idleCmd(), aim: this.last.aim, view: this.last.view }; }
 }

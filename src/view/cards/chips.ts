@@ -59,7 +59,7 @@ export const VALUES: Record<Value, Look> & { fireInterval: Row & { low: true } }
   bulletSpeed: { part: 'Bullets', sign: 'bulletSpeed', words: 'Speed of a bullet', say: (v) => share(v / GUN.bulletSpeed), up: 'Faster bullets', down: 'Slower bullets' },
   knock: { part: 'Bullets', sign: 'push', words: 'Push of a hit', say: share, up: 'Hits push further' },
   bounces: { part: 'Bullets', sign: 'bounces', words: 'Bounces of a bullet', say: whole, up: 'Bullets bounce' },
-  pierce: { part: 'Bullets', sign: 'pierce', words: 'Things it goes through', say: whole, chips: (v) => [good([['pierce', `+${num(v)}`]], t('Through cover and players')), chip('bad', [['damage', pct(1 - POWER.pierceDamage)]], t('Less damage behind each one'), 'pierce')] },
+  pierce: { part: 'Bullets', sign: 'pierce', words: 'Things it goes through', say: whole, chips: (v) => [good([['pierce', `+${num(v)}`]], t('Through cover, thin floors and players')), chip('bad', [['damage', pct(1 - POWER.pierceDamage)]], t('Less damage behind each one'), 'pierce')] },
   blast: { part: 'Bullets', sign: 'blast', words: 'Reach of an explosion', say: (v) => meters(whole(v)), chips: (v) => [good([['blast', meters(v)]], t('Bullets explode')), chip('flat', [['blastJump']], t('Your blast throws you too, and hurts a little'))] },
   lifesteal: { part: 'Bullets', sign: 'onHit', words: 'Healing from your hits', say: share, chips: (v) => [good([['health', pct(v)]], t('Your hits heal you'), 'onHit')] },
   chill: { part: 'Bullets', sign: 'slow', words: 'Your hits slow them', say: (v) => share(1 - times(-POWER.chillSlow, v)), chips: () => [good([['slow', pct(POWER.chillSlow)]], t('Your hits slow them'), 'onHit')] },
