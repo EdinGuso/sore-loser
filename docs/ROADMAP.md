@@ -3,9 +3,8 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to docs/CHANGELOG.md, numbers and sources to docs/research/.
 
 ## Next
-1. Explore a better way to teach new players the game. A mouse on the shield shows how to block until somebody has done it once, but the owner feels that there is something better than a sign. Not together with the introduction of an arena, because both at once is confusing.
-2. Raise the limit of bullets in the air, today 140 for each player, as far as speed and network allow. First send less: guests can work out flying bullets by themselves.
-3. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+1. Raise the limit of bullets in the air, today 140 for each player, as far as speed and network allow. First send less: guests can work out flying bullets by themselves.
+2. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
