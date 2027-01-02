@@ -2,6 +2,17 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.48.0 (2027-01-02)
+
+- Kept bullets of Keep the Change and the ring of Clearance Sale start as late as every other shot of somebody with delay, and catch up. On the screen of a guest they fell back after every shot, by about 2 m with 50 ms each way.
+- When the connection service does not answer, inviting and joining ask again every 5 seconds, and after 10 seconds they give up whatever has no answer. Before, a host could wait for a code without end, and a guest read after 20 seconds that a network blocks the connection. Now both read after 20 seconds that the service could not be reached.
+  To wait longer for a slow service was the other way, but then everybody waits longer when it is silent.
+- Calm effects really make the sound less deep: 9 dB less below 130 Hz. The filter for it was there since the first version of the sounds, but nothing went through it.
+- The beam of Straight Answer also ends at edges that the shot only just hits. It was measured without the thickness of the bullet.
+- Parts that turn or swing faster for a while no longer jump: the drill of Through and Through after a shot, the small ones of Family Pack, wings, propeller, watch, flag, hands, and the tail of The Cat. They multiplied the speed of now with the whole time since the page was opened. Now each picture adds its own step.
+- In Anger Management the drawer and its cards lie above the damage numbers, and whoever comes back no longer glows white from the last hit.
+- Bad Neighbours, Flamingo Crossing and Stuck Again have no stray line of light in the energy field.
+
 ## 0.47.0 (2027-01-02)
 
 - Each player can have 400 bullets in the air, before 140. One shot has up to 125, before 45, and up to 75 with Echo Chamber, before 27. So a third epic Scatterbrain fits. The limit protects slow computers and the upload of the host (owner: as high as possible without harm). It was measured at 4 against 4 with 15 cards each and two players with as many bullets as possible: a weak laptop needs as long for a picture as before, within 10%. The numbers are in docs/research/online.md.
