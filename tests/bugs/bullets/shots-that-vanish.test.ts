@@ -23,7 +23,7 @@ test('a card for more bullets a shot is only offered while all of them fit', () 
       decks.push(next);
     }
   }
-  assert.deepEqual([...seen].sort(), ['buck', 'buck,buck', 'buck,buck,buck', 'buck,buck,buck.e', 'buck,buck.e', 'buck.e', 'buck.e,buck.e']);
+  assert.deepEqual([...seen].sort(), ['buck', 'buck,buck', 'buck,buck,buck', 'buck,buck,buck,buck', 'buck,buck,buck.e', 'buck,buck.e', 'buck,buck.e,buck.e', 'buck.e', 'buck.e,buck.e', 'buck.e,buck.e,buck.e']);
 });
 
 test('the bullets of a normal gun reach the far side of an arena before later shots push them out', () => {
@@ -33,15 +33,15 @@ test('the bullets of a normal gun reach the far side of an arena before later sh
 
 // The echoes are in the air too. With 45 bullets a shot, somebody with Echo Chamber did less damage on 20 m than without it.
 test('with Echo Chamber a shot has less room, whichever card comes first', () => {
-  const two: CardId[] = ['buck.e', 'buck.e'], three: CardId[] = ['buck', 'buck', 'buck'], full: CardId[] = ['buck.e', 'buck', 'buck'];
-  for (const own of [[], ['buck'], two, three] as CardId[][]) assert.ok(useful(own, 'echo'), `Echo Chamber for ${own}`);
-  assert.ok(!useful(full, 'echo'), 'Echo Chamber for 45 bullets');
-  assert.ok(useful(['buck.e', 'echo'], 'buck.e') && !useful(['buck.e', 'buck', 'echo'], 'buck') && useful(['buck.e', 'buck'], 'buck'));
-  assert.deepEqual([two, [...two, 'echo'], ['buck.e', 'buck'], ['buck.e', 'buck', 'echo']].map((x) => atLimit(statsFor(x as CardId[]), 'pellets')), [true, true, false, true]);
+  const three: CardId[] = ['buck', 'buck', 'buck'], much: CardId[] = ['buck.e', 'buck.e', 'buck'], full: CardId[] = ['buck.e', 'buck.e', 'buck.e'];
+  for (const own of [[], ['buck'], three, much] as CardId[][]) assert.ok(useful(own, 'echo'), `Echo Chamber for ${own}`);
+  assert.ok(!useful(full, 'echo'), 'Echo Chamber for 125 bullets');
+  assert.ok(useful(['buck.e', 'echo'], 'buck.e') && !useful(['buck.e', 'buck.e', 'echo'], 'buck.e') && useful(['buck.e', 'buck.e'], 'buck.e'));
+  assert.deepEqual([much, [...much, 'echo'], three, [...three, 'echo']].map((x) => atLimit(statsFor(x as CardId[]), 'pellets')), [true, true, false, true]);
 });
 
 test('the copy of Plagiarism counts for the room that Echo Chamber leaves', () => {
-  const own: CardId[] = ['buck', 'buck', 'copy'], foes: CardId[][] = [['buck.e']];
+  const own: CardId[] = ['buck.e', 'buck.e', 'copy'], foes: CardId[][] = [['buck.e']];
   assert.equal(copied(own, foes), 'buck.e');
   for (let seed = 1; seed <= 400; seed++) assert.ok(!makeOffer(makeRng(seed), own, foes, 3, 9).offer.includes('echo'), `seed ${seed}`);
 });
