@@ -50,7 +50,7 @@ test('every Turkish text belongs to one English one that is used', () => {
 
 test('every text of index.html is in Turkish, too', () => {
   /** The same in both languages. */
-  const same = ['SORE LOSER', 'W A S D', 'R', '1 2 3', 'V', 'M', 'F', 'F8', 'TAB', 'zz', 'FPS', 'TPS'];
+  const same = ['SORE LOSER', 'W A S D', 'R', '1 2 3', 'V', 'M', 'F', 'F8', 'TAB', 'T', 'zz', 'FPS', 'TPS'];
   const all = [...html.slice(html.indexOf('<body>')).matchAll(/>([^<>]*[a-z][^<>]*)<|(?:aria-label|title)="([^"]+)"/gi)].map((m) => (m[1] ?? m[2]).trim()).filter(Boolean);
   assert.ok(all.length > 50, 'the texts were not found');
   assert.deepEqual(all.filter((x) => !same.includes(x) && !isPlain(x)), []);

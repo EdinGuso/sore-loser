@@ -26,6 +26,8 @@ const WHY: Record<Why, Plain> = { have: 'You have it already', room: 'One shot h
 /** The shooting range on screen: damage, receipts, and the drawer with all cards. */
 export class RangeScreen {
   play: RangePlay | null = null;
+  /** When the last step of the training is done. */
+  onDone: () => void = () => {};
   private pointed: CardId | null = null;
   /** Whether it is an own card, which a click takes off. */
   private own = false;
@@ -177,6 +179,8 @@ export class RangeScreen {
   /** Call once per picture. */
   update(): void {
     shared.mat.value = Number(!!this.play?.match.onMat);
+    const word = t(this.play?.training ? 'end' : 'training'), key = $('rangeTrain');
+    if (key.lastElementChild!.textContent !== word) { key.lastElementChild!.textContent = word; key.ariaLabel = `T: ${word}`; }
     const text = this.play ? whole(Math.round(this.play.perSecond)) : '', box = $('dps').querySelector('b')!;
     if (box.textContent !== text) box.textContent = text;
   }

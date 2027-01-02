@@ -27,6 +27,8 @@ export interface Settings {
   /** Whether the notes about flashing lights and about the internet address were shown before. Then a symbol is enough.
    *  Until 0.34.1 the first one was called `warned` and also saved for people who had never seen it, so that name counts no more. */
   flashSeen: boolean; knowsAddress: boolean;
+  /** Whether this person has chosen between training and shooting, and whether they have done the training or finished a match. */
+  hasChosen: boolean; notNew: boolean;
   /** Whether this person has ever blocked. Until then a mouse on the shield shows how. */
   hasBlocked: boolean;
 }
@@ -45,7 +47,8 @@ export function loadSettings(): Settings {
     name: cleanName(s.name) || t('Player {n}', { n: 1000 + Math.floor(Math.random() * 9000) }), language,
     calm: typeof s.calm === 'boolean' ? s.calm : matchMedia('(prefers-reduced-motion: reduce)').matches,
     muted: s.muted === true, firstPerson: s.firstPerson === true, volume: num(s.volume, 50, 0, 100), effects: num(s.effects, 100, 0, 100), music: num(s.music, 100, 0, 100), mouse: num(s.mouse, 100, 25, 300), crosshair: num(s.crosshair, 100, 50, 150), fov: num(s.fov, 75, 60, 90), quality: Object.hasOwn(QUALITY, String(s.quality)) ? s.quality as Quality : 'normal',
-    options: withNew(cleanOptions(s.options), num(s.known, 45, 0, ARENAS.length)), known: ARENAS.length, sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], flashSeen: s.flashSeen === true, knowsAddress: s.knowsAddress === true, hasBlocked: s.hasBlocked === true,
+    options: withNew(cleanOptions(s.options), num(s.known, 45, 0, ARENAS.length)), known: ARENAS.length, sizes: [num(sizes[0], 1, 1, TEAM_SIZE), num(sizes[1], 1, 1, TEAM_SIZE)], flashSeen: s.flashSeen === true, knowsAddress: s.knowsAddress === true, hasChosen: s.hasChosen === true,
+    notNew: s.notNew === true || s.hasBlocked === true, hasBlocked: s.hasBlocked === true,
   };
 }
 export function saveSettings(s: Settings): void {

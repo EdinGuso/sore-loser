@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { replay } from '../../src/sim/match/recording.ts';
 import type { Recording } from '../../src/sim/match/recording.ts';
 import { VERSION } from '../../src/sim/online/lobby.ts';
-import { deal, fight, openFrozen, play, until, watch } from './page.ts';
+import { deal, fight, openFrozen, play, shoot, until, watch } from './page.ts';
 
 // A window that a test opens itself stays open until the last test, and its game goes on and slows down all the others.
 test.afterEach(async ({ browser }) => { for (const c of browser.contexts()) await c.close(); });
@@ -319,7 +319,7 @@ test('a mouse stands on the shield until this person has blocked once, in every 
   // The shooting range is another match.
   await page.evaluate('dispatchEvent(new Event("blur"))');
   await page.click('#quit');
-  await page.click('#toRange');
+  await shoot(page);
   await page.clock.runFor(200);
   await expect(hint).toBeVisible();
   expect(await seen()).toBe(false);

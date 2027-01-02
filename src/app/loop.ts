@@ -66,6 +66,7 @@ export function choose(i: number): void {
   pick.reveal(i); // a guest waits for the host
   input.lock();
 }
+export function startTraining(): void { range.play!.train(); view.lens.start(play.match.players[play.me].yaw); input.clear(); }
 // ---------- Banners and the card choice ----------
 let lastScene = '', lastCount = 0, drawn = false;
 /** Overlays and banners that depend on the phase of the match. again: only writes them anew, without sound and without leaving the pause. */
@@ -99,6 +100,8 @@ export function updatePhase(again = false): void {
       if (match.roundWon && !again) hud.confetti([COLORS[w === mine ? 0 : 1], ...match.players.filter((q) => q.team === w).flatMap((q) => q.cards.map((c) => CARDS[c].color)), '#ffffff']);
     }
     if (p === 'matchOver') {
+      settings.notNew = true;
+      saveSettings(settings);
       const won = score[mine] > score[other];
       $('end').classList.toggle('lost', !won);
       $('endTitle').textContent = won ? t(duel() ? 'You win' : 'Your team wins') : duel() ? t('{name} wins', { name: names[1 - me] }) : t('The other team wins');

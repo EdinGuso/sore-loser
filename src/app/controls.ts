@@ -9,7 +9,7 @@ import { view, hud, pick, range, sound, settings } from './setup.ts';
 import { applySettings, setCamera } from './settings-panel.ts';
 import { mode, showNumbers, pause, resume } from './screens.ts';
 import { rec, lobby, toMenu, options, showOptions } from './lobby-screen.ts';
-import { play, picking, pointing, choose } from './loop.ts';
+import { play, picking, pointing, choose, startTraining } from './loop.ts';
 
 // ---------- Input ----------
 export const input = new Input($<HTMLCanvasElement>('view'), {
@@ -34,6 +34,11 @@ export const input = new Input($<HTMLCanvasElement>('view'), {
     if (range.open && range.go(key)) { e.preventDefault(); return true; }
     // Not to the next button of the page: that is none, so the focus would leave the window, and the match would pause.
     if (key === 'Tab' && picking()) { e.preventDefault(); pick.next(e.shiftKey ? -1 : 1); return true; }
+    if (key === 'KeyT' && range.play && !range.open) {
+      if (e.repeat) return true;
+      if (range.play.training) range.play.endTraining(); else startTraining();
+      return true;
+    }
     if (play.match.phase === 'pick') {
       // By the place of the key: on French keyboards the digits need Shift. The number block has other signs without Num Lock.
       const i = ['1', '2', '3'].indexOf(key.startsWith('Digit') ? key.slice(5) : e.key);
