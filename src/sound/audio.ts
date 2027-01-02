@@ -28,6 +28,12 @@ const EFFECTS: Partial<Record<Family, [SoundName, number, number]>> = {
 /** [marimba notes] for a picked card, more the better it is. */
 const PICKED = [[77, 81], [77, 81, 84], [74, 77, 81, 84, 89], [77, 81, 84, 89, 93]];
 
+/**
+ * Every hit ticks. Those of one moment come one after the other, or they would be one loud tick: seconds between two, and how many
+ * can wait, so that no row is longer than a quarter of a second. fade: how long a tick makes the next ones quieter. Without that, a
+ * row would press all other sounds down.
+ */
+const TICKS = { apart: 0.01, most: 24, fade: 0.07 };
 /** Half tones that every quick knock-out goes up. All of them stay in the D minor of the music. */
 const CLIMB = [0, 3, 5, 7, 10, 12];
 
@@ -43,7 +49,8 @@ export class Sound {
   private loops = new Map<SoundName, [AudioBufferSourceNode, GainNode]>();
   private heat = 0;
   private lastShot: number[] = [];
-  private lastMark = -9;
+  private lastTick = -9;
+  private crowd = 0;
   private lastOut = -9;
   private row = 0;
 
@@ -166,10 +173,11 @@ export class Sound {
       const mine = e.by === view.me && e.id !== view.me, at = this.place(e.pos, e.id === view.watch, m, view), gain = mine ? 1 : at.gain;
       this.play('hit', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.8 * clamp(0.75 + e.damage * 0.012, 0.75, 1.4) * (mine ? 0.8 : gain), rate: clamp(1.15 - e.damage * 0.004, 0.7, 1.15) });
       if (e.damage >= 45) this.play('heavy', { ...at, own: true, rank: mine ? 2 : at.rank, gain: 0.6 * gain });
-      const now = this.ctx!.currentTime;
-      if (!mine || now - this.lastMark < 0.07) return; // pellets that hit together are one tick, or they add up
-      this.lastMark = now;
-      this.play('clink', { gain: 1.348, room: 0, rank: 3, vary: 0, ui: true });
+      const now = this.ctx!.currentTime, { apart, most, fade } = TICKS, start = Math.max(now, this.lastTick + apart);
+      if (!mine || start - now > (most - 0.5) * apart) return;
+      this.crowd = 1 + this.crowd * Math.exp((this.lastTick - start) / fade);
+      this.lastTick = start;
+      this.play('clink', { at: start - now, gain: 1.348 / this.crowd ** 0.75, room: 0, rank: 3, vary: 0, ui: true });
     },
     impact: (e, m, view) => this.at('impact', 0.32, e, m, view, { rate: 1 / Math.min(1.6, 0.85 + e.size), vary: 0.15 }),
     bounce: (e, m, view) => {
