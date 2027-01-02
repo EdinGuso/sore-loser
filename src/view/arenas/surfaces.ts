@@ -199,6 +199,31 @@ export function sized(geo: THREE.BufferGeometry, w: number, h: number, d: number
   return geo.setAttribute('ext0', same(geo, w / 2, h / 2, d / 2)).setAttribute('at0', geo.attributes.position.clone());
 }
 
+/** A shape that is moved faster: three.js also works out anew where each corner looks, which stays the same. */
+export class Shape extends THREE.BufferGeometry {
+  override translate(x: number, y: number, z: number): this {
+    const { array } = this.attributes.position;
+    for (let i = 0; i < array.length; i += 3) { array[i] += x; array[i + 1] += y; array[i + 2] += z; }
+    return this;
+  }
+}
+
+/** All shapes in one. mergeGeometries of three.js does the same, but collects the numbers of all corners in a list first. */
+export function joined(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry(), count = (g: THREE.BufferGeometry): number => g.attributes.position.count, corners = list.reduce((n, g) => n + count(g), 0);
+  const index = new (corners > 65535 ? Uint32Array : Uint16Array)(list.reduce((n, g) => n + g.index!.count, 0));
+  let at = 0, from = 0;
+  for (const g of list) { const { array } = g.index!; for (let i = 0; i < array.length; i++) index[at++] = from + array[i]; from += count(g); }
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  for (const name in list[0].attributes) {
+    const all = new Float32Array(corners * 3);
+    let to = 0;
+    for (const g of list) { all.set(g.attributes[name].array, to); to += count(g) * 3; }
+    geo.setAttribute(name, new THREE.BufferAttribute(all, 3));
+  }
+  return geo;
+}
+
 /** Of a box with round edges: on which side of the middle each corner lies, and where it looks. */
 interface Round { index: THREE.BufferAttribute | null; side: Float32Array; normal: Float64Array }
 /** By segments. The size of a box does not change them, so they are worked out once. */
@@ -216,7 +241,7 @@ function round(segments: number): Round {
 export function block(w: number, h: number, d: number, segments: number, radius: number): THREE.BufferGeometry {
   const { index, side, normal } = round(segments), r = Math.min(w / 2, h / 2, d / 2, radius), x = w / 2 - r, y = h / 2 - r, z = d / 2 - r, at = new Float32Array(side.length);
   for (let i = 0; i < at.length; i += 3) { at[i] = x * side[i] + normal[i] * r; at[i + 1] = y * side[i + 1] + normal[i + 1] * r; at[i + 2] = z * side[i + 2] + normal[i + 2] * r; }
-  return sized(new THREE.BufferGeometry().setIndex(index).setAttribute('position', new THREE.BufferAttribute(at, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)), w, h, d);
+  return sized(new Shape().setIndex(index).setAttribute('position', new THREE.BufferAttribute(at, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)), w, h, d);
 }
 export const disc = (w: number, h: number): THREE.BufferGeometry =>
   sized(new THREE.CylinderGeometry(w / 2, w / 2 + 0.12, h, 40), w, h, w);
