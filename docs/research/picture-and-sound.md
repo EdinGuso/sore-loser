@@ -243,7 +243,7 @@ everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good
 | Music in the menu | -26.1 | -26.5 | |
 | Music in a fight at heat 0, 0.5, 1 | -25.4, -22.1, -17.1 | -27.6, -25.8, -22.1 | |
 | Share of pauses in the music at heat 0, 0.5, 1 | 0 | 30%, 13%, 6% | |
-| Most sounds at once | 32 | 24, and beside them up to 36 ticks of your own hits | |
+| Most sounds at once | 32 | 24, and beside them up to 36 strikes of your own hits | |
 | Highest peak in the worst moment: 8 cannons, 8 explosions, fanfares and music at once | | -0.9 dB | |
 | Work of the sound with 8 players, share of one core | 20% | 16% | 12% |
 | Making all sounds | 8.5 s, on the page | 4.3 to 4.9 s, in a worker | |
@@ -254,7 +254,10 @@ everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good
 - While the sounds are made, 99% of the pictures come within 17 ms, the same as with the sound off.
 - The browser's compressor makes everything 1.65 times louder with these settings, and 3.03 times with those for calm effects. That cannot be turned off, so it is taken back afterwards.
 - All instruments are in tune within 12 cents.
-- The silence at the end of a sound is cut off below -68 dB. All sounds together are 30.9 MB, without the cut 32.4 MB.
+- Many bullets of a shot that hit, for 1, 9, 45 and 125 of them: 1, 6, 14 and 21 strikes that one can tell apart, 32 to 68 ms from one to the next in the middle, each gap up to half shorter or longer. The whole shot has -25, -21, -17 and -15 LUFS. With 45, the middle of the spectrum lies at 460 Hz, and when one shoots every 0.28 s, each new shot stands out by 7 dB.
+  A row of ticks 10 ms apart, which the owner refused by ear, has 1 and 4 strikes that one can tell apart with 9 and 45 bullets, its middle at 3,000 Hz for any number, and a new shot stands out by 1.4 dB.
+- When 45 bullets hit at once, the compressor turns everything down by up to 4 dB. With a slap for each bullet it was 13 dB.
+- The silence at the end of a sound is cut off below -68 dB. All sounds together are 31.4 MB, without the cut 33.1 MB.
 - The base tone of a real meow lies at about 400 to 1200 Hz (Nicastro and Owren 2003). The house cat in the game goes from about 400 to 750 Hz, the tomcat from 240 to 490 Hz, because she is as big as a house.
 - Creating the audio context takes 0.1 s. It happens while the page loads, because at the first click it was seen as a hitch.
 

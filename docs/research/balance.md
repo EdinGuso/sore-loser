@@ -169,4 +169,5 @@ Measured again after the cards of that day changed, with 1,500 duels and 384 tea
 
 - The numbers in `src/sim/match/tally.ts` are moved a little from these, so that no award wins too often. The strongest hit is divided by the rounds there, because every round brings cards.
 - Weak: falls and damage to oneself. People fall 0.14 to 2.1 times a fight, and most of the damage to oneself comes from the model. None of the seven people in the recordings reached 100 in a match.
+- Pacifist, below a third of the average and never for a bot, comes in 0.7% of duels and 7% of team matches with people, mostly models of them. Sharp Eye, which needs a hit rate of 10%, comes in 7% and 24% of those.
 - With a fixed order, as before, Return to Sender won 98% of duels.
