@@ -1,6 +1,6 @@
 import type { Camera } from 'three';
 import { BODY } from '../../sim/config.ts';
-import { add, scale, segBoxes, sub, v3 } from '../../sim/math.ts';
+import { add, clamp, scale, segBoxes, sub, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
 import { solid } from '../../sim/match/match.ts';
 import type { Match } from '../../sim/match/match.ts';
@@ -54,28 +54,42 @@ export class Finale {
   /** Moves the camera away from its usual place. spot: where the feet of the winner are drawn. rise: how much taller the hats make them. Returns how far the flight is, from 0 to 1. */
   move(cam: Camera, m: Match, spot: V3, rise: number, calm: boolean, dt: number): number {
     if (!this.flies) return 0;
-    const { yaw, stats: { size } } = m.players[this.id], tall = (BODY.height + rise) * size, high = spot.y + tall / 2, first = !this.from, soon = (rate: number): number => (first || calm ? 1 : 1 - Math.exp(-rate * dt));
+    const { yaw, vel, stats: { size } } = m.players[this.id], tall = (BODY.height + rise) * size, high = spot.y + tall / 2, first = !this.from, soon = (rate: number): number => (first ? 1 : 1 - Math.exp(-rate * dt));
     const boxes = m.boxes.filter((b) => b.skin !== 'doll' && b.skin !== 'pane'), gap = Math.min(0.25, 0.4 * size); // as behind a player, see Lens
     this.middle += (high - this.middle) * (first ? 1 : 1 - Math.exp(-8 * dt));
-    const heart = v3(spot.x, high, spot.z), lag = v3(0, this.middle - high, 0);
+    const heart = v3(spot.x, high, spot.z), lag = v3(0, clamp(this.middle - high, -tall / 2, tall / 2), 0); // or whoever is thrown up by the field leaves the picture
     this.middle = high + lag.y * (segBoxes(heart, lag, boxes, gap)?.t ?? 1); // not below the floor somebody has jumped onto
     const middle = v3(spot.x, this.middle, spot.z), far = 1.6 + tall * 1.1;
     /** How much of the way from the winner to there is free. */
-    const room = (to: V3): number => segBoxes(middle, to, boxes, gap)?.t ?? 1;
+    const room = (to: V3, start = middle): number => segBoxes(start, to, boxes, gap)?.t ?? 1, later = add(middle, v3(vel.x, 0, vel.z), 0.5); // where they will be in half a second, or the next wall would be in the way at once
     const at = ({ side, up }: typeof this.place): V3 => scale(v3(Math.sin(this.front + side) * Math.cos(up), Math.sin(up), Math.cos(this.front + side) * Math.cos(up)), far);
     if (first) this.front = yaw + Math.PI;
+    if (calm) {
+      // One cut, and then the camera stays there and only turns. From further up, because the winner may run past below it.
+      if (first) {
+        const good = (p: typeof this.place): number => room(scale(at(p), 1.4)) * far * 1.4 - Math.abs(p.side) - p.up, best = PLACES.filter((p) => p.up > 0.5).reduce((a, b) => (good(b) > good(a) ? b : a)), to = scale(at(best), 1.4);
+        this.at = add(middle, scale(to, room(to)));
+        Object.assign(this, best, { place: best, cut: true, from: { at: v3(), yaw: 0, pitch: 0 } });
+      }
+      const to = sub(this.at, middle);
+      cam.position.set(this.at.x, this.at.y, this.at.z);
+      cam.rotation.set(down(to), Math.atan2(to.x, to.z), 0);
+      return 1;
+    }
     const away = short(yaw + Math.PI - this.front);
-    if (!calm && Math.abs(away) > ASIDE) this.front += (away - Math.sign(away) * ASIDE) * soon(3);
+    if (Math.abs(away) > ASIDE) this.front += (away - Math.sign(away) * ASIDE) * soon(3);
     const now = room(at(this.place));
     if (first || now < 0.6) { // from nearer the winner would fill the picture
-      const good = (p: typeof this.place): number => room(at(p)) * far - Math.abs(short(p.side - this.side)) - p.up, best = PLACES.reduce((a, b) => (good(b) > good(a) ? b : a));
+      const good = (p: typeof this.place): number => Math.min(room(at(p)), room(at(p), later)) * far - Math.abs(short(p.side - this.side)) - p.up, best = PLACES.reduce((a, b) => (good(b) > good(a) ? b : a));
       if (first || room(at(best)) > now * 1.3) this.place = best;
     }
-    const tight = this.arm < 0.35 && room(at(this.place)) > this.arm * 1.3, aside = tight ? 1 : soon(8);
-    if (tight) { this.cut = true; this.arm = 1; } // to a better place at once, before the winner fills the picture
-    this.side += short(this.place.side - this.side) * aside;
-    this.up += (this.place.up - this.up) * aside;
-    const end = at({ side: this.side, up: this.up });
+    this.side += short(this.place.side - this.side) * soon(8);
+    this.up += (this.place.up - this.up) * soon(8);
+    let end = at({ side: this.side, up: this.up });
+    /** To the better place at once. */
+    const jump = (): void => { end = at(this.place); Object.assign(this, this.place, { cut: true, arm: room(end) }); };
+    const last = (): number => Math.max(HOLD + WAY, this.began + 0.3), near = room(end);
+    if ((this.cut || this.t >= last()) && near < 0.35 && room(at(this.place)) > near * 1.3) jump(); // or the camera would be inside the winner
     /** A place on the way around the winner, never through them. */
     const on = ({ turn, lift }: { turn: number; lift: number }, t: number): V3 => {
       const { at } = this.from!, k = smooth(t), a = Math.hypot(at.x, at.z), b = Math.hypot(end.x, end.z), start = Math.atan2(at.x, at.z);
@@ -87,20 +101,23 @@ export class Finale {
     const leave = ({ x, y, z }: V3, yaw: number, pitch: number): void => {
       const to = sub(v3(x, y, z), middle);
       if (Math.hypot(to.x, to.z) < 0.5) Object.assign(to, { x: Math.sin(yaw) * 0.01, z: Math.cos(yaw) * 0.01 }); // out of the own head backwards
-      const start = Math.atan2(to.x, to.z), far = this.front + this.side - start, near = short(far);
+      const start = Math.atan2(to.x, to.z), far = this.front + this.side - start, around = short(far);
       this.from = { at: to, yaw: short(yaw - start), pitch: pitch - down(to) };
-      const way = calm ? undefined : WAYS.map(([long, lift]) => ({ turn: near - far - long * Math.sign(near) * 2 * Math.PI, lift }))
+      const way = WAYS.map(([long, lift]) => ({ turn: around - far - long * Math.sign(around) * 2 * Math.PI, lift }))
         .find((w) => STEPS.every((t, i) => !i || !blocked(add(middle, on(w, STEPS[i - 1])), add(middle, on(w, t)))));
-      if (way) this.way = way; else this.cut = true;
       this.began = this.t;
+      if (way) this.way = way; else jump();
     };
     if (first) leave(cam.position, cam.rotation.y, cam.rotation.x);
-    const last = Math.max(HOLD + WAY, this.began + 0.3), time = (): number => (this.cut ? 1 : Math.min(1, (this.t - this.began) / (last - this.began)));
+    const time = (): number => (this.cut ? 1 : Math.min(1, (this.t - this.began) / (last() - this.began)));
     // The winner runs on, and a wall is in the way.
     if (!first && time() < 1 && blocked(this.at, add(middle, on(this.way, time())))) leave(this.at, this.yaw, this.pitch);
     const t = time();
     let to = on(this.way, t);
-    if (t === 1) to = scale(to, this.arm = Math.min(room(to), this.arm + (1 - this.arm) * soon(7))); // from now on nothing comes between them
+    if (t === 1) { // from now on nothing stays between them
+      const free = room(to);
+      to = scale(to, this.arm += (free - this.arm) * soon(free < this.arm ? 18 : 7));
+    }
     const left = this.cut ? 0 : 1 - smooth(Math.min(1, t * 1.6)), { x, y, z } = this.at = add(middle, to);
     this.yaw = Math.atan2(to.x, to.z) + this.from!.yaw * left;
     this.pitch = down(to) + this.from!.pitch * left;
