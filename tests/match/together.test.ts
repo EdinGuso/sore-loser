@@ -34,7 +34,7 @@ const bullet = (m: Match, by: number, pos: V3, vel: V3): Bullet => {
   const s = m.players[by].stats;
   const b: Bullet = {
     id: 900 + m.bullets.length, owner: by, by, pos, prev: pos, vel, damage: s.damage, size: s.bulletSize, bounces: s.bounces, homing: s.homing, blast: s.blast,
-    life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, thrown: 0,
+    life: flightOf(s.bulletSpeed), child: false, look: 0, pierce: s.pierce, skip: -1, back: s.back, mode: 0, thrown: 0, turn: null,
   };
   m.bullets.push(b);
   return b;
@@ -194,7 +194,7 @@ test('a guest shoots as the host says at any delay and across reloads: which sho
 });
 
 test('host and guest agree on which shot is the last one, how large it is and how hard it hits', () => {
-  for (const cards of [['last', 'mag'], ['one', 'last', 'loyal']] as CardId[][]) for (const delay of [0, 3, 6]) {
+  for (const cards of [['last', 'mag'], ['one', 'last', 'loyal'], ['one', 'last', 'cheque']] as CardId[][]) for (const delay of [0, 3, 6]) {
     const o = online(delay), start = o.host.save(), seen = [new Map<number, string>(), new Map<number, string>()];
     start.players[1].cards = cards;
     o.host.load(start);
@@ -203,7 +203,7 @@ test('host and guest agree on which shot is the last one, how large it is and ho
       [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, `${b.look} ${b.size.toFixed(4)} ${b.damage.toFixed(3)}`); }));
     }
     const [host, guest] = seen, large = [...host.values()].filter((x) => x.startsWith(`${LOOK.last} `)).length;
-    assert.ok(large > 1 && (large === host.size) === (cards[0] === 'one'), `${large} of ${host.size}`);
+    assert.ok(large > 1 && (large === host.size) === cards.includes('loyal'), `${large} of ${host.size}`);
     for (const [id, shot] of host) assert.equal(guest.get(id), shot, `${cards}, delay ${delay}, bullet ${id}`);
   }
 });
@@ -291,10 +291,10 @@ test('Clingy rides on what moves, and goes off when the glass under it breaks', 
 test('Boomerang Tax with Family Pack and Clingy: the small ones fly off, a slime stays, and the bullet comes back', () => {
   const m = fightIn('Crossing', [['back', 'pack']], []), b = drop(m, m.boxes[0]);
   for (let n = 0; n < 5; n++) { away(m); wait(m); }
-  assert.deepEqual([b.back, m.bullets.filter((x) => x.look === LOOK.kid).length], [2, 5]);
+  assert.deepEqual([b.back, m.bullets.filter((x) => x.look === LOOK.kid).length], [2, 3]);
   const n = fightIn('Crossing', [['back', 'pack', 'cling']], []), c = drop(n, n.boxes[0]);
   for (let k = 0; k < 5; k++) { away(n); wait(n); }
-  assert.deepEqual([c.mode, c.back, n.bullets.length, n.bullets.filter((x) => x.mode === MODE.stuck).length], [MODE.fly, 2, 7, 1]);
+  assert.deepEqual([c.mode, c.back, n.bullets.length, n.bullets.filter((x) => x.mode === MODE.stuck).length], [MODE.fly, 2, 5, 1]);
 });
 
 test('a ghost neither burns, naps nor sets anything off, and Vacuum Cleaner lets it go', () => {

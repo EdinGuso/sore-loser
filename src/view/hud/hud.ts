@@ -246,7 +246,7 @@ export class Hud {
   /** An arc of dots to the right of the crosshair. The lowest one is the next bullet, its colour says what the coin will do. */
   private showAmmo(p: Player): void {
     const { stats: s, ammo: left } = p, coin = s.coin ? (p.fx.coin ? 'lucky' : 'unlucky') : '';
-    const before = s.vacuum ? beforeVacuum(p) : '', sign = before === '' ? '' : this.vacuumSign(before), dots = `${left}/${s.ammo}${coin}${s.last} ${before}`;
+    const before = s.vacuum ? beforeVacuum(p) : '', sign = before === '' ? '' : this.vacuumSign(before), dots = `${left}/${s.ammo}${coin}${s.last}${p.fx.again} ${before}`;
     const at = (deg: number): string => `${(74 * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(74 * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
     if (p.reloadT > 0) {
       const arc = `M${at(42)}A74 74 0 0 0 ${at(-42)}`;
@@ -257,7 +257,7 @@ export class Hud {
     }
     if (this.last.ammo === dots) return;
     const many = s.ammo > MOST_BULLETS, n = many ? 1 : Math.max(s.ammo, left), step = Math.min(14, 150 / Math.max(1, n - 1)), size = Math.min(7.5, step * 0.62);
-    const look = (i: number): [string, number] => (i >= left ? [INK, 1] : s.last && (i === 0 || s.ammo === 1) ? [GOLD, 1.25] : i === left - 1 && coin === 'lucky' ? [GOLD, 1.45] : i === left - 1 && coin ? [GREY, 1] : ['#fff', 1]);
+    const look = (i: number): [string, number] => (i >= left ? [INK, 1] : s.last && ((i === 0 && !p.fx.again) || s.ammo === 1) ? [GOLD, 1.25] : i === left - 1 && coin === 'lucky' ? [GOLD, 1.45] : i === left - 1 && coin ? [GREY, 1] : ['#fff', 1]);
     this.set('ammo', dots, Array.from({ length: n }, (_, k) => {
       const i = many ? left - 1 : k, [color, grow] = look(i), deg = (n - 1) * step * 0.5 - k * step, [x, y] = at(deg).split(' ');
       return `<circle cx="${x}" cy="${y}" r="${(many ? 9 : size) * grow}" fill="${color}" stroke="${INK}" stroke-width="4"/>`;
