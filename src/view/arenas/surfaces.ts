@@ -17,6 +17,11 @@ export const shared = {
   page: { value: 0 }, // Pop-up Book: from this x on the sea is printed, before it the land
   waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
 };
+/**
+ * With much less flashing, the last step for every dot of the picture, c: where four fifths of a colour or more are red, a flash of it counts on its own, also when it is weak.
+ * So red gets paler until it is three quarters. Green alone would turn a red floor into the colour of the orange team.
+ */
+export const LESS_RED = 'float pale = dim * max(0., c.r / 3. - c.g - c.b) / 2.; c.g += pale; c.b += pale;';
 /** For everything that only adds light. */
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
 /** With much less flashing: most of what is behind it shows through, so that it is not much brighter than a dark wall and not much darker than a white floor. */

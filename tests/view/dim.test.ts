@@ -9,7 +9,7 @@ import type { Bullet } from '../../src/sim/match/match.ts';
 import { ARENAS } from '../../src/sim/arenas/arenas.ts';
 import { POWER } from '../../src/sim/config.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
-import { shared } from '../../src/view/arenas/surfaces.ts';
+import { LESS_RED, shared } from '../../src/view/arenas/surfaces.ts';
 import { World } from '../../src/view/arenas/world.ts';
 import { Effects } from '../../src/view/match/effects.ts';
 import { Shots, styleOf } from '../../src/view/match/shots.ts';
@@ -110,4 +110,20 @@ test('with much less flashing bullets are lighter in front of a bright sky, and 
   const [dark, bright] = [night, day].map((x) => Math.max(...x.rest.map((c) => light(c.r, c.g, c.b))));
   assert.ok(dark <= MOST && bright > 0.45 && bright <= 0.51, `${dark}, ${bright}`);
   assert.ok(day.cores.slice(0, KINDS.length).every((c) => c.r > 2 * c.b) && day.cores.slice(KINDS.length).every((c) => c.b > 2 * c.r));
+});
+
+// Bug (2027-01-02): without glow the red walls of Say Aaah and dull orange bullets were a saturated red. That has a limit of its own for flashes, and only much less flashing was above it.
+test('with much less flashing no dot of the picture is a saturated red, and with the other steps nothing changes', () => {
+  const run = new Function('c', 'dim', `const max = Math.max; ${LESS_RED.replace('float', 'const')} return c;`) as (c: { r: number; g: number; b: number }, dim: number) => { r: number; g: number; b: number };
+  const steps = [0, 0.02, 0.1, 0.3, 0.6, 1];
+  let changed = 0;
+  for (const r of steps) for (const g of steps) for (const b of steps) {
+    const c = run({ r, g, b }, 1);
+    assert.ok(c.r <= 0.751 * (c.r + c.g + c.b), `${r} ${g} ${b}`);
+    assert.ok(c.r === r && c.g >= g && Math.abs(c.g - g - (c.b - b)) < 1e-9, 'it only gets paler');
+    if (r <= 0.75 * (r + g + b)) assert.ok(c.g - g < 1e-9, 'a colour that is no saturated red stays as it is');
+    else changed++;
+    assert.deepEqual(run({ r, g, b }, 0), { r, g, b });
+  }
+  assert.ok(changed > 10, 'the test shows nothing');
 });

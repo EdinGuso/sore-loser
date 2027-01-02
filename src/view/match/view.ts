@@ -24,6 +24,7 @@ import { QUALITY } from './quality.ts';
 import { Shots } from './shots.ts';
 import { $ } from '../hud/hud.ts';
 import { Sheets } from '../arenas/sheets.ts';
+import { LESS_RED, shared } from '../arenas/surfaces.ts';
 import { Tags } from '../characters/tags.ts';
 import { World } from '../arenas/world.ts';
 
@@ -100,8 +101,10 @@ export class View {
     // The glow is added while the colours of the screen are worked out, not in a step of its own, and the smoothing reads 10 bits per colour: 3 ms less at 1920 x 1080 on a weak graphics card.
     // With 8 bits it is not faster, and see-through things get stripes. three.js has no name for 10 bits and takes the one of the graphics card.
     const colors = new OutputPass(), { material } = colors, read = 'texture2D( tDiffuse, vUv )', flat = this.composer.renderTarget1;
-    if (!material.fragmentShader.includes(read)) throw new Error('three.js has another shader for the colours');
-    material.fragmentShader = material.fragmentShader.replace('uniform sampler2D tDiffuse;', '$& uniform sampler2D glow;').replace(read, '$& + texture2D( glow, vUv )');
+    if (!material.fragmentShader.includes(read) || !material.fragmentShader.includes('// color space')) throw new Error('three.js has another shader for the colours');
+    material.fragmentShader = material.fragmentShader.replace('uniform sampler2D tDiffuse;', '$& uniform sampler2D glow;').replace(read, '$& + texture2D( glow, vUv )')
+      .replace('uniform sampler2D tDiffuse;', '$& uniform float dim;').replace('// color space', `vec4 c = gl_FragColor; ${LESS_RED} gl_FragColor = c;`);
+    colors.uniforms.dim = shared.dim;
     colors.uniforms.glow = { value: this.bloom.renderTargetsHorizontal[0].texture };
     this.bloom.blendMaterial.visible = false;
     flat.depthBuffer = false;
