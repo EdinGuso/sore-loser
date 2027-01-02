@@ -9,6 +9,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
   On the mat the keys jump 0.4 s before a shot, and only when the shield is ready. In a model, whoever reacts to the shot itself is always too late, and with 0.3 s slow people hardly managed it. While the training runs, the dummy shoots only in the step about blocking.
   The signs name the thing and not only the key, because two jumps from the floor or a hit on the near dummy do not count.
 - Anger Management has a lift pad and a fourth dummy far away, for the training and to try aiming higher. The far one counts for itself in the damage a second, or stray pellets and blasts would show up to a third more for the same gun.
+  The pad stands 12 m from the edge. Nearer was the other way: newcomers keep running while they fly, and in a model most who do that fell.
 - "New here?" at ANGER MANAGEMENT goes when the training was done or a match has reached its end, not with a choice: who only shoots at dummies is still new.
 - The mouse on the shield is gone (owner). The training shows the block with a try of one's own. Friends who come by a link see nothing about blocking.
 
