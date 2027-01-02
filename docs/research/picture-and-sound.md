@@ -138,10 +138,12 @@ Counted in the same way. Calm was measured in 0.41.0. The version that brought t
 | None, 4 against 4 | 5% (6.5) | 1% (4) | 12 and 8 |
 | Boom and Rubber Rounds, 1 against 1 | 5% (7) | 0% (3) | 9 and 6 |
 | Boom and Rubber Rounds, 4 against 4 | 8% (9) | 3% (4) | 12 and 8 |
-| Family Pack, epic Boom, rare Rubber Rounds, epic Scatterbrain, 4 against 4 | 65% (16) | 12% (7) | 12 and 12 |
+| Family Pack, epic Boom, rare Rubber Rounds, epic Scatterbrain, 4 against 4 | 65% (16) | 16% (8.5) | 12 and 12, the same fights |
 
 - The goal was never more than three a second in the first four rows and less than 5% of the time in the last one. Both were missed, so it is not called "almost none".
-- Nearly grey bullets had 6.5% in the last row, but on a bright floor nobody could tell whose they were.
+- Nearly grey bullets had 6.5% in the last row, in other fights, but on a bright floor nobody could tell whose they were.
+- Explosions have a rim that covers what is behind it, because without it nobody saw them on a bright floor. In the same fights that is 16 in place of 13%, and nearly all of it is in Market Day: 35 in place of 25%.
+- The first four rows were measured just before the explosions got that rim. In a check of their own, Boom and Rubber Rounds at 4 against 4 had the same with and without it.
 - What is left comes mostly from bullets and what flies with them. Explosions that were painted over a white floor in place of adding light made it worse: 33%.
 - With the own view every turn counts as well, so it is not in the table. Whoever is thrown by lift pads again and again, without cards, is above three a second nearly all the time: in Under the Bed 86% with much less flashing and 96% with calm effects, in Occupied 92 and 94% (2 fights each, with an earlier look of the bullets). Without any rings it is 82 and 89% in Under the Bed: the view that jumps is the cause.
 - Not measured with much less flashing in its last look: the cards with Clingy, Family Pack at 1 against 1, Occupied, and the own view in ordinary fights.
