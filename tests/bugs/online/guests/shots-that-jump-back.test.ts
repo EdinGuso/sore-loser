@@ -9,7 +9,9 @@ import { dist, v3 } from '../../../../src/sim/math.ts';
 import type { V3 } from '../../../../src/sim/math.ts';
 import { Match } from '../../../../src/sim/match/match.ts';
 import { idleCmd } from '../../../../src/sim/online/sync.ts';
-import { online } from '../../../helpers/online.ts';
+import type { StateMsg } from '../../../../src/sim/online/sync.ts';
+import { bullet } from '../../../helpers/fight.ts';
+import { online, sent } from '../../../helpers/online.ts';
 import '../../../helpers/no-intro.ts';
 
 const PICTURES = 60;
@@ -58,4 +60,20 @@ test('a guest sees the small ones of Family Pack fly away from a near wall witho
 test('so does everything else that a shot leaves at a wall', () => {
   for (const more of [['boom'], ['cling'], ['bounce'], ['echo'], ['pierce'], ['pierce', 'bounce', 'cling', 'boom', 'echo']] as CardId[][]) near(['pack', ...more], [2, 4], [3, 9]);
   near(['bounce', 'pierce', 'cling'], [2], [9]); // without small ones: slime, and the copy that bounces while the bullet goes through
+});
+
+test('a bullet whose place was rounded into the edge of a floor or wall does not fly through it at the guest', () => {
+  for (const size of [0.16, 0.2, 0.33]) for (let mm = 0; mm < 8; mm++) for (const down of [true, false]) {
+    const o = online(0), before = size * 0.6 + mm / 1000 + 0.0001, speed = down ? v3(0, -5, 0) : v3(0, 0, -40);
+    const arena = { ...ARENAS[0], boxes: [floor(0, 0, 0, 120, 120, 3), cover(0, 0, -10.5, 60, 30, 1)], large: undefined, pads: undefined };
+    for (const m of [o.host, o.guest]) Object.defineProperty(m, 'arena', { value: arena });
+    o.host.bullets = [bullet(down ? v3(5, before, 0) : v3(5, 5, before - 10), speed, { size, owner: 1, by: 1 })];
+    o.guest.load(sent<StateMsg>({ t: 'st', g: 1, n: 1, ack: 0, s: o.host.save(), e: [] }).s);
+    for (const m of [o.host, o.guest]) {
+      m.players.forEach((p, i) => Object.assign(p, { pos: v3(-40, 0, 40 * i) }));
+      assert.equal(m.bullets.length, 1, 'there was no bullet');
+      for (let i = 0; i < 3; i++) m.step([idleCmd(), idleCmd()]);
+      assert.equal(m.bullets.length, 0, `${m.predict ? 'guest' : 'host'}, size ${size}, ${before} m before the ${down ? 'floor' : 'wall'}`);
+    }
+  }
 });
