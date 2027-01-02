@@ -1,4 +1,5 @@
 // The match on the screen: its people, banners and cards, and the main loop.
+import { FrameRate } from './frame-rate.ts';
 import { saveSettings } from './settings.ts';
 import { Bot } from '../sim/bots/bot.ts';
 import { CARDS } from '../sim/cards/cards.ts';
@@ -135,15 +136,18 @@ export function updatePhase(again = false): void {
   }
 }
 // ---------- Main loop ----------
-let clock = 0, last = performance.now(), acc = 0, frames = 0, fpsT = 0, worst = 0;
+/** What the key F shows. It always counts, or it would know nothing at first. */
+export const rate = new FrameRate();
+let clock = 0, last = performance.now(), acc = 0, told = 0;
 export function frame(now: number): void {
   requestAnimationFrame(frame);
   const real = Math.min(0.1, (now - last) / 1000);
+  if (drawn) rate.add(now); // not the time in which a match is built
   last = now;
-  frames++; fpsT += real; worst = Math.max(worst, real);
-  if (fpsT >= 0.5) {
-    $('fps').textContent = t('{fps} fps | slowest frame {ms} ms', { fps: Math.round(frames / fpsT), ms: (worst * 1000).toFixed(0) }) + (link?.ping ? ` | ping ${link.ping} ms` : '');
-    frames = fpsT = worst = 0;
+  if (now - told >= 500) {
+    told = now;
+    const { fps, low } = rate.read();
+    $('fps').textContent = t('{fps} fps | 1% low {low}', { fps, low: low ?? '-' }) + (link?.ping ? ` | ping ${link.ping} ms` : '');
   }
   if (!document.hidden && real < 0.1) view.watchSpeed(real);
 
@@ -189,6 +193,6 @@ export function frame(now: number): void {
   // These screens have no gap. In the pause one sees the picture, also when it is open over the cards. The first picture of a match is always drawn, because it takes a moment.
   view.idle = drawn && (mode === 'join' || mode === 'message' || mode === 'lobby' || (mode === 'play' && !$('pick').hidden));
   view.render(match, acc / DT, dt, real, clock, attract());
-  if (!drawn) { drawn = true; last = performance.now(); }
+  if (!drawn) { drawn = true; last = performance.now(); rate.from(last); }
   surround(match, { view, sound }, running && !attract());
 }
