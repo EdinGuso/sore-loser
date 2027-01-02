@@ -1,7 +1,7 @@
 // One step of all bullets: their flight, what they hit, and explosions.
 import { BLOCK, DT, FALL, GUN, POWER } from '../config.ts';
 import { add, around, clamp, copy, dist, dot, len, lob, norm, scale, segBoxes, segSphere, sub, v3 } from '../math.ts';
-import type { Box, V3 } from '../math.ts';
+import type { Box, Hit, V3 } from '../math.ts';
 import { counts, fallOf, flightOf, flow, onCatch, onHit, ripe } from '../cards/powers.ts';
 import { comeBack, hang, keep, openHole, split, stay, stick, turnBack, twin } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
@@ -139,22 +139,22 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
       m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
       if (b.bounces > 0) { // it does both: one goes through, and another one bounces off
         const t = twin(b);
-        if (atWall(m, t, wall.n)) m.born.push(t);
+        if (atWall(m, t, wall)) m.born.push(t);
       }
       b.pierce--;
       b.damage *= POWER.pierceDamage;
       b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
       continue;
     }
-    if (!atWall(m, b, wall.n)) return false;
+    if (!atWall(m, b, wall)) return false;
     if (b.mode === MODE.stuck) return true;
   }
   return true;
 }
 
 /** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. A small one of Family Pack does so only once: as slime it stays, and after a blast it goes on without one. False when it is gone. */
-function atWall(m: Match, b: Bullet, n: V3): boolean {
-  const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, leaves = !b.child && b.back !== 2, slime = (leaves || kid) && maker.cling > 0, goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
+function atWall(m: Match, b: Bullet, { n, box }: Hit): boolean {
+  const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, leaves = !b.child && b.back !== 2, slime = (leaves || kid) && maker.cling > 0 && b.pos.y <= (box.seen ?? Infinity), goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
   if (leaves && maker.pack) split(m, b, n);
   if (b.blast > 0) m.explode(b, ripe(m, b), null);
   else if (!goes && !slime) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });

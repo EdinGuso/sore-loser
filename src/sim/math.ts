@@ -10,6 +10,8 @@ export interface Box {
   bouncy?: true;
   /** Drawn in a special way, only for the picture: a name from SKINS in src/view/arenas/props/props.ts. Dolls also fool bots, see poses in mechanics.ts. */
   skin?: string;
+  /** Around a closed room: the height up to which it is drawn. Above it goes on only to keep people in, and no slime sticks there. */
+  seen?: number;
   /** Set on boxes that move: their place in the list of the arena, because the box itself is new in every step. */
   src?: number;
 }

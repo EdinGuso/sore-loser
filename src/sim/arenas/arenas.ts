@@ -80,7 +80,7 @@ export type ArenaName = (typeof ALL)[number]['name'];
  * Every box with all of its fields in the same order, also those that it does not have. Then all of them are of one kind for the computer, and it finds
  * min and max at the same place. They are written in 12 ways in the lists, and with those a bullet took a quarter longer. The type-check names a field that is missing here.
  */
-const even = ({ min, max, kind, move, ice, glass, bouncy, skin, src }: Box): Box => ({ min, max, kind, move, ice, glass, bouncy, skin, src } satisfies { [K in keyof Required<Box>]: Box[K] });
+const even = ({ min, max, kind, move, ice, glass, bouncy, skin, seen, src }: Box): Box => ({ min, max, kind, move, ice, glass, bouncy, skin, seen, src } satisfies { [K in keyof Required<Box>]: Box[K] });
 const evened = <T extends Layout>(a: T): T => ({ ...a, boxes: a.boxes.map(even) });
 export const ARENAS: Arena[] = ALL.sort((a, b) => PLACES[a.name] - PLACES[b.name]).map((a: Arena) => ({ ...evened(a), ...(a.large && { large: evened(a.large) }) }));
 

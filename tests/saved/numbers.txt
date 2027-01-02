@@ -949,8 +949,8 @@ Occupied: for teams of 1 to 2
 Occupied: 2x floor 9 x 17 at x -8.5, z 0, from y -1.4 to 0
 Occupied: 2x floor 8 x 6 at x 0, z -5.5, from y -1.4 to 0
 Occupied: floor 8 x 5 at x 0, z 0, from y -1.4 to 0, {ice: true}
-Occupied: 2x cover wall 27.2 x 0.6 at x 0, z -8.8, from y -1.4 to 118.6
-Occupied: 2x cover wall 0.6 x 17 at x -13.3, z 0, from y -1.4 to 118.6
+Occupied: 2x cover wall 27.2 x 0.6 at x 0, z -8.8, from y -1.4 to 118.6, {seen: 3.8}
+Occupied: 2x cover wall 0.6 x 17 at x -13.3, z 0, from y -1.4 to 118.6, {seen: 3.8}
 Occupied: 2x cover cistern 1.8 x 0.6 at x -11.4, z -8.2, from y 0 to 1.5
 Occupied: 2x cover 0.4 x 4.6 at x -9.8, z -6.2, from y 0 to 2.8
 Occupied: 2x cover door 2.7 x 0.4 at x -11.4, z -4.1, from y 0.7 to 2.6, {glass: 50}
@@ -983,8 +983,8 @@ Occupied large: 2x floor 8 x 9.5 at x -11, z -7.75, from y -1.4 to 0
 Occupied large: 2x floor 8 x 9.5 at x -11, z 7.75, from y -1.4 to 0
 Occupied large: floor 14 x 25 at x 0, z 0, from y -1.4 to 0
 Occupied large: 2x floor 8 x 6 at x -11, z 0, from y -1.4 to 0, {ice: true}
-Occupied large: 2x cover wall 37.2 x 0.6 at x 0, z -12.8, from y -1.4 to 118.6
-Occupied large: 2x cover wall 0.6 x 25 at x -18.3, z 0, from y -1.4 to 118.6
+Occupied large: 2x cover wall 37.2 x 0.6 at x 0, z -12.8, from y -1.4 to 118.6, {seen: 3.8}
+Occupied large: 2x cover wall 0.6 x 25 at x -18.3, z 0, from y -1.4 to 118.6, {seen: 3.8}
 Occupied large: 2x cover cistern 1.8 x 0.6 at x -16.4, z -12.2, from y 0 to 1.5
 Occupied large: 2x cover 0.4 x 4.6 at x -14.8, z -10.2, from y 0 to 2.8
 Occupied large: 2x cover cistern 1.8 x 0.6 at x -13.2, z -12.2, from y 0 to 1.5
@@ -1527,10 +1527,10 @@ Bad Neighbours large: pads {x: -1.2, y: 0, z: 2.7, w: 1.6, d: 1.6, up: 22.5}
 Say Aaah: for teams of 2 to 2
 Say Aaah: floor 34 x 24 at x 0, z 0, from y -1.8 to 0
 Say Aaah: cover palate 36 x 26 at x 0, z 0, from y 11 to 118.6
-Say Aaah: 2x cover flesh 36 x 1 at x 0, z -12.5, from y -1.4 to 118.6
-Say Aaah: 2x cover flesh 1 x 24 at x -17.5, z 0, from y -1.4 to 118.6
-Say Aaah: 2x cover cheek 3.4 x 3.4 at x 15.3, z -10.3, from y -1.4 to 118.6
-Say Aaah: 2x cover cheek 3.4 x 3.4 at x -15.3, z -10.3, from y -1.4 to 118.6
+Say Aaah: 2x cover flesh 36 x 1 at x 0, z -12.5, from y -1.4 to 118.6, {seen: 11}
+Say Aaah: 2x cover flesh 1 x 24 at x -17.5, z 0, from y -1.4 to 118.6, {seen: 11}
+Say Aaah: 2x cover cheek 3.4 x 3.4 at x 15.3, z -10.3, from y -1.4 to 118.6, {seen: 11}
+Say Aaah: 2x cover cheek 3.4 x 3.4 at x -15.3, z -10.3, from y -1.4 to 118.6, {seen: 11}
 Say Aaah: 2x floor 17 x 3.4 at x 0, z -10.3, from y 3.6 to 4.6
 Say Aaah: 2x cover tooth 2.3 x 1.1 at x -7.2, z -8.1, from y 3 to 5.9
 Say Aaah: 2x cover tooth 2.3 x 1.1 at x -3.6, z -8.1, from y 3 to 5.9
@@ -1555,10 +1555,10 @@ Say Aaah: pads {x: 10.8, y: 0, z: -9, w: 2.2, d: 2.2, up: 18.5}
 Say Aaah large: for teams of 3 to 4
 Say Aaah large: floor 48 x 32 at x 0, z 0, from y -1.8 to 0
 Say Aaah large: cover palate 50 x 34 at x 0, z 0, from y 11 to 118.6
-Say Aaah large: 2x cover flesh 50 x 1 at x 0, z -16.5, from y -1.4 to 118.6
-Say Aaah large: 2x cover flesh 1 x 32 at x -24.5, z 0, from y -1.4 to 118.6
-Say Aaah large: 2x cover cheek 5 x 5 at x 21.5, z -13.5, from y -1.4 to 118.6
-Say Aaah large: 2x cover cheek 5 x 5 at x -21.5, z -13.5, from y -1.4 to 118.6
+Say Aaah large: 2x cover flesh 50 x 1 at x 0, z -16.5, from y -1.4 to 118.6, {seen: 11}
+Say Aaah large: 2x cover flesh 1 x 32 at x -24.5, z 0, from y -1.4 to 118.6, {seen: 11}
+Say Aaah large: 2x cover cheek 5 x 5 at x 21.5, z -13.5, from y -1.4 to 118.6, {seen: 11}
+Say Aaah large: 2x cover cheek 5 x 5 at x -21.5, z -13.5, from y -1.4 to 118.6, {seen: 11}
 Say Aaah large: 2x floor 27 x 4.4 at x 0, z -13.8, from y 3.6 to 4.6
 Say Aaah large: 2x cover tooth 2.3 x 1.1 at x -12, z -11.1, from y 3 to 5.9
 Say Aaah large: 2x cover tooth 2.3 x 1.1 at x -8.4, z -11.1, from y 3 to 5.9
@@ -1700,8 +1700,8 @@ Hourglass: 2x floor 7 x 24 at x -11.5, z 0, from y 10.4 to 11.6
 Hourglass: 2x cover waist 7 x 24 at x -11.5, z 0, from y 4.7 to 10.4
 Hourglass: 2x floor 16 x 5.5 at x 0, z -9.25, from y 10.4 to 11.6
 Hourglass: 2x cover waist 16 x 5.5 at x 0, z -9.25, from y 4.7 to 10.4
-Hourglass: 2x cover bulb 31.2 x 0.6 at x 0, z -12.3, from y -1.4 to 118.6
-Hourglass: 2x cover bulb 0.6 x 24 at x -15.3, z 0, from y -1.4 to 118.6
+Hourglass: 2x cover bulb 31.2 x 0.6 at x 0, z -12.3, from y -1.4 to 118.6, {seen: 16.6}
+Hourglass: 2x cover bulb 0.6 x 24 at x -15.3, z 0, from y -1.4 to 118.6, {seen: 16.6}
 Hourglass: floor 11 x 9.2 at x 0, z 0, from y 0 to 1
 Hourglass: floor 8.4 x 7 at x 0, z 0, from y 1 to 2
 Hourglass: floor 5.8 x 4.8 at x 0, z 0, from y 2 to 3
@@ -1726,8 +1726,8 @@ Hourglass large: 2x floor 8 x 30 at x -18, z 0, from y 10.4 to 11.6
 Hourglass large: 2x cover waist 8 x 30 at x -18, z 0, from y 4.7 to 10.4
 Hourglass large: 2x floor 28 x 6 at x 0, z -12, from y 10.4 to 11.6
 Hourglass large: 2x cover waist 28 x 6 at x 0, z -12, from y 4.7 to 10.4
-Hourglass large: 2x cover bulb 45.2 x 0.6 at x 0, z -15.3, from y -1.4 to 118.6
-Hourglass large: 2x cover bulb 0.6 x 30 at x -22.3, z 0, from y -1.4 to 118.6
+Hourglass large: 2x cover bulb 45.2 x 0.6 at x 0, z -15.3, from y -1.4 to 118.6, {seen: 16.6}
+Hourglass large: 2x cover bulb 0.6 x 30 at x -22.3, z 0, from y -1.4 to 118.6, {seen: 16.6}
 Hourglass large: floor 20 x 10 at x 0, z 0, from y 0 to 1
 Hourglass large: floor 17 x 7.6 at x 0, z 0, from y 1 to 2
 Hourglass large: floor 14 x 5.2 at x 0, z 0, from y 2 to 3
