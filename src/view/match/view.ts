@@ -54,7 +54,7 @@ export class View {
   private fpGun = new THREE.Object3D(); // the place of the gun in first person, seen from the camera
   private dealt = ''; // the cards of everybody when these were worked out
   private cards: CardId[][] = [];
-  private spots: THREE.Vector3[] = []; // where the feet of the players are drawn
+  spots: THREE.Vector3[] = []; // where the feet of the players are drawn
   private teams: number[] = [];
   /** Which player is sitting at this screen. */
   me = 0;
@@ -306,11 +306,13 @@ export class View {
     else this.lens.place(m, m.players[this.watch], this.spots[this.watch], { own: this.watch === this.me, rise: this.chars[this.watch].rise, radius: this.world.arena.radius, shake: this.fx.trauma ** 2, calm: this.fx.calm }, realDt, time);
     this.camera.updateMatrixWorld();
 
+    let unseen = false; // whether the camera is in or too close to the one it follows
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
       const hide = !menu && (p.id === this.watch ? (this.lens.air ? covers(this.camera.position, spot, p.stats.size) : this.lens.inside > 0.75 || this.lens.dist < 1.3 * Math.max(1, p.stats.size))
         // A teammate right in front of the camera would cover everything.
         : p.team === mine.team && covers(this.camera.position, spot, p.stats.size));
+      if (p.id === this.watch) unseen = hide;
       let foe: THREE.Vector3 | null = null;
       for (const f of m.players) if (f.alive && f.team !== p.team && (!foe || this.spots[f.id].distanceTo(spot) < foe.distanceTo(spot))) foe = this.spots[f.id];
       const char = this.chars[p.id], high = 1.82 + char.rise; // where the helper is drawn
@@ -331,7 +333,7 @@ export class View {
     const clock = m.phase === 'intro' ? Math.min(0, this.lens.tourT - ROUND.intro) / DT : Math.max(0, m.clock - 1 + alpha);
     this.sheets.calm = this.fx.calm;
     this.sheets.update(m, clock, this.spots, behind ? plain(this.camera.position) : null, plain(this.spots[this.watch]), time, dt);
-    this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt);
+    this.tags.update(m, this.me, this.watch, this.spots, this.chars.map((c) => c.rise), this.camera, this.sheets.hides(m), realDt, unseen);
     // Foam flies along with a gust and announces it.
     if (Math.random() < this.sheets.wind * 40 * dt * this.fx.detail) { const r = this.world.arena.radius; this.fx.emit({ x: (Math.random() * 1.6 - 1.1) * r, y: 0.5 + Math.random() * 3.5, z: (Math.random() * 1.6 - 1.1) * r }, { x: 9, y: 0.4, z: 9 }, 1.1, 0.08 + Math.random() * 0.12, '#e8f4ff', 0.9); }
     this.world.arena.follow(clock, m.panes, this.fx.calm);

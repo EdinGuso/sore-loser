@@ -882,9 +882,12 @@ Pinball: places of team 1 {x: 15.4, y: 0, z: 0} {x: 15.4, y: 0, z: -3.4} {x: 15.
 Pinball: pads {x: -10.5, y: 0, z: -7, w: 2, d: 2, up: 18}
 Pinball: pads {x: 10.5, y: 0, z: 7, w: 2, d: 2, up: 18}
 Ski Lift: for teams of 2 to 3
-Ski Lift: 2x floor 9 x 16 at x -24.5, z 0, from y 3 to 6
+Ski Lift: 2x floor 9 x 16 at x -24.5, z 0, from y -9.5 to 6
 Ski Lift: 2x floor 6 x 18 at x -17, z 0, from y 1 to 4, {ice: true}
 Ski Lift: 2x floor 5 x 20 at x -11.5, z 0, from y -1 to 2, {ice: true}
+Ski Lift: 2x floor 1.5 x 16 at x -29.75, z 0, from y -9.5 to 3
+Ski Lift: 2x floor 5.5 x 1.5 at x -27.75, z -8.75, from y -9.5 to 3
+Ski Lift: 2x floor 5.5 x 1.5 at x -27.75, z 8.75, from y -9.5 to 3
 Ski Lift: floor 18 x 22 at x 0, z 0, from y -1.8 to 0
 Ski Lift: 2x floor 5 x 4.4 at x -13.5, z -5, from y 6.9 to 7.7, moves {x: 27, y: 0, z: 0, period: 22, phase: 0, rest: 0.1}
 Ski Lift: 2x cover 1.4 x 5 at x -23, z 0, from y 6 to 7.5

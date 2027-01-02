@@ -2,6 +2,19 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.43.0 (2027-01-02)
+
+The numbers are in docs/research/bots.md and docs/research/arenas.md.
+
+- Ski Lift has a narrow ledge at 3 m behind each mountain. Whoever fell off the back hardly got up again: the energy field throws to 3.8 m, the top is at 6 m. From the ledge it is a jump and a second jump. Deadly falls: bots 28% before and none now, a model of a person about 50% before and 14% now.
+  The ledge goes a little way around the corners and down to the energy field. Only behind and thin was the other way: then a quarter of the falls of that person stayed deadly, and people came up below the ledge. Whoever runs over the edge and steers back at once lands on it without damage. So do most who are shot off the top near its edge, 65 to 98% of them in a model, depending on where they steer: such a fall mostly costs about a second and no health.
+- No line of light runs below the mountains of Ski Lift any more. It lay inside the energy field.
+- When two players with Switcheroo swap twice within half a second, both stand where they began. That stays (owner), and NEVER MIND stands over both for a moment now, because it looked as if the card had done nothing. An opponent behind a wall gets no words, or they would show where somebody hides.
+- Bots that fall off beyond the two ends of Snack Machine go around the red side wall and shoot their way in. Before, they pushed against the wall until the energy field had killed them, in 41 to 56% of those falls. It counts for every wall, so they also get back more often behind the houses of Bad Neighbours.
+- Bots go up and down steps through broken glass. Before, they walked around many single broken crates of Overpacked that stand on a step, and knew no way onto the parcel in the middle.
+- Bots count a rise of 1.9 m as one jump at every height. The computer works out 1.9000000000000001 m between some heights, and that counted as a high jump. Only ways in Who Ate the Middle? change, and bots get a little weaker there.
+- Against the bots of before, the new ones win half of their fights.
+
 ## 0.42.0 (2027-01-02)
 
 - Right in front of a wall, a figure looks where its player looks. The camera is above and to the right of the figure, so the way to what is under the crosshair goes far up and aside there, and the others saw somebody look into the air: in a recording of a real match by 63 degrees in the middle of 107 shots. Messages of guests carry the direction of the view now.
