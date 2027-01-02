@@ -31,6 +31,7 @@ export const FX = [
   'ram', // until the next one
   'piano', // Special Delivery: who has already sent this player one in this fight, one bit for each
   'vacs', // Vacuum Cleaner: shots since the last one that opened
+  'again', // 1 when Loyalty Card has put a bullet into an empty gun: until the gun is loaded anew, its last bullet is no Last Word
   'fried', // no card: 1 after a blocked touch of the energy field, until the player stands on something
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
@@ -168,6 +169,7 @@ export function onHit(m: Match, p: Player, b: Bullet, damage: number): void {
     fx.burnBy = from.id + 1;
   }
   if (s.loyal && from.reloadT <= 0 && from.ammo < s.ammo) {
+    if (from.ammo <= 0) from.fx.again = 1;
     from.ammo = Math.min(s.ammo, from.ammo + s.loyal);
     m.effect('loyal', from, centre(from));
   }
@@ -205,7 +207,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
   }
   if (from && from.team !== p.team && from.stats.lap && from.alive) {
     from.ammo = Math.max(from.ammo, from.stats.ammo); // One and Done with Loyalty Card can have one more
-    from.reloadT = 0;
+    from.reloadT = from.fx.again = 0;
     m.heal(from, POWER.lapHeal * from.stats.lap);
     m.effect('lap', from, centre(from));
   }
@@ -215,7 +217,7 @@ export function onDown(m: Match, p: Player, from: Player | null): boolean {
   p.fx.ghostBy = from ? from.id + 1 : 0;
   p.fx.burn = 0; // or it could end the way back at once
   p.ammo = p.stats.ammo;
-  p.reloadT = 0;
+  p.reloadT = p.fx.again = 0;
   m.effect('sore', p, centre(p));
   return true;
 }

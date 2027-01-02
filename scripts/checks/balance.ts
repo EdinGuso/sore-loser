@@ -60,7 +60,7 @@ if (isMainThread) {
   const check = process.argv.includes('--check'), [a, b = '-'] = process.argv.slice(2).filter((x) => !x.startsWith('--'));
   const jobs: Job[] = check ? STRONG.map((x) => ({ name: x, a: cards(x), b: null })) : a ? [{ name: `${a} against ${b}`, a: cards(a), b: b === 'same' ? null : cards(b) }]
     : CARD_IDS.filter((id) => id !== 'box' && id !== 'copy').sort((x, y) => TIERS.indexOf(CARDS[x].tier) - TIERS.indexOf(CARDS[y].tier)).map((id) => ({ name: `${CARDS[id].tier.padEnd(9)} ${id}`, a: [id], b: [] }));
-  const fights = option('fights', check ? 120 : 1800), threads = option('threads', 6), size = option('team', 1), seeds = Math.ceil(fights / (2 * arenasFor(size).length));
+  const fights = option('fights', check ? 300 : 1800), threads = option('threads', 6), size = option('team', 1), seeds = Math.ceil(fights / (2 * arenasFor(size).length));
   const sums = jobs.map((): Sum => ({ won: 0, fights: 0, draws: 0, long: 0, seconds: 0 }));
   await Promise.all(Array.from({ length: threads }, (_, k) => new Promise<void>((done, fail) => {
     const w = new Worker(new URL(import.meta.url), { workerData: { jobs, k, threads, seeds, size } });

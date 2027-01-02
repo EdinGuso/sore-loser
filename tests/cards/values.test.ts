@@ -65,7 +65,7 @@ test('options, the coming fun modifier and limits count', () => {
   assert.equal(m.fun, 'glass');
   assert.equal(look(m).maxHp, '100');
   const { ammo, damage } = look(match({}, ['one']), 'mag');
-  assert.deepEqual([ammo, damage, look(match({}, ['one']), 'rapid').reload], ['1', '80 > 102 better', '1 s > 0.8 s better'], 'with One and Done there is only one bullet, and other cards make it stronger and faster');
+  assert.deepEqual([ammo, damage, look(match({}, ['one']), 'rapid').reload, look(match({}, ['one']), 'reload').reload], ['1', '80 > 102 better', '1 s', '1 s > 0.78 s better'], 'with One and Done there is only one bullet. Others make it stronger, and only cards for the reload make that faster');
 });
 
 test('what every hit and every block does is there too, and grows with each copy', () => {

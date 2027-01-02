@@ -28,7 +28,7 @@ function fighting(rules: Partial<Rules> = {}, a = 2, b = 2): Match {
 }
 const place = (m: Match, at: V3[]): void => at.forEach((pos, i) => Object.assign(m.players[i], { pos, prev: pos, vel: v3(), grounded: false }));
 const bullet = (from: V3, vel: V3, more: Partial<Bullet> = {}): Bullet =>
-  ({ id: 999, owner: 0, pos: from, prev: from, vel, damage: 10, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, ...more });
+  ({ id: 999, owner: 0, pos: from, prev: from, vel, damage: 10, size: 0.16, bounces: 0, homing: 0, blast: 0, life: 3, by: 0, child: false, look: 0, pierce: 0, skip: -1, back: 0, mode: 0, thrown: 0, turn: null, ...more });
 const lost = (m: Match): number[] => m.players.map((p) => Math.round(p.stats.maxHp - p.hp));
 const down = (m: Match, ...ids: number[]): void => { for (const id of ids) Object.assign(m.players[id], { alive: false, hp: 0 }); };
 /** Lets a team win the current fight and goes on until something else than the end of a fight is on. */
