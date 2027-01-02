@@ -18,7 +18,10 @@ const AWARDS: Record<AwardTitle, [SymbolId, (n: string) => string]> = {
   'Sharp Eye': ['see', (n) => t('{n} of all shots hit', { n })],
   'Bullet Rain': ['ammo', (n) => t('{n} bullets fired', { n })],
   Sponge: ['health', (n) => t('took {n} damage', { n })],
-  'Sore Loser': ['cards', (n) => t('most cards: {n}', { n })],
+  'Own Goal': ['ownHit', (n) => t('{n} damage to themselves', { n })],
+  'One Punch': ['push', (n) => t('{n} damage with one hit', { n })],
+  Pacifist: ['peace', (n) => t('only {n} damage dealt', { n })],
+  'Sore Loser': ['sulk', (n) => t('{n} damage, and still lost', { n })],
 };
 const COLUMNS: [SymbolId, Plain][] = [['onKnockOut', 'Knock-outs'], ['damage', 'Damage'], ['see', 'Hits'], ['cards', 'Cards']];
 
@@ -27,7 +30,7 @@ export function showResults(m: Match, me: number, names: string[], rows: Row[] |
   const mine = m.players[me].team, nicks = nicknames(m.players.map((p) => p.cards)).map((n) => t(n));
   // Where they stand on the podium changes with every picture, see renderPodium in src/view/match/view.ts.
   $('podium').replaceChildren(...m.players.map(({ id, team }) => make('div', team === mine ? 'me' : 'foe', '', make('b', id === me ? 'own' : '', names[id]), make('i', '', nicks[id]))));
-  $('awards').replaceChildren(...(rows ? awards(rows, m.players.map((p) => p.cards.length), m.players.map((p) => m.score[p.team] < m.score[1 - p.team])) : []).map((a, i) => {
+  $('awards').replaceChildren(...(rows ? awards(rows, m.rules.teams, m.score, m.fight) : []).map((a, i) => {
     const [sign, say] = AWARDS[a.title], n = a.title === 'Sharp Eye' ? percent(Math.round(a.value * 100)) : num(Math.round(a.value)), text = say(n);
     const box = make('div', `award ${m.players[a.id].team === mine ? 'me' : 'foe'}`), top = draw('div', '', symbol(sign));
     box.style.setProperty('--i', String(i));

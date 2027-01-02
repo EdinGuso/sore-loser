@@ -4,8 +4,11 @@ import { test } from 'node:test';
 import { VERSION } from '../../src/sim/online/lobby.ts';
 import type { LobbyLink } from '../../src/sim/online/lobby.ts';
 import { replay } from '../../src/sim/match/recording.ts';
+import { awards } from '../../src/sim/match/tally.ts';
 import { game } from '../helpers/lobby-game.ts';
-import type { GuestSide } from '../helpers/lobby-game.ts';
+import type { GuestSide, Screen } from '../helpers/lobby-game.ts';
+
+const won = ({ did, play }: Screen): unknown[] => { const { rules, score, fight } = play!.match; return awards(did, rules.teams, score, fight); };
 
 test('friends take the places of bots, and bots keep the teams equal', () => {
   const g = game();
@@ -100,7 +103,10 @@ test('a host and two guests play a match to the end and start a rematch', () => 
   for (const { s } of [mia, tom]) {
     assert.deepEqual([s.play!.match.score, s.play!.match.players.map((p) => p.cards)], [match.score, match.players.map((p) => p.cards)]);
     assert.equal(s.rows, 4);
+    assert.deepEqual([s.did, won(s)], [g.host.did, won(g.host)], 'other awards at a guest');
   }
+  assert.ok(won(g.host).length > 1, 'no awards');
+  assert.deepEqual(g.host.did.map((r) => r.bot), [0, 0, 1, 0]);
   assert.ok(replay(JSON.parse(JSON.stringify(recorder!.save()))).exact, 'the recording is not exact');
   assert.deepEqual([g.lobby.playing, g.lobby.allReady, tom.lobby.state!.playing], [false, false, false]);
 
@@ -130,6 +136,7 @@ test('a bot plays on for a guest who leaves, and somebody new takes over another
   g.run(g.done);
   assert.deepEqual([g.host.play!.match.score.includes(2), next.s.play!.me, g.lobby.names], [true, 2, ['Kim', 'Bot (Mia)', 'Mia 2', 'Tom']]);
   for (const s of [g.host, tom.s]) assert.equal(s.log.at(-1), 'new Mia 2');
+  for (const s of [g.host, tom.s, next.s]) assert.deepEqual(s.did.map((r) => r.bot), [0, 1, 0, 0], 'who is a bot at the end');
   assert.ok(replay(JSON.parse(JSON.stringify(g.host.play!.recorder!.save()))).exact, 'the recording is not exact');
   g.deliver();
   assert.deepEqual(g.seats(), ['Kim0', 'Rusty1*', 'Tom1', 'Mia0'], 'a number stays although the name is free');
