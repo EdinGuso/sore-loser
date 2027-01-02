@@ -1,7 +1,7 @@
 import type { Arena } from '../arenas/arenas.ts';
 import { CARD_IDS } from '../cards/cards.ts';
 import type { CardId } from '../cards/cards.ts';
-import { whyNot } from '../cards/offer.ts';
+import { misfit, whyNot } from '../cards/offer.ts';
 import type { Why } from '../cards/offer.ts';
 import { flightOf } from '../cards/powers.ts';
 import { DT, FALL, GUN, POWER } from '../config.ts';
@@ -240,6 +240,8 @@ export class RangePlay extends LocalPlay {
 
   /** Why this card cannot be taken now: as in a match, where it would not be offered. Only luck and the tiers do not count here. */
   whyNot(id: CardId): Why | null { return this.cards.length < MAX_CARDS ? whyNot(this.cards, id) : 'little'; }
+  /** A card that no match could have given together with the others, which can happen when one was taken off. */
+  get misfit(): ReturnType<typeof misfit> { return misfit(this.cards); }
   take(id: CardId): boolean {
     if (this.whyNot(id)) return false;
     this.match.deal([...this.cards, id]);

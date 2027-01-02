@@ -41,6 +41,39 @@ test('TAB gives the mouse to the cards of the shooting range and back, also pres
   await page.mouse.up();
 });
 
+test('each grey card in the shooting range says its own reason, and cards that no match could give have a warning', async ({ page }) => {
+  await openFrozen(page);
+  await shoot(page);
+  await page.keyboard.press('Tab');
+  const deal = async (cards: string[]): Promise<void> => { await page.evaluate(`game.match.deal(${JSON.stringify(cards)})`); await page.clock.runFor(100); };
+  const times = (n: number, id: string): string[] => Array<string>(n).fill(id);
+  for (const [cards, id, why] of [
+    [['swap'], 'swap', 'You have it already'], [times(9, 'buck.e'), 'buck.e', 'One shot has no room for more'],
+    [times(4, 'rapid.e'), 'rapid.e', 'Its main effect would hardly grow'], [times(3, 'sniper'), 'sniper', 'One downside is at its limit'],
+  ] as [string[], string, string][]) {
+    await deal(cards);
+    const grey = page.locator(`#shelf [data-card="${id}"]`);
+    await expect(grey).toHaveClass(/full/);
+    expect(await grey.getAttribute('aria-label')).toContain(why);
+    await page.mouse.move(3, 3);
+    await grey.hover({ force: true });
+    await expect(page.locator('#rangeLook .why')).toHaveText(why);
+  }
+  const warning = page.locator('#rangeOdd'), place = (): Promise<string> => page.evaluate<string>(`JSON.stringify(['rangeOwn', 'shelf'].map((e) => document.getElementById(e).getBoundingClientRect()))`);
+  await deal([...times(3, 'sniper'), ...times(8, 'orbs')]);
+  await expect(warning).toBeEmpty();
+  const before = await place();
+  await page.click('#rangeOwn [data-card="sniper"]');
+  await expect(warning).toHaveText('No match could give you these cards');
+  expect(await place(), 'something moved').toBe(before);
+  await expect(page.locator('#rangeOwn .odd')).toHaveAttribute('data-card', 'orbs');
+  await page.hover('#rangeOwn .odd');
+  await expect(page.locator('#rangeLook .why')).toHaveText('One downside is at its limit');
+  await page.click('#rangeOwn .odd');
+  await expect(warning).toBeEmpty();
+  await expect(page.locator('#rangeOwn .odd')).toHaveCount(0);
+});
+
 test('the shooting range: take a card in the drawer, hit a dummy, see the number, and leave', async ({ page }) => {
   const errors = watch(page), cards = (): Promise<string[]> => page.evaluate<string[]>('game.match.players[0].cards');
   await openFrozen(page, '/');
