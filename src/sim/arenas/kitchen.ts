@@ -22,7 +22,6 @@ const napkin = (x: number, top: number, z: number, w: number, d: number): Box[] 
 /**
  * Who Ate the Middle?: the heights of the plate and of the four layers, one jump apart, and the top of the tall candles and of the last piece.
  * The highest layer is lower than the energy field throws people (3.7 m), so that they get back onto it from everywhere.
- * After a change, compare how often bots take the lift pads: a step that rounds to a little more than 1.9 is a high jump for them, and then they walk other ways.
  */
 const LAYERS = [-4.1, -2.2, -0.3, 1.6, 3.5], TALL = 5.4;
 /** How many layers are left of each piece of 4 by 4 m, seen from above. Rows up to the one in the middle, the rest is the same after half a turn. The last piece is a box of its own. */

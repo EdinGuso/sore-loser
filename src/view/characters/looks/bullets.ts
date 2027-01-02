@@ -46,7 +46,7 @@ export const BULLETS_LOOKS = {
     const drill = group(w.tip), k = w.width * (1.35 + 0.12 * c.level), l = 0.3 + 0.06 * c.level;
     w.add(drill, 'cone', [k, l, k], [0, 0, -l / 2], { turn: [-PI / 2, 0, 0], tier: 1 });
     for (let i = 0; i < 4; i++) w.add(drill, 'box', [k * (1.9 - i * 0.42), 0.025, 0.035], [0, 0, -l * (0.1 + i * 0.2)], { turn: [0, 0, i * 0.8], color: '#ffd86a', glow: 0.4 });
-    w.moves.push((s) => { drill.rotation.z = s.time * (5 + 40 * s.kick); });
+    w.moves.push((s) => { drill.rotation.z += s.dt * (5 + 40 * s.kick); });
     if (c.n > 1) w.hat(0.34, (g) => {
       w.add(g, 'half', [0.42, 0.26, 0.42], [0, -0.02, 0], { color: '#ffb02e' });
       const top = w.add(g, 'cone', [0.12, 0.3, 0.12], [0, 0.36, 0], { tier: 1 });
@@ -78,9 +78,10 @@ export const BULLETS_LOOKS = {
     for (let i = 0; i < 4; i++) w.add(w.hand, 'ball', [0.055, 0.13, 0.06], [-0.13 + i * 0.09, 0.24, -0.02], { color: WOOD });
     for (const x of [-1, 1]) {
       const wing = group(w.back, x * 0.36, 0.22, 0.5);
+      let flap = 0;
       w.add(wing, 'box', [0.5, 0.1, 0.05], [x * 0.2, 0.14, 0], { turn: [0, 0, x * 0.75], tier: 2 });
       w.add(wing, 'box', [0.5, 0.1, 0.05], [x * 0.2, -0.12, 0], { turn: [0, 0, -x * 0.6], tier: 2 });
-      w.moves.push((s) => { wing.rotation.y = x * (0.35 + 0.25 * sin(s.time * (3 + 9 * Number(!s.p.grounded)))); });
+      w.moves.push((s) => { flap += s.dt * (s.p.grounded ? 3 : 12); wing.rotation.y = x * (0.35 + 0.25 * sin(flap)); });
     }
   },
   pack: (w, c) => {
@@ -90,7 +91,8 @@ export const BULLETS_LOOKS = {
       w.add(kid, 'ball', 0.23, [0, 0, 0], { glow: 0.3 });
       for (const e of [-1, 1]) { w.add(kid, 'ball', [0.075, 0.095, 0.05], [e * 0.09, 0.05, -0.19], { color: WHITE, glow: 0.3 }); w.add(kid, 'ball', [0.034, 0.045, 0.03], [e * 0.085, 0.045, -0.235], { color: DARK, glow: 0 }); }
       w.add(kid, 'cone', [0.1, 0.17, 0.1], [0, 0.26, 0], { color: ['#ffd83d', '#4dabff', '#5dff8f', '#c77dff'][i % 4], glow: 0.4 });
-      w.moves.push((s) => { kid.position.y = 0.34 + 0.34 * (i >> 1) + Math.abs(sin(s.time * (4 + 6 * s.speed) + i * 1.3)) * (0.05 + 0.1 * s.speed); kid.rotation.y = s.way + sin(s.time * 1.7 + i * 2) * 0.4; });
+      let hop = i * 1.3;
+      w.moves.push((s) => { hop += s.dt * (4 + 6 * s.speed); kid.position.y = 0.34 + 0.34 * (i >> 1) + Math.abs(sin(hop)) * (0.05 + 0.1 * s.speed); kid.rotation.y = s.way + sin(s.time * 1.7 + i * 2) * 0.4; });
     }
   },
   cling: (w) => {

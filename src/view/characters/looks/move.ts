@@ -81,7 +81,7 @@ export const MOVE_LOOKS = {
       w.add(g, 'tube', [0.025, 0.16, 0.025], [0, 0.24, 0], { color: DARK });
       const blades = group(g, 0, 0.32, 0);
       for (const a of [0, PI / 2]) w.add(blades, 'box', [0.62, 0.02, 0.09], [0, 0, 0], { turn: [0.15, a, 0], color: a ? '#ffd83d' : RED });
-      w.moves.push((s) => { blades.rotation.y = s.time * (s.p.grounded ? 3 : 32); });
+      w.moves.push((s) => { blades.rotation.y += s.dt * (s.p.grounded ? 3 : 32); });
     });
     w.pack((g) => [RED, '#ffd83d', '#4dabff'].forEach((color, i) => {
       w.add(g, 'tube', [0.008, 0.6, 0.008], [(i - 1) * 0.08, 0.4, 0.1], { color: WHITE, turn: [0, 0, (1 - i) * 0.3] });

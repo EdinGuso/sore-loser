@@ -60,7 +60,7 @@ export const BLOCK_LOOKS = {
     w.add(w.body, 'ring', [0.64, 0.64, 1.1], [0, -0.22, 0], { turn: [PI / 2, 0, 0], color: DARK, tier: 0 });
     const ends = [-1, 1].map((x) => { const g = group(w.body, 0.2 + x * 0.05, -0.24, -0.62); w.add(g, 'box', [0.08, 0.3, 0.03], [0, -0.13, 0], { color: DARK }); w.add(g, 'box', [0.081, 0.05, 0.035], [0, -0.24, 0], { color: GOLD }); return g; });
     w.moves.push((s) => {
-      hand.rotation.y = -s.time * (s.p.blockT > 0 ? 30 : 1.5);
+      hand.rotation.y -= s.dt * (s.p.blockT > 0 ? 30 : 1.5);
       ends.forEach((g, i) => { g.rotation.set(-0.3 - s.speed * 0.8 + sin(s.time * 7 + i) * 0.12 * (0.3 + s.speed), 0, (i ? 1 : -1) * 0.3); });
     });
   },

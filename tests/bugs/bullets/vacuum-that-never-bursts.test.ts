@@ -1,4 +1,4 @@
-// Bug (2026-12-29): only 140 bullets of one player can be in the air, and the oldest one makes room. An open Vacuum Cleaner waits for 1.5 s, so it was
+// Bug (2026-12-29): only 140 bullets of one player could be in the air then, and the oldest one makes room. An open Vacuum Cleaner waits for 1.5 s, so it was
 // the oldest. With 45 bullets a shot and a quick gun, all of them vanished without a burst, and with Echo Chamber and 25 bullets every third one.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

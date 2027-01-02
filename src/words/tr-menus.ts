@@ -12,7 +12,7 @@ export const MENUS = {
   // The training there. 'New here?' is a bubble on the start screen, and the question above the two buttons.
   'New here?': 'Yeni misin?',
   'TRAINING': 'EĞİTİM',
-  'about 1 minute': '1 dakika sürer',
+  'about 1 minute': '1 dakika kadar',
   'JUST SHOOT': 'DİREKT ATEŞ',
   'training': 'eğitim',
   'end': 'bitir',

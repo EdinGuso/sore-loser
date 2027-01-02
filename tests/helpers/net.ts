@@ -16,17 +16,19 @@ export class FakeConnection extends EventEmitter {
   get bye(): unknown { return this.sent.map((m) => JSON.parse(m as string) as { t: string; why?: string }).find((m) => m.t === 'bye')?.why; }
 }
 
-/** What the game registers with the connection service. fail: the kind of error with which the service answers. */
+/** What the game registers with the connection service. fail: the kind of error with which the service answers. silent: it answers none of them by itself. */
 export class FakePeer extends EventEmitter {
   static all: FakePeer[] = [];
   static fail = '';
+  static silent = false;
   destroyed = false;
   reconnects = 0;
   out: FakeConnection[] = [];
   constructor() {
     super();
     FakePeer.all.push(this);
-    const { fail } = FakePeer;
+    const { fail, silent } = FakePeer;
+    if (silent) return;
     // Like PeerJS: after an error it is disconnected, but not destroyed.
     setImmediate(() => { if (!fail) this.emit('open'); else { this.emit('error', { type: fail }); if (!this.destroyed) this.emit('disconnected'); } });
   }

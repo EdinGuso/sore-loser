@@ -8,6 +8,9 @@ import type { Match } from './match.ts';
 import { MODE, LOOK, solid, centre, FAR, hitRadius } from './state.ts';
 import type { Bullet, Player } from './state.ts';
 
+/** How far from its middle a bullet hits walls. Thicker than 0.5 would miss some, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through. maker: size of that player. */
+export const thick = (size: number, maker: number): number => Math.min(0.35, size * 0.6, 0.45 * maker);
+
 /** Glass loses health. Only the host decides, so a guest sees it break a moment later. */
 export function chip(m: Match, pane: Box, damage: number, pos: V3): void {
   if (!pane.glass || m.predict) return;
@@ -124,8 +127,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
   let left = part;
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
-    // Thicker than 0.5 would miss walls, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through.
-    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), near = around(b.pos, d, boxes);
+    const pad = thick(b.size, maker.size), near = around(b.pos, d, boxes);
     // A guest gets places rounded by up to 4 mm, so a bullet right before a wall can begin in its edge. From there it would fly through.
     const wall = segBoxes(b.pos, d, near, pad) ?? (m.predict ? segBoxes(b.pos, d, near, pad - 0.005) : null);
     const wallT = wall ? wall.t : 1.0001;

@@ -87,3 +87,20 @@ test('no cymbal in the silence after the knock-out that decides the match, and a
   assert.equal(cymbals().length, 1);
   assert.ok(cymbals()[0] >= 2.4);
 });
+
+// Bug (2027-01-02): calm effects never made anything less deep. The filter that lowers the bass hung beside the way of the sound, and nothing went through it.
+test('everything that can be heard goes through the filter for the bass', async () => {
+  const { Mixer } = await import(String(new URL('../../../src/sound/mixer.ts', import.meta.url)));
+  type Part = { type?: string; to: Part[]; gain: { value: number } };
+  const part = (): Part => { const to: Part[] = []; return node({ to, gain: { value: 0 }, connect: (x: Part) => { to.push(x); return x; } }) as Part; };
+  const destination = part(), ctx = new Proxy({ destination, sampleRate: 80, currentTime: 0 }, { get: (o, k) => (k in o ? o[k as keyof typeof o] : part) });
+  const mixer = new Mixer(ctx, new Map()) as Record<'fx' | 'ui' | 'music' | 'hall' | 'bass', Part> & { setCalm: (on: boolean) => void };
+  const ways = (from: Part, passed: Part[] = []): Part[][] => (from === destination ? [passed] : from.to.flatMap((x) => ways(x, [...passed, from])));
+  for (const name of ['fx', 'ui', 'music', 'hall'] as const) {
+    const all = ways(mixer[name]);
+    assert.ok(all.length > 0, `${name} leads nowhere`);
+    for (const way of all) assert.ok(way.includes(mixer.bass), `${name} goes around the filter`);
+  }
+  mixer.setCalm(true);
+  assert.ok(mixer.bass.gain.value < 0);
+});

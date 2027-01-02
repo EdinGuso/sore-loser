@@ -65,7 +65,7 @@ What a new card, arena or text needs is in [CLAUDE.md](../CLAUDE.md), under Cont
 | `src/view/draw.ts` | The creature that the interface is made of: faces, hats, eyes, mouths, paper |
 | `src/view/symbols.ts` | The small symbols |
 | `src/view/arenas/arena.ts`, `pieces.ts` and `surfaces.ts` beside it | Platforms, pads, belts, glass, ice, bouncy walls, gates and how their surfaces look |
-| `src/view/arenas/props/` | What is only drawn in an arena, one file for each theme, the same ones as in `src/sim/arenas/`: how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/arenas/props.test.ts` checks that it never looks like a place to stand or to hide |
+| `src/view/arenas/props/` | What is only drawn in an arena, one file for each theme of `src/sim/arenas/` that has such things (`tricks` has none, Walk the Plank has its own): how a box with a `skin` looks (a bus, a chess piece, a plate), and things that belong to no box. Decoration has no light on its edges, and `tests/arenas/props.test.ts` checks that it never looks like a place to stand or to hide |
 | `src/view/arenas/world.ts` | Sky, energy field, rocks and light |
 | `src/view/arenas/lines.ts` | The line for each special thing of an arena, for its introduction |
 | `src/view/arenas/cat.ts`, `leaf.ts` and `sheets.ts` beside it | The cat behind the table of The Cat, of which only the paws are blocks for the rules, the page that turns in Pop-up Book, and the bed sheets of Laundry Day |

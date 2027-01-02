@@ -49,11 +49,16 @@ export const GUN_LOOKS = {
       g.userData.home = g.position.clone();
       hands.push(g);
     }
-    w.moves.push((s) => hands.forEach((g, i) => {
-      const home = g.userData.home as THREE.Vector3, busy = s.p.reloadT > 0 ? 1 : 0, a = s.time * (busy ? 16 : 2.4) + i * 2.1;
-      g.position.set(home.x + cos(a) * 0.12 * busy, home.y + sin(a) * (0.02 + 0.2 * busy), home.z + sin(a * 0.7) * 0.05);
-      g.rotation.z = sin(a) * (0.15 + busy);
-    }));
+    let turn = 0;
+    w.moves.push((s) => {
+      const busy = s.p.reloadT > 0 ? 1 : 0;
+      turn += s.dt * (busy ? 16 : 2.4);
+      hands.forEach((g, i) => {
+        const home = g.userData.home as THREE.Vector3, a = turn + i * 2.1;
+        g.position.set(home.x + cos(a) * 0.12 * busy, home.y + sin(a) * (0.02 + 0.2 * busy), home.z + sin(a * 0.7) * 0.05);
+        g.rotation.z = sin(a) * (0.15 + busy);
+      });
+    });
   },
   mag: (w, c) => {
     const n = 5 + c.form * 2;
