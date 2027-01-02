@@ -220,10 +220,12 @@ export class View {
   private get mostInTeam(): number { return Math.max(...[0, 1].map((t) => this.teams.filter((x) => x === t).length)); }
 
   private renderPodium(m: Match, winner: number, dt: number, time: number): void {
-    const { camera } = this, most = this.mostInTeam, tall = Math.max(...m.players.map((p) => (BODY.height + this.chars[p.id].rise) * p.stats.size + (p.team === winner ? 0.55 : 0.9)));
-    // Everybody fits between the title and the numbers, also with a tower of hats. head and foot: how far down the screen that is.
-    const head = $('endScore').getBoundingClientRect().bottom / innerHeight + 0.02, foot = Math.max(head + 0.1, $('awards').getBoundingClientRect().top / innerHeight - 0.05);
-    const away = THREE.MathUtils.clamp(tall / (foot - head) / 1.53, 3.9 + most * 1.25, 12), low = (foot - 0.5) * 1.53 * away;
+    const { camera } = this, most = this.mostInTeam, top = (p: Player): number => (BODY.height + this.chars[p.id].rise) * p.stats.size, labels = [...$('podium').children] as HTMLElement[];
+    const tall = (won: boolean): number => Math.max(...m.players.map((p) => ((p.team === winner) === won ? top(p) : 0))) + (won ? 0.55 : 0.9);
+    // Everybody fits between the title and the numbers, also with a tower of hats. The winners have their names under the feet, the others over the head,
+    // because under their feet are the faces of the winners. head and foot: how far down the screen that is. line: the height of a name there.
+    const head = $('endScore').getBoundingClientRect().bottom / innerHeight + 0.02, line = labels[0].getBoundingClientRect().height / innerHeight, foot = Math.max(head + 0.1 + line, $('awards').getBoundingClientRect().top / innerHeight - 0.05 - line);
+    const away = THREE.MathUtils.clamp(Math.max(tall(true) / (foot - head), tall(false) / (foot - head - line)) / 1.53, 3.9 + most * 1.25, 12), low = (foot - 0.5) * 1.53 * away;
     if (camera.fov !== 75) { camera.fov = 75; camera.updateProjectionMatrix(); }
     camera.position.set(Math.sin(time * 0.4) * 1.2, PODIUM_Y + low + 1.2, away);
     camera.lookAt(0, PODIUM_Y + low, 0);
@@ -232,10 +234,15 @@ export class View {
     for (const p of m.players) {
       const won = p.team === winner, team = m.players.filter((q) => q.team === p.team), place = team.indexOf(p) - (team.length - 1) / 2;
       const hop = won && !this.fx.calm ? Math.abs(Math.sin(time * 5 + p.id * 1.3)) * 0.55 : 0;
-      const spot = this.spots[p.id].set(place * 2.6 + (won ? -0.65 : 0.85), PODIUM_Y + (won ? hop : 0.9), won ? 0 : -2.3);
+      const spot = this.spots[p.id].set(won ? place * 2.6 - 0.65 : (place * 2.6 + 0.85) * (1 + 2.3 / away), PODIUM_Y + (won ? hop : 0.9), won ? 0 : -2.3); // as far apart on the screen in both rows, or the names behind have less room
       const stands: Player = { ...p, alive: true, grounded: hop < 0.05, vel: v3(), blockT: 0, reloadT: 0, fx: noFx() };
       this.chars[p.id].update(stands, spot, Math.PI + Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z) * 0.8, won ? 0.1 : -0.45, dt, time, camera, null, false);
       this.chars[p.id].draw(this.crowd, stands, true);
+      const at = this.onScreen(won ? { x: spot.x, y: PODIUM_Y, z: 1.25 } : { x: spot.x, y: spot.y + top(p) + 0.1, z: spot.z })!, { style } = labels[p.id];
+      style.left = `${(at.x / innerWidth) * 100}%`;
+      style.top = `${(at.y / innerHeight) * 100}%`;
+      style.translate = won ? '-50% 0' : '-50% -100%';
+      style.maxWidth = `${(2.5 / (won ? away - 1.25 : away) / 1.53 / camera.aspect) * 100}%`; // or they would lie on those beside them
     }
     this.crowd.end(dt);
   }
