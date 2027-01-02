@@ -2,6 +2,24 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.48.2 (2027-01-02)
+
+The numbers are in docs/research/picture-and-sound.md.
+
+- The setting for effects has three steps: normal, calm and least. Old settings are taken over, and normal and calm look as before. With the third one bullets are dull with a dark rim, nothing glows or lights up, explosions are thin dark domes of their true size, the rings of lift pads stand still, and red gets paler.
+  What flashes by itself is much less: with a camera that stands still, in the worst case 10% of the time above three flashes a second, with calm effects 65%. A player sees less of that help, 72 to 74% in place of 80 to 86%, because most of it comes from the view that moves. No flashes of a saturated red were left in 38 films, and red counts on its own.
+  It is called "least" (owner), because that is true for a player too and promises no amount. "Much less" is only true for what flashes by itself. And it is not called "almost none", because the goal was less than 5% with the camera that stands still. Nearly grey bullets had 6.5%, but nobody saw whose they were.
+- Everybody reads the note about flashes once more, because it names the third step now and says that it still flashes and is not safe for everybody.
+- While the note is on the start screen, the fight behind it is drawn in the third step. Before, it flashed while the note said so.
+
+## 0.48.1 (2027-01-02)
+
+Nothing in the game looks or plays differently, two rules have one place now.
+
+- One function, `holdMouse`, decides who has the mouse, and every new screen asks it. Before, eleven places caught it or let it go. A test goes through all screens and moments.
+  Over a board of many cards the mouse is caught and let go at once, as before. Only to free it there was the simpler way, but then everybody has to click before the fight when 5 to 8 play.
+- One function, `over`, answers whether a place is above or below a block. Before, 14 places had it written out. Whole bodies, edges that count and heights keep their own, because they round or mean something else.
+
 ## 0.48.0 (2027-01-02)
 
 - Kept bullets of Keep the Change and the ring of Clearance Sale start as late as every other shot of somebody with delay, and catch up. On the screen of a guest they fell back after every shot, by about 2 m with 50 ms each way.

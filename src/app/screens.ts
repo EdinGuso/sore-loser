@@ -10,10 +10,10 @@ import { who } from '../view/menus/who.ts';
 import { arenaName, t } from '../words/words.ts';
 import type { Plain } from '../words/words.ts';
 import { range, settings } from './setup.ts';
-import { input } from './controls.ts';
-import { showPencil, showAddress } from './settings-panel.ts';
+import { input, holdMouse } from './controls.ts';
+import { applyFlashing, showPencil, showAddress } from './settings-panel.ts';
 import { lobby, showOptions, showLobby, join, showLetters } from './lobby-screen.ts';
-import { play, picking, canPick } from './loop.ts';
+import { play, picking } from './loop.ts';
 
 type Mode = 'menu' | 'join' | 'message' | 'lobby' | 'play' | 'paused' | 'end';
 export let mode: Mode = 'menu';
@@ -32,6 +32,7 @@ let counted = 0; // when a click last counted, in milliseconds
 export function show(m: Mode): void {
   mode = m;
   document.body.dataset.mode = m;
+  applyFlashing();
   for (const id of ['menu', 'join', 'message', 'lobby', 'end'] as const) $(id).hidden = m !== id;
   $('pause').hidden = m !== 'paused';
   $('hud').hidden = m !== 'play' && m !== 'paused';
@@ -40,8 +41,8 @@ export function show(m: Mode): void {
   if (m !== 'play' && m !== 'paused') { fullAgain = false; showFull(); }
   if (m !== 'lobby' && !$('options').hidden) showOptions(false);
   if (m === 'menu') { showPencil(); $('newHere').hidden = settings.notNew; }
-  if (m === 'join') { $('joinFlash').hidden = settings.flashSeen; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
-  if (!settings.flashSeen && (m === 'menu' || m === 'join')) { settings.flashSeen = true; saveSettings(settings); }
+  if (m === 'join') { $('joinFlash').hidden = settings.knowsFlashing; showAddress(document.querySelector('.address')!); showLetters(); $('code').focus(); $<HTMLInputElement>('code').select(); } // an old code goes with the first letter
+  if (!settings.knowsFlashing && (m === 'menu' || m === 'join')) { settings.knowsFlashing = true; saveSettings(settings); }
   if (m === 'lobby') showLobby();
   if (m === 'paused') { pausedAt = performance.now(); showPause(); }
   if (m === 'end') {
@@ -58,6 +59,7 @@ export function show(m: Mode): void {
     again.disabled = true;
     setTimeout(() => { again.disabled = false; if (mode === 'end' && document.activeElement === document.body) again.focus(); }, 1000);
   }
+  holdMouse();
 }
 export function showPause(): void {
   const online = !!lobby?.online;
@@ -89,9 +91,8 @@ export function pause(): void {
   input.clear();
   if (range.open) range.toggle(false);
   show('paused');
-  input.release();
 }
-export function resume(): void { show('play'); if (!canPick()) input.lock(); if (fullAgain) { fullAgain = false; fillScreen(true); } }
+export function resume(): void { show('play'); if (fullAgain) { fullAgain = false; fillScreen(true); } }
 
 export function startScreens(): void {
   $('fullRow').hidden = !document.fullscreenEnabled;

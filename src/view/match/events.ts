@@ -226,7 +226,7 @@ export function showEvent(e: GameEvent, match: Match, screen: Screen, quiet: boo
       if (!quiet && e.id === me) fx.shake(0.25);
       break;
     case 'hit':
-      char(e.id).hurt();
+      char(e.id).hurt(!fx.dim);
       fx.hit(e.pos, e.dir, e.damage, color(e.id));
       if (e.by !== null && e.by !== e.id) {
         const by = match.players[e.by], from = style(e.by);

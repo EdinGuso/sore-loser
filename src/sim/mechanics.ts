@@ -9,6 +9,10 @@ import type { Player } from './match/match.ts';
  * the state that all sides share, so a replay repeats it and a guest predicts it.
  */
 
+/** Whether this place is above or below this box, seen from above. pad: so far beside it counts too. Only for a point: a whole body asks with its own sides, which rounds differently. */
+export const over = (b: Pick<Box, 'min' | 'max'>, x: number, z: number, pad = 0): boolean =>
+  x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
+
 /** The first of these areas that the player stands on. */
 export function standsOn<T extends Area>(areas: T[] | undefined, { pos, grounded }: Pick<Player, 'pos' | 'grounded'>): T | undefined {
   return grounded ? areas?.find((a) => Math.abs(pos.y - a.y) < 0.05 && Math.abs(pos.x - a.x) < a.w / 2 && Math.abs(pos.z - a.z) < a.d / 2) : undefined;

@@ -3,6 +3,7 @@ import { arenasFor } from '../arenas/arenas.ts';
 import { BODY, ROUND } from '../config.ts';
 import { atan2, copy, hypot, v3 } from '../math.ts';
 import type { V3 } from '../math.ts';
+import { over } from '../mechanics.ts';
 import { makeOffer } from '../cards/offer.ts';
 import type { Match } from './match.ts';
 import type { Player } from './state.ts';
@@ -34,7 +35,7 @@ export function settle(m: Match, p: Player, spot: V3, side: number, mates: Playe
     p.pos = v3(x, spot.y, z);
     return !boxes.some((b) => isIn(m, p, b)) && !mates.some((q) => hypot(q.pos.x - x, q.pos.z - z) < r + BODY.half * q.stats.size);
   };
-  const floor = boxes.find((b) => b.max.y === spot.y && spot.x > b.min.x && spot.x < b.max.x && spot.z > b.min.z && spot.z < b.max.z);
+  const floor = boxes.find((b) => b.max.y === spot.y && over(b, spot.x, spot.z));
   if (free(spot.x, spot.z) || !floor) return;
   let best = Infinity, at = spot;
   for (let i = -40; i <= 40; i++) for (let k = -40; k <= 40; k++) { // up to 10 m away

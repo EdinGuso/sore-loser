@@ -4,13 +4,13 @@ import type { Pad } from '../arenas/arenas.ts';
 import { BODY, BOT, DT, MOVE, POWER } from '../config.ts';
 import { clamp, copy, cos, dist, hypot, lerp, segBoxes, sin, sub, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { sheetsAt, standsOn } from '../mechanics.ts';
+import { over, sheetsAt, standsOn } from '../mechanics.ts';
 import { centre, eye, MODE } from '../match/match.ts';
 import type { Cmd, Match, Player } from '../match/match.ts';
 import { pathsOf } from './paths.ts';
 import { pace, wind } from '../cards/powers.ts';
 import { DEADLY } from '../rules.ts';
-import { Ground, inside, gap } from './ground.ts';
+import { Ground, gap } from './ground.ts';
 
 /** How near to its sides somebody wants to stand on a platform. In the middle of a narrow one. */
 const margin = (low: number, high: number): number => Math.min(1.2, (high - low) / 2);
@@ -44,7 +44,7 @@ export class Walker extends Ground {
   protected chooseGoal(m: Match, me: Player, foe: Player, sees: boolean): void {
     const floors = m.boxes.filter((b) => b.kind === 'floor');
     const here = floors
-      .filter((f) => inside(f, me.pos.x, me.pos.z, 0.5) && f.max.y <= me.pos.y + 0.5)
+      .filter((f) => over(f, me.pos.x, me.pos.z, 0.5) && f.max.y <= me.pos.y + 0.5)
       .sort((a, b) => b.max.y - a.max.y)[0];
     // On a large floor, whoever is pressed looks at the opponent and not behind, unless the edge is very near. Not again soon, not in overtime, and not when a fall costs half of its health.
     const back = flat(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z), pressed = here && Math.min(here.max.x - here.min.x, here.max.z - here.min.z) > 15 && me.grounded && sees && dist(foe.pos, me.pos) < BOT.pressed && this.wanted(me, foe) > BOT.pressed;
@@ -59,7 +59,7 @@ export class Walker extends Ground {
     // Higher floors that a pad on this floor leads to. The nearest pad counts.
     const lifts = new Map<Box, Pad>(), way = (p: Pad): number => hypot(p.x - me.pos.x, p.z - me.pos.z);
     for (const pad of here ? m.arena.pads ?? [] : []) {
-      if (here.max.y !== pad.y || !inside(here, pad.x, pad.z) || (!me.grounded && (way(pad) > 1.5 || me.vel.y < 8))) continue; // in the air only while one throws it up
+      if (here.max.y !== pad.y || !over(here, pad.x, pad.z) || (!me.grounded && (way(pad) > 1.5 || me.vel.y < 8))) continue; // in the air only while one throws it up
       const top = pad.y + padHeight(pad) + 1.5; // with the jump that is left in the air
       for (const f of floors) {
         const old = lifts.get(f), reach = hypot(clamp(pad.x, f.min.x, f.max.x) - pad.x, clamp(pad.z, f.min.z, f.max.z) - pad.z) < 9;
@@ -72,7 +72,7 @@ export class Walker extends Ground {
     for (let i = 0; i < 9; i++) {
       const f = options[Math.floor(this.rng() * options.length)];
       const a = margin(f.min.x, f.max.x), b = margin(f.min.z, f.max.z), x = lerp(f.min.x + a, f.max.x - a, this.rng()), z = lerp(f.min.z + b, f.max.z - b, this.rng());
-      if (m.boxes.some((b) => b !== f && inside(b, x, z, 0.7) && b.max.y > f.max.y + 0.1 && b.min.y < f.max.y + BODY.height * me.stats.size)) continue; // no room to stand
+      if (m.boxes.some((b) => b !== f && over(b, x, z, 0.7) && b.max.y > f.max.y + 0.1 && b.min.y < f.max.y + BODY.height * me.stats.size)) continue; // no room to stand
       if (m.arena.pads?.some((q) => q.y === f.max.y && Math.abs(q.x - x) < q.w / 2 + 0.5 && Math.abs(q.z - z) < q.d / 2 + 0.5)) continue; // nobody stays on a pad
       const p = v3(x, f.max.y + 1, z), c = centre(foe), slimy = this.perils.some((b) => dist(b.pos, p) < CLEAR) ? 5 : 0;
       const clear = !segBoxes(p, sub(c, p), this.solid) && !segBoxes(p, sub(c, p), sheetsAt(m.arena, m.clock));
@@ -114,18 +114,18 @@ export class Walker extends Ground {
     if (this.held > BOT.patience && me.grounded && this.goal && hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) >= 0.8) this.giveUp(boxes, me, this.goal);
     this.wayT -= DT;
     if (this.way && this.hunts && sees) this.goalT = Math.min(this.goalT, 0); // not later than that in the air
-    const over = !me.grounded && this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
+    const below = !me.grounded && this.groundBelow(boxes, me.pos.x, me.pos.y, me.pos.z, 12);
     // A wide body still stands on the edge when its middle is there already.
     const drops = this.goal?.how === 'drop' && me.grounded && me.pos.y > this.goal.floor.max.y + 0.5;
     const there = !this.goal || (!drops && hypot(this.goal.x - me.pos.x, this.goal.z - me.pos.z) < 0.8);
     // Somebody whom a pad throws up again and again never stands anywhere, so it thinks again in the air.
     const thrown = me.vel.y > 0 && there && !this.goal?.pad && !!this.way && !!m.arena.pads?.some((p) => Math.abs(p.x - me.pos.x) < p.w / 2 && Math.abs(p.z - me.pos.z) < p.d / 2);
-    if (me.grounded || (over && (!this.goal || this.goalT < -1 || thrown))) {
+    if (me.grounded || (below && (!this.goal || this.goalT < -1 || thrown))) {
       const goesOn = this.goalT > 0 && this.way && (there || this.wayT <= 0) ? this.follow(m, me) : !there;
       if (this.goalT <= 0 || !goesOn) this.chooseGoal(m, me, foe, sees);
     }
     // It backed over an edge. At first it only stops in the air, so it drops close to the edge, and a jump saves it only if it is quick.
-    const slips = !!this.goal && !me.grounded && !over && !inside(this.goal.floor, this.goal.x, this.goal.z, 0.1);
+    const slips = !!this.goal && !me.grounded && !below && !over(this.goal.floor, this.goal.x, this.goal.z, 0.1);
     this.slipT = slips ? this.slipT + DT : 0;
     if (slips) {
       if (this.slipT < this.skill.heed) {
@@ -136,15 +136,15 @@ export class Walker extends Ground {
       this.goal = null;
       this.backT = 0;
     }
-    if (!this.goal && !me.grounded && !over) this.recover(m, me); // knocked off an edge with nothing in mind
+    if (!this.goal && !me.grounded && !below) this.recover(m, me); // knocked off an edge with nothing in mind
     if (!this.goal) return;
     // Excuse Me: straight at whoever stands on the same floor.
-    if (me.stats.ram && !me.fx.ram && sees && Math.abs(foe.pos.y - me.pos.y) < 1.5 && inside(this.goal.floor, foe.pos.x, foe.pos.z)) this.goal = { ...this.goal, x: foe.pos.x, z: foe.pos.z, pad: undefined };
+    if (me.stats.ram && !me.fx.ram && sees && Math.abs(foe.pos.y - me.pos.y) < 1.5 && over(this.goal.floor, foe.pos.x, foe.pos.z)) this.goal = { ...this.goal, x: foe.pos.x, z: foe.pos.z, pad: undefined };
     // Power Nap: rests while nobody looks.
     if (me.stats.nap && me.fx.nap && me.grounded && !sees && me.hp < me.stats.maxHp * 0.7 && m.overtime < 0 && !this.perils.length) return;
     const to = (me.grounded && this.goal.pad) || this.goal;
     let dir = flat(to.x - me.pos.x, to.z - me.pos.z);
-    if (this.perils.length && (me.grounded || (over && !this.goal.pad))) dir = this.getAway(m, me, dir);
+    if (this.perils.length && (me.grounded || (below && !this.goal.pad))) dir = this.getAway(m, me, dir);
     else this.away = null;
     // Up in the air it is further from where a Vacuum Cleaner bursts, unless that one is above.
     const bursts = this.perils.some((b) => b.mode === MODE.hole && b.life < BOT.burstJump && b.pos.y < centre(me).y + 0.5 && dist(b.pos, centre(me)) < b.blast + BODY.height * me.stats.size);
@@ -160,7 +160,7 @@ export class Walker extends Ground {
       const ax = me.pos.x + dir.x * look, az = me.pos.z + dir.z * look;
       if (this.backT <= 0 && !this.groundBelow(boxes, ax, me.pos.y, az, 1.6, 0.05)) { // 0.05: where two floors meet, that is in neither of them
         const { x, z, floor, how } = this.goal;
-        if (inside(floor, me.pos.x, me.pos.z)) this.goal = null;
+        if (over(floor, me.pos.x, me.pos.z)) this.goal = null;
         else if ((floor.src !== undefined || how === 'ride') && !this.ready(m, me, floor)) {
           // Waits until it comes near, but not below its edge.
           this.stuck = 0;
@@ -186,16 +186,16 @@ export class Walker extends Ground {
       if (bursts) cmd.jump = true;
       const near = me.stats.stomp > 0 && foe.alive && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
       if (sees && rnd() < (near ? 6 : 0.5) * DT) cmd.jump = true;
-    } else if (this.backT <= 0 || over) {
+    } else if (this.backT <= 0 || below) {
       // Over its own platform, the second jump is only for climbing onto the next one. Otherwise it is missing at the edge.
       const { x, z, floor, pad, how } = this.goal;
       this.lifted ||= !!m.arena.pads?.some((p) => me.vel.y > p.up * Math.sqrt(m.gravity) * 0.9 && Math.abs(p.x - me.pos.x) < p.w && Math.abs(p.z - me.pos.z) < p.d);
       const hops = pad && !this.lifted && me.pos.y < floor.max.y, to = hops ? pad : { x, z }; // after a hop on its way to the pad, it still has to get there
       dir = this.away ?? this.fly(m, me, to.x, to.z);
-      const climbs = !hops && how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !inside(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || !!pad || inside(floor, me.pos.x, me.pos.z, 2.5));
+      const climbs = !hops && how !== 'drop' && floor.max.y > me.pos.y - 0.2 && !over(floor, me.pos.x, me.pos.z) && (how === 'jump' || how === 'ride' || !!pad || over(floor, me.pos.x, me.pos.z, 2.5));
       // Not while it still rises: right after the start of a jump, every higher goal is out of reach.
-      if (!over && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) this.fell = true;
-      if (this.fell && !over) {
+      if (!below && me.vel.y < 0 && me.pos.y < floor.max.y - (me.jumpsLeft ? 1.9 / m.gravityAt(me.pos) : 0.2)) this.fell = true;
+      if (this.fell && !below) {
         dir = this.recover(m, me);
         // Whole glass in front of its body: it shoots its way in.
         const way = flat(this.goal.x - me.pos.x, this.goal.z - me.pos.z), from = eye(me), front = segBoxes(from, v3(way.x * 3, 0, way.z * 3), boxes, BODY.half * me.stats.size)?.box;
@@ -206,15 +206,15 @@ export class Walker extends Ground {
       } else if ((floor.bouncy ? me.pos.y < floor.max.y : lift > -0.1) && me.vel.y > 0 && beside > 0 && beside < 0.4) dir = { x: -dir.x, z: -dir.z }; // not under its edge
       // Thrown up by a pad, it stays above the pad until it is higher than its goal, or it would hit the underside.
       else if (pad && me.vel.y > 0 && me.pos.y < floor.max.y) dir = { x: clamp(pad.x - me.pos.x, -1, 1), z: clamp(pad.z - me.pos.z, -1, 1) };
-      const slam = me.stats.stomp > 0 && over && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
+      const slam = me.stats.stomp > 0 && below && hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < 4;
       if (me.vel.y < 0 && me.jumpsLeft > 0) {
         // It keeps the second jump when it arrives without. Under a ceiling, where a jump is lost, it waits as long as it can.
         const to = this.goal.floor, g = MOVE.gravity * m.gravityAt(me.pos), left = (me.vel.y + Math.sqrt(Math.max(0, me.vel.y ** 2 + 2 * g * (me.pos.y - to.max.y)))) / g;
         const arrives = gap(to, { min: me.pos, max: me.pos }) < pace(m, me) * (left - 0.05), low = me.pos.y < to.max.y + 0.3, roof = !low && !!segBoxes(centre(me), v3(0, 1.5 + BODY.height * me.stats.size * 0.5, 0), boxes, 0.4);
-        if (((!over && !roof && !arrives) || climbs || slam || this.barred || bursts) && (me.pos.y > m.fieldY + 5 || me.pos.y > to.max.y - 1.9)) cmd.jump = true;
+        if (((!below && !roof && !arrives) || climbs || slam || this.barred || bursts) && (me.pos.y > m.fieldY + 5 || me.pos.y > to.max.y - 1.9)) cmd.jump = true;
       }
       // Recoil Therapy carries it back up.
-      if (me.stats.recoil && !over && me.vel.y < 0 && !me.jumpsLeft && me.ammo > 0) {
+      if (me.stats.recoil && !below && me.vel.y < 0 && !me.jumpsLeft && me.ammo > 0) {
         cmd.aim = v3(me.pos.x - dir.x, me.pos.y - 10, me.pos.z - dir.z);
         cmd.fire = true;
       }
@@ -257,7 +257,7 @@ export class Walker extends Ground {
 
   /** It does not get on, for example because somebody pushes the same block from the other side. So it goes back a little, and then looks for another way. */
   protected giveUp(boxes: Box[], me: Player, { x, z }: { x: number; z: number }): void {
-    const under = (pad: number): Box | undefined => boxes.find((b) => inside(b, me.pos.x, me.pos.z, pad) && Math.abs(b.max.y - me.pos.y) < 0.1);
+    const under = (pad: number): Box | undefined => boxes.find((b) => over(b, me.pos.x, me.pos.z, pad) && Math.abs(b.max.y - me.pos.y) < 0.1);
     const floor = under(0) ?? under(BODY.half * me.stats.size), dir = flat(x - me.pos.x, z - me.pos.z);
     this.held = -BOT.patience; // long enough to look for another way before it gives up again
     if (!floor) return;
@@ -289,7 +289,7 @@ export class Walker extends Ground {
       if (f.kind !== 'floor') continue;
       const { min, max } = f, high = Math.max(0, max.y - 1) * 2 - (f === old ? 1 : 0), a = margin(min.x, max.x), b = margin(min.z, max.z), cx = clamp(x, min.x + a, max.x - a), cz = clamp(z, min.z + b, max.z - b);
       const above = y > max.y - 0.3, px = clamp(x, min.x - pad, max.x + pad), pz = clamp(z, min.z - pad, max.z + pad);
-      const ways = above ? [[clamp(x, min.x, max.x), clamp(z, min.z, max.z)]] : inside(f, x, z, pad) ? [[min.x - pad, z], [max.x + pad, z], [x, min.z - pad], [x, max.z + pad]] : [[px, pz]];
+      const ways = above ? [[clamp(x, min.x, max.x), clamp(z, min.z, max.z)]] : over(f, x, z, pad) ? [[min.x - pad, z], [max.x + pad, z], [x, min.z - pad], [x, max.z + pad]] : [[px, pz]];
       for (const [wx, wz] of ways) {
         const far = hypot(wx - x, wz - z), score = far + high;
         if (score >= best || (above ? segBoxes(v3(x, Math.max(y, max.y) + 0.5, z), v3(wx - x, 0, wz - z), m.boxes) : segBoxes(v3(wx, y, wz), v3(0, max.y - y + 1, 0), m.boxes, pad - 0.29))) continue;

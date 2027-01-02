@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Belt } from '../../sim/arenas/arenas.ts';
 import { FALL } from '../../sim/config.ts';
 import type { Box } from '../../sim/math.ts';
+import { over } from '../../sim/mechanics.ts';
 import { prop, shapeOf, SKINS } from './props/props.ts';
 import type { Prop } from './props/props.ts';
 import { block, sized, tinted } from './surfaces.ts';
@@ -87,7 +88,7 @@ export function rails({ min, max, move, skin }: Box, _: number, all: Box[]): Pie
 
 /** The part of a belt that has a floor below it. The rest only pushes people over the edge. */
 export function laid(b: Belt, boxes: Box[]): Belt {
-  const { min, max } = boxes.find((f) => f.kind === 'floor' && f.max.y === b.y && b.x > f.min.x && b.x < f.max.x && b.z > f.min.z && b.z < f.max.z)!;
+  const { min, max } = boxes.find((f) => f.kind === 'floor' && f.max.y === b.y && over(f, b.x, b.z))!;
   const l = Math.max(min.x, b.x - b.w / 2), r = Math.min(max.x, b.x + b.w / 2), n = Math.max(min.z, b.z - b.d / 2), f = Math.min(max.z, b.z + b.d / 2);
   return { ...b, x: (l + r) / 2, w: r - l, z: (n + f) / 2, d: f - n };
 }
