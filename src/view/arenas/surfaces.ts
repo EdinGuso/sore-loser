@@ -7,7 +7,7 @@ export const shared = {
   flow: { value: 0 }, // like time, but runs faster when the match is hot
   heat: { value: 0 },
   calm: { value: 0 }, // 1 for people who are sensitive to motion
-  dim: { value: 0 }, // 1 with much less flashing
+  dim: { value: 0 }, // 1 with the least flashing
   glow: { value: new THREE.Color() },
   accent: { value: new THREE.Color() },
   field: { value: new THREE.Color() },
@@ -18,13 +18,13 @@ export const shared = {
   waves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4(0, 0, -10, 0)) }, // x, z, start time, strength
 };
 /**
- * With much less flashing, the last step for every dot of the picture, c: where four fifths of a colour or more are red, a flash of it counts on its own, also when it is weak.
+ * With the least flashing, the last step for every dot of the picture, c: where four fifths of a colour or more are red, a flash of it counts on its own, also when it is weak.
  * So red gets paler until it is three quarters. Green alone would turn a red floor into the colour of the orange team.
  */
 export const LESS_RED = 'float pale = dim * max(0., c.r / 3. - c.g - c.b) / 2.; c.g += pale; c.b += pale;';
 /** For everything that only adds light. */
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
-/** With much less flashing: most of what is behind it shows through, so that it is not much brighter than a dark wall and not much darker than a white floor. */
+/** With the least flashing: most of what is behind it shows through, so that it is not much brighter than a dark wall and not much darker than a white floor. */
 export const soft = { transparent: true, opacity: 0.28, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
 export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform float calm; uniform float dim; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
   uniform int pattern; uniform float run; uniform float page; uniform float mat; uniform vec4 waves[${WAVES}];

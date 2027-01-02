@@ -6,9 +6,9 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 The numbers are in docs/research/picture-and-sound.md.
 
-- The setting for effects has three steps: normal, calm and much less. Old settings are taken over, and normal and calm look as before. With the third one bullets are dull with a dark rim, nothing glows or lights up, explosions are thin dark domes of their true size, the rings of lift pads stand still, and red gets paler.
+- The setting for effects has three steps: normal, calm and least. Old settings are taken over, and normal and calm look as before. With the third one bullets are dull with a dark rim, nothing glows or lights up, explosions are thin dark domes of their true size, the rings of lift pads stand still, and red gets paler.
   What flashes by itself is much less: with a camera that stands still, in the worst case 10% of the time above three flashes a second, with calm effects 65%. A player sees less of that help, 72 to 74% in place of 80 to 86%, because most of it comes from the view that moves. No flashes of a saturated red were left in 38 films, and red counts on its own.
-  It is not called "almost none", because the goal was less than 5% with the camera that stands still. Nearly grey bullets had 6.5%, but nobody saw whose they were.
+  It is called "least" (owner), because that is true for a player too and promises no amount. "Much less" is only true for what flashes by itself. And it is not called "almost none", because the goal was less than 5% with the camera that stands still. Nearly grey bullets had 6.5%, but nobody saw whose they were.
 - Everybody reads the note about flashes once more, because it names the third step now and says that it still flashes and is not safe for everybody.
 - While the note is on the start screen, the fight behind it is drawn in the third step. Before, it flashed while the note said so.
 

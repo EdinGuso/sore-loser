@@ -52,7 +52,7 @@ const TOOTH = 41, ROWS = [GOLD, '#8fd3ff', '#a77bff'];
 export class Hud {
   /** For people who are sensitive to flashes and motion. The page's code for it is the class calm on the body. */
   calm = false;
-  /** The third step, together with calm: much less flashing. */
+  /** The third step, together with calm: the least flashing. */
   dim = false;
   private edgeAt = -1e4; // when the red edge began
   /** How wild the match is, from 0 to 1. */

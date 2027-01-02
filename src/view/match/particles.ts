@@ -37,7 +37,7 @@ export class Particles {
   heat = 0;
   /** Fewer particles, weak flashes and no shaking, for people who are sensitive to them. */
   calm = false;
-  /** The third step, always together with calm: much less flashing. No light, no glow, and everything is dull. */
+  /** The third step, always together with calm: the least flashing. No light, no glow, and everything is dull. */
   dim = false;
   /** 1 normal, sinks to 0.3 while pictures are slow. */
   detail = 1;
@@ -64,10 +64,10 @@ export class Particles {
   private soft = new THREE.MeshBasicMaterial(soft);
   protected sprites: Sprite[] = [];
   protected spriteMesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
-  private pictures: THREE.ShaderMaterial[]; // as light, and as paint with much less flashing
+  private pictures: THREE.ShaderMaterial[]; // as light, and as paint with the least flashing
   protected shells: { t: number; dur: number; r: number; p: V3; color: THREE.Color }[] = [];
   protected shellMesh: THREE.InstancedMesh;
-  private shellPaint: THREE.ShaderMaterial[]; // as light, and with much less flashing with a rim that covers, or nobody sees on a bright floor how far an explosion reaches
+  private shellPaint: THREE.ShaderMaterial[]; // as light, and with the least flashing with a rim that covers, or nobody sees on a bright floor how far an explosion reaches
   protected lights: { light: THREE.PointLight; t: number; power: number }[] = [];
   protected later: { t: number; run: () => void }[] = [];
 
@@ -85,7 +85,7 @@ export class Particles {
     for (const [name, size] of [['place', 4], ['facing', 4], ['color', 4], ['age', 1]] as const) {
       quad.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(SPRITES * size), size).setUsage(THREE.DynamicDrawUsage));
     }
-    // over: how much of what is behind a picture it covers. Weak light that is only added is not to be seen on a white floor. So with much less flashing it takes away about as much as it adds there, and only the colour changes.
+    // over: how much of what is behind a picture it covers. Weak light that is only added is not to be seen on a white floor. So with the least flashing it takes away about as much as it adds there, and only the colour changes.
     const flat = (how: typeof additive | typeof soft, over: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
       ...how, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: `attribute vec4 place; attribute vec4 facing; attribute vec4 color; attribute float age; varying vec2 at; varying vec4 c; varying float t;
@@ -220,7 +220,7 @@ export class Particles {
     let n = 0;
     this.shellMesh.material = this.shellPaint[Number(this.dim)];
     this.shells = this.shells.filter((s) => (s.t += dt) < s.dur);
-    const share = Math.min(1, 2 / this.shells.length) ** (this.dim ? 2 : 1); // with much less flashing one dome is easy to see, and many at once are faint
+    const share = Math.min(1, 2 / this.shells.length) ** (this.dim ? 2 : 1); // with the least flashing one dome is easy to see, and many at once are faint
     for (const s of this.shells) {
       const f = s.t / s.dur, k = s.r * (0.25 + 0.75 * (1 - (1 - f) ** 3));
       this.shellMesh.setMatrixAt(n, m4.compose(pos.set(s.p.x, s.p.y, s.p.z), q.identity(), scl.setScalar(k)));

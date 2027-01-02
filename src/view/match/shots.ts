@@ -40,7 +40,7 @@ export function styleOf(cards: CardId[], color: string): Style {
 /** Bullets start at the eye. They are drawn on a straight way from the gun, and after so many metres where they really are. */
 const FROM_GUN = 10;
 const WRECK = 0.4; // seconds
-const DAY = 0.09; // with much less flashing: from so bright a sky on, dull bullets would be dark spots that flash as well, so they are lighter there. Going Up and Chessboard have 0.04 and less, and flash more with lighter ones
+const DAY = 0.09; // with the least flashing: from so bright a sky on, dull bullets would be dark spots that flash as well, so they are lighter there. Going Up and Chessboard have 0.04 and less, and flash more with lighter ones
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
 const SLIMES = [150, 600]; // so many have drops around them, and so many a body. Of the others one sees the core, larger. Otherwise Crowd has no room for all, and some are hardly to be seen
 const DANCERS = 60; // and how many of them dance
@@ -88,11 +88,11 @@ export class Shots {
   private wrecks: { at: THREE.Vector3; t: number; part: number }[] = [];
   private crowd: Crowd;
   private fx: Effects;
-  private thin = 1; // with much less flashing: how solid what flies with a bullet is
+  private thin = 1; // with the least flashing: how solid what flies with a bullet is
   private most = 0.17; // and how bright at most
   private day = { value: 0 }; // 1 in an arena with a bright sky
   private bright = new THREE.MeshBasicMaterial();
-  private dark = new THREE.MeshBasicMaterial({ ...soft, opacity: 0.55 }); // with much less flashing: more solid than sparks, or nobody sees on a bright floor whose bullet it is, and with a dark rim
+  private dark = new THREE.MeshBasicMaterial({ ...soft, opacity: 0.55 }); // with the least flashing: more solid than sparks, or nobody sees on a bright floor whose bullet it is, and with a dark rim
 
   constructor(scene: THREE.Scene, crowd: Crowd, fx: Effects) {
     this.crowd = crowd;
@@ -138,7 +138,7 @@ export class Shots {
       for (let i = 0; i < 4; i++) { const t = (b.life * 0.35 + i / 4) % 1, w = (0.65 + t * 1.5) * grown; this.put('ring', [w, w, 0.5], 0, 0, 0, i % 2 ? '#c8b0ff' : '#7a5cff', 1.6, [1.57 + 0.35 * Math.sin(i * 2), 0.35 * Math.cos(i * 3), 0], 0, 0.3 + 0.6 * (1 - t)); }
       return;
     }
-    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second. With calm effects it only gets brighter, and with much less flashing it grows
+    if (b.mode === MODE.stuck) { // slime with a light in the colour of the team that blinks faster and faster, from once to not quite three times a second. With calm effects it only gets brighter, and with the least flashing it grows
       const late = 1 - b.life / POWER.clingTime, { dim } = this.fx, light = dim ? 0.1 : this.crowd.calm ? 0.2 + 1.4 * late : Math.sin(late * POWER.clingTime * (6 + 4 * late * late)) > 0 ? 2.4 : 0, k = 0.22 + 0.3 * r;
       this.put('ball', [k * 1.5, k * 0.7, k * 1.5], 0, 0, 0, '#7ad03a', 0.2, [0, 0, 0], 1);
       if (!simple) for (let i = 0; i < 4; i++) this.put('ball', [k * 0.5, k * 0.35, k * 0.5], Math.cos(i * 1.6 + b.id) * k * 1.4, -k * 0.2, Math.sin(i * 1.6 + b.id) * k * 1.4, team, 0.5);

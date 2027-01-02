@@ -35,7 +35,7 @@ function brightest(calm: boolean, dim: boolean): { paint: number; lamp: number; 
   return most;
 }
 
-test('with much less flashing nothing is bright and no lamp goes on, but an explosion still shows how far it reaches', () => {
+test('with the least flashing nothing is bright and no lamp goes on, but an explosion still shows how far it reaches', () => {
   const normal = brightest(false, false), calm = brightest(true, false), dim = brightest(true, true);
   for (const x of [normal, calm]) assert.ok(x.paint > 1 && x.lamp > 10, `the test shows nothing: ${JSON.stringify(x)}`);
   assert.ok(dim.paint > 0.05 && dim.paint <= MOST, `as bright as ${dim.paint}`);
@@ -58,7 +58,7 @@ function bullets(dim: boolean, looks = KINDS, life = 1, place = 'Going Up'): { c
   return { cores: m.bullets.map((_, i) => { const c = new THREE.Color(); mesh.getColorAt(i, c); return c; }), rest, glow, wide };
 }
 
-test('with much less flashing bullets and beams are dull, and a bullet keeps the colour of its team', () => {
+test('with the least flashing bullets and beams are dull, and a bullet keeps the colour of its team', () => {
   const normal = bullets(false), dim = bullets(true);
   assert.equal(dim.rest.length, normal.rest.length, 'something is missing');
   assert.ok(normal.cores.every((c) => light(c.r, c.g, c.b) > 0.9) && normal.glow > 2, 'the test shows nothing');
@@ -67,7 +67,7 @@ test('with much less flashing bullets and beams are dull, and a bullet keeps the
   assert.ok(dim.cores.slice(0, KINDS.length).every((c) => c.r > 2 * c.b) && dim.cores.slice(KINDS.length).every((c) => c.b > 2 * c.r), 'nobody sees whose it is');
 });
 
-test('with much less flashing one explosion has a clear dome, and many at once have faint ones', () => {
+test('with the least flashing one explosion has a clear dome, and many at once have faint ones', () => {
   const dome = (many: number): number => {
     const fx = new Effects(new THREE.Scene()), { shellMesh } = fx as unknown as { shellMesh: THREE.InstancedMesh }, c = new THREE.Color();
     Object.assign(fx, { calm: true, dim: true });
@@ -81,7 +81,7 @@ test('with much less flashing one explosion has a clear dome, and many at once h
   assert.ok(dome(8) < dome(1) / 10, `${dome(8)} with eight`);
 });
 
-test('with much less flashing no ring runs over the ground', () => {
+test('with the least flashing no ring runs over the ground', () => {
   const world = new World(new THREE.Scene()), rings = (): number => shared.waves.value.filter((w) => w.w > 0).length;
   world.update(5);
   shared.dim.value = 1;
@@ -92,7 +92,7 @@ test('with much less flashing no ring runs over the ground', () => {
   assert.deepEqual([dim, rings()], [0, 1]);
 });
 
-test('with much less flashing the light of slime grows until it goes off, and gets no brighter', () => {
+test('with the least flashing the light of slime grows until it goes off, and gets no brighter', () => {
   const all = [1, 0.75, 0.5, 0.25, 0.01].map((left) => bullets(true, [[0, MODE.stuck]], left * POWER.clingTime));
   for (const [i, { wide, rest, glow }] of all.entries()) {
     assert.ok(!i || wide > all[i - 1].wide, `${all[i - 1]?.wide}, then ${wide}`);
@@ -102,8 +102,8 @@ test('with much less flashing the light of slime grows until it goes off, and ge
   for (const c of all[0].rest) assert.ok(light(c.r, c.g, c.b) <= 0.36, 'too bright for something that goes away at once');
 });
 
-// Bug (2027-01-02): in Market Day much less flashing was hardly better than calm effects, because dull bullets are dark spots in front of its bright sky.
-test('with much less flashing bullets are lighter in front of a bright sky, and still show whose they are', () => {
+// Bug (2027-01-02): in Market Day the least flashing was hardly better than calm effects, because dull bullets are dark spots in front of its bright sky.
+test('with the least flashing bullets are lighter in front of a bright sky, and still show whose they are', () => {
   const [night, day] = ['Going Up', 'Market Day'].map((place) => bullets(true, KINDS, 1, place));
   for (const { r, g, b } of day.cores) assert.ok(light(r, g, b) > 0.35 && light(r, g, b) <= 0.5);
   for (const { r, g, b } of night.cores) assert.ok(light(r, g, b) <= MOST);
@@ -112,8 +112,8 @@ test('with much less flashing bullets are lighter in front of a bright sky, and 
   assert.ok(day.cores.slice(0, KINDS.length).every((c) => c.r > 2 * c.b) && day.cores.slice(KINDS.length).every((c) => c.b > 2 * c.r));
 });
 
-// Bug (2027-01-02): without glow the red walls of Say Aaah and dull orange bullets were a saturated red. That has a limit of its own for flashes, and only much less flashing was above it.
-test('with much less flashing no dot of the picture is a saturated red, and with the other steps nothing changes', () => {
+// Bug (2027-01-02): without glow the red walls of Say Aaah and dull orange bullets were a saturated red. That has a limit of its own for flashes, and only the least flashing was above it.
+test('with the least flashing no dot of the picture is a saturated red, and with the other steps nothing changes', () => {
   const run = new Function('c', 'dim', `const max = Math.max; ${LESS_RED.replace('float', 'const')} return c;`) as (c: { r: number; g: number; b: number }, dim: number) => { r: number; g: number; b: number };
   const steps = [0, 0.02, 0.1, 0.3, 0.6, 1];
   let changed = 0;
