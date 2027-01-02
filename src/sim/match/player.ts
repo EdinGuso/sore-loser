@@ -121,6 +121,10 @@ export function shoot(m: Match, p: Player, dir: V3): void {
   else { // Blank Cheque
     p.hp = Math.max(POWER.chequeStop, p.hp - POWER.chequeCost);
     look = LOOK.paid;
+    if (s.last && s.ammo === 1) { // only a loaded bullet is a Last Word, and with one bullet that is in the values
+      power /= times(POWER.lastMore, s.last);
+      size /= POWER.lastSize;
+    }
   }
   p.fireCd += s.fireInterval;
   const right = norm(v3(-dir.z, 0, dir.x));

@@ -194,7 +194,7 @@ test('a guest shoots as the host says at any delay and across reloads: which sho
 });
 
 test('host and guest agree on which shot is the last one, how large it is and how hard it hits', () => {
-  for (const cards of [['last', 'mag'], ['one', 'last', 'loyal']] as CardId[][]) for (const delay of [0, 3, 6]) {
+  for (const cards of [['last', 'mag'], ['one', 'last', 'loyal'], ['one', 'last', 'cheque']] as CardId[][]) for (const delay of [0, 3, 6]) {
     const o = online(delay), start = o.host.save(), seen = [new Map<number, string>(), new Map<number, string>()];
     start.players[1].cards = cards;
     o.host.load(start);
@@ -203,7 +203,7 @@ test('host and guest agree on which shot is the last one, how large it is and ho
       [o.host, o.guest].forEach((m, k) => m.bullets.forEach((b) => { if (b.by === 1 && !seen[k].has(b.id)) seen[k].set(b.id, `${b.look} ${b.size.toFixed(4)} ${b.damage.toFixed(3)}`); }));
     }
     const [host, guest] = seen, large = [...host.values()].filter((x) => x.startsWith(`${LOOK.last} `)).length;
-    assert.ok(large > 1 && (large === host.size) === (cards[0] === 'one'), `${large} of ${host.size}`);
+    assert.ok(large > 1 && (large === host.size) === cards.includes('loyal'), `${large} of ${host.size}`);
     for (const [id, shot] of host) assert.equal(guest.get(id), shot, `${cards}, delay ${delay}, bullet ${id}`);
   }
 });
