@@ -38,6 +38,18 @@ test('a slow answer still counts, and the second request ends', async (t) => {
   room.close();
 });
 
+test('a request that is refused ends nothing while another one still waits', async (t) => {
+  const { wait, asked } = silence(t), codes: string[] = [];
+  const room = openRoom({ code: (c) => codes.push(c), failed: assert.fail, message: () => {}, left: () => {} });
+  await wait(6);
+  asked()[1].emit('error', { type: 'network' });
+  await wait(1);
+  asked()[0].emit('open');
+  await wait(20);
+  assert.equal(codes.length, 1);
+  room.close();
+});
+
 // A browser opens one socket to the service at a time. A silent one would keep all later ones waiting.
 test('requests without an answer are given up before the third one, but not a guest who has one', async (t) => {
   const { wait, asked } = silence(t), room = openRoom({ code: () => {}, failed: assert.fail, message: () => {}, left: () => {} });
@@ -72,7 +84,8 @@ test('a guest gets in although the first request is never answered', async (t) =
   await wait(1);
   // What the service says about a try that is not needed any more must not end the game.
   second.emit('error', { type: 'peer-unavailable' });
-  assert.deepEqual([log, slow.destroyed, second.destroyed], [['open'], true, false]);
+  await wait(30);
+  assert.deepEqual([log, slow.destroyed, second.destroyed, asked().length], [['open'], true, false, 2], 'whoever is in asks no more');
   line.close();
 });
 
