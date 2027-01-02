@@ -173,7 +173,7 @@ export function frame(now: number): void {
   $('grab').hidden = mode !== 'play' || input.locked || auto || picking() || range.open;
   const { phase, phaseT, rules, score } = play.match;
   // Short slow motion on a kill, longer when it decides the match.
-  const slow = !settings.calm && phase === 'fightOver' && phaseT < (Math.max(...score) >= rules.rounds ? 0.9 : 0.5) ? 0.3 : 1;
+  const slow = !hud.calm && phase === 'fightOver' && phaseT < (Math.max(...score) >= rules.rounds ? 0.9 : 0.5) ? 0.3 : 1;
   const dt = running ? real * slow : 0;
   clock += dt;
   // Slow motion is only for the picture online: slowing the rules on both sides would add delay.
@@ -197,7 +197,7 @@ export function frame(now: number): void {
     hud.showPlayers(match, me, input.holds('Tab'));
     range.update();
   }
-  if (mode === 'paused' && !lobby?.online) scribble(settings.calm ? DONE : (now - pausedAt) / 1000);
+  if (mode === 'paused' && !lobby?.online) scribble(hud.calm ? DONE : (now - pausedAt) / 1000);
   // These screens have no gap. In the pause one sees the picture, also when it is open over the cards. The first picture of a match is always drawn, because it takes a moment.
   view.idle = drawn && (mode === 'join' || mode === 'message' || mode === 'lobby' || (mode === 'play' && !$('pick').hidden));
   view.render(match, acc / DT, dt, real, clock, attract());

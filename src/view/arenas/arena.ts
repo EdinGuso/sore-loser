@@ -119,6 +119,7 @@ export class ArenaView {
       vertexShader: `${SHARED} attribute vec4 pad; attribute vec2 high; varying vec3 c;
         void main(){
           float t = fract(time * .3 + high.y), on = sin(t * 3.1416);
+          if (dim > .5) { t = high.y + .1667; on = .3; } // they stand still, and the last one shows how high it throws
           vec3 at = position * vec3(1., 1. + heat, 1.) * pad.w * mix(.5, .34, t);
           at.y += t * high.x * (1. + .6 * smoothstep(.5, .8, heat));
           vec4 v = viewMatrix * vec4(at + pad.xyz, 1.);
@@ -242,7 +243,8 @@ export class ArenaView {
   }
 
   /** Shows the arena as it is after this many steps of the fight. */
-  follow(clock: number, panes: Panes, calm = false): void {
+  follow(clock: number, panes: Panes, calm = false, dim = false): void {
+    shared.dim.value = Number(dim);
     shared.calm.value = Number(calm);
     shared.run.value = clock * DT * this.beltSpeed;
     this.kicks = [];

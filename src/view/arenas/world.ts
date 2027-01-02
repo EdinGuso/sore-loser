@@ -235,7 +235,7 @@ export class World {
   /** A ring of light that runs through the energy field and over all platforms. spare: not when another one has just begun, because many of them make everything flash. */
   pulse(p: V3, strength = 1, spare = false): void {
     const now = shared.time.value;
-    if (spare && now - this.ringAt < 1) return;
+    if (shared.dim.value || (spare && now - this.ringAt < 1)) return;
     this.ringAt = now;
     shared.waves.value[this.wave++ % WAVES].set(p.x, p.z, now, this.calm ? strength * 0.3 : strength);
   }
