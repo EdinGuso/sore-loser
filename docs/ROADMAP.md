@@ -45,7 +45,7 @@ The most noticeable first.
 - With a delay of 150 ms, one shot of a guest at near cover with epic Boom, two Family Packs, epic Scatterbrain and Through and Through does a third more damage than without delay, and throws the shooter 3 m up. (found 2027-01-02)
 - Two open tabs: the one that saves last writes its old settings over the newer ones, also the choice of less flashing. (found 2027-01-02)
 - The connection to the host sometimes never opens. Seen only on GitHub's machines. One cause is mended since 0.48.0: nothing tried again when the connection service did not answer. Not known whether it was that one. (found 2026-12-28)
-- A host whose own connection to the service falls silent later gets no new friends in until that connection ends. Read in the code, not seen. (found 2027-01-02)
+- When the connection service falls silent for a host who already has a code, new friends cannot join for about 4 minutes, and read that there is no open game with this code. Whoever is in plays on. Seen in Edge, and it was always so. (found 2027-01-02)
 - End screen, all rare: a loser with a tower of hats can have their name on the score (3 of 53 long matches at 4 against 4), a tiny loser behind a giant winner cannot be seen, and "... has left" covers the nickname of the winner. (found 2027-01-02)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
 - In many arenas the energy field can still throw somebody against a platform from below, in gaps between platforms. Rare, and each place needs its own mend. (found 2027-01-01)

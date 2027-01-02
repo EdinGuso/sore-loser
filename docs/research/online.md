@@ -103,6 +103,14 @@ The host lets the shot of a guest start in the past and fly up to now, and what 
 
 With messages that overtake each other, up to 0.77 m is left now and then with Echo Chamber at 150 ms.
 
+Since 0.48.0 kept bullets of Keep the Change and the ring of Clearance Sale catch up as well. Fights that guests won against the host, equal bots, both with the same cards, 150 ms of ping, 3,000 fights each, +-1.8:
+
+| Cards | Before | Now |
+| --- | --- | --- |
+| Keep the Change | 48.5% | 49.6% |
+| Clearance Sale | 44.2% | 48.2% |
+| Both | 43.7% | 49.1% |
+
 ## Very long matches
 
 34 matches between bots to 30 and 60 to 3 that started with 30 cards each, from 1 against 1 to 4 against 4: at the end up to 59 cards each. Every match ended, no broken numbers, and everything
