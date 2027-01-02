@@ -16,32 +16,47 @@ export function chip(m: Match, pane: Box, damage: number, pos: V3): void {
   m.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
 }
 
-/**
- * Whether a bullet surely meets nothing on the next part d of its way, as in nearly all steps. Then it is there already. When in doubt,
- * the answer is no, and stepBullet looks closely. No new objects here: with hundreds of bullets they take longer than the numbers.
- */
-export function clear(m: Match, b: Bullet, d: V3, near: Box[], pad: number): boolean {
-  const { pos } = b, x = pos.x + d.x, y = pos.y + d.y, z = pos.z + d.z, room = pad + 1e-6;
-  const x0 = Math.min(pos.x, x) - room, x1 = Math.max(pos.x, x) + room, y0 = Math.min(pos.y, y) - room, y1 = Math.max(pos.y, y) + room, z0 = Math.min(pos.z, z) - room, z1 = Math.max(pos.z, z) + room;
-  for (const { min, max } of near) if (!(max.x < x0 || min.x > x1 || max.z < z0 || min.z > z1 || max.y < y0 || min.y > y1)) return false;
-  const way = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z) + b.size + 0.001;
+/** For glide: a ball around each player whom bullets of this one can reach, in which a shield, a body or Rush Hour could matter: x, y, z and radius of all in one list. */
+export function ballsOf(m: Match, owner: number): number[] {
+  const all: number[] = [];
   for (const p of m.players) {
-    if (!solid(p) || p.id === b.skip || !m.canHit(b.owner, p)) continue;
-    const r = way + hitRadius(p) + Math.max(p.stats.reach, 0.2), dx = pos.x - p.pos.x, dy = pos.y - p.pos.y - hitRadius(p), dz = pos.z - p.pos.z; // the middle is as high as the radius
+    if (!p.alive || !m.canHit(owner, p)) continue;
+    const c = centre(p), r = hitRadius(p) + Math.max(p.stats.reach, 0.2);
+    all.push(c.x, c.y, c.z, p.stats.rush > 0 ? Math.max(r, POWER.rushReach) : r);
+  }
+  return all;
+}
+/**
+ * One step of a bullet that only flies and surely meets nothing, as nearly all do in nearly all steps. Exactly what stepBullet does with it, but
+ * several times as fast, because it makes no new objects and has no rare cases. When in doubt it changes nothing and gives false.
+ */
+export function glide(m: Match, b: Bullet, boxes: Box[], balls: number[]): boolean {
+  const { pos, vel, prev } = b, life = b.life - DT;
+  if (b.mode !== MODE.fly || b.back || b.homing > 0 || !(life > 0) || !(pos.y >= FALL.y - 1) || !(len(pos) <= FAR)) return false;
+  const vy = vel.y - fallOf(m, b) * DT, d = v3(vel.x * DT, vy * DT, vel.z * DT), x = pos.x + d.x, y = pos.y + d.y, z = pos.z + d.z;
+  const room = Math.min(0.35, b.size * 0.6) + 1e-6; // at least as thick as in stepBullet
+  const x0 = Math.min(pos.x, x) - room, x1 = Math.max(pos.x, x) + room, y0 = Math.min(pos.y, y) - room, y1 = Math.max(pos.y, y) + room, z0 = Math.min(pos.z, z) - room, z1 = Math.max(pos.z, z) + room;
+  for (const { min, max } of around(pos, d, boxes)) if (!(max.x < x0 || min.x > x1 || max.z < z0 || min.z > z1 || max.y < y0 || min.y > y1)) return false;
+  const way = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z) + b.size + 0.001;
+  for (let i = 0; i < balls.length; i += 4) {
+    const dx = pos.x - balls[i], dy = pos.y - balls[i + 1], dz = pos.z - balls[i + 2], r = balls[i + 3] + way;
     if (!(dx * dx + dy * dy + dz * dz > r * r)) return false;
   }
+  prev.x = pos.x; prev.y = pos.y; prev.z = pos.z;
   pos.x = x; pos.y = y; pos.z = z;
+  vel.y = vy;
+  b.life = life;
   return true;
 }
 
 export function stepBullets(m: Match, only: number | null): void {
-  const keep: Bullet[] = [], waits = m.players.map((p) => only !== null && !m.canHit(p.id, m.players[only]));
+  const keep: Bullet[] = [], waits = m.players.map((p) => only !== null && !m.canHit(p.id, m.players[only])), balls = m.players.map((p) => ballsOf(m, p.id));
   let { panes, boxes } = m;
   for (const b of m.bullets) {
     const by = b.owner;
     if (panes !== m.panes) ({ panes, boxes } = m); // the one before has broken glass
     // A bullet with a new owner was just reflected.
-    if (waits[by] || (stepBullet(m, b, m.clock, boxes) && (b.owner === by || catchUp(m, b)))) keep.push(b);
+    if (waits[by] || glide(m, b, boxes, balls[by]) || (stepBullet(m, b, m.clock, boxes) && (b.owner === by || catchUp(m, b)))) keep.push(b);
   }
   for (const b of m.born) keep.push(b);
   m.bullets = keep;
@@ -69,7 +84,8 @@ export function catchUp(m: Match, b: Bullet): boolean {
   let all = [b]; // and what it leaves at walls on the way: otherwise that would jump back on the shooter's screen
   for (let i = steps; i > 0 && all.length; i--) {
     for (const p of others) Object.assign(p, m.past.at(-i)?.[p.id]);
-    all = [...all.filter((x) => x.owner !== by || stepBullet(m, x, m.clock - i)), ...m.born.splice(first)];
+    const boxes = m.boxesAt(m.clock - i), balls = ballsOf(m, by);
+    all = [...all.filter((x) => x.owner !== by || glide(m, x, boxes, balls) || stepBullet(m, x, m.clock - i)), ...m.born.splice(first)];
   }
   others.forEach((p, i) => Object.assign(p, now[i]));
   m.born.push(...all.filter((x) => x !== b));
@@ -79,7 +95,7 @@ export function catchUp(m: Match, b: Bullet): boolean {
 /** boxes: those of this clock. They cost a little, and are the same for all bullets of a step. */
 export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxesAt(clock)): boolean {
   const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), part = flow(m, b);
-  b.prev.x = b.pos.x; b.prev.y = b.pos.y; b.prev.z = b.pos.z;
+  b.prev = copy(b.pos);
   if (b.mode === MODE.hang) return hang(m, b, boxes);
   b.life -= DT * part;
   if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(m, b, m.boxesAt(clock - 1), boxes);
@@ -109,9 +125,7 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
     // Thicker than 0.5 would miss walls, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through.
-    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), near = around(b.pos, d, boxes);
-    if (clear(m, b, d, near, pad)) return true;
-    const wall = segBoxes(b.pos, d, near, pad);
+    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), wall = segBoxes(b.pos, d, around(b.pos, d, boxes), pad);
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.
