@@ -312,7 +312,7 @@ export class View {
     this.camera.updateMatrixWorld();
     const star = !menu && finale?.flies ? finale.id : null, shown = this.spots[star ?? this.watch]; // the winner of the match, while the camera is on its way to them or there
     $('tags').hidden = star !== null;
-    this.crowd.eye = star === null ? null : this.camera.position;
+    this.crowd.sight = star === null ? null : new THREE.Line3(this.camera.position, shown.clone().setY(shown.y + BODY.height * m.players[star].stats.size * 0.5));
 
     for (const p of m.players) {
       const spot = this.spots[p.id], own = p.id === this.me && !menu;
