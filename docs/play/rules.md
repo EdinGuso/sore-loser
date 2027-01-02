@@ -38,7 +38,7 @@ Every card does its own part, also beside others. What a card does stands on its
 - Blank Cheque: an empty gun always reloads, and until it is done every shot costs 2 health, down to 10. A gun that still has bullets never costs health.
 - One and Done has one bullet, whatever else you take. Each bullet that other cards add makes it 7% stronger, and a faster gun reloads faster, down to the time between two shots. With Loyalty Card a hit loads two bullets.
 - Keep the Change: kept bullets fly as your own shots do, with Slow News, Seeker, Pep Talk and the like, but they do not explode, stick or bounce.
-- Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. With Do Not Disturb, an enemy whom the block has thrown also flies on, away from you.
+- Switcheroo changes places once per block, and every bullet caught at that moment flies at the enemy. Two players with it who hit each other's shields within half a second change places twice and stand where they began, and NEVER MIND appears over both. With Do Not Disturb, an enemy whom the block has thrown also flies on, away from you.
 - Rush Hour slows only what flies, not slime, an open Vacuum Cleaner or an echo that waits.
 - One and Done with Blank Cheque: the shots that cost health are as strong as the others.
 - Last Word: the last bullet does half a shot more for each bullet that fits into the gun, 4 times the damage with 6, and is 3 times as large. Every further copy multiplies the damage again, not the size. With One and Done every shot is the last one: 1.5 times the damage, and 3 times as large.
