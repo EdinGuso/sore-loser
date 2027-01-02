@@ -12,7 +12,7 @@ import type { Language } from '../words/words.ts';
 /** What this browser remembers for the person who plays here. Online the others get the name, and as host the options and the teams. */
 export interface Settings {
   name: string; muted: boolean; language: Language;
-  /** How much may flash and shake. 0: normal, 1: calm, 2: almost nothing flashes. Until 0.41.0 there were two steps, saved as `calm`. */
+  /** How much may flash and shake. 0: normal, 1: calm, 2: much less flashes. Until 0.41.0 there were two steps, saved as `calm`. */
   flashing: 0 | 1 | 2;
   /** The camera in the head instead of behind it. */
   firstPerson: boolean;

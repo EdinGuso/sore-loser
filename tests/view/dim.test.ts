@@ -33,7 +33,7 @@ function brightest(calm: boolean, dim: boolean): { paint: number; lamp: number; 
   return most;
 }
 
-test('with almost no flashing nothing is bright and no lamp goes on, but an explosion still shows how far it reaches', () => {
+test('with much less flashing nothing is bright and no lamp goes on, but an explosion still shows how far it reaches', () => {
   const normal = brightest(false, false), calm = brightest(true, false), dim = brightest(true, true);
   for (const x of [normal, calm]) assert.ok(x.paint > 1 && x.lamp > 10, `the test shows nothing: ${JSON.stringify(x)}`);
   assert.ok(dim.paint > 0.05 && dim.paint <= MOST, `as bright as ${dim.paint}`);
@@ -55,7 +55,7 @@ function bullets(dim: boolean): { cores: THREE.Color[]; rest: THREE.Color[]; glo
   return { cores: m.bullets.map((_, i) => { const c = new THREE.Color(); mesh.getColorAt(i, c); return c; }), rest, glow };
 }
 
-test('with almost no flashing bullets and beams are dull, and a bullet keeps the colour of its team', () => {
+test('with much less flashing bullets and beams are dull, and a bullet keeps the colour of its team', () => {
   const normal = bullets(false), dim = bullets(true);
   assert.equal(dim.rest.length, normal.rest.length, 'something is missing');
   assert.ok(normal.cores.every((c) => light(c.r, c.g, c.b) > 0.9) && normal.glow > 2, 'the test shows nothing');
@@ -64,7 +64,7 @@ test('with almost no flashing bullets and beams are dull, and a bullet keeps the
   assert.ok(dim.cores.slice(0, 7).every((c) => c.r > 2 * c.b) && dim.cores.slice(7).every((c) => c.b > 2 * c.r), 'nobody sees whose it is');
 });
 
-test('with almost no flashing no ring runs over the ground', () => {
+test('with much less flashing no ring runs over the ground', () => {
   const world = new World(new THREE.Scene()), rings = (): number => shared.waves.value.filter((w) => w.w > 0).length;
   world.update(5);
   shared.dim.value = 1;

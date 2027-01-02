@@ -17,7 +17,7 @@ export const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
 export type Color = THREE.ColorRepresentation;
 
 /** The same colour, at most as bright as this (1 = white). What comes and goes is a flash from a tenth of white on. */
-export function dull(c: THREE.Color, most = 0.1): THREE.Color { return c.multiplyScalar(Math.min(1, most / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); }
+export function dull(c: THREE.Color, most = 0.12): THREE.Color { return c.multiplyScalar(Math.min(1, most / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); }
 
 /** Ball, line along its flight, or a thin disc that turns. */
 type Shape = 'ball' | 'streak' | 'confetti';
@@ -35,7 +35,7 @@ export class Particles {
   heat = 0;
   /** Fewer particles, weak flashes and no shaking, for people who are sensitive to them. */
   calm = false;
-  /** The third step, always together with calm: as good as nothing flashes. No light, no glow, and everything is dull. */
+  /** The third step, always together with calm: much less flashes. No light, no glow, and everything is dull. */
   dim = false;
   /** 1 normal, sinks to 0.3 while pictures are slow. */
   detail = 1;
@@ -62,7 +62,7 @@ export class Particles {
   private soft = new THREE.MeshBasicMaterial(soft);
   protected sprites: Sprite[] = [];
   protected spriteMesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
-  private pictures: THREE.ShaderMaterial[]; // as light, and as paint with almost no flashing
+  private pictures: THREE.ShaderMaterial[]; // as light, and as paint with much less flashing
   protected shells: { t: number; dur: number; r: number; p: V3; color: THREE.Color }[] = [];
   protected shellMesh: THREE.InstancedMesh;
   protected lights: { light: THREE.PointLight; t: number; power: number }[] = [];
@@ -82,7 +82,7 @@ export class Particles {
     for (const [name, size] of [['place', 4], ['facing', 4], ['color', 4], ['age', 1]] as const) {
       quad.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(SPRITES * size), size).setUsage(THREE.DynamicDrawUsage));
     }
-    // over: how much of what is behind a picture it covers. Light that is only added is not to be seen on a white floor, when it is as weak as with almost no flashing.
+    // over: how much of what is behind a picture it covers. Weak light that is only added is not to be seen on a white floor. So with much less flashing it takes away about as much as it adds there, and only the colour changes.
     const flat = (how: typeof additive | typeof soft, over: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
       ...how, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: `attribute vec4 place; attribute vec4 facing; attribute vec4 color; attribute float age; varying vec2 at; varying vec4 c; varying float t;
@@ -117,7 +117,7 @@ export class Particles {
           gl_FragColor = vec4(mix(c.rgb, vec3(max(c.r, max(c.g, c.b))), hot * .8) * k, ${over});
         }`,
     });
-    this.pictures = [flat(additive, '1.'), flat(soft, 'k * .4')];
+    this.pictures = [flat(additive, '1.'), flat(soft, 'k * 2. * dot(c.rgb, vec3(.2126, .7152, .0722))')];
     this.spriteMesh = new THREE.Mesh(quad, this.pictures[0]);
 
     this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({
