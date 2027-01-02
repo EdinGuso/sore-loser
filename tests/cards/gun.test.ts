@@ -185,9 +185,9 @@ test('One and Done: every card for the gun does something, in both orders', () =
   near(statsFor(['one', 'mag', 'mag']).damage, one.damage * 1.56); // added up, not multiplied
   near(statsFor(['one', 'mag.r', 'reload.r']).damage, one.damage * 1.1 * 1.7);
   near(statsFor(['one', 'sniper']).damage, one.damage * 1.6); // fewer bullets cost nothing, as before
-  near(statsFor(['one', 'rapid']).reload, one.reload / 1.3);
+  for (const id of ['rapid', 'rapid.r', 'rapid.e'] as CardId[]) near(statsFor(['one', id]).reload, one.reload); // only cards for the reload shorten it. They are offered all the same, for their bullets
   near(statsFor(['one', 'boom']).reload, one.reload); // a slower gun costs nothing here, as before
-  assert.deepEqual([useful(['one', 'sniper'], 'rapid'), useful(['one', 'sniper'], 'rapid.e')], [false, true], 'a gun that is still slow reloads no faster');
+  for (const own of [['one', 'sniper'], ['one', 'mag.r', 'mag.r'], ['one', 'rapid.e', 'rapid.e']] as CardId[][]) for (const id of ['rapid', 'rapid.r', 'rapid.e'] as CardId[]) assert.ok(useful(own, id), `${id} with ${own}`);
 });
 
 test('One and Done: only the time between two shots limits the reload, and the values say so', () => {
@@ -196,9 +196,9 @@ test('One and Done: only the time between two shots limits the reload, and the v
     for (let i = 0; i < 600; i++) { m.events = []; wait(m, 1, { fire: true, aim: v3(0, 90, 0) }); if (m.events.some((e) => e.type === 'shoot' && e.id === 0)) at.push(i); }
     return at;
   };
-  for (const [cards, least] of [[['one', 'reload.r', 'reload.r'], false], [['one', 'rapid.e', 'reload.r'], false], [['one', 'reload.r', 'reload.r', 'reload.r'], true], [['one', 'rapid.e', 'reload.r', 'reload.r', 'reload.r'], true]] as [CardId[], boolean][]) {
+  for (const [cards, least] of [[['one'], false], [['one', 'rapid.e'], false], [['one', 'reload.r', 'reload.r'], false], [['one', 'rapid.e', 'reload.r', 'reload.r', 'reload.r'], false], [['one', 'reload.r', 'reload.r', 'reload.r'], true], [['one', 'sniper', 'sniper', 'sniper'], true]] as [CardId[], boolean][]) {
     const s = statsFor(cards), at = shots(cards), took = ((at.at(-1)! - at[0]) * DT) / (at.length - 1);
-    assert.ok(s.reload < 0.5, `${cards}: ${s.reload}`);
+    assert.ok(at.length > 3, `${cards}: ${at.length} shots`);
     assert.equal(s.reload === s.fireInterval, least, cards.join());
     assert.ok(Math.abs(took - s.reload) < DT / 5, `${cards}: ${took} s instead of ${s.reload}`);
     assert.equal(useful(cards, 'reload.r'), !least, 'another one would not make it faster');
