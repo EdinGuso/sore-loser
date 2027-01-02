@@ -2,6 +2,7 @@
 import { BLOCK, DT, FALL, GUN, POWER } from '../config.ts';
 import { add, around, clamp, copy, dist, dot, len, lob, norm, scale, segBoxes, segSphere, sub, v3 } from '../math.ts';
 import type { Box, Hit, V3 } from '../math.ts';
+import { over } from '../mechanics.ts';
 import { counts, fallOf, flightOf, flow, onCatch, onHit, ripe } from '../cards/powers.ts';
 import { comeBack, hang, keep, openHole, split, stay, stick, turnBack, twin } from '../cards/powers-bullets.ts';
 import type { Match } from './match.ts';
@@ -236,7 +237,7 @@ export function opens(boxes: Box[], { n, box }: Pick<Hit, 'n' | 'box'>): boolean
   const nx = Math.ceil(size.x), nz = Math.ceil(size.z); // one place in each metre
   for (let i = 0; i < nx * nz; i++) {
     const x = min.x + (size.x * ((i % nx) + 0.5)) / nx, z = min.z + (size.z * (Math.floor(i / nx) + 0.5)) / nz;
-    const here = below.filter((b) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z);
+    const here = below.filter((b) => over(b, x, z));
     if (here.length && here.every((b) => b.max.y <= low)) return true;
   }
   return false;

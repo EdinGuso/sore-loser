@@ -26,10 +26,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - Mend these looks together with the new looks of the cards: Switcheroo colours the whole figure like the other team when somebody looks from that side, and in team matches that can cost a friend a bullet. With 5 or 6 of the same card, belts, straps and headbands stand away from the body, and the birds of Early Bird hang beside the head. The red end of the gun hides the barrels of Scatterbrain. Late Bloomer, Highlighter, Slow News and Spicy Rounds look nearly the same with every further copy, only larger. (found 2027-01-01)
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
-- Left over from the clean-up, to be taken when it helps:
-  - Describe only one side of an arena and turn it for the other.
-  - Names for questions that the rules ask again and again, such as whether a place is above a block.
-  - One place that decides who holds the mouse.
+- Left over from the clean-up, to be taken when it helps: describe only one side of an arena and turn it for the other.
 
 ## Known bugs
 The most noticeable first.

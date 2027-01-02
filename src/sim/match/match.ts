@@ -6,7 +6,7 @@ import type { CardId, Family, Stats } from '../cards/cards.ts';
 import { BODY, DT, FALL, MAX_LAG, MOVE, POWER, ROUND } from '../config.ts';
 import { add, clamp, copy, hypot, makeRng, rand, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { Boxes, carry, gravityAt, poses } from '../mechanics.ts';
+import { Boxes, carry, gravityAt, over, poses } from '../mechanics.ts';
 import type { Panes } from '../mechanics.ts';
 import { copied } from '../cards/offer.ts';
 import { counts, noFx, onDown, soften, swapPlaces } from '../cards/powers.ts';
@@ -89,8 +89,7 @@ export class Match {
   /** On the guest: how much higher the lift under another player is now than when that player stood there. */
   liftOf(p: Player): number {
     if (!this.late || !p.grounded) return 0;
-    const clock = this.clockOf(p), i = this.boxesAt(clock).findIndex((b) => b.src !== undefined && Math.abs(b.max.y - p.pos.y) < 0.02 &&
-      p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z);
+    const clock = this.clockOf(p), i = this.boxesAt(clock).findIndex((b) => b.src !== undefined && Math.abs(b.max.y - p.pos.y) < 0.02 && over(b, p.pos.x, p.pos.z));
     return i < 0 ? 0 : this.boxes[i].max.y - this.boxesAt(clock)[i].max.y;
   }
   /** The number of this round, from 0 on. It lasts until the cards are taken. */

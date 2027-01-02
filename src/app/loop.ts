@@ -19,7 +19,7 @@ import { DONE, scribble } from '../view/menus/pause.ts';
 import { COLORS } from '../view/match/view.ts';
 import { arenaName, t } from '../words/words.ts';
 import { view, hud, pick, range, sound, seed, settings, auto } from './setup.ts';
-import { input } from './controls.ts';
+import { input, holdMouse } from './controls.ts';
 import { mode, attract, pausedAt, show, showPause } from './screens.ts';
 import { lobby, link, rows } from './lobby-screen.ts';
 
@@ -30,9 +30,11 @@ let bot = new Bot(seed()); // plays for you behind the menu
 export const picking = (): boolean => play.match.phase === 'pick' || play.match.phase === 'reveal';
 const duel = (): boolean => play.match.players.length === 2;
 /** Whether the player who sits here still has a card to choose. */
-export const canPick = (): boolean => play.match.phase === 'pick' && play.match.picks.some((p) => p.id === play.me && p.chosen === null);
-/** Whether pointing at something helps: at the own cards, and at a board with so many that they have no words. A guest waits for the host after choosing. */
-export const pointing = (): boolean => picking() && (play.match.picks.length > 4 || (canPick() && !pick.chosen));
+const canPick = (): boolean => play.match.phase === 'pick' && play.match.picks.some((p) => p.id === play.me && p.chosen === null);
+/** The same on the screen: a guest waits for the host after choosing. Until the cards are drawn, `chosen` is still that of the last time. */
+export const choosing = (): boolean => canPick() && !(pick.chosen && !$('pick').hidden);
+/** Whether pointing at something helps: at the own cards, and at a board with so many that they have no words. */
+export const pointing = (): boolean => picking() && (play.match.picks.length > 4 || choosing());
 const onEvent = (e: GameEvent): void => { if (!range.hides(e)) showEvent(e, play.match, { view, hud, sound }, attract(), names); if (range.play) range.show(e, (p) => view.onScreen(p)); };
 /** What the player who sits here does in the next step. */
 const command = (m: Match): Cmd => (attract() || (mode === 'play' && auto) ? bot.think(m, play.me) : mode === 'play' && !range.open ? input.command(view.lens.yaw, view.aimPoint(m), view.lens.view) : input.rest());
@@ -71,7 +73,7 @@ export function showStutters(): void {
 export function choose(i: number): void {
   if (play.match.phaseT < 0.35 || !play.pick(i)) return;
   pick.reveal(i); // a guest waits for the host
-  input.lock();
+  holdMouse();
 }
 // ---------- Banners and the card choice ----------
 let lastScene = '', lastCount = 0, drawn = false;
@@ -93,11 +95,11 @@ export function updatePhase(again = false): void {
     if (p === 'countdown' && !again) announce(match, { view, hud, sound }, names);
     if (again && picking()) pick.show(match, me, names, choose);
     else if (p === 'pick') {
-      if (mode === 'paused' && canPick()) show('play'); // online the time to pick runs on, behind a pause nobody would see it
+      if (mode === 'paused' && canPick()) { $('pick').hidden = true; show('play'); } // online the time to pick runs on, behind a pause nobody would see it. Hidden: see `choosing`
       sound.deal(pick.show(match, me, names, choose));
-      if (pointing()) { input.clear(); input.release(); }
+      if (pointing()) { input.clear(); holdMouse(); }
     }
-    if (!picking() && !$('pick').hidden) { $('pick').hidden = true; if (mode === 'play') input.lock(); } // without a click, see Input
+    if (!picking() && !$('pick').hidden) { $('pick').hidden = true; holdMouse(); }
     hud.largeScore(p === 'fightOver');
     if (p === 'fightOver') {
       const w = match.winner, who = w === null ? 'both' : w === mine ? 'me' : 'foe';
@@ -116,7 +118,6 @@ export function updatePhase(again = false): void {
       view.showPodium(won ? mine : other);
       hud.banner(null);
       show('end');
-      input.release();
       sound.result(won);
     }
   }

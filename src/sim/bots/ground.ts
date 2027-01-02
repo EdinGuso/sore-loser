@@ -3,12 +3,9 @@ import type { Pad } from '../arenas/arenas.ts';
 import { BOT, DT } from '../config.ts';
 import { add, clamp, hypot, lerp, makeRng, scale, v3 } from '../math.ts';
 import type { Box, V3 } from '../math.ts';
-import { progress } from '../mechanics.ts';
+import { over, progress } from '../mechanics.ts';
 import type { Bullet, Match, Player } from '../match/match.ts';
 import type { Step } from './paths.ts';
-
-export const inside = (b: Box, x: number, z: number, pad = 0): boolean =>
-  x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad;
 
 type Room = Pick<Box, 'min' | 'max'>;
 /** Gap between two platforms seen from above, or between a platform and a place. */
@@ -63,7 +60,7 @@ export class Ground {
   constructor(seed: number) { this.rng = makeRng(seed); }
 
   protected groundBelow(boxes: Box[], x: number, y: number, z: number, depth: number, pad = 0): boolean {
-    return boxes.some((b) => inside(b, x, z, pad) && b.max.y <= y + 0.6 && b.max.y >= y - depth);
+    return boxes.some((b) => over(b, x, z, pad) && b.max.y <= y + 0.6 && b.max.y >= y - depth);
   }
 
   /** The longest stretch without anything below on the straight way from here to x, z. y: the higher end of it. */
@@ -84,7 +81,7 @@ export class Ground {
 
   /** The moving floor at the feet of somebody. */
   protected under({ boxes }: Match, { x, y, z }: V3): Box | undefined {
-    return boxes.find((b) => b.src !== undefined && b.kind === 'floor' && inside(b, x, z, 0.3) && Math.abs(b.max.y - y) < 0.6);
+    return boxes.find((b) => b.src !== undefined && b.kind === 'floor' && over(b, x, z, 0.3) && Math.abs(b.max.y - y) < 0.6);
   }
 
   /** Whether a jump to this platform arrives. It counts where the platform is at the end of the jump, 0.75 s later. While a lift still brings the two closer, it waits. */

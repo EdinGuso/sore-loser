@@ -10,6 +10,7 @@ import { BODY, DT, POWER, ROUND } from '../../sim/config.ts';
 import { add, scale, segBoxes, v3 } from '../../sim/math.ts';
 import type { V3 } from '../../sim/math.ts';
 import { thick } from '../../sim/match/bullets.ts';
+import { over } from '../../sim/mechanics.ts';
 import { MODE } from '../../sim/match/match.ts';
 import type { Match, Player } from '../../sim/match/match.ts';
 import { noFx, pays } from '../../sim/cards/powers.ts';
@@ -378,7 +379,7 @@ export class View {
     // Foam flies along with a gust and announces it.
     if (Math.random() < this.sheets.wind * 40 * dt * this.fx.detail) { const r = this.world.arena.radius; this.fx.emit({ x: (Math.random() * 1.6 - 1.1) * r, y: 0.5 + Math.random() * 3.5, z: (Math.random() * 1.6 - 1.1) * r }, { x: 9, y: 0.4, z: 9 }, 1.1, 0.08 + Math.random() * 0.12, '#e8f4ff', 0.9); }
     this.world.arena.follow(clock, m.panes, this.fx.calm);
-    this.cat.update(clock, shown, ({ min, max }) => m.players.some(({ alive, pos }) => alive && pos.y < -1 && pos.x > min.x && pos.x < max.x && pos.z > min.z && pos.z < max.z), this.camera.position, time, dt, this.fx.calm);
+    this.cat.update(clock, shown, (b) => m.players.some(({ alive, pos }) => alive && pos.y < -1 && over(b, pos.x, pos.z)), this.camera.position, time, dt, this.fx.calm);
     for (const p of this.world.arena.kicks) this.fx.clank(p, this.world.hues()[0]);
     if (dt > 0) for (const p of this.world.arena.wakes) this.fx.wake(p, this.world.hues()[0]);
     this.world.setField(m.fieldY, m.overtime >= 0);
@@ -433,7 +434,7 @@ export class View {
   /** Someone is out: everything they wore flies off. by: null when nobody did it. */
   knockOut(m: Match, id: number, by: number | null): void {
     this.outBy[m.players[id].team] = by;
-    const p = m.players[id], under = m.boxes.filter((b) => p.pos.x > b.min.x && p.pos.x < b.max.x && p.pos.z > b.min.z && p.pos.z < b.max.z && b.max.y <= p.pos.y + 0.5);
+    const p = m.players[id], under = m.boxes.filter((b) => over(b, p.pos.x, p.pos.z) && b.max.y <= p.pos.y + 0.5);
     this.chars[id].burst(this.crowd, Math.max(m.fieldY - 30, ...under.map((b) => b.max.y)) + 0.1, this.fx.heat);
   }
 
