@@ -30,7 +30,7 @@ export function showResults(m: Match, me: number, names: string[], rows: Row[] |
   const mine = m.players[me].team, nicks = nicknames(m.players.map((p) => p.cards)).map((n) => t(n));
   // Where they stand on the podium changes with every picture, see renderPodium in src/view/match/view.ts.
   $('podium').replaceChildren(...m.players.map(({ id, team }) => make('div', team === mine ? 'me' : 'foe', '', make('b', id === me ? 'own' : '', names[id]), make('i', '', nicks[id]))));
-  $('awards').replaceChildren(...(rows ? awards(rows, m.rules.teams, m.score, m.fight) : []).map((a, i) => {
+  $('awards').replaceChildren(...(rows ? awards(rows, m.rules, m.score, m.fight) : []).map((a, i) => {
     const [sign, say] = AWARDS[a.title], n = a.title === 'Sharp Eye' ? percent(Math.round(a.value * 100)) : num(Math.round(a.value)), text = say(n);
     const box = make('div', `award ${m.players[a.id].team === mine ? 'me' : 'foe'}`), top = draw('div', '', symbol(sign));
     box.style.setProperty('--i', String(i));

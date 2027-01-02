@@ -6,6 +6,7 @@ import { v3 } from '../../src/sim/math.ts';
 import { Match } from '../../src/sim/match/match.ts';
 import type { GameEvent } from '../../src/sim/match/match.ts';
 import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
+import type { Rules } from '../../src/sim/rules.ts';
 import { awards, cleanRows, hitRate, Tally } from '../../src/sim/match/tally.ts';
 import type { Row } from '../../src/sim/match/tally.ts';
 
@@ -29,7 +30,7 @@ test('counting a match of bots adds up', () => {
 });
 
 /** The awards of a match in which everybody did the same ordinary things, but for what is named here. Teams in turn, 10 fights, the first team has won 5 : 3. */
-const given = (rows: Partial<Row>[], score = [5, 3]): ReturnType<typeof awards> => awards(cleanRows(rows.map((r) => ({ damage: 1000, taken: 900, shots: 300, hits: 30, punch: 40, ...r })), rows.length), rows.map((_, i) => i % 2), score, 10);
+const given = (rows: Partial<Row>[], score = [5, 3], rules: Partial<Rules> = {}): ReturnType<typeof awards> => awards(cleanRows(rows.map((r) => ({ damage: 1000, taken: 900, shots: 300, hits: 30, punch: 40, ...r })), rows.length), cleanRules({ teams: rows.map((_, i) => i % 2), ...rules }), score, 10);
 const names = (all: ReturnType<typeof awards>): unknown[] => all.map((a) => [a.title, a.id]);
 
 test('awards: those furthest above normal win, one in a duel and two in teams, and nobody gets two', () => {
@@ -64,6 +65,24 @@ test('Own Goal from 100 damage on, Pacifist below a fifth of the average, and bo
 test('a long match is no reason for One Punch: with more rounds the hits have to be stronger', () => {
   const punch = (rounds: number): string => given([{ punch: 300, reflects: 90 }, {}], [rounds, 0])[0].title;
   assert.deepEqual([punch(5), punch(20)], ['One Punch', 'Return to Sender']);
+  // In a match of one round nobody has cards, and everybody hits for 25.
+  const short = (punch: number): unknown[] => given([{ punch }, { punch }, { punch }, { punch }], [1, 0]).filter((a) => a.title === 'One Punch');
+  assert.deepEqual([short(49).length, short(50).length], [0, 1]);
+});
+
+// Found in review (2027-01-02): with 200 health Sponge won 93 of 100 duels, and the smaller team got it nearly always.
+test('more health is no reason for an award, whether the host chose it or the smaller team gets it', () => {
+  const sponge = (rows: Partial<Row>[], rules: Partial<Rules>): boolean => given(rows, [5, 3], rules).some((a) => a.title === 'Sponge');
+  const duel = (taken: number, reflects = 60): Partial<Row>[] => [{ taken, reflects }, { taken: 10 }], uneven = (taken: number): Partial<Row>[] => [{ taken, reflects: 120, shots: 3000 }, { shots: 2900, falls: 15 }, {}];
+  assert.deepEqual([sponge(duel(1000), {}), sponge(duel(900), {}), sponge(duel(1800, 120), { health: 200 }), sponge(duel(2000, 120), { health: 200 }), sponge(duel(900, 120), { health: 200 })], [true, false, false, true, false]);
+  assert.deepEqual([sponge(uneven(2000), { teams: [0, 1, 1] }), sponge(uneven(2000), { teams: [0, 1, 1], help: false })], [false, true]);
+});
+
+// Found in review (2027-01-02): a bullet sent back does the same damage, so every fifth One Punch was a tie, and the host has the lowest number.
+test('a tie goes to whoever did more damage in the match, then to the lowest number', () => {
+  const punch = (damage: number): number => given([{ punch: 900, damage: 1000 }, { punch: 900, damage }, {}, {}]).find((a) => a.title === 'One Punch')!.id;
+  const duel = (damage: number): unknown[] => names(given([{ punch: 900 }, { punch: 900, damage }], [3, 5]));
+  assert.deepEqual([punch(900), duel(1000), duel(1001)], [0, [['One Punch', 0]], [['One Punch', 1]]]);
 });
 
 test('own damage and the strongest hit are counted, the hit with all of its damage', () => {
@@ -72,6 +91,8 @@ test('own damage and the strongest hit are counted, the hit with all of its dama
   t.add(m, [hit(foe, a, 50), hit(foe, a, 250, 10), hit(foe, a, 70), hit(a, a, 30), hit(a, a, 20, 5), hit(mate, a, 900), hit(a, null, 800)]);
   assert.deepEqual([t.rows[a].punch, t.rows[a].own, t.rows[a].damage], [250, 35, 130]);
   assert.deepEqual([t.rows[mate], t.rows[foe]].map((r) => [r.punch, r.own]), [[0, 0], [0, 0]]);
+  t.add(m, [hit(foe, a, 5e9, 10)]);
+  assert.equal(cleanRows(t.rows, 3)[a].punch, t.rows[a].punch, 'a guest sees another number');
 });
 
 test('numbers from the network are checked', () => {
