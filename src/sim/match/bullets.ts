@@ -17,19 +17,24 @@ export function chip(m: Match, pane: Box, damage: number, pos: V3): void {
 }
 
 export function stepBullets(m: Match, only: number | null): void {
-  const keep: Bullet[] = [];
+  const keep: Bullet[] = [], waits = m.players.map((p) => only !== null && !m.canHit(p.id, m.players[only]));
   for (const b of m.bullets) {
     const by = b.owner;
-    const waits = only !== null && !m.canHit(by, m.players[only]);
     // A bullet with a new owner was just reflected.
-    if (waits || (stepBullet(m, b) && (b.owner === by || catchUp(m, b)))) keep.push(b);
+    if (waits[by] || (stepBullet(m, b) && (b.owner === by || catchUp(m, b)))) keep.push(b);
   }
-  m.bullets = [...keep, ...m.born];
+  for (const b of m.born) keep.push(b);
+  m.bullets = keep;
   m.born = [];
   // The first ones make room: the oldest small ones of Family Pack, then the oldest others. A Vacuum Cleaner stays, because it waits for its burst, and a piano, because there are few.
-  if (m.bullets.length <= POWER.bulletsEach) return;
-  const spare = m.players.map((p) => m.bullets.filter((b) => b.by === p.id).length - POWER.bulletsEach);
-  m.bullets = [...m.bullets.filter((b) => b.look === LOOK.kid), ...m.bullets.filter((b) => b.look !== LOOK.kid)].filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
+  if (keep.length <= POWER.bulletsEach) return;
+  const spare = m.players.map(() => -POWER.bulletsEach), kids: Bullet[] = [], others: Bullet[] = [];
+  for (const b of keep) {
+    spare[b.by]++;
+    (b.look === LOOK.kid ? kids : others).push(b);
+  }
+  m.bullets = [...kids, ...others];
+  if (spare.some((n) => n > 0)) m.bullets = m.bullets.filter((b) => b.mode === MODE.hoover || b.mode === MODE.hole || b.look === LOOK.piano || spare[b.by]-- <= 0);
 }
 
 /**
