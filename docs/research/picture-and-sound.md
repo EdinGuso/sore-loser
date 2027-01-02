@@ -64,7 +64,9 @@ Longest time between two pictures at the first start of an arena, on a laptop wi
 - Arenas whose first picture takes more than 50 ms of work, all 54 in their largest version, one run each on a busy laptop, with a state shortly before the last one: 25 > 1 (Stuck Again, 53 ms). The table for 0.36.1 was measured in another way, without the introduction of the arena, so the two do not compare.
 - The start screen is as fast as before: 766 > 767 ms until it works, 1,155 > 1,147 ms until the first picture of the arena, middle of 7. With the processor slowed down to a quarter, 2,155 > 2,143 and 2,726 > 2,710 ms, middle of 5.
   There, preparing all surfaces at once was a stop of 150 to 217 ms. It is gone, and there are more short ones of 50 to 100 ms in its place.
-- Not measured: other computers, Firefox, and a match that starts in the first 8 seconds after loading, before everything is prepared.
+- All of this was measured while the preparing began 2.5 s after loading and took until about 8 s. Now it begins after 1 s, is done after about 4 s and waits while a match starts.
+  GO about 2 s after loading, longest stop, middle of 3: Shoebox 90 > 90 ms, Treehouse 89 > 72 ms, Market Day 90 > 71 ms.
+- Not measured: other computers, Firefox, and one of the three arenas as the first match while not everything is prepared.
 
 ## Quality of the picture (0.36.3)
 

@@ -39,7 +39,9 @@ for (const [size, which] of [[1, 'every arena'], [4, 'the large version of every
 test('an arena with a picture of its own begins without a new shader', async ({ page }) => {
   await page.clock.install({ time: 0 });
   await page.goto('/?intro=0&auto&teams=4');
+  await page.evaluate('{ const { composer } = game.view; window.draw = composer.render; composer.render = () => {}; }'); // or GitHub's machines would draw 300 pictures
   await page.clock.runFor(5000); // somebody looks at the start screen
+  await page.evaluate('game.view.composer.render = window.draw');
   await page.click('#play');
   await page.click('#go');
   await page.clock.runFor(50);
@@ -52,4 +54,21 @@ test('an arena with a picture of its own begins without a new shader', async ({ 
     expect(await page.evaluate(`[game.view.world.current.name, game.view.renderer.info.render.frame > ${before}]`)).toEqual([name, true]);
     expect((await shaders()).filter((s) => !known.includes(s)), name).toEqual([]);
   }
+});
+
+// A browser only says that in its console. WebKit called it an error, and then tests failed by chance.
+test('a shader that was thrown away is not asked any more', async ({ page }) => {
+  const said: string[] = [];
+  page.on('console', (m) => said.push(m.text()));
+  await page.clock.install({ time: 0 });
+  await page.goto('/?intro=0');
+  await page.evaluate('game.view.composer.render = () => {}'); // it takes long there
+  const shaders = (): Promise<number> => page.evaluate('game.view.renderer.info.programs.length');
+  for (let i = 0; i < 200 && !(await page.evaluate('!!game.view.cat.tail')); i++) await page.clock.runFor(50); // she comes last, and now the shaders are asked one by one
+  await page.clock.runFor(200);
+  const before = await shaders();
+  await page.evaluate('game.view.cat.paint.dispose()');
+  expect(await shaders()).toBe(before - 1);
+  await page.clock.runFor(8000);
+  expect(said.filter((s) => s.includes('deleted'))).toEqual([]);
 });
