@@ -20,3 +20,5 @@
 
 /* Meanwhile nothing else stands there, and the drawer stays closed. The values come back with the first card. */
 .learning #rangeWay, .bare :is(.receipt, #dps, #rangeOwn), body:has(#pick:not([hidden])) #range { display: none; }
+/* Nobody has a name there, and its plate would be an empty stripe over the taken card. */
+.range #board .name b:empty { display: none; }
