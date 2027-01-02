@@ -15,7 +15,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 ## 0.47.0 (2027-01-02)
 
-- Each player can have 400 bullets in the air, before 140. One shot has up to 125, before 45, and up to 75 with Echo Chamber, before 27. So a third epic Scatterbrain fits. The limit protects slow computers and the upload of the host (owner: as high as possible without harm). It was measured at 4 against 4 with 15 cards each and two players with as many bullets as possible: a weak laptop needs as long for a picture as before, within 10%. The numbers are in docs/research/online.md.
+- Each player can have 400 bullets in the air, before 140. One shot has up to 125, before 45, and up to 75 with Echo Chamber, before 27. So a third epic Scatterbrain fits. The limit protects slow computers and the upload of the host (owner: as high as possible without harm). It was measured at 4 against 4 with 15 cards each and two players with as many bullets as possible: a weak laptop needs as long as before for a picture and a step of a guest together, within 10%. The numbers are in docs/research/online.md and docs/research/picture-and-sound.md.
 - A host sends much less in wild fights: with the same bullets about 40% of before, and with the new limits still less than before. Events wait for the next state, 30 a second, except the end of a match. Most bullets take 20 bytes in place of 29. With more than 2,000 bullets in the air a state goes out every third step.
 - With very many bullets, a guest no longer misses hits and deaths: what comes in large numbers may be up to 1,000 a picture, and when even that is not enough, only flashes are left out.
 - With hundreds of bullets in the air, a step of a guest and the rules of a host take about a third of the time, and drawing them takes a third less. Results are the same to the last digit, and but for very many slimes the picture is, too.
@@ -60,9 +60,12 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 ## 0.44.0 (2027-01-02)
 
+The numbers are in docs/research/cards.md.
+
 - Through and Through goes through everything that stands up, from the side and, when it is small, from above, and through floors up to 2 m thick, from above and from below (owner). Before, only cover and glass let it through, so dominoes, drawers and slices of cheese stopped it, and nobody could see why. The number stays at two things with 20% less damage behind each.
   A thing may be 6 m thick from the side. A floor needs room below it, or the ground of many arenas would be open too. Pieces of ground up to 6 m wide and deep are open from above, as in Chessboard. Larger ground and the high walls around the closed rooms of Occupied, Say Aaah and Hourglass stop it. Before, it flew out through those walls.
 - At each thing that it goes through, a bullet leaves its blast, its slime and its small ones, and flies on (owner). So whoever shoots Boom through the wall that they hide behind gets the blast on their own side, too. At people it leaves only the blast, as before.
+- Through and Through leaves no slime any more in the empty air beside the narrow part of Hourglass. Where a wall lies inside another block, a bullet leaves nothing.
 - Behind what was under the crosshair, a thing or a person, such a bullet flies on along the line of the crosshair (owner). Before, it went on along the line from the figure to that point: 10 m behind a wall that is 1 m away it was 12.3 m beside the crosshair, now less than 0.15 m.
 - Tactical Retreat gives no jump any more, and runs 55% faster while reloading instead of 35% (owner). With two of them, or with One and Done, somebody could stay in the air for good. This takes back the decision of 0.37.0 to leave it so. It was one of the two weakest common cards. The reload stays 10% faster.
 - One and Done: only cards for the reload shorten its reload, a faster gun does not (owner). This takes back a part of 0.37.0. Trigger Happy is still offered with it, because its bullets add damage, and after a hit, which loads the gun at once, the next shot comes sooner. The reload of the two together gets longer: 1.04 s instead of 0.80, 0.63 and 0.50 s with the common, rare and epic one.

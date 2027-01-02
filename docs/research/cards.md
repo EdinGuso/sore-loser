@@ -1,8 +1,28 @@
 # Cards
 
+## Cards that changed in 0.44.0
+
+Measured on 2027-01-02: equal bots one against one, the same fights before and after, against random cards of the tiers that the cards had before. Wins of 100. "Know": bots that always know where the others are and shoot through things, more than a person can do.
+
+| Cards | Before | Now | By chance |
+| --- | --- | --- | --- |
+| Tactical Retreat | 47 | 48 | +-2 |
+| Two Tactical Retreats | 44 | 46 | +-3 |
+| One and Done with common Trigger Happy | 39 | 38 | +-2 |
+| with rare Trigger Happy | 40 | 35 | +-2 |
+| with epic Trigger Happy | 40 | 32 | +-2 |
+| One and Done, Last Word, Blank Cheque | 47 | 45 | +-1 |
+| Family Pack | 48 | 45 | +-2 |
+| Through and Through, ordinary bots | 46 | 47 | +-1 |
+| the same, those who know | 49 | 52 | +-2 |
+| with Clingy, those who know | 56 | 66 | +-3 |
+| with epic Boom, those who know | 54 | 61 | +-4 |
+
+- Tactical Retreat with 50, 55 and 60% more speed: 50.3, 50.0 and 50.5 of 100 in builds of four cards (+-1.4). No difference, so it got the middle.
+
 ## Three cards to try out (0.38.0)
 
-Last Word, One and Done with Last Word and with Blank Cheque, and Family Pack with five small ones. Measured on 2027-01-01 as the table below: equal bots in every arena from both sides, the same seeds, arenas and opponents in both versions, 3,648 fights for each number, +-1.7 points. Before, the game kept One and Done apart from the other two.
+Last Word, One and Done with Last Word and with Blank Cheque, and Family Pack with five small ones. Measured on 2027-01-01 as the table below: equal bots in every arena from both sides, the same seeds, arenas and opponents in both versions, 3,648 fights for each number, +-1.7 points. Before, the game kept One and Done apart from the other two. Since 0.44.0 Family Pack has three small ones.
 
 | Build | Against | 0.37.0 | 0.38.0 |
 | --- | --- | --- | --- |

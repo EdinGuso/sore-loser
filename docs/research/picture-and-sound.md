@@ -106,10 +106,25 @@ Time per picture to place and send bullets, 1600 x 900, weak graphics card, medi
 | Bullets | Before | After |
 | --- | --- | --- |
 | 468 | 0.8 ms | 0.3 ms |
-| 1170, the most in 1v1 | 1.9 ms | 0.5 ms |
-| 4680, the most in 4v4 | 7.8 ms | 1.9 ms |
+| 1170, then the most in 1v1 | 1.9 ms | 0.5 ms |
+| 4680, then the most in 4v4 | 7.8 ms | 1.9 ms |
 
 The whole picture takes 12.5 ms without bullets, 13.5 ms with 1170 and 19.8 ms with 4680.
+
+## 400 bullets for each player (0.47.0)
+
+4 against 4, 15 cards each, two players with as many bullets as possible, on a laptop with a weak graphics card, 1920 x 1080, low quality, calm effects, on 2027-01-02. 95 of 100 are below these times, before (140 in the air, 45 in a shot) and now (400 and 125):
+
+| | Before | Now |
+| --- | --- | --- |
+| A picture in Chessboard | 12.4 ms | 12.9 ms |
+| A picture in Market Day | 11.3 ms | 12.7 ms |
+| One step of a guest | 7.0 ms | 6.9 ms |
+| Both together, Chessboard | 19.4 ms | 19.8 ms |
+| Both together, Market Day | 18.3 ms | 19.6 ms |
+
+- The goal of 16.7 ms for both together is missed, before and now.
+- When all eight have such cards, the longest picture took 36 ms.
 
 ## Many explosions (0.37.0)
 
@@ -190,6 +205,7 @@ everything is 4.5 dB less. Nobody can hear these numbers: whether it sounds good
 | Until every sound of a fight can be heard once | | 0.4 to 0.8 s | |
 | Memory | 60 MB | 30 MB | |
 
+- The numbers for calm effects are from before 0.48.0. Since then everything below 130 Hz is 9 dB quieter with them.
 - While the sounds are made, 99% of the pictures come within 17 ms, the same as with the sound off.
 - The browser's compressor makes everything 1.65 times louder with these settings, and 3.03 times with those for calm effects. That cannot be turned off, so it is taken back afterwards.
 - All instruments are in tune within 12 cents.
