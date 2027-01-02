@@ -19,6 +19,8 @@ export const shared = {
 };
 /** For everything that only adds light. */
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } as const;
+/** With almost no flashing: half of what is behind it shows through, so that it is not much brighter than a dark wall and not much darker than a white floor. */
+export const soft = { transparent: true, opacity: 0.5, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
 export const SHARED = `uniform float time; uniform float flow; uniform float heat; uniform float calm; uniform float dim; uniform vec3 glow; uniform vec3 accent; uniform vec3 field;
   uniform int pattern; uniform float run; uniform float page; uniform float mat; uniform vec4 waves[${WAVES}];
   float ring(vec2 p, float speed, float wide){

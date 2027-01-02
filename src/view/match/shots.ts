@@ -9,6 +9,7 @@ import { flightOf, slows } from '../../sim/cards/powers.ts';
 import type { Character } from '../characters/character.ts';
 import { send } from '../characters/crowd.ts';
 import type { Crowd, Shape } from '../characters/crowd.ts';
+import { soft } from '../arenas/surfaces.ts';
 import { dull } from './particles.ts';
 import type { Effects } from './effects.ts';
 import { powerOf, wornBy } from '../characters/looks/looks.ts';
@@ -83,7 +84,7 @@ export class Shots {
   private crowd: Crowd;
   private fx: Effects;
   private bright = new THREE.MeshBasicMaterial();
-  private dark = new THREE.MeshBasicMaterial(); // with almost no flashing: a dark rim, so that one sees a dull bullet in front of everything
+  private dark = new THREE.MeshBasicMaterial(soft); // with almost no flashing: a dark rim, so that one sees a dull bullet in front of everything
 
   constructor(scene: THREE.Scene, crowd: Crowd, fx: Effects) {
     this.crowd = crowd;
@@ -93,7 +94,7 @@ export class Shots {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 n; varying vec3 v;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nn = normalMatrix * mat3(instanceMatrix) * normal; v = -mvPosition.xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 n; varying vec3 v;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(.06, 1., smoothstep(.45, .6, dot(normalize(n), normalize(v))));');
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat rim = smoothstep(.6, .45, dot(normalize(n), normalize(v))); diffuseColor = vec4(diffuseColor.rgb * (1. - .95 * rim), mix(opacity, .75, rim));');
     };
     this.cores.frustumCulled = false;
     this.cores.setColorAt(0, WHITE);
@@ -115,7 +116,7 @@ export class Shots {
   }
   /** color: gets dull here. */
   private lay(shape: Shape, m: THREE.Matrix4, color: THREE.Color, glow: number, tier = 0, fade = 1): void {
-    if (this.fx.dim) { dull(color); glow = Math.min(glow, 0.3); }
+    if (this.fx.dim) { dull(color); glow = Math.min(glow, 0.3); fade = Math.min(fade, 0.7); }
     this.crowd.put(shape, m, color, glow, tier, fade);
   }
 
@@ -223,7 +224,7 @@ export class Shots {
   update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number, inside = false): void {
     const colors = chars.map((c) => new THREE.Color(c.color)), team = m.players[me].team;
     // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
-    const bright = colors.map((c, id) => { const mate = id !== me && m.players[id].team === team; return this.fx.dim ? dull(c.clone(), mate ? 0.1 : 0.17) : c.clone().lerp(WHITE, 0.45).multiplyScalar(mate ? 1.2 : 2); });
+    const bright = colors.map((c, id) => { const mate = id !== me && m.players[id].team === team; return this.fx.dim ? dull(c.clone(), mate ? 0.06 : 0.12) : c.clone().lerp(WHITE, 0.45).multiplyScalar(mate ? 1.2 : 2); });
     this.cores.material = this.fx.dim ? this.dark : this.bright;
     const alive = new Set<number>();
     const stage = m.players.filter((p) => chars[p.id].style.pairs.has('ballet'));

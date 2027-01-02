@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { V3 } from '../../sim/math.ts';
 import { send } from '../characters/crowd.ts';
-import { additive } from '../arenas/surfaces.ts';
+import { additive, soft } from '../arenas/surfaces.ts';
 
 export const MAX = 2200, SPRITES = 120, SHELLS = 14, TRAIL = 100, BURST = 1600; // TRAIL, BURST: new particles per picture, of trails and of bursts
 export const SEEN = 0.1; // seconds that an explosion shows its place and size for sure. By then the ring is as large as the explosion
@@ -17,7 +17,7 @@ export const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
 export type Color = THREE.ColorRepresentation;
 
 /** The same colour, at most as bright as this (1 = white). What comes and goes is a flash from a tenth of white on. */
-export function dull(c: THREE.Color, most = 0.14): THREE.Color { return c.multiplyScalar(Math.min(1, most / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); }
+export function dull(c: THREE.Color, most = 0.1): THREE.Color { return c.multiplyScalar(Math.min(1, most / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); }
 
 /** Ball, line along its flight, or a thin disc that turns. */
 type Shape = 'ball' | 'streak' | 'confetti';
@@ -58,18 +58,21 @@ export class Particles {
   /** How long ago all explosions of the last second were. */
   protected recent: number[] = [];
   protected mesh: THREE.InstancedMesh;
+  private bright = new THREE.MeshBasicMaterial();
+  private soft = new THREE.MeshBasicMaterial(soft);
   protected sprites: Sprite[] = [];
   protected spriteMesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
+  private pictures: THREE.ShaderMaterial[]; // as light, and as paint with almost no flashing
   protected shells: { t: number; dur: number; r: number; p: V3; color: THREE.Color }[] = [];
   protected shellMesh: THREE.InstancedMesh;
   protected lights: { light: THREE.PointLight; t: number; power: number }[] = [];
   protected later: { t: number; run: () => void }[] = [];
 
   constructor(scene: THREE.Scene) {
-    this.mesh = new THREE.InstancedMesh(mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), new THREE.MeshBasicMaterial(), MAX);
+    this.mesh = new THREE.InstancedMesh(mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), this.bright, MAX);
     this.mesh.setColorAt(0, WHITE);
     // Smaller close to the camera, so that they do not cover the view.
-    (this.mesh.material as THREE.Material).onBeforeCompile = (m) => {
+    for (const paint of [this.bright, this.soft]) paint.onBeforeCompile = (m) => {
       m.vertexShader = m.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(.2, 5., distance(cameraPosition, instanceMatrix[3].xyz));');
     };
 
@@ -79,8 +82,9 @@ export class Particles {
     for (const [name, size] of [['place', 4], ['facing', 4], ['color', 4], ['age', 1]] as const) {
       quad.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(SPRITES * size), size).setUsage(THREE.DynamicDrawUsage));
     }
-    this.spriteMesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-      ...additive, side: THREE.DoubleSide,
+    // over: how much of what is behind a picture it covers. Light that is only added is not to be seen on a white floor, when it is as weak as with almost no flashing.
+    const flat = (how: typeof additive | typeof soft, over: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+      ...how, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: `attribute vec4 place; attribute vec4 facing; attribute vec4 color; attribute float age; varying vec2 at; varying vec4 c; varying float t;
         void main(){
           at = position.xy; c = color; t = age;
@@ -110,9 +114,11 @@ export class Particles {
             float head = mix(.35, 1., sqrt(t)) * (.7 + .3 * n), tail = head * (.35 + .6 * t);
             k = step(tail, r) * step(r, head) * step(s, .75 * (r - tail) / (head - tail + .001)) * step(.25, n);
           }
-          gl_FragColor = vec4(mix(c.rgb, vec3(max(c.r, max(c.g, c.b))), hot * .8) * k, 1.);
+          gl_FragColor = vec4(mix(c.rgb, vec3(max(c.r, max(c.g, c.b))), hot * .8) * k, ${over});
         }`,
-    }));
+    });
+    this.pictures = [flat(additive, '1.'), flat(soft, 'k * .4')];
+    this.spriteMesh = new THREE.Mesh(quad, this.pictures[0]);
 
     this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({
       ...additive,
@@ -224,6 +230,7 @@ export class Particles {
   }
 
   protected updateParticles(dt: number): void {
+    this.mesh.material = this.dim ? this.soft : this.bright;
     const { parts, mesh } = this, m = mesh.instanceMatrix.array, c = mesh.instanceColor!.array;
     for (let i = 0; i < parts.length; i++) {
       const a = parts[i];
@@ -262,6 +269,7 @@ export class Particles {
 
   protected updateSprites(dt: number): void {
     this.sprites = this.sprites.filter((s) => (s.t += dt) < s.dur);
+    this.spriteMesh.material = this.pictures[Number(this.dim)];
     const { geometry } = this.spriteMesh, [place, facing, color, age] = ['place', 'facing', 'color', 'age'].map((k) => geometry.getAttribute(k) as THREE.InstancedBufferAttribute);
     // Light adds up: with many at once each one is weaker, or a wild fight turns white instead of colourful.
     const share = Math.min(1, Math.sqrt(9 / this.sprites.length));
