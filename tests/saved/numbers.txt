@@ -65,9 +65,9 @@ config MOVE coyote: 0.1
 config MOVE jumpBuffer: 0.12
 config MOVE iceAccel: 14
 config MOVE thinnest: 0.4
-config POWER pelletsMost: 45
-config POWER pelletsEcho: 27
-config POWER bulletsEach: 140
+config POWER pelletsMost: 125
+config POWER pelletsEcho: 75
+config POWER bulletsEach: 400
 config POWER lastMore: 0.5
 config POWER lastSize: 3
 config POWER coin: 0.5, 2
@@ -309,7 +309,7 @@ most bulletSize: 1000000000
 most rate: 1000000000
 most ammo: 1000000000
 most reload: 1000000000
-most pellets: 45
+most pellets: 125
 most spread: 1000000000
 most bounces: 1000000000
 most homing: 1000000000
@@ -357,7 +357,7 @@ most loyal: 1000000000
 most shove: 1000000000
 most spicy: 1000000000
 most nap: 1000000000
-most pack: 140
+most pack: 400
 most cling: 1000000000
 most change: 1000000000
 most echo: 1000000000
