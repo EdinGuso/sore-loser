@@ -51,7 +51,9 @@ const WAY = 4, WAY_STEPS = 260, SHOT_STEPS = 90, FIRST_SHOT = 60;
 /** Of a bullet of the dummy that shoots. With the normal 25 it knocked out whoever tried something every 6 seconds. */
 const SHOT_DAMAGE = 10;
 /** Steps before a shot at which the training says that it comes. Whoever presses only when they see the bullet is always too late. */
-const WARN = 18;
+const WARN = 24;
+/** Steps more on the mat before the first shot, so that somebody in the training can read what to do. */
+const READ = 60;
 /** Seconds that the card chosen in the training is shown. */
 const SHOWN = 1.5;
 /** Steps that the player lies there after a knock-out. Without them, a strong Boom at the own feet knocked out 30 times a second. */
@@ -194,7 +196,8 @@ export class RangePlay extends LocalPlay {
   }
 
   override step(mine: (m: Match) => Cmd): GameEvent[] {
-    this.waited = this.match.onMat && !this.quiet ? this.waited + 1 : 0;
+    // In the training the dummy shoots only in the step about blocking, or it would hit whoever reads something else there.
+    this.waited = this.match.onMat && !this.quiet && (this.training?.tasks.includes('block') ?? true) ? this.waited + 1 : this.training ? -READ : 0;
     const events = super.step((m) => {
       const cmd = mine(m);
       this.held = cmd.fire && (this.held || !m.players[this.me].alive);
@@ -230,7 +233,7 @@ export class RangePlay extends LocalPlay {
     }
     const left = (FIRST_SHOT - (this.waited % SHOT_STEPS) + SHOT_STEPS) % SHOT_STEPS;
     if (left === WARN) this.warns = me.blockCd <= 0; // while the shield loads, pressing would do nothing
-    this.warns &&= !!this.waited && !!left && left <= WARN && me.blockCd <= 0 && training.tasks.includes('block');
+    this.warns &&= this.waited > 0 && !!left && left <= WARN && me.blockCd <= 0 && training.tasks.includes('block');
   }
 
   get cards(): CardId[] { return this.match.players[this.me].cards; }

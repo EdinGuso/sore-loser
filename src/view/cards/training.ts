@@ -94,7 +94,7 @@ export class TrainingScreen {
       case 'pad': return { x: pad.x, y: 1.6, z: pad.z };
       case 'hit': case 'again': return dummy(1);
       case 'far': return near ? null : dummy(FAR_ONE);
-      case 'block': return match.onMat ? null : { x: MAT.x, y: 1.2, z: MAT.z };
+      case 'block': return match.onMat ? null : { x: MAT.x, y: 0.3, z: MAT.z };
       default: return null;
     }
   }

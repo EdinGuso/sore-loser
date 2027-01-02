@@ -31,12 +31,29 @@ const secondStep = (play: RangePlay): void => {
   run(play, 1.5, { aim: above(play.match.players[FAR_ONE].pos, 1.8), fire: true });
   run(play, 0.7);
 };
-/** Somebody who presses 0.25 seconds after the sign. */
+/** Somebody slow, who presses 0.5 seconds after the sign. */
 const thirdStep = (play: RangePlay): void => {
   at(play, MAT.x, MAT.z);
-  let seen = 0;
-  for (let n = 0; n < 5 / DT && tasks(play) === 'block'; n++) { seen = play.warns ? seen + 1 : 0; play.step(() => ({ ...still, block: seen === 15 })); }
+  let was = false, press = -1;
+  for (let n = 0; n < 6 / DT && tasks(play) === 'block'; n++) { if (play.warns && !was) press = n + 30; was = play.warns; play.step(() => ({ ...still, block: n === press })); }
 };
+
+test('the dummy shoots at somebody on the mat only in the third step, and gives time to read', () => {
+  const play = start(), shots = (seconds: number): number => run(play, seconds).filter((e) => e.type === 'shoot' && e.id === 3).length;
+  at(play, MAT.x, MAT.z);
+  assert.equal(shots(5), 0);
+  firstStep(play);
+  secondStep(play);
+  at(play, MAT.x, MAT.z);
+  assert.deepEqual([shots(1.9), shots(0.2)], [0, 1]);
+  thirdStep(play);
+  play.pick(0);
+  run(play, 2);
+  assert.equal(tasks(play), 'again');
+  assert.equal(shots(5), 0);
+  play.endTraining();
+  assert.ok(shots(3) > 0, 'without the training it shoots as always');
+});
 
 test('first step: running, jumping in the air and the lift pad, in any order', () => {
   const play = start();
@@ -75,7 +92,7 @@ test('second step: a near dummy, and the far one only from afar', () => {
   assert.equal(tasks(play), 'block');
 });
 
-test('third step: a sign 0.3 s before each shot that can be blocked, and whoever reacts to it sends the bullet back', () => {
+test('third step: a sign 0.4 s before each shot that can be blocked, and whoever reacts to it sends the bullet back', () => {
   const play = start();
   firstStep(play);
   secondStep(play);
@@ -88,7 +105,7 @@ test('third step: a sign 0.3 s before each shot that can be blocked, and whoever
     if (play.warns) warned++;
   }
   assert.ok(shots >= 2);
-  assert.ok(times.every((n) => Math.abs(n * DT - 0.3) < 0.04), `steps with the sign before each shot: ${times.join()}`);
+  assert.ok(times.every((n) => Math.abs(n * DT - 0.4) < 0.04), `steps with the sign before each shot: ${times.join()}`);
   // While the shield loads, pressing would do nothing. It loads for 3.5 s, and a shot comes every 1.5 s.
   run(play, DT, { block: true });
   let signs = 0;

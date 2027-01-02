@@ -11,7 +11,7 @@
 #training .done :is(.keys, strong) { opacity: .6; } @keyframes ticked { from { scale: 3; opacity: 0; } }
 #training .end { font-size: 130px; -webkit-text-stroke-width: 24px; color: var(--gold); animation: ticked .4s cubic-bezier(.3, 1.6, .5, 1); }
 
-/* 0.3 s before the dummy shoots. */
+/* Just before the dummy shoots. */
 #training .now .keys { animation: press .3s cubic-bezier(.3, 1.8, .5, 1); } #training .now kbd { background: var(--gold); } #training .now .mouse path:first-child { fill: var(--gold); } @keyframes press { 50% { translate: 0 -.35em; scale: 1.15; } }
 
 /* Its tip is at the goal. */
