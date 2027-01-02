@@ -99,8 +99,8 @@ export function throwKept(m: Match, p: Player, from: V3, dir: V3, right: V3): vo
 export const echoOf = (b: Bullet, s: Stats): Bullet =>
   ({ ...b, id: kin(b.id, 0), pos: copy(b.pos), prev: copy(b.pos), vel: copy(b.vel), damage: b.damage * s.echo, life: flightOf(s.bulletSpeed) + POWER.echoAfter, mode: MODE.wait });
 
-/** Rubber Rounds with Through and Through: the one that bounces off while this one goes through. */
-export const twin = (b: Bullet): Bullet => ({ ...b, id: kin(b.id, 600 + b.pierce), first: b.first ?? b.id, pos: copy(b.pos), prev: copy(b.pos), pierce: 0 });
+/** What a bullet of Through and Through leaves at a thing while it goes on. With Rubber Rounds this one bounces off and has all cards. Without, it must not fly home too, or Boomerang Tax doubles. */
+export const twin = (b: Bullet): Bullet => ({ ...b, id: kin(b.id, 600 + b.pierce), first: b.first ?? b.id, pos: copy(b.pos), prev: copy(b.pos), pierce: 0, back: b.bounces > 0 || b.back === 2 ? b.back : 0 });
 
 /** Family Pack: small ones fly away from the wall in all directions. They explode and steer as their bullet does. */
 export function split(m: Match, b: Bullet, n: V3): void {

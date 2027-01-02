@@ -135,29 +135,53 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock): boolean {
       continue;
     }
     if (b.mode === MODE.hoover) return openHole(m, b, wall.n);
-    if (b.pierce > 0 && (wall.box.kind === 'cover' || wall.box.glass)) {
-      m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n: wall.n, size: b.size, key: `p${b.id}:${b.pierce}` });
-      if (b.bounces > 0) { // it does both: one goes through, and another one bounces off
-        const t = twin(b);
-        if (atWall(m, t, wall)) m.born.push(t);
-      }
+    if (b.pierce > 0 && opens(boxes, wall)) {
+      const t = twin(b); // leaves everything here, and bounces off with Rubber Rounds, while this one goes through
+      if (atWall(m, t, wall, boxes)) m.born.push(t);
       b.pierce--;
       b.damage *= POWER.pierceDamage;
       b.pos = add(b.pos, wall.n, -0.01); // a block that holds the start of the way is not hit
       continue;
     }
-    if (!atWall(m, b, wall)) return false;
+    if (!atWall(m, b, wall, boxes)) return false;
     if (b.mode === MODE.stuck) return true;
   }
   return true;
 }
 
-/** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. A small one of Family Pack does so only once: as slime it stays, and after a blast it goes on without one. False when it is gone. */
-function atWall(m: Match, b: Bullet, { n, box }: Hit): boolean {
-  const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, leaves = !b.child && b.back !== 2, slime = (leaves || kid) && maker.cling > 0 && b.pos.y <= (box.seen ?? Infinity), goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
+/** Whether this place is inside a block, where nobody sees what a bullet leaves. */
+const buried = (boxes: Box[], { x, y, z }: V3): boolean => boxes.some(({ min, max, glass }) => !glass && x > min.x && x < max.x && y > min.y && y < max.y && z > min.z && z < max.z);
+
+/**
+ * Whether Through and Through gets a bullet through this side of a block: always through cover and glass, and through floors as long as
+ * they are no ground. From the side that is what is not too thick, from above also what is narrow, and from above and below thin upper
+ * floors, with room for somebody right below and something to stand on there. Never through the walls around a closed room.
+ */
+export function opens(boxes: Box[], { n, box }: Pick<Hit, 'n' | 'box'>): boolean {
+  const { min, max } = box, size = sub(max, min);
+  if (max.y > POWER.pierceWalls) return false;
+  if (box.kind === 'cover' || box.glass) return true;
+  if (!n.y) return (n.x ? size.x : size.z) <= POWER.pierceSide;
+  if (n.y > 0 && size.x <= POWER.pierceSide && size.z <= POWER.pierceSide) return true;
+  if (size.y > POWER.pierceFloor) return false;
+  // Asked for the whole floor and not for the place that was hit, so that one floor is the same everywhere.
+  const low = min.y - POWER.pierceRoom, below = boxes.filter((b) => b !== box && b.min.y < min.y && b.min.x < max.x && b.max.x > min.x && b.min.z < max.z && b.max.z > min.z);
+  if (!below.some((b) => b.max.y <= low)) return false;
+  const nx = Math.ceil(size.x), nz = Math.ceil(size.z); // one place in each metre
+  for (let i = 0; i < nx * nz; i++) {
+    const x = min.x + (size.x * ((i % nx) + 0.5)) / nx, z = min.z + (size.z * (Math.floor(i / nx) + 0.5)) / nz;
+    const here = below.filter((b) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z);
+    if (here.length && here.every((b) => b.max.y <= low)) return true;
+  }
+  return false;
+}
+
+/** A wall that the bullet does not pass. First it leaves everything it has there, then it goes on. A small one of Family Pack does so only once: as slime it stays, and after a blast it goes on without one. Inside another block it leaves nothing. False when it is gone. */
+function atWall(m: Match, b: Bullet, { n, box }: Hit, boxes: Box[]): boolean {
+  const maker = m.players[b.by].stats, kid = b.look === LOOK.kid, hidden = maker.pierce > 0 && buried(boxes, b.pos), leaves = !hidden && !b.child && b.back !== 2, slime = (leaves || (kid && !hidden)) && maker.cling > 0 && b.pos.y <= (box.seen ?? Infinity), goes = (b.bounces > 0 || b.back === 1) && !(kid && slime);
   if (leaves && maker.pack) split(m, b, n);
-  if (b.blast > 0) m.explode(b, ripe(m, b), null);
-  else if (!goes && !slime) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
+  if (b.blast > 0 && !hidden) m.explode(b, ripe(m, b), null);
+  else if (!goes && !slime && !hidden) m.events.push({ type: 'impact', owner: b.owner, pos: copy(b.pos), n, size: b.size, key: `i${b.id}` });
   if (slime) stick(m, b, n, goes);
   if (!goes) {
     if (b.look === LOOK.piano) m.effect('piano', m.players[b.by], b.pos);
