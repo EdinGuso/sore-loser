@@ -16,6 +16,24 @@ export function chip(m: Match, pane: Box, damage: number, pos: V3): void {
   m.events.push({ type: 'glass', i, pos: copy(pos), broken: hp <= 0 });
 }
 
+/**
+ * Whether a bullet surely meets nothing on the next part d of its way, as in nearly all steps. Then it is there already. When in doubt,
+ * the answer is no, and stepBullet looks closely. No new objects here: with hundreds of bullets they take longer than the numbers.
+ */
+export function clear(m: Match, b: Bullet, d: V3, near: Box[], pad: number): boolean {
+  const { pos } = b, x = pos.x + d.x, y = pos.y + d.y, z = pos.z + d.z, room = pad + 1e-6;
+  const x0 = Math.min(pos.x, x) - room, x1 = Math.max(pos.x, x) + room, y0 = Math.min(pos.y, y) - room, y1 = Math.max(pos.y, y) + room, z0 = Math.min(pos.z, z) - room, z1 = Math.max(pos.z, z) + room;
+  for (const { min, max } of near) if (!(max.x < x0 || min.x > x1 || max.z < z0 || min.z > z1 || max.y < y0 || min.y > y1)) return false;
+  const way = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z) + b.size + 0.001;
+  for (const p of m.players) {
+    if (!solid(p) || p.id === b.skip || !m.canHit(b.owner, p)) continue;
+    const r = way + hitRadius(p) + Math.max(p.stats.reach, 0.2), dx = pos.x - p.pos.x, dy = pos.y - p.pos.y - hitRadius(p), dz = pos.z - p.pos.z; // the middle is as high as the radius
+    if (!(dx * dx + dy * dy + dz * dz > r * r)) return false;
+  }
+  pos.x = x; pos.y = y; pos.z = z;
+  return true;
+}
+
 export function stepBullets(m: Match, only: number | null): void {
   const keep: Bullet[] = [], waits = m.players.map((p) => only !== null && !m.canHit(p.id, m.players[only]));
   let { panes, boxes } = m;
@@ -60,7 +78,7 @@ export function catchUp(m: Match, b: Bullet): boolean {
 /** boxes: those of this clock. They cost a little, and are the same for all bullets of a step. */
 export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxesAt(clock)): boolean {
   const maker = m.players[b.by].stats, flight = flightOf(maker.bulletSpeed), part = flow(m, b);
-  b.prev = copy(b.pos);
+  b.prev.x = b.pos.x; b.prev.y = b.pos.y; b.prev.z = b.pos.z;
   if (b.mode === MODE.hang) return hang(m, b, boxes);
   b.life -= DT * part;
   if (b.mode === MODE.stuck || b.mode === MODE.hole) return stay(m, b, m.boxesAt(clock - 1), boxes);
@@ -90,7 +108,9 @@ export function stepBullet(m: Match, b: Bullet, clock = m.clock, boxes = m.boxes
   for (let guard = 0; guard < 4 && left > 1e-3; guard++) {
     const d = scale(b.vel, DT * left);
     // Thicker than 0.5 would miss walls, see around. And it must not be in a wall already when it leaves the eye of somebody small, or it flies through.
-    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), wall = segBoxes(b.pos, d, around(b.pos, d, boxes), pad);
+    const pad = Math.min(0.35, b.size * 0.6, 0.45 * maker.size), near = around(b.pos, d, boxes);
+    if (clear(m, b, d, near, pad)) return true;
+    const wall = segBoxes(b.pos, d, near, pad);
     const wallT = wall ? wall.t : 1.0001;
 
     // The first one on the way counts. A shield is larger than its player, so it always comes first.

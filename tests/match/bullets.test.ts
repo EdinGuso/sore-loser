@@ -6,10 +6,12 @@ import { ARENAS, layouts } from '../../src/sim/arenas/arenas.ts';
 import { Bot } from '../../src/sim/bots/bot.ts';
 import type { CardId } from '../../src/sim/cards/cards.ts';
 import { DT, GUN, ROUND } from '../../src/sim/config.ts';
-import { add, around, dist, len, lob, makeRng, norm, scale, segBoxes, sub, v3 } from '../../src/sim/math.ts';
+import { add, around, copy, dist, len, lob, makeRng, norm, scale, segBoxes, segSphere, sub, v3 } from '../../src/sim/math.ts';
 import type { V3 } from '../../src/sim/math.ts';
+import { clear } from '../../src/sim/match/bullets.ts';
 import { centre, eye, Match } from '../../src/sim/match/match.ts';
 import type { Cmd } from '../../src/sim/match/match.ts';
+import { hitRadius } from '../../src/sim/match/state.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import type { Rules } from '../../src/sim/rules.ts';
 import { idleCmd } from '../../src/sim/online/sync.ts';
@@ -97,4 +99,24 @@ test('a bullet that looks only at the boxes near it hits the same one as with al
     hits += Number(!!hit); less += Number(near.length < boxes.length / 2);
   }
   assert.ok(hits > 5000 && less > 50000, `${hits} hits, ${less} times less than half of the boxes`);
+});
+
+test('a bullet that flies on without a close look would not have met anything with one', () => {
+  const { m, step } = fight(3), [, foe] = m.players, r = makeRng(2), any = (n: number): number => (r() - 0.5) * n, s = m.save();
+  step({ fire: true, aim: v3(0, 99, 0) });
+  const [b] = m.bullets, pad = 0.35, radius = hitRadius(foe) + foe.stats.reach + b.size;
+  let free = 0, met = 0;
+  ARENAS.forEach((_, arenaIndex) => {
+    m.load({ ...s, arenaIndex });
+    for (let i = 0; i < 1000; i++) {
+      foe.pos = v3(any(20), any(20), any(20));
+      b.pos = add(foe.pos, v3(any(8), any(8), any(8)));
+      const from = copy(b.pos), way = v3(any(5), any(5), any(5)), wall = segBoxes(from, way, m.boxes, pad), body = segSphere(from, way, centre(foe), radius) >= 0;
+      if (!clear(m, b, way, m.boxes, pad)) { assert.deepEqual(b.pos, from); met += Number(!!wall || body); continue; }
+      assert.ok(!wall && !body, `${ARENAS[arenaIndex].name}: from ${JSON.stringify(from)} by ${JSON.stringify(way)}`);
+      assert.deepEqual(b.pos, add(from, way));
+      free++;
+    }
+  });
+  assert.ok(free > 5000 && met > 5000, `${free} times nothing, ${met} times something`);
 });
