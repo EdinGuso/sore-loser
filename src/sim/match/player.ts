@@ -15,8 +15,7 @@ export function stepPlayer(m: Match, p: Player, c: Cmd, live: boolean, boxes: Bo
   const s = p.stats;
   if (!runTimers(m, p)) return;
   const way = sub(c.aim, eye(p)), dir = len(way) < 0.001 ? v3(-sin(p.yaw), 0, -cos(p.yaw)) : norm(way); // a shot always needs a direction
-  p.yaw = atan2(-dir.x, -dir.z);
-  p.pitch = asin(clamp(dir.y, -1, 1));
+  [p.yaw, p.pitch] = c.view ?? [atan2(-dir.x, -dir.z), asin(clamp(dir.y, -1, 1))]; // only how the figure is turned: shots go along dir
 
   // Horizontal movement
   let mx = live ? c.moveX : 0, mz = live ? c.moveZ : 0;
@@ -144,5 +143,5 @@ export function shoot(m: Match, p: Player, dir: V3): void {
     p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
     if (p.vel.y > up) p.vel.y = Math.max(up, Math.min(POWER.recoilUp * Math.sqrt(m.gravity), p.vel.y));
   }
-  m.events.push({ type: 'shoot', id: p.id, pos: from, look, key: `s${p.shots}` });
+  m.events.push({ type: 'shoot', id: p.id, pos: from, dir, look, key: `s${p.shots}` });
 }

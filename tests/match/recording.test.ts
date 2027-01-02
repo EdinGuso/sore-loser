@@ -7,6 +7,7 @@ import { Recorder, replay } from '../../src/sim/match/recording.ts';
 import type { Recording } from '../../src/sim/match/recording.ts';
 import { cleanRules, teamsOf } from '../../src/sim/rules.ts';
 import type { Rules } from '../../src/sim/rules.ts';
+import { idleCmd } from '../../src/sim/online/sync.ts';
 
 function record(rules: Partial<Rules>, seed: number): Recording {
   const rec = new Recorder(cleanRules(rules), seed), m = rec.match, bots = m.players.map((p) => new Bot(seed + p.id + 1));
@@ -26,6 +27,14 @@ test('matches in teams replay exactly', () => {
     assert.equal(r.cmds[0].length, a + b);
     assert.ok(replay(r).exact, `${a} against ${b}`);
   }
+});
+
+test('where somebody looks is in a recording, exactly', () => {
+  const rec = new Recorder(cleanRules(DUEL), 3), view: [number, number] = [1 / 3, -0.1 / 3];
+  while (rec.match.phase !== 'fight') rec.step([{ ...idleCmd(), view }, idleCmd()]);
+  const { match, exact } = replay(JSON.parse(JSON.stringify(rec.save())) as Recording);
+  assert.ok(exact);
+  assert.deepEqual([match.players[0].yaw, match.players[0].pitch], view);
 });
 
 test('an old recording still replays after a balance change', () => {

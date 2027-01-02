@@ -14,12 +14,12 @@ export interface Recording {
   format: 2; date: string; seed: number; rules: Rules;
   config: Record<string, unknown>; // the values of config.ts, so later balance changes do not break the replay
   picks: [number, number, number][]; // before which step, which player, which of the offered cards
-  cmds: Wire[][]; // one per player and step, like network commands, but exact, and the last value is Cmd.lag
+  cmds: Wire[][]; // one per player and step, like network commands, but exact, and with Cmd.lag in place of the step on screen
   prints: number[]; // a fingerprint of every fight, to see whether a replay is exact
   end: MatchState; // how the match stood when it was saved
 }
 
-const row = (c: Cmd): Wire => [c.moveX, c.moveZ, c.aim.x, c.aim.y, c.aim.z, flags(c), c.lag ?? 0];
+const row = (c: Cmd): Wire => [c.moveX, c.moveZ, c.aim.x, c.aim.y, c.aim.z, flags(c), c.lag ?? 0, ...(c.view ?? [] as const)];
 
 // x + 0 turns -0 into 0, because JSON does not keep the difference.
 const f64 = new Float64Array(1), u32 = new Uint32Array(f64.buffer);
