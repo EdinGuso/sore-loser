@@ -88,3 +88,22 @@ Measured on 2027-01-01 against the bots of 0.36.1, both with the same seeds.
 - Without waiting for a steady aim, everybody with Straight Answer: 53.1% (+- 0.6) of 24,048 fights, easy bots 57.6%. With One and Done 51.8%, easy bots 53.5%.
 - Without leaving by the nearest side below a platform: 50.0% of 48,024 fights. But of 10,018 bots put at random places in the energy field, 1,759 instead of 1,370 never got back up within 20 s, in The Wave 129 instead of 0 of 240 and in Going Up 128 instead of 33 of 240.
 - A step takes as long as before.
+
+## Ways after a fall and through broken glass (after 0.41.0)
+
+Measured on 2027-01-02 against the bots of 0.41.0. Three mends: a rise of 1.9 m counts as one jump at every height, bots go up and down steps through broken glass, and they go around a wall after a fall. What the last one does to falls is in arenas.md.
+
+- Ways through one broken pane, or all of them, in all arenas: how many lead around the glass, and for how many there is no way at all.
+
+| Size | Ways | Around, before and after | No way, before and after |
+| --- | --- | --- | --- |
+| 100% | 972 | 74, 4 | 44, 12 |
+| 120% | 1027 | 98, 7 | 69, 8 |
+| 150% | 978 | 78, 12 | 40, 12 |
+| 200% | 868 | 104, 34 | 32, 32 |
+| 240% | 728 | 81, 19 | 33, 33 |
+
+- A bot in the large Overpacked with one pane broken needs 0.73 instead of 1.07 s up a step, and 0.63 instead of 1.01 s down.
+- Of all 92 layouts, the rise of 1.9 m changes ways only in the two of Who Ate the Middle?. There the new bots win 48.4% (+- 0.5) of 27,000 fights, so a little less than the old ones. Why is not known.
+- All three together in every arena, each fight played twice with sides changed: 49.9% (+- 0.1) of 18,036 fights, 49.8 to 50.1% for each level and team size, falls a fight 0.054 and 0.054. In Ski Lift with its ledge all 9,000 fights end as with the old bots.
+- To open one broken pane takes at most 0.37 ms at normal size and 0.73 ms at 240%, before 0.26 and 0.20, once for each pane and size (laptop).

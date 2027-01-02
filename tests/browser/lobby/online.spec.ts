@@ -61,9 +61,15 @@ test('a host and two guests: join by link and by code, play with a bot to the en
   expect(score[0] + score[1]).toBe(1);
   await expect(tom.locator('#endScore')).toHaveText(`Final score ${score[0]} : ${score[1]}`);
   await expect(mia.locator('#endScore')).toHaveText(`Final score ${score[1]} : ${score[0]}`);
+  const won = await host.locator('#awards .award').allTextContents();
+  expect(won.length).toBeGreaterThan(0);
+  for (const page of [mia, tom]) await expect(page.locator('#awards .award')).toHaveText(won);
   const rows = await host.evaluate<Row[]>('game.lobby.play.tally.rows');
   expect((await cells(host)).sort()).toEqual(rows.map((r) => `${r.outs} ${Math.round(r.damage)} ${Math.round(hitRate(r) * 100)}%`).sort());
   await expect.poll(() => cells(mia)).toEqual(await cells(host));
+  const nicknames = await host.locator('#podium i').allTextContents();
+  expect(new Set(nicknames).size).toBe(4);
+  for (const page of [mia, tom]) await expect(page.locator('#podium i')).toHaveText(nicknames);
 
   for (const page of [host, mia, tom]) await page.click('#rematch');
   await expect(host.locator('#lobbyText')).toHaveText('Everybody is ready');
@@ -241,26 +247,6 @@ test('whoever comes by a link is warned about the flashes too, and can open the 
   await tom.reload();
   await expect(tom.locator('#play')).toBeVisible();
   await expect(tom.locator('.flashNote:visible')).toHaveCount(0);
-});
-
-test('a guest has the mouse on the shield too, until a block of their own and not of the bot that helps out', async ({ page, browser }) => {
-  await host(page);
-  await page.evaluate('game.lobby.setOptions({ arenas: ["Crossing"], timeLimit: 0, bots: 0 })');
-  const mia = await guest(browser, page), hint = mia.locator('#shield .hint');
-  await mia.click('#joinGo');
-  await mia.click('#ready');
-  await page.click('#go');
-  await mia.waitForFunction('game.mode === "play" && game.match.phase === "fight"');
-  await page.evaluate('for (const p of game.match.players) p.hp = 1e6');
-  await expect(hint).toBeVisible();
-  // As if the host's bot had taken over for a moment.
-  await mia.evaluate('{ const { play } = game.lobby, refresh = play.refresh.bind(play); play.refresh = (dt) => { const e = refresh(dt); window.told ||= e.some((x) => x.type === "block" && x.id === 1); return e; }; }');
-  await page.evaluate('{ const m = game.match, step = m.step.bind(m); m.step = (cmds) => { cmds[1].block = !window.blocked; step(cmds); window.blocked ||= m.players[1].blockT > 0; }; }');
-  await mia.waitForFunction('!!window.told && document.querySelector("#shield").classList.contains("ready")');
-  await expect(hint).toBeVisible();
-  await mia.keyboard.press('KeyE');
-  await expect(hint).toHaveCount(0);
-  expect(await mia.evaluate('JSON.parse(localStorage["sore-loser"]).hasBlocked')).toBe(true);
 });
 
 // Bug (2026-12-31): the page went on thinking that it waits on the bench. And with one round it said "1 rounds to win".

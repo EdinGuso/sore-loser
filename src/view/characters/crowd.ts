@@ -70,6 +70,8 @@ export class Crowd {
   private batches = {} as Record<Shape, Batch>;
   private far = {} as Record<Shape, Batch>;
   private debris: Debris[] = [];
+  /** From the camera to somebody who has to be seen. What flies around in between is not drawn. */
+  sight: THREE.Line3 | null = null;
   private clock = { value: 0 };
 
   constructor(scene: THREE.Scene) {
@@ -184,8 +186,14 @@ export class Crowd {
       if (p.y < d.floor && d.v.y < 0 && d.v.y > -40) { p.y = d.floor; d.v.multiplyScalar(0.62); d.v.y *= -0.8; d.spin *= 0.6; }
       const small = d.life < 0.4 ? 1 - dt * 4 : 1;
       d.m.setPosition(0, 0, 0).premultiply(turn.makeRotationAxis(d.axis, d.spin * dt)).premultiply(turn.makeScale(small, small, small)).setPosition(p);
-      this.put(d.shape, d.m, d.color, 0.25, d.tier);
+      if (!this.hides(p)) this.put(d.shape, d.m, d.color, 0.25, d.tier);
     }
+  }
+
+  /** Nearer to the camera a piece covers more. */
+  private hides(at: THREE.Vector3): boolean {
+    const k = this.sight?.closestPointToPointParameter(at, true) ?? 0;
+    return !!this.sight && this.sight.at(k, near).distanceTo(at) < 2.5 - 1.3 * k;
   }
 
   end(dt: number): void {
@@ -197,4 +205,4 @@ export class Crowd {
     }
   }
 }
-const mixed = new THREE.Color();
+const mixed = new THREE.Color(), near = new THREE.Vector3();

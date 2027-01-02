@@ -3,9 +3,8 @@
 What is planned and which bugs are known, in order. One line each where possible. Remove an entry when it is done. Decisions and their reasons go to docs/CHANGELOG.md, numbers and sources to docs/research/.
 
 ## Next
-1. Explore a better way to teach new players the game. A mouse on the shield shows how to block until somebody has done it once, but the owner feels that there is something better than a sign. Not together with the introduction of an arena, because both at once is confusing.
-2. Guests work out all flying bullets by themselves, so that the host sends much less. Then more than 400 bullets for each player could fit: today the host sends the place of every bullet 20 to 30 times a second.
-3. A mark on GitHub for every published version, and a page to try a branch before it is merged.
+1. Guests work out all flying bullets by themselves, so that the host sends much less. Then more than 400 bullets for each player could fit: today the host sends the place of every bullet 20 to 30 times a second.
+2. A mark on GitHub for every published version, and a page to try a branch before it is merged.
 
 Whenever there is time: play online with friends on different networks, each hosting once. Does the fairness fix feel right, above all being hit just after reaching cover? It was only tuned with bots and tested with several browsers on one PC.
 
@@ -24,10 +23,7 @@ Whenever there is time: play online with friends on different networks, each hos
 - More card ideas: Group Hug (slow healing near teammates, needs a limit per fight), and hits that pull the enemy closer.
 - For any new arena: only with what the game has (lift pads, belts, light air, glass, ice, jelly, sheets, and platforms that move by the clock), or the owner decides first. No ramps, slides or automatic stairs, because a slope would change how everybody
   moves everywhere. No place may need a jump card, no two may feel alike, and there are four fair places to start, so that free-for-all can use it.
-- Every hit should tick, also with very fast guns: today, hits closer than 0.07 s are one tick, so from 13 shots a second on some are silent (at 0.05 s every hit would tick up to 15 a second). To be explored. (found 2026-12-31)
-- Review the awards at the end of a match with the owner. Sore Loser (most cards) seems redundant, because whoever loses gets the cards anyway. The others are Return to Sender, Last One Standing, Gravity's Friend, Sharp Eye, Bullet Rain and Sponge.
 - Mend these looks together with the new looks of the cards: Switcheroo colours the whole figure like the other team when somebody looks from that side, and in team matches that can cost a friend a bullet. With 5 or 6 of the same card, belts, straps and headbands stand away from the body, and the birds of Early Bird hang beside the head. The red end of the gun hides the barrels of Scatterbrain. Late Bloomer, Highlighter, Slow News and Spicy Rounds look nearly the same with every further copy, only larger. (found 2027-01-01)
-- Small extras from the design: titles for builds, the camera turning to the winner.
 - A rented server only if and when it is needed.
 - Bugs that only the guest sees are not in a recording. Record the guest's side too, if such bugs turn up.
 - Left over from the clean-up, to be taken when it helps:
@@ -37,16 +33,11 @@ Whenever there is time: play online with friends on different networks, each hos
 
 ## Known bugs
 The most noticeable first.
-- Whoever is knocked off the back of a mountain in Ski Lift often does not get back up: the edge is at 6 m, and the energy field throws only up to 3.7 m. Of all falls in this arena, 26% were deadly for bots and 53% for a model of a person, nearly all at the two back edges. (found 2027-01-01)
 - The smaller team still loses more often in spite of its extra health: bots won 31% of the fights at 1 against 2 and at 2 against 3. (found 2026-12-28)
 - With a delay of 150 ms, the host wins 57% of the fights in The Archive and 40% in Glass House between equal bots. The other arenas are close to 50%. (found 2026-12-29)
 - In Flying Trapeze and Walk the Plank the player with delay has an advantage: with 150 ms a guest won 57% of the fights between two equal bots, without delay both are even. In Thin Ice at two against two it is smaller: guests with 150 ms won 52 to 54%. (found 2026-12-31)
 - Strong builds still make the picture flash more often than three times a second. Worst at 4 against 4, when everybody has Family Pack, epic Boom, rare Rubber Rounds and epic Scatterbrain: with calm effects 65% of the time, before 0.37.0 33%. Most of it comes from the many bright bullets, which stay as they are (owner). One against one with Clingy in place of Family Pack it is 14%, before 5%, and with calm effects 5%, before 4%. In Occupied it is worse: 68 to 79% at 1 against 1 with the cards of the worst case. Up to 10 points can be chance. Numbers are in docs/research/picture-and-sound.md. (found 2027-01-01)
 - After the page was loaded again, the connection to the host sometimes never opens. Seen twice, only on GitHub's machines, and the cause is not known. Joining tries again every 5 seconds since 0.11.2. (found 2026-12-28)
 - A recording takes about 210 MB of memory per hour with 8 players (measured over 10 minutes). Nobody has tried a match of several hours. (found 2026-12-28)
-- When two players with Switcheroo both block, they change places twice and stand where they began. Rare. (found 2027-01-01)
-- Bots that fall off beyond the two ends of Snack Machine often do not find back around the side wall: 41 to 56% of those falls are deadly. In fights hardly anybody gets there. (found 2027-01-01)
-- The way search of bots counts a rise above 1.9 m as a high jump without room for rounding (`rise > 1.9 / air` in `src/sim/bots/grid.ts`). So an arena that is moved up or down as a whole can change the ways of bots. (found 2027-01-01)
 - In many arenas the energy field can still throw somebody against a platform from below, in gaps between platforms. Rare, and each place needs its own mend. (found 2027-01-01)
 - Bots of 240% size and more hardly ever get back up after a fall in the large Bad Neighbours: 92% of those falls are deadly. (found 2027-01-01)
-- Bots walk around single broken crates in Overpacked, on 8 to 10% of their ways. Harmless. (found 2027-01-01)

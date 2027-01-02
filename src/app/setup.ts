@@ -36,8 +36,8 @@ function firstView(): View {
 export const view = firstView();
 export const hud = new Hud();
 export const pick = new PickScreen(hud);
-export const range = new RangeScreen(); // the shooting range
 export const sound = new Sound();
+export const range = new RangeScreen(hud, sound); // the shooting range
 export const seed = (): number => (Math.random() * 2 ** 32) >>> 0;
 export const settings = loadSettings();
 // Development only: "?auto" lets a bot play for you in a match too, for hands-free testing. "?teams=4" starts matches

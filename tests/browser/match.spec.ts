@@ -251,6 +251,29 @@ test('the name of an opponent: there up close, but not behind a doll', async ({ 
   await expect(tag, 'the same place without dolls').toBeVisible();
 });
 
+test('in a narrow window the name of the winner stands above the awards', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 });
+  await fight(page, '/?intro=0&rounds=1&fights=1');
+  await page.evaluate('game.match.players[1].hp = 1; game.match.players[1].pos.y = -40');
+  await until(page, 'game.mode === "end"', 10);
+  await page.clock.runFor(100);
+  const [name, awards] = await page.evaluate<number[]>('[document.querySelector("#podium .me").getBoundingClientRect().bottom, document.querySelector("#awards").getBoundingClientRect().top]');
+  expect(name).toBeGreaterThan(100);
+  expect(name).toBeLessThan(awards);
+});
+
+// Online a message can overtake another: the match is over before the guest is told of it.
+test('at the end of a match WON makes room for the winner, also when the news comes late', async ({ page }) => {
+  await fight(page, '/?intro=0&rounds=1&fights=1');
+  await page.evaluate('{ const { view, match } = game, end = view.end.bind(view); view.end = () => { setTimeout(() => end(match), 200); }; match.players[1].hp = 1; match.players[1].pos.y = -40; }');
+  await until(page, 'game.match.phase === "fightOver"', 10);
+  expect(await page.evaluate('game.view.lens.finale'), 'not told yet').toBe(null);
+  await until(page, '!!game.view.lens.finale', 1);
+  await page.clock.runFor(100);
+  await expect(page.locator('#hud')).toHaveClass(/touring/);
+  await until(page, 'game.mode === "end"', 10);
+});
+
 // Bug (2026-12-30): whoever still jumped after the last fight pressed AGAIN and never saw the end screen.
 test('AGAIN sleeps for a second on the end screen', async ({ page }) => {
   await fight(page, '/?intro=0&rounds=1&fights=1');
@@ -294,60 +317,6 @@ test('health is a row of teeth: two rows above 100, and lost teeth fall out', as
   await expect(page.locator('#vitals')).toHaveClass('low');
   expect(await show(160, 160)).toEqual({ '#fff': 10, '#ffdd1f': 6 });
   expect(await show(250, 400)).toEqual({ '#fff': 10, '#ffdd1f': 5, '#8fd3ff': 5 });
-});
-
-test('a mouse stands on the shield until this person has blocked once, in every match and in Anger Management', async ({ page }) => {
-  const hint = page.locator('#shield .hint'), shield = page.locator('#shield'), seen = (): Promise<unknown> => page.evaluate('JSON.parse(localStorage["sore-loser"]).hasBlocked');
-  await openFrozen(page, '/');
-  await play(page);
-  await until(page, 'game.match.phase === "intro" && game.match.phaseT > 1', 5);
-  await expect(shield, 'not together with the introduction').toBeHidden();
-  await until(page, 'game.match.phase === "countdown" && game.match.phaseT > 0.5', 10);
-  await expect(hint).toBeVisible();
-  await expect(shield).toHaveAccessibleName('Right mouse, E: Block bullets and falls');
-  // No shield comes up before the fight, so this key has shown nobody anything.
-  await page.keyboard.press('KeyE');
-  await page.clock.runFor(100);
-  await expect(hint).toBeVisible();
-  await until(page, 'game.match.phase === "fight"', 5);
-  await page.clock.runFor(100);
-  // It lies over nothing: neither the teeth nor what the shield shows.
-  const [mouse, form, teeth] = await page.evaluate<{ left: number; right: number; top: number; bottom: number }[]>(`['#shield .hint', '#shield > path', '#teeth'].map((x) => { const { left, right, top, bottom } = document.querySelector(x).getBoundingClientRect(); return { left, right, top, bottom }; })`);
-  expect(mouse.left).toBeGreaterThan(teeth.right);
-  expect(mouse.bottom - form.top, 'only the rim').toBeLessThan((form.bottom - form.top) * 0.1);
-
-  // The shooting range is another match.
-  await page.evaluate('dispatchEvent(new Event("blur"))');
-  await page.click('#quit');
-  await page.click('#toRange');
-  await page.clock.runFor(200);
-  await expect(hint).toBeVisible();
-  expect(await seen()).toBe(false);
-  await page.mouse.move(320, 180);
-  await page.mouse.click(320, 180, { button: 'right' });
-  await page.clock.runFor(100);
-  expect(await page.evaluate<number>('game.match.players[0].blockT')).toBeGreaterThan(0);
-  await expect(hint).toHaveCount(0);
-  await until(page, 'document.querySelector("#shield").classList.contains("ready")', 10);
-  await expect(hint).toHaveCount(0);
-  expect(await seen()).toBe(true);
-  // For good, also the next day.
-  await page.reload();
-  await play(page);
-  await until(page, 'game.match.phase === "countdown" && game.match.phaseT > 0.5', 20);
-  await expect(shield).toBeVisible();
-  await expect(hint).toHaveCount(0);
-});
-
-test('the mouse on the shield stays when a bot blocks, and calm effects do not move it', async ({ page }) => {
-  await fight(page, '/?intro=0&auto');
-  const hint = page.locator('#shield .hint'), moves = (calm: boolean): Promise<number> => page.evaluate(`game.hud.calm = ${calm}, game.hud.hurt(10), document.querySelector('#shield .hint').getAnimations().length`);
-  await expect(hint).toBeVisible();
-  expect([await moves(true), await moves(false)]).toEqual([0, 1]);
-  await page.evaluate('{ const m = game.match, step = m.step.bind(m); m.step = (cmds) => { cmds[0].block = !window.blocked; step(cmds); window.blocked ||= m.players[0].blockT > 0; }; }');
-  await until(page, '!!window.blocked && document.querySelector("#shield").classList.contains("ready")', 10);
-  await expect(hint).toBeVisible();
-  expect(await page.evaluate('JSON.parse(localStorage["sore-loser"]).hasBlocked')).toBe(false);
 });
 
 test('the published version starts a match', { tag: '@others' }, async ({ page, request }) => {

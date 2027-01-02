@@ -149,3 +149,24 @@ Thrown off without any cards for jumps: somebody stands near an edge and is hit 
 
 - With three Personal Space everybody flies to the outer limit, 31 to 34 m from the middle, and needs two touches to come back. The shield was seldom ready for both, so little changes. Only those who are thrown farther again and again need three or more.
 - In small arenas more die than in large ones: with three of them 17, 23% and 7, 11%.
+
+## What is normal for an award
+
+Measured on 2027-01-02 with 5,400 matches of bots and of a model of a person, and with three recordings of people (30 fights), whose fights were put together to matches by chance. The best value in a match: the middle, and what one match in ten reaches.
+Measured again after the cards of that day changed, with 1,500 duels and 384 team matches: the same within chance.
+
+| For each fight, the last two and the share of hits for the whole match | Duel | Teams |
+| --- | --- | --- |
+| Bullets sent back | 4.6, 10.3 | 7.6, 15.6 |
+| Fights won as the last of a team | never | 0.14, 0.25 |
+| Falls | 0.19, 0.78 | 0.44, 1.4 |
+| Bullets that hit, of at least 30 | 9, 19% | 13, 22% |
+| Bullets fired | 36, 70 | 56, 155 |
+| Damage taken | 79, 100 | 98, 134 |
+| Damage to oneself | 0, 4.4 | 2.2, 12.4 |
+| Strongest hit | 54, 221 | 160, 800 |
+| Least damage, as a share of the average | 84, 60% | 61, 39% |
+
+- The numbers in `src/sim/match/tally.ts` are moved a little from these, so that no award wins too often. The strongest hit is divided by the rounds there, because every round brings cards.
+- Weak: falls and damage to oneself. People fall 0.14 to 2.1 times a fight, and most of the damage to oneself comes from the model. None of the seven people in the recordings reached 100 in a match.
+- With a fixed order, as before, Return to Sender won 98% of duels.

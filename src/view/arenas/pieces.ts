@@ -48,8 +48,8 @@ export function pieces(b: Box, color: THREE.Color): Piece[] {
     list.push(['body', block(Math.min(w, d) * 0.3, long, Math.min(w, d) * 0.3, 2, 0.1).translate(0, -top - long / 2, 0)], ['glow', block(Math.min(w, d) * 0.34, 0.1, Math.min(w, d) * 0.34, 2, 0.04).translate(0, -top - 0.5, 0)]);
     return list;
   }
-  // A hanging step with a second line of light, only where nobody walks below.
-  if (b.min.y < 1.5 && !(filled && b.min.y === 0)) list.push(['body', block(w * 0.62, 0.8, d * 0.62, 3, 0.25).translate(0, -top - 0.35, 0)], ['glow', block(w * 0.63, 0.12, d * 0.63, 2, 0.05).translate(0, -top - 0.4, 0)]);
+  // A hanging step with a second line of light, only where nobody walks below. Not on what stands in the energy field as the mountains of Ski Lift do: the line would lie below it.
+  if (b.min.y > FALL.y - 0.45 && b.min.y < 1.5 && !(filled && b.min.y === 0)) list.push(['body', block(w * 0.62, 0.8, d * 0.62, 3, 0.25).translate(0, -top - 0.35, 0)], ['glow', block(w * 0.63, 0.12, d * 0.63, 2, 0.05).translate(0, -top - 0.4, 0)]);
   return list;
 }
 

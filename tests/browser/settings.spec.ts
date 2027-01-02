@@ -14,7 +14,7 @@ test('sounds are made in the background, are never too many, and nothing plays w
   await page.evaluate(`{
     const { mixer, music } = game.sound, play = mixer.play.bind(mixer), note = music.note.bind(music);
     window.heard = { sounds: 0, most: 0, notes: 0 };
-    mixer.play = (...a) => { play(...a); heard.sounds++; heard.most = Math.max(heard.most, mixer.voices.length); };
+    mixer.play = (...a) => { play(...a); heard.sounds++; heard.most = Math.max(heard.most, mixer.voices.filter((v) => v.kind !== 'clink').length); };
     music.note = (...a) => { note(...a); heard.notes++; };
   }`);
   await play(page);

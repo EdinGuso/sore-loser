@@ -16,7 +16,7 @@ async function mark(page: Page): Promise<void> {
     for (const all of [cards, arenas]) for (const k in all) all[k] = all[k].map(sign);
     window.missing = new Set();
     // The same in both languages: names, keys, codes, and units. And bin, the Turkish thousand, that the browser writes behind a large number.
-    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^[FT]PS$|W A S D|1 2 3|TAB|F8|^[RVMFx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|\\d\\sbin\\b|^[\\d\\s.:/+x?-]*( ms)?$/g;
+    const same = /SORE LOSER|^Player \\d+$|English|T.rk.e|^[FT]PS$|W A S D|1 2 3|TAB|F8|^[RVMFTx]$|^zz$|\\bping \\d+ ms|\\d+v\\d+|\\d\\sbin\\b|^[\\d\\s.:/+x?-]*( ms)?$/g;
     const names = ['Mortimer', 'Ayla', 'Rusty', 'Bolt', 'Pixel', 'Noodle', 'Turnip', 'Biscuit', 'Gizmo', 'Waffle'];
     window.look = (where, root = document.body) => {
       const found = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -76,6 +76,8 @@ test('no English word is left on the screens, in the options, on the cards and i
   await page.click('#leave');
   // All cards, with the receipts beside them.
   await page.click('#toRange');
+  await page.evaluate(`look('newcomer')`);
+  await page.click('#sureYes');
   await page.keyboard.press('Tab');
   expect(await page.evaluate(`{
     const all = [...document.querySelectorAll('#shelf [data-card]')];
@@ -100,7 +102,7 @@ test('no English word is left in a match, from the introduction to the numbers a
   }
   await page.click('#numbers');
   await page.evaluate(`look('end')`);
-  expect(await page.evaluate(`document.querySelectorAll('#awards .award').length`)).toBeGreaterThan(1);
+  expect(await page.evaluate(`document.querySelectorAll('#awards .award').length`)).toBeGreaterThan(0);
   expect(await missing(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
