@@ -1,8 +1,11 @@
 import type { GameEvent, Match } from './match.ts';
 
-/** What one player did in a match. Counted beside the rules, where the match runs, and sent to the guests at its end. */
-export interface Row { damage: number; taken: number; outs: number; shots: number; hits: number; falls: number; reflects: number; clutch: number }
-const NOTHING: Row = { damage: 0, taken: 0, outs: 0, shots: 0, hits: 0, falls: 0, reflects: 0, clutch: 0 };
+/**
+ * What one player did in a match. Counted beside the rules, where the match runs, and sent to the guests at its end.
+ * own: damage to oneself, punch: the strongest hit on an opponent, bot: 1 when a bot sits there at the end.
+ */
+export interface Row { damage: number; taken: number; outs: number; shots: number; hits: number; falls: number; reflects: number; clutch: number; own: number; punch: number; bot: number }
+const NOTHING: Row = { damage: 0, taken: 0, outs: 0, shots: 0, hits: 0, falls: 0, reflects: 0, clutch: 0, own: 0, punch: 0, bot: 0 };
 
 export class Tally {
   readonly rows: Row[];
@@ -22,8 +25,10 @@ export class Tally {
       else if (e.type === 'hit') {
         const cost = e.cost ?? e.damage;
         rows[e.id].taken += cost;
+        if (e.by === e.id) rows[e.id].own += cost;
         if (!foes(e.by, e.id)) continue;
         rows[e.by].damage += cost;
+        rows[e.by].punch = Math.max(rows[e.by].punch, e.damage);
         // Fire, helpers and blocked bullets are no shots of theirs. A bullet counts once, also when it goes through somebody or its blast reaches several.
         if (e.shot === undefined || this.landed.has(e.shot)) continue;
         this.landed.add(e.shot);
@@ -49,28 +54,40 @@ export function cleanRows(x: unknown, players: number): Row[] {
 /** Share of the fired bullets that hit, directly or with their blast. Rows from the network can claim more than all. */
 export const hitRate = (r: Row): number => (r.shots ? Math.min(1, r.hits / r.shots) : 0);
 
-export type AwardTitle = 'Return to Sender' | 'Last One Standing' | "Gravity's Friend" | 'Sharp Eye' | 'Bullet Rain' | 'Sponge' | 'Sore Loser';
+export type AwardTitle = 'Return to Sender' | 'Last One Standing' | "Gravity's Friend" | 'Sharp Eye' | 'Bullet Rain' | 'Sponge' | 'Own Goal' | 'One Punch' | 'Pacifist' | 'Sore Loser';
 /** value: the number that has won it. Its sentence is in src/view/menus/end.ts. */
 interface Award { title: AwardTitle; id: number; value: number }
+/** The middle of many matches, and what the best player of about one match in ten reaches. Smaller is rarer where the second number is the smaller one. */
+type Normal = [number, number];
 
-/** Up to three awards, at most one per player. The last one always goes to the most cards, with a tie to somebody whose team has lost. Of the others the first ones in the list win. */
-export function awards(rows: Row[], cards: number[], lost: boolean[]): Award[] {
-  const top = Math.max(...cards), most = cards.flatMap((n, id) => (n === top ? [id] : [])), sore = most.find((id) => lost[id]) ?? most[0];
-  const all: [AwardTitle, (r: Row) => number, number][] = [
-    ['Return to Sender', (r) => r.reflects, 5],
-    ['Last One Standing', (r) => r.clutch, 2],
-    ["Gravity's Friend", (r) => r.falls, 4],
-    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 0.1],
-    ['Bullet Rain', (r) => r.shots, 150],
-    ['Sponge', (r) => r.taken, 500],
+/**
+ * Up to three awards, at most one per player. Sore Loser comes first: the most damage in the team that lost, in a duel only with more than the winner.
+ * Then those that are the furthest above what is normal, one in a duel and two in teams. Only whoever has the most of something can win it, a tie goes to the lowest
+ * number. Everybody works this out alone, so no luck in here.
+ */
+export function awards(rows: Row[], teams: number[], score: number[], fights: number): Award[] {
+  const duel = rows.length === 2, rounds = score[0] + score[1], average = rows.reduce((sum, r) => sum + r.damage, 0) / rows.length;
+  const first = (of: (r: Row, id: number) => number): number => rows.reduce((top, r, id) => (of(r, id) > of(rows[top], top) ? id : top), 0);
+  // What is counted, what it is divided by, what is normal for that in a duel and in teams, and when it is worth an award. Measured with bots and recordings of people.
+  const all: [AwardTitle, (r: Row) => number, number, Normal, Normal, (r: Row) => boolean][] = [
+    ['Return to Sender', (r) => r.reflects, fights, [3, 7.5], [7.5, 13], (r) => r.reflects >= 5],
+    ['Last One Standing', (r) => r.clutch, fights, [0, 1], [0.19, 0.25], (r) => r.clutch >= 2],
+    ["Gravity's Friend", (r) => r.falls, fights, [0.2, 1], [0.5, 1.4], (r) => r.falls >= 4],
+    ['Sharp Eye', (r) => (r.shots >= 30 ? hitRate(r) : 0), 1, [0.09, 0.2], [0.12, 0.24], (r) => r.shots >= 30 && r.hits > 0],
+    ['Bullet Rain', (r) => r.shots, fights, [30, 65], [55, 220], (r) => r.shots > 0],
+    ['Sponge', (r) => r.taken, fights, [80, 97], [96, 112], (r) => r.taken > 0],
+    ['Own Goal', (r) => r.own, fights, [0, 4], [2, 16], (r) => r.own >= 100 && !r.bot],
+    // With more cards every hit gets stronger, and every round brings cards.
+    ['One Punch', (r) => r.punch, rounds, [6, 29], [17, 62], (r) => r.punch > 0],
+    ['Pacifist', (r) => r.damage, average, [0.85, 0.6], [0.6, 0.4], (r) => average >= 100 && r.damage < average / 5 && !r.bot],
   ];
-  const won: Award[] = [];
-  for (const [title, value, least] of all) {
-    if (won.length >= (rows.length > 2 ? 2 : 1)) break;
-    let best = -1, high = 0;
-    rows.forEach((r, id) => { const v = value(r); if (v >= least && v > high && !(top && id === sore) && !won.some((a) => a.id === id)) { high = v; best = id; } });
-    if (best >= 0) won.push({ title, id: best, value: high });
-  }
-  if (top) won.push({ title: 'Sore Loser', id: sore, value: top });
+  const sore = first((r, id) => (score[teams[id]] < score[1 - teams[id]] ? r.damage : -1));
+  const won: Award[] = rows[sore].damage > (duel ? rows[1 - sore].damage : 0) ? [{ title: 'Sore Loser', id: sore, value: rows[sore].damage }] : [], most = won.length + (duel ? 1 : 2);
+  const rest = all.flatMap(([title, value, each, inDuel, inTeams, enough]) => {
+    const [middle, rare] = duel ? inDuel : inTeams, far = (r: Row): number => (value(r) / each - middle) / (rare - middle), id = first(far);
+    return enough(rows[id]) ? [{ title, id, value: value(rows[id]), far: far(rows[id]) }] : [];
+  }).sort((a, b) => b.far - a.far);
+  // Whoever has one already blocks the next ones, or somebody with less would get them.
+  for (const { far, ...a } of rest) if (won.length < most && !won.some((w) => w.id === a.id)) won.push(a);
   return won;
 }

@@ -17,14 +17,17 @@ const AWARDS: Record<AwardTitle, [SymbolId, (n: string) => string]> = {
   'Sharp Eye': ['see', (n) => t('{n} of all shots hit', { n })],
   'Bullet Rain': ['ammo', (n) => t('{n} bullets fired', { n })],
   Sponge: ['health', (n) => t('took {n} damage', { n })],
-  'Sore Loser': ['cards', (n) => t('most cards: {n}', { n })],
+  'Own Goal': ['ownHit', (n) => t('{n} damage to themselves', { n })],
+  'One Punch': ['push', (n) => t('{n} damage with one hit', { n })],
+  Pacifist: ['peace', (n) => t('only {n} damage dealt', { n })],
+  'Sore Loser': ['sulk', (n) => t('{n} damage, and still lost', { n })],
 };
 const COLUMNS: [SymbolId, Plain][] = [['onKnockOut', 'Knock-outs'], ['damage', 'Damage'], ['see', 'Hits'], ['cards', 'Cards']];
 
 /** Awards and numbers of a finished match. rows: null while a guest still waits for them. */
 export function showResults(m: Match, me: number, names: string[], rows: Row[] | null, hud: Hud): void {
   const mine = m.players[me].team;
-  $('awards').replaceChildren(...(rows ? awards(rows, m.players.map((p) => p.cards.length), m.players.map((p) => m.score[p.team] < m.score[1 - p.team])) : []).map((a, i) => {
+  $('awards').replaceChildren(...(rows ? awards(rows, m.rules.teams, m.score, m.fight) : []).map((a, i) => {
     const [sign, say] = AWARDS[a.title], n = a.title === 'Sharp Eye' ? percent(Math.round(a.value * 100)) : num(Math.round(a.value)), text = say(n);
     const box = make('div', `award ${m.players[a.id].team === mine ? 'me' : 'foe'}`), top = draw('div', '', symbol(sign));
     box.style.setProperty('--i', String(i));

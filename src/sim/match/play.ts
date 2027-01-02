@@ -154,7 +154,10 @@ export class HostPlay extends LocalPlay {
     const heard = this.guests.filter((g) => !g.guest.away).map(({ id, sync }) => ({ id, missing: sync.missing, late: sync.late }));
     for (const { sync } of this.guests) sync.late = 0;
     if (this.stutter.update(this.match.phase === 'fight' ? heard : [])) this.stutters();
-    if (events.some((e) => e.type === 'matchOver')) this.over();
+    if (events.some((e) => e.type === 'matchOver')) {
+      this.tally.rows.forEach((r, id) => { r.bot = Number(id !== this.me && !this.guests.some((g) => g.id === id)); });
+      this.over();
+    }
     return events;
   }
 

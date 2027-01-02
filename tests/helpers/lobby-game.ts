@@ -4,17 +4,18 @@ import { DT } from '../../src/sim/config.ts';
 import { GuestLobby } from '../../src/sim/online/lobby-guest.ts';
 import { HostLobby } from '../../src/sim/online/lobby-host.ts';
 import type { LobbyEvents, LobbyLink } from '../../src/sim/online/lobby.ts';
+import type { Row } from '../../src/sim/match/tally.ts';
 import { botSeat } from '../../src/sim/match/play.ts';
 import type { Play } from '../../src/sim/match/play.ts';
 import type { Options } from '../../src/sim/rules.ts';
 import type { Message } from '../../src/sim/online/sync.ts';
 import { decode, encode } from '../../src/sim/online/wire.ts';
 
-export interface Screen { play: Play | null; log: string[]; rows: number }
+export interface Screen { play: Play | null; log: string[]; rows: number; did: Row[] }
 export interface GuestSide { lobby: GuestLobby; s: Screen; info: { closed: string; gone: boolean }; down: LobbyLink; up: LobbyLink; leave: () => void }
 export const screen = (): { s: Screen; on: LobbyEvents } => {
-  const s: Screen = { play: null, log: [], rows: 0 };
-  return { s, on: { changed: () => {}, start: (p) => { s.play = p; s.log.push('start'); }, stopped: () => s.log.push('stopped'), left: (n) => s.log.push(`left ${n}`), back: (n, fresh) => s.log.push(...n.map((x) => `back ${x}`), ...fresh.map((x) => `new ${x}`)), rows: (r) => { s.rows = r.length; } } };
+  const s: Screen = { play: null, log: [], rows: 0, did: [] };
+  return { s, on: { changed: () => {}, start: (p) => { s.play = p; s.log.push('start'); }, stopped: () => s.log.push('stopped'), left: (n) => s.log.push(`left ${n}`), back: (n, fresh) => s.log.push(...n.map((x) => `back ${x}`), ...fresh.map((x) => `new ${x}`)), rows: (r) => { s.rows = r.length; s.did = r; } } };
 };
 
 /** A game with real messages between host and guests. They wait until deliver is called. */
