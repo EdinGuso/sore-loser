@@ -84,8 +84,8 @@ What the four changes against broken builds do:
 | Card | 1 against no cards | 2, 3 and 5 against the same tiers |
 | --- | --- | --- |
 | Big Boy, epic | 66.8% | 52.9, 61.3, 63.0% (eight: 78.8%) |
-| Scatterbrain, rare | 62.6% | 62.1, 69.4% (a fourth is not offered) |
-| Scatterbrain, epic | 67.0% | 69.7% (a third is not offered) |
+| Scatterbrain, rare | 62.6% | 62.1, 69.4% |
+| Scatterbrain, epic | 67.0% | 69.7% |
 | Rubber Rounds, common | 51.3% | 43.2, 44.8% |
 | Rubber Rounds, rare | 59.2% | 51.2, 50.4, 56.7% |
 | Last Word | 54.2% | 45.8, 40.1% |
@@ -95,14 +95,14 @@ What the four changes against broken builds do:
 
 - Strongest builds now (900 fights, +-3.3): two epic Scatterbrains with two Umbrella Policies 78.7%, also with a Big Boy and Perfect Timing 83.7%. Three epic Big Boys and an Umbrella Policy 74.2% (85% before),
   the best build with 8 cards from the search above 80.2%. One build with 6 cards is known that wins over 90%: Sore Loser with three Seekers, Echo Chamber and a rare Trigger Happy, 94% one against one.
-- **Why a shot has at most 45 bullets:** damage a second of somebody who holds the button at a target that stands still, never reloads and has only epic Scatterbrains. With 125 bullets, 86% vanished on 20 m.
+- **Why a shot has at most 125 bullets, and 75 with Echo Chamber:** each player can have 400 bullets in the air, and the oldest make room for new ones. So three shots of 125 fit, and they arrive up to 30 m away. Damage a second of somebody who holds the button at a target that stands still and never reloads, Scatterbrain only, 60 s each. With room for only 140, 125 in a shot gave 6 on 20 m. "140 > 400": the room in the air.
 
-| Distance | Two copies, 25 bullets | Three copies, 125 bullets, no longer possible |
-| --- | --- | --- |
-| 6 m | 397 | 690 |
-| 12 m | 163 | 157 |
-| 20 m | 57 | 6 |
-| 30 m | 27 | 0 |
+| Distance | 25 bullets a shot | 45 | 75 | 125 | 45, and an epic Trigger Happy, 140 > 400 | 125, and an epic Trigger Happy | 75, and Echo Chamber |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 6 m | 397 | 512 | 605 | 687 | 853 > 853 | 1145 | 907 |
+| 12 m | 173 | 159 | 162 | 168 | 269 > 269 | 283 | 236 |
+| 20 m | 61 | 57 | 59 | 62 | 10 > 96 | 21 | 59 |
+| 30 m | 24 | 26 | 25 | 28 | 0 > 44 | 0 | 16 |
 
 - Full matches between bots: 90 one against one to 10, 30 with 4 against 4 to 10 (5,294 fights). Median 6.8 and 13.9 s, the longest 59 s, no broken rule. The largest player had 207%.
 - Two giants with seven epic Big Boys each fight for 57 s on average. Two who heal still do not finish within 90 s, see above.

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { v3 } from '../../../src/sim/math.ts';
 import { Match, MAX_BULLETS } from '../../../src/sim/match/match.ts';
 import type { CardId } from '../../../src/sim/cards/cards.ts';
+import { POWER } from '../../../src/sim/config.ts';
 import { cleanRules, teamsOf } from '../../../src/sim/rules.ts';
 import { idleCmd } from '../../../src/sim/online/sync.ts';
 
@@ -23,5 +24,6 @@ test('the most bullets that can fly are all drawn and all reach the guest', () =
     assert.equal(guest.bullets.length, most, 'the guest does not get all bullets');
   }
   assert.ok(most > 1000, `only ${most} bullets, the test does not reach the limits`);
-  assert.ok(most * 4 <= MAX_BULLETS, `${most} bullets, too many for 4 against 4`);
+  assert.equal(most, 8 * POWER.bulletsEach, 'not everybody has as many as fit'); // all eight play here
+  assert.ok(most * 1.5 <= MAX_BULLETS, `${most} bullets, no room for those that never make room, such as open vacuum cleaners`);
 });

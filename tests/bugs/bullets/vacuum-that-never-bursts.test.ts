@@ -9,7 +9,7 @@ import { v3 } from '../../../src/sim/math.ts';
 import { fight, put, step } from '../../helpers/fight.ts';
 
 test('every Vacuum Cleaner that opens also bursts, however many bullets are in the air', () => {
-  for (const more of [['buck', 'buck', 'buck.e', 'rapid.e'], ['buck.e', 'buck.e', 'echo']] as CardId[][]) {
+  for (const more of [['buck.e', 'buck.e', 'buck.e', 'rapid.e'], ['buck.e', 'buck.e', 'buck', 'echo']] as CardId[][]) {
     const m = fight('Crossing', [['vacuum', ...more]]), [, q] = m.players, open = new Set<number>();
     let most = 0, bursts = 0;
     q.stats.maxHp = q.hp = 1e9;

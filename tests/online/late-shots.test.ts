@@ -7,7 +7,7 @@ import { cover, floor } from '../../src/sim/arenas/kit.ts';
 import { dist, v3 } from '../../src/sim/math.ts';
 import type { Box } from '../../src/sim/math.ts';
 import { centre } from '../../src/sim/match/match.ts';
-import type { Match } from '../../src/sim/match/match.ts';
+import type { GameEvent, Match } from '../../src/sim/match/match.ts';
 import { idleCmd } from '../../src/sim/online/sync.ts';
 import { fight, put, step } from '../helpers/fight.ts';
 
@@ -36,6 +36,15 @@ test('from its first step on, a late shot and all that it leaves at a wall are e
     }
     assert.ok(most > 0, `${name}: nothing was in the air to compare`);
   }
+});
+
+test('a late shot hits somebody where the shooter saw them, although they are far away by now', () => {
+  const m = fight(place()), [, q] = m.players, events: GameEvent[] = [];
+  for (let i = 0; i <= 20; i++) {
+    put(m, v3(), i < 20 ? v3(0, 0, -5) : v3(40, 0, 40));
+    events.push(...step(m, { aim: v3(0, centre(q).y, -5), fire: i === 20, lag: 12 }));
+  }
+  assert.ok(events.some((e) => e.type === 'hit' && e.id === q.id), 'it flew past the place where they were');
 });
 
 test('a late bullet that a shield throws back stops catching up there, so that its shooter can see it come', () => {
