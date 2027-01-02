@@ -44,8 +44,12 @@ test('the training: signs with ticks, the card pick, and back to the normal rang
   await page.clock.runFor(700);
   await page.keyboard.up('w');
   await happens(page, { type: 'pad' });
+  await page.evaluate('game.match.moveTo(game.match.players[0], { x: 0, y: 0, z: 10 })');
   await page.clock.runFor(NEXT);
   await expect(signs).toHaveText(['HIT A DUMMY', 'FAR ONE: AIM HIGHER']);
+  await page.evaluate('game.match.moveTo(game.match.players[0], { x: 5, y: 0, z: 0 })');
+  await page.clock.runFor(100);
+  await expect(signs, 'nobody has to hit it from too near first').toHaveText(['HIT A DUMMY', 'FURTHER BACK']);
   await page.evaluate('game.match.flown = 10');
   await happens(page, { type: 'hit', id: 1 }, { type: 'hit', id: 4 });
   await expect(signs).toHaveText(['HIT A DUMMY', 'FURTHER BACK']);

@@ -92,6 +92,14 @@ test('second step: a near dummy, and the far one only from afar', () => {
   assert.equal(tasks(play), 'block');
 });
 
+// Aiming higher is the wrong advice from near, and most people land there after the lift pad.
+test('second step: it sends back whoever stands too near, also without a hit, and does not flicker at the line', () => {
+  const play = start(), far = play.match.players[FAR_ONE].pos, near = (metres: number): boolean => { at(play, far.x, far.z + metres); run(play, DT); return play.training!.near; };
+  firstStep(play);
+  assert.equal(tasks(play), 'hit,far');
+  assert.deepEqual([15, 19.8, 20.2, 19.8, 20.2, 21.2, 20.2, 19.8].map(near), [true, true, true, true, true, false, false, true]);
+});
+
 test('third step: a sign 0.4 s before each shot that can be blocked, and whoever reacts to it sends the bullet back', () => {
   const play = start();
   firstStep(play);

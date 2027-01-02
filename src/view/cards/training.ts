@@ -52,7 +52,7 @@ export class TrainingScreen {
     if (tasks !== this.made) this.make(tasks, over);
     for (const [task, row] of this.rows) {
       const away = task === 'block' && !match.onMat;
-      const text = t(away ? 'STAND ON THE MAT' : task === 'far' && near ? 'FURTHER BACK' : SIGNS[task][0]), box = row.querySelector('strong')!;
+      const text = t(away ? 'STAND ON THE MAT' : task === 'far' && near && !done.has(task) ? 'FURTHER BACK' : SIGNS[task][0]), box = row.querySelector('strong')!;
       if (box.textContent !== text) box.textContent = text;
       row.classList.toggle('away', away);
       row.classList.toggle('done', done.has(task));
