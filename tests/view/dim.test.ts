@@ -6,6 +6,7 @@ import type { V3 } from '../../src/sim/math.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { LOOK, Match, MODE } from '../../src/sim/match/match.ts';
 import type { Bullet } from '../../src/sim/match/match.ts';
+import { POWER } from '../../src/sim/config.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { shared } from '../../src/view/arenas/surfaces.ts';
 import { World } from '../../src/view/arenas/world.ts';
@@ -41,18 +42,18 @@ test('with much less flashing nothing is bright and no lamp goes on, but an expl
   assert.equal(dim.widest, normal.widest);
 });
 
-/** The colours of what is drawn for bullets of every kind: their middle, and what flies with it. */
-function bullets(dim: boolean): { cores: THREE.Color[]; rest: THREE.Color[]; glow: number } {
+const KINDS = [[LOOK.lucky, MODE.fly], [LOOK.kid, MODE.fly], [LOOK.sale, MODE.fly], [LOOK.kept, MODE.fly], [LOOK.paid, MODE.fly], [0, MODE.hoover]];
+/** What is drawn for bullets of these kinds: their middle, and what flies with it. wide: of the last shape. */
+function bullets(dim: boolean, looks = KINDS, life = 1): { cores: THREE.Color[]; rest: THREE.Color[]; glow: number; wide: number } {
   const m = new Match(cleanRules({}), 1), rest: THREE.Color[] = [], scene = new THREE.Scene(), pos = v3(0, 2);
-  let glow = 0;
-  const shots = new Shots(scene, { calm: true, put: (_s: string, _m: object, c: THREE.Color, g: number) => { rest.push(c.clone()); glow = Math.max(glow, g); } } as never, { dim, trail: () => {}, pop: () => {}, burst: () => {} } as never);
+  let glow = 0, wide = 0;
+  const shots = new Shots(scene, { calm: true, put: (_s: string, at: THREE.Matrix4, c: THREE.Color, g: number) => { rest.push(c.clone()); glow = Math.max(glow, g); wide = at.getMaxScaleOnAxis(); } } as never, { dim, trail: () => {}, pop: () => {}, burst: () => {} } as never);
   const colors = ['#ff8a3c', '#3cc4ff'], chars = m.players.map((_, i) => ({ color: colors[i], muzzle: new THREE.Vector3(), style: styleOf(['one', 'bounce'], colors[i]) }));
-  const looks = [[LOOK.lucky, MODE.fly], [LOOK.kid, MODE.fly], [LOOK.sale, MODE.fly], [LOOK.kept, MODE.fly], [0, MODE.stuck], [LOOK.paid, MODE.fly], [0, MODE.hoover]];
-  m.bullets = [0, 1].flatMap((owner) => looks.map(([look, mode], i) => ({ id: owner * 10 + i, owner, by: owner, pos, prev: pos, vel: v3(0, 0, 9), size: 0.2, life: 1, look, mode, back: 0 }) as unknown as Bullet));
-  shots.beam(new THREE.Vector3(), new THREE.Vector3(0, 0, 9), '#ffffff');
+  m.bullets = [0, 1].flatMap((owner) => looks.map(([look, mode], i) => ({ id: owner * 10 + i, owner, by: owner, pos, prev: pos, vel: v3(0, 0, 9), size: 0.2, life, look, mode, back: 0 }) as unknown as Bullet));
+  if (looks === KINDS) shots.beam(new THREE.Vector3(), new THREE.Vector3(0, 0, 9), '#ffffff');
   shots.update(m, 1, chars as never, 0, new THREE.Vector3(0, 2, 5), 1, 1 / 60);
   const mesh = scene.children.find((o) => o instanceof THREE.InstancedMesh)!;
-  return { cores: m.bullets.map((_, i) => { const c = new THREE.Color(); mesh.getColorAt(i, c); return c; }), rest, glow };
+  return { cores: m.bullets.map((_, i) => { const c = new THREE.Color(); mesh.getColorAt(i, c); return c; }), rest, glow, wide };
 }
 
 test('with much less flashing bullets and beams are dull, and a bullet keeps the colour of its team', () => {
@@ -61,7 +62,7 @@ test('with much less flashing bullets and beams are dull, and a bullet keeps the
   assert.ok(normal.cores.every((c) => light(c.r, c.g, c.b) > 0.9) && normal.glow > 2, 'the test shows nothing');
   for (const c of [...dim.cores, ...dim.rest]) assert.ok(light(c.r, c.g, c.b) <= MOST, `as bright as ${light(c.r, c.g, c.b)}`);
   assert.ok(dim.glow <= 0.3);
-  assert.ok(dim.cores.slice(0, 7).every((c) => c.r > 2 * c.b) && dim.cores.slice(7).every((c) => c.b > 2 * c.r), 'nobody sees whose it is');
+  assert.ok(dim.cores.slice(0, KINDS.length).every((c) => c.r > 2 * c.b) && dim.cores.slice(KINDS.length).every((c) => c.b > 2 * c.r), 'nobody sees whose it is');
 });
 
 test('with much less flashing no ring runs over the ground', () => {
@@ -73,4 +74,14 @@ test('with much less flashing no ring runs over the ground', () => {
   shared.dim.value = 0;
   world.pulse(v3(), 1);
   assert.deepEqual([dim, rings()], [0, 1]);
+});
+
+test('with much less flashing the light of slime grows until it goes off, and gets no brighter', () => {
+  const all = [1, 0.75, 0.5, 0.25, 0.01].map((left) => bullets(true, [[0, MODE.stuck]], left * POWER.clingTime));
+  for (const [i, { wide, rest, glow }] of all.entries()) {
+    assert.ok(!i || wide > all[i - 1].wide, `${all[i - 1]?.wide}, then ${wide}`);
+    assert.deepEqual([rest.at(-1), glow], [all[0].rest.at(-1), all[0].glow]);
+  }
+  assert.ok(all.at(-1)!.wide > 2 * all[0].wide);
+  for (const c of all[0].rest) assert.ok(light(c.r, c.g, c.b) <= 0.36, 'too bright for something that goes away at once');
 });

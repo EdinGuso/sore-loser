@@ -65,6 +65,7 @@ export class Particles {
   private pictures: THREE.ShaderMaterial[]; // as light, and as paint with much less flashing
   protected shells: { t: number; dur: number; r: number; p: V3; color: THREE.Color }[] = [];
   protected shellMesh: THREE.InstancedMesh;
+  private shellPaint: THREE.ShaderMaterial[]; // as light, and with much less flashing with a rim that covers, or nobody sees on a bright floor how far an explosion reaches
   protected lights: { light: THREE.PointLight; t: number; power: number }[] = [];
   protected later: { t: number; run: () => void }[] = [];
 
@@ -120,11 +121,13 @@ export class Particles {
     this.pictures = [flat(additive, '1.'), flat(soft, 'k * 2. * dot(c.rgb, vec3(.2126, .7152, .0722))')];
     this.spriteMesh = new THREE.Mesh(quad, this.pictures[0]);
 
-    this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({
-      ...additive,
+    const shell = (how: typeof additive | typeof soft, over: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+      ...how, depthWrite: false,
       vertexShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ vec4 p = modelViewMatrix * instanceMatrix * vec4(position,1.); n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); v = normalize(-p.xyz); c = instanceColor * smoothstep(1., 12., length(p.xyz)); gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c * (.08 + f * f), 1.); }',
-    }), SHELLS);
+      fragmentShader: `varying vec3 n; varying vec3 v; varying vec3 c; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c * (.08 + f * f), ${over}); }`,
+    });
+    this.shellPaint = [shell(additive, '1.'), shell(soft, 'min(.7, 40. * dot(c, vec3(.2126, .7152, .0722)) * f * f)')];
+    this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), this.shellPaint[0], SHELLS);
     this.shellMesh.setColorAt(0, WHITE);
     for (const m of [this.mesh, this.spriteMesh, this.shellMesh]) { m.frustumCulled = false; scene.add(m); }
     this.spriteMesh.renderOrder = this.shellMesh.renderOrder = 4;
@@ -174,7 +177,7 @@ export class Particles {
   /** A shell that grows and fades. */
   protected wave(p: V3, r: number, dur: number, color: Color): void {
     while (this.shells.length >= SHELLS * this.detail && (this.shells.length >= SHELLS / 2 || this.shells[0].t > SEEN)) this.shells.shift();
-    this.shells.push({ t: 0, dur, r, p: { ...p }, color: this.dim ? dull(new THREE.Color(color), 0.08) : new THREE.Color(color) });
+    this.shells.push({ t: 0, dur, r, p: { ...p }, color: this.dim ? dull(new THREE.Color(color), 0.16) : new THREE.Color(color) });
   }
 
   /** Whether a strong flash has begun in this picture. */
@@ -213,6 +216,7 @@ export class Particles {
     this.updateParticles(dt);
     this.updateSprites(dt);
     let n = 0;
+    this.shellMesh.material = this.shellPaint[Number(this.dim)];
     this.shells = this.shells.filter((s) => (s.t += dt) < s.dur);
     const share = Math.min(1, 2 / this.shells.length);
     for (const s of this.shells) {
