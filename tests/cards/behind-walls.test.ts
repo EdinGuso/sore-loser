@@ -116,6 +116,27 @@ test('a thing beside the crosshair does not turn it: it still goes to what is un
   assert.ok(hit && len(sub(hit, cmd.aim!)) < 0.15, `${hit && len(sub(hit, cmd.aim!))} m beside the crosshair`);
 });
 
+test('where it turns it does not get into the ground or the wall behind: both stop it, at every size', () => {
+  const outer = { ...cover(0, -3, -4, 60, 120, 1), seen: 4 }; // as around a closed room, right behind a crate
+  let low = 0, near = 0;
+  for (const size of [0.23, 1, 3]) for (const cards of [['pierce'], ['pierce', 'sniper'], ['pierce', 'big.e', 'big.e']] as CardId[][]) for (let yaw = -1; yaw <= 1; yaw += 0.1) for (let pitch = -0.9; pitch < 0.3; pitch += 0.04) {
+    const m = fight(place(cover(0, 0, -3, 8, 3, 1), outer), [cards]), [p] = m.players;
+    p.stats = { ...p.stats, size, spread: 0 };
+    put(m, ME, v3(0, 50, 50));
+    const { cmd } = look(m, yaw, pitch), { x, y, z } = cmd.aim!;
+    if (z > -2.4 || z < -3.6 || Math.abs(x) > 4) continue; // not at the crate
+    if (y < 0.3) low++; else near++;
+    step(m, cmd);
+    const [b] = m.bullets;
+    for (let i = 0; i < 40 && m.bullets.includes(b); i++) {
+      assert.ok(b.pos.y > -0.01 && b.pos.z > -3.51, `size ${size}, ${cards}, yaw ${yaw.toFixed(1)}, pitch ${pitch.toFixed(2)}: it is at ${b.pos.y.toFixed(2)}, ${b.pos.z.toFixed(2)}`);
+      put(m, ME, v3(0, 50, 50));
+      step(m);
+    }
+  }
+  assert.ok(low > 20 && near > 100, `the test aimed only ${low} and ${near} times at the crate`);
+});
+
 test('behind a person it also flies along the line of the crosshair', () => {
   const m = fight(place(), [['pierce'], []], { health: 300 }), [p, q] = m.players, near = v3(0.6, 0.9, -2.2); // the crosshair is on the body
   p.stats = { ...p.stats, gravity: 0, spread: 0 };
