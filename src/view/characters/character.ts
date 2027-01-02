@@ -168,6 +168,8 @@ export class Character {
       p, time, dt, speed: run, up: p.grounded ? 0 : p.vel.y, kick: this.kick, shield: p.blockT / p.stats.blockTime, far: Math.hypot(dx, dz),
       way: foe ? Math.atan2(-dx, -dz) - yaw : 0, hp: p.hp / p.stats.maxHp, followed: this.followed, low,
     };
+    this.hurtT = Math.max(0, this.hurtT - dt); // also while knocked out, or the white of the last hit goes on after coming back
+    this.whiteT -= dt;
     if (!p.alive) return;
 
     // Squash and stretch spring. Whoever has Rubber Rounds wobbles longer.
@@ -223,8 +225,6 @@ export class Character {
     w.orbit.rotation.y = -yaw;
 
     // Skin: glass, frost, anger, and a white flash when hit
-    this.hurtT = Math.max(0, this.hurtT - dt);
-    this.whiteT -= dt;
     const angry = p.stats.mood > 0 && now.hp < 0.5;
     this.tone.set(this.color);
     if (w.glass) this.tone.lerp(ICY, 0.35);
