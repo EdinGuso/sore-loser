@@ -57,7 +57,7 @@ function swaps(list: [blocker: number, from: number, later: number][], players =
   }
   return { said: s.said, at: m.players.map((p) => p.pos) };
 }
-const back = ({ at }: { at: V3[] }): boolean => at.slice(0, 2).every((p, i) => Math.abs(p.x - PLACES[i].x) < 1);
+const back = ({ at }: { at: V3[] }): boolean => at.slice(0, 2).every((p, i) => Math.hypot(p.x - PLACES[i].x, p.z - PLACES[i].z) < 1);
 
 test('two swaps of the same two in one step: both stand where they began, and the words are over both', () => {
   const got = swaps([[0, 1, 1], [1, 0, 0]]);
@@ -92,6 +92,19 @@ test('with four players, only the two who undid it, also when the others swap me
     assert.deepEqual(swaps([[0, 1, 1], [1, 2, later]], 4).said, [], `${later} steps, one goes on to a third`);
     assert.deepEqual(swaps([[0, 1, 1], [3, 0, later]], 4).said, [], `${later} steps, a third takes the place`);
   }
+});
+
+test('no words when the swap between was with somebody else, or the one before is undone already', () => {
+  for (const later of [1, 10]) {
+    const got = swaps([[0, 1, 1], [2, 1, later], [1, 0, later]], 4);
+    assert.ok(!back(got), 'the test undid the first swap');
+    assert.deepEqual(got.said, [], `${later} steps, through a third`);
+    assert.deepEqual(swaps([[0, 1, 1], [0, 3, later], [1, 0, later]], 4).said, [], `${later} steps, the first one goes on`);
+  }
+  const three = swaps([[0, 1, 1], [1, 0, 21], [0, 1, 21]]);
+  assert.ok(!back(three), 'after three swaps they have changed places');
+  assert.deepEqual(three.said, [[0, 1]], 'only the second one undid anything');
+  assert.deepEqual(swaps([[0, 1, 1], [1, 0, 21], [0, 1, 21], [1, 0, 21]]).said, [[0, 1], [0, 1]]);
 });
 
 test('a guest sees it as well, whatever the delay', () => {
