@@ -2,6 +2,44 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.44.0 (2027-01-02)
+
+- Through and Through goes through everything that stands up, from the side and, when it is small, from above, and through floors up to 2 m thick, from above and from below (owner). Before, only cover and glass let it through, so dominoes, drawers and slices of cheese stopped it, and nobody could see why. The number stays at two things with 20% less damage behind each.
+  A thing may be 6 m thick from the side. A floor needs room below it, or the ground of many arenas would be open too. Pieces of ground up to 6 m wide and deep are open from above, as in Chessboard. Larger ground and the high walls around the closed rooms of Occupied, Say Aaah and Hourglass stop it. Before, it flew out through those walls.
+- At each thing that it goes through, a bullet leaves its blast, its slime and its small ones, and flies on (owner). So whoever shoots Boom through the wall that they hide behind gets the blast on their own side, too. At people it leaves only the blast, as before.
+- Behind what was under the crosshair, a thing or a person, such a bullet flies on along the line of the crosshair (owner). Before, it went on along the line from the figure to that point: 10 m behind a wall that is 1 m away it was 12.3 m beside the crosshair, now less than 0.15 m.
+- Tactical Retreat gives no jump any more, and runs 55% faster while reloading instead of 35% (owner). With two of them, or with One and Done, somebody could stay in the air for good. This takes back the decision of 0.37.0 to leave it so. It was one of the two weakest common cards. The reload stays 10% faster.
+- One and Done: only cards for the reload shorten its reload, a faster gun does not (owner). This takes back a part of 0.37.0. Trigger Happy is still offered with it, because its bullets add damage, and after a hit, which loads the gun at once, the next shot comes sooner. The reload of the two together gets longer: 1.04 s instead of 0.80, 0.63 and 0.50 s with the common, rare and epic one.
+- Shots that are paid with health never get the damage or the size of Last Word, only a loaded last bullet does (owner). With One and Done, Last Word and Blank Cheque every shot was a huge one.
+- Last Word is offered to somebody with only one bullet, too (owner). It gives 1.5 times the damage and 3 times the size there, but after three Straight Answers it was hidden. This takes back the rest of a decision of 0.15.0.
+- Last Word with Loyalty Card or Boomerang Tax: a bullet that comes back into an empty gun is a normal one, until the gun has reloaded (owner, for Loyalty Card). Whoever hit with the last bullet from very near got it back at once, so every shot was a huge last one. With Boomerang Tax the same happened to guests beside a wall or aiming at the ground. With room for only one bullet it stays a last one.
+- Seeker and Last Word are epic now, with the same numbers. Family Pack is rare and has three small ones again instead of five (owner). The small ones still explode, stick and steer only when the bullets of the shooter do. Whoever has Family Pack carries three small ones, as its ticket says, not two.
+- An echo of Echo Chamber always starts in the same step, so with some cards one step (17 ms) later than before. Rounding decided about that step, and bullets of others jumped on the screen of guests.
+- Excuse Me is "Destur!" in Turkish and no longer "Yağlı Boya": porters shout that in a crowd, but here it only sounded like paint (owner).
+- `check:balance` plays 300 fights for each build instead of 120. With so few, the strongest build went over the limit by chance, 90.1% in place of 84.6%.
+
+## 0.43.0 (2027-01-02)
+
+The numbers are in docs/research/bots.md and docs/research/arenas.md.
+
+- Ski Lift has a narrow ledge at 3 m behind each mountain. Whoever fell off the back hardly got up again: the energy field throws to 3.8 m, the top is at 6 m. From the ledge it is a jump and a second jump. Deadly falls: bots 28% before and none now, a model of a person about 50% before and 14% now.
+  The ledge goes a little way around the corners and down to the energy field. Only behind and thin was the other way: then a quarter of the falls of that person stayed deadly, and people came up below the ledge. Whoever runs over the edge and steers back at once lands on it without damage. So do most who are shot off the top near its edge, 65 to 98% of them in a model, depending on where they steer: such a fall mostly costs about a second and no health.
+- No line of light runs below the mountains of Ski Lift any more. It lay inside the energy field.
+- When two players with Switcheroo swap twice within half a second, both stand where they began. That stays (owner), and NEVER MIND stands over both for a moment now, because it looked as if the card had done nothing. An opponent behind a wall gets no words, or they would show where somebody hides.
+- Bots that fall off beyond the two ends of Snack Machine go around the red side wall and shoot their way in. Before, they pushed against the wall until the energy field had killed them, in 41 to 56% of those falls. It counts for every wall, so they also get back more often behind the houses of Bad Neighbours.
+- Bots go up and down steps through broken glass. Before, they walked around many single broken crates of Overpacked that stand on a step, and knew no way onto the parcel in the middle.
+- Bots count a rise of 1.9 m as one jump at every height. The computer works out 1.9000000000000001 m between some heights, and that counted as a high jump. Only ways in Who Ate the Middle? change, and bots get a little weaker there.
+- Against the bots of before, the new ones win half of their fights.
+
+## 0.42.0 (2027-01-02)
+
+- Right in front of a wall, a figure looks where its player looks. The camera is above and to the right of the figure, so the way to what is under the crosshair goes far up and aside there, and the others saw somebody look into the air: in a recording of a real match by 63 degrees in the middle of 107 shots. Messages of guests carry the direction of the view now.
+  Shots still go to exactly what is under the crosshair, near things too (owner). To aim at a far point instead was the other way, but then the crosshair would not always tell the truth.
+- The beam of Straight Answer goes from the gun to where the shot arrives. Right in front of a wall it went past the wall into the sky, because the gun is beside the body. Only past glass that breaks in the same shot it still goes on.
+- The gun of somebody right at a wall slides back for the others. It came out on the other side of a thin wall and showed who stands there. The own gun stays as it was.
+- The words "Fall blocked. No shield until you land" come only the first time ever in a browser (owner). Whoever has read them knows it, and the broken shield says it every time.
+- F shows the pictures a second in the worst 1% of the time of the last 10 seconds (1% low), in place of the slowest frame (owner). That one was gone after half a second and never said more than 100 ms. The time in another tab and the building of a match do not count, or every match would begin with a bad number.
+
 ## 0.41.0 (2027-01-02)
 
 - Slime of Clingy no longer hangs in the empty air. The outer walls of Occupied and Hourglass go on unseen above their tiles and their glass, so that nobody falls out, and slime stuck there. Now a bullet does there what it does without Clingy (owner). Slime that slides down to the edge was the other way.

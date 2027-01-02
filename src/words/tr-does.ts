@@ -215,6 +215,7 @@ export const DOES = {
   'On your side': 'Senin takımında',
   'Run|away': 'Kaç',
   'EXCUSE ME': 'DESTUR!',
+  'NEVER MIND': 'BOŞ VER',
   'SPECIAL DELIVERY': 'KARGONUZ GELDİ',
   'from {name}': 'gönderen: {name}',
   'SALE': 'ZARARINA',

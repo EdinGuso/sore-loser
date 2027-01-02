@@ -148,5 +148,5 @@ export function shoot(m: Match, p: Player, dir: V3, turn: Turn | null): void {
     p.vel = add(p.vel, dir, -s.recoil * (p.grounded ? 0.5 : 1) * Math.min(1, s.fireInterval / GUN.fireInterval));
     if (p.vel.y > up) p.vel.y = Math.max(up, Math.min(POWER.recoilUp * Math.sqrt(m.gravity), p.vel.y));
   }
-  m.events.push({ type: 'shoot', id: p.id, pos: from, look, key: `s${p.shots}` });
+  m.events.push({ type: 'shoot', id: p.id, pos: from, dir, look, key: `s${p.shots}` });
 }

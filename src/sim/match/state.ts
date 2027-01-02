@@ -52,7 +52,7 @@ export interface CardPick { id: number; offer: CardId[]; box: CardId[]; fallback
 export type Phase = 'intro' | 'countdown' | 'fight' | 'fightOver' | 'pick' | 'reveal' | 'matchOver';
 
 export type GameEvent =
-  | { type: 'shoot'; id: number; pos: V3; look: number; key: string }
+  | { type: 'shoot'; id: number; pos: V3; dir: V3; look: number; key: string } // dir: without the spread. Near something the figure looks elsewhere, see Cmd.view
   | { type: 'jump' | 'doubleJump' | 'land' | 'block' | 'reload' | 'reloaded' | 'pad'; id: number; pos: V3 }
   // by: the player who did it, null for the energy field. Only for the tally and not sent: cost, the health that it really took, and shot, the number of the bullet if that player fired it
   | { type: 'hit'; id: number; by: number | null; pos: V3; dir: V3; damage: number; cost?: number; shot?: number }

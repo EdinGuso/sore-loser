@@ -23,14 +23,15 @@ for (const edgeHosts of [true, false]) test(`${edgeHosts ? 'Edge hosts and this 
   await b.click('#ready');
   await a.click('#go');
 
-  // Each takes the second card with the mouse, and both browsers know both cards.
+  // Each takes a card with the mouse, and both browsers know both cards: the second one, without Mystery Box, which opens into two others.
   await b.waitForFunction('game.lobby.play?.started'); // until then a guest sees a match that it has made up
   for (const page of [a, b]) await page.waitForFunction('game.match.phase === "pick" && game.match.phaseT > 1.2');
   const offers = await a.evaluate<string[][]>('[0, 1].map((id) => game.match.picks.find((p) => p.id === id).offer)');
-  for (const page of [a, b]) await page.locator('#offer .ticket').nth(1).click();
+  const taken = offers.map((offer) => offer.filter((id) => id !== 'box')[1]);
+  for (const [id, page] of [a, b].entries()) await page.locator('#offer .ticket').nth(offers[id].indexOf(taken[id])).click();
   for (const page of [a, b]) {
     await page.waitForFunction('game.match.phase === "fight"');
-    expect(await page.evaluate('game.match.players.map((p) => p.cards)')).toEqual(offers.map((offer) => [offer[1]]));
+    expect(await page.evaluate('game.match.players.map((p) => p.cards)')).toEqual(taken.map((card) => [card]));
   }
 
   await a.evaluate('for (const p of game.match.players) p.hp = 1e6');

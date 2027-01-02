@@ -46,7 +46,7 @@ An arena can have a small version for teams of up to two and a large one for tea
 | Night Shift | 2v2, 3v3 | Two belts carry you along |
 | Moon Garden | 2v2, 3v3 | In the middle you jump high and fall slowly |
 | Pinball | 2v2, 3v3 | Bumpers throw you across the table, three of them come and go |
-| Ski Lift | 2v2, 3v3 | Two icy mountains, a valley and two gondolas |
+| Ski Lift | 2v2, 3v3 | Two icy mountains, a valley and two gondolas. A narrow ledge behind each mountain is the way back up after a fall |
 | Pop-up Book | 2v2, 3v3 | Every ten seconds the page turns, and the castle is a sea, or the other way round |
 | Say Aaah | 2v2 to 4v4, two sizes | Inside a mouth. Teeth are cover, the tongue throws you back, pads lead to the upper gums |
 | Big Numbers | 2v2 to 4v4 | You walk on the score, written as giant digits. Every round builds other ones |

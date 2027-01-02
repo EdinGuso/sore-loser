@@ -35,7 +35,7 @@ Play only with people you know: you and each guest can see each other's internet
 | V | Camera: behind you (TPS) or through your own eyes (FPS), also in the settings. It is remembered |
 | 1 2 3 | Pick a card. Point at a card, or go there with Tab, to read what it does |
 | M | Mute |
-| F | Show or hide the frame rate |
+| F | Show or hide the frame rate. 1% low: the rate in the worst 1% of the last 10 seconds |
 | F8 | Save a recording of the match, for bug reports. Not in Anger Management |
 | Esc | Pause, or close what is open |
 

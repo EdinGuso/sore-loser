@@ -31,7 +31,7 @@ export const FX = [
   'ram', // until the next one
   'piano', // Special Delivery: who has already sent this player one in this fight, one bit for each
   'vacs', // Vacuum Cleaner: shots since the last one that opened
-  'again', // 1 when Loyalty Card has put a bullet into an empty gun: until the gun is loaded anew, its last bullet is no Last Word
+  'again', // 1 when Loyalty Card or Boomerang Tax has put a bullet into an empty gun: until the gun is loaded anew, its last bullet is no Last Word
   'fried', // no card: 1 after a blocked touch of the energy field, until the player stands on something
 ] as const;
 export type Fx = Record<(typeof FX)[number], number>;
