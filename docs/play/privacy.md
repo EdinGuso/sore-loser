@@ -1,6 +1,6 @@
 # Privacy
 
-There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, language, settings and options on your own PC, whether you have blocked before and read the notes about flashes and the internet address, and the code of the last game you joined with a random number, so that you get your place back.
+There are no accounts, no cookies, no ads and no counting of visitors. The browser remembers your name, language, settings and options on your own PC, whether you have blocked before, seen the words about a blocked fall and read the notes about flashes and the internet address, and the code of the last game you joined with a random number, so that you get your place back.
 
 - GitHub serves the page, so it sees your internet address, as with every website. Playing alone needs no other service.
 - When you press INVITE or JOIN, three more services see your internet address: the public PeerJS service, which introduces the browsers and knows the code of the game, and one server each of Google and Cloudflare, which tell your browser its own public address. No match data goes through them.
