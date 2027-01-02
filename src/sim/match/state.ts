@@ -87,7 +87,7 @@ export interface MatchState {
  * No match has more bullets than this. They all have to be drawn and to reach the guest, or they hit without
  * being seen. One player can have POWER.bulletsEach in the air.
  */
-export const MAX_BULLETS = 13000;
+export const MAX_BULLETS = 5000;
 /** Metres from the middle where a bullet is gone for good. A message can hold twice as much. */
 export const FAR = 4000;
 /** Whether a place from the network can be real. */
