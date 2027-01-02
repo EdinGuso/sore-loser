@@ -6,6 +6,7 @@ import type { V3 } from '../../src/sim/math.ts';
 import { v3 } from '../../src/sim/math.ts';
 import { LOOK, Match, MODE } from '../../src/sim/match/match.ts';
 import type { Bullet } from '../../src/sim/match/match.ts';
+import { ARENAS } from '../../src/sim/arenas/arenas.ts';
 import { POWER } from '../../src/sim/config.ts';
 import { cleanRules } from '../../src/sim/rules.ts';
 import { shared } from '../../src/view/arenas/surfaces.ts';
@@ -44,8 +45,9 @@ test('with much less flashing nothing is bright and no lamp goes on, but an expl
 
 const KINDS = [[LOOK.lucky, MODE.fly], [LOOK.kid, MODE.fly], [LOOK.sale, MODE.fly], [LOOK.kept, MODE.fly], [LOOK.paid, MODE.fly], [0, MODE.hoover]];
 /** What is drawn for bullets of these kinds: their middle, and what flies with it. wide: of the last shape. */
-function bullets(dim: boolean, looks = KINDS, life = 1): { cores: THREE.Color[]; rest: THREE.Color[]; glow: number; wide: number } {
+function bullets(dim: boolean, looks = KINDS, life = 1, place = 'Going Up'): { cores: THREE.Color[]; rest: THREE.Color[]; glow: number; wide: number } {
   const m = new Match(cleanRules({}), 1), rest: THREE.Color[] = [], scene = new THREE.Scene(), pos = v3(0, 2);
+  m.load({ ...m.save(), arenaIndex: ARENAS.findIndex((a) => a.name === place) });
   let glow = 0, wide = 0;
   const shots = new Shots(scene, { calm: true, put: (_s: string, at: THREE.Matrix4, c: THREE.Color, g: number) => { rest.push(c.clone()); glow = Math.max(glow, g); wide = at.getMaxScaleOnAxis(); } } as never, { dim, trail: () => {}, pop: () => {}, burst: () => {} } as never);
   const colors = ['#ff8a3c', '#3cc4ff'], chars = m.players.map((_, i) => ({ color: colors[i], muzzle: new THREE.Vector3(), style: styleOf(['one', 'bounce'], colors[i]) }));
@@ -84,4 +86,14 @@ test('with much less flashing the light of slime grows until it goes off, and ge
   }
   assert.ok(all.at(-1)!.wide > 2 * all[0].wide);
   for (const c of all[0].rest) assert.ok(light(c.r, c.g, c.b) <= 0.36, 'too bright for something that goes away at once');
+});
+
+// Bug (2027-01-02): in Market Day much less flashing was hardly better than calm effects, because dull bullets are dark spots in front of its bright sky.
+test('with much less flashing bullets are lighter in front of a bright sky, and still show whose they are', () => {
+  const [night, day] = ['Going Up', 'Market Day'].map((place) => bullets(true, KINDS, 1, place));
+  for (const { r, g, b } of day.cores) assert.ok(light(r, g, b) > 0.35 && light(r, g, b) <= 0.5);
+  for (const { r, g, b } of night.cores) assert.ok(light(r, g, b) <= MOST);
+  const [dark, bright] = [night, day].map((x) => Math.max(...x.rest.map((c) => light(c.r, c.g, c.b))));
+  assert.ok(dark <= MOST && bright > 0.45 && bright <= 0.51, `${dark}, ${bright}`);
+  assert.ok(day.cores.slice(0, KINDS.length).every((c) => c.r > 2 * c.b) && day.cores.slice(KINDS.length).every((c) => c.b > 2 * c.r));
 });

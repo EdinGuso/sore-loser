@@ -16,8 +16,10 @@ export const STORM = 4, STORM_CALM = 3;
 export const NONE: V3 = { x: 0, y: 0, z: 0 }, UP: V3 = { x: 0, y: 1, z: 0 };
 export type Color = THREE.ColorRepresentation;
 
-/** The same colour, at most as bright as this (1 = white). What comes and goes is a flash from a tenth of white on. */
-export function dull(c: THREE.Color, most = 0.12): THREE.Color { return c.multiplyScalar(Math.min(1, most / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); }
+/** How bright a colour is, 1 = white. */
+export const lightOf = ({ r, g, b }: THREE.Color): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/** The same colour, at most as bright as this. What comes and goes is a flash from a tenth of white on. */
+export function dull(c: THREE.Color, most = 0.12): THREE.Color { return c.multiplyScalar(Math.min(1, most / lightOf(c))); }
 
 /** Ball, line along its flight, or a thin disc that turns. */
 type Shape = 'ball' | 'streak' | 'confetti';
@@ -126,7 +128,7 @@ export class Particles {
       vertexShader: 'varying vec3 n; varying vec3 v; varying vec3 c; void main(){ vec4 p = modelViewMatrix * instanceMatrix * vec4(position,1.); n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); v = normalize(-p.xyz); c = instanceColor * smoothstep(1., 12., length(p.xyz)); gl_Position = projectionMatrix * p; }',
       fragmentShader: `varying vec3 n; varying vec3 v; varying vec3 c; void main(){ float f = 1. - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c * (.08 + f * f), ${over}); }`,
     });
-    this.shellPaint = [shell(additive, '1.'), shell(soft, 'min(.7, 40. * dot(c, vec3(.2126, .7152, .0722)) * f * f)')];
+    this.shellPaint = [shell(additive, '1.'), shell(soft, 'min(.7, 20. * dot(c, vec3(.2126, .7152, .0722)) * f * f)')];
     this.shellMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), this.shellPaint[0], SHELLS);
     this.shellMesh.setColorAt(0, WHITE);
     for (const m of [this.mesh, this.spriteMesh, this.shellMesh]) { m.frustumCulled = false; scene.add(m); }

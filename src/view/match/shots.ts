@@ -10,7 +10,7 @@ import type { Character } from '../characters/character.ts';
 import { send } from '../characters/crowd.ts';
 import type { Crowd, Shape } from '../characters/crowd.ts';
 import { soft } from '../arenas/surfaces.ts';
-import { dull } from './particles.ts';
+import { dull, lightOf } from './particles.ts';
 import type { Effects } from './effects.ts';
 import { powerOf, wornBy } from '../characters/looks/looks.ts';
 import { pairsOf } from '../cards/pairs.ts';
@@ -39,6 +39,7 @@ export function styleOf(cards: CardId[], color: string): Style {
 /** Bullets start at the eye. They are drawn on a straight way from the gun, and after so many metres where they really are. */
 const FROM_GUN = 10;
 const WRECK = 0.4; // seconds
+const DAY = 0.09; // with much less flashing: from so bright a sky on, dull bullets would be dark spots that flash as well, so they are lighter there. Going Up and Chessboard have 0.04 and less, and flash more with lighter ones
 const EXTRAS = 260, SIGHT = 45; // bullets with more than a core and a trail, and how far away
 const DANCERS = 60; // and how many of them dance
 const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), local = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
@@ -85,6 +86,7 @@ export class Shots {
   private fx: Effects;
   private thin = 1; // with much less flashing: how solid what flies with a bullet is
   private most = 0.17; // and how bright at most
+  private day = { value: 0 }; // 1 in an arena with a bright sky
   private bright = new THREE.MeshBasicMaterial();
   private dark = new THREE.MeshBasicMaterial({ ...soft, opacity: 0.55 }); // with much less flashing: more solid than sparks, or nobody sees on a bright floor whose bullet it is, and with a dark rim
 
@@ -93,10 +95,11 @@ export class Shots {
     this.fx = fx;
     this.cores = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), this.bright, MAX_BULLETS);
     this.dark.onBeforeCompile = (s) => {
+      s.uniforms.day = this.day;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 n; varying vec3 v;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nn = normalMatrix * mat3(instanceMatrix) * normal; v = -mvPosition.xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 n; varying vec3 v;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat rim = smoothstep(.5, .35, dot(normalize(n), normalize(v))); diffuseColor = vec4(diffuseColor.rgb * (1. - .95 * rim), mix(opacity, .7, rim));');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float day; varying vec3 n; varying vec3 v;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat rim = smoothstep(.5, .35, dot(normalize(n), normalize(v))); diffuseColor = vec4(diffuseColor.rgb * (1. - mix(.95, .5, day) * rim), mix(opacity, .7, rim));');
     };
     this.cores.frustumCulled = false;
     this.cores.setColorAt(0, WHITE);
@@ -227,7 +230,9 @@ export class Shots {
   update(m: Match, alpha: number, chars: Character[], me: number, camera: THREE.Vector3, time: number, dt: number, inside = false): void {
     const colors = chars.map((c) => new THREE.Color(c.color)), team = m.players[me].team;
     // Shots of teammates are darker, so that the own ones and the dangerous ones stand out.
-    const bright = colors.map((c, id) => { const mate = id !== me && m.players[id].team === team; return this.fx.dim ? dull(c.clone(), mate ? 0.1 : 0.16) : c.clone().lerp(WHITE, 0.45).multiplyScalar(mate ? 1.2 : 2); });
+    const sky = lightOf(tint.set(m.arena.palette.sky)) > DAY, most = this.most = sky ? 0.5 : 0.17;
+    this.day.value = Number(sky);
+    const bright = colors.map((c, id) => { const mate = id !== me && m.players[id].team === team; return this.fx.dim ? dull(c.clone(), sky ? (mate ? 0.3 : 0.4) : mate ? 0.1 : 0.16) : c.clone().lerp(WHITE, 0.45).multiplyScalar(mate ? 1.2 : 2); });
     this.cores.material = this.fx.dim ? this.dark : this.bright;
     const alive = new Set<number>();
     const stage = m.players.filter((p) => chars[p.id].style.pairs.has('ballet'));
@@ -262,9 +267,9 @@ export class Shots {
         extras++;
         base.compose(pos, q, size.set(1, 1, 1));
         this.thin = danger ? 1 : 0.75; // what lies or hangs there is no flash
-        this.most = b.mode === MODE.stuck ? 0.35 : 0.17; // slime lies still for seconds, and is green on a green floor
+        this.most = b.mode === MODE.stuck ? Math.max(0.35, most) : most; // slime lies still for seconds, and is green on a green floor
         this.dress(b, style, chars[b.owner].color, time, age, m);
-        this.thin = 1; this.most = 0.17;
+        this.thin = 1; this.most = most;
       }
       if (stage.length && near && dancers < DANCERS && b.mode === MODE.fly && b.look !== LOOK.piano && stage.some((p) => slows(m, p, b))) { dancers++; this.dance(b, colors[b.owner], time, inside); }
       if (!seen) { this.trails.set(b.id, { p: pos.clone(), way: b.id * 3, gun, piano: piano ? pos.clone() : undefined, hangs }); continue; }
