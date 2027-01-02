@@ -10,6 +10,7 @@ import { linesOf } from '../../src/view/arenas/lines.ts';
 import { LINES } from '../../src/words/tr-arenas.ts';
 import { DOES } from '../../src/words/tr-does.ts';
 import { MENUS } from '../../src/words/tr-menus.ts';
+import { NAMES } from '../../src/words/tr-names.ts';
 import { arenaName, arenaText, cardName, cardText, isPlain, num, percent, speak, t, TURKISH } from '../../src/words/words.ts';
 
 afterEach(() => speak('en'));
@@ -43,7 +44,7 @@ test('an ending never follows a hole', () => {
 });
 
 test('every Turkish text belongs to one English one that is used', () => {
-  const all = [DOES, LINES, MENUS].flatMap((x) => Object.keys(x)), used = new Set([...files, 'src/words/words.ts', 'src/sim/cards/cards.ts', 'src/sim/rules.ts', 'src/sim/match/tally.ts'].flatMap((f) => quoted(read(f))));
+  const all = [DOES, LINES, MENUS, NAMES].flatMap((x) => Object.keys(x)), used = new Set([...files, 'src/words/words.ts', 'src/sim/cards/cards.ts', 'src/sim/rules.ts', 'src/sim/match/tally.ts'].flatMap((f) => quoted(read(f))));
   assert.deepEqual(all.filter((x, i) => all.indexOf(x) !== i), [], 'in two files');
   assert.deepEqual(all.filter((x) => !used.has(x.replaceAll('\n', '\\n')) && !html.includes(`>${x}<`) && !html.includes(`"${x}"`)), [], 'no English text is like this any more');
 });
