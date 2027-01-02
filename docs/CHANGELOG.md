@@ -2,6 +2,18 @@
 
 Decisions and their reasons, by version, newest first. The date is the day on which the version went online. What raised no number, such as documents and tests, stands under the version of its time. Pull requests hold the details of each change. Old entries keep the old names of files.
 
+## 0.45.0 (2027-01-02)
+
+- The awards at the end are chosen by what is furthest above normal, not by a fixed order (owner): Return to Sender won 98 of 100 duels. What is normal is measured with matches of bots, of a model of a person and of people, see docs/research/balance.md. A duel shows one and teams show two, beside Sore Loser, so most duels have one award where there were mostly two. The health that the host chooses and the help for a smaller team are taken into account. A tie goes to whoever did more damage in the match.
+- New awards are Own Goal (most damage to oneself, from 100), One Punch (the strongest single hit) and Pacifist (least damage, below a fifth of the average). Own Goal and Pacifist never go to bots (owner).
+- Sore Loser goes to the most damage in the team that lost, in a duel only with more than the winner (owner). Before, it went to the most cards, and whoever loses gets those anyway.
+- Sharp Eye needs no hit rate of 10% any more, only 30 bullets: people hit 1 to 11% and would hardly ever get it. This takes back an earlier decision.
+- Everybody gets a nickname at the end of a match, made from the cards (owner): a pair, the card one has most of, or its group. Cards without a good joke use their group: quality before number. Names and nicknames stand on the podium, under the winners and over the heads of the others, because there is no room under all.
+- At the end of a match the camera flies to the winner (owner): whoever made the last knock-out, or the one of the team who stands with the most health. Everybody sees the same. Not chosen by knock-outs, because only the host counts them. With calm effects it is one cut, and then the camera stays there. WON and LOST get smaller and move up, because they covered the winner.
+- Every hit ticks, also each small bullet of a large shot (owner). Before, all hits within 0.07 seconds were one tick. The ticks of one shot come one after the other, a hundredth of a second apart, and each is quieter than the one before, more so with calm effects. At most 24 for one shot, a quarter of a second: with more, the row would go on into the next shot.
+  They no longer take places from other sounds. When a shot of 45 hits, all other sounds are turned down by about 1.4 dB more for a moment. With every tick at full strength at the same time it was up to 13 dB.
+- An award with a very long name no longer pushes the others under AGAIN.
+
 ## 0.44.2 (2027-01-02)
 
 - At the first visit Anger Management asks: TRAINING or JUST SHOOT. Everybody sees it once, also who has played before, because nobody has chosen yet. It never starts by itself, later T starts it (owner).
