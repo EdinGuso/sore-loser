@@ -24,7 +24,7 @@ import { hud, range, sound, seed, settings } from './setup.ts';
 import { input } from './controls.ts';
 import { showAddress } from './settings-panel.ts';
 import { mode, attract, show, showNumbers, message, resume } from './screens.ts';
-import { play, names, canPick, setPlay, rate, rename, showStutters, startTraining } from './loop.ts';
+import { play, names, setPlay, rate, rename, showStutters, startTraining } from './loop.ts';
 
 export let rec: Recorder | null = null; // the last match that ran here, for F8. A guest does not run the match
 export let lobby: HostLobby | GuestLobby | null = null; // null on the start screen
@@ -43,7 +43,6 @@ function begin(p: Play): void {
   if (lobby?.online) settings.knowsAddress = true;
   saveSettings(settings);
   show('play');
-  if (!canPick()) input.lock();
 }
 /** Leaves the game and everybody in it. */
 function leave(): void {
@@ -51,7 +50,6 @@ function leave(): void {
   line = link = lobby = null;
   code = '';
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-  input.release();
   if (!attract()) setPlay(menuPlay(seed));
 }
 export function toMenu(): void { leave(); show('menu'); }
@@ -66,7 +64,7 @@ const events: LobbyEvents = {
     if (mode === 'lobby') showLobby(); else if (mode === 'message' && lobby?.role === 'guest' && lobby.state) show('lobby');
   },
   start: begin,
-  stopped: () => { setPlay(menuPlay(seed)); input.release(); show('lobby'); if (lobby?.role === 'guest') hud.toast(t('The host has ended the match')); },
+  stopped: () => { setPlay(menuPlay(seed)); show('lobby'); if (lobby?.role === 'guest') hud.toast(t('The host has ended the match')); },
   left: (name) => {
     const inMatch = lobby?.play && mode !== 'end' && !attract();
     hud.toast(inMatch ? t('{name} has left. A bot plays on.', { name }) : t('{name} has left', { name }));
