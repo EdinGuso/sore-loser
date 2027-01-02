@@ -9,7 +9,7 @@ const draw = (rate: FrameRate, now: number, pictures: Pictures): number => {
   return now;
 };
 /** What stands on the screen after these pictures. */
-const after = (...pictures: Pictures): { fps: number; low: number | null } => {
+const after = (...pictures: Pictures): ReturnType<FrameRate['read']> => {
   const rate = new FrameRate();
   draw(rate, 0, pictures);
   return rate.read();
@@ -47,6 +47,8 @@ test('the time in another tab is no slow picture', () => {
   assert.deepEqual(rate.read(), { fps: 60, low: 60 });
 });
 
-test('before the first picture there is no number that is not one', () => {
-  assert.deepEqual(after(), { fps: 0, low: null });
+test('before the first picture, and after the computer was asleep, there is no 0', () => {
+  assert.deepEqual(after(), { fps: null, low: null });
+  assert.deepEqual(after([1, 3_600_000]), { fps: null, low: null });
+  assert.deepEqual(after([120, 1000 / 60], [1, 3_600_000]), { fps: 60, low: 60 });
 });
