@@ -130,15 +130,27 @@ How much of the time the picture flashes more than three times a second. Counted
 
 ### Much less flashing (the third step)
 
-Counted in the same way, calm and much less always in the same fight. Family Pack, epic Boom, rare Rubber Rounds and epic Scatterbrain for everybody, 4 against 4. Normal and calm effects draw the same as before the third step: no cell differed in 24 films.
+**What a player sees: some help, but most of it stays.** Fights filmed along recorded ways and turns of people (12 pieces of 10 s in 11 arenas, always the same fight), share of the time above three flashes a second, in brackets how many a second on average:
+
+| | Normal | Calm | Much less | The same view, nothing flies |
+| --- | --- | --- | --- | --- |
+| No cards | 86% (6.4) | 80% (6.1) | 72% (5.6) | 67% (5.2) |
+| Everybody with Family Pack, epic Boom, rare Rubber Rounds and epic Scatterbrain | 91% (7.6) | 86% (7.2) | 74% (5.8) | 66% (5.1) |
+
+- Most of it is the view that moves, and no setting for effects can take that away. Of what calm effects add to it, much less flashing takes away about 60%. It was lower by more than 5 points in 4 of 12 pieces without cards and 8 of 12 with them, and higher by more than 5 in none. The most in Two Castles (84 to 40, 97 to 47%), nothing in Chessboard, Doll Shop, Belly Flop and Snack Machine, where it is 95 to 100% with both. The count takes each edge that moves past as a flash, also when the eye follows it. Whether turning is as bad as a light that flashes, it cannot say.
+- With bots the order is the same, with larger differences between fights: no cards 65 to 94% with calm effects and 44 to 87% with much less flashing (6 fights), with the cards 31 to 93 and 11 to 86% (8 fights). In three of these 14 fights much less flashing was not better. A smoothed view of the bots changes little.
+- **Red:** flashes of a saturated red have a limit of their own. With much less flashing there are none: red gets paler in the last step of the picture. None in 38 films, 24 of them along the turns of people, counted after WCAG 2.0 and 2.2. Before that, the red walls of Say Aaah flashed for 23 to 56% of the time, because no glow lay over them. Normal and calm effects have them, for example in Pinball (9 to 55%) and Market Day (6 to 22%), and calm effects along the turns of people without cards in 5 of 12 pieces, in Snack Machine for 71%.
+- **Screen:** everything here counts for a field as wide as a third of the picture. On a 24 inch screen 60 cm away, a field of 10 degrees is a fifth of it, and the numbers are larger: with much less flashing 21 in place of 7%, with calm effects 49 in place of 33% (4 fights, still camera).
+
+**What flashes by itself: much less.** With a camera that stands still beside the fight, calm and much less always in the same fight. Family Pack, epic Boom, rare Rubber Rounds and epic Scatterbrain for everybody, 4 against 4. Normal and calm effects draw the same as before the third step: no cell differed in 24 films.
 
 | Arena | Calm | Much less | Fights |
 | --- | --- | --- | --- |
 | Market Day | 40% (9.5) | 16% (7) | 3 |
-| Chessboard | 52% (12.5) | 12% (6) | 3 |
-| Crossing | 80% (14) | 0% (2.5) | 3 |
-| Going Up | 86% (16) | 14% (6) | 3 |
-| These four together | 65% (16) | 11% (7) | 12 |
+| Chessboard | 52% (12.5) | 11% (6) | 3 |
+| Crossing | 80% (14) | 0% (3) | 3 |
+| Going Up | 86% (16) | 12% (6.5) | 3 |
+| These four together | 65% (16) | 10% (7) | 12 |
 | The Wave | 83% (17) | 44% (5.5) | 2 |
 | Say Aaah | 98% (20) | 39% (7) | 2 |
 | Belly Flop | 94% (18.5) | 33% (13) | 1 |
@@ -156,8 +168,8 @@ Counted in the same way, calm and much less always in the same fight. Family Pac
 - The goal was less than 5% of the time in the four usual arenas and never more than three a second in ordinary fights. Both were missed, so it is not called "almost none".
 - Dull bullets are dark spots in front of a bright sky: in Market Day 35% with them, in one of three fights more than with calm effects. So they are lighter where the sky is bright. Lighter ones everywhere would be wrong: in Going Up 30 and 51% in place of 0.
 - Nearly grey bullets flashed less, but on a bright floor nobody could tell whose they were. Explosions have a rim that covers what is behind it, because without it nobody saw them on a bright floor.
-- With the own view every turn counts as well, so it is not in the table. Whoever is thrown by lift pads again and again, without cards, is above three a second nearly all the time: in Under the Bed 86% with much less flashing and 96% with calm effects, in Occupied 92 and 94% (2 fights each, with an earlier look of the bullets). Without any rings it is 82 and 89% in Under the Bed: the view that jumps is the cause.
-- Not measured with much less flashing in its last look: the cards with Clingy, Family Pack at 1 against 1, Occupied, red flashes, and the own view in ordinary fights.
+- Whoever is thrown by lift pads again and again, without cards, is above three a second nearly all the time: in Under the Bed 86% with much less flashing and 96% with calm effects, in Occupied 92 and 94% (2 fights each, with an earlier look of the bullets). Without any rings it is 82 and 89% in Under the Bed: the view that jumps is the cause.
+- Not measured with much less flashing in its last look: the cards with Clingy, Family Pack at 1 against 1, Occupied, and first person.
 - The program counts flashes of known speed right. Things that fly by it can count too often or miss.
 
 ## Build-up of a match
