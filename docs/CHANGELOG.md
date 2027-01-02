@@ -6,7 +6,7 @@ Decisions and their reasons, by version, newest first. The date is the day on wh
 
 - Right in front of a wall, a figure looks where its player looks. The camera is above and to the right of the figure, so the way to what is under the crosshair goes far up and aside there, and the others saw somebody look into the air: in a recording of a real match by 63 degrees in the middle of 107 shots. Messages of guests carry the direction of the view now.
   Shots still go to exactly what is under the crosshair, near things too (owner). To aim at a far point instead was the other way, but then the crosshair would not always tell the truth.
-- The beam of Straight Answer goes from the gun to where the shot arrives. Right in front of a wall it went past the wall into the sky, because the gun is beside the body.
+- The beam of Straight Answer goes from the gun to where the shot arrives. Right in front of a wall it went past the wall into the sky, because the gun is beside the body. Only past glass that breaks in the same shot it still goes on.
 - The gun of somebody right at a wall slides back for the others. It came out on the other side of a thin wall and showed who stands there. The own gun stays as it was.
 - The words "Fall blocked. No shield until you land" come only the first time ever in a browser (owner). Whoever has read them knows it, and the broken shield says it every time.
 - F shows the pictures a second in the worst 1% of the time of the last 10 seconds (1% low), in place of the slowest frame (owner). That one was gone after half a second and never said more than 100 ms. The time in another tab and the building of a match do not count, or every match would begin with a bad number.
