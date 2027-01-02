@@ -135,9 +135,8 @@ export function shoot(m: Match, p: Player, dir: V3, turn: Turn | null): void {
     const a = rand(p) * Math.PI * 2, r = Math.sqrt(rand(p)) * s.spread;
     const d = norm(add(add(dir, right, cos(a) * r), up, sin(a) * r));
     const b: Bullet = {
-      id: ++p.shots * m.players.length + p.id, owner: p.id, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
-      damage: power, size, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed),
-      by: p.id, child: false, look, pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0, turn,
+      id: ++p.shots * m.players.length + p.id, owner: p.id, by: p.id, child: false, look, pos: copy(from), prev: copy(from), vel: scale(d, s.bulletSpeed),
+      damage: power, size, bounces: s.bounces, homing: s.homing, blast: s.blast, life: flightOf(s.bulletSpeed), pierce: s.pierce, skip: -1, back: s.back, mode: MODE.fly, thrown: 0, turn,
     };
     const all = s.echo ? [b, echoOf(b, s)] : [b];
     if (hoover && !i) Object.assign(b, { mode: MODE.hoover, back: 0, size: Math.max(b.size, 0.35) });

@@ -28,6 +28,10 @@ export interface Player {
 /** From the way of a shot to the way of the view, which begins at the camera and not at the gun. at: life that the bullet has left when it is at the point under the crosshair. */
 export interface Turn extends V3 { at: number }
 
+/**
+ * Every new bullet is written with all fields in the same order: in shoot, plain and load. Then all of them are of one kind for the computer, and it
+ * finds each field at the same place. In different orders, a step of a guest with 900 bullets took a quarter longer.
+ */
 export interface Bullet {
   id: number; owner: number; pos: V3; prev: V3; vel: V3; damage: number; size: number;
   bounces: number; homing: number; blast: number; life: number;
