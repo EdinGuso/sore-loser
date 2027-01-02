@@ -81,6 +81,18 @@ test('whoever has finished a match is not new any more, also after a defeat, but
   await expect(bubble).toBeHidden();
 });
 
+// Bug (2027-01-02): a held Enter opened the two buttons and pressed the first one by its repeat.
+test('whoever holds Enter on the button still gets to choose', async ({ page }) => {
+  await openFrozen(page);
+  await page.focus('#toRange');
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+  await expect(page.locator('#sure')).toBeVisible();
+  expect(await page.evaluate('game.mode')).toBe('menu');
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate('game.mode')).toBe('play');
+});
+
 // Until there was a training, the browser remembered the first block.
 test('whoever has played before sees no bubble, but is asked once', async ({ page }) => {
   await page.addInitScript(`localStorage.setItem('sore-loser', '{"hasBlocked":true}')`);

@@ -21,5 +21,8 @@ export function stopAsking(): boolean {
   box.close();
   return open;
 }
-// Otherwise the focus would go on to the buttons of the browser.
-box.onkeydown = (e) => { if (e.code === 'Tab') { e.preventDefault(); (document.activeElement === no ? yes : no).focus(); } };
+box.onkeydown = (e) => {
+  if (e.repeat) e.preventDefault(); // a key held since the button that asked presses nothing
+  // Otherwise the focus would go on to the buttons of the browser.
+  if (e.code === 'Tab') { e.preventDefault(); (document.activeElement === no ? yes : no).focus(); }
+};
